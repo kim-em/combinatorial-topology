@@ -18,6 +18,7 @@ public import FCT.Truss.TrsConc
 public import FCT.Truss.LabelledBundleFunctor
 public import FCT.Truss.Relabel
 public import FCT.Truss.Zigzag
+public import FCT.Truss.ZigzagHRV
 public import FCT.Truss.Coarsening
 public import FCT.Truss.LabelledCoarsening
 public import FCT.Truss.BundleCoarsening
@@ -41,7 +42,8 @@ of 1-trusses, DD Rmk 2.47 (`FCT.Truss.IsoBordism`); composition, duality and the
 (`FCT.Truss.Composition`); composition of labelled bordisms and the category `LTBord C` of
 labelled 1-trusses (`FCT.Truss.LabelledComposition`), with change of labels along `C ⥤ D`
 (`FCT.Truss.Relabel`); the zigzag category `Zig C`, its equivalence with open labelled
-1-trusses and the HRV data of its morphisms (`FCT.Truss.Zigzag`); 1-truss bundles and towers
+1-trusses and the HRV data of its morphisms (`FCT.Truss.Zigzag`), and the equivalence of its hom
+sets with HRV zigzag maps (`FCT.Truss.ZigzagHRV`); 1-truss bundles and towers
 (`FCT.Truss.Tower`) and in snoc form, a top bundle over a lower tower (`FCT.Truss.SnocTower`);
 bundles as functors into `TBord` (`FCT.Truss.BundleFunctor`), concordances as natural
 transformations (`FCT.Truss.Concordance`) and their composition over the prism

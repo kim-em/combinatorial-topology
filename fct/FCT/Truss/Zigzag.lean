@@ -43,8 +43,8 @@ singular slices `sslice f j : X(s_j) ⟶ Y(s_(fs j))` and regular slices
 that the label of the collage is a functor on a poset (`sq_left`, `sq_right`, `sq_inner`,
 `sq_empty`).
 
-The converse (every HRV zigzag map is a labelled bordism, i.e. fullness of the HRV data) is not
-proved here.
+The converse (every HRV zigzag map is a labelled bordism, i.e. fullness of the HRV data) and
+`fr = regDual fs` are in `FCT.Truss.ZigzagHRV` (`Zig.homEquiv`, `Zig.Hom.fr_eq_regDual`).
 
 ## Universes
 
