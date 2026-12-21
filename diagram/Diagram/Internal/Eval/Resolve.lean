@@ -23,12 +23,9 @@ facts that come from local typing are hypotheses here.
   `resolveH` then succeeds, and it returns the heights read off the cospans.
 * `Cell.resolveH?_isSome`: a checked 2-cell resolves if its cospans form an `HChain`.
 
-**What is assumed.** That the cospans of a checked, locally typed 2-diagram with no weak unit
-under a cone form an `HChain` is the resolution theorem. Its typing content consists of two K2
-lemmas, requested and not yet on `main`: each forward cone with a unit-free source is the
-atomic cone of its generator, moved to its offset, and the regular slices are typed words. The
-geometric content is that the checker places each cone at its index in the slice. Weak units
-under cones are a real boundary, not a missing lemma (`Tests/Internal/EvalResolve.lean`).
+**The resolution theorem.** The cospans of a checked, locally typed 2-diagram with no weak unit
+in any slice form an `HChain` (`Eval.ResolveTyped`, `hchain_of_typed`). Weak units under cones
+are a real boundary, not a missing lemma (`Tests/Internal/EvalResolve.lean`).
 -/
 
 @[expose] public section
