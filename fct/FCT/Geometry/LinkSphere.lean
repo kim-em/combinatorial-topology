@@ -2,6 +2,7 @@ module
 
 public import FCT.Geometry.LinearHomeo
 public import FCT.Geometry.MarkedPair
+public import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
 # Links of interior vertices are PL spheres
@@ -496,5 +497,295 @@ lemma exists_ray (hint : a (coords vz) ∈ interior (a '' (coords '' spanned (Ic
   rw [div_eq_inv_mul, mul_smul, ← this, smul_smul, inv_mul_cancel₀ hm0, one_smul]
 
 end Rays
+
+/-! ### The link as a realisation -/
+
+section LinkEmbedding
+
+open OrdReal
+
+variable [DecidableEq P] (z : P)
+
+/-- The inclusion of the strict upper set of `z`. -/
+def linkIncl : Ioi z →o P := ⟨Subtype.val, fun _ _ h => h⟩
+
+variable {z}
+
+lemma coords_map_linkIncl (y : OrdReal (Ioi z)) (q : Ioi z) :
+    coords (map (linkIncl z) y) q = coords y q := by
+  classical
+  rw [coords_map]
+  change ∑ p ∈ y.val.support, (if p.val = q.val then coords y p else 0) = _
+  simp_rw [Subtype.val_inj]
+  rw [Finset.sum_ite_eq']
+  split_ifs with hq
+  · rfl
+  · exact (Finsupp.notMem_support_iff.1 hq).symm
+
+lemma coords_map_linkIncl_of_notMem (y : OrdReal (Ioi z)) {p : P} (hp : p ∉ Ioi z) :
+    coords (map (linkIncl z) y) p = 0 := by
+  classical
+  rw [coords_map]
+  refine Finset.sum_eq_zero fun q _ => ?_
+  split_ifs with h
+  · exact absurd (h ▸ q.2) hp
+  · rfl
+
+lemma map_linkIncl_mem (y : OrdReal (Ioi z)) : map (linkIncl z) y ∈ spanned (Ioi z) := by
+  intro p hp
+  by_contra h
+  exact Finsupp.mem_support_iff.1 hp (coords_map_linkIncl_of_notMem y h)
+
+lemma injective_map_linkIncl : Function.Injective (map (linkIncl z)) := fun y y' h =>
+  coords_injective (funext fun q => by
+    rw [← coords_map_linkIncl, ← coords_map_linkIncl, h])
+
+lemma exists_map_linkIncl_eq {x : OrdReal P} (hx : x ∈ spanned (Ioi z)) :
+    ∃ y, map (linkIncl z) y = x := by
+  classical
+  let w : Ioi z →₀ ℝ := x.val.subtypeDomain (· ∈ Ioi z)
+  have h1 : w.sum (fun _ r => r) = 1 := by
+    exact (Finsupp.sum_subtypeDomain_index (h := fun _ r => r) (fun p hp => hx hp)).trans
+      (AbstractSimplicialComplex.Realization.sum_eq_one _ x)
+  have hch : IsChain (· ≤ ·) (w.support : Set (Ioi z)) := by
+    intro q hq q' hq' hne
+    have hq₁ : w q ≠ 0 := Finsupp.mem_support_iff.1 (Finset.mem_coe.1 hq)
+    have hq₂ : w q' ≠ 0 := Finsupp.mem_support_iff.1 (Finset.mem_coe.1 hq')
+    have := support_isChain x (Finset.mem_coe.2 (Finsupp.mem_support_iff.2 hq₁))
+      (Finset.mem_coe.2 (Finsupp.mem_support_iff.2 hq₂))
+      (fun h => hne (Subtype.ext h))
+    exact this
+  refine ⟨ofWeights w (fun q => coords_nonneg x q.val) h1 hch, coords_injective (funext fun p => ?_)⟩
+  by_cases hp : p ∈ Ioi z
+  · exact coords_map_linkIncl _ ⟨p, hp⟩
+  · rw [coords_map_linkIncl_of_notMem _ hp]
+    exact (Finsupp.notMem_support_iff.1 fun h => hp (hx h)).symm
+
+/-- The restriction of ambient coordinates to the strict upper set of `z`. -/
+noncomputable def linkRes : (P → ℝ) →L[ℝ] (Ioi z → ℝ) :=
+  ContinuousLinearMap.pi fun q => ContinuousLinearMap.proj q.val
+
+lemma linkRes_coords (y : OrdReal (Ioi z)) : linkRes (coords (map (linkIncl z) y)) = coords y :=
+  funext fun q => coords_map_linkIncl y q
+
+end LinkEmbedding
+
+/-! ### The pseudo-radial projection -/
+
+section Sphere
+
+open OrdReal
+
+variable [Fintype P] [DecidableEq P] {z : P} {d : ℕ} {a : (P → ℝ) →L[ℝ] (Fin d → ℝ)}
+
+local notation "vz" => AbstractSimplicialComplex.vertex (orderComplex P) z
+
+/-- **The link of an interior vertex is a PL sphere.**  If a continuous linear map `a` of ambient
+coordinates is injective on the closed dual cell of `z` and sends `vertex z` into the interior of
+the image of that cell in `ℝᵈ`, then the link `spanned (Ioi z)` has a PL chart onto the boundary of
+the unit cube of `ℝᵈ` (Wei, `sphere_of_projection`, statement only). -/
+theorem exists_isPLChart_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
+    (hint : a (coords vz) ∈ interior (a '' (coords '' spanned (Ici z)))) :
+    ∃ φ : spanned (Ioi z) ≃ₜ diskBoundary d, IsPLChart (spanned (Ioi z)) (diskBoundary d) φ := by
+  classical
+  set c := a (coords vz) with hc
+  let ι := map (linkIncl z)
+  let push := pushCoords (linkIncl z)
+  have hpush (y : OrdReal (Ioi z)) : push (coords y) = coords (ι y) := pushCoords_coords _ y
+  -- the function to subdivide for: the distance from `c`
+  let f₀ : (Ioi z → ℝ) → ℝ := fun w => ‖a (push w) - c‖
+  have hf₀ : TauCeti.IsPLOn f₀ (range coords) := by
+    have hA : TauCeti.IsPLOn (fun w => a (push w) - c) univ :=
+      (TauCeti.isPLOn_continuousAffineMap ((a.comp push).toContinuousAffineMap -
+        ContinuousAffineMap.const ℝ _ c) univ).congr fun w _ => by simp
+    exact ((isPLOn_norm univ).comp hA fun _ _ => mem_univ _).mono (subset_univ _)
+  obtain ⟨R, _, _, A, α, hA, hAα, hsum⟩ := exists_subdivision_isPLOn hf₀
+  let vR : R → OrdReal R := fun σ => AbstractSimplicialComplex.vertex (orderComplex R) σ
+  let Y : OrdReal R → (Fin d → ℝ) := fun x => a (coords (ι (A x))) - c
+  let u : R → (Fin d → ℝ) := fun σ => Y (vR σ)
+  have hlink (x : OrdReal R) : ι (A x) ∈ spanned (Ioi z) := map_linkIncl_mem _
+  have hY0 (x : OrdReal R) : Y x ≠ 0 := sub_ne_zero_of_mem_spanned_Ioi ha (hlink x)
+  let ρ : R → ℝ := fun σ => ‖u σ‖
+  have hρ (σ : R) : 0 < ρ σ := norm_pos_iff.2 (hY0 _)
+  have hρ' (σ : R) : 0 < (ρ σ)⁻¹ := inv_pos.2 (hρ σ)
+  -- `Y` is affine in barycentric coordinates
+  let Λ : (R → ℝ) →L[ℝ] (Fin d → ℝ) := a.comp (push.comp α)
+  have hΛ (x : OrdReal R) : Λ (coords x) = a (coords (ι (A x))) := by
+    simp only [Λ, ContinuousLinearMap.comp_apply, ← hAα, hpush]
+  have hY (x : OrdReal R) : Y x = ∑ σ, coords x σ • u σ := by
+    have h := clm_coords_eq_sum Λ x
+    simp only [hΛ] at h
+    simp only [Y, u, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, sum_coords, one_smul]
+    rw [h]
+  -- the norm is affine in barycentric coordinates
+  have hnorm (x : OrdReal R) : ‖Y x‖ = ∑ σ, coords x σ * ρ σ := by
+    have h := hsum x
+    simp only [f₀, hpush, smul_eq_mul] at h
+    change ‖Y x‖ = ∑ σ ∈ x.val.support, coords x σ * ρ σ at h
+    rw [h]
+    refine Finset.sum_subset (Finset.subset_univ _) fun σ _ hσ => ?_
+    rw [show coords x σ = 0 from Finsupp.notMem_support_iff.1 hσ, zero_mul]
+  -- the pseudo-radial map: each vertex is pushed radially to the cube boundary
+  let β : (R → ℝ) →L[ℝ] (Fin d → ℝ) :=
+    ∑ σ, (ContinuousLinearMap.proj σ).smulRight ((ρ σ)⁻¹ • u σ)
+  have hβ (w : R → ℝ) : β w = ∑ σ, w σ • ((ρ σ)⁻¹ • u σ) := by
+    simp [β]
+  -- every point goes to the cube boundary: a dual vector norming `Y x` norms all its vertices
+  have hβ1 (x : OrdReal R) : ‖β (coords x)‖ = 1 := by
+    obtain ⟨g, hg1, hgY⟩ := exists_dual_vector'' ℝ (Y x)
+    have hgle (v : Fin d → ℝ) : g v ≤ ‖v‖ := by
+      have h1 := g.le_opNorm v
+      have h2 : ‖g‖ * ‖v‖ ≤ ‖v‖ := by
+        nlinarith [norm_nonneg v, norm_nonneg g]
+      exact (le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans (h1.trans h2))
+    have hterm : ∀ σ ∈ (Finset.univ : Finset R), 0 ≤ coords x σ * (ρ σ - g (u σ)) :=
+      fun σ _ => mul_nonneg (coords_nonneg x σ) (sub_nonneg.2 (hgle _))
+    have hgsum : g (Y x) = ∑ σ, coords x σ * g (u σ) := by
+      rw [hY, map_sum]
+      simp only [map_smul, smul_eq_mul]
+    have hzero : ∑ σ, coords x σ * (ρ σ - g (u σ)) = 0 := by
+      simp only [mul_sub, Finset.sum_sub_distrib, ← hnorm, ← hgsum, hgY, RCLike.ofReal_real_eq_id,
+        id_eq, sub_self]
+    have heach (σ : R) : coords x σ * (ρ σ - g (u σ)) = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg hterm).1 hzero σ (Finset.mem_univ _)
+    have hg : g (β (coords x)) = 1 := by
+      rw [hβ, map_sum, ← sum_coords x]
+      refine Finset.sum_congr rfl fun σ _ => ?_
+      simp only [map_smul, smul_eq_mul]
+      rcases mul_eq_zero.1 (heach σ) with h | h
+      · rw [h, zero_mul]
+      · rw [sub_eq_zero] at h
+        rw [← h, inv_mul_cancel₀ (hρ σ).ne', mul_one]
+    have hle : ‖β (coords x)‖ ≤ 1 := by
+      rw [hβ]
+      refine (norm_sum_le _ _).trans ?_
+      rw [← sum_coords x]
+      refine Finset.sum_le_sum fun σ _ => ?_
+      rw [norm_smul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (coords_nonneg x σ),
+        Real.norm_eq_abs, abs_of_pos (hρ' σ), inv_mul_cancel₀ (hρ σ).ne', mul_one]
+    exact le_antisymm hle (by have := hgle (β (coords x)); linarith)
+  -- the pseudo-radial image is a positive multiple of the image of a reweighted point
+  have hβY (x : OrdReal R) : β (coords x) =
+      (∑ τ, coords x τ * (ρ τ)⁻¹) • Y (reweight x (fun σ => (ρ σ)⁻¹) hρ') := by
+    rw [hY, hβ, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun σ _ => ?_
+    rw [coords_reweight, smul_smul, smul_smul, mul_div_assoc',
+      mul_div_cancel_left₀ _ (sum_mul_pos x hρ').ne']
+  have hinj : Function.Injective (β ∘ coords) := by
+    intro x x' h
+    simp only [Function.comp_apply] at h
+    rw [hβY x, hβY x'] at h
+    have hθ := A.injective (injective_map_linkIncl
+      (eq_of_smul_sub_eq ha (hlink _) (hlink _) (sum_mul_pos x hρ') (sum_mul_pos x' hρ') h))
+    set μ := ∑ τ, coords x τ * (ρ τ)⁻¹ with hμ
+    set μ' := ∑ τ, coords x' τ * (ρ τ)⁻¹ with hμ'
+    have hμ0 : 0 < μ := sum_mul_pos x hρ'
+    have hμ0' : 0 < μ' := sum_mul_pos x' hρ'
+    have hx (σ : R) : coords x σ = μ * ρ σ * coords (reweight x (fun σ => (ρ σ)⁻¹) hρ') σ := by
+      rw [coords_reweight, ← hμ]
+      field_simp [(hρ σ).ne', hμ0.ne']
+    have hx' (σ : R) : coords x' σ = μ' * ρ σ * coords (reweight x (fun σ => (ρ σ)⁻¹) hρ') σ := by
+      rw [hθ, coords_reweight, ← hμ']
+      field_simp [(hρ σ).ne', hμ0'.ne']
+    have hμμ : μ = μ' := by
+      have h1 := sum_coords x
+      have h2 := sum_coords x'
+      simp only [hx, mul_assoc, ← Finset.mul_sum] at h1
+      simp only [hx', mul_assoc, ← Finset.mul_sum] at h2
+      have hS : 0 < ∑ σ, ρ σ * coords (reweight x (fun σ => (ρ σ)⁻¹) hρ') σ := by
+        by_contra hS
+        rw [not_lt] at hS
+        nlinarith
+      exact mul_right_cancel₀ hS.ne' (h1.trans h2.symm)
+    exact coords_injective (funext fun σ => by rw [hx, hx', hμμ])
+  have hsurj (q : Fin d → ℝ) (hq : ‖q‖ = 1) : ∃ x, β (coords x) = q := by
+    have hq0 : q ≠ 0 := fun h => by rw [h, norm_zero] at hq; exact zero_ne_one hq
+    obtain ⟨x₀, hx₀, s, hs, hxs⟩ := exists_ray ha hint hq0
+    obtain ⟨y₀, rfl⟩ := exists_map_linkIncl_eq hx₀
+    set y₁ := A.symm y₀
+    set ν := ∑ τ, coords y₁ τ * ρ τ with hν
+    have hν0 : 0 < ν := sum_mul_pos y₁ hρ
+    have hYy : Y y₁ = s • q := by
+      simp only [Y, y₁, Homeomorph.apply_symm_apply]
+      exact hxs
+    have hb : β (coords (reweight y₁ ρ hρ)) = (ν⁻¹ * s) • q := by
+      rw [hβ, mul_smul, ← hYy, hY, Finset.smul_sum]
+      refine Finset.sum_congr rfl fun σ _ => ?_
+      rw [coords_reweight, ← hν, smul_smul, smul_smul]
+      congr 1
+      field_simp [(hρ σ).ne', hν0.ne']
+    refine ⟨reweight y₁ ρ hρ, ?_⟩
+    have h1 := hβ1 (reweight y₁ ρ hρ)
+    rw [hb, norm_smul, hq, mul_one, Real.norm_eq_abs,
+      abs_of_pos (mul_pos (inv_pos.2 hν0) hs)] at h1
+    rw [hb, h1, one_smul]
+  -- the homeomorphisms
+  let Ψ : OrdReal R → diskBoundary d := fun x =>
+    ⟨β (coords x), mem_sphere_zero_iff_norm.2 (hβ1 x)⟩
+  have hΨc : Continuous Ψ := ((β.continuous.comp continuous_coords).subtype_mk _)
+  let Φ₀ : OrdReal R ≃ₜ diskBoundary d := hΨc.homeoOfEquivCompactToT2
+    (f := Equiv.ofBijective Ψ ⟨fun x x' h => hinj (congrArg Subtype.val h), fun q => by
+      obtain ⟨x, hx⟩ := hsurj q (mem_sphere_zero_iff_norm.1 q.2)
+      exact ⟨x, Subtype.ext hx⟩⟩)
+  let ιs : OrdReal (Ioi z) → spanned (Ioi z) := fun y => ⟨ι y, map_linkIncl_mem y⟩
+  have hιc : Continuous ιs := ι.continuous.subtype_mk _
+  let ι' : OrdReal (Ioi z) ≃ₜ spanned (Ioi z) := hιc.homeoOfEquivCompactToT2
+    (f := Equiv.ofBijective ιs ⟨fun y y' h => injective_map_linkIncl (congrArg Subtype.val h),
+      fun x => by
+        obtain ⟨y, hy⟩ := exists_map_linkIncl_eq x.2
+        exact ⟨y, Subtype.ext hy⟩⟩)
+  have hι' (y : OrdReal (Ioi z)) : (ι' y : OrdReal P) = ι y := rfl
+  refine ⟨ι'.symm.trans (A.symm.trans Φ₀), ⟨?_, ?_⟩⟩
+  · -- the forward map: restrict, undo the subdivision, project
+    obtain ⟨gA, hgA, hgAeq⟩ := hA.2
+    refine ⟨fun w => β (gA (linkRes w)), ?_, fun x => ?_⟩
+    · refine (TauCeti.isPLOn_continuousAffineMap β.toContinuousAffineMap univ).comp
+        (hgA.comp (TauCeti.isPLOn_continuousAffineMap linkRes.toContinuousAffineMap _) ?_)
+        fun _ _ => mem_univ _
+      rintro _ ⟨x, hx, rfl⟩
+      obtain ⟨y, rfl⟩ := exists_map_linkIncl_eq hx
+      exact ⟨y, mem_univ _, (linkRes_coords y).symm⟩
+    · obtain ⟨y, rfl⟩ := ι'.surjective x
+      simp only [Homeomorph.trans_apply, Homeomorph.symm_apply_apply, hι']
+      change β (gA (linkRes (coords (ι y)))) = β (coords (A.symm y))
+      rw [linkRes_coords, hgAeq y (mem_univ _)]
+  · -- the inverse map: a left inverse of the pseudo-radial map, then the subdivision
+    let k : (Fin d → ℝ) → (R → ℝ) := Function.extend (β ∘ coords) coords 0
+    have hk (x : OrdReal R) : k (β (coords x)) = coords x := hinj.extend_apply _ _ x
+    have hsp : (coordComplex R).space = range coords := space_coordComplex R
+    have hkPA := Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn
+      (finite_faces_coordComplex R)
+      (TauCeti.isPLOn_continuousAffineMap β.toContinuousAffineMap (coordComplex R).space)
+      (g := k) (by rw [hsp]; rintro _ ⟨x, rfl⟩; exact hk x)
+    have himg : (β : (R → ℝ) → (Fin d → ℝ)) '' (coordComplex R).space = diskBoundary d := by
+      rw [hsp, ← range_comp]
+      ext q
+      constructor
+      · rintro ⟨x, rfl⟩
+        exact mem_sphere_zero_iff_norm.2 (hβ1 x)
+      · intro hq
+        exact hsurj q (mem_sphere_zero_iff_norm.1 hq)
+    rw [show ((β.toContinuousAffineMap : (R → ℝ) → (Fin d → ℝ))) = β from rfl, himg] at hkPA
+    refine ⟨fun q => push (α (k q)), ?_, fun q => ?_⟩
+    · exact (TauCeti.isPLOn_continuousAffineMap (push.comp α).toContinuousAffineMap univ).comp
+        hkPA.isPLOn fun _ _ => mem_univ _
+    · obtain ⟨x, rfl⟩ := Φ₀.surjective q
+      simp only [Homeomorph.symm_trans_apply, Homeomorph.symm_symm, Homeomorph.symm_apply_apply,
+        hι']
+      change push (α (k (β (coords x)))) = coords (ι (A x))
+      rw [hk, ← hAα, hpush]
+
+/-- The same statement as a standard sphere pair with empty marked set. -/
+theorem standardSpherePair_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
+    (hint : a (coords vz) ∈ interior (a '' (coords '' spanned (Ici z)))) :
+    StandardSpherePair (spanned (Ioi z)) ∅ d 0 := by
+  obtain ⟨φ, hφ⟩ := exists_isPLChart_spanned_Ioi ha hint
+  refine ⟨φ, hφ, fun x => ⟨fun h => h.elim, fun h => ?_⟩⟩
+  have h0 : (φ x : Fin d → ℝ) = 0 := funext fun i => h i (Nat.zero_le _)
+  have h1 := mem_sphere_zero_iff_norm.1 (φ x).2
+  rw [h0, norm_zero] at h1
+  exact absurd h1 zero_ne_one
+
+end Sphere
 
 end FCT.Geometry
