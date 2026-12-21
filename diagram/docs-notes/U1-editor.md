@@ -175,6 +175,32 @@ the palette, and the pattern lookups. U2 makes three changes:
 - **No unsound prefilter.** A filter on the rule's atom count was rejected: a rule may match by
   unfolding a definition, as `leftZigzag` does.
 
+### After C2 (#22)
+
+- **`including t` instead of `occ n`.** When a rule has several occurrences, the editor and the
+  block replacement now name the selected one with C2's `diagram_rw s [r] including t`. Here `t`
+  is a displayed layer that only this occurrence contains. `occ n` is kept only when no such
+  layer exists, and for bicategory goals.
+  - The server accepts `including t` from a client only when `t` is a layer the side actually
+    displays.
+  - This is tested in `Tests/Widget/Edits.lean`. The replay fixtures need no change: none of them
+    used `occ`.
+  - Exchanges stay positional, because C2 has no named exchange. `insert … above/below t` is not
+    adopted yet: it acts on all inputs or outputs of a layer, not on a single strand.
+- **Checks in RPC requests.** These run with `diagram.auxCoherence` off. C2's auxiliary coherence
+  lemmas cannot be added there, because a request's environment only accepts declarations under
+  the enclosing declaration's prefix. Without this, every check failed in the server. The headless
+  tests did not catch it. The inserted step is elaborated normally in the document.
+- **Cost after C2** (same measurement, load average about 130):
+
+| | Time |
+|---|---|
+| U2, first visit | about 1.0–1.1 s |
+| U2, repeated | about 35 ms |
+| U0-style serial checks with C2's tactics | about 1.0–1.3 s |
+
+  The R3 branch replacement takes about 0.25 s.
+
 ### U2 verification
 
 All of these were run on this branch:

@@ -29,7 +29,7 @@ interface TextDocumentEdit {
 }
 interface EditAction {
   kind: string; side: string; i: number; j: number; rule: number; symm: boolean
-  layers?: number[]; scalar?: number; wire?: number; occ?: number
+  layers?: number[]; scalar?: number; wire?: number; occ?: number; including?: string
 }
 interface CheckResult { tactic: string; ok: boolean; error?: string; after: GoalScene[] }
 interface Candidate { action: EditAction; result: CheckResult }

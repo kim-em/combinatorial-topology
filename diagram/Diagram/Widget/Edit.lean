@@ -67,6 +67,8 @@ structure EditAction where
   wire? : Option Nat := none
   /-- `pattern`: the occurrence. -/
   occ? : Option Nat := none
+  /-- `pattern`: C2's `including t`, naming the occurrence by one of its displayed layers. -/
+  including? : Option String := none
   deriving ToJson, FromJson, Inhabited, Repr, BEq
 
 /-- What the user selected on one side of one goal.
@@ -122,7 +124,10 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     return s!"diagram_rw {a.side} [{← rule}] at {setText ls}"
   | "pattern" =>
     monoidalOnly "diagram_rw (by pattern)"
-    let occ := match a.occ? with | some n => s!" occ {n}" | none => ""
+    let occ := match a.including?, a.occ? with
+      | some t, _ => s!" including {t}"
+      | none, some n => s!" occ {n}"
+      | none, none => ""
     return s!"diagram_rw {a.side} [{← rule}]{occ}"
   | "slide" =>
     unless mode == "monoidal" do throw "`diagram_slide` is only available for monoidal goals"
@@ -160,13 +165,20 @@ structure CheckResult where
   after : Array GoalScene := #[]
   deriving ToJson, FromJson, Inhabited, Repr
 
+/-- Options for checking a step outside the elaboration of its declaration (an RPC request):
+C2's coherence steps as auxiliary lemmas (`diagram.auxCoherence`) are turned off, since the
+request's environment only accepts declarations under the enclosing declaration's prefix.  The
+proof is the same; the inserted step itself is elaborated normally in the document. -/
+def withCheckOptions {α} (k : TermElabM α) : TermElabM α :=
+  withOptions (·.setBool `diagram.auxCoherence false) k
+
 /-- Parse and run `text` as a tactic on `g` without changing the state.  Must be run in the
 goal's `ContextInfo`. -/
 def checkTactic (g : MVarId) (text : String) : TermElabM CheckResult := do
   let stx ← match Parser.runParserCategory (← getEnv) `tactic text "<diagram-widget>" with
     | .ok stx => pure stx
     | .error e => return { tactic := text, ok := false, error? := some s!"parse error: {e}" }
-  withoutModifyingState do
+  withoutModifyingState <| withCheckOptions do
     try
       let gs ← g.withContext do
         let gs ← Tactic.run g (Tactic.evalTactic stx)
@@ -240,6 +252,11 @@ def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
   match a.toTactic mode rules with
   | .error e => return .error e
   | .ok text =>
+    -- `including t` may only name a layer the side actually displays
+    if let some t := a.including? then
+      let s ← sceneOfGoal 0 g
+      let terms := (s.sides.find? (·.name == a.side)).map (·.layers.map (·.term)) |>.getD #[]
+      unless terms.contains t do return .error s!"`{t}` is not a layer of the {a.side}"
     let r ← checkTactic g text
     if a.kind == "close" && r.ok && !r.after.isEmpty then
       return .error s!"`{text}` leaves {r.after.size} goal(s)"
@@ -258,22 +275,36 @@ def elabRuleText (text : String) (symm : Bool) : TermElabM Expr := do
   let h := mkAppN h xs
   if symm then mkEqSymm h else return h
 
-/-- If the selected layers `sel` (1-based, increasing) of `side` are an occurrence of the left-hand
-side of the rule, the `occ` argument naming it (`some none` when it is the only occurrence). -/
-def patternOcc? (g : MVarId) (side : String) (text : String) (symm : Bool) (sel : Array Nat) :
-    TermElabM (Option (Option Nat)) :=
+/-- The occurrences of the left-hand side of rule `text` (reversed if `symm`) on `side` of `g`:
+for each, its layers (1-based) and, on monoidal sides, a layer naming it for C2's
+`including t` (the displayed layer of the occurrence that no other occurrence contains). -/
+def occurrencesOf (g : MVarId) (side : String) (text : String) (symm : Bool) :
+    TermElabM (Array (List Nat × Option String)) :=
   withoutModifyingState <| g.withContext do
     try
       let h ← elabRuleText text symm
       let (l, r) ← Diagram.Tactic.goalSides g
       let e := if side == "rhs" then r else l
-      let (_, occs) ← if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
-          Diagram.Conventional.Bicat.findOccurrences e h
-        else Diagram.Conventional.findOccurrences e h
-      match occs.findIdx? (·.sel.map (· + 1) == sel.toList) with
-      | none => return none
-      | some n => return some (if occs.size == 1 then none else some (n + 1))
-    catch _ => return none
+      if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
+        let (_, occs) ← Diagram.Conventional.Bicat.findOccurrences e h
+        return occs.map (·.sel.map (· + 1), none)
+      let (D, occs) ← Diagram.Conventional.findOccurrences e h
+      if occs.size ≤ 1 then return occs.map (·.sel.map (· + 1), none)
+      let terms ← occs.mapM fun o => o.sel.mapM fun k => do ppOneLine (← D.layers[k]!.toExpr)
+      return (occs.zip terms).zipIdx.map fun ((o, ts), n) =>
+        let others := (terms.eraseIdx! n).toList.flatten
+        (o.sel.map (· + 1), ts.find? (!others.contains ·))
+    catch _ => return #[]
+
+/-- If the selected layers `sel` (1-based, increasing) of `side` are an occurrence of the left-hand
+side of the rule, how to name it: `(occ, including)`, both `none` when it is the only
+occurrence; otherwise its number and, if one exists, a layer that only it contains. -/
+def patternOcc? (g : MVarId) (side : String) (text : String) (symm : Bool) (sel : Array Nat) :
+    TermElabM (Option (Option Nat × Option String)) := do
+  let occs ← occurrencesOf g side text symm
+  match occs.findIdx? (·.1 == sel.toList) with
+  | none => return none
+  | some n => return some (if occs.size == 1 then (none, none) else (some (n + 1), occs[n]!.2))
 
 /-- The atoms of the selected canonical layers of a side. -/
 def selectedAtoms (g : MVarId) (side : String) (sel : Array Nat) : MetaM (List Expr) :=
@@ -367,7 +398,10 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
         let some text := rules[r]? | return none
         patternOcc? g side text symm ls
       for ((r, symm), occ?) in patRs.zip occs do
-        if let some (some occ) := occ? then
+        if let some (some (occ, incl)) := occ? then
+          -- C2's `including t` names the occurrence by a layer; `occ n` is the fallback
+          if let some t := incl then
+            cands := cands.push { base with kind := "pattern", rule := r, symm, including? := t }
           cands := cands.push { base with kind := "pattern", rule := r, symm, occ? := occ }
     match contiguous? ls with
     | some (i, j) =>
@@ -408,6 +442,11 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
     match r? with
     | some (.ok r) => some (a, r)
     | _ => none
+  -- an occurrence named by `including t` needs no `occ n` line as well
+  let named := res.filterMap fun (a, _) =>
+    if a.kind == "pattern" && a.including?.isSome then some (a.rule, a.symm) else none
+  let res := res.filter fun (a, _) =>
+    !(a.kind == "pattern" && a.occ?.isSome && a.including?.isNone && named.contains (a.rule, a.symm))
   if let some key := key? then
     suggestCache.modify fun c =>
       let c := if c.results.size + c.checks.size > 4000 then {} else c

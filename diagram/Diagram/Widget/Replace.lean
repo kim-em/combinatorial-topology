@@ -16,7 +16,7 @@ intermediate goals.
 
 For each target, the moves are searched breadth-first (at most `maxDepth` moves, `maxRuns`
 tactic runs): `diagram_exchange` at every layer, and the named-pattern rewrite
-`diagram_rw s [r] (occ n)?` for every rule `r` of the step (its `rw`/`simp` lemmas, both
+`diagram_rw s [r]` (an occurrence among several named by C2's `including t`, else `occ n`) for every rule `r` of the step (its `rw`/`simp` lemmas, both
 directions; failing that, those of the whole block).  A move is accepted when the side's
 canonical diagram is the target's.  Steps whose diagrams do not change (associators, unitors,
 whiskering: `structuralOnly` in the reader) need no move and are dropped.  The script ends with
@@ -91,23 +91,10 @@ def sidesOf (g : MVarId) : MetaM (Option (Array String × Array String × Nat ×
 def runLine (g : MVarId) (line : String) : TermElabM (List MVarId) := do
   let .ok stx := Parser.runParserCategory (← getEnv) `tactic line "<diagram-replace>"
     | throwError "parse error in `{line}`"
-  g.withContext do
+  withCheckOptions <| g.withContext do
     let gs ← Tactic.run g (Tactic.evalTactic stx)
     Term.synthesizeSyntheticMVarsNoPostponing
     return gs
-
-/-- The number of occurrences of rule `text` (reversed if `symm`) on side `side` of `g`. -/
-def occurrences (g : MVarId) (side : String) (text : String) (symm : Bool) : TermElabM Nat :=
-  withoutModifyingState <| g.withContext do
-    try
-      let h ← elabRuleText text symm
-      let (l, r) ← Diagram.Tactic.goalSides g
-      let e := if side == "rhs" then r else l
-      let (_, occs) ← if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
-          Diagram.Conventional.Bicat.findOccurrences e h
-        else Diagram.Conventional.findOccurrences e h
-      return occs.size
-    catch _ => return 0
 
 /-- The candidate moves on one side of `g`. -/
 def movesOn (g : MVarId) (side : String) (nLayers : Nat) (rules : Array String) :
@@ -115,10 +102,14 @@ def movesOn (g : MVarId) (side : String) (nLayers : Nat) (rules : Array String) 
   let mut out := #[]
   for r in rules do
     for symm in [false, true] do
-      let n ← occurrences g side r symm
+      let occs ← occurrencesOf g side r symm
       let arrow := if symm then "← " else ""
-      if n == 1 then out := out.push s!"diagram_rw {side} [{arrow}{r}]"
-      else for k in [1:n + 1] do out := out.push s!"diagram_rw {side} [{arrow}{r}] occ {k}"
+      if occs.size == 1 then out := out.push s!"diagram_rw {side} [{arrow}{r}]"
+      else for h : k in [:occs.size] do
+        -- name the occurrence by a layer only it contains (C2's `including t`), else by number
+        out := out.push <| match occs[k].2 with
+          | some t => s!"diagram_rw {side} [{arrow}{r}] including {t}"
+          | none => s!"diagram_rw {side} [{arrow}{r}] occ {k + 1}"
   for k in [1:nLayers] do out := out.push s!"diagram_exchange {side} at {k}"
   return out
 

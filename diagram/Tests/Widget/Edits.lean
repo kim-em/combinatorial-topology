@@ -165,6 +165,22 @@ example (M : D) (u : 𝟙_ C ⟶ A) : (λₗ M).inv ≫ u ⊵ₗ M = (λₗ M).i
 
 end Action
 
+/-! ## C2's `including t`: an occurrence among several, named by a layer -/
+
+example {X Y : C} (f f' : X ⟶ Y) (h : f = f') :
+    f ▷ X ≫ Y ◁ f = f' ▷ X ≫ Y ◁ f := by
+  run_tac do
+    let ts ← suggested #["h"] { side := "lhs", layers := #[1] }
+    check (ts.contains "diagram_rw lhs [h] including f ▷ X") s!"including: {ts}"
+    check (!ts.any (·.endsWith "occ 1")) s!"no `occ` once named: {ts}"
+    -- a client cannot name a layer the side does not display
+    let bad := { act "pattern" "lhs" 0 0 with including? := some "f' ▷ X" }
+    check ((← planAction (← getMainGoal) #["h"] bad) matches .error _) "foreign layer refused"
+  run_tac
+    step { act "pattern" "lhs" 0 0 with including? := some "f ▷ X" } #["h"]
+      "diagram_rw lhs [h] including f ▷ X"
+  diagram_close
+
 /-! ## R1: structural visibility (unitors, associators, unit wires, crossings) -/
 
 example (X : C) :
