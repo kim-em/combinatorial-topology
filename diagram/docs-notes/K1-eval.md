@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) whose cones are classified has exactly one resolution, so a well-defined value in every Gray model (§8z, §8za); the classification of the cones of every checked 3-cell is not established here. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -1097,11 +1097,20 @@ declaration's obligation is an equation (`Model2.eq3_of_sides`, `Model2.eq3_nonv
 has a height of several events has no reading. K2's `hB3` (`(atom3 P g).isSome →
 (bd3Ev? P g).isSome`) excludes it.
 
+## 8zd. The resolution theorem in dimension 3, final form
+
+`Eval/Resolve3Final.lean`.
+
+**A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) resolves, and has one
+value in every Gray model** (`Cell.resolve3H?_isSome_final`, `eval3_wellDefined_final`). The
+classification of its cones is K2's `cone3_classify_typed`. The resolution of its source is
+`source_resolves` (§8za). The hypotheses on the presentation are decidable checks: lawful labels,
+normal and unit-free atomic cones (`LabelLawful`, `ConesNormal`, `ConesUF`), typed declared
+boundaries matching the atomic cones (`BdTyped`, `AtomBdry`, `AtomCone`, `Atom1Letter`), readable
+3-generator boundaries (`hB3`), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+
 ## 9. Not done (next deliveries)
 
-- **`n = 3`:** the classification of the cones of a checked, typed 3-cell (`ConeClassified`,
-  K2's `cone3_classify`, conditional on `MergeCover`); given it, the resolution theorem is done
-  (§8za).
 - 4-dimensional declarations (`Model3.eq4`) and 3-generators (`bd3Ev?`) are stated on one event
   per height. Their sides with several events per height, or with interchanger steps, impose
   nothing or cannot be interpreted (§8zc).

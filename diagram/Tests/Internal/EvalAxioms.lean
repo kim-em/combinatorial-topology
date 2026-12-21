@@ -18,6 +18,7 @@ import Diagram.Internal.Eval.Resolve3Checked
 import Diagram.Internal.Eval.Resolve3Typed
 import Diagram.Internal.Eval.TreeCheck
 import Diagram.Internal.Eval.Sides
+import Diagram.Internal.Eval.Resolve3Final
 
 /-!
 # Axiom audit of K1-eval
@@ -583,3 +584,11 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Model3.rel3_of_sides' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Model3.rel3_of_sides
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_final' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_final
+
+/-- info: 'Diagram.Internal.Eval.eval3_wellDefined_final' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.eval3_wellDefined_final
