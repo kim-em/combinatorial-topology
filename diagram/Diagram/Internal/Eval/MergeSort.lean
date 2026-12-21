@@ -583,10 +583,12 @@ theorem piece_ok {back : Bool} {it : MItem} {p : MPiece} (h : it.piece P back = 
       · cases h
     · cases h
 
-/-- **Every disjoint merge cone sorts**: the sort of its flat source order by item is valid and
-ends at its canonical order. -/
-theorem MergeG.sorts_of_disjoint {m : MergeG} (h : m.Disjoint P) : m.Sorts P := by
-  obtain ⟨ps, hps, hd, hw, hcov⟩ := h
+/-- **A merge cone sorts** if its blocks are disjoint and left to right and each piece has
+strictly increasing heights below `n`, one per local event. -/
+theorem MergeG.sorts_of_pieces {m : MergeG} {ps : List MPiece} (hps : m.pieces P = some ps)
+    (hd : ps.Pairwise (fun p q => p.off + p.S ≤ q.off))
+    (hw : ∀ p ∈ ps, p.hts.Pairwise (· < ·) ∧ p.hts.length = p.evs.length ∧ ∀ h ∈ p.hts, h < m.n) :
+    m.Sorts P := by
   have hok : PiecesOK P ps := fun p hp => by
     obtain ⟨it, -, hit⟩ := mem_mapM_inv hps p hp
     exact ⟨(hw p hp).1, (hw p hp).2.1, piece_ok hit⟩
@@ -597,6 +599,12 @@ theorem MergeG.sorts_of_disjoint {m : MergeG} (h : m.Disjoint P) : m.Sorts P := 
   refine ⟨hsrc ▸ h1, ?_⟩
   rw [hsrc, h2]
   exact canonK_zero (P := P) m.back m.items ps hps 0 0
+
+/-- **Every disjoint merge cone sorts**: the sort of its flat source order by item is valid and
+ends at its canonical order. -/
+theorem MergeG.sorts_of_disjoint {m : MergeG} (h : m.Disjoint P) : m.Sorts P := by
+  obtain ⟨ps, hps, hd, hw, -⟩ := h
+  exact MergeG.sorts_of_pieces hps hd hw
 
 end SortProof
 
