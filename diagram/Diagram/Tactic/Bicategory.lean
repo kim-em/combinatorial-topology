@@ -29,12 +29,12 @@ def bicatSides? : TacticM (Option (Expr × Expr)) := do
     let some (_, l, r) := (← whnfR (← instantiateMVars (← g.getType))).eq? | return none
     if ← isBicategoryCell l then return some (l, r) else return none
 
-elab_rules : tactic
+@[no_fallback] elab_rules : tactic
   | `(tactic| diagram_show) => withMainContext do
     let some (l, r) ← bicatSides? | throwUnsupportedSyntax
     logInfo m!"lhs : {← toMessageData (← reify l)}\nrhs : {← toMessageData (← reify r)}"
 
-elab_rules : tactic
+@[no_fallback] elab_rules : tactic
   | `(tactic| diagram_rw $[$side]? [$[←%$rev]? $rule] at $i $j) => withMainContext do
     let some (l, r) ← bicatSides? | throwUnsupportedSyntax
     let rhs := isRhs side
@@ -43,7 +43,7 @@ elab_rules : tactic
     Term.synthesizeSyntheticMVarsNoPostponing
     replaceSide rhs new pf
 
-elab_rules : tactic
+@[no_fallback] elab_rules : tactic
   | `(tactic| diagram_rw $[$side]? [$[←%$rev]? $rule] $[occ $n]?) => withMainContext do
     let some (l, r) ← bicatSides? | throwUnsupportedSyntax
     let rhs := isRhs side
@@ -53,14 +53,14 @@ elab_rules : tactic
     Term.synthesizeSyntheticMVarsNoPostponing
     replaceSide rhs new pf
 
-elab_rules : tactic
+@[no_fallback] elab_rules : tactic
   | `(tactic| diagram_exchange $[$side]? at $i) => withMainContext do
     let some (l, r) ← bicatSides? | throwUnsupportedSyntax
     let rhs := isRhs side
     let (new, pf) ← exchangeLayers (if rhs then r else l) i.getNat
     replaceSide rhs new pf
 
-elab_rules : tactic
+@[no_fallback] elab_rules : tactic
   | `(tactic| diagram_insert $[$side]? [$[←%$rev]? $rule] at $k $[wire $n]?) => withMainContext do
     let some (l, r) ← bicatSides? | throwUnsupportedSyntax
     let rhs := isRhs side
@@ -69,7 +69,7 @@ elab_rules : tactic
     Term.synthesizeSyntheticMVarsNoPostponing
     replaceSide rhs new pf
 
-elab_rules : tactic
+@[no_fallback] elab_rules : tactic
   | `(tactic| diagram_close) => withMainContext do
     let some (l, r) ← bicatSides? | throwUnsupportedSyntax
     let g ← getMainGoal

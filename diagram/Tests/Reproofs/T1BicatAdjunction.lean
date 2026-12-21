@@ -8,10 +8,10 @@ import Tests.MathlibProofs.Audit
 
 Mathlib `Mathlib/CategoryTheory/Bicategory/Adjunction/Basic.lean` (pin `3b556f815b81`):
 
-* `Bicategory.rightZigzag_idempotent_of_left_triangle` (lines 73–86, a 4-step `calc`, 12 nonblank
+* `Bicategory.rightZigzag_idempotent_of_left_triangle` (lines 73–86, a 4-step `calc`, 10 nonblank
   proof lines);
-* `Bicategory.Adjunction.comp_left_triangle_aux` (129–142, 3-step `calc`, 13 lines);
-* `Bicategory.Adjunction.comp_right_triangle_aux` (144–157, 3-step `calc`, 13 lines).
+* `Bicategory.Adjunction.comp_left_triangle_aux` (129–142, 3-step `calc`, 12 lines);
+* `Bicategory.Adjunction.comp_right_triangle_aux` (144–157, 3-step `calc`, 12 lines).
 
 The goals are 2-cells of a bicategory: wires are 1-cells, regions are objects, the unit `η` is a
 cup and the counit `ε` a cap.  Each proof is a sequence of interchanges that brings a zigzag

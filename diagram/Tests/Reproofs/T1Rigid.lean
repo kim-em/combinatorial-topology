@@ -8,10 +8,10 @@ import Tests.MathlibProofs.Audit
 
 Mathlib `Mathlib/CategoryTheory/Monoidal/Rigid/Basic.lean` (pin `3b556f815b81`):
 
-* `comp_rightAdjointMate` (lines 340–360: `rw`, three `simp only`/`congr` normalisations and a
-  4-step `calc`, 18 nonblank proof lines);
-* `comp_leftAdjointMate` (362–382, the mirror image, 18 lines);
-* `rightAdjointMate_comp` (312–320, a 2-step `calc`, 6 lines).
+* `comp_rightAdjointMate` (lines 340–357: `rw`, three `simp only`/`congr` normalisations and a
+  4-step `calc`, 16 nonblank proof lines);
+* `comp_leftAdjointMate` (361–378, the mirror image, 16 lines);
+* `rightAdjointMate_comp` (316–325, a 2-step `calc`, 5 lines).
 
 The mate `fᘁ` is the box `f` with a cup on one side and a cap on the other.  For
 `(f ≫ g)ᘁ = gᘁ ≫ fᘁ` the right-hand side contains one snake (the cup of `Y` and the cap of `Y`)

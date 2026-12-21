@@ -8,9 +8,9 @@ import Tests.MathlibProofs.Audit
 
 Mathlib `Mathlib/CategoryTheory/Monoidal/Functor.lean` (pin `3b556f815b81`):
 
-* `Functor.LaxMonoidal.left_unitality_inv` (lines 108–112, one 6-step `rw`);
-* `Functor.OplaxMonoidal.associativity_inv` (313–318, one 10-step `rw`);
-* `Functor.Monoidal.map_associator_inv` (490–498, `cancel_epi` and a 15-step `rw`, 5 lines).
+* `Functor.LaxMonoidal.left_unitality_inv` (lines 108–112, one 8-step `rw`, 2 lines);
+* `Functor.OplaxMonoidal.associativity_inv` (313–318, one 10-step `rw`, 2 lines);
+* `Functor.Monoidal.map_associator_inv` (490–498, `cancel_epi` and a 15-step `rw`, 4 lines).
 
 A morphism `F.map φ` of `D` is a *functor box*: the diagram `φ` of `C` inside an `F`-region.
 The comparison maps `ε, μ` (lax), `η, δ` (oplax) are the merges and splits of `F`-regions; their
