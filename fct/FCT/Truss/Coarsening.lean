@@ -30,9 +30,13 @@ closed; surjectivity is used only where stated.
 * `OneTrussStr.retQuotStr`, `OneTrussStr.retQuotMap`, `OneTrussStr.ret_retQuotMap`,
   `OneTrussStr.exists_coarsening_coord`: **CN3(c)**, every set of singular elements is the
   retained set of a coarsening, with target a coordinate 1-truss.
+* `OneTrussStr.OutCoarsening`, `OneTrussStr.OutCoarsening.retOrderIso`: **CN3 packaged.**
+  Coarsenings out of `X` (targets in the universe of `X`), preordered by factorisation, have
+  antisymmetrization order-isomorphic to `(Set (sing X))ᵒᵈ` via the retained set.
 
 Together (a)–(c) are Wei's Prop. 2.20 (`Normalisation/Retained.lean` `retOrderIso`) for a single
-1-truss, without its openness hypothesis; we do not package them as an `OrderIso`.
+1-truss, without its openness hypothesis; `retOrderIso` is the `OrderIso` form, with `Set` of
+singular elements in place of Wei's `Finset (Fin numSing)`.
 
 ## Design
 
@@ -642,6 +646,99 @@ theorem exists_coarsening_coord (hR : ∀ s ∈ R, X.dim s = 0) :
     by rw [Hom.ret_comp_iso, ret_retQuotMap_of_subset X R hR]⟩
 
 end RetQuot
+
+/-! ### CN3 as an order isomorphism (Wei Prop. 2.20) -/
+
+section OutCoarsening
+
+variable (X : OneTrussStr T)
+
+/-- A **coarsening out of `X`**, with target a 1-truss in the universe of `X`. -/
+structure OutCoarsening where
+  /-- The carrier of the target. -/
+  carrier : Type u
+  [po : PartialOrder carrier]
+  /-- The target 1-truss. -/
+  str : OneTrussStr carrier
+  /-- The coarsening map. -/
+  map : Hom X str
+  isCoarsening : map.IsCoarsening
+
+attribute [instance] OutCoarsening.po
+
+namespace OutCoarsening
+
+variable {X}
+
+/-- **The factorisation preorder**: `F ≤ G` iff `G` factors through `F` by a coarsening. -/
+instance : Preorder (X.OutCoarsening) where
+  le F G := ∃ H : Hom F.str G.str, H.IsCoarsening ∧ ∀ a, H.toFun (F.map.toFun a) = G.map.toFun a
+  le_refl F := (Hom.exists_factor_iff F.isCoarsening F.isCoarsening).2 subset_rfl
+  le_trans F G K hFG hGK := (Hom.exists_factor_iff F.isCoarsening K.isCoarsening).2 <|
+    ((Hom.exists_factor_iff G.isCoarsening K.isCoarsening).1 hGK).trans
+      ((Hom.exists_factor_iff F.isCoarsening G.isCoarsening).1 hFG)
+
+/-- `F ≤ G` iff `ret G ⊆ ret F` (CN3(a)). -/
+lemma le_iff_ret_subset {F G : X.OutCoarsening} : F ≤ G ↔ G.map.ret ⊆ F.map.ret :=
+  Hom.exists_factor_iff F.isCoarsening G.isCoarsening
+
+/-- The retained set as a set of singular elements. -/
+def retSing (F : X.OutCoarsening) : Set {s : T // X.dim s = 0} := Subtype.val ⁻¹' F.map.ret
+
+lemma retSing_subset_iff {F G : X.OutCoarsening} :
+    G.retSing ⊆ F.retSing ↔ G.map.ret ⊆ F.map.ret :=
+  ⟨fun h a ha => h (a := ⟨a, Hom.dim_eq_zero_of_mem_ret ha⟩) ha,
+    fun h => Set.preimage_mono h⟩
+
+/-- The retained set as a monotone map to `(Set (sing X))ᵒᵈ`. -/
+def retHom : X.OutCoarsening →o (Set {s : T // X.dim s = 0})ᵒᵈ where
+  toFun F := OrderDual.toDual F.retSing
+  monotone' _ _ h := retSing_subset_iff.2 (le_iff_ret_subset.1 h)
+
+variable (X) in
+/-- The coarsening of CN3(c) retaining a given set of singular elements. -/
+noncomputable def ofRetSing (R : Set {s : T // X.dim s = 0}) : X.OutCoarsening where
+  carrier := X.RetQuot (Subtype.val '' R)
+  str := X.retQuotStr _
+  map := X.retQuotMap _
+  isCoarsening := isCoarsening_retQuotMap X _
+
+lemma retSing_ofRetSing (R : Set {s : T // X.dim s = 0}) : (ofRetSing X R).retSing = R := by
+  change Subtype.val ⁻¹' (X.retQuotMap _).ret = R
+  rw [ret_retQuotMap_of_subset X _ (by rintro _ ⟨s, -, rfl⟩; exact s.2)]
+  exact Set.preimage_image_eq R Subtype.val_injective
+
+/-- The retained set on the antisymmetrization of the factorisation preorder. -/
+def retAntisymm : Antisymmetrization X.OutCoarsening (· ≤ ·) → (Set {s : T // X.dim s = 0})ᵒᵈ :=
+  Quotient.lift retHom fun _ _ h => le_antisymm (retHom.monotone h.1) (retHom.monotone h.2)
+
+lemma retAntisymm_mk (F : X.OutCoarsening) :
+    retAntisymm (toAntisymmetrization _ F) = OrderDual.toDual F.retSing := rfl
+
+variable (X) in
+/-- **CN3 as an order isomorphism** (Wei Prop. 2.20, `retOrderIso`, for a single 1-truss and
+without openness): coarsenings out of `X`, ordered by factorisation and identified when they
+factor through each other, are order-isomorphic via the retained set to `(Set (sing X))ᵒᵈ`.
+Two coarsenings are identified iff their targets are isomorphic under `X`
+(`Hom.existsUnique_iso_iff`). -/
+noncomputable def retOrderIso :
+    Antisymmetrization X.OutCoarsening (· ≤ ·) ≃o (Set {s : T // X.dim s = 0})ᵒᵈ :=
+  OrderIso.ofSurjective
+    (OrderEmbedding.ofMapLEIff retAntisymm fun a b => by
+      induction a using Antisymmetrization.ind with | _ F =>
+      induction b using Antisymmetrization.ind with | _ G =>
+      rw [retAntisymm_mk, retAntisymm_mk, toAntisymmetrization_le_toAntisymmetrization_iff,
+        le_iff_ret_subset]
+      exact retSing_subset_iff)
+    fun R => ⟨toAntisymmetrization _ (ofRetSing X (OrderDual.ofDual R)),
+      congrArg OrderDual.toDual (retSing_ofRetSing _)⟩
+
+@[simp] lemma retOrderIso_mk (F : X.OutCoarsening) :
+    retOrderIso X (toAntisymmetrization _ F) = OrderDual.toDual F.retSing := rfl
+
+end OutCoarsening
+
+end OutCoarsening
 
 end OneTrussStr
 
