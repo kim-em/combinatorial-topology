@@ -395,12 +395,63 @@ async function view(lean) {
   log('✓ refusals: protocol, path length, maxDim; out-of-range height reported')
 }
 
+/** The internal editor: picks in the viewer of `diagram? internal` drive checked `attach` /
+ * `finish` steps through versioned edits; the result is the replay `Tests/Widget/ReplayInternalEdit.lean`. */
+async function iedit(lean) {
+  console.log('internal editor (diagram? internal, rpcInternalSuggest / rpcInternalEdit)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'InternalEdit.lean'))
+  await doc.open()
+  const panel = async needle => {
+    const pos = positionOf(doc.text, needle)
+    pos.character += 1
+    const ws = await doc.call(pos, 'Lean.Widget.getWidgets', pos)
+    const w = ws.widgets.find(w => w.id === NS + 'DiagramView')
+    assert.ok(w && w.props.edit, `no editing DiagramView at ${needle}`)
+    return { pos, props: w.props }
+  }
+  const moves = async (v, occ) => doc.call(v.pos, NS + 'rpcInternalSuggest', { protocol: P, view: v.props.view, occ })
+  const take = async (needle, occ, line) => {
+    const v = await panel(needle)
+    const r = await moves(v, occ)
+    const i = r.candidates.findIndex(c => c.line === line)
+    assert.ok(i >= 0 && r.candidates[i].ok, `no checked move '${line}' at ${occ}: ${JSON.stringify(r.candidates.map(c => c.line))}`)
+    const te = await doc.call(v.pos, NS + 'rpcInternalEdit', { protocol: P, docVersion: r.docVersion, view: v.props.view, occ, index: i })
+    assert.equal(te.textDocument.version, doc.version, 'a versioned edit')
+    await doc.setText(applyEdits(doc.text, te.edits))
+    log(`✓ pick ${occ.join('.')} → ${line}  (${r.candidates.length} checked move(s))`)
+    return { v, r, i }
+  }
+  // 2D: f f f ⇛ f.  The second wire of the target (R0, wire S1 = coordinate 3) is covered by
+  // both embeddings of m's source f f; take the second, then the last m, then close.
+  const r0 = await moves(await panel('diagram? internal using Mon\n    start fff'), [0, 3])
+  assert.deepEqual(r0.candidates.filter(c => c.boundary === 'target').map(c => c.line), ['attach m at target #1', 'attach m at target #2'])
+  // refusals: a stale version, an index out of range, a wrong occurrence length
+  const v0 = await panel('diagram? internal using Mon\n    start fff')
+  await expectReject(doc.call(v0.pos, NS + 'rpcInternalEdit', { protocol: P, docVersion: r0.docVersion + 7, view: v0.props.view, occ: [0, 3], index: 0 }), 'a stale document version')
+  await expectReject(doc.call(v0.pos, NS + 'rpcInternalEdit', { protocol: P, docVersion: r0.docVersion, view: v0.props.view, occ: [0, 3], index: 99 }), 'move number 99')
+  await expectReject(doc.call(v0.pos, NS + 'rpcInternalSuggest', { protocol: P, view: v0.props.view, occ: [0] }), 'an occurrence of the wrong dimension')
+  await take('diagram? internal using Mon\n    start fff', [0, 3], 'attach m at target #2')
+  await take('diagram? internal using Mon\n    start fff', [2, 1], 'attach m at target')
+  const last = await panel('diagram? internal using Mon\n    start fff')
+  const fin = await moves(last, [4, 1])
+  assert.deepEqual(fin.candidates.map(c => c.line), ['finish f1'], 'only the close remains at the top f')
+  await take('diagram? internal using Mon\n    start fff', [4, 1], 'finish f1')
+  // 3D: (m f) ; m ⇛ (f m) ; m by attaching assoc at the top, picked at the vertex of the first m
+  const v3 = await panel('diagram? internal using Mon\n    start monL')
+  assert.equal(v3.props.dim, 3)
+  await take('diagram? internal using Mon\n    start monL', [0, 1, 1], 'attach assoc at target')
+  await take('diagram? internal using Mon\n    start monL', [2, 1, 1], 'finish monR')
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  assert.ok(!/^\s*diagram\? /m.test(doc.text), 'both blocks are closed')
+  await checkReplay(lean, doc, 'InternalEdit')
+}
+
 const lean = new LeanServer(pkg, { log: process.env.LSP_LOG === '1' })
 try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
-  const parts = { r3, r4, r1, r3p, reader, replace, view }
+  const parts = { r3, r4, r1, r3p, reader, replace, view, iedit }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {

@@ -13,6 +13,8 @@ normal form `NF 2`, computed by kernel evaluation, is the 3-diagram of length 0 
 
 namespace Tests.Normalize.ZTower
 
+open scoped Diagram.Theory.Normalize.IterDec
+
 set_option synthInstance.maxSize 4096
 
 open Diagram.Theory.Shape Diagram.Theory.Normalize Tests.Normalize.ZTotal

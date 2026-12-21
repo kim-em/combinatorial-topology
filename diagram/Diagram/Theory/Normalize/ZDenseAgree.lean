@@ -25,6 +25,8 @@ strict normal form of the reclassified base).
 
 namespace Diagram.Theory.Normalize
 
+open scoped Diagram.Theory.Normalize.IterDec
+
 open Diagram.Theory.Shape LInt Relative ZBundle
 
 variable {L : Level}

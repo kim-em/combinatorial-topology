@@ -10,6 +10,9 @@ public import Diagram.Theory.Normalize.Relative.IsoNormal
 public import Diagram.Theory.Normalize.Relative.Direction
 public import Diagram.Theory.Normalize.Relative.DenseCmp
 public import Diagram.Theory.Normalize.Relative.DenseAgree
+public import Diagram.Theory.Normalize.Relative.DenseAgreeTop
+public import Diagram.Theory.Normalize.Relative.DenseAgreeStep
+public import Diagram.Theory.Normalize.Relative.DenseAgreeN
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -58,6 +61,11 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   the coarsening of `D` by lawful stage 1 (`hrvP_eq_nfOf`), so the absolute HRV normal
   form of a valid dense 2-diagram is N2's lawful dense normal form `nfFullL`
   (`normZ_rigid_two_eq_nfFullL`; thin labels, e.g. `Z²(ℕ)`: `absNorm_two_eq_nfFullL`).
+* `Relative/DenseAgreeTop.lean`, `Relative/DenseAgreeStep.lean`, `Relative/DenseAgreeN.lean`
+  — **agreement in every dimension**: the re-insertion degeneracies `hrvD n E` are HRV's
+  relative normalisations of the fibres for their own sinks (`hrvD_spec`), so the absolute
+  HRV normal form of a valid dense `(n + 1)`-diagram is the top-first normal form
+  `normalizeZ` (`normZ_rigid_eq_normalizeZ`; thin labels: `absNorm_eq_normalizeZ`).
 
 ## Deviations from HRV
 

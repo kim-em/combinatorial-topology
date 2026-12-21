@@ -8,6 +8,7 @@ import Tests.Normalize.TowerN
 import Tests.Normalize.ZBundle
 import Tests.Normalize.ZTotal
 import Tests.Normalize.ZTower
+import Tests.Normalize.HRVAgreeN
 import Diagram.Typing
 import Tests.Internal.Syllepsis
 
@@ -442,6 +443,14 @@ open Diagram.Theory.Normalize
 /-- info: 'Tests.Normalize.ZTower.D3_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Normalize.ZTower.D3_isTop
+
+/-- info: 'Diagram.Theory.Normalize.Relative.normZ_rigid_eq_normalizeZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.Relative.normZ_rigid_eq_normalizeZ
+
+/-- info: 'Diagram.Theory.Normalize.Relative.absNorm_eq_normalizeZ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.Relative.absNorm_eq_normalizeZ
 /-! Kernel-friendly evaluation (N5) and the 5D syllepsis checks. -/
 
 /-- info: 'Diagram.Typing.decDF_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
