@@ -111,8 +111,8 @@ theorem comp_ins_square (hL : Lawful L) {F₀ F : ZMap L} (hF₀ : F₀.OK) (hF 
     (hsingC : ∀ j, F.singC (skipAt F₀.dom.len p F.dom.len hmR j) = F₀.singC j) :
     ZMap.comp F₀ (insDeg L F₀.cod F.cod hmS q) = ZMap.comp (insDeg L F₀.dom F.dom hmR p) F := by
   unfold ZMap.comp
-  rw [dif_pos (show F₀.cod.len = (insDeg L F₀.cod F.cod hmS q).dom.len from rfl),
-    dif_pos (show (insDeg L F₀.dom F.dom hmR p).cod.len = F.dom.len from rfl)]
+  rw [dite_eq_left (show F₀.cod.len = (insDeg L F₀.cod F.cod hmS q).dom.len from rfl),
+    dite_eq_left (show (insDeg L F₀.dom F.dom hmR p).cod.len = F.dom.len from rfl)]
   simp only [insDeg, Fin.cast_eq_self]
   have hs : (fun j => skipAt F₀.cod.len q F.cod.len hmS (F₀.sing j)) =
       fun j => F.sing (skipAt F₀.dom.len p F.dom.len hmR j) := funext fun j => (hsing j).symm
@@ -165,20 +165,20 @@ theorem segsOf_dec : ∀ (ks : List (Cone R)) (pos k : Nat), (∀ c ∈ ks, 1 �
   | [], pos, k, _, hk => by
     simp only [List.map_nil, segsOf]
     by_cases h : pos + 1 ≤ k
-    · rw [if_pos (by omega), if_pos h, show k - 1 - pos = k - (pos + 1) by omega]
-    · rw [if_neg (by omega), if_neg h]
+    · rw [ite_eq_left (by omega), ite_eq_left h, show k - 1 - pos = k - (pos + 1) by omega]
+    · rw [ite_eq_right (by omega), ite_eq_right h]
   | c :: ks, pos, k, hi, hk => by
     have hc := hi c List.mem_cons_self
     simp only [List.map_cons, segsOf, Cone.dec]
     have e : (pos ≤ c.index - 1 ∧ c.index - 1 + c.body.source.length ≤ k - 1) ↔
         (pos + 1 ≤ c.index ∧ c.index + c.body.source.length ≤ k) := by omega
     by_cases h : pos + 1 ≤ c.index ∧ c.index + c.body.source.length ≤ k
-    · rw [if_pos (e.mpr h), if_pos h]
+    · rw [ite_eq_left (e.mpr h), ite_eq_left h]
       have ih := segsOf_dec ks (c.index - 1 + c.body.source.length) k
         (fun c' hc' => hi c' (List.mem_cons_of_mem _ hc')) hk
       rw [ih, show c.index - 1 + c.body.source.length + 1 = c.index + c.body.source.length by omega,
         show c.index - 1 - pos = c.index - (pos + 1) by omega]
-    · rw [if_neg (fun h' => h (e.mp h')), if_neg h]
+    · rw [ite_eq_right (fun h' => h (e.mp h')), ite_eq_right h]
 
 theorem segsWidth_append (a b : List (Seg R)) : segsWidth (a ++ b) = segsWidth a + segsWidth b := by
   induction a with
@@ -199,13 +199,13 @@ theorem segs_drop : ∀ (ks : List (Cone R)) (pos k : Nat) (S : List (Seg R)) (P
       segsOf pos (k - 1) (dropC P ks) = some (S₁ ++ S₂) ∧ S₁.length = posF pos (P - pos) ks
   | [], pos, k, S, P, h1, h2, _, h => by
     simp only [segsOf] at h
-    rw [if_pos (by omega)] at h
+    rw [ite_eq_left (by omega)] at h
     obtain rfl := (Option.some.inj h).symm
     refine ⟨List.replicate (P - pos) .keep, List.replicate (k - P - 1) .keep, ?_,
       segsWidth_replicate _, ?_, by simp [posF]⟩
     · rw [← List.replicate_succ, ← List.replicate_add]; congr 1; omega
     · simp only [dropC, List.map_nil, segsOf]
-      rw [if_pos (by omega), ← List.replicate_add]; congr 2; omega
+      rw [ite_eq_left (by omega), ← List.replicate_add]; congr 2; omega
   | c :: ks, pos, k, S, P, h1, h2, hs, h => by
     have hidx := segsOf_index _ _ _ _ h
     simp only [segsOf] at h
@@ -218,12 +218,12 @@ theorem segs_drop : ∀ (ks : List (Cone R)) (pos k : Nat) (S : List (Seg R)) (P
         refine ⟨List.replicate (c.index - pos) .keep ++ .cone c.body :: T₁, T₂, by simp, ?_, ?_, ?_⟩
         · rw [segsWidth_append, segsWidth_replicate]
           simp only [segsWidth, Seg.width]; omega
-        · rw [dropC_cons, if_neg (by omega)]
+        · rw [dropC_cons, ite_eq_right (by omega)]
           simp only [segsOf]
-          rw [if_pos ⟨hc.1, by omega⟩, hT']
+          rw [ite_eq_left ⟨hc.1, by omega⟩, hT']
           simp
         · simp only [posF, List.length_append, List.length_replicate, List.length_cons, hlen]
-          rw [if_pos (by omega)]
+          rw [ite_eq_left (by omega)]
           rw [show P - pos - (c.index - pos) - c.body.source.length =
             P - (c.index + c.body.source.length) by omega]
           omega
@@ -243,11 +243,11 @@ theorem segs_drop : ∀ (ks : List (Cone R)) (pos k : Nat) (S : List (Seg R)) (P
         · rw [dropC_all hall, segsOf_dec _ _ _ (fun c' hc' => by have := hall c' hc'; omega)
             (by omega)]
           simp only [segsOf]
-          rw [if_pos ⟨by omega, hc.2⟩, hT]
+          rw [ite_eq_left ⟨by omega, hc.2⟩, hT]
           simp only [Option.map_some, Option.some.injEq]
           rw [← List.append_assoc, ← List.replicate_add]
           congr 2; omega
-        · simp only [posF]; rw [if_neg (by omega)]; simp
+        · simp only [posF]; rw [ite_eq_right (by omega)]; simp
     · cases h
 
 theorem segs_cone_mem : ∀ {ks : List (Cone R)} {pos k : Nat} {S : List (Seg R)},
@@ -351,7 +351,7 @@ theorem bodiesMap_skip (A B : List (ConeBody R)) (x : ConeBody R) (hx : x.source
     rcases hv : (bodiesMap 0 A)[j]? with _ | v
     · rfl
     · have hm := lt_of_mem_bodiesMap (List.mem_of_getElem? hv)
-      simp only [Option.map_some, if_pos (show v < A.length by omega)]
+      simp only [Option.map_some, ite_eq_left (show v < A.length by omega)]
   · rename_i hj
     rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega),
       show j + 1 - (bodiesMap 0 A).length = (j - (bodiesMap 0 A).length) + 1 by omega,
@@ -359,7 +359,7 @@ theorem bodiesMap_skip (A B : List (ConeBody R)) (x : ConeBody R) (hx : x.source
     rcases hv : (bodiesMap A.length B)[j - (bodiesMap 0 A).length]? with _ | v
     · rfl
     · have hm := lt_of_mem_bodiesMap (List.mem_of_getElem? hv)
-      simp only [Option.map_some, if_neg (show ¬ v < A.length by omega)]
+      simp only [Option.map_some, ite_eq_right (show ¬ v < A.length by omega)]
 
 end Segs
 
@@ -541,7 +541,7 @@ def insD (X Y : Zigzag L) (k : Nat) : ZMap L :=
 variable {L}
 
 theorem insD_eq {X Y : Zigzag L} (h : Y.len = X.len + 1) (k : Nat) :
-    insD L X Y k = insDeg L X Y h k := dif_pos h
+    insD L X Y k = insDeg L X Y h k := dite_eq_left h
 
 theorem insD_dom (X Y : Zigzag L) (k : Nat) : (insD L X Y k).dom = X := by
   unfold insD; split <;> rfl
@@ -624,7 +624,7 @@ theorem strandDeg_deg (hL : Lawful L) {O : NormOps L} (hO : O.Correct) {D₀ D :
     change (regDual (Fin.cast h) i.castSucc).val = (regDual (Fin.cast h) i.succ).val at this
     have a := regDual_cast h i.castSucc
     have b := regDual_cast h i.succ
-    simp only [Fin.coe_castSucc, Fin.val_succ] at a b
+    simp only [Fin.val_castSucc, Fin.val_succ] at a b
     omega
   · obtain ⟨hm, e, hT⟩ := hsC j
     show NormOps.DegZ O.Deg (insD L _ _ _)

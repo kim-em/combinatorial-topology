@@ -238,11 +238,11 @@ theorem spliceFwd_drop (x : Cospan R) : ∀ (ks : List (Cone R)) (pos : Nat)
       · simp [List.take_append_of_le_length (show c.index - pos ≤ u.length by omega)]
       · have hl' : ((u.drop (c.index - pos)).drop c.body.source.length).length =
             u.length - (c.index - pos) - c.body.source.length := by simp; omega
-        simp only [posF, if_pos hc, List.length_append, List.length_take, List.length_cons, hlen,
+        simp only [posF, ite_eq_left hc, List.length_append, List.length_take, List.length_cons, hlen,
           hl']
         rw [Nat.min_eq_left (by omega)]
         omega
-      · rw [dropC_cons, if_neg (by omega)]
+      · rw [dropC_cons, ite_eq_right (by omega)]
         simp only [spliceFwd]
         have h2' : ¬ (u ++ v).length < c.index - pos + c.body.source.length := by simp; omega
         have ed' : (u ++ v).drop (c.index - pos) = u.drop (c.index - pos) ++ v :=
@@ -266,7 +266,7 @@ theorem spliceFwd_drop (x : Cospan R) : ∀ (ks : List (Cone R)) (pos : Nat)
       obtain ⟨tk, tk'⟩ := take_mark u v x hg
       refine ⟨u, v.take (c.index - pos - 1 - u.length) ++ c.body.target :: tl, ?_, ?_, ?_⟩
       · rw [tk]; simp
-      · simp only [posF, if_neg hc]
+      · simp only [posF, ite_eq_right hc]
       · have hall : ∀ k ∈ c :: ks, pos + u.length < k.index := by
           intro k hk
           rcases List.mem_cons.mp hk with rfl | hk
@@ -282,7 +282,6 @@ theorem spliceFwd_drop (x : Cospan R) : ∀ (ks : List (Cone R)) (pos : Nat)
           rw [drop_mark u v x hg]; congr 1
         have et : (u ++ v).take (c.index - (pos + 1)) = u ++ v.take (c.index - pos - 1 - u.length) := by
           rw [show c.index - (pos + 1) = c.index - pos - 1 by omega]
-          try exact tk'
         simp only [h1', ↓reduceIte, h2', ed, h3, ne_eq, not_true_eq_false, htl, et,
           bind, Except.bind, pure, Except.pure, List.append_assoc]
 
@@ -329,13 +328,13 @@ theorem spliceBwd_drop (x : Cospan R) : ∀ (ks : List (Cone R)) (pos : Nat)
         simp; omega
       refine ⟨u.take (c.index - pos) ++ c.body.source ++ o₁, o₂, ?_, ?_, ?_, ?_⟩
       · simp [List.take_append_of_le_length (show c.index - pos ≤ u.length by omega)]
-      · rw [hlo]; simp only [posB, if_pos hc, hlen, hu']
-      · rw [hlo]; simp only [posF, if_pos (show c.index - pos + c.body.source.length ≤
+      · rw [hlo]; simp only [posB, ite_eq_left hc, hlen, hu']
+      · rw [hlo]; simp only [posF, ite_eq_left (show c.index - pos + c.body.source.length ≤
           c.index - pos + c.body.source.length + o₁.length by omega)]
         rw [show c.index - pos + c.body.source.length + o₁.length - (c.index - pos) -
           c.body.source.length = o₁.length by omega, hF]
         omega
-      · rw [hlo, dropC_cons, if_neg (by omega)]
+      · rw [hlo, dropC_cons, ite_eq_right (by omega)]
         simp only [spliceBwd]
         have ed' : (u ++ v).drop (c.index - pos) = t' :: (u' ++ v) := by
           rw [List.drop_append_of_le_length (by omega), hu]; rfl
@@ -356,8 +355,8 @@ theorem spliceBwd_drop (x : Cospan R) : ∀ (ks : List (Cone R)) (pos : Nat)
       obtain ⟨tk, tk'⟩ := take_mark u v x hg
       refine ⟨u, v.take (c.index - pos - 1 - u.length) ++ c.body.source ++ tl, ?_, ?_, ?_, ?_⟩
       · rw [tk]; simp
-      · simp only [posB, if_neg hc]
-      · simp only [posF]; rw [if_neg (by omega)]
+      · simp only [posB, ite_eq_right hc]
+      · simp only [posF]; rw [ite_eq_right (by omega)]
       · have hall : ∀ k ∈ c :: ks, pos + u.length < k.index := by
           intro k hk
           rcases List.mem_cons.mp hk with rfl | hk
@@ -375,7 +374,6 @@ theorem spliceBwd_drop (x : Cospan R) : ∀ (ks : List (Cone R)) (pos : Nat)
           exact ⟨by omega, h3.2⟩
         have et : (u ++ v).take (c.index - (pos + 1)) = u ++ v.take (c.index - pos - 1 - u.length) := by
           rw [show c.index - (pos + 1) = c.index - pos - 1 by omega]
-          try exact tk'
         simp only [h1', ↓reduceIte, ed, h3', htl, et, bind, Except.bind, pure, Except.pure,
           List.append_assoc]
 
@@ -553,7 +551,7 @@ theorem checkCone_shift {sl sl' : List D} {k : Cone R} (d : Nat) (hd : d ≤ k.i
 theorem getElem?_ins2_lt {α : Type} (l : List α) {p : Nat} (hp : p ≤ l.length) (x : α) {q : Nat}
     (hq : q < p) : (ins2 l p x)[q]? = l[q]? := by
   unfold ins2
-  rw [List.getElem?_append_left (by simp; omega), List.getElem?_take, if_pos hq]
+  rw [List.getElem?_append_left (by simp; omega), List.getElem?_take, ite_eq_left hq]
 
 theorem getElem?_ins2_ge {α : Type} [Inhabited α] (l : List α) {p : Nat} (hp : p ≤ l.length)
     (hp1 : 1 ≤ p) {q : Nat} (hq : p + 1 ≤ q) :
@@ -591,12 +589,12 @@ theorem checkCones_drop [Inhabited D] {sl₀ : List D} {P : Nat} (hP : 2 * P + 1
     simp only [checkCones]
     refine bind_ok.mpr ⟨(), (withCtx_ok _ _ _).mpr ?_, ih⟩
     rcases hs k List.mem_cons_self with hl | hr
-    · rw [if_neg (by omega)]
+    · rw [ite_eq_right (by omega)]
       have := checkCone_shift (sl' := sl₀) 0 (Nat.zero_le _) (fun q _ hq2 => by
         rw [nth?_eq_getElem?, nth?_eq_getElem?, Nat.mul_zero, Nat.sub_zero]
         exact getElem?_ins2_lt sl₀ (by omega) _ (by omega)) hk
       simpa using this
-    · rw [if_pos hr]
+    · rw [ite_eq_left hr]
       have := checkCone_shift (sl' := sl₀) 1 (by omega) (fun q hq1 _ => by
         rw [nth?_eq_getElem?, nth?_eq_getElem?, Nat.mul_one]
         have := getElem?_ins2_ge sl₀ (p := 2 * P + 1) (by omega) (by omega) (q := q) (by omega)
