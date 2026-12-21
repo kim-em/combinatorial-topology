@@ -3,7 +3,7 @@ import Diagram.Tactic.Internal
 
 /-! # K2 the inverse of an atomic cone is typed: examples and axiom audit
 
-`invConeTyped` gives `LocalTypedI` for the inverse cone of an invertible generator from lawful
+`invConeTyped` gives `LocalTypedI` for the inverse cone of a generator marked invertible from lawful
 labels and typed boundaries, which the kernel decides (no `native_decide`): for the walking
 2-cell, and for a 3-cell of the Eckmann–Hilton scalars in dimension 3. The general lemmas are
 audited for axioms. -/
@@ -15,11 +15,11 @@ namespace K2OrientConeTest
 diagram_signature Walk where
   object A B
   arrow f g : A -> B
-  cell alpha : f => g
+  invertible cell alpha : f => g
 
 diagram_signature EH3 where
   object x
-  cell a b : id (id x) => id (id x)
+  invertible cell a b : id (id x) => id (id x)
 
 /-- The atomic cone of `α : f ⇒ g`. -/
 def coneα : Diag 2 := match coneOf Walk ⟨4, 2⟩ with
@@ -42,12 +42,12 @@ set_option maxRecDepth 100000
 example : LocalTypedI Walk (fun _ => true) 2 (inv? Walk coneα) :=
   invConeTyped (labelLawful?_sound (by decide +kernel))
     (boundariesTyped?_sound (by decide +kernel))
-    (g := ⟨4, 2⟩) rfl rfl rfl
+    (g := ⟨4, 2⟩) rfl rfl rfl rfl
 
 example : LocalTypedI EH3 (fun _ => true) 3 (inv? EH3 coneA) :=
   invConeTyped (labelLawful?_sound (by decide +kernel))
     (boundariesTyped?_sound (by decide +kernel))
-    (g := ⟨1, 3⟩) rfl rfl rfl
+    (g := ⟨1, 3⟩) rfl rfl rfl rfl
 
 /-- info: 'Diagram.Typing.invConeTyped' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

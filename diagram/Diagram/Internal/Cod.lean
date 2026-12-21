@@ -35,34 +35,16 @@ theorem bwdComplete_ops0 (sig : Signature) : BwdComplete (ops0 sig) := by
   cases r with
   | id => simp [ops0] at h; subst h; rfl
   | step x y l =>
-    simp only [ops0] at h
-    by_cases hx : x ≠ a
-    · simp [hx, raise, bind, Except.bind] at h
-    · simp only [ne_eq, Decidable.not_not] at hx
-      subst hx
-      rcases h1 : findGen sig x.gen with e | _ <;> simp [h1, bind, Except.bind] at h
-      rcases h2 : findGen sig y.gen with e | _ <;> simp [h2] at h
-      by_cases h3 : x.gen.dim < y.gen.dim <;> simp [h3, raise, pure, Except.pure] at h
-      rcases h4 : checkLabel sig x.gen y.gen l with e | _ <;> simp [h4] at h
-      subst h
-      simp [ops0]
+    obtain ⟨rfl, rfl⟩ := checkR0_step_ok sig h
+    simp [ops0]
 
 theorem codOK_ops0 (sig : Signature) : CodOK (ops0 sig) := by
   intro r a b ha h
   cases r with
   | id => simp [ops0] at h; subst h; exact ha
   | step x y l =>
-    simp only [ops0] at h
-    by_cases hx : x ≠ a
-    · simp [hx, raise, bind, Except.bind] at h
-    · simp only [ne_eq, Decidable.not_not] at hx
-      subst hx
-      rcases h1 : findGen sig x.gen with e | _ <;> simp [h1, bind, Except.bind] at h
-      rcases h2 : findGen sig y.gen with e | e2 <;> simp [h2] at h
-      by_cases h3 : x.gen.dim < y.gen.dim <;> simp [h3, raise, pure, Except.pure] at h
-      rcases h4 : checkLabel sig x.gen y.gen l with e | _ <;> simp [h4] at h
-      subst h
-      simp [ops0, h2, bind, Except.bind, pure, Except.pure]
+    obtain ⟨rfl, rfl⟩ := checkR0_step_ok sig h
+    exact checkR0_step_cod sig h
 
 /-! ## Splicing -/
 

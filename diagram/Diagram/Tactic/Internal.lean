@@ -33,7 +33,9 @@ example : Cell Walk 2 Walk.f Walk.g := by
 `object`s (0-cells), `arrow`s `s -> t` between objects, `cell`s `s => t` between parallel
 diagrams of any dimension (the dimension is one more than that of the boundary terms), and
 `relation`s `s = t` (equations of the truncated presentation; checked parallel, not usable in
-diagrams).  Boundary terms: generator names, `id t`, `t ; u` (composite along the top
+diagrams).  A cell is directed unless marked *invertible* (decision 13), either with the prefix
+`invertible cell α : s => t` or by a later line `invertible α`; the flag is copied into the
+signature entry (`GenEntry.invertible`).  Boundary terms: generator names, `id t`, `t ; u` (composite along the top
 boundary), `t ⊗ u` or juxtaposition `t u` (composite along the 0-boundary: words of arrows,
 horizontal composite of 2-diagrams).  Lower-dimensional operands are lifted by identities.
 
@@ -188,6 +190,12 @@ syntax (name := sigArrow) &"arrow" (ppSpace colGt ident)+ " : " dterm (" -> " <|
 /-- `cell α β … : s => t`: cells between parallel diagrams. -/
 syntax (name := sigCell) &"cell" (ppSpace colGt ident)+ " : " dterm (" => " <|> " ⇒ ") dterm :
   diagramSigItem
+/-- `invertible cell α β … : s => t`: invertible cells (decision 13).  Their inverses and
+cancellation bubbles are admitted besides the cells themselves. -/
+syntax (name := sigInvCell) &"invertible" &"cell" (ppSpace colGt ident)+ " : " dterm
+  (" => " <|> " ⇒ ") dterm : diagramSigItem
+/-- `invertible α β …`: mark cells declared above as invertible (decision 13). -/
+syntax (name := sigInvertible) &"invertible" (ppSpace colGt ident)+ : diagramSigItem
 /-- `relation r : s = t`: an equation of the truncated presentation. -/
 syntax (name := sigRelation) &"relation" (ppSpace colGt ident)+ " : " dterm " = " dterm :
   diagramSigItem
@@ -273,6 +281,11 @@ def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Synt
       let name := match e with | .term n _ _ => n | .dims n _ _ => n | .pres e => e.name
       let at_ := (refs.find? (·.1 == name)).map (·.2) |>.getD ref
       throwErrorAt at_ "diagram [{SpecError.code e}]: {SpecError.message e}"
+  -- invertible generators: cells of dimension ≥ 2 only, for now (decision 13)
+  for d in P.gens do
+    if d.invertible && d.dim < 2 then
+      let at_ := (refs.find? (·.1 == d.name)).map (·.2) |>.getD ref
+      throwErrorAt at_ "diagram [unsupported/invertible]: `{d.name}` has dimension {d.dim}; invertible generators of dimension below 2 are not supported yet"
   let presN := ns ++ `pres
   let sigN := ns ++ `sig
   let conesN := ns ++ `cones
@@ -324,13 +337,35 @@ def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Synt
     { name := ns, mode := .internal, telescope := mkConst ``True, params := #[],
       generators := gens, laws := laws, uses := uses, doc := doc }
 
+/-- Mark the declaration `n` (declared by an earlier item of `out`) invertible, for the line
+`invertible n`.  Only cells of dimension at least 2 can be marked, and only once. -/
+def markInvertible (out : Array SpecDecl) (n : Syntax) : CommandElabM (Array SpecDecl) := do
+  let s := n.getId.toString
+  let some i := out.findIdx? (·.name == s)
+    | throwErrorAt n "diagram [select/no-match]: `invertible {s}`: no generator `{s}` is declared above"
+  let d := out[i]!
+  if d.invertible then
+    throwErrorAt n "diagram [decode/duplicate-name]: `{s}` is already declared invertible"
+  if d.kind == .relation then
+    throwErrorAt n "diagram [type/dimension]: `{s}` is a relation; only cells can be invertible"
+  if d.bdry.isNone then
+    throwErrorAt n "diagram [type/dimension]: `{s}` is an object; only cells can be invertible"
+  return out.set! i { d with invertible := true }
+
 /-- Parse the items of a `diagram_signature`. -/
 def parseItems (items : Array Syntax) : CommandElabM (List SpecDecl × List (String × Syntax)) := do
   let mut out : Array SpecDecl := #[]
   let mut refs : Array (String × Syntax) := #[]
   for it in items do
-    let names := it[1].getArgs
     let kindOf := it.getKind
+    if kindOf == ``sigInvertible then
+      for n in it[1].getArgs do
+        out ← markInvertible out n
+      continue
+    -- `invertible cell …` is `cell …` shifted by one atom
+    let invertible := kindOf == ``sigInvCell
+    let it := if invertible then mkNullNode (it.getArgs.extract 1 it.getNumArgs) else it
+    let names := it[1].getArgs
     let bdry ← if kindOf == ``sigObject then pure none else do
       let s ← toITerm it[3]
       let t ← toITerm it[5]
@@ -338,7 +373,7 @@ def parseItems (items : Array Syntax) : CommandElabM (List SpecDecl × List (Str
     let kind := if kindOf == ``sigRelation then GenKind.relation else .cell
     let dim? := if kindOf == ``sigArrow then some 1 else none
     for n in names do
-      out := out.push { name := n.getId.toString, kind, bdry, dim? }
+      out := out.push { name := n.getId.toString, kind, bdry, dim?, invertible }
       refs := refs.push (n.getId.toString, n)
   return (out.toList, refs.toList)
 

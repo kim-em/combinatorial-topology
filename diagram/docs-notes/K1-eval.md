@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l); a value of every checked 3-cell is not. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -25,11 +25,15 @@ exactly (§8).
 | `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
 | `Diagram/Internal/Eval/Gray.lean` | `GrayCategory` (mixin on a `Category`), notation `⊲ ⊳ ⊲₃ ⊳₃`, `whiskerLeft_of_eq_id`, `whiskerRight_of_eq_id`, `interchange_congr_left/right`, `interchange_id_left`, `interchange_id_right`. `thinHom`, `thinIso`, `thinBicategory`, `thinBicategory_strict`, `StrictGray` and its instance, `StrictGray.interchange_hom`. |
 | `Diagram/Internal/Eval/GrayEval.lean` | `gray_whiskerLeft_eqToHom`, `gray_eqToHom_whiskerRight`, `grayWhiskerWhisker`. `Gens2G`, `evalEv`, `evalEv_eq`, `evalSeq`, `evalSeq_append`, `evalEv_split`, `evalSeq_congrW`, `evalSeq_whisker`. `Gens2.toGray`, `Gens2.evalSeq_toGray`. |
-| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. `Model3`. `Model2.toModel3`. |
+| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
+| `Diagram/Internal/Eval/Model3H.lean` | `Model3` (with `rel3` on heights and `eq4` on steps), `Model2.toModel3`. |
+| `Diagram/Internal/Eval/Sides.lean` | `SidesRes`, `SidesResolve`, `sidesResolveB`, `Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`, `Model3.rel3_of_sides`. `SidesRes4`, `SidesResolve4`, `sidesResolve4B`, `Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`. `Bd3Read`, `bd3ReadB`. |
 | `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
 | `Diagram/Internal/Eval/Ichg.lean` | `whiskerRight₃Iso`, `grayPair₁`, `grayPair₂`. `Five` (a word cut into `U s₁ M s₂ V` around two events), `five_of_swap`, `Five.ok₁`, `Five.ok₂`, `Five.tgt₁`, `Five.tgt₂`, `Five.e₀`, `Five.e₁`, `Five.α`. `Gens1.evalW_eq₃`. `Gens2G.evalSeq_pair`, `Gens2G.pair₁`, `Gens2G.pair₂`, `Gens2G.ichg`, `Gens2G.evalSeqTo_split₃`, `Gens2G.ichgIn`. |
 | `Diagram/Internal/Eval/Ctr.lean` | `flat_append`. `Ctr`, `Ctr.y'`, `Ctr.src`, `Ctr.tgt`, `Ctr.apply`, `Ctr.OK`. Codes: `Ctr.fwdAt`, `Ctr.bwdAt`, `Ctr.sing`, `Ctr.mid`, `Ctr.body`, `Ctr.code`. `swap_in`, `Ctr.OK.split`, `Ctr.OK.flat_eq`, `Ctr.OK.apply_ok`, `Ctr.OK.apply_tgt`, `Ctr.OK.five`. `Gens2G.ctrIsoLf`, `Gens2G.ctrIso`. |
-| `Diagram/Internal/Eval/Resolve3H.lean` | `singles`, `flat_singles`, `events?`, `events?_eq`, `events?_singles`. `Step3` (`gen`, `cosp`), `legApply`, `legUnapply`, `legOK`, `Step3.next`, `Step3.OK`, `Steps3OK`, `steps3Apply`, `legCode`, `Step3.code`, `steps3Code`, with the typing lemmas. `Gens2G.legIso`, `Gens3.evalStep`, `Gens3.evalSteps`. `readCtr`, `readLeg`, `decodeStep`, `decodeStep_sound`, `code_lf_ne`, `readCtr_code`, `readEv3_legCode`, `readLeg_code`, `decodeStep_code`. `resolve3H`, `resolve3H_sound`, `resolve3H_complete`, `steps3Code_inj`. `Resolution3H`, `Cell.resolve3H?`, `Resolution3H.ext_tagged`, `evalCell3H`, `evalCell3H_unique`. |
+| `Diagram/Internal/Eval/Resolve3H.lean` | `MStep.Read`, `Step3OK`, `Steps3OK`, `steps3Apply`, `steps3Code`, with the typing lemmas. `Gens3.evalSteps`. `decodeStep`, `decodeStep_sound`, `mapM_bind`, `MStep.code_eq`, `decodeStep_code`. `resolve3H`, `resolve3H_sound`, `resolve3H_complete`, `steps3Code_inj`. `Resolution3H`, `Cell.resolve3H?`, `Resolution3H.ext_tagged`, `evalCell3H`, `evalCell3H_unique`. |
+| `Diagram/Internal/Eval/MergeSeg.lean` | `MergeG.keep`, `pairGo`, `pairBwd`, `pairCones`, `MStep`, `segsNext`, `SegsOK`, `MStep.segs`, `MStep.next`, `MStep.OK`, `MStep.code`, with the typing lemmas. `pairCones_single`, `pairCones_fwd`, `pairCones_bwd`, `MStep.code_single`. `Gens3.segsVal`, `Gens3.mstepVal`. |
+| `Diagram/Internal/Eval/ReadMerge.lean` | `mapM_length`, `mapM_cons_some`, `mem_of_mapM`. `Tagged3Bwd`/`tagged3BwdB`. `itemCands`, `prodCands`, `mcands`, `readMergeG`, `readMergeG_sound`. `mem_prodCands`, `atom3_none_of_atom2`, `shL`, `readCone_shiftList`, `piece_target`, `readHeight_splice`, `mem_itemCands`, `readMergeG_isSome`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
@@ -56,6 +60,8 @@ exactly (§8).
 | `Tests/Internal/EvalResolve3.lean` | `Mon` is tagged in dimension 3; the associator cell resolves to one 3-event; its cone shifted by one letter resolves on `f f f f`; unshifted and identity cospans are rejected (kernel `decide`); the cell's value in the Gray model and its independence of the resolution. |
 | `Tests/Internal/EvalCtr.lean` | Contraction codes: the hand-written `EH` contractions, and K4's `contractBase` on beads and on a generator with a two-letter source. A typed contraction of `a ; b` and its merged height; the wrong order is rejected. The contraction values of the `EH` scalars in any Gray category. |
 | `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
+| `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
+| `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -72,7 +78,10 @@ not typecheck (`Tests/Internal/Eval.lean`, `Fields missing: eq3`).
   word. `evalW_append` is the unbiased associativity law.
 - `Model2 P B`: a strict 2-category (`Bicategory` + `Bicategory.Strict`). A monoidal category is
   the one-object case (`MonoidalSingleObj`). The test proves that `C ⥤ C` is strict as a
-  one-object 2-category.
+  one-object 2-category. A 3-dimensional declaration `s ⇒ t` is the equation `eq3` between the
+  values of every pair of resolutions of `s` and `t` into heights (several events per height,
+  each height applied right to left, `flat`; the codes of heights are `heightsCode`). One event
+  per height is the case `es.map ([·])` (`heightsCode_singletons`, `flat_singletons`).
 
 Generators are assigned on their **declared** boundaries (`bd1`, `bd2`), so the interpretation
 of a 2-generator is a 2-cell between the values of its declared boundary words.
@@ -504,7 +513,8 @@ list of 3-events is the vertical composite (`evalSeq3`).
 
 *Models.* `Model3` holds the relations in dimensions 1–3 as equations, and every 4-dimensional
 declaration as an equation between the values of two lists of 3-events that form its sides.
-A 2-dimensional model in a strict 2-category gives a 3-dimensional model in its Gray category
+Its 3-relations (`rel3`) are stated on resolutions into heights, as `eq3`. A 2-dimensional
+model in a strict 2-category gives a 3-dimensional model in its Gray category
 (`Model2.toModel3`). There the 3-generators are the equations `eq3`, and the 4-dimensional
 declarations hold because 3-cells are equalities.
 
@@ -584,7 +594,9 @@ whose target is not the merged height) are not read.
 
 ## 8l. Reading 3-diagrams with interchanger steps
 
-`Eval/Resolve3H.lean`.
+`Eval/Resolve3H.lean`. *Superseded by §8q*: the steps described here (`gen`, and `cosp` with
+`Option Ctr` legs) are now special cases of the cospan steps of §8p, and were removed. The
+history is kept for the values: a contraction leg was `ctrIso` (`Eval.Ctr`, still present).
 
 The regular slices of a homotopy.io 3-diagram are lists of heights, since an interchanger passes
 through a slice with two events at one height. A step (`Step3`) is either a 3-generator applied
@@ -624,17 +636,501 @@ heights of one event each, and legs that contract two one-event heights. Every c
 resolving, contractions of more heights, and 3-generators beside a height of several events are
 open.
 
+## 8m. Gray coherence for interchangers of events
+
+`Eval/GrayCoh.lean`.
+
+In a strict 2-category, two composites of interchangers between the same orders of disjoint
+events are equal, since every interchanger there is an identity. In a Gray category they are
+invertible 3-cells, and coherence becomes a theorem. Matsumoto's theorem reduces it to two
+local relations: swaps at far-apart positions commute, and three events satisfy the braid
+relation. Both are proved here, for blocks of events as well as single events.
+
+*The block interchanger* (`Gens2G.blk`). Take the word `U S R`, where `S` is the declared source
+of a 2-generator `i`, and a list `L` of events on `R`. The event `(|U|, i)` can come first and
+then `L`, shifted past `U T` (`ord1`). Or `L` comes first, shifted past `U S`, and then the
+event (`ord2`). Both orders end at `U T Z`. Their values are the two sides of the Gray
+interchanger of the event's 2-cell, whiskered by `U`, with the value of `L` (`val₁`, `val₂`).
+The block interchanger is that interchanger, transported between the two values. The single
+swap of two events is the case where `L` has one event.
+
+*Composition* (`Gens2G.blk_append`). The block interchanger of `L₁ ++ L₂` is the block
+interchanger of `L₁`, whiskered by the value of `L₂`, followed by the block interchanger of `L₂`,
+whiskered by the value of `L₁`. This is `interchange_comp_right`.
+
+*Naturality* (`Gens2G.blk_nat`). Let `Φ` be a 3-cell between the values of two lists `L` and `L'`
+on `R` with the same end. It can be lifted past a left context (`liftL`), here past the event's
+target or its source. The two lifts commute with the block interchangers of `L` and `L'`. This
+is `interchange_naturality_right`.
+
+*Braid* (`Gens2G.blk_braid`). Take two blocks `L₁ ++ L₂` and `L₁' ++ L₂'` and a 3-cell `Φ` from
+the first to the second. Applying `blk_append` to both sides of `blk_nat` gives the hexagon:
+
+- moving the event past `L₁` and then past `L₂`, then applying `Φ` below it, equals
+- applying `Φ` above it, then moving the event past `L₁'` and then past `L₂'`.
+
+With single events, and `Φ` the block interchanger of those two events on `R`, this is the
+three-event Yang–Baxter relation. `Tests/Internal/EvalGrayCoh.lean` instantiates it on `EH`.
+
+*Far-apart 3-cells commute* (`Gens2G.far_comm`). Take 3-cells on two stretches `X` and `Y` of
+an event list `E₁ X C Y E₃`. In an event context (`inCtx`) they can be applied in either
+order, with equal results. This is `whisker_exchange` in the hom 2-category, which is strict.
+
+*Method.* Each relation is first proved in an arbitrary Gray category or strict 2-category
+(`gray_blk_cons`, `gray_blk_nat`, `strict_far_comm`). There, the value of each event list is a
+variable with a defining equation, so `subst` eliminates every transport between words. The
+event-level statements then instantiate these with `val₁`, `val₂`, `valE` and `valL`. Every
+statement is about 3-cells between the values (`evalSeqTo`) of the event lists.
+
+**Support boundary.** The general statement, that any two reduced swap paths between the same
+orders have equal values, is not formalised: it would need Matsumoto's theorem for the
+symmetric group. The values of contractions use a fixed path (`Ctr`, and the general contraction
+legs to come). These relations are the local moves that relate any two such paths. The main
+theorem does not need the general statement. On a tagged presentation a checked 3-cell has at
+most one resolution (`Resolution3H.ext_tagged`), and each contraction or merge leg has the value
+of one fixed path, so no two paths are ever compared.
+
+## 8n. Merge cones
+
+`Eval/CtrG.lean`.
+
+A cone of a leg of a typed homotopy.io 3-diagram merges several consecutive heights of a regular
+slice into one height of the singular slice. Neighbourhoods restrict horizontally, so the cone
+can do more than contract. Each event of the merged height is either a *passive* 2-event
+carried over from one source height, or the apex of a 3-cell whose source events lie on several
+source heights. The heights may interleave: a 3-cell's heights need not be consecutive, one
+source height can carry events of several items, and several 3-cells can share a cone. A
+contraction (`Ctr`) has only passive events. An atomic 3-cone shifted (`ev3Code`) has one 3-cell
+and nothing else.
+
+*Data* (`MergeG`). The cone index `j`, the number `n` of source heights, the leg (`back`), and
+the items left to right (`MItem`). Each item is at its offset in `W₀`, the source word of the
+cone. A passive event `ev off i h` is on source height `h`. The `m`-th declared source event of a
+3-cell `cell off g hts` (in `bd3Ev?` order) is on source height `hts[m]`. The source heights are
+computed from the items, not given (`MergeG.src`). `MergeG.gens` lists the 3-cells.
+
+*Pieces* (`MItem.piece`). Each item is a local cone. A passive event with cospan `c` is the
+trivial cone with source `[c]`, target `c`, `reg = [c.fwd, c.bwd]` and `sing = [id]`. A 3-cell is
+the forward cone of its atomic 3-cone, or in a backward leg the backward cone, whose source
+events are `es'`.
+
+*Code* (`MergeG.cone`). Every witness is the pieces' local witnesses side by side (`splice`).
+Each is shifted to its offset in the witness's source slice, which is its offset in `W₀` plus
+the change of length of the pieces to its left.
+
+- At the regular slice `k`, a piece at stage `m` (that many of its heights below `k`)
+  contributes `reg[m]`.
+- At the singular slice of height `k`, it contributes `sing[m]` if `k` is its own height, and
+  `reg[m]` otherwise.
+- The target is the pieces' targets side by side.
+- The source is `heightsCode` of the computed source heights.
+
+For two passive events this is `Ctr.code` (`Ctr.code_toMergeG`).
+
+*Disjoint* (`MergeG.Disjoint`), a decidable condition:
+
+- every item is well formed;
+- the blocks in `W₀` are disjoint and left to right;
+- each item's heights increase, one per local event, and are below `n`;
+- every source height carries an event.
+
+K2's `cone3_classify` produces a disjoint merge cone for every cone of a checked, locally typed
+3-diagram.
+
+*Comparison with K4* (`Tests/Internal/EvalCtrG.lean`). The code agrees with:
+
+- `contractBase` on three heights in both orders, with sources of two letters, at index `1`, and
+  on a height of two events next to a height of one;
+- `ev3Code` in both legs, including the associator with two source heights;
+- `contractIn` through the singular slice of a 3-cell applied beside a bead, in both legs.
+
+*Canonical orders* (`MergeG.canon`, `canon'`, `cells`). In `canon` the items are applied right
+to left at their offsets in `W₀`, each 3-cell's declared source events contiguous. In `canon'`
+each 3-cell's target events replace its source events. The 3-cells as 3-events take `canon` to
+`canon'`.
+
+## 8o. The value of a merge cospan
+
+`Eval/GSort.lean`, `Eval/MergeVal.lean`.
+
+A cospan whose legs are one merge cone each, `m` forward and `m'` backward at the same index,
+replaces the source heights of `m` by those of `m'`. Its singular slice holds the 3-cells'
+apexes, so it has no value of its own. The value goes through the canonical orders:
+
+  flat (src m) → canon m → canon' m = canon m' ← flat (src m')
+
+*Reorderings* (`Gens2G.GSteps`). A reordering of `es` into `es'` on `w`: if `es` is typed, so is
+`es'`, with the same final word, and there is an invertible 3-cell between the values. They
+compose, extend by events before and after (`pre`, `cons`, `app`), and include the swap of two
+consecutive disjoint events (`swap`, the interchanger in context `ichgIn`).
+
+*The sort* (`insK`, `sortK`, `sortSteps`). Insertion sort by decreasing key. It is stable: events
+with equal keys keep their order. Inserting an event moves it past each event of larger key,
+which must lie right of the inserted event's target block. `InsOK`/`SortOK` say so, and are
+decidable. Under `SortOK` every intermediate list is typed, by `swap_ok`. This is the sort-typing
+lemma. It carries no disjointness hypothesis on the events, because each swap checks its own.
+
+*Keys* (`heightAtK`, `MergeG.srcK`). The flat source order, with each event keyed by the
+position of its item. Sorting it puts the items right to left, and each 3-cell's events in their
+height order, which is their declared order. `MergeG.Sorts` says the sort is valid and ends at
+`canon` (decidable).
+
+*Typed merge cospans* (`MCospOK`), a decidable structure. The forward cone is at its index; the
+index of the backward cone is not used (with several cones per leg it differs, §8p). The cones
+are in the right legs. The source heights of `m` are the heights at that index. Both sorts are
+valid. The 3-cells are typed on `canon m` over the word below the cone, and end at `canon m'`.
+The heights after the cospan (`mNext`) are typed and end at the same word (`tgt`, so that the
+typing lemmas need no Gray model).
+
+*Value* (`Gens3.mergeVal`). The sort of `m`, the 3-cells (`evalSeq3`), and the inverse of the
+sort of `m'`, in the context of the heights below and above the cone (`inCtx`). The code is
+`mCode`.
+
+*Test* (`Tests/Internal/EvalMergeVal.lean`). θ beside a bead: the contracted cospan of `genD` is
+`mCode` of two merge cones. It is typed, and its sort moves the bead past θ's source event.
+With the associator on heights 0 and 2 and a passive `m` on height 1, the sort is valid.
+
+**Support boundary.** The sort and 3-cell conditions are checked, not derived. That they hold
+for every cone of a checked, locally typed 3-diagram is part of the resolution theorem. Merge
+cospans are steps since §8p/§8q.
+
+## 8p. Cospans with several cones per leg
+
+`Eval/MergeSeg.lean`.
+
+A cospan of a typed 3-diagram has a list of merge cones in each leg. The singular height of the
+`q`-th cone is its index less `n - 1` for each earlier cone with `n` source heights (`tgtHt`).
+Cones of the two legs at the same singular height form a *segment*. A cone with no partner is a
+pure contraction, and the other leg keeps its merged height: its partner is its *keep*
+(`MergeG.keep`), one source height carrying the cone's items as passive events at their offsets.
+
+* `pairCones F B dF dB` pairs the legs, bottom to top; `dF`, `dB` accumulate `Σ (n - 1)` as
+  integers (a cone with no source height adds a height to the singular slice). The
+  position of a forward keep in the slice below is its singular height plus `dF`. It is
+  structural (`pairGo` recurses on the backward leg, `pairCones` on the forward leg), so
+  `decide +kernel` evaluates it.
+* `MStep ⟨F, B⟩`: a cospan step, its legs as lists of merge cones; the pairing is computed, not
+  stored, so a reader only has to read each cone. `MStep.segs` lists the segments top to
+  bottom. Processing from the top down keeps each forward cone's index equal to its position:
+  the heights below it have not moved. `MStep.OK`: every segment is `MCospOK` on the heights
+  current at its turn (`SegsOK`, decidable). `MStep.code`: the codes of the cones.
+* `Gens3.segsVal`, `Gens3.mstepVal`: the value, the composite of the segments' `mergeVal`s. A
+  keep segment has no 3-cells, so its value is the sort of the cone, then the inverse of the
+  trivial sort of the keep.
+
+*Tests* (`Tests/Internal/EvalMergeSeg.lean`). θ beside a bead as a step. The Eckmann–Hilton
+contraction (a forward cone and a backward keep) and the expansion of the half braid (the
+mirror case), with codes `contract true`/`contract false` and the expected heights. Four beads:
+two forward cones, one paired with a backward expansion, the other kept at position 1 above.
+
+## 8q. Cospan steps as the steps of a 3-diagram, and the reader
+
+`Eval/ReadMerge.lean`, `Eval/Resolve3H.lean`.
+
+*The reader* (`readMergeG b k`). The items of a merge cone are read off the target of its code:
+each item's generator is at its offset in `W₀` (`readHeight_splice`, under `Tagged`, `Tagged3`
+and the new check `Tagged3Bwd`, that the backward cone of each atomic 3-cone reads as its
+generator). The kind of an item is its generator's dimension (`atom3_none_of_atom2`). The source
+heights of the items are not at a fixed place in the code: whether an event at a block boundary
+belongs to the block on its left or right shows only in the singular witnesses (two scalars `α`
+at one offset on heights 0 and 1, merged in either order, differ only in the index of a cone of
+`sing[0]`). So the reader *searches*: every passive event gets a height below `n`, every 3-cell
+an increasing list of heights (`sublistsLen`), and the first candidate whose code is `k` and
+which is disjoint is returned. `readMergeG_sound`: the result has code `k` and is disjoint.
+`readMergeG_isSome`: the code of any disjoint merge cone has a reading.
+
+*Canonical cones* (`MStep.Read`, decidable). A step's cones must be the readings of their own
+codes. This makes the reading of a step from its code exact (`decodeStep_code`) with no
+hypothesis at all, so resolution is complete without tagging, and a checked 3-cell has at most
+one resolution on a presentation tagged in dimension 2 (`Resolution3H.ext_tagged`, which needs
+`Tagged` only for the heights of the source). It is no restriction for the resolution theorem:
+a classified cone is the code of some disjoint merge cone, so it has a reading, which is again a
+disjoint merge cone with that code. The facts the theorem derives hold for every such cone.
+
+*Steps* (`Eval/Resolve3H.lean`). Steps are `MStep`s: `Step3OK` is `MStep.OK` and `MStep.Read`;
+the value of a step is `Gens3.mstepVal`. A 3-generator in context is the step of one 3-cell cone
+in each leg; a contraction is a forward cone with a backward keep.
+
+*Tests* (`Tests/Internal/EvalResolve3H.lean`). The EH contraction and half braid, a generator
+next to a contraction, and the associator resolve as expected, by `decide +kernel`.
+
+## 8r. The resolution theorem in dimension 3, from the one-cospan lemma
+
+`Eval/ResolveTyped3.lean`.
+
+`ConeClassified P d` (K2's `cone3_classify`, #260, conditional on `PassiveCov` and `MergeCover`)
+says every cone of every cospan is a disjoint merge cone. With the reader (§8q) every cospan is
+then read as a step whose cones are canonical (`decodeStep_of_classified`, under `Tagged`,
+`Tagged3`, `Tagged3Bwd`).
+
+`StepsLand` is the one-cospan lemma, the analogue of `height_of_typed`. From heights typed on the
+source word that code the regular slice below cospan `j`, the step read off it is typed
+(`MStep.OK`), and its next heights code the regular slice above. `resolve3H_of_land` chains it
+from the top, as `hchain_of_typed` does. `Cell.resolve3H?_isSome_of_typed` is the resolution
+theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-diagram
+(`wEnd`, `resolveH`; the 2-dimensional theorem gives these for typed, unit-free sources), and
+`StepsLand`.
+
+**`StepsLand`** is reduced to `StepFacts` in §8v, and proved for checked classified 3-cells in §8z. For each segment of a classified cospan it derives `MCospOK`:
+* the slice bookkeeping: cone sources are the slice cospans at their index (checker, as
+  `succ_fwd_source`), the keep sides carry the merged heights (cone target equals the slice above
+  at the keep's position), the heights after all segments code the slice above, and both slices
+  are typed with the same final word (the 2-dimensional theorem on the slices, globularity);
+* `Sorts` of both cones: **done** for every disjoint merge cone (§8s);
+* `cells`: **reduced** to `MergeG.Window` (§8u): each 3-cell's block of `W₀` is `d.w`, starting at
+  `d.a`. What is left is that the checker gives `Window` (the apex cone of the target, matched with
+  the letters of `W₀` by `checkCone`, with a presentation check that the apex cone of each atomic
+  3-cone has source `d.w` and starts at `d.a`);
+* `apply`: **done** for a cone pair with equal targets and for a pure contraction with its keep
+  (§8t); what is left is that the segments of `pairCones` are such pairs (the bookkeeping).
+
+## 8s. The sort of a disjoint merge cone
+
+`Eval/MergeSort.lean`.
+
+`MergeG.sorts_of_disjoint`: every disjoint merge cone sorts (`MergeG.Sorts`). The insertion
+sort runs from the end of the flat source order. A *state* gives each piece its stage, the number
+of its local events already applied, and `canonK σ` is the canonical order from the state `σ`:
+the pieces right to left, each with its remaining local events, at their offsets in the word
+where the pieces to its left are at their stages.
+
+* The sort of the empty suffix is `canonK` at the top, where no event remains (`canonK_top`).
+* Inserting the next event of piece `q` into `canonK σ'`, where `σ'` is `σ` with `q` one stage
+  further, gives `canonK σ`, and the insertion is valid (`insK_canonK`). The event moves past the
+  events of the pieces to its right, whose offsets lose the change of length of the event; each
+  of them lies right of the event's target block, because the blocks are disjoint and left to
+  right and the local event lies in its local word (`MPiece.LocOK`, from the typing of the
+  declared boundary, `Bd3.ok`).
+* A height inserts its events left to right (`sort_height`): the stage of a piece at height `k`
+  rises by one exactly when `k` is one of its heights (`MPiece.stage_succ`, the heights being
+  strictly increasing).
+* At the bottom every stage is zero, and `canonK` is `canon` (`canonK_zero`).
+
+## 8t. Cone-level parts of the one-cospan lemma
+
+`Eval/StepsLand.lean`.
+
+* `items_strip_of_target`: two merge cones whose codes have the same target have the same items
+  up to source heights. The target reads as the generators of the items at their offsets
+  (`readHeight_splice`), and the kind of an item is the dimension of its generator
+  (`atom3_none_of_atom2`). With `seq3Apply_partner` this gives `apply_of_target`: the 3-cells of
+  the forward cone end at the canonical order of the backward one.
+* `apply_keepB`, `apply_keepF`: the same for a pure contraction and its keep, in either leg.
+* `readMergeG_back`, `readMergeG_index`: a reading is in its leg, at the index of its cone, with
+  one source height per source cospan.
+* `keep_pieces`, `keep_sorts`, `keep_src`: the keep of a pure contraction has local cones with the
+  same blocks, and its sort is valid (`MergeG.sorts_of_pieces`, which does not need the cover
+  condition of `Disjoint`).
+
+## 8u. The 3-cells of a merge cone are typed on its canonical order
+
+`Eval/MergeCells.lean`.
+
+`MergeG.cells_of_window`: for a forward disjoint merge cone whose canonical order is typed on
+`W`, the 3-cells are typed on it (`seq3OK`), if each 3-cell's block of `W` is the source word
+of its generator, starting at its start point (`MergeG.Window`, with the block inside `W`). The
+3-cells are applied right to left. The events before each one belong to items on its right, at
+offsets past its block (`canonAux_off`, `pairwise_blk`), so they do not change the word up to the
+end of the block (`take_seqApply`). The end point after the block comes from the typing of the
+word and of the declared source (`Bd3.ok`). Each application keeps the list typed
+(`ev3At.apply_ok`).
+
+## 8v. The resolution theorem in dimension 3, from the checker-level facts
+
+`Eval/Resolve3Main.lean`.
+
+`StepsLand` is derived (`stepsLand_of_facts`) from `StepFacts`. For every cospan read from
+heights coding the regular slice below it, each segment has its `SegFacts`, and the heights
+after the step code the regular slice above. `SegFacts` is the checker-level part of `MCospOK`:
+
+* `len`, `src`: the forward cone's source heights are the heights at its index;
+* `pair` (`PairKind`): the segment is two disjoint readings with equal targets, or a disjoint pure
+  contraction with its keep in the other leg;
+* `window` (`MergeG.Window`): each 3-cell's block of the word below the cone is the source word of
+  its generator.
+
+The other conditions are proved (`mCospOK_of_facts`): the legs and `src'` from the kind of the
+segment; both sorts (`MergeG.sorts_of_disjoint`, `keep_sorts`); `cells` (`MergeG.cells_of_window`,
+with `canon` typed by `sortK_ok`, the typing of the sort without a model; a forward keep has no
+3-cells); `apply` (`apply_of_target`, `apply_keepB`, `apply_keepF`); and `next`, `tgt`
+(`next_of_cells`): the sort of the backward cone undone (`sortK_rev`, each insertion undone by
+the interchange of a left event moved first, `swapE_rev`) types its flat source order on the
+word below the cone, with the final word of its canonical order, which the 3-cells and the sort
+of the forward cone carry back to the source heights of the forward cone.
+
+`Cell.resolve3H?_isSome_of_facts` and `eval3_wellDefined` state the resolution theorem from
+`StepFacts`; §8z discharges it.
+
+## 8w. The source heights of a merge cone as a splice
+
+`Eval/HeightSplice.lean`.
+
+`MergeG.heightCode_heightAt`: for a disjoint merge cone, the code of source height `k`
+(`heightAt`) is the splice of the pieces' local height codes (`MPiece.locCode`: the code of the
+piece's event at `k`, in local coordinates, or the identity). The forward leg is spliced with the
+local lengths below the height (`regLen (stage k)`), and the backward leg with those above it
+(`regLen (stage (k + 1))`). The offsets agree because the change of length of each local event is
+that of its declared boundary (`MPiece.regLen_succ`). This is the source side of the code of a
+merge cone as a splice, which K2's `MergeCover` uses.
+
+## 8x. The windows of the 3-cells, from the checker
+
+`Eval/Window.lean`.
+
+* `slices_heights`: the regular 1-slices of a 2-diagram whose cospans are the codes of heights are
+  the words after the heights below them. Splicing the forward cones of the code of a height in
+  and its backward cones out applies its events right to left (`AtomBdry`, `AtomCone`). Only the
+  slices are used, not their typing.
+* `Apex3` (decided by `apex3B`): in the forward leg of the target of the forward cone of the
+  atomic cone of each 3-generator there is exactly one cone, the apex, at offset `0`, with the
+  source word of the generator as its source and a target starting at its start point. It holds
+  for `Bead3` and the internal monoid (`Tests/Internal/EvalResolve3H.lean`).
+* `MergeG.window_of_checkCone`: the target of a forward merge cone is the pieces' targets side by
+  side, so the apex of each 3-cell is a cone at its offset. The checker splices it into the slice
+  below the cone, so its source is the block there, and checks its point against the point of the
+  slice there, which is where the prefix of the typed word ends (`wEnd_slice`).
+
+## 8y. The segments of a classified cospan
+
+`Eval/PairBook.lean`.
+
+A cospan `⟨F, B⟩` of a 3-code splices its forward cones into the regular slice below
+(`spliceFwd 0 F R = S`) and its backward cones out of the singular slice (`spliceBwd 0 B S = R'`).
+`pairCones` walks both legs by singular height, and keeps an invariant (`Inv`):
+
+* the remaining cones of both legs are spliced from the current position `t0` of `S`, at the
+  current positions `pR = t0 + dF` of `R` and `pR' = t0 + dB` of `R'`;
+* each remaining cone with 3-cells has a partner among the remaining cones of the other leg at its
+  singular height (`sht`).
+
+At the start this is the slices (`slicesAux_spec`) and the classification (`cls_of_classified`:
+the singular heights `sht` are `tgtHt`, and merge cones with the same code have the same 3-cells,
+`gens_eq_of_cone`). Each branch of `pairCones` peels one segment off both splices:
+
+* `step_pair`: two cones at the same singular height have the same target, the cospan of `S`
+  there;
+* `step_fwd`, `step_bwd`: a cone with no partner at its singular height is a pure contraction,
+  since the partners of the other leg's cones are elsewhere, and its keep has one source height
+  coded by the cone's target (`keep_code`), which is the cospan of the other regular slice there.
+
+`book_pairCones` collects what this gives (`Book`): the forward blocks are in order; each is the
+source of its cone (`heightsCode_inj`); each segment is a cone pair or a pure contraction with its
+keep (`PairKind`); each forward cone is a reading or a keep; and the heights built from the
+bottom (`build`) code `R'`. The segments are processed from the top down, which leaves each
+forward block where it was (`segsNext_prefix`, `segsNext_build`), so `SegsFacts` holds
+(`segsFacts_of_blocks`). `stepFacts_of_windows`: every step of a classified 3-code has its
+`StepFacts`, given the windows of its forward readings (`StepWindows`).
+
+## 8z. The resolution theorem in dimension 3
+
+`Eval/Resolve3Checked.lean`.
+
+`stepWindows_of_checked`: the windows of the forward readings of every step of a checked 3-code
+hold, by `MergeG.window_of_checkCone` on each forward cone (`checkR_cones` of the slice check).
+
+**The main theorem in dimension 3.** Take a presentation with the decidable checks `Tagged`,
+`Tagged3`, `Tagged3Bwd`, `AtomBdry`, `AtomCone` and `Apex3`, and a checked 3-cell
+`c : Cell P 3 s t` with:
+
+* `ConeClassified P c.code`, K2's `cone3_classify`;
+* the resolution of its source (`hb`, `hE`), which the 2-dimensional theorem gives for typed,
+  unit-free sources.
+
+Then `c` resolves (`Cell.resolve3H?_isSome_of_classified`). It has exactly one resolution, and in
+every Gray model its value `evalCell3H G r` is the same for every resolution
+(`eval3_wellDefined_of_classified`).
+
+## 8za. The source of a typed 3-cell resolves
+
+`Eval/Resolve3Typed.lean`.
+
+`source_resolves`: the source of a checked, locally typed 3-code with no weak unit in its slices
+(`UF3`) resolves into heights. It is checked (`check_src`) and typed (`localTyped_src`), and it is
+the first slice of the code, so `UF3` says that its 1-dimensional slices have no weak unit; the
+2-dimensional theorem (`hchain_of_typed`, `resolveH_of_chain`) gives `hb` and `hE`.
+
+So the resolution theorem in dimension 3 needs only the classification, typing and decidable
+checks on the presentation: `Resolvable` (§8), `Tagged`, `Tagged3`, `Tagged3Bwd` and `Apex3`
+(`Cell.resolve3H?_isSome_of_typed3`, `eval3_wellDefined_of_typed3`). With K2's `cone3_classify`,
+the classification reduces to `MergeCover` and `hB3` (`Cell.resolve3H?_isSome_of_mergeCover`).
+
+## 8zb. Codes of typed event lists and trees pass the checker
+
+`Eval/TreeCheck.lean`.
+
+* `atom2_check`: the atomic cone of a 2-generator, on its declared source, is checked (from its
+  compilation, `compileCell_inv`, `check_ext`).
+* `ev_check`: the code of an event typed on a checked word is the atomic cone whiskered by the words
+  on its two sides (`check_whiskerRight0_one`, `check_whiskerLeft0_one`), so it checks. Its target
+  is the word after the event (`slices_heights`).
+* `seq_check`: the code of a typed event list checks, with the word after the events as target
+  (`Diag.comp_ok`). `FTree.OK.check`: so does the code of a typed formation tree.
+
+The word is a checked 1-diagram whose source point is positive and has the id of the start point.
+Points are read through their ids, so two decidable checks on the presentation are needed:
+generators with the same id are equal (`GenIdsUnique`, `genIdsUniqueB`), and the declared source
+of every 2-generator starts at a positive point (`SrcPos`, `srcPosB`). With `AtomBdry` and
+`AtomCone`, these are the hypotheses.
+
+Whiskering along the 0-boundary keeps codes checked in every dimension (`whiskerRight0_check`,
+`whiskerLeft0_check`, from K2's `whiskChecks` at `m = 0`). So K2's `localTyped_whiskerRight0`
+and `localTyped_whiskerLeft0` hold with no hypothesis on the check of the whiskered code
+(`localTyped_whiskerRight0'`, `localTyped_whiskerLeft0'`).
+
+## 8zc. The obligations of 3-dimensional declarations
+
+`Eval/Model.lean` (`eq3`), `Eval/Model3.lean` (`rel3`), `Eval/Sides.lean`.
+
+`eq3` and `rel3` quantify over the resolutions of the two sides of a declaration into heights.
+An earlier form quantified over event lists with one event per height (`seqCode`). That form
+imposed nothing on a declaration with a side that holds a height of several events: no event
+list has its code. For example (`Tests/Internal/EvalSides.lean`), let `α : a ⇒ a` and declare
+`R : α ⊗ α = id`, where `α ⊗ α` is one height holding both beads, as contraction produces. No
+event list codes it (`no_events`), so every interpretation of `α` satisfied the old obligation.
+Now every model makes the height `[α, α]` the identity (`R_holds`).
+
+A declaration whose sides do not resolve into heights still imposes nothing. `SidesResolve P`
+(decided by `sidesResolveB`) says that the sides of every 3-dimensional declaration resolve, on
+the source word of the source, with the same final word (`SidesRes`). Under it, each
+declaration's obligation is an equation (`Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`,
+`Model3.rel3_of_sides`).
+
+3-generators are still read with one event per height (`bd3Ev?`). A 3-generator whose boundary
+has a height of several events has no reading. K2's `hB3` (`Bd3Read`, `bd3ReadB`) excludes it
+(§9).
+
+## 8zd. The resolution theorem in dimension 3, final form
+
+`Eval/Resolve3Final.lean`.
+
+**A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) resolves, and has one
+value in every Gray model** (`Cell.resolve3H?_isSome_final`, `eval3_wellDefined_final`). The
+classification of its cones is K2's `cone3_classify_typed`. The resolution of its source is
+`source_resolves` (§8za). The hypotheses on the presentation are decidable checks: lawful labels,
+normal and unit-free atomic cones (`LabelLawful`, `ConesNormal`, `ConesUF`), typed declared
+boundaries matching the atomic cones (`BdTyped`, `AtomBdry`, `AtomCone`, `Atom1Letter`), readable
+3-generator boundaries (`hB3`), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+
+## 8ze. The obligations of 4-dimensional declarations
+
+`Eval/Model3H.lean`, `Eval/Sides.lean`.
+
+`Model3.eq4` quantifies over the resolutions of the two sides of a 4-dimensional declaration
+`S ⇛ T` into steps. These are generator steps and merge cospans (`MStep`, `Steps3OK`,
+`steps3Code`), from the same heights of the source of `S`, valued by `Gens3.evalSteps`, as for
+`evalCell3H`. An earlier form quantified over lists of 3-generator events (`seq3Code`). Like the
+earlier `eq3`, it imposed nothing on a declaration whose sides have interchanger steps or
+heights of several events. `Model3` moved from `Eval/Model3.lean` to `Eval/Model3H.lean`, after
+the steps. `SidesResolve4` (decided by `sidesResolve4B`) says that the sides of every
+4-dimensional declaration resolve. Under it each obligation is an equation
+(`Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`).
+
 ## 9. Not done (next deliveries)
 
-- That a typed tree's code passes the core checker (`Diag.check`). Composition is
-  `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
-  the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
-- **`n = 3`:** a resolution theorem for checked 3-cells (every checked 3-cell over a tagged
-  presentation resolves), and the general contraction steps it needs. Gray categories, 2-diagram
-  evaluation in them, 3-events that are generators, the interchanger on event lists, contractions
-  of two one-event heights, and reading and evaluating 3-diagrams made of these steps are done
-  (§8h–§8l).
-- A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
-  (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
-  obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height
-  event lists).
+- **Support boundary: 3-generators are read with one event per height** (`Bd3Read`, decided by
+  `bd3ReadB`, K2's `hB3`). A 3-generator whose declared boundary has a height of several events
+  has no value in a `Gens3`. An example is `θ : α ⊗ α ⇛ id`, with the two beads `α : a ⇒ a` on
+  `a a` at one height. Cells using it are outside the resolution theorem. `diagram_signature`
+  boundaries always have one event per height, so only hand-built presentations reach this
+  case. Lifting it needs merge pieces with local heights (`MPiece`, `heightCode_heightAt`, the
+  sort, the windows, the reader, and K2's column items).
