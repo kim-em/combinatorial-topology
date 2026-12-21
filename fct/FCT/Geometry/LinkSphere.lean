@@ -39,7 +39,8 @@ cell is the cone from `vertex z` on the link, `a` is injective on it, and `a (ve
 interior.
 
 This is the PL core of the sphere clause of Wei's `distinguished` (Wei `sphere_of_projection`,
-`interior_link`, statements only), and the link chart behind the necessity half of Prop 3.12.
+`interior_link`, statements only), and gives the link charts of the
+necessity half of Prop 3.12 (`FCT.Geometry.FlatLink`).
 Only `TauCeti` and Mathlib are imported (with the siblings
 `FCT.Geometry.LinearHomeo` and `FCT.Geometry.MarkedPair`).
 -/

@@ -29,6 +29,7 @@ public import FCT.Geometry.StarChart
 public import FCT.Geometry.LocalFlatness
 public import FCT.Geometry.StarTransport
 public import FCT.Geometry.TangleLinks
+public import FCT.Geometry.FlatLink
 
 /-!
 # Geometric FCT
@@ -64,5 +65,7 @@ standard lower links make realised marked sets flat (`FCT.Geometry.LocalFlatness
 sufficiency half of Prop 3.28: open stars with the same lower link and spherical upper links are
 equally flat, and standard pairs on spans of embeddings of one poset depend only on the poset
 (`FCT.Geometry.StarTransport`, importing only Tau Ceti), so standard normalised or reduced links
-make a CMD a tangle (`FCT.Geometry.TangleLinks`).
+make a CMD a tangle (`FCT.Geometry.TangleLinks`); and the necessity half of Prop 3.12 at a vertex:
+the link of a vertex at which a pair is locally flat is a standard sphere pair, read from the
+conical germ of the chart (`FCT.Geometry.FlatLink`, importing only Tau Ceti).
 -/
