@@ -90,6 +90,9 @@ diagram_signature Endo where
 #guard code (contractStep Beads (Diag.identity beads) [] 1 2) = "select/out-of-range"
 #guard code (contractStep Beads (Diag.identity beads) [] 0 1) = "select/out-of-range"
 #guard code (contractStep Beads (Diag.identity beads) [.regular 9] 0 2) = "select/out-of-range"
+-- two distinct labels of maximal dimension (`a b`): unsupported, not "no colimit"
+-- (`Diagram.Theory.Contract.two_max_upper`: every upper bound lies strictly above)
+#guard code (contractStep Beads (Diag.identity (diagram% Beads (a b))) [] 0 2) = "unsupported/colimit"
 -- `f f` does not merge into one `f`: the ports disagree
 #guard code (contractStep Endo (Diag.identity (diagram% Endo (f f))) [] 0 2) = "move/no-colimit"
 
