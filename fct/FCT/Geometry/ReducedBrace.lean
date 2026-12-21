@@ -389,6 +389,64 @@ theorem isCoarsening_unit_cons {p : Bundle B E} (hp : p.IsPointRegular) {n : ℕ
     cases V with | snoc V q =>
     exact ⟨OrderHom.id, ih V, Bundle.HomOver.id q, rfl, Bundle.HomOver.isCoarsening_id⟩
 
+@[simp] theorem dimSig_rebase (e : E ≃o B) {n : ℕ} {F : PartOrd.{u}} (T : STower E (n + 1) F)
+    (x : F) : (rebase e T).dimSig x = T.dimSig x := by
+  induction n generalizing F with
+  | zero =>
+    cases T with | snoc T q =>
+    cases T
+    change Fin.snoc (α := fun _ => Fin 2) (base.dimSig _) ((q.rebase e).dim x) = _
+    rw [Bundle.rebase_dim]; rfl
+  | succ n ih =>
+    cases T with | snoc T q =>
+    change Fin.snoc (α := fun _ => Fin 2) ((rebase e T).dimSig (q.proj x)) (q.dim x) = _
+    rw [ih]; rfl
+
+/-- **A regular bottom entry at a top cell makes the bottom bundle point-regular.** -/
+theorem isPointRegular_bottom {n : ℕ} {F : PartOrd.{u}} (T : STower B (n + 1) F) {t : F}
+    (ht : IsTop t) (h0 : T.dimSig t 0 = 1) : T.uncons.2.1.IsPointRegular := by
+  refine ⟨T.subsingleton_bottom_of_isTop ht h0, fun a => ?_⟩
+  rw [← cons_uncons T, dimSig_cons] at h0
+  exact T.uncons.2.1.dim_eq_one_of_le (isTop_proj _ ht a) h0
+
+/-! ### Shifts -/
+
+section Shift
+
+variable {n : ℕ} {F : PartOrd.{u}}
+
+/-- **The `k`-fold shift** of a tower: `k` unit bundles underneath. -/
+def shift (T : STower B (n + 1) F) : (k : ℕ) → STower B (n + k + 1) F
+  | 0 => T
+  | k + 1 => STower.cons (Bundle.unit B) (shift T k)
+
+/-- The bottom `k` entries of a signature in the `k`-fold shift are regular. -/
+theorem dimSig_shift_lt (T : STower B (n + 1) F) (k : ℕ) (y : F) (i : Fin (n + k + 1))
+    (hi : (i : ℕ) < k) : (T.shift k).dimSig y i = 1 := by
+  induction k with
+  | zero => exact absurd hi (Nat.not_lt_zero _)
+  | succ k ih =>
+    change (STower.cons (Bundle.unit B) (T.shift k)).dimSig y i = 1
+    rw [dimSig_cons]
+    rcases i with ⟨_ | i, hi'⟩
+    · rfl
+    · exact ih ⟨i, by omega⟩ (by simp at hi; omega)
+
+/-- Above the bottom `k` entries, the `k`-fold shift has the signature of the tower. -/
+theorem dimSig_shift_add (T : STower B (n + 1) F) (k : ℕ) (y : F) (i : Fin (n + 1)) :
+    (T.shift k).dimSig y ⟨k + i, by omega⟩ = T.dimSig y i := by
+  induction k with
+  | zero => simp [shift]
+  | succ k ih =>
+    change (STower.cons (Bundle.unit B) (T.shift k)).dimSig _ _ = _
+    rw [dimSig_cons]
+    have : (⟨k + 1 + i, by omega⟩ : Fin (n + k + 1 + 1)) = Fin.succ ⟨k + i, by omega⟩ :=
+      Fin.ext (by simp; omega)
+    rw [this, Fin.cons_succ]
+    exact ih
+
+end Shift
+
 end STower
 
 namespace LSTower
@@ -498,6 +556,82 @@ theorem IsNormal.cons {p : Bundle B E} (hp : p.IsPointRegular) {A : LSTower E (n
 theorem isNormal_cons_iff {p : Bundle B E} (hp : p.IsPointRegular) {A : LSTower E (n + 1) C} :
     (A.cons p).IsNormal ↔ A.IsNormal :=
   ⟨IsNormal.of_cons, IsNormal.cons hp⟩
+
+/-! ### Isomorphisms -/
+
+/-- A coarsening with a two-sided inverse on total posets is an isomorphism. -/
+lemma Coarsening.isIso_of_inverse {A D : LSTower B n C} (c : Coarsening A D) (d : Coarsening D A)
+    (h : ∀ a, d.toFun (c.toFun a) = a) : c.IsIso :=
+  Coarsening.isIso_of_comp_eq_id (Coarsening.ext h)
+
+/-- **Normality is invariant under isomorphism.** -/
+theorem IsNormal.of_isIso {A D : LSTower B n C} (hA : A.IsNormal) {c : Coarsening A D}
+    (hc : c.IsIso) : D.IsNormal := fun R => by
+  obtain ⟨d, hcd, hdc⟩ := hc
+  obtain ⟨h, eh⟩ := hA ⟨_, c.comp R.map⟩
+  refine ⟨h.comp c, Coarsening.ext fun b => ?_⟩
+  have e₁ : h.toFun (R.map.toFun (c.toFun (d.toFun b))) = d.toFun b :=
+    DFunLike.congr_fun (congrArg Coarsening.toFun eh) (d.toFun b)
+  have e₂ : c.toFun (d.toFun b) = b := DFunLike.congr_fun (congrArg Coarsening.toFun hdc) b
+  rw [e₂] at e₁
+  show c.toFun (h.toFun (R.map.toFun b)) = b
+  rw [e₁, e₂]
+
+/-- Isomorphisms do not change dimension signatures. -/
+lemma Coarsening.IsIso.dimSig_eq {A D : LSTower B n C} {c : Coarsening A D} (hc : c.IsIso)
+    (a : A.top) : D.tower.dimSig (c.toFun a) = A.tower.dimSig a := by
+  obtain ⟨d, hcd, -⟩ := hc
+  refine le_antisymm ?_ (c.dimSig_le a)
+  have := d.dimSig_le (c.toFun a)
+  rwa [show d.toFun (c.toFun a) = a from DFunLike.congr_fun (congrArg Coarsening.toFun hcd) a]
+    at this
+
+/-! ### Shifts -/
+
+/-- **The `k`-fold shift** of a labelled tower: `k` unit bundles underneath (Wei
+`Shift.labelled`). -/
+def shift (k : ℕ) (U : LSTower B (n + 1) C) : LSTower B (n + k + 1) C :=
+  ⟨U.top, U.tower.shift k, U.label⟩
+
+lemma shift_succ (k : ℕ) (U : LSTower B (n + 1) C) :
+    U.shift (k + 1) = (U.shift k).cons (Bundle.unit B) := rfl
+
+/-- Shifting preserves and reflects normality. -/
+theorem isNormal_shift_iff (k : ℕ) {U : LSTower B (n + 1) C} : (U.shift k).IsNormal ↔ U.IsNormal := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [shift_succ, isNormal_cons_iff (Bundle.isPointRegular_unit B), ih]
+
+/-- **Splitting off regular bottom levels.**  If a labelled tower has a top cell whose signature
+is regular at the bottom `k` levels, it is isomorphic to the `k`-fold shift of a tower over the
+same base (Wei `ReducedLocalBrace.reduced_shift`). -/
+theorem exists_isIso_shift (k : ℕ) (S : LSTower B (n + k + 1) C) {t : S.top} (ht : IsTop t)
+    (hsig : ∀ i : Fin (n + k + 1), (i : ℕ) < k → S.tower.dimSig t i = 1) :
+    ∃ (U : LSTower B (n + 1) C) (c : Coarsening S (U.shift k)), c.IsIso := by
+  induction k with
+  | zero => exact ⟨S, Coarsening.id S, Coarsening.isIso_of_inverse _ (Coarsening.id S) fun _ => rfl⟩
+  | succ k ih =>
+    have hp := S.tower.isPointRegular_bottom ht (hsig 0 (Nat.succ_pos k))
+    set p := S.tower.uncons.2.1
+    have hS : STower.cons p S.tower.uncons.2.2 = S.tower := STower.cons_uncons _
+    let S₁ : LSTower S.tower.uncons.1 (n + k + 1) C := ⟨S.top, S.tower.uncons.2.2, S.label⟩
+    let i : Coarsening S (S₁.cons p) :=
+      ⟨OrderHom.id, by rw [show (S₁.cons p).tower = S.tower from hS]; exact .id _, rfl⟩
+    let i' : Coarsening (S₁.cons p) S :=
+      ⟨OrderHom.id, by rw [show (S₁.cons p).tower = S.tower from hS]; exact .id _, rfl⟩
+    have hsig₁ : ∀ j : Fin (n + k + 1), (j : ℕ) < k →
+        (S₁.rebase hp.orderIso).tower.dimSig t j = 1 := by
+      intro j hj
+      change (S.tower.uncons.2.2.rebase hp.orderIso).dimSig t j = 1
+      rw [STower.dimSig_rebase]
+      have := hsig j.succ (by simp; omega)
+      rw [← hS, STower.dimSig_cons, Fin.cons_succ] at this
+      exact this
+    obtain ⟨U, c, d, hcd, -⟩ := ih (S₁.rebase hp.orderIso) (t := t) ht hsig₁
+    refine ⟨U, (i.comp (toUnitCons hp S₁)).comp (c.cons (Bundle.unit B)),
+      Coarsening.isIso_of_inverse _ (((d.cons (Bundle.unit B)).comp (ofUnitCons hp S₁)).comp i')
+        fun a => ?_⟩
+    exact DFunLike.congr_fun (congrArg Coarsening.toFun hcd) a
 
 end LSTower
 
