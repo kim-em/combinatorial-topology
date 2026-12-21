@@ -28,9 +28,9 @@ variable {P : CheckedPres}
 
 /-- The declaration behind the atomic cone of a positive-dimensional generator. -/
 theorem coneOf_decl {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some ⟨n + 1, cg⟩) :
-    ∃ s t : Diag n, ∃ name e rows sig₀,
-      P.pres.gens[g.id]? = some ⟨name, .cell, some ⟨n, s, t⟩⟩ ∧
-      compileCell sig₀ g n s t = .ok (e, rows, cg) ∧
+    ∃ s t : Diag n, ∃ name inv e rows sig₀,
+      P.pres.gens[g.id]? = some ⟨name, .cell, some ⟨n, s, t⟩, inv⟩ ∧
+      compileCell sig₀ g n s t inv = .ok (e, rows, cg) ∧
       SigExt { gens := sig₀.gens ++ [e], rules := sig₀.rules ++ rows } P.sig := by
   unfold coneOf at h
   split at h
@@ -48,9 +48,9 @@ theorem coneOf_decl {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = so
         obtain rfl := eq_of_heq h1
         have hg : (⟨g.id, n + 1⟩ : Gen) = g := by cases g; simp_all
         rw [hg] at hc
-        refine ⟨s, t, decl.name, e, rows, s₀, ?_, hc, hext⟩
+        refine ⟨s, t, decl.name, decl.invertible, e, rows, s₀, ?_, hc, hext⟩
         rw [hdecl]
-        obtain ⟨nm, k, bd⟩ := decl
+        obtain ⟨nm, k, bd, iv⟩ := decl
         simp only at hb hk
         subst hb hk
         rfl
@@ -60,11 +60,11 @@ theorem coneOf_decl {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = so
 /-- The slices of the atomic cone of a positive-dimensional generator: its declared source, a
 singular slice, and its declared target. -/
 theorem coneOf_slices {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some ⟨n + 1, cg⟩) :
-    ∃ s t : Diag n, ∃ name, P.pres.gens[g.id]? = some ⟨name, .cell, some ⟨n, s, t⟩⟩ ∧
+    ∃ s t : Diag n, ∃ name inv, P.pres.gens[g.id]? = some ⟨name, .cell, some ⟨n, s, t⟩, inv⟩ ∧
       ∀ sla, cg.slices P.sig = .ok sla → ∃ m, sla = [s, m, t] := by
-  obtain ⟨s, t, name, e, rows, sig₀, hdecl, hc, -⟩ := coneOf_decl h
+  obtain ⟨s, t, name, inv, e, rows, sig₀, hdecl, hc, -⟩ := coneOf_decl h
   obtain ⟨-, ⟨ls, lt, fwd, bwd, -, -, rfl⟩, -, htgt, -⟩ := compileCell_inv hc
-  refine ⟨s, t, name, hdecl, fun sla hsla => ?_⟩
+  refine ⟨s, t, name, inv, hdecl, fun sla hsla => ?_⟩
   rw [slices_sig P.sig { gens := sig₀.gens ++ [e], rules := sig₀.rules ++ rows }] at hsla
   unfold Diag.tgt at htgt
   rw [hsla] at htgt
@@ -106,8 +106,8 @@ theorem globular_ok {sig : Signature} {n : Nat} {s t : Diag (n + 1)} {u : Unit}
 
 /-- A compiled declaration is globular: its source and target have the same source. -/
 theorem compileDecl_glob {sig : Signature} {i : Nat} {nm : String} {k : GenKind} {n : Nat}
-    {s t : Diag (n + 1)} {r : Signature × Option (Σ n, Diag n)}
-    (h : compileDecl sig i ⟨nm, k, some ⟨n + 1, s, t⟩⟩ = .ok r) : s.src = t.src := by
+    {s t : Diag (n + 1)} {r : Signature × Option (Σ n, Diag n)} {iv : Bool}
+    (h : compileDecl sig i ⟨nm, k, some ⟨n + 1, s, t⟩, iv⟩ = .ok r) : s.src = t.src := by
   by_contra hne
   unfold compileDecl at h
   simp only [bind, Except.bind] at h
@@ -152,7 +152,7 @@ theorem atom2_splice {i : Nat} {s t : Diag 1} (hst : bd2 P .cell i = some (s, t)
         simp
       · cases hc
     · simp [asDim, hk] at hc
-  obtain ⟨s', t', name, e, rows, sig₀, hdecl, hcc, -⟩ := coneOf_decl (n := 1) ha2
+  obtain ⟨s', t', name, inv, e, rows, sig₀, hdecl, hcc, -⟩ := coneOf_decl (n := 1) ha2
   have e2 : bd2 P .cell i = some (s', t') := by simp [bd2, hdecl]
   rw [hst] at e2
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)
@@ -304,20 +304,20 @@ theorem seqCode_get : ∀ {es : List Event} {cs : List (Cospan (Rew 1))}, seqCod
 
 /-- The declaration behind a declared 3-dimensional boundary. -/
 theorem bd3_decl {k : GenKind} {i : Nat} {s t : Diag 2} (h : bd3 P k i = some (s, t)) :
-    ∃ nm, P.pres.gens[i]? = some ⟨nm, k, some ⟨2, s, t⟩⟩ := by
+    ∃ nm iv, P.pres.gens[i]? = some ⟨nm, k, some ⟨2, s, t⟩, iv⟩ := by
   unfold bd3 at h
   split at h
-  · rename_i _ nm k' s' t' hg
+  · rename_i _ nm k' s' t' iv hg
     split_ifs at h with hk
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
     subst hk
-    exact ⟨nm, hg⟩
+    exact ⟨nm, iv, hg⟩
   · cases h
 
 /-- A declared 3-dimensional boundary is globular. -/
 theorem bd3_glob {k : GenKind} {i : Nat} {s t : Diag 2} (h : bd3 P k i = some (s, t)) :
     s.src = t.src := by
-  obtain ⟨nm, hg⟩ := bd3_decl h
+  obtain ⟨nm, _, hg⟩ := bd3_decl h
   obtain ⟨sig₀, r, hc⟩ := gens_spec P hg
   exact compileDecl_glob (n := 1) hc
 
@@ -326,7 +326,7 @@ theorem bd3_glob {k : GenKind} {i : Nat} {s t : Diag 2} (h : bd3 P k i = some (s
 theorem coneOf_bd3 {g : Gen} {a : Diag 3} (ha : coneOf P g = some ⟨3, a⟩) :
     ∃ s t : Diag 2, bd3 P .cell g.id = some (s, t) ∧ ∀ sla, a.slices P.sig = .ok sla →
       sla.getD 0 (instInhabitedDiag 2).default = s ∧ sla.getD 2 (instInhabitedDiag 2).default = t := by
-  obtain ⟨s, t, name, hdecl, hsl⟩ := coneOf_slices ha
+  obtain ⟨s, t, name, _, hdecl, hsl⟩ := coneOf_slices ha
   refine ⟨s, t, by simp [bd3, hdecl], fun sla hsla => ?_⟩
   obtain ⟨m, rfl⟩ := hsl sla hsla
   exact ⟨rfl, rfl⟩
@@ -335,7 +335,7 @@ theorem coneOf_bd3 {g : Gen} {a : Diag 3} (ha : coneOf P g = some ⟨3, a⟩) :
 theorem coneOf_bd2 {g : Gen} {a : Diag 2} (ha : coneOf P g = some ⟨2, a⟩) :
     ∃ s t : Diag 1, bd2 P .cell g.id = some (s, t) ∧ ∀ sla, a.slices P.sig = .ok sla →
       sla.getD 0 (instInhabitedDiag 1).default = s ∧ sla.getD 2 (instInhabitedDiag 1).default = t := by
-  obtain ⟨s, t, name, hdecl, hsl⟩ := coneOf_slices ha
+  obtain ⟨s, t, name, _, hdecl, hsl⟩ := coneOf_slices ha
   refine ⟨s, t, by simp [bd2, hdecl], fun sla hsla => ?_⟩
   obtain ⟨m, rfl⟩ := hsl sla hsla
   exact ⟨rfl, rfl⟩
