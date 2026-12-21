@@ -124,6 +124,39 @@ example : sum2 (absNorm ℕ 2 Wid).dom = ([([1], [])], []) := by decide +kernel
 regular slices are identities) also keeps `M`. -/
 example : sum2 (relNorm ℕ 2 Wid [ZMap.id Wid]).dom = sum2 Wid := by decide +kernel
 
+/-! ### B3 in dimension 2: a two-cospan sink forcing an identity -/
+
+/-- Two identity cospans on `M`. -/
+def W2 : Zigzag L1 where
+  len := 2
+  reg _ := M
+  sing _ := M
+  fwd _ := ZMap.id M
+  bwd _ := ZMap.id M
+
+/-- The map `Wid → W2` onto the first cospan (all slices identities of `M`). -/
+def hit0 : ZMap L1 where
+  dom := Wid
+  cod := W2
+  sing _ := ⟨0, by decide⟩
+  reg := regDual (fun _ : Fin Wid.len => (⟨0, by decide⟩ : Fin W2.len))
+  singC _ := ZMap.id M
+  regC _ := ZMap.id M
+
+/-- Absolutely, both identity cospans and the identity cospan of `M` are deleted. -/
+example : sum2 (absNorm ℕ 2 W2).dom = ([([1], [])], []) := by decide +kernel
+
+/-- Relative to `{hit0}`, the hit identity cospan is forced and kept (with `M`
+unnormalised inside it); the other is deleted. -/
+example : sum2 (relNorm ℕ 2 W2 [hit0]).dom = sum2 Wid := by decide +kernel
+example : ((relNorm ℕ 2 W2 [hit0]).sing ⟨0, by decide⟩).val = 0 := by decide +kernel
+
+/-- The retained set `{0}` sits strictly between the least (`∅`, absolute) and the
+greatest (`{0, 1}`) admissible sets: the sink raises the least admissible set,
+exactly as a retention constraint on outgoing coarsenings (`isTerminalRel_iff`). -/
+example : (absNorm ℕ 2 W2).dom.len = 0 ∧ (relNorm ℕ 2 W2 [hit0]).dom.len = 1 ∧
+    (relNorm ℕ 2 W2 [ZMap.id W2]).dom.len = 2 := by decide +kernel
+
 /-- Absolute normalisation is relative normalisation for the empty sink. -/
 example : absNorm ℕ 2 W = relNorm ℕ 2 W [] := rfl
 
