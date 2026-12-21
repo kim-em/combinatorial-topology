@@ -3,7 +3,7 @@ module
 public import FCT.Geometry.Realisation
 public import FCT.Truss.TowerCoarsening
 public import FCT.Geometry.CompletionCoarsening
-public import TauCeti.Topology.PL.Map
+public import FCT.Geometry.OrderMap
 
 /-!
 # Invariance of the realisation under coarsening (Wei Lemma 3.10, conditional)
@@ -33,9 +33,9 @@ The geometric input remains, isolated as a statement with its consumer:
 
 ## Main declarations
 
-* `FCT.Geometry.coords`, `IsPLOnCells` (PL in ambient coordinates on a set of points,
-  following Tau Ceti's `PLHomeomorphic` convention), `IsPLHomeo`, `CarriesCells`, `RealisedBy`.
-* `image_cellsOf_preimage`: a cell-carrying bijection sends `cellsOf (Fm⁻¹ A)` onto `cellsOf A`.
+The vocabulary of PL comparisons (`IsPLOnCells`, `IsPLHomeo`, `CarriesCells`, `RealisedBy`)
+is in `FCT.Geometry.OrderMap`.
+
 * **`transport`**: for completions with a compatible cell map `Fm` and a homeomorphism realising
   it, `H` carries the extended marked images, and restricts to a homeomorphism of the old parts
   that carries stratum images and marked images, PL whenever `H` is.  `transport_label` covers a
@@ -50,56 +50,6 @@ The geometric input remains, isolated as a statement with its consumer:
 @[expose] public section
 
 open Set Topology CategoryTheory
-
-namespace FCT.Geometry
-
-variable {P P' : Type*} [PartialOrder P] [PartialOrder P']
-
-/-- The barycentric coordinates of a point of `|Δ P|`, in the ambient space `P → ℝ`. -/
-def coords (x : OrdReal P) : P → ℝ := ⇑x.val
-
-/-- `H` is **piecewise linear on `S`**: on the coordinate image of `S` it agrees with an ambient
-map `P → ℝ` to `P' → ℝ` that is PL there (Tau Ceti `IsPLOn`). -/
-def IsPLOnCells (H : OrdReal P → OrdReal P') (S : Set (OrdReal P)) : Prop :=
-  ∃ f : (P → ℝ) → (P' → ℝ), TauCeti.IsPLOn f (coords '' S) ∧ ∀ x ∈ S, f (coords x) = coords (H x)
-
-lemma IsPLOnCells.mono {H : OrdReal P → OrdReal P'} {S S' : Set (OrdReal P)}
-    (h : IsPLOnCells H S) (hS : S' ⊆ S) : IsPLOnCells H S' :=
-  let ⟨f, hf, hfH⟩ := h
-  ⟨f, hf.mono (image_mono hS), fun x hx => hfH x (hS hx)⟩
-
-/-- A **bi-PL homeomorphism** of realisations. -/
-def IsPLHomeo (H : OrdReal P ≃ₜ OrdReal P') : Prop :=
-  IsPLOnCells H univ ∧ IsPLOnCells H.symm univ
-
-/-- `H` **carries cells along** `Fm`: it maps the dual cell of `z` into the dual cell of `Fm z`. -/
-def CarriesCells (Fm : P → P') (H : OrdReal P → OrdReal P') : Prop :=
-  ∀ x, OrdReal.leastVertex (H x) = Fm (OrdReal.leastVertex x)
-
-/-- `H` **realises** the cell map `Fm`: a bi-PL homeomorphism carrying cells along `Fm`. -/
-def RealisedBy (Fm : P → P') (H : OrdReal P ≃ₜ OrdReal P') : Prop :=
-  IsPLHomeo H ∧ CarriesCells Fm H
-
-/-- The identity realises the identity cell map. -/
-lemma realisedBy_refl : RealisedBy id (Homeomorph.refl (OrdReal P)) :=
-  ⟨⟨⟨id, TauCeti.isPLOn_id _, fun _ _ => rfl⟩, ⟨id, TauCeti.isPLOn_id _, fun _ _ => rfl⟩⟩,
-    fun _ => rfl⟩
-
-lemma CarriesCells.mapsTo {Fm : P → P'} {H : OrdReal P → OrdReal P'} (hH : CarriesCells Fm H)
-    (z : P) : MapsTo H (dualCell z) (dualCell (Fm z)) :=
-  fun x hx => (hH x).trans (congrArg Fm hx)
-
-lemma CarriesCells.preimage_cellsOf {Fm : P → P'} {H : OrdReal P → OrdReal P'}
-    (hH : CarriesCells Fm H) (A : Set P') : H ⁻¹' cellsOf A = cellsOf (Fm ⁻¹' A) := by
-  ext x
-  simp [hH x]
-
-/-- A cell-carrying bijection sends the cells of `Fm⁻¹ A` onto the cells of `A`. -/
-lemma image_cellsOf_preimage {Fm : P → P'} (H : OrdReal P ≃ₜ OrdReal P') (hH : CarriesCells Fm H)
-    (A : Set P') : H '' cellsOf (Fm ⁻¹' A) = cellsOf A := by
-  rw [← hH.preimage_cellsOf, image_preimage_eq _ H.surjective]
-
-end FCT.Geometry
 
 namespace FCT.Truss.STower.Completion
 
