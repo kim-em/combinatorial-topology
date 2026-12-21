@@ -24,6 +24,12 @@ public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
 public import Diagram.Typing.Attach
 public import Diagram.Typing.AttachTyped
+public import Diagram.Typing.Rigid
+public import Diagram.Typing.ConesNormal
+public import Diagram.Typing.Words
+public import Diagram.Typing.ConeNbhd
+public import Diagram.Typing.ConeCode
+public import Diagram.Typing.ConeAtomic
 
 /-! # K2: reference typing
 
@@ -35,5 +41,7 @@ map-level pullback theory (`Pullback`) and invariance of local typing under dege
 (`Degen`, `DegInv`), and formation rules that preserve it (`Formation`; right whiskering in
 `Whisker`, `WhiskerDec`; left whiskering in `WhiskerL`, `WhiskerDecL`; the horizontal composite in `Tensor`; attaching at the target in `Attach`; whiskered codes are checked in `CheckLift`,
 `CheckWhisker`; embeddings of 1-diagrams in `Embed`; typed boundaries in `Boundary`; attach and
-tensor from checks alone in `AttachTyped`).
+tensor from checks alone in `AttachTyped`); unit-free diagrams are normal (`Rigid`), normal
+atomic cones (`ConesNormal`), cospans of typed 1-diagrams are words (`Words`), and cones of
+typed 2-diagrams are atomic (`ConeNbhd`, `ConeCode`, `ConeAtomic`).
 See `docs-notes/K2-typing.md`. -/
