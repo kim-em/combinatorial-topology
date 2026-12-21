@@ -62,6 +62,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/ConeAtomic3.lean` | `UF3`; unit-free pullbacks (`uf_pb2`, `uf3_legs`); **`cone_atomic3`**, atomic cones of typed 3-diagrams in window form. |
 | `Diagram/Typing/KeepDim3.lean` | Points of typed diagrams are labelled in their dimension (`lab_dim_le`); a decoded 2-rewrite is an identity at a kept height (`keep_singC`), so a kept column of a typed 3-diagram is passive (`keep_dim3`); target heights of cones (`coneExcess`, `tgtHt_conesOf`); **`partner3`**, the partner of a cone by target height. |
 | `Diagram/Typing/SingSlice.lean` | Decoded legs are globular, so regular slices of singular slices are regular slices of regular slices (`cod_reg_of_glob`); in a typed diagram they are typed (`localTypedD_sing_reg`) and points `[sⱼ, rᵢ, …]` have labels of dimension at most `n` (`lab_sing_reg_dim`); the named hypothesis `PassiveCov` (columns outside an atomic cone's column are passive) and **`cone_atomic3T`**, `cone_atomic3` with coverage from it. |
+| `Diagram/Internal/Eval/Classify3.lean` | **`cone3_classify`**: `ConeClassified P d` (K1-eval) for checked, locally typed 3-diagrams, from `partner3`, `keep_dim3` and the named hypothesis `MergeCover` (every cone is the code of a disjoint merge cone whose 3-cells sit at 3-dimensional points of its target height). |
 | `Tests/Typing/ConeAtomic3.lean` | Axiom audit of the dimension-3 window results above. |
 | `Diagram/Typing/RegMinTyped.lean` | Typed 2-diagrams satisfy `RegMin`: the restricted neighbourhood of a point regular in both directions is the twice iterated identity on its label (`nbRes_reg2`); **`regMin_of_localTyped`**. |
 | `Tests/Typing/RegMinTyped.lean` | `regMin_of_localTyped` on the atomic cone of a multiplication, with the hypotheses decided in the kernel. Axiom audit. |
@@ -504,7 +505,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    opposite a keep is typed. Regular slices of singular slices are typed
    (`localTypedD_sing_reg`). Still open there: coverage from typing (the named hypothesis
    `PassiveCov`, see `SingSlice`), and the classification of every cone as a merge
-   (`cone3_classify` against K1-eval's `MergeG`).
+   (`MergeCover`; `cone3_classify` derives K1-eval's `ConeClassified` from it, the positional
+   half being proved).
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3), and inverse cones are typed in general (`invConeTyped`). Still open: recording
    invertibility in K1 declarations and the block grammar, admitting the bubble's directed

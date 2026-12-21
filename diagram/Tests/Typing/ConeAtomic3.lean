@@ -1,4 +1,4 @@
-import Diagram.Typing.SingSlice
+import Diagram.Internal.Eval.Classify3
 
 /-! # K2 atomic cones of typed 3-diagrams: axiom audit -/
 
@@ -71,3 +71,7 @@ open Diagram.Typing
 /-- info: 'Diagram.Typing.cone_atomic3T' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms cone_atomic3T
+
+/-- info: 'Diagram.Typing.cone3_classify' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone3_classify
