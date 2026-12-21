@@ -11,7 +11,8 @@ Let `z` be an element of a finite poset `P` and let `a : (P → ℝ) →L ℝᵈ
 of ambient barycentric coordinates that is injective on the closed dual cell `spanned (Ici z)` and
 sends the vertex of `z` into the interior of the image of that cell.  Then the link
 `spanned (Ioi z)` is a PL sphere of dimension `d - 1`: there is a homeomorphism onto the boundary
-of the unit cube of `ℝᵈ`, PL in both directions (`spanned_Ioi_standardSphere`).
+of the unit cube of `ℝᵈ`, PL in both directions (`exists_isPLChart_spanned_Ioi`,
+`standardSpherePair_spanned_Ioi`).  Such a map is a **cell frame** (`HasCellFrame`).
 
 The proof is a pseudo-radial projection from `c = a (vertex z)`.
 
@@ -27,8 +28,8 @@ The proof is a pseudo-radial projection from `c = a (vertex z)`.
   coordinates, with a PL inverse (Tau Ceti `isPiecewiseAffineOn_image_of_leftInvOn`).
 
 This is the PL core of the sphere clause of Wei's `distinguished` (Wei `sphere_of_projection`,
-`interior_link`, statements only).  Only `TauCeti` is imported (with the siblings
-`FCT.Geometry.CommonSubdivision` and `FCT.Geometry.MarkedPair`).
+`interior_link`, statements only).  Only `TauCeti` and Mathlib are imported (with the siblings
+`FCT.Geometry.LinearHomeo` and `FCT.Geometry.MarkedPair`).
 -/
 
 @[expose] public section

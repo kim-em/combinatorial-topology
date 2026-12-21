@@ -3,6 +3,7 @@ module
 public import FCT.Geometry.ClosedLift
 public import FCT.Geometry.LinkSphere
 public import FCT.Geometry.CMD
+public import FCT.Geometry.Completion
 public import FCT.Truss.CoarseningTermination
 
 /-!
@@ -233,3 +234,57 @@ theorem hasCellFrame [Fintype B] [Fintype E] [DecidableEq B] [DecidableEq E]
         exact hxc'
 
 end FCT.Truss.Bundle
+
+namespace FCT.Truss.STower
+
+universe u
+
+variable {B : PartOrd.{u}}
+
+lemma totalDim_snoc {n : ℕ} (s : Fin n → Fin 2) (a : Fin 2) :
+    totalDim (Fin.snoc (α := fun _ => Fin 2) s a) = totalDim s + (a : ℕ) := by
+  simp [totalDim, Fin.sum_univ_castSucc]
+
+/-- **Cell frames in a fibrewise closed tower.**  Given cell frames on a finite base, every cell
+`x` of a fibrewise closed tower has a cell frame of dimension the base dimension of its
+projection plus its total dimension (Wei, `cell_coordinates`, statement only). -/
+theorem hasCellFrame [Finite B] {dB : B → ℕ} (hB : ∀ b, HasCellFrame b (dB b)) :
+    {n : ℕ} → {F : PartOrd.{u}} → (T : STower B n F) → T.IsFibClosed →
+      ∀ x : F, HasCellFrame x (dB (T.proj x) + totalDim (T.dimSig x))
+  | 0, _, base, _, x => by simpa [totalDim] using hB x
+  | _ + 1, _, @snoc _ _ E F T p, hT, x => by
+    classical
+    have := T.finite_top
+    have := (snoc T p).finite_top
+    let := Fintype.ofFinite E
+    let := Fintype.ofFinite F
+    have ih := hasCellFrame hB T hT.1 (p.proj x)
+    have := Bundle.hasCellFrame hT.2 ih
+    rw [dimSig_snoc, totalDim_snoc, ← add_assoc]
+    exact this
+
+/-- **The sphere clause of Wei's `distinguished`.**  In the cubical completion of a tower over a
+one-point base, the link `spanned (Ioi z)` of every cell `z` is a PL sphere of dimension one less
+than the total dimension of `z`: a standard sphere pair with empty marked set. -/
+theorem completion_standardSpherePair [Finite B] [Subsingleton B] {n : ℕ} {F : PartOrd.{u}}
+    (T : STower B n F) (z : T.completion.top) :
+    StandardSpherePair (spanned (Ioi z)) ∅ (totalDim (T.completion.tower.dimSig z)) 0 := by
+  classical
+  have := T.completion.tower.finite_top
+  let := Fintype.ofFinite T.completion.top
+  have h := hasCellFrame (dB := fun _ => 0) (fun b => hasCellFrame_of_subsingleton b)
+    T.completion.tower (completion_isFibClosed T) z
+  rw [zero_add] at h
+  exact h.standardSpherePair
+
+/-- The same inside an upper marked set: for `K` upper and `z ∈ K`, the link inside `K` is the
+whole link (Wei's form, with `K = r⁻¹ Q`). -/
+theorem completion_standardSpherePair_inter [Finite B] [Subsingleton B] {n : ℕ}
+    {F : PartOrd.{u}} (T : STower B n F) {K : Set T.completion.top} (hK : IsUpperSet K)
+    {z : T.completion.top} (hz : z ∈ K) :
+    StandardSpherePair (spanned (K ∩ Ioi z)) ∅ (totalDim (T.completion.tower.dimSig z)) 0 := by
+  have hKz : K ∩ Ioi z = Ioi z := inter_eq_right.2 fun _ hy => hK (le_of_lt hy) hz
+  rw [hKz]
+  exact completion_standardSpherePair T z
+
+end FCT.Truss.STower
