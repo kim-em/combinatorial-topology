@@ -9,7 +9,7 @@ import Mathlib.Tactic.Linter.UnusedTactic
   side with `rule : l = r`, *under whatever whiskering the selection sits in*.  Use `[← rule]` for
   the reverse direction and `rhs` to edit the right-hand side.
 * `diagram_exchange lhs at i` exchanges layers `i` and `i+1` (interchange law).
-* `diagram_close` closes a goal whose two sides have the same layered diagram.
+* `diagram_close` closes a goal whose two sides have the same layered diagram (up to interchange).
 
 Every step produces an ordinary proof term (`Eq.mpr` of a chain of `Eq.trans`), assembled from
 `split_*`, `congrArg` on an explicit one-hole context, the rule, and Mathlib's `monoidal`.
@@ -92,11 +92,12 @@ elab_rules : tactic
     let (new, pf) ← exchangeLayers (if rhs then r else l) i.getNat
     replaceSide rhs new pf
 
-/-- `diagram_close` closes an equation whose two sides have the same layered diagram. -/
+/-- `diagram_close` closes an equation whose two sides have the same layered diagram, up to
+interchange of independent layers. -/
 elab "diagram_close" : tactic => withMainContext do
   let g ← getMainGoal
   let (l, r) ← goalSides g
-  g.assign (← proveCoherent l r)
+  g.assign (← proveCoherentModExchange l r)
   replaceMainGoal []
 
 end Diagram.Tactic
