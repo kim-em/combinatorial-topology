@@ -1,5 +1,6 @@
 import Diagram.Typing.Sound
 import Diagram.Typing.SoundMor
+import Diagram.Typing.DecComp
 import Diagram.Typing.Typed
 import Diagram.Tactic.Internal
 
@@ -64,5 +65,11 @@ example : ∀ b ∈ Mon.sig.gens, ∀ p ∈ b.ports,
 /-- info: 'Diagram.Typing.decD_sound_two' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms decD_sound_two
+/-- info: 'Diagram.Typing.mergeSegs_flat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms mergeSegs_flat
+/-- info: 'Diagram.Typing.decComp_succOps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms decComp_succOps
 
 end K2SoundTest

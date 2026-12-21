@@ -7,6 +7,7 @@ public import Diagram.Typing.Nbhd
 public import Diagram.Typing.Typed
 public import Diagram.Typing.Sound
 public import Diagram.Typing.SoundMor
+public import Diagram.Typing.DecComp
 
 /-! # K2: reference typing
 
