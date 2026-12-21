@@ -285,34 +285,332 @@ function listView(s) {
   return s.slice.points.filter((p) => p.dim > 0).map((p) => `${p.coord.map(heightName).join(" ")}  ${genName(s, p.gen)}${p.ori === "-" ? "⁻¹" : p.ori === "0" ? "⁰" : ""} (dim ${p.dim})`);
 }
 
+// src/geom.ts
+var ROUNDS = 24;
+var GAP = 1;
+var isOdd = (h) => h % 2 === 1;
+function codimOf(coord, genDim) {
+  return Math.min(coord.filter(isOdd).length, genDim);
+}
+function buildBuffers(s) {
+  const n = s.points.length, d = s.dim;
+  const pos = new Float64Array(3 * n);
+  const ids = new Uint32Array(n), codim = new Uint8Array(n), gen = new Int32Array(n);
+  s.points.forEach((p, i) => {
+    ids[i] = i + 1;
+    codim[i] = codimOf(p.coord, p.dim);
+    gen[i] = p.gen;
+  });
+  const rows = /* @__PURE__ */ new Map();
+  s.points.forEach((p, i) => {
+    const key = p.coord.slice(0, -1).join(",");
+    const r = rows.get(key);
+    if (r) r.push(i);
+    else rows.set(key, [i]);
+  });
+  const rowList = [...rows.values()].map((r) => r.sort((a, b) => s.points[a].coord[d - 1] - s.points[b].coord[d - 1]));
+  const x = new Float64Array(n);
+  for (const r of rowList) {
+    const c = (r.length - 1) / 2;
+    r.forEach((i, k) => {
+      x[i] = k - c;
+    });
+  }
+  const nb = Array.from({ length: n }, () => []);
+  const rowKey = (i) => s.points[i].coord.slice(0, -1).join(",");
+  for (const e of s.edges) {
+    if (d < 2 || rowKey(e.src) === rowKey(e.tgt)) continue;
+    nb[e.src].push(e.tgt);
+    nb[e.tgt].push(e.src);
+  }
+  if (d >= 2) {
+    for (let round = 0; round < ROUNDS; round++) {
+      const t = Float64Array.from(x);
+      for (let i = 0; i < n; i++) if (nb[i].length) {
+        let m = 0;
+        for (const j of nb[i]) m += x[j];
+        t[i] = 0.5 * x[i] + 0.5 * m / nb[i].length;
+      }
+      for (const r of rowList) {
+        const mean = r.reduce((a, i) => a + t[i], 0) / r.length;
+        for (let k = 1; k < r.length; k++) t[r[k]] = Math.max(t[r[k]], t[r[k - 1]] + GAP);
+        const mean2 = r.reduce((a, i) => a + t[i], 0) / r.length;
+        for (const i of r) x[i] = t[i] - mean2 + mean;
+      }
+    }
+  }
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  s.points.forEach((p, i) => {
+    const px = d >= 1 ? x[i] : 0;
+    const py = d >= 2 ? p.coord[0] : 0;
+    const pz = d >= 3 ? p.coord[1] : 0;
+    pos[3 * i] = px;
+    pos[3 * i + 1] = py;
+    pos[3 * i + 2] = pz;
+    const v = [px, py, pz];
+    for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k], v[k]);
+      max[k] = Math.max(max[k], v[k]);
+    }
+  });
+  if (n === 0) {
+    min.fill(0);
+    max.fill(0);
+  }
+  const ls = [], lg = [], lo = [];
+  for (const e of s.edges) {
+    if (d < 2 || rowKey(e.src) === rowKey(e.tgt)) continue;
+    if (codim[e.src] === 0 || codim[e.tgt] === 0) continue;
+    const owner = codim[e.src] <= codim[e.tgt] ? e.src : e.tgt;
+    ls.push(e.src, e.tgt);
+    lg.push(gen[owner]);
+    lo.push(owner);
+  }
+  return {
+    dim: d,
+    n,
+    pos,
+    ids,
+    codim,
+    gen,
+    lines: Uint32Array.from(ls),
+    lineGen: Int32Array.from(lg),
+    lineOwner: Uint32Array.from(lo),
+    min,
+    max
+  };
+}
+var PALETTE2 = [
+  "#4e79a7",
+  "#f28e2b",
+  "#59a14f",
+  "#e15759",
+  "#76b7b2",
+  "#b07aa1",
+  "#edc948",
+  "#9c755f",
+  "#ff9da7",
+  "#86bcb6"
+];
+function genColour(gen) {
+  return PALETTE2[(gen % PALETTE2.length + PALETTE2.length) % PALETTE2.length];
+}
+
 // src/viewer.tsx
-import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import { Fragment as Fragment2, jsx, jsxs } from "react/jsx-runtime";
+var FG = "var(--vscode-editor-foreground, #333)";
 function errMsg(e) {
   if (e && typeof e === "object" && "message" in e) return String(e.message);
   return String(e);
 }
-function useNScene(view, path, maxDim = 3) {
+function useNScene(view, path, maxDim = 2) {
   const rs = useRpcSession();
   const [st, setSt] = React.useState({});
-  const key = path.join(",");
+  const key = `${path.join(",")}/${maxDim}`;
   React.useEffect(() => {
     let cancelled = false;
     rs.call("Diagram.Widget.rpcSlice", { protocol: PROTOCOL_VERSION, view, path, maxDim }).then((s) => {
       if (cancelled) return;
       const bad = validateNScene(s);
-      setSt(bad ? { error: bad } : { scene: s, error: s.error });
+      setSt(bad ? { error: bad, key } : { scene: s, error: s.error, key });
     }).catch((e) => {
-      if (!cancelled) setSt({ error: errMsg(e) });
+      if (!cancelled) setSt({ error: errMsg(e), key });
     });
     return () => {
       cancelled = true;
     };
-  }, [rs, view, key, maxDim]);
-  return st;
+  }, [rs, view, key]);
+  return st.key === key ? st : {};
+}
+function pickedOf(s, b, i) {
+  const p = s.slice.points[i];
+  const ports = s.slice.edges.filter((e) => (e.src === i || e.tgt === i) && e.port).map((e) => `${e.src === i ? "out" : "in"} ${e.port}`);
+  void b;
+  return { occ: p.occ, gen: p.gen, dim: p.dim, ports: [...new Set(ports)] };
+}
+var sameOcc = (a, b) => !!a && !!b && a.length === b.length && a.every((h, i) => h === b[i]);
+function SliceSvg({ scene, settings, small, selected, onPick }) {
+  const s = scene.slice;
+  const b = React.useMemo(() => buildBuffers(s), [s]);
+  const z = settings.zoom * (small ? 0.55 : 1);
+  const dx = 30 * z, dy = 24 * z, m = 16 * z;
+  const H = b.max[1] - b.min[1];
+  const X = (i) => m + (b.pos[3 * i] - b.min[0]) * dx;
+  const Y = (i) => s.dim < 2 ? m : m + (settings.flip ? b.max[1] - b.pos[3 * i + 1] : b.pos[3 * i + 1] - b.min[1]) * dy;
+  const w = 2 * m + (b.max[0] - b.min[0]) * dx + (small ? 16 : 40);
+  const h = 2 * m + (s.dim < 2 ? 0 : H * dy);
+  const vertex = (i) => s.dim === 0 || b.codim[i] >= s.dim;
+  const pick = (i) => onPick?.(pickedOf(scene, b, i));
+  const segs = [];
+  for (let k = 0; k < b.lines.length / 2; k++) {
+    const i = b.lines[2 * k], j = b.lines[2 * k + 1], o = b.lineOwner[k];
+    const occ = s.points[o].occ;
+    const sel = sameOcc(occ, selected);
+    segs.push(/* @__PURE__ */ jsxs(
+      "g",
+      {
+        className: "nslice-wire",
+        "data-occ": occ.join("."),
+        "data-gen": genName(scene, b.lineGen[k]),
+        onClick: onPick && ((e) => {
+          e.stopPropagation();
+          pick(o);
+        }),
+        style: { cursor: onPick ? "pointer" : void 0 },
+        children: [
+          /* @__PURE__ */ jsx(
+            "line",
+            {
+              x1: X(i),
+              y1: Y(i),
+              x2: X(j),
+              y2: Y(j),
+              stroke: genColour(b.lineGen[k]),
+              strokeWidth: (sel ? 5 : 3) * Math.max(z, 0.6),
+              strokeLinecap: "round"
+            }
+          ),
+          onPick && /* @__PURE__ */ jsx("line", { x1: X(i), y1: Y(i), x2: X(j), y2: Y(j), stroke: "transparent", strokeWidth: 10 })
+        ]
+      },
+      `l${k}`
+    ));
+  }
+  const axis1 = s.dim === 1 && /* @__PURE__ */ jsx("line", { x1: m / 2, y1: m, x2: w - m / 2, y2: m, stroke: FG, strokeOpacity: 0.25, strokeWidth: 1 });
+  const nodes = [];
+  s.points.forEach((p, i) => {
+    if (!vertex(i) || s.dim > 0 && b.codim[i] === 0) return;
+    const sel = sameOcc(p.occ, selected);
+    const name = genName(scene, p.gen);
+    nodes.push(/* @__PURE__ */ jsxs(
+      "g",
+      {
+        className: "nslice-vertex",
+        "data-occ": p.occ.join("."),
+        "data-gen": name,
+        onClick: onPick && ((e) => {
+          e.stopPropagation();
+          pick(i);
+        }),
+        style: { cursor: onPick ? "pointer" : void 0 },
+        children: [
+          /* @__PURE__ */ jsx("title", { children: `${name} (dim ${p.dim}) at ${p.occ.map(heightName).join(" ")}` }),
+          /* @__PURE__ */ jsx(
+            "circle",
+            {
+              cx: X(i),
+              cy: Y(i),
+              r: (sel ? 8 : 6) * Math.max(z, 0.6),
+              fill: genColour(p.gen),
+              stroke: sel ? FG : "none",
+              strokeWidth: 2
+            }
+          ),
+          /* @__PURE__ */ jsx("text", { x: X(i) + (small ? 6 : 9), y: Y(i) + 4, fontSize: small ? 9 : 12, fill: FG, children: name })
+        ]
+      },
+      `p${i}`
+    ));
+  });
+  return /* @__PURE__ */ jsxs(
+    "svg",
+    {
+      className: "nslice",
+      "data-testid": "slice-svg",
+      "data-path": scene.path.join("."),
+      "data-dim": s.dim,
+      width: Math.max(w, 24),
+      height: Math.max(h, 24),
+      style: { display: "block" },
+      children: [
+        axis1,
+        segs,
+        nodes
+      ]
+    }
+  );
+}
+function Frame({ view, path, label, settings, selected, onOpen, onPick }) {
+  const { scene, error } = useNScene(view, path, 2);
+  return /* @__PURE__ */ jsxs(
+    "div",
+    {
+      className: "nslice-frame",
+      "data-testid": `frame-${path[path.length - 1]}`,
+      style: { border: "1px solid rgba(128,128,128,0.35)", borderRadius: 4, padding: 2 },
+      children: [
+        /* @__PURE__ */ jsx("button", { style: { fontSize: 11 }, onClick: onOpen, title: "lock this height", children: label }),
+        error && /* @__PURE__ */ jsx("div", { style: { fontSize: 11 }, children: error }),
+        scene?.slice && /* @__PURE__ */ jsx(SliceSvg, { scene, settings, small: true, selected, onPick })
+      ]
+    }
+  );
+}
+function AxisRow({ a, path, setPath }) {
+  const lock = (h) => setPath(h === void 0 ? path.slice(0, a.depth) : [...path.slice(0, a.depth), h]);
+  const cur = a.locked;
+  return /* @__PURE__ */ jsxs("div", { "data-testid": `axis-${a.depth}`, style: { display: "flex", gap: 4, alignItems: "center", margin: "2px 0" }, children: [
+    /* @__PURE__ */ jsxs("span", { style: { minWidth: 52 }, children: [
+      "dim ",
+      a.dim
+    ] }),
+    /* @__PURE__ */ jsx(
+      "button",
+      {
+        "data-testid": `axis-prev-${a.depth}`,
+        disabled: cur === void 0 || cur === 0,
+        onClick: () => lock(cur - 1),
+        title: "previous height",
+        children: "‹"
+      }
+    ),
+    /* @__PURE__ */ jsxs(
+      "select",
+      {
+        "data-testid": `axis-select-${a.depth}`,
+        value: cur ?? "",
+        onChange: (e) => lock(e.target.value === "" ? void 0 : Number(e.target.value)),
+        children: [
+          /* @__PURE__ */ jsx("option", { value: "", children: "(free)" }),
+          Array.from({ length: a.heights }, (_, h) => /* @__PURE__ */ jsxs("option", { value: h, children: [
+            heightName(h),
+            a.events.includes(h) ? ` · ${a.eventLabels[a.events.indexOf(h)]}` : ""
+          ] }, h))
+        ]
+      }
+    ),
+    /* @__PURE__ */ jsx(
+      "button",
+      {
+        "data-testid": `axis-next-${a.depth}`,
+        disabled: cur !== void 0 && cur >= a.heights - 1,
+        onClick: () => lock(cur === void 0 ? 0 : cur + 1),
+        title: "next height",
+        children: "›"
+      }
+    ),
+    /* @__PURE__ */ jsxs("span", { style: { fontSize: 11, opacity: 0.7 }, children: [
+      a.heights,
+      " heights, ",
+      a.events.length,
+      " event(s)"
+    ] })
+  ] });
+}
+function describePicked(s, p) {
+  const at = p.occ.map(heightName).join(" ");
+  return `${genName(s, p.gen)} (dim ${p.dim}) at ${at}${p.ports.length ? ` · ${p.ports.join(", ")}` : ""}`;
 }
 function DiagramViewer(props) {
-  const [path, setPath] = React.useState([]);
-  const { scene, error } = useNScene(props.view, path);
+  const [path, setPath] = React.useState(() => Array(Math.max(0, props.dim - 3)).fill(0));
+  const [settings, setSettings] = React.useState({ flip: false, zoom: 1 });
+  const [picked, setPicked] = React.useState();
+  const { scene, error } = useNScene(props.view, path, 2);
+  const free = scene?.axes.find((a) => a.locked === void 0);
+  const sliceDim = props.dim - path.length;
+  const z = (f) => setSettings({ ...settings, zoom: Math.min(3, Math.max(0.4, +(settings.zoom * f).toFixed(2))) });
+  const onPick = (s) => (p) => setPicked({ p, scene: s });
   return /* @__PURE__ */ jsxs("details", { open: true, className: "diagram-viewer", "data-testid": "diagram-viewer", children: [
     /* @__PURE__ */ jsxs("summary", { className: "mv2 pointer", children: [
       "Diagram viewer: ",
@@ -322,49 +620,94 @@ function DiagramViewer(props) {
       "-diagram)"
     ] }),
     /* @__PURE__ */ jsxs("div", { className: "ml1", children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", margin: "4px 0" }, children: [
+        /* @__PURE__ */ jsxs("label", { title: "display transformation: draw the source at the bottom (as homotopy.io); stored heights are unchanged", children: [
+          /* @__PURE__ */ jsx(
+            "input",
+            {
+              type: "checkbox",
+              "data-testid": "flip",
+              checked: settings.flip,
+              onChange: (e) => setSettings({ ...settings, flip: e.target.checked })
+            }
+          ),
+          " source at bottom"
+        ] }),
+        /* @__PURE__ */ jsx("button", { "data-testid": "zoom-out", onClick: () => z(1 / 1.25), title: "zoom out", children: "−" }),
+        /* @__PURE__ */ jsxs("span", { children: [
+          Math.round(settings.zoom * 100),
+          "%"
+        ] }),
+        /* @__PURE__ */ jsx("button", { "data-testid": "zoom-in", onClick: () => z(1.25), title: "zoom in", children: "+" })
+      ] }),
       error && /* @__PURE__ */ jsx("div", { "data-testid": "viewer-error", style: { opacity: 0.8 }, children: error }),
       !scene && !error && /* @__PURE__ */ jsx("div", { children: "Loading…" }),
-      scene && /* @__PURE__ */ jsxs(Fragment, { children: [
-        /* @__PURE__ */ jsxs("div", { "data-testid": "breadcrumbs", style: { fontSize: 11, opacity: 0.8 }, children: [
+      scene && /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsxs("div", { "data-testid": "breadcrumbs", style: { fontSize: 11, margin: "2px 0" }, children: [
           /* @__PURE__ */ jsx("button", { "data-testid": "crumb-root", onClick: () => setPath([]), children: scene.title }),
-          " ",
-          breadcrumbs(scene.axes) || "whole diagram"
+          scene.axes.filter((a) => a.locked !== void 0).map((a) => /* @__PURE__ */ jsxs(React.Fragment, { children: [
+            " › ",
+            /* @__PURE__ */ jsxs(
+              "button",
+              {
+                "data-testid": `crumb-${a.depth}`,
+                onClick: () => setPath(path.slice(0, a.depth + 1)),
+                children: [
+                  "dim ",
+                  a.dim,
+                  " @ ",
+                  heightName(a.locked)
+                ]
+              }
+            )
+          ] }, a.depth)),
+          /* @__PURE__ */ jsxs("span", { style: { opacity: 0.7 }, children: [
+            " (",
+            sliceDim,
+            "-dimensional slice",
+            breadcrumbs(scene.axes) ? "" : ": the whole diagram",
+            ")"
+          ] })
         ] }),
-        scene.axes.map((a) => /* @__PURE__ */ jsxs("div", { "data-testid": `axis-${a.depth}`, style: { display: "flex", gap: 4, alignItems: "center", margin: "2px 0" }, children: [
-          /* @__PURE__ */ jsxs("span", { style: { minWidth: 52 }, children: [
-            "dim ",
-            a.dim
-          ] }),
-          /* @__PURE__ */ jsxs(
-            "select",
-            {
-              "data-testid": `axis-select-${a.depth}`,
-              value: a.locked ?? "",
-              onChange: (e) => {
-                const v = e.target.value;
-                setPath(v === "" ? path.slice(0, a.depth) : [...path.slice(0, a.depth), Number(v)]);
+        scene.axes.map((a) => /* @__PURE__ */ jsx(AxisRow, { a, path, setPath }, a.depth)),
+        /* @__PURE__ */ jsxs("div", { className: "diagram-pane", style: { overflow: "auto", resize: "both", maxHeight: 560, border: "1px solid rgba(128,128,128,0.35)", borderRadius: 4, padding: 4, marginTop: 4 }, children: [
+          scene.slice && !scene.slice.truncated && /* @__PURE__ */ jsx(SliceSvg, { scene, settings, selected: picked?.p.occ, onPick: onPick(scene) }),
+          !scene.slice && sliceDim === 3 && free && /* @__PURE__ */ jsx("div", { "data-testid": "frames", style: { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "flex-start" }, children: Array.from({ length: free.heights }, (_, h) => {
+            const ev = free.events.indexOf(h);
+            return /* @__PURE__ */ jsx(
+              Frame,
+              {
+                view: props.view,
+                path: [...path, h],
+                settings,
+                label: `${heightName(h)}${ev >= 0 ? ` · ${free.eventLabels[ev]}` : ""}`,
+                selected: picked?.p.occ,
+                onOpen: () => setPath([...path, h]),
+                onPick: (p) => setPicked({ p, scene })
               },
-              children: [
-                /* @__PURE__ */ jsx("option", { value: "", children: "(free)" }),
-                Array.from({ length: a.heights }, (_, h) => /* @__PURE__ */ jsxs("option", { value: h, children: [
-                  heightName(h),
-                  a.events.includes(h) ? ` · ${a.eventLabels[a.events.indexOf(h)]}` : ""
-                ] }, h))
-              ]
-            }
-          )
-        ] }, a.depth)),
-        scene.slice && /* @__PURE__ */ jsx("ul", { "data-testid": "list-view", style: { fontSize: 11 }, children: listView(scene).map((l, i) => /* @__PURE__ */ jsx("li", { className: "font-code", children: l }, i)) }),
-        scene.slice?.truncated && /* @__PURE__ */ jsx("div", { children: "This slice is too large to send; lock another coordinate." })
+              `${path.join(".")}:${h}`
+            );
+          }) }),
+          !scene.slice && sliceDim > 3 && /* @__PURE__ */ jsx("div", { children: "Lock a height on an outer axis to see a slice." }),
+          scene.slice?.truncated && /* @__PURE__ */ jsx("div", { children: "This slice is too large to send; lock another coordinate." })
+        ] }),
+        picked && /* @__PURE__ */ jsxs("div", { "data-testid": "picked", style: { fontSize: 12, margin: "4px 0" }, children: [
+          "Selected: ",
+          /* @__PURE__ */ jsx("span", { className: "font-code", children: describePicked(picked.scene, picked.p) })
+        ] }),
+        scene.slice && /* @__PURE__ */ jsxs("details", { children: [
+          /* @__PURE__ */ jsx("summary", { className: "pointer", style: { fontSize: 11 }, children: "list view" }),
+          /* @__PURE__ */ jsx("ul", { "data-testid": "list-view", style: { fontSize: 11 }, children: listView(scene).map((l, i) => /* @__PURE__ */ jsx("li", { className: "font-code", children: l }, i)) })
+        ] })
       ] })
     ] })
   ] });
 }
 
 // src/diagramPanel.tsx
-import { Fragment as Fragment3, jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
+import { Fragment as Fragment4, jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
 var NS = "Diagram.Widget.";
-var FG = "var(--vscode-editor-foreground, #333)";
+var FG2 = "var(--vscode-editor-foreground, #333)";
 var BG = "var(--vscode-editor-background, #fff)";
 function errMsg2(e) {
   if (e && typeof e === "object" && "message" in e) return String(e.message);
@@ -493,7 +836,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
             x: l.x + 4,
             y: l.y + 9,
             fontSize: 11,
-            fill: FG,
+            fill: FG2,
             children: wireById.get(l.wire)?.label
           },
           `src${l.wire}`
@@ -504,7 +847,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
             x: l.x + 4,
             y: l.y,
             fontSize: 11,
-            fill: FG,
+            fill: FG2,
             children: wireById.get(l.wire)?.label
           },
           `tgt${l.wire}`
@@ -933,7 +1276,7 @@ function DiagramEditor(props) {
       error && /* @__PURE__ */ jsx2("div", { className: "diagram-error", style: { color: "var(--vscode-errorForeground, #c00)" }, children: error }),
       !scene && !error && /* @__PURE__ */ jsx2("div", { children: "Loading diagram…" }),
       scene && scene.goals.length === 0 && /* @__PURE__ */ jsx2("div", { children: "No goals." }),
-      scene && /* @__PURE__ */ jsx2(ViewControls, { view, setView, extra: /* @__PURE__ */ jsxs2(Fragment3, { children: [
+      scene && /* @__PURE__ */ jsx2(ViewControls, { view, setView, extra: /* @__PURE__ */ jsxs2(Fragment4, { children: [
         scene.goals.length > 1 && /* @__PURE__ */ jsxs2("span", { children: [
           "goals:",
           " ",
@@ -1136,7 +1479,7 @@ function ProofReader(props) {
       "No replacement: ",
       repl.r.error
     ] }),
-    repl.r && repl.r.ok && /* @__PURE__ */ jsxs2(Fragment3, { children: [
+    repl.r && repl.r.ok && /* @__PURE__ */ jsxs2(Fragment4, { children: [
       /* @__PURE__ */ jsxs2("div", { style: { fontSize: 11, opacity: 0.8 }, children: [
         "checked diagram-tactic script (replaces lines ",
         repl.r.range.start.line + 1,
@@ -1220,7 +1563,7 @@ function ProofReader(props) {
   ] });
 }
 function DiagramPanel(props) {
-  if (props.view !== void 0) return /* @__PURE__ */ jsx2(DiagramViewer, { ...props, view: props.view, title: props.title ?? "", dim: props.dim ?? 0 });
+  if (props.view !== void 0) return /* @__PURE__ */ jsx2(DiagramViewer, { ...props, view: props.view, title: props.title ?? "", dim: props.dim ?? 0 }, String(props.view));
   if (props.marker) return /* @__PURE__ */ jsx2(DiagramEditor, { ...props, marker: props.marker });
   return /* @__PURE__ */ jsx2(ProofReader, { ...props });
 }
