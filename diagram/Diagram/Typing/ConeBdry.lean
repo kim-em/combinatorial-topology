@@ -256,4 +256,46 @@ theorem vEnd_glob (hL : LabelLawful sig) : ∀ k : Nat,
 
 end Lift
 
+/-! ## Points of the end part are typed -/
+
+section Typed
+
+variable {Q : CheckedPres}
+
+/-- **A point in the lifted end part is typed when the end slice is.** The part has downward
+closed image and restricts to the end slice lifted constantly, which is degenerate. -/
+theorem pointTypedD_end (hL : LabelLawful Q.sig) (m : Nat) {A : (LL Q.sig m).Obj}
+    (hA : (LL Q.sig m).ObjOK A) (hAt : LocalTypedD Q m A) (e : Bool) (n : Nat) (hn : m + 1 ≤ n)
+    {X : (LL Q.sig n).Obj} (hX : (vEnd Q.sig m e A n).1 X) {p : List Height}
+    (hp : inImg p (upE m (endE (idE _ m) e) n X)) : PointTypedD Q n X p := by
+  have hl := lawful_labLevel hL
+  have hW : (Zigzag.identity A).OK := identity_ok hA
+  have hWt : LocalTypedD Q (m + 1) (Zigzag.identity A : (LL Q.sig (m + 1)).Obj) :=
+    localTypedD_identity hAt
+  have hpW := partEnd (NbBnd.iter _ m) (idOK_iter hl m) (PtBnd.iter _ m) (PbBnd.iter hl m)
+    (hl.iter m) A e
+  have hT := (upPart m (opId (LL Q.sig (m + 1))) (VOE A e, VME A e) (opConst (Zigzag.identity A))
+    (endE (idE _ m) e)).ok hl (upPart_base m _ _ _ _ hpW) n hn
+  have hF : (upTower m (opId (LL Q.sig (m + 1))) (VOE A e, VME A e)).F n = opId _ := upOp_id m n
+  rw [hF] at hT
+  have hY : (LL Q.sig n).ObjOK X := hT.okO X hX
+  have hg := hT.good X hX
+  have hr := hT.res X hX
+  obtain ⟨a, ha, rfl⟩ := ((SubBnd.iter hl n).img X _ _ hY hg hr p).1 hp
+  refine (pointTypedD_sub hL n hY hg hr ha (fun c hc => hT.down X hX c _ hp hc)).2 ?_
+  obtain ⟨k, rfl⟩ : ∃ k, n = m + k + 1 := ⟨n - m - 1, by omega⟩
+  have hd := localTypedD_deg Q hL (m + k + 1)
+    (degK_deg m (hl.iter m) hW (labOps Q.sig) (fun x hx => (labOps_correct hL m).deg_id x hx) k X
+      (cvK_of_up hl m (Zigzag.identity A) (opId _) (VOE A e, VME A e) (endE (idE _ m) e) hpW k X hX))
+  rw [degK_tgt, degK_src] at hd
+  have := hd.2 (localTypedD_idK m hWt k)
+  change PointTypedD Q (m + k + 1) ((upOp m (opConst (Zigzag.identity A)) (m + k + 1)).o X) a
+  have hc := upOp_const m (Zigzag.identity A) k
+  change (PtOps.iter (labLevel Q.sig) (m + k + 1)).le
+    ((upOp m (opConst (Zigzag.identity A)) (m + k + 1)).o X) a a at ha
+  rw [hc] at ha ⊢
+  exact this a ha
+
+end Typed
+
 end Diagram.Typing
