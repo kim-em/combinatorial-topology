@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.LBundle
-import Diagram.Theory.Normalize.Tower
+module
+
+public import Diagram.Theory.Normalize.LBundle
+public import Diagram.Theory.Normalize.Tower
 
 /-!
 # Diagram.Theory.Normalize.Total — the total poset as the next base, and reclassification
@@ -36,6 +38,8 @@ tower".
   - `reclassX_triv_iff` and `morLab_eq_id_iff` characterise trivially labelled
     singulars of the reclassified bundle; `pin_reclass_eq_false_iff` its pins.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

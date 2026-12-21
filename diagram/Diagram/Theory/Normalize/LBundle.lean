@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Canonical
+module
+
+public import Diagram.Theory.Normalize.Canonical
 
 /-!
 # Diagram.Theory.Normalize.LBundle — bundles with cross labels, exact law-free pins
@@ -39,6 +41,8 @@ cross data is indexed by source positions.  For K0 dense 2-diagrams (`Dense`), t
 `ZMap` components sit on source singulars and target regulars instead, so `Dense`
 keeps its own pins.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

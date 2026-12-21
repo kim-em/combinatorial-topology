@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.DegZ
+module
+
+public import Diagram.Theory.Normalize.Relative.DegZ
 
 /-!
 # The factorisation criterion at `L.zz`
@@ -15,6 +17,8 @@ This is the workhorse of both halves of the correctness proof: soundness (the
 sink factors through the output) and leastness (the output factors through any
 degeneracy through which the sink factors).
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

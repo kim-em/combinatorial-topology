@@ -1,5 +1,9 @@
-import Diagram.Widget.Reader
-import Diagram.Widget.Edit
+module
+
+public meta import Diagram.Widget.Reader
+public import Diagram.Widget.Reader
+public meta import Diagram.Widget.Edit
+public import Diagram.Widget.Edit
 
 /-!
 # Replacing a block of an existing proof by a diagram-tactic script (U2)
@@ -28,6 +32,8 @@ versioned text edit that replaces the block.  The reader never applies it to the
 the user applies it (the harness applies it to a downstream reading copy, see
 `widget/test/protocol.mjs`).
 -/
+
+public meta section
 
 namespace Diagram.Widget
 

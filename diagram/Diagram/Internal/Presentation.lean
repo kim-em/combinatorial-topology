@@ -1,4 +1,6 @@
-import Diagram.Internal.Explode
+module
+
+public import Diagram.Internal.Explode
 
 /-!
 # Diagram.Internal.Presentation — finite presentations stratified by dimension (PLAN §7.1 K1)
@@ -47,6 +49,8 @@ table is not a function — two incidences with the same key composing to differ
 the generator is rejected with `labelConflict` (an unsupported boundary, never a silent
 choice).
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

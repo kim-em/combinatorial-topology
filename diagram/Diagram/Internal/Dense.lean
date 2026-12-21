@@ -1,5 +1,7 @@
-import Diagram.Internal.Cell
-import Diagram.Theory.Shape.DenseSparse
+module
+
+public import Diagram.Internal.Cell
+public import Diagram.Theory.Shape.DenseSparse
 
 /-!
 # Diagram.Internal.Dense — the sparse checker against the dense model, one level
@@ -28,6 +30,8 @@ witnesses of the composite are lower-level composites `o.comp` by construction
 `checkR` on cones is equivalent to `ZMap.OK` of the dense map (the cone equations against
 `left`/`right`/`inner`/`empty`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

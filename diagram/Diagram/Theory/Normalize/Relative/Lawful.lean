@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.RegDual
+module
+
+public import Diagram.Theory.Normalize.Relative.RegDual
 
 /-!
 # Lawful levels and the zigzag construction
@@ -16,6 +18,8 @@ This file proves the structural lemmas on dense zigzags and zigzag maps
 validity of composites (`comp_ok`) and relative rigidity of `L.zz` are in
 `Diagram.Theory.Normalize.Relative.Category`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

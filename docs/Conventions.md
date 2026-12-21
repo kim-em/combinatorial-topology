@@ -55,11 +55,11 @@ Ceti do.
 - Every file under `diagram/Diagram/` and `fct/FCT/` and `fct/DiagramTauCeti/` (and the
   library roots `Diagram.lean`, `FCT.lean`, `DiagramTauCeti.lean`) starts with `module`.
   CI rejects a non-module library file (`Audit.lean --modules`), except the files listed in
-  `scripts/module-system-pending.txt`. That list holds the files that predate this decision
-  (C0's spike and the `Diagram` root); it may only shrink, and CI fails if a listed file has
-  been converted or removed without updating it. A module cannot import a non-module, so
-  convert leaves first and the root last. Until `Diagram` is a module, `fct` imports it only
-  from non-module files (`FCT.DiagramSmoke`).
+  `scripts/module-system-pending.txt`. That list holds only files that cannot be modules yet,
+  each with its reason (currently two Tau Ceti examples that need unexposed Tau Ceti
+  definitions, and the `DiagramTauCeti` root that imports them); it may only shrink, and CI
+  fails if a listed file has been converted or removed without updating it. A module cannot
+  import a non-module, so convert leaves first and the root last.
 - Lake's warning "imports … which is designed for use with the module system; consider adding
   `module`" on a non-module file is this decision's to-do list, not noise.
 - Use `public import` for imports the public interface needs, plain `import` otherwise. Put

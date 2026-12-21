@@ -1,16 +1,18 @@
-import Diagram.Theory.Normalize.Coarsening
-import Diagram.Theory.Normalize.Interval
-import Diagram.Theory.Normalize.Oracle
-import Diagram.Theory.Normalize.Closure
-import Diagram.Theory.Normalize.Bundle
-import Diagram.Theory.Normalize.OracleBundle
-import Diagram.Theory.Normalize.Tower
-import Diagram.Theory.Normalize.Orbit
-import Diagram.Theory.Normalize.Canonical
-import Diagram.Theory.Normalize.Dense
-import Diagram.Theory.Normalize.TowerReflection
-import Diagram.Theory.Normalize.LBundle
-import Diagram.Theory.Normalize.Total
+module
+
+public import Diagram.Theory.Normalize.Coarsening
+public import Diagram.Theory.Normalize.Interval
+public import Diagram.Theory.Normalize.Oracle
+public import Diagram.Theory.Normalize.Closure
+public import Diagram.Theory.Normalize.Bundle
+public import Diagram.Theory.Normalize.OracleBundle
+public import Diagram.Theory.Normalize.Tower
+public import Diagram.Theory.Normalize.Orbit
+public import Diagram.Theory.Normalize.Canonical
+public import Diagram.Theory.Normalize.Dense
+public import Diagram.Theory.Normalize.TowerReflection
+public import Diagram.Theory.Normalize.LBundle
+public import Diagram.Theory.Normalize.Total
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
