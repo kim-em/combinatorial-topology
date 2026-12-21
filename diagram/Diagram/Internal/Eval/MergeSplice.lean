@@ -5,11 +5,15 @@ public import Diagram.Internal.Eval.HeightSplice
 public import Diagram.Typing.CompWin
 public import Diagram.Typing.ColCovTyped
 public import Diagram.Typing.ConeAtomic3
+public import Diagram.Internal.Eval.MergeSplice5
 
 /-!
 # Diagram.Internal.Eval.MergeSplice — a cone whose active columns are items is a merge cone (K2)
 
-STUB (owner: C2 agent). Statement fixed; proof to be supplied.
+A cone of a leg of a checked 3-code without weak units in its slices, covered by its active
+columns (`CovSet`), with an item at each active column (`ColItem`), is a disjoint merge cone
+whose code is the cone (`merge_of_items`). The leg's source slice is checked and unit-free, so
+`cone_segs` reads the cone's segment lists and `merge_of_segs` assembles the merge cone.
 -/
 
 @[expose] public section
@@ -40,6 +44,32 @@ theorem merge_of_items (hL : LabelLawful P.sig) {d : Diag 3} (hd : d.check P.sig
     ∃ m : MergeG, m.back = b ∧ m.cone P = some ⟨segStart fs t, body⟩ ∧ m.Disjoint P ∧
       (m.gens ≠ [] → ∃ D v g, decD P.sig 3 d = some D ∧
         labD P.sig 3 D [.singular j, .singular t, .singular v] = some g ∧ 3 ≤ g.gen.dim) := by
-  sorry
+  let _ := instInhabitedDiag 2
+  let _ := instInhabitedDiag 1
+  let _ := instInhabitedDiag 0
+  clear hL
+  have hsl0 := hsl
+  obtain ⟨sl', hsl', hok⟩ := checkD_slices (o := ops P.sig 2) (fwdSound_ops P.sig 2) hd
+  change slicesAux (ops P.sig 2) _ _ = _ at hsl
+  obtain rfl := Except.ok.inj (hsl.symm.trans hsl')
+  have hlen := (slicesAux_spec hsl).1
+  obtain ⟨hjl, hcj⟩ := List.getElem?_eq_some_iff.mp hc
+  have hA : (ops P.sig 2).checkD
+      (sl.getD (if b then 2 * (j + 1) else 2 * j) (instInhabitedDiag 2).default) = .ok () := by
+    cases b
+    · exact hok.reg_ok j (Nat.le_of_lt hjl)
+    · exact hok.reg_ok (j + 1) hjl
+  have hleg : (ops P.sig 2).checkR (if b then c.bwd else c.fwd)
+      (sl.getD (if b then 2 * (j + 1) else 2 * j) (instInhabitedDiag 2).default) =
+        .ok (sl.getD (2 * j + 1) (instInhabitedDiag 2).default) := by
+    cases b
+    · have := hok.fwd_ok j hjl; rw [hcj] at this; exact this
+    · have := hok.bwd_ok j hjl; rw [hcj] at this; exact this
+  obtain ⟨X, hX1, hX2⟩ : ∃ X, sl.length = 2 * X + 1 ∧ j < X := ⟨_, hlen, hjl⟩
+  have hUFA := (hU sl hsl0 _ (getD_mem (l := sl) (i := if b then 2 * (j + 1) else 2 * j)
+    (by cases b <;> simp <;> omega))).1
+  obtain ⟨hmemA, hl2, hl1, NC, fsT, fsTB, fsR, fsW, fsF, fsB, hS⟩ :=
+    cone_segs hA hleg hfs htb hsA hcov
+  exact merge_of_segs hS hl2 hl1 (fun k hk => hUFA _ (hmemA k hk)) hit
 
 end Diagram.Typing
