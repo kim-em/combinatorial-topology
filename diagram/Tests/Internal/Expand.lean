@@ -13,6 +13,9 @@ import Diagram.Typing.Typed
   split (`h ≫ e = f`).
 * **Anticontraction**: when only one leg factors, the expansion propagates by an antipushout
   (homotopy-rs `antipushout`); the result passes `checkExpand` and replays from its branch.
+* **Bubble insertion**: when neither leg factors and both are homotopies, the cospan is replaced
+  by a bubble; it replays only from its own branch, and a leg reaching a 3-cell is not a
+  homotopy.
 * **Typing in dimension 4**: the move cells of these expansions are homotopies, also
   through the tactic.
 * **Factorisation**: level-zero labels are solved from the composition table; an impossible
@@ -175,9 +178,6 @@ def srcOf3 (d : Diag 3) (r : Rew 3) : Except CoreError (Diag 3) := (ops Beads.si
   expandReplay Beads.sig cross [.singular 0] (.singular 0, .singular 0) false br == some r
 #guard antiCrossF.all fun (r, br) =>
   expandReplay Beads.sig cross [.singular 0] (.singular 0, .singular 0) true br == some r
--- neither leg of `twice` factors through `beads' → side`: no anticontraction either
-#guard expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) true = []
-
 /-! ## Typing in dimension 4
 
 The move cells of the expansions inside a 3-diagram are homotopies (`checkLocalF`, the typing
@@ -190,14 +190,14 @@ def cell4 (d : Diag 3) (r : Rew 3) : Diag 4 := Diag.mk d [⟨Rew.id 3, r⟩]
 #guard antiHalf.all fun (r, _) => checkLocalF Beads 4 (cell4 half r)
 #guard antiCross.all fun (r, _) => checkLocalF Beads 4 (cell4 cross r)
 #guard antiCrossF.all fun (r, _) => checkLocalF Beads 4 (cell4 cross r)
--- the step: propagation (`twice`) and anticontraction (`half`, `cross`); the other split of
--- `twice` and `half` does not propagate
+-- the step: propagation (`twice`), anticontraction (`half`, `cross`) and, for the other split
+-- of `twice` and `half`, bubble insertion (below)
 #guard [twice, half, cross].map (fun d => [true, false].map fun fw =>
   match Diagram.Internal.Moves.expandStep Beads (Diag.identity d) [.singular 0]
     (.singular 0, .singular 0) fw none with
   | .ok _ => "ok"
   | .error e => e.code) =
-  [["move/no-expansion", "ok"], ["move/no-expansion", "ok"], ["ok", "ok"]]
+  [["ok", "ok"], ["ok", "ok"], ["ok", "ok"]]
 
 /-- The split inside `twice`, through the tactic (the path `in s0` ends at the line break). -/
 def twiceSplit : Cell Beads 4 twice (Diag.weakUnit beads) := by
@@ -207,6 +207,48 @@ def twiceSplit : Cell Beads 4 twice (Diag.weakUnit beads) := by
     finish Diag.weakUnit beads
 
 #guard checkLocalF Beads 4 twiceSplit.code
+
+/-! ## Bubble insertion
+
+Neither leg of `twice` (`w : beads → side`, twice) factors through the other split
+`wF : beads' → side`, and neither arm of anticontraction applies.  Both legs are homotopies (the
+2-cells `α`, `β` are not above the dimension of the slices), so the cospan is replaced by the
+bubble `beads → side ← beads' → side ← beads` (homotopy-rs `expand_propagate`, last arm). -/
+
+def bub : List (Rew 3 × List Nat) :=
+  expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) true
+
+#guard bub.map (fun (r, br) => (br, srcOf3 twice r)) == [([0], .ok (Diag.mk beads [⟨w, wF⟩, ⟨wF, w⟩]))]
+#guard bub.all fun (r, br) =>
+  expandReplay Beads.sig twice [.singular 0] (.singular 0, .singular 0) true br == some r
+-- another arm's branch does not replay as a bubble
+#guard expandReplay Beads.sig twice [.singular 0] (.singular 0, .singular 0) true [7] = none
+#guard expandReplay Beads.sig twice [.singular 0] (.singular 0, .singular 0) true [] = none
+-- the bubble is a homotopy, through the step and the tactic
+#guard bub.all fun (r, _) => checkLocalF Beads 4 (cell4 twice r)
+
+/-- The bubble inside `twice`, through the tactic. -/
+def twiceBubble : Cell Beads 4 twice (Diag.mk beads [⟨w, wF⟩, ⟨wF, w⟩]) := by
+  diagram internal using Beads
+    start twice
+    expand at target s0 s0 forward in s0
+    finish Diag.mk beads [⟨w, wF⟩, ⟨wF, w⟩]
+
+#guard checkLocalF Beads 4 twiceBubble.code
+
+-- the homotopy test: the legs of `twice` are homotopies; a leg reaching a 3-cell is not
+#guard isHomotopy 2 w && isHomotopy 2 wF
+#guard maxDims 2 w = (some 2, some 2)
+
+diagram_signature Beads3 where
+  object x
+  arrow a : x -> x
+  cell α : a => a
+  cell γ : α => α
+
+#guard match Diag.cospans (diagram% Beads3 (γ)) with
+  | [c] => !isHomotopy 2 c.fwd && !isHomotopy 2 c.bwd && maxDims 2 c.fwd = (some 2, some 3)
+  | _ => false
 
 /-! ## Factorisation -/
 
