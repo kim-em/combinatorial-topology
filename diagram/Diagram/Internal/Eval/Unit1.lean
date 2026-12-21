@@ -282,6 +282,7 @@ theorem spliceFwd_drop (x : Cospan R) : ∀ (ks : List (Cone R)) (pos : Nat)
           rw [drop_mark u v x hg]; congr 1
         have et : (u ++ v).take (c.index - (pos + 1)) = u ++ v.take (c.index - pos - 1 - u.length) := by
           rw [show c.index - (pos + 1) = c.index - pos - 1 by omega]
+          try exact tk'
         simp only [h1', ↓reduceIte, h2', ed, h3, ne_eq, not_true_eq_false, htl, et,
           bind, Except.bind, pure, Except.pure, List.append_assoc]
 
@@ -374,6 +375,7 @@ theorem spliceBwd_drop (x : Cospan R) : ∀ (ks : List (Cone R)) (pos : Nat)
           exact ⟨by omega, h3.2⟩
         have et : (u ++ v).take (c.index - (pos + 1)) = u ++ v.take (c.index - pos - 1 - u.length) := by
           rw [show c.index - (pos + 1) = c.index - pos - 1 by omega]
+          try exact tk'
         simp only [h1', ↓reduceIte, ed, h3', htl, et, bind, Except.bind, pure, Except.pure,
           List.append_assoc]
 
