@@ -267,4 +267,149 @@ theorem sliceOK_del [Inhabited D] {o : LevelOps D R} {sl₀ : List D} {cs₁ cs�
 
 end Code
 
+section Idx
+
+variable {α : Type} [Inhabited α] (l : List α) (m : Nat) (hp : 2 * m + 1 ≤ l.length)
+include hp
+
+theorem ins2_reg (i : Nat) :
+    (ins2 l (2 * m + 1) (l.getD (2 * m) default)).getD (2 * i) default =
+      l.getD (2 * underAt m i) default := by
+  rw [getD_ins2 l hp]
+  unfold underAt
+  by_cases h1 : i ≤ m
+  · rw [if_pos (by omega), if_pos h1]
+  · rw [if_neg (by omega), if_neg h1]
+    by_cases h2 : i = m + 1
+    · subst h2; rw [if_pos (by omega), show m + 1 - 1 = m by omega]
+    · rw [if_neg (by omega)]; congr 1; omega
+
+theorem ins2_sing (j : Nat) :
+    (ins2 l (2 * m + 1) (l.getD (2 * m) default)).getD (2 * (if j < m then j else j + 1) + 1)
+      default = l.getD (2 * j + 1) default := by
+  rw [getD_ins2 l hp]
+  by_cases h1 : j < m
+  · rw [if_pos h1, if_pos (by omega)]
+  · rw [if_neg h1, if_neg (by omega), if_neg (by omega)]; first | rfl | (congr 1; omega)
+
+theorem ins2_fwd (j : Nat) :
+    (ins2 l (2 * m + 1) (l.getD (2 * m) default)).getD (2 * (if j < m then j else j + 1))
+      default = l.getD (2 * j) default := by
+  rw [getD_ins2 l hp]
+  by_cases h1 : j < m
+  · rw [if_pos h1, if_pos (by omega)]
+  · rw [if_neg h1, if_neg (by omega)]
+    by_cases h2 : j = m
+    · subst h2; rw [if_pos (by omega)]
+    · rw [if_neg (by omega)]; first | rfl | (congr 1; omega)
+
+theorem ins2_bwd (j : Nat) :
+    (ins2 l (2 * m + 1) (l.getD (2 * m) default)).getD (2 * ((if j < m then j else j + 1) + 1))
+      default = l.getD (2 * (j + 1)) default := by
+  rw [getD_ins2 l hp]
+  by_cases h1 : j < m
+  · rw [if_pos h1, if_pos (by omega)]
+  · rw [if_neg h1, if_neg (by omega), if_neg (by omega)]; first | rfl | (congr 1; omega)
+
+end Idx
+
+/-! ## Removing one identity level from a checked 2-code -/
+
+section Drop
+
+variable {sig : Signature}
+
+theorem some_congr2 {A B C : Type} {f : A → B → Option C} {a a' : A} {b b' : B} {c c' : C}
+    (h : f a b = some c) (h' : f a' b' = some c') (ea : a = a') (eb : b = b') : c = c' := by
+  subst ea eb; exact Option.some.inj (h.symm.trans h')
+
+/-- The identity level. -/
+abbrev idLevel : Cospan (Rew 1) := ⟨Rew.mk [], Rew.mk []⟩
+
+/-- **Removing an identity level** from a checked 2-code: the result is checked, its slices
+are those of the code with the two extra copies of the slice at the level removed, and the
+two decodings have the same normal form. -/
+theorem drop_idLevel (hL : LabelLawful sig) {src : Diag 1} {cs₁ cs₂ : List (Cospan (Rew 1))}
+    (hd : (Diag.mk src (cs₁ ++ idLevel :: cs₂) : Diag 2).check sig = .ok ()) :
+    (Diag.mk src (cs₁ ++ cs₂) : Diag 2).check sig = .ok () ∧
+    ∃ sl₀, (Diag.mk src (cs₁ ++ cs₂) : Diag 2).slices sig = .ok sl₀ ∧
+      (Diag.mk src (cs₁ ++ idLevel :: cs₂) : Diag 2).slices sig =
+        .ok (ins2 sl₀ (2 * cs₁.length + 1) (sl₀.getD (2 * cs₁.length) (instInhabitedDiag 1).default)) ∧
+      ∀ D D₀, decD sig 2 (Diag.mk src (cs₁ ++ idLevel :: cs₂)) = some D →
+        decD sig 2 (Diag.mk src (cs₁ ++ cs₂)) = some D₀ → nf sig 2 D = nf sig 2 D₀ := by
+  let _ := Diagram.Internal.instInhabitedDiag 1
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  change (do (ops sig 1).checkD src; walkCheck (ops sig 1) 0 src (cs₁ ++ idLevel :: cs₂)) =
+    Except.ok () at hd
+  obtain ⟨u, hsrc, hw⟩ := bind_ok.mp hd
+  cases u
+  obtain ⟨sl, hsl, hok⟩ := (walk_ok_iff (fwdSound_ops sig 1) 0 src _).mp ⟨hsrc, hw⟩
+  obtain ⟨sl₀, hsl₀⟩ : ∃ sl₀, slicesAux (ops sig 1) src (cs₁ ++ cs₂) = .ok sl₀ :=
+    slicesAux_idLevel_inv (o := ops sig 0) cs₁ cs₂ src sl hsl
+  have e : slicesAux (ops sig 1) src (cs₁ ++ idLevel :: cs₂) =
+      .ok (ins2 sl₀ (2 * cs₁.length + 1) (sl₀.getD (2 * cs₁.length) default)) :=
+    slicesAux_idLevel (o := ops sig 0) cs₁ cs₂ src sl₀ hsl₀
+  rw [hsl] at e
+  obtain rfl := Except.ok.inj e
+  have hlen₀ : sl₀.length = 2 * (cs₁.length + cs₂.length) + 1 := by
+    rw [(slicesAux_spec hsl₀).1]; simp
+  have hok₀ := sliceOK_del (o := ops sig 1) hlen₀ rfl hok
+  have hd₀ : (Diag.mk src (cs₁ ++ cs₂) : Diag 2).check sig = .ok () := by
+    obtain ⟨h1, h2⟩ := (walk_ok_iff (fwdSound_ops sig 1) 0 src _).mpr ⟨sl₀, hsl₀, hok₀⟩
+    change (do (ops sig 1).checkD src; walkCheck (ops sig 1) 0 src (cs₁ ++ cs₂)) = Except.ok ()
+    rw [h1]; exact h2
+  refine ⟨hd₀, sl₀, hsl₀, hsl, fun D D₀ hD hD₀ => ?_⟩
+  obtain ⟨sl', hsl', hk, hreg, hsing, hfwd, hbwd⟩ := decZ_some (o := ops sig 1) (L := LL sig 1)
+    (dO := (dec sig 1).1) (dM := (dec sig 1).2)
+    (d := (show DiagN (Diag 1) (Rew 1) from Diag.mk src (cs₁ ++ idLevel :: cs₂))) hD
+  obtain ⟨sl'', hsl'', hk₀, hreg₀, hsing₀, hfwd₀, hbwd₀⟩ := decZ_some (o := ops sig 1)
+    (L := LL sig 1) (dO := (dec sig 1).1) (dM := (dec sig 1).2)
+    (d := (show DiagN (Diag 1) (Rew 1) from Diag.mk src (cs₁ ++ cs₂))) hD₀
+  obtain rfl := Except.ok.inj (hsl'.symm.trans hsl)
+  have e₀ : sl'' = sl₀ := Except.ok.inj (hsl''.symm.trans hsl₀)
+  subst sl''
+  have hkD : D.len = cs₁.length + cs₂.length + 1 := by
+    have : D.len = (cs₁ ++ idLevel :: cs₂).length := hk
+    simp only [List.length_append, List.length_cons] at this; omega
+  have hkD₀ : D₀.len = cs₁.length + cs₂.length := by
+    have : D₀.len = (cs₁ ++ cs₂).length := hk₀
+    simp only [List.length_append] at this; omega
+  have hm : D.len = D₀.len + 1 := by omega
+  have hp : 2 * cs₁.length + 1 ≤ sl₀.length := by omega
+  have hS := sound_ops hL 1
+  have hLL := (lawful_labLevel hL).iter 1
+  obtain ⟨X, hX, h⟩ := (sound_ops hL 2).obj (Diag.mk src (cs₁ ++ idLevel :: cs₂)) hd
+  have eX : X = D := Option.some.inj (hX.symm.trans hD)
+  subst X
+  obtain ⟨X₀, hX₀, h₀⟩ := (sound_ops hL 2).obj (Diag.mk src (cs₁ ++ cs₂)) hd₀
+  have eX₀ : X₀ = D₀ := Option.some.inj (hX₀.symm.trans hD₀)
+  subst X₀
+  have hT := insDeg_topDeg (L := LL sig 1) hLL (D₀ := D₀) (D := D) (hm := hm)
+    (k := cs₁.length) h₀ h (by omega) ?_ ?_ ?_ ?_ ?_ ?_
+  · exact nf_deg hL 2 (TopDeg.degZ hLL (labOps_correct hL 1) hT)
+  · intro i
+    exact some_congr2 (f := fun x (_ : Unit) => (dec sig 1).1 x) (b := ()) (b' := ()) (hreg i)
+      (hreg₀ ⟨underAt cs₁.length i.val, by have := i.isLt; unfold underAt; split <;> omega⟩)
+      (ins2_reg sl₀ cs₁.length hp i.val) rfl
+  · intro j
+    exact some_congr2 (f := fun x (_ : Unit) => (dec sig 1).1 x) (b := ()) (b' := ()) (hsing _) (hsing₀ j)
+      (ins2_sing sl₀ cs₁.length hp j.val) rfl
+  · intro j
+    exact some_congr2 (hfwd _) (hfwd₀ j) (ins2_fwd sl₀ cs₁.length hp j.val)
+      (congrArg Cospan.fwd (getElem_del cs₁ cs₂ idLevel j.val (by simp; omega)).symm)
+  · intro j
+    exact some_congr2 (hbwd _) (hbwd₀ j) (ins2_bwd sl₀ cs₁.length hp j.val)
+      (congrArg Cospan.bwd (getElem_del cs₁ cs₂ idLevel j.val (by simp; omega)).symm)
+  · have hi : cs₁.length < (cs₁ ++ idLevel :: cs₂).length := by simp
+    have eI : (cs₁ ++ idLevel :: cs₂)[cs₁.length] = idLevel := by simp
+    exact some_congr2 (hfwd ⟨cs₁.length, by omega⟩)
+      (hS.decId _ _ (hok.reg_ok cs₁.length (by simp)) (hreg ⟨cs₁.length, by omega⟩)) rfl
+      (congrArg Cospan.fwd eI)
+  · have eI : (cs₁ ++ idLevel :: cs₂)[cs₁.length] = idLevel := by simp
+    exact some_congr2 (hbwd ⟨cs₁.length, by omega⟩)
+      (hS.decId _ _ (hok.reg_ok (cs₁.length + 1) (by simp)) (hreg ⟨cs₁.length + 1, by omega⟩)) rfl
+      (congrArg Cospan.bwd eI)
+
+end Drop
+
 end Diagram.Internal.Eval
