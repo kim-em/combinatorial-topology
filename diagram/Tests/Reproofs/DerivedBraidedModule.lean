@@ -58,9 +58,9 @@ theorem tensorHom_mul_hom :
   diagram_exchange rhs at 3                           -- β_ B A, μ, μ, f, g
   diagram_close
 
+omit [BraidedCategory C] in
 /-- The unit law of `f ⊗ₘ g`, with the unit of `A ⊗ B` written out. The units have empty input
 ports. -/
-omit [BraidedCategory C] in
 theorem tensorHom_one_hom :
     ((λ_ (𝟙_ C)).inv ≫ (η[A] ⊗ₘ η[B])) ≫ (f ⊗ₘ g) = (λ_ (𝟙_ C)).inv ≫ (η[A'] ⊗ₘ η[B']) := by
   -- lhs: η, η, f, g
