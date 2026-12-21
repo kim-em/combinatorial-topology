@@ -25,6 +25,8 @@ public import FCT.Geometry.ReducedBrace
 public import FCT.Geometry.ReducedCMD
 public import FCT.Geometry.LinkSphere
 public import FCT.Geometry.ClosedCells
+public import FCT.Geometry.StarChart
+public import FCT.Geometry.LocalFlatness
 
 /-!
 # Geometric FCT
@@ -54,5 +56,7 @@ transverse signatures and combinatorial manifold diagrams, invariant under label
 (`FCT.Geometry.ReducedBrace`); and iterated local braces with the reduced CMD
 (`FCT.Geometry.ReducedCMD`); and the sphere clause of Prop 3.7: links of interior vertices are PL
 spheres (`FCT.Geometry.LinkSphere`, importing only Tau Ceti), and cells of fibrewise closed towers
-have linear frames (`FCT.Geometry.ClosedCells`).
+have linear frames (`FCT.Geometry.ClosedCells`); and the sufficiency half of Prop 3.12: open stars
+with standard links have flat join charts (`FCT.Geometry.StarChart`, importing only Tau Ceti), so
+standard lower links make realised marked sets flat (`FCT.Geometry.LocalFlatness`).
 -/
