@@ -17,5 +17,3 @@ checks with typed errors, composition, wire trees, and the K0 examples.  The
 mathematical specification and the proofs relating it to these codes live in
 `Diagram.Theory.Shape`.
 -/
-
-@[expose] public section

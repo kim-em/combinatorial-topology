@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Least
+module
+
+public import Diagram.Theory.Normalize.Relative.Least
 
 /-!
 # Memoised relative normalisation
@@ -17,6 +19,8 @@ use `relNorm`, because `Vector.ofFn` does not reduce well in the kernel.
 The memo is per call, keyed by the target and the entire sink (PLAN §7.2 N3 step 4).
 Nothing is cached across calls.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

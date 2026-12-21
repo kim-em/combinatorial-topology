@@ -1,4 +1,6 @@
-import Diagram.Core.Check
+module
+
+public import Diagram.Core.Check
 
 /-!
 # Diagram.Internal.Walk — walking the cospans of a code
@@ -11,6 +13,8 @@ The one property of the lower level that is needed is `FwdSound`: a successful c
 rewrite computes the same codomain as applying it.  It holds at every level of `ops sig`
 (`fwdSound_ops`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

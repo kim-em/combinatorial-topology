@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Tower
-import Diagram.Theory.Normalize.Canonical
+module
+
+public import Diagram.Theory.Normalize.Tower
+public import Diagram.Theory.Normalize.Canonical
 
 /-!
 # Diagram.Theory.Normalize.Dense — adapter to K0 dense 2-diagrams
@@ -38,6 +40,8 @@ of `Tower`), keeping the components.
 Validity (`ZMap.OK`) of the output legs and stage 2 (normalising the base with
 these components as labels) are in `Diagram.Theory.Normalize.DenseNF`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

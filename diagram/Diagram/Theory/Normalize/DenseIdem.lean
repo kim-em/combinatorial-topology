@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.DenseNF
+module
+
+public import Diagram.Theory.Normalize.DenseNF
 
 /-!
 # Diagram.Theory.Normalize.DenseIdem — idempotence of the dense normaliser
@@ -16,6 +18,8 @@ import Diagram.Theory.Normalize.DenseNF
 * **`nfFull_idem`**: `nfFull (nfFull D) = nfFull D` for valid `D` (validity supplies
   the Wraith-dual regular maps that `nfD_eq_self` needs).
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 
@@ -587,3 +591,5 @@ end
 end Dense
 
 end Diagram.Theory.Normalize
+
+end

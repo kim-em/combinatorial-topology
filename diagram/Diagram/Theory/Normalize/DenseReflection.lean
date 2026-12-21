@@ -1,6 +1,8 @@
-import Diagram.Theory.Normalize.DenseNF
-import Diagram.Theory.Normalize.Canonical
-import Diagram.Theory.Reflection
+module
+
+public import Diagram.Theory.Normalize.DenseNF
+public import Diagram.Theory.Normalize.Canonical
+public import Diagram.Theory.Reflection
 
 /-!
 # Diagram.Theory.Normalize.DenseReflection — terminality of the dense normal form
@@ -33,6 +35,8 @@ preorder is "retains less at both levels", as for `TowerC`.
   this class; the obstruction is a pin on a regular fibre that does not propagate
   to the neighbouring regular fibre of the same base cospan.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 
@@ -330,3 +334,5 @@ theorem not_isTop_nfFullC : ¬ IsTop (nfFullC D typed) :=
 end Dense.Example
 
 end Diagram.Theory.Normalize
+
+end

@@ -1,5 +1,7 @@
-import Diagram.Internal.Dense
-import Diagram.Internal.Lens
+module
+
+public import Diagram.Internal.Dense
+public import Diagram.Internal.Lens
 
 /-!
 # Diagram.Internal.Cod — codomains of checked rewrites are valid
@@ -13,6 +15,8 @@ all produce codes that are then checked or proved valid, this covers every opera
 The induction needs one more property of each level, `BwdComplete`: backward application
 recovers the domain of a checked rewrite (`spliceBwd` undoes `spliceFwd`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

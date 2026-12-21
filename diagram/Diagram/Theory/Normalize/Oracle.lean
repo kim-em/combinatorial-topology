@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Interval
+module
+
+public import Diagram.Theory.Normalize.Interval
 
 /-!
 # Diagram.Theory.Normalize.Oracle — N1: the brute-force reference normaliser
@@ -30,6 +32,8 @@ Theorems:
   for **all** inputs; `Tests/Normalize/Oracle.lean` re-checks it by `decide` on
   every small poset-labelled interval.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

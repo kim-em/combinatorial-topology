@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Dense
-import Diagram.Theory.Normalize.Relative.Lawful
+module
+
+public import Diagram.Theory.Normalize.Dense
+public import Diagram.Theory.Normalize.Relative.Lawful
 
 /-!
 # Diagram.Theory.Normalize.DenseNF — validity and stage 2 of the dense normaliser
@@ -29,6 +31,8 @@ Continues `Diagram.Theory.Normalize.Dense`.
 Lawfulness of `L` is not needed for any of this: validity is only ever
 *transferred* from the input, never produced by composing.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 
@@ -691,3 +695,5 @@ end
 end Dense
 
 end Diagram.Theory.Normalize
+
+end
