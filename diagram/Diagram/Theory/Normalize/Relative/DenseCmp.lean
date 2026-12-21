@@ -361,6 +361,24 @@ theorem hrv_sing_le_normalizeD (h : Fin D.len) (j : Fin (singZ D h).len)
     (normalizeD D (Typed.of_ok hD)).ret (sPos h) j' = true :=
   closureFam_le_normalizeD _ _ _ _ ((hrv_sing_keep hL isId hid hD h j j' e).symm.trans hk)
 
+/-- **Unconditional agreement with N2's unpinned stage 1** (the lawful dense stage 1,
+`(toTower2 D hT).stage1`): HRV's parallel stage retains exactly the same singulars,
+in the regular … -/
+theorem hrv_reg_eq_stage1 (i : Fin (D.len + 1)) (j : Fin (regZ D i).len)
+    (j' : Fin ((toTower2 D (Typed.of_ok hD)).len (rPos i))) (e : j.val = j'.val) :
+    (O₀).keep (regZ D i) [] j = (toTower2 D (Typed.of_ok hD)).stage1.ret (rPos i) j' :=
+  (hrv_reg_keep hL isId hid hD i j j' e).trans
+    (congrFun (congrFun (ret_normalizeB (toTower2 D (Typed.of_ok hD)).bundle
+      (toTower2 D (Typed.of_ok hD)).X) _) j').symm
+
+/-- … and in the singular slices. -/
+theorem hrv_sing_eq_stage1 (h : Fin D.len) (j : Fin (singZ D h).len)
+    (j' : Fin ((toTower2 D (Typed.of_ok hD)).len (sPos h))) (e : j.val = j'.val) :
+    (O₀).keep (singZ D h) (sSinkZ isId D h) j = (toTower2 D (Typed.of_ok hD)).stage1.ret (sPos h) j' :=
+  (hrv_sing_keep hL isId hid hD h j j' e).trans
+    (congrFun (congrFun (ret_normalizeB (toTower2 D (Typed.of_ok hD)).bundle
+      (toTower2 D (Typed.of_ok hD)).X) _) j').symm
+
 /-- **Agreement without pins**: if no pin fires, HRV's parallel stage and N2's stage 1
 retain the same singulars, in the regular … -/
 theorem hrv_reg_eq_normalizeD (hp : ∀ p (j : Fin ((toTower2 D (Typed.of_ok hD)).len p)), pin D p j.val = false)
