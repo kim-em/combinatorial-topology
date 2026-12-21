@@ -7,7 +7,7 @@ public import Diagram.Internal.Cod
 /-!
 # Diagram.Typing.Decode — sparse codes as dense diagrams over the label level
 
-`dec sig pg n` decodes an `n`-diagram code into an object of `Zⁿ(labLevel sig pg)` and an
+`dec sig n` decodes an `n`-diagram code into an object of `Zⁿ(labLevel sig)` and an
 `n`-rewrite (out of a given domain code) into a dense zigzag map, so that N3's relative
 normaliser and the dense constructions of K2 apply to codes.
 
@@ -90,10 +90,10 @@ def decZM (d : DiagN D R) (cones : List (Cone R)) : Option (ZMap L) :=
 
 end Lift
 
-variable (sig : Signature) (pg : Gen → FrameLabel → Option Gen)
+variable (sig : Signature)
 
 /-- The labels of a code: `Zⁿ` of the label level. -/
-abbrev LL (n : Nat) : Level := (labLevel sig pg).iter n
+abbrev LL (n : Nat) : Level := (labLevel sig).iter n
 
 /-- Level-zero decoding: a point is itself, `Rew0.id` the identity, `Rew0.step a b l` the
 typed incidence `(a, l, b)`. -/
@@ -104,18 +104,18 @@ def dec0M (c : Cell0) (r : Rew0) : Option LMor :=
 
 /-- Decoders for diagrams and rewrites in dimension `n`. -/
 def dec : (n : Nat) →
-    (Diag n → Option (LL sig pg n).Obj) × (Diag n → Rew n → Option (LL sig pg n).Mor)
+    (Diag n → Option (LL sig n).Obj) × (Diag n → Rew n → Option (LL sig n).Mor)
   | 0 => (fun c => some (show Cell0 from c), fun c r => dec0M (show Cell0 from c) (show Rew0 from r))
   | n + 1 =>
     letI := Diagram.Internal.instInhabitedDiag n
-    (fun d => decZ (ops sig n) (LL sig pg n) (dec n).1 (dec n).2 (show DiagN (Diag n) (Rew n) from d),
-     fun d r => decZM (ops sig n) (LL sig pg n) (dec n).1 (dec n).2
+    (fun d => decZ (ops sig n) (LL sig n) (dec n).1 (dec n).2 (show DiagN (Diag n) (Rew n) from d),
+     fun d r => decZM (ops sig n) (LL sig n) (dec n).1 (dec n).2
        (show DiagN (Diag n) (Rew n) from d) (show List (Cone (Rew n)) from r))
 
 /-- Decode a diagram. -/
-def decD (n : Nat) (d : Diag n) : Option (LL sig pg n).Obj := (dec sig pg n).1 d
+def decD (n : Nat) (d : Diag n) : Option (LL sig n).Obj := (dec sig n).1 d
 
 /-- Decode a rewrite out of a given domain. -/
-def decR (n : Nat) (d : Diag n) (r : Rew n) : Option (LL sig pg n).Mor := (dec sig pg n).2 d r
+def decR (n : Nat) (d : Diag n) (r : Rew n) : Option (LL sig n).Mor := (dec sig n).2 d r
 
 end Diagram.Typing

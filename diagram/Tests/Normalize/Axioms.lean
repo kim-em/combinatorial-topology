@@ -5,6 +5,8 @@ import Tests.Normalize.Dense
 import Tests.Normalize.DenseLawful
 import Tests.Normalize.LBundle
 import Tests.Normalize.TowerN
+import Tests.Normalize.ZBundle
+import Tests.Normalize.ZTotal
 
 /-!
 # Tests.Normalize.Axioms — axiom audit of the N1/N2 theorems
@@ -321,3 +323,51 @@ open Diagram.Theory.Normalize
 /-- info: 'Tests.Normalize.DenseLawful.stage2L_example' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Normalize.DenseLawful.stage2L_example
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.nfOf_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.nfOf_ok
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.fineId_of_eq_id' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.fineId_of_eq_id
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.eq_id_of_fineId' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.eq_id_of_fineId
+
+/-- info: 'Diagram.Theory.Normalize.Dense.nfOf_eq_zb' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.Dense.nfOf_eq_zb
+
+/-- info: 'Tests.Normalize.ZBundle.nf_ok_kernel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.ZBundle.nf_ok_kernel
+
+/-- info: 'Tests.Normalize.ZBundle.nf_ok_thm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.ZBundle.nf_ok_thm
+
+/-- info: 'Diagram.Theory.Normalize.descMap_comp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.descMap_comp
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.unfold_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.unfold_ok
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.reclass_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.reclass_ok
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.coarse_square' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.coarse_square
+
+/-- info: 'Tests.Normalize.ZTotal.R1_ok_thm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.ZTotal.R1_ok_thm
+
+/-- info: 'Tests.Normalize.ZTotal.NF_ok_kernel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.ZTotal.NF_ok_kernel

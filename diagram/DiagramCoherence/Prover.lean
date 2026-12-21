@@ -352,8 +352,8 @@ def concat (x : Cat) (A B : Chain) : Chain :=
   { X := A.X, Y := B.Y, e, pieces := A.pieces ++ B.pieces, d,
     pf := bTrans x A.X B.Y e (bComp x A.X A.Y B.Y A.d B.d) d h₁ h₂ }
 
-private def isTensor (x : Ctx) (X : Expr) : Bool := X.isAppOfArity nmTensorObj 5 && Ctx.at X 2 x.st
-private def isUnit (x : Ctx) (X : Expr) : Bool := X.isAppOfArity nmUnit 3 && Ctx.at X 2 x.st
+def isTensor (x : Ctx) (X : Expr) : Bool := X.isAppOfArity nmTensorObj 5 && Ctx.at X 2 x.st
+def isUnit (x : Ctx) (X : Expr) : Bool := X.isAppOfArity nmUnit 3 && Ctx.at X 2 x.st
 
 mutual
   /-- Normalise `e : X ⟶ Y` into a chain of pieces. -/
@@ -565,6 +565,47 @@ def proveCore (lhs rhs : Expr) : MetaM (Option Expr) := do
 /-- Prove `lhs = rhs` (morphisms of a monoidal category) up to coherence, or return `none`. -/
 def prove? (lhs rhs : Expr) : MetaM (Option Expr) := do
   try proveCore lhs rhs catch _ => return none
+
+/-! ## Reading layers
+
+The normal form of `norm` is also a reading of the morphism as layers, so the conventional
+engine uses it in place of Mathlib's `BicategoryLike.eval` (which runs in the interpreter). -/
+
+/-- A layer read off a normal form: wires to the left, the atom, its input and output wires,
+wires to the right. -/
+structure RawLayer where
+  left : List Expr
+  atom : Expr
+  src : List Expr
+  tgt : List Expr
+  right : List Expr
+
+/-- The atomic objects of `X`: tensor products are flattened and units dropped. -/
+partial def flatObj (x : Ctx) (X : Expr) : List Expr :=
+  if isTensor x X then flatObj x (X.getArg! 3) ++ flatObj x (X.getArg! 4)
+  else if isUnit x X then [] else [X]
+
+/-- The whiskers and atom of a canonical layer `l₁ ◁ ⋯ ◁ (a ▷ r₁ ▷ ⋯)`. -/
+partial def layerParts (x : Ctx) (p : Expr) : List Expr × Expr × List Expr :=
+  if p.isAppOfArity nmWL 7 && Ctx.at p 2 x.st then
+    let (l, a, r) := layerParts x (p.getArg! 6)
+    (flatObj x (p.getArg! 3) ++ l, a, r)
+  else if p.isAppOfArity nmWR 7 && Ctx.at p 2 x.st then
+    let (l, a, r) := layerParts x (p.getArg! 5)
+    (l, a, r ++ flatObj x (p.getArg! 6))
+  else ([], p, [])
+
+/-- The layers of a morphism of a monoidal category, or `none` if it cannot be read. -/
+def layers? (e : Expr) : MetaM (Option (List RawLayer)) := do
+  try
+    let x ← ctxOf e
+    let A ← (norm x e).run' {}
+    let ls ← (A.pieces.filter (!·.str)).mapM fun p => do
+      let (left, atom, right) := layerParts x p.e
+      let (X, Y) ← ends atom
+      return { left, atom, src := flatObj x X, tgt := flatObj x Y, right : RawLayer }
+    return some ls
+  catch _ => return none
 
 /-- Does the kernel accept `value : type`?  Checked synchronously, as a theorem over the closure
 of both, in a copy of the environment that is then discarded.  (`addDecl` may check

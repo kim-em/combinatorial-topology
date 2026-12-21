@@ -95,14 +95,11 @@ end Lift
 
 /-! ## Level zero -/
 
-variable (sig : Signature) (pg : Gen → FrameLabel → Option Gen)
+variable (sig : Signature)
 
-/-- `pg` types every port the way K0's `checkLabel` does. -/
-def PortsAgree : Prop := ∀ s b fl, checkLabel sig s b (some fl) = .ok () → pg b fl = some s
-
-/-- The port typing of the signature itself. -/
-def sigPortGen (b : Gen) (fl : FrameLabel) : Option Gen :=
-  (sig.find? b).bind fun e => (e.ports.find? (·.1 == fl)).map (·.2)
+/-- A port typing `pg` agrees with K0's `checkLabel`. -/
+def PortsAgree (pg : Gen → FrameLabel → Option Gen) : Prop :=
+  ∀ s b fl, checkLabel sig s b (some fl) = .ok () → pg b fl = some s
 
 theorem portsAgree_sigPortGen : PortsAgree sig (sigPortGen sig) := by
   intro s b fl h
@@ -133,11 +130,18 @@ theorem portsAgree_sigPortGen : PortsAgree sig (sigPortGen sig) := by
         · simp [c6]
         · simp [c6, raise] at h
 
-theorem objSound0 : ObjSound (ops0 sig) (labLevel sig pg) (fun c => some c) :=
+/-- Any port typing that agrees with K0's `checkLabel` gives the same ports as `sigPortGen`
+on every port that checks. -/
+theorem portsAgree_eq {pg : Gen → FrameLabel → Option Gen} (hp : PortsAgree sig pg)
+    {s b : Gen} {fl : FrameLabel} (h : checkLabel sig s b (some fl) = .ok ()) :
+    pg b fl = sigPortGen sig b fl := by
+  rw [hp _ _ _ h, portsAgree_sigPortGen sig _ _ _ h]
+
+theorem objSound0 : ObjSound (ops0 sig) (labLevel sig) (fun c => some c) :=
   fun a h => ⟨a, rfl, h⟩
 
-theorem morSound0 (hp : PortsAgree sig pg) :
-    MorSound (ops0 sig) (labLevel sig pg) (fun c => some c) dec0M := by
+theorem morSound0 :
+    MorSound (ops0 sig) (labLevel sig) (fun c => some c) dec0M := by
   intro a r b ha h
   cases r with
   | id =>
@@ -161,21 +165,21 @@ theorem morSound0 (hp : PortsAgree sig pg) :
     subst hx
     refine ⟨(x, l, y), rfl, ?_, rfl, rfl⟩
     have hne : x ≠ y := fun e => by subst e; omega
-    show (if x = y then _ else stepOK sig pg x l y)
+    show (if x = y then _ else stepOK sig x l y)
     rw [if_neg hne]
     refine ⟨h, ?_⟩
     cases l with
     | none => trivial
-    | some fl => exact hp _ _ _ hl
+    | some fl => exact portsAgree_sigPortGen sig _ _ _ hl
 
 /-- **Decode soundness for 1-diagrams.** -/
-theorem decD_sound_one (hp : PortsAgree sig pg) {d : Diag 1}
+theorem decD_sound_one {d : Diag 1}
     (hd : (ops sig 1).checkD d = .ok ()) :
-    ∃ X, decD sig pg 1 d = some X ∧ (LL sig pg 1).ObjOK X := by
+    ∃ X, decD sig 1 d = some X ∧ (LL sig 1).ObjOK X := by
   let _ := instInhabitedDiag 0
   obtain ⟨sl, X, -, hX, hok, -⟩ :=
-    decZ_sound (o := ops0 sig) (L := labLevel sig pg) (fwdSound_ops sig 0) (codOK_ops sig 0)
-      (objSound0 sig pg) (morSound0 sig pg hp) hd
+    decZ_sound (o := ops0 sig) (L := labLevel sig) (fwdSound_ops sig 0) (codOK_ops sig 0)
+      (objSound0 sig) (morSound0 sig) hd
   exact ⟨X, hX, hok⟩
 
 end Diagram.Typing
