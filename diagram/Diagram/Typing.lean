@@ -17,6 +17,7 @@ public import Diagram.Typing.PointDec
 public import Diagram.Typing.Degen
 public import Diagram.Typing.Pullback
 public import Diagram.Typing.DegInv
+public import Diagram.Typing.Decide
 public import Diagram.Typing.Formation
 
 /-! # K2: reference typing
