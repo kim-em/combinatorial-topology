@@ -148,6 +148,44 @@ theorem expandSegs_append (idR : R) (ws : List (Cospan R)) :
     rw [List.drop_append_of_le_length (by omega),
       expandSegs_append idR ws s _ (by simp only [List.length_drop]; omega)]
 
+theorem sparseToDense_append (idR : R) {dom ws : List (Cospan R)} {cones : List (Cone R)}
+    {bs : List (ConeBody R)} (h : sparseToDense idR dom cones = some bs) :
+    sparseToDense idR (dom ++ ws) cones = some (bs ++ ws.map (idBody idR)) := by
+  unfold sparseToDense at h ⊢
+  obtain ⟨s, hs, rfl⟩ := Option.map_eq_some_iff.mp h
+  rw [List.length_append, segsOf_append ws.length cones 0 dom.length s hs]
+  simp only [Option.map_some]
+  rw [expandSegs_append idR ws s dom (by have := segsOf_width hs; omega)]
+
+theorem bodiesMap_append (t : Nat) (a b : List (ConeBody R)) :
+    bodiesMap t (a ++ b) = bodiesMap t a ++ bodiesMap (t + a.length) b := by
+  induction a generalizing t with
+  | nil => simp [bodiesMap]
+  | cons x a ih =>
+    simp only [List.cons_append, bodiesMap, ih, List.append_assoc, List.length_cons]
+    congr 3; omega
+
+theorem bodiesMap_idBody (idR : R) (t : Nat) (ws : List (Cospan R)) :
+    bodiesMap t (ws.map (idBody idR)) = List.range' t ws.length := by
+  induction ws generalizing t with
+  | nil => rfl
+  | cons w ws ih =>
+    simp only [List.map_cons, bodiesMap, idBody, 
+      ih, List.length_cons, List.range'_succ]
+    rfl
+
+theorem flatMap_source_idBody (idR : R) (ws : List (Cospan R)) :
+    (ws.map (idBody idR)).flatMap ConeBody.source = ws := by
+  induction ws with
+  | nil => rfl
+  | cons w ws ih => simp only [List.map_cons, List.flatMap_cons, idBody, ih]; rfl
+
+theorem flatMap_sing_idBody (idR : R) (ws : List (Cospan R)) :
+    (ws.map (idBody idR)).flatMap ConeBody.sing = List.replicate ws.length idR := by
+  induction ws with
+  | nil => rfl
+  | cons w ws ih => simp only [List.map_cons, List.flatMap_cons, idBody, ih]; rfl
+
 end Segs
 
 end Diagram.Typing
