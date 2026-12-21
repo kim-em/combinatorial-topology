@@ -23,8 +23,11 @@ the dimension:
   points are identified (the identity part of homotopy-rs `collapse`); then legs of classes are
   propagated against the edges between classes: every edge `p → q` gives the candidate
   `e ≫ leg q` (labels composed by the signature's table), and all candidates must agree
-  (`labelInconsistency` otherwise).  Points of other orientations at the top dimension are
-  not supported.
+  (`labelInconsistency` otherwise).  When the points of maximal dimension are one generator
+  with several orientations, the homotopy-rs orientation count (`orientationCount`, per
+  coordinate prefix; node coordinates are carried in `CGraph.coords`) is reported in
+  `CErr.orientation`: unsupported, since the legs would be arrows between orientations of one
+  generator, which the core rejects.
 * **successor level** (`colimitSucc`): (1) the singular ordinal constraints of all nodes and
   edges form a `DDiag`, solved by SCC and reachability (`DDiag.solve`); an incomparable pair
   of components is reported with its proof certificate (`noDeltaColimit`); (2) for each
@@ -86,6 +89,11 @@ inductive CErr where
   | labelInconsistency
   /-- A node with an empty fibre over height `k`, where the legs differ. -/
   | emptyFibre (k : Nat)
+  /-- The points of maximal dimension are one generator with several orientations.  The
+  homotopy-rs count (`colimit_base`) gives the apex orientation (`some o`), or fails (`none`: the
+  orientations of a subslice do not cancel to one, or subslices disagree).  Unsupported either
+  way: the legs would be arrows between orientations of one generator, which the core rejects. -/
+  | orientation (g : Gen) (o : Option Orientation)
   /-- A bias is given, but it does not order two components of equal priority (one of them
   has no bias, or mixed ones). -/
   | biasAmbiguous
@@ -115,6 +123,9 @@ structure CGraph (A B : Type) where
   nodes : Array A
   edges : Array (Nat × Nat × B)
   tags : Array (Option Bias) := #[]
+  /-- The coordinate of each node (homotopy-rs `ContractNode.coordinate`): its height in the
+  contraction diagram, then its slice heights through the explosion (interleaved). -/
+  coords : Array (List Nat) := #[]
 
 instance (n : Nat) : Inhabited (Rew n) := ⟨Rew.id n⟩
 
@@ -129,13 +140,36 @@ variable (sig : Signature)
 
 /-! ## Level zero -/
 
+/-- The homotopy-rs orientation count (`colimit_base`): the points of maximal dimension `dmax`
+are grouped by the first `codim` coordinates (`codim` = coordinate length minus `dmax`); in each
+group `#pos - #neg` must be `1`, `0` or `-1` (orientation `pos`, `zero`, `neg`), and all groups must
+agree.  `none` when they do not. -/
+def orientationCount (G : CGraph Cell0 Rew0) (dmax : Nat) : Option Orientation := do
+  let idx := (List.range G.nodes.size).filter fun i => (G.nodes[i]?.map (·.gen.dim)) == some dmax
+  let coord (i : Nat) : List Nat := G.coords.getD i []
+  let codim := (idx.head?.map fun i => (coord i).length - dmax).getD 0
+  let keys := (idx.map fun i => (coord i).take codim).eraseDups
+  let os ← keys.mapM fun k =>
+    let mem := idx.filter fun i => (coord i).take codim == k
+    let cnt (o : Orientation) : Nat := (mem.filter fun i => (G.nodes[i]?.map (·.ori)) == some o).length
+    let p := cnt .pos
+    let q := cnt .neg
+    if p = q then some Orientation.zero
+    else if p = q + 1 then some .pos
+    else if q = p + 1 then some .neg
+    else none
+  match os with
+  | o :: rest => if rest.all (· == o) then some o else none
+  | [] => none
+
 /-- The colimit of a graph of points. -/
 def colimit0 (G : CGraph Cell0 Rew0) : CM (Cell0 × Array Rew0) := do
   if G.nodes.isEmpty then throw (.invalid "empty colimit diagram")
   let dmax := G.nodes.foldl (fun m c => max m c.gen.dim) 0
   let tops := G.nodes.filter (·.gen.dim == dmax)
   let some apex := tops[0]? | throw (.invalid "no point of maximal dimension")
-  unless tops.all (· == apex) do throw .nonUniqueMax
+  unless tops.all (·.gen == apex.gen) do throw .nonUniqueMax
+  unless tops.all (· == apex) do throw (.orientation apex.gen (orientationCount G dmax))
   let N := G.nodes.size
   -- collapse: identify the endpoints of identity edges, and all apex points
   let some a₀ := (List.range N).find? (fun i => G.nodes[i]? == some apex)
@@ -266,6 +300,7 @@ def colimitSucc (n : Nat) (rec : CGraph (Diag n) (Rew n) → CM (Diag n × Array
     let mut loc : Array (Option Nat) := Array.replicate total none
     let mut nodes : Array (Diag n) := #[]
     let mut tags : Array (Option Bias) := #[]
+    let mut coords : Array (List Nat) := #[]
     for x in [0:G.nodes.size] do
       let r := regs.getD x []
       let a := r.getD k 0
@@ -277,10 +312,11 @@ def colimitSucc (n : Nat) (rec : CGraph (Diag n) (Rew n) → CM (Diag n × Array
         loc := loc.set! (o + h) (some nodes.size)
         nodes := nodes.push (allSlices.getD (o + h) default)
         tags := tags.push tag
+        coords := coords.push (G.coords.getD x [] ++ [h])
     let edges := X.filterMap fun (s, t, w) => match loc[s]?.join, loc[t]?.join with
       | some s', some t' => some (s', t', w)
       | _, _ => none
-    let (_, legs) ← rec { nodes, edges, tags := if tags.any (·.isSome) then tags else #[] }
+    let (_, legs) ← rec { nodes, edges, tags := if tags.any (·.isSome) then tags else #[], coords }
     -- (4) the height-`k` cospan, from a node with a non-empty fibre
     let pick := (List.range G.nodes.size).find? fun x =>
       let r := regs.getD x []
@@ -335,11 +371,12 @@ def contractGraph {n : Nat} (d : Diag (n + 1)) (i len : Nat) (bias : Option Bias
   let nodes := ((sl.drop (2 * i)).take (2 * len + 1)).toArray
   let edges := (((cs.drop i).take len).zipIdx.flatMap fun (c, j) =>
     [(2 * j, 2 * j + 1, c.fwd), (2 * j + 2, 2 * j + 1, c.bwd)]).toArray
+  let coords := (Array.range nodes.size).map fun j => [j]
   match bias with
-  | none => pure { nodes, edges }
+  | none => pure { nodes, edges, coords }
   | some b =>
     if len ≠ 2 then throw .biasArity
-    pure { nodes, edges, tags := #[none, some b.flip, none, some b, none] }
+    pure { nodes, edges, coords, tags := #[none, some b.flip, none, some b, none] }
 
 /-- **Contract cospans `i … i+len-1`**: the contraction rewrite out of `d` (one cone), with an
 optional bias. -/

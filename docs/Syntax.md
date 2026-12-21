@@ -237,6 +237,7 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `select/ambiguous` | internal: `expand` has several checked candidates, no `#k` | `the expansion has {m} checked candidates; add #k to choose` |
 | `move/no-colimit` | internal: `contract` has no (found, or proved absent) colimit | `the singular heights have no colimit …` (the reason) |
 | `unsupported/colimit` | internal: `contract` meets two distinct labels of maximal dimension (a least upper bound, if any, depends on the signature) | `two distinct labels share the maximal dimension: …` |
+| `unsupported/orientation` | internal: `contract` meets one generator of maximal dimension with several orientations (counted as homotopy-rs does; the core has no arrow between orientations of one generator) | `the points of maximal dimension are generator {g} with several orientations; …` |
 | `unsupported/smooth` | internal: `contract … smooth` with an `in` path | `smoothing is supported for a contraction at the top level only (no `in` path)` |
 | `unsupported/bias` | internal: `contract … bias` with other than two cospans | `a bias is supported for a contraction of two cospans only` |
 | `move/no-expansion` | internal: `expand` has no candidate | the reason (`no component …`, `single component …`, …) |

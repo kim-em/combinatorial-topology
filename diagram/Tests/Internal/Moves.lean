@@ -15,6 +15,8 @@ import Diagram.Tactic.Block
 * **Smoothing** (`contract … smooth`), on the two examples cross-checked against homotopy-rs
   (`DiagramN::contract`): two weak units contract and smooth to the identity (coarse), and a weak
   point next to a bead is smoothed away (cone-wise).  Without `smooth` the contraction keeps them.
+* **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs) and is reported as
+  `unsupported/orientation`.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
   range, at the target and at the source.
@@ -348,6 +350,36 @@ def pointBeadSmooth : Cell Sm 3 pointBead aβ := by
 #guard Diagram.Typing.checkLocalF Sm 3 pointBeadSmooth.code
 -- top level only
 #guard code (contractStep Beads (Diag.identity beads) [.regular 0] 0 2 .target none true) = "unsupported/smooth"
+
+/-! ## Orientations
+
+`α ; α⁻¹` (the second cospan is the first one reversed, with `α` negatively oriented): the
+two points of maximal dimension are `α⁺` and `α⁻`.  homotopy-rs counts them to orientation `zero`;
+the core has no arrow `α⁺ → α⁰`, so the contraction is reported as unsupported, with the count. -/
+
+diagram_signature Wk where
+  object A B
+  arrow f g : A -> B
+  cell α : f => g
+
+/-- Negate the orientation of the 2-dimensional points a 1-rewrite reaches. -/
+def negR (r : Rew 1) : Rew 1 :=
+  let n0 : Rew0 → Rew0
+    | .step a b l => .step a (if b.gen.dim > 1 then { b with ori := .neg } else b) l
+    | .id => .id
+  show List (Cone (Rew 0)) from (show List (Cone (Rew 0)) from r).map fun c =>
+    { c with body := { c.body with target := ⟨n0 c.body.target.fwd, n0 c.body.target.bwd⟩,
+                                   reg := c.body.reg.map n0, sing := c.body.sing.map n0 } }
+
+def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
+  | [c] => Diag.mk (Diag.src (diagram% Wk (α))) [c, ⟨negR c.bwd, negR c.fwd⟩]
+  | _ => default
+
+#guard isOk (Diag.check Wk.sig loop)
+#guard match Diagram.Internal.Contract.contractBase Wk.sig loop 0 2 with
+  | .error (.orientation _ (some .zero)) => true
+  | _ => false
+#guard code (contractStep Wk (Diag.identity loop) [] 0 2) = "unsupported/orientation"
 
 /-! ## Grammar: internal mode only -/
 
