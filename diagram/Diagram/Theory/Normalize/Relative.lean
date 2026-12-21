@@ -2,6 +2,7 @@ module
 
 public import Diagram.Theory.Normalize.Relative.Correct
 public import Diagram.Theory.Normalize.Relative.Glob
+public import Diagram.Theory.Normalize.Relative.GlobIso
 public import Diagram.Theory.Normalize.Relative.AgreeN2
 public import Diagram.Theory.Normalize.Relative.NfEq
 public import Diagram.Theory.Normalize.Relative.Memo
@@ -33,6 +34,10 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   `isoOps_inv`), leastness (`isoNorm_least`), uniqueness and idempotence up to
   isomorphism (`isoNorm_unique`, `isoNorm_idem`), and the comparison with the
   identity-normal form (`rigid_eq_iso`, `rigid_ne_iso`, `rigid_eq_iso_iff`);
+* `Relative/GlobIso.lean` — the globularity results with isomorphisms as units, for
+  any correct normaliser (`GlobInvU.iter`) and for `isoOps` (`isoNorm_globular`,
+  `isoAbsNorm_globular`); regular slices are normal forms up to a unit, and an
+  absolute normal form moves along an isomorphism (`normUpTo_comp_unit`);
 * `Relative/Direction.lean` (B3) — in dimension 1, HRV's least incoming degeneracies
   and N2's terminal outgoing coarsenings are parameterised by the same admissible
   retained sets with arrows reversed (`direction`, `deg_eq_degR`), the coarsening is
