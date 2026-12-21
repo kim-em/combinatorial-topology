@@ -36,6 +36,7 @@ Diagram.Internal                  # [K1] imports Diagram.Core (pending); convert
 Diagram.Internal.Build            # [K1] imports Diagram.Core (pending)
 Diagram.Internal.Cell             # [K1] imports Diagram.Core (pending)
 Diagram.Internal.Cod              # [K1] imports Diagram.Core (pending)
+Diagram.Internal.ConeMap          # [K1] imports Diagram.Internal.Cod (pending)
 Diagram.Internal.Dense            # [K1] imports Diagram.Core, Theory.Shape (pending)
 Diagram.Internal.Explode          # [K1] imports Diagram.Core (pending)
 Diagram.Internal.Lens             # [K1] imports Diagram.Core (pending)

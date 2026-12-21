@@ -1,5 +1,31 @@
 import Diagram.Internal.Cod
 
+/-!
+# Diagram.Internal.ConeMap — the cone checker against `ZMap.OK`
+
+A sparse cone `c` over the slices `sl` of a diagram determines a dense zigzag map
+`coneZMap o sl c ts` from its source window (the zigzag of `c.body.source`) to the one-cospan
+zigzag `r₀ → ts ← rₘ` of its target: all source heights go to the one target height, the
+regular map is the Wraith dual, the singular components are the cone's singular witnesses
+and the regular components are identities.
+
+`coneZMap_ok`: if `checkCone` accepts `c` and the window is valid, the map satisfies
+`ZMap.OK`, in particular HRV's `left`, `right`, `inner` and `empty` conditions:
+
+* `left`/`right`: the first (last) cone equation `r₀ → s₀ → ts = target.fwd`
+  (`rₘ → s_{m-1} → ts = target.bwd`), against `reg.head?`/`reg.getLast?`;
+* `inner`: adjacent singular witnesses agree on the regular slice between them, both being
+  the regular witness `regⱼ₊₁` checked by `coneSteps`;
+* `empty`: for an insertion (source length 0) the two target legs coincide.
+
+The level must satisfy `CodOK`, `IdOK` (identity rewrites check) and `LeftUnit`
+(`idR ≫ r = r` for checked `r`); `idOK_leftUnit_ops` proves the last two at every level of
+`ops sig`, the successor case by showing that `compS` rebuilds a checked rewrite under
+identity segments (`mergeSegs_spliceFwd`).  `checkR_coneZMap_ok` lifts the statement to
+every cone of a checked rewrite (windows from `spliceFwd_window`, validity from
+`sliceOK_window`), and `ops_checkR_coneZMap_ok` instantiates it at every level of `ops sig`.
+-/
+
 namespace Diagram.Internal
 
 open Diagram.Core Diagram.Theory.Shape
@@ -20,6 +46,18 @@ theorem checkWitness_ok [Inhabited D] {sl : List D} {ci pos : Nat} {w : R} {ts :
   · let _ := o.decD
     simp [h3, raise] at h
 
+theorem nthE_ok {α : Type} {d : Nat} {l : List α} {i : Nat} {x : α} (h : nthE d l i = .ok x) :
+    nth? l i = some x := by
+  simp only [nthE] at h
+  split at h
+  · rename_i a ha; simp at h; subst h; exact ha
+  · simp [raise] at h
+
+theorem nthE_of_isSome {α : Type} {d : Nat} {l : List α} {i : Nat} (h : (nth? l i).isSome) :
+    ∃ x, nth? l i = some x ∧ nthE d l i = .ok x := by
+  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp h
+  exact ⟨x, hx, by simp [nthE, hx]⟩
+
 theorem coneSteps_ok [Inhabited D] {sl : List D} {ci base : Nat} {ts : D} :
     ∀ {j : Nat} {cs : List (Cospan R)} {ss rs : List R},
     coneSteps o sl ci base ts j cs ss rs = .ok () →
@@ -28,7 +66,9 @@ theorem coneSteps_ok [Inhabited D] {sl : List D} {ci base : Nat} {ts : D} :
     (∀ k s, ss[k]? = some s → o.checkR s (sl.getD (2 * (base + j + k) + 1) default) = .ok ts) ∧
     (∀ k c s r r', cs[k]? = some c → ss[k]? = some s → rs[k]? = some r → rs[k + 1]? = some r' →
       o.comp (sl.getD (2 * (base + j + k)) default) c.fwd s = .ok r ∧
-      o.comp (sl.getD (2 * (base + j + k + 1)) default) c.bwd s = .ok r') := by
+      o.comp (sl.getD (2 * (base + j + k + 1)) default) c.bwd s = .ok r') ∧
+    (∀ k, k < cs.length → (nth? sl (2 * (base + j + k))).isSome ∧
+      (nth? sl (2 * (base + j + k + 1))).isSome) := by
   intro j cs
   induction cs generalizing j with
   | nil =>
@@ -36,7 +76,7 @@ theorem coneSteps_ok [Inhabited D] {sl : List D} {ci base : Nat} {ts : D} :
     match ss, rs, h with
     | [], [r], h =>
       simp only [coneSteps] at h
-      refine ⟨rfl, rfl, ?_, by simp, by simp⟩
+      refine ⟨rfl, rfl, ?_, by simp, by simp, by simp⟩
       intro k r' hr
       cases k with
       | zero => simp at hr; subst hr; simpa using checkWitness_ok h
@@ -66,8 +106,8 @@ theorem coneSteps_ok [Inhabited D] {sl : List D} {ci base : Nat} {ts : D} :
         · cases h
         by_cases h8 : e₂ = r'
         · simp only [h8, not_true_eq_false, ↓reduceIte] at h
-          obtain ⟨l1, l2, hr, hs, hc⟩ := ih h
-          refine ⟨by simp [l1], by simp [l2], ?_, ?_, ?_⟩
+          obtain ⟨l1, l2, hr, hs, hc, hn⟩ := ih h
+          refine ⟨by simp [l1], by simp [l2], ?_, ?_, ?_, ?_⟩
           · intro k x hx
             cases k with
             | zero => simp at hx; subst hx; simpa using checkWitness_ok h1
@@ -89,6 +129,12 @@ theorem coneSteps_ok [Inhabited D] {sl : List D} {ci base : Nat} {ts : D} :
             | succ k =>
               have := hc k c' s' x x' (by simpa using hc') (by simpa using hs') (by simpa using hx)
                 (by simpa using hx')
+              rw [show base + j + (k + 1) = base + (j + 1) + k by omega]; exact this
+          · intro k hk
+            cases k with
+            | zero => simp [nthE_ok h3, nthE_ok h4]
+            | succ k =>
+              have := hn k (by simpa using hk)
               rw [show base + j + (k + 1) = base + (j + 1) + k by omega]; exact this
         · simp [h8, raise] at h
       · simp [h6, raise] at h
@@ -190,7 +236,7 @@ theorem coneZMap_ok [Inhabited D] (hcod : CodOK o) (hid : IdOK o) (hlu : LeftUni
     ∃ ts, o.checkR c.body.target.fwd (sl.getD (2 * c.index) default) = .ok ts ∧
       (coneZMap o sl c ts).OK := by
   obtain ⟨ts, hf, hb, hh, hl, hs⟩ := checkCone_ok h
-  obtain ⟨ls, lr, hrw, hsw, heq⟩ := coneSteps_ok hs
+  obtain ⟨ls, lr, hrw, hsw, heq, -⟩ := coneSteps_ok hs
   refine ⟨ts, hf, ?_⟩
   -- notation
   have hr0 : o.checkD (sl.getD (2 * c.index) default) = .ok () := by
@@ -350,5 +396,332 @@ theorem coneZMap_ok [Inhabited D] (hcod : CodOK o) (hid : IdOK o) (hlu : LeftUni
     rw [opsLevel_comp, opsLevel_comp, hrd, hrd, getD_drop', getD_drop']
     simp only [h0, ↓reduceIte, Nat.one_ne_zero, Nat.mul_zero, Nat.add_zero, ← hfb]
     rfl
+
+/-! ## Precomposition with the identity rewrite -/
+
+theorem blockSing_keep (sl : List D) :
+    ∀ (q : Nat) (ss : List R), blockSing o sl q (List.replicate ss.length .keep) ss = .ok ss
+  | _, [] => rfl
+  | q, s :: ss => by
+    simp only [List.length_cons, List.replicate_succ, blockSing, segSing, bind, Except.bind,
+      blockSing_keep sl (q + Seg.width (Seg.keep : Seg R)) ss, pure, Except.pure,
+      List.singleton_append]
+
+theorem regsOf_ok [Inhabited D] (sl : List D) (p : Nat) :
+    ∀ (j : Nat) (cs : List (Cospan R)) (ss rs : List R), cs ≠ [] →
+    ss.length = cs.length → rs.length = cs.length + 1 →
+    (∀ k, k < cs.length → (nth? sl (2 * (p + j + k))).isSome ∧
+      (nth? sl (2 * (p + j + k + 1))).isSome) →
+    (∀ k c s r r', cs[k]? = some c → ss[k]? = some s → rs[k]? = some r → rs[k + 1]? = some r' →
+      o.comp (sl.getD (2 * (p + j + k)) default) c.fwd s = .ok r ∧
+      o.comp (sl.getD (2 * (p + j + k + 1)) default) c.bwd s = .ok r') →
+    regsOf o sl p j cs ss = .ok rs := by
+  intro j cs
+  induction cs generalizing j with
+  | nil => intro _ _ h; exact absurd rfl h
+  | cons c cs ih =>
+    intro ss rs _ hls hlr hn hc
+    match ss, rs, hls, hlr with
+    | s :: ss, r :: r' :: rs, hls, hlr =>
+      obtain ⟨x, hx, ex⟩ := nthE_of_isSome (d := o.dim + 1) (hn 0 (by simp)).1
+      obtain ⟨y, hy, ey⟩ := nthE_of_isSome (d := o.dim + 1) (hn 0 (by simp)).2
+      obtain ⟨h1, h2⟩ := hc 0 c s r r' rfl rfl rfl rfl
+      simp only [Nat.add_zero] at ex ey
+      rw [Nat.add_zero, nth?_getD (by simpa using hx)] at h1
+      rw [Nat.add_zero, nth?_getD (by simpa using hy)] at h2
+      cases cs with
+      | nil =>
+        simp only [List.length_cons, List.length_nil] at hls hlr
+        have : ss = [] := List.eq_nil_of_length_eq_zero (by omega)
+        have : rs = [] := List.eq_nil_of_length_eq_zero (by omega)
+        subst_vars
+        simp only [regsOf, ex, ey, h1, h2, bind, Except.bind, pure, Except.pure]
+      | cons c' cs =>
+        match ss, hls with
+        | s' :: ss, hls =>
+        have hrest : regsOf o sl p (j + 1) (c' :: cs) (s' :: ss) = .ok (r' :: rs) := by
+          apply ih (j + 1) _ _ (by simp) (by simpa using hls) (by simpa using hlr)
+          · intro k hk
+            have := hn (k + 1) (by simp at hk ⊢; omega)
+            rwa [show p + j + (k + 1) = p + (j + 1) + k by omega] at this
+          · intro k c₁ s₁ r₁ r₁' e1 e2 e3 e4
+            have := hc (k + 1) c₁ s₁ r₁ r₁' (by simpa using e1) (by simpa using e2)
+              (by simpa using e3) (by simpa using e4)
+            rwa [show p + j + (k + 1) = p + (j + 1) + k by omega] at this
+        simp only [regsOf, ex, h1, hrest, bind, Except.bind, pure, Except.pure]
+
+theorem segsWidth_keep (n : Nat) : segsWidth (List.replicate n (Seg.keep : Seg R)) = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [List.replicate_succ, segsWidth, Seg.width, ih]; omega
+
+theorem mergeSegs_keep (sl : List D) (cospans : List (Cospan R)) :
+    ∀ (a p : Nat) (fs gs : List (Seg R)),
+    mergeSegs o sl cospans p (List.replicate a .keep ++ fs) (List.replicate a .keep ++ gs) =
+      (mergeSegs o sl cospans (p + a) fs gs >>= fun m => pure (List.replicate a .keep ++ m))
+  | 0, p, fs, gs => by
+    simp only [List.replicate_zero, List.nil_append, Nat.add_zero]
+    cases mergeSegs o sl cospans p fs gs <;> rfl
+  | a + 1, p, fs, gs => by
+    simp only [List.replicate_succ, List.cons_append, mergeSegs, Seg.width]
+    rw [mergeSegs_keep sl cospans a (p + 1) fs gs, show p + 1 + a = p + (a + 1) by omega]
+    cases mergeSegs o sl cospans (p + (a + 1)) fs gs <;> rfl
+
+/-- What a checked cone needs for `mergeSegs` to rebuild it under identity segments. -/
+theorem mergeSegs_cone [Inhabited D] (sl : List D) (cospans : List (Cospan R)) {n : Nat}
+    {c : Cone R} {gs : List (Seg R)} (h : checkCone o sl c = .ok ())
+    (hl : c.body.source.length ≤ n)
+    (hsrc : (cospans.drop c.index).take c.body.source.length = c.body.source) :
+    mergeSegs o sl cospans c.index (List.replicate n .keep) (.cone c.body :: gs) =
+      (mergeSegs o sl cospans (c.index + c.body.source.length)
+        (List.replicate (n - c.body.source.length) .keep) gs >>=
+          fun m => pure (.cone c.body :: m)) := by
+  obtain ⟨ts, -, -, hh, hl', hs⟩ := checkCone_ok h
+  obtain ⟨ls, lr, -, -, heq, hn⟩ := coneSteps_ok hs
+  have hnid : isIdentityBody o c.body = false := by
+    let _ := o.decR
+    let _ := o.decD
+    unfold checkCone at h
+    simp only [bind, Except.bind] at h
+    split at h
+    · simp [raise] at h
+    split at h
+    · simp [raise] at h
+    · rename_i hni; simpa using hni
+  have hreg : (if c.body.source.length = 0 then (pure [c.body.target.fwd] : Except CoreError _)
+      else regsOf o sl c.index 0 c.body.source c.body.sing) = .ok c.body.reg := by
+    split
+    · rename_i h0
+      rw [h0] at lr
+      match hr : c.body.reg, lr with
+      | [x], _ => rw [hr] at hh; simp at hh; subst hh; rfl
+    · rename_i h0
+      exact regsOf_ok sl c.index 0 _ _ _ (fun e => h0 (by rw [e]; rfl)) ls lr hn heq
+  have htake : (List.replicate n (Seg.keep : Seg R)).take c.body.source.length =
+      List.replicate c.body.source.length .keep := by
+    rw [List.take_replicate]; congr 1; omega
+  have hdrop : (List.replicate n (Seg.keep : Seg R)).drop c.body.source.length =
+      List.replicate (n - c.body.source.length) .keep := by
+    rw [List.drop_replicate]
+  have hbs := blockSing_keep (o := o) sl c.index c.body.sing
+  rw [ls] at hbs
+  have hbody : ∀ r, c.body.reg = r →
+      ({ source := c.body.source, target := c.body.target, reg := r, sing := c.body.sing } :
+        ConeBody R) = c.body := by
+    intro r e; rw [← e]
+  rw [mergeSegs]
+  simp only [htake, List.length_replicate, Nat.lt_irrefl, ↓reduceIte, segsWidth_keep, hbs,
+    hsrc, hdrop, bind, Except.bind, pure, Except.pure]
+  by_cases h0 : c.body.source.length = 0
+  · simp only [h0, ↓reduceIte] at hreg ⊢
+    have e : c.body.reg = [c.body.target.fwd] := (Except.ok.inj hreg).symm
+    rw [hbody _ e, hnid]
+    cases mergeSegs o sl cospans (c.index + 0) (List.replicate (n - 0) Seg.keep) gs <;> rfl
+  · simp only [h0, ↓reduceIte] at hreg ⊢
+    rw [hreg]
+    simp only [hbody _ rfl, hnid]
+    cases mergeSegs o sl cospans (c.index + c.body.source.length)
+      (List.replicate (n - c.body.source.length) Seg.keep) gs <;> rfl
+
+theorem mergeSegs_spliceFwd [Inhabited D] (sl : List D) (cospans : List (Cospan R)) :
+    ∀ (cones : List (Cone R)) (pos : Nat) (cs cs' : List (Cospan R)),
+    cospans.drop pos = cs → spliceFwd o pos cones cs = .ok cs' →
+    (∀ c ∈ cones, checkCone o sl c = .ok ()) →
+    ∃ gs, segsOf pos (pos + cs.length) cones = some gs ∧
+      mergeSegs o sl cospans pos (List.replicate cs.length .keep) gs = .ok gs := by
+  intro cones
+  induction cones with
+  | nil =>
+    intro pos cs cs' _ _ _
+    refine ⟨List.replicate cs.length .keep, by simp [segsOf], ?_⟩
+    have := mergeSegs_keep (o := o) sl cospans cs.length pos [] []
+    simp only [List.append_nil] at this
+    rw [this]
+    simp [mergeSegs, bind, Except.bind, pure, Except.pure]
+  | cons c cones ih =>
+    intro pos cs cs' hcs h hck
+    simp only [spliceFwd] at h
+    by_cases h1 : c.index < pos
+    · simp [h1, raise] at h
+    simp only [h1, ite_false] at h
+    by_cases h2 : cs.length < c.index - pos + c.body.source.length
+    · simp [h2, raise] at h
+    simp only [h2, ite_false] at h
+    by_cases h3 : (cs.drop (c.index - pos)).take c.body.source.length ≠ c.body.source
+    · simp [h3, raise] at h
+    simp only [h3, ite_false] at h
+    have e3 := not_not.mp h3
+    obtain ⟨tail, htail, -⟩ := bind_ok.mp h
+    have hdrop : cospans.drop (c.index + c.body.source.length) =
+        (cs.drop (c.index - pos)).drop c.body.source.length := by
+      rw [← hcs, List.drop_drop, List.drop_drop]; congr 1; omega
+    obtain ⟨gs, hgs, hm⟩ := ih _ _ _ hdrop htail (fun c' hc' => hck c' (by simp [hc']))
+    have hlen : ((cs.drop (c.index - pos)).drop c.body.source.length).length =
+        cs.length - (c.index - pos) - c.body.source.length := by simp; omega
+    rw [hlen, show c.index + c.body.source.length + (cs.length - (c.index - pos) -
+      c.body.source.length) = pos + cs.length by omega] at hgs
+    refine ⟨List.replicate (c.index - pos) .keep ++ .cone c.body :: gs, ?_, ?_⟩
+    · simp only [segsOf, show pos ≤ c.index ∧ c.index + c.body.source.length ≤ pos + cs.length
+        by omega, and_self, ↓reduceIte, hgs, Option.map_some]
+    · rw [show cs.length = (c.index - pos) + (cs.length - (c.index - pos)) by omega,
+        ← List.replicate_append_replicate, mergeSegs_keep, show pos + (c.index - pos) = c.index by omega]
+      have hsrc : (cospans.drop c.index).take c.body.source.length = c.body.source := by
+        rw [show c.index = pos + (c.index - pos) by omega, ← List.drop_drop, hcs,
+          show pos + (c.index - pos) - pos = c.index - pos by omega] at *
+        exact e3
+      rw [mergeSegs_cone sl cospans (hck c (by simp)) (by omega) hsrc]
+      rw [hlen] at hm
+      simp only [hm, bind, Except.bind, pure, Except.pure]
+
+/-- **Left unit at a successor level**: `[] ≫ r = r` for a checked sparse rewrite `r`. -/
+theorem leftUnit_succOps [Inhabited D] : LeftUnit (succOps o) := by
+  intro a r b _ h
+  change (do
+      let sl ← slicesAux o a.source a.cospans
+      let cs ← spliceFwd o 0 r a.cospans
+      checkCones o sl 0 r
+      pure { a with cospans := cs }) = Except.ok b at h
+  obtain ⟨sl, hsl, h⟩ := bind_ok.mp h
+  obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
+  obtain ⟨_, hcc, -⟩ := bind_ok.mp h
+  obtain ⟨gs, hgs, hm⟩ :=
+    mergeSegs_spliceFwd (o := o) sl a.cospans r 0 a.cospans cs rfl hcs (checkCones_mem hcc)
+  rw [Nat.zero_add] at hgs
+  change compS o a [] r = .ok r
+  unfold compS
+  have h0 : segsOf 0 a.cospans.length ([] : List (Cone R)) =
+      some (List.replicate a.cospans.length .keep) := by simp [segsOf]
+  simp only [hsl, h0, List.length_replicate, hgs, hm, bind, Except.bind, pure, Except.pure,
+    conesOf_segsOf hgs]
+
+/-- **Identity rewrites check at a successor level** (on well-formed diagrams). -/
+theorem idOK_succOps (hf : FwdSound o) : IdOK (succOps o) := by
+  intro d hd
+  change (do o.checkD d.source; walkCheck o 0 d.source d.cospans) = Except.ok () at hd
+  obtain ⟨u, -, hw⟩ := bind_ok.mp hd
+  obtain ⟨r', hr'⟩ := walkEnd_of_walkCheck o hf hw
+  obtain ⟨sl, hsl, -⟩ := slicesAux_ok_of_walkEnd o hr'
+  change (do
+      let sl ← slicesAux o d.source d.cospans
+      let cs ← spliceFwd o 0 [] d.cospans
+      checkCones o sl 0 []
+      pure { d with cospans := cs }) = Except.ok d
+  simp [hsl, spliceFwd, checkCones, bind, Except.bind, pure, Except.pure]
+
+theorem leftUnit_ops0 (sig : Signature) : LeftUnit (ops0 sig) := by
+  intro a r b _ _; rfl
+
+theorem idOK_ops0 (sig : Signature) : IdOK (ops0 sig) := by
+  intro a _; rfl
+
+/-- `IdOK` and `LeftUnit` at every level of `ops sig`. -/
+theorem idOK_leftUnit_ops (sig : Signature) : (n : Nat) → IdOK (ops sig n) ∧ LeftUnit (ops sig n)
+  | 0 => ⟨idOK_ops0 sig, leftUnit_ops0 sig⟩
+  | n + 1 =>
+    letI := instInhabitedDiag n
+    ⟨idOK_succOps (fwdSound_ops sig n), leftUnit_succOps⟩
+
+/-! ## Every cone of a checked rewrite -/
+
+/-- A window of a valid slice list is valid. -/
+theorem sliceOK_window [Inhabited D] {sl : List D} {cs : List (Cospan R)} (h : SliceOK o sl cs)
+    {p l : Nat} (hpl : p + l ≤ cs.length) :
+    SliceOK o (sl.drop (2 * p)) ((cs.drop p).take l) := by
+  have hl : ((cs.drop p).take l).length = l := by simp; omega
+  refine ⟨?_, ?_, ?_⟩
+  · intro i hi
+    rw [hl] at hi
+    rw [getD_drop', show 2 * p + 2 * i = 2 * (p + i) by omega]
+    exact h.reg_ok (p + i) (by omega)
+  · intro i hi
+    have hi' : p + i < cs.length := by rw [hl] at hi; omega
+    have e : ((cs.drop p).take l)[i] = cs[p + i] := by simp
+    rw [e, getD_drop', getD_drop', show 2 * p + 2 * i = 2 * (p + i) by omega,
+      show 2 * p + (2 * i + 1) = 2 * (p + i) + 1 by omega]
+    exact h.fwd_ok (p + i) hi'
+  · intro i hi
+    have hi' : p + i < cs.length := by rw [hl] at hi; omega
+    have e : ((cs.drop p).take l)[i] = cs[p + i] := by simp
+    rw [e, getD_drop', getD_drop', show 2 * p + 2 * (i + 1) = 2 * (p + i + 1) by omega,
+      show 2 * p + (2 * i + 1) = 2 * (p + i) + 1 by omega]
+    exact h.bwd_ok (p + i) hi'
+
+/-- Where `spliceFwd` finds each cone's source block. -/
+theorem spliceFwd_window (cospans : List (Cospan R)) :
+    ∀ (cones : List (Cone R)) (pos : Nat) (cs cs' : List (Cospan R)), pos ≤ cospans.length →
+    cospans.drop pos = cs → spliceFwd o pos cones cs = .ok cs' →
+    ∀ c ∈ cones, c.index + c.body.source.length ≤ cospans.length ∧
+      (cospans.drop c.index).take c.body.source.length = c.body.source := by
+  intro cones
+  induction cones with
+  | nil => intro _ _ _ _ _ _ c hc; simp at hc
+  | cons c cones ih =>
+    intro pos cs cs' hpos hcs h
+    simp only [spliceFwd] at h
+    by_cases h1 : c.index < pos
+    · simp [h1, raise] at h
+    simp only [h1, ite_false] at h
+    by_cases h2 : cs.length < c.index - pos + c.body.source.length
+    · simp [h2, raise] at h
+    simp only [h2, ite_false] at h
+    by_cases h3 : (cs.drop (c.index - pos)).take c.body.source.length ≠ c.body.source
+    · simp [h3, raise] at h
+    simp only [h3, ite_false] at h
+    have e3 := not_not.mp h3
+    obtain ⟨tail, htail, -⟩ := bind_ok.mp h
+    have hdrop : cospans.drop (c.index + c.body.source.length) =
+        (cs.drop (c.index - pos)).drop c.body.source.length := by
+      rw [← hcs, List.drop_drop, List.drop_drop]; congr 1; omega
+    have hlen : cs.length = cospans.length - pos := by rw [← hcs]; simp
+    intro c' hc'
+    rcases List.mem_cons.mp hc' with rfl | hc'
+    · refine ⟨by omega, ?_⟩
+      rw [show c'.index = pos + (c'.index - pos) by omega, ← List.drop_drop, hcs,
+        show pos + (c'.index - pos) - pos = c'.index - pos by omega] at *
+      exact e3
+    · exact ih _ _ _ (by omega) hdrop htail c' hc'
+
+/-- **Every cone of a checked rewrite has a valid dense map** (`ZMap.OK`) from its source
+window to its target cospan, at any level satisfying `FwdSound`, `CodOK`, `IdOK`, `LeftUnit`. -/
+theorem checkR_coneZMap_ok [Inhabited D] (hf : FwdSound o) (hcod : CodOK o) (hid : IdOK o)
+    (hlu : LeftUnit o) {d d' : DiagN D R} {cones : List (Cone R)}
+    (hd : (succOps o).checkD d = .ok ()) (h : (succOps o).checkR cones d = .ok d') :
+    ∃ sl, slicesAux o d.source d.cospans = .ok sl ∧ ∀ c ∈ cones, ∃ ts,
+      o.checkR c.body.target.fwd (sl.getD (2 * c.index) default) = .ok ts ∧
+      (coneZMap o sl c ts).OK := by
+  change (do
+      let sl ← slicesAux o d.source d.cospans
+      let cs ← spliceFwd o 0 cones d.cospans
+      checkCones o sl 0 cones
+      pure { d with cospans := cs }) = Except.ok d' at h
+  change (do o.checkD d.source; walkCheck o 0 d.source d.cospans) = Except.ok () at hd
+  obtain ⟨sl, hsl, h⟩ := bind_ok.mp h
+  obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
+  obtain ⟨_, hcc, -⟩ := bind_ok.mp h
+  obtain ⟨u, hu, hw⟩ := bind_ok.mp hd
+  cases u
+  obtain ⟨sl', hsl', hok⟩ := (walk_ok_iff hf 0 d.source d.cospans).mp ⟨hu, hw⟩
+  rw [hsl] at hsl'
+  cases hsl'
+  refine ⟨sl, hsl, fun c hc => ?_⟩
+  obtain ⟨hr, hw⟩ := spliceFwd_window (o := o) d.cospans cones 0 d.cospans cs (Nat.zero_le _) rfl hcs c hc
+  have hdom := zigzag_ok_of_sliceOK hcod (sliceOK_window hok hr)
+  rw [hw] at hdom
+  exact coneZMap_ok hcod hid hlu hdom (checkCones_mem hcc c hc)
+
+/-- **The cone checker against `ZMap.OK`, at every level of `ops sig`**: every cone of a
+checked rewrite out of a well-formed `(n+1)`-code has a valid dense map, so it satisfies the
+`left`, `right`, `inner` and `empty` conditions. -/
+theorem ops_checkR_coneZMap_ok (sig : Signature) (n : Nat)
+    {d d' : Diag (n + 1)} {cones : Rew (n + 1)}
+    (hd : (ops sig (n + 1)).checkD d = .ok ()) (h : (ops sig (n + 1)).checkR cones d = .ok d') :
+    letI := instInhabitedDiag n
+    ∃ sl, slicesAux (ops sig n) (Diag.src d) (Diag.cospans d) = .ok sl ∧
+      ∀ c ∈ (show List (Cone (Rew n)) from cones), ∃ ts,
+        (ops sig n).checkR c.body.target.fwd (sl.getD (2 * c.index) default) = .ok ts ∧
+        (coneZMap (ops sig n) sl c ts).OK :=
+  letI := instInhabitedDiag n
+  checkR_coneZMap_ok (fwdSound_ops sig n) (codOK_ops sig n) (idOK_leftUnit_ops sig n).1
+    (idOK_leftUnit_ops sig n).2 hd h
 
 end Diagram.Internal
