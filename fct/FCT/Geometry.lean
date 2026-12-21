@@ -15,6 +15,7 @@ public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
 public import FCT.Geometry.MarkedPair
+public import FCT.Geometry.FlatMarking
 
 /-!
 # Geometric FCT
@@ -34,5 +35,6 @@ layers (`FCT.Geometry.ClosedBundle`, `ClosedLayer`, `ClosedEmbedding`, `ClosedLi
 induction (`FCT.Geometry.ClosedRealisation`), which makes Lemma 3.10 unconditional; and the PL
 vocabulary of marked pairs of Wei's Definition 3.11 (standard pairs, flat charts, proper flat
 charts) with its invariance under PL homeomorphisms (`FCT.Geometry.MarkedPair`, importing only
-Tau Ceti).
+Tau Ceti); and the invariance of flat realised marked sets under coarsening, the geometric half
+of Prop 3.29 (`FCT.Geometry.FlatMarking`).
 -/
