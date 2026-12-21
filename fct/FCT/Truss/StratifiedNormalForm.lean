@@ -45,13 +45,10 @@ gives everything except termination of chains.
 
 ## What is not proved here
 
-* **Termination** ("any chain … eventually ends") needs a strict drop of a finite invariant along
-  non-invertible coarsenings.  Total cardinality alone does not drop: the point `s` coarsens
-  bijectively, and not invertibly, to the point `r` (`Tests.point_not_isNormal`).  The invariant
-  has to count singular elements level by level, and the proof needs the converse: a coarsening
-  that is bijective and dimension-preserving at every level is an isomorphism.  For the cross
-  relations this follows from singular determination (`IsBordism.eq_of_sing`), but the inverse
-  tower coarsening has not been built.
+* **Termination** ("any chain … eventually ends") is proved in `FCT.Truss.CoarseningTermination`
+  over finite bases.  Total cardinality alone does not drop: the point `s` coarsens bijectively,
+  and not invertibly, to the point `r` (`Tests.point_not_isNormal`).  The measure there counts
+  elements and singular elements level by level.
 * **Mixed and closed trusses.**  DD's coarsenings preserve endpoint types (Term.
   `term:1-truss-surj` (2)), native ones do not.  `Tests.point_not_isNormal` shows that the closed
   point `s`, which is DD-normalized, has the native normal form `r`.  So the native normal form
