@@ -29,6 +29,22 @@ example : embeddings Mon.sig 1 (Diag.src Mon.m) (Diag.mk (Diag.src Mon.m).src
     ((Diag.src Mon.m).cospans ++ (Diag.src Mon.m).cospans.take 1)) = .ok [[0], [1]] := by
   decide
 
+/-- The monoid's atomic cones are non-degenerate. -/
+example : conesNondeg? Mon = true := by decide
+
+/-- So the boundary hypothesis of `localTyped_attach2` holds for the monoid. -/
+example : ConesNondeg Mon := conesNondeg?_sound (by decide)
+
+diagram_signature EH where
+  object x
+  cell a b : id x => id x
+
+/-- The Eckmann–Hilton scalars' atomic cones are non-degenerate. -/
+example : ConesNondeg EH := conesNondeg?_sound (by decide)
+
+/-- info: 'Diagram.Typing.conesNondeg?_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms conesNondeg?_sound
 /-- info: 'Diagram.Typing.checkR_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms checkR_append
