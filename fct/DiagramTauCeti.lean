@@ -8,6 +8,10 @@ import DiagramTauCeti.Reflect
 import DiagramTauCeti.Examples.Reflect
 import DiagramTauCeti.Refute
 import DiagramTauCeti.Examples.Refute
+import DiagramTauCeti.TensorBridge
+import DiagramTauCeti.Examples.TensorBridge
+import DiagramTauCeti.FunctorPresentation
+import DiagramTauCeti.Examples.FunctorPresentation
 
 /-!
 # `Diagram.TauCeti`: Tau Ceti presentations and pivotal structures as diagram templates
@@ -27,6 +31,12 @@ Lean namespace is `Diagram.TauCeti` (and `Diagram.Templates` for the templates).
   Ceti's free braided category on the tautological signature of `C` (PLAN §8.2 C2).
 * `DiagramTauCeti.Refute`: `diagram_refute`, a kernel-checked report that a braided goal does not
   follow from the braided axioms, by Tau Ceti's `FreeBraided.exponentSum`.
+* `DiagramTauCeti.TensorBridge` (a `module`): T0's internal signatures, free terms and models as
+  Tau Ceti tensor signatures, morphisms of the free monoidal category and interpretations, with
+  evaluation compatibility and descent to the presented category (PLAN §8.2 C2).
+* `DiagramTauCeti.FunctorPresentation` (a `module`): the lax / strong monoidal-functor families
+  as a finite Tau Ceti presentation, with descent to every `[F.LaxMonoidal]` / `[F.Monoidal]`
+  (PLAN §8.1 `LaxTensor` / `StrongTensor`).
 * `DiagramTauCeti.Examples.*`, `DiagramTauCeti.Reproofs.*`: the Frobenius presentation end to
   end, braided and rigid presentations, and re-proofs of two pivotal trace lemmas.
 
