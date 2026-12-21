@@ -10,6 +10,7 @@ import Tests.Normalize.ZTotal
 import Tests.Normalize.ZTower
 import Tests.Normalize.HRVAgreeN
 import Tests.Decide.Equiv
+import Tests.Decide.Signature
 
 /-!
 # Tests.Normalize.Axioms — axiom audit of the N1/N2 theorems
@@ -484,3 +485,19 @@ open Diagram.Theory.Normalize
 /-- info: 'Tests.Decide.Equiv.equiv3_canon' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Decide.Equiv.equiv3_canon
+
+/-- info: 'Diagram.Typing.Sig.canon_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.Sig.canon_eq_iff
+
+/-- info: 'Diagram.Typing.codeEquiv?_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.codeEquiv?_iff
+
+/-- info: 'Tests.Decide.Signature.not_equiv_ab_ba' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Decide.Signature.not_equiv_ab_ba
+
+/-- info: 'Tests.Decide.Signature.equiv_pad_ab' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Decide.Signature.equiv_pad_ab

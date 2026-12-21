@@ -14,6 +14,7 @@ public import Diagram.Typing.DecInj
 public import Diagram.Typing.SoundAll
 public import Diagram.Typing.PointDec
 public import Diagram.Typing.Degen
+public import Diagram.Typing.Decide
 
 /-! # K2: reference typing
 
