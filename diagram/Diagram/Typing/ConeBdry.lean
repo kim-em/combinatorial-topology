@@ -139,4 +139,121 @@ theorem partEnd (A : B.Obj) (e : Bool) :
 
 end Part
 
+/-- A map with identity regular components has the same end slices at both ends. -/
+theorem reg_endF {B : Level} (hL : Lawful B) {f : ZMap B} (hf : f.OK)
+    (hrc : ∀ i, f.regC i = B.id (f.dom.reg (f.reg i))) (e : Bool) :
+    f.cod.reg (endF e f.cod) = f.dom.reg (endF e f.dom) := by
+  rw [← hf.regC_tgt, hrc, hL.tgt_id, endF_reg hf e]
+
+theorem endF_false {B : Level} (X : Zigzag B) : endF false X = 0 := Fin.ext rfl
+
+/-- Along the legs, a function constant on each cospan is constant on the zigzag. -/
+theorem const_slices {L : Level} {β : Type _} (bd : L.Obj → β) (X : Zigzag L)
+    (hf : ∀ j, bd (X.reg j.castSucc) = bd (X.sing j)) (hb : ∀ j, bd (X.reg j.succ) = bd (X.sing j)) :
+    (∀ i, bd (X.reg i) = bd (X.reg 0)) ∧ ∀ j, bd (X.sing j) = bd (X.reg 0) := by
+  have h : ∀ i (h : i < X.len + 1), bd (X.reg ⟨i, h⟩) = bd (X.reg 0) := by
+    intro i
+    induction i with
+    | zero => intro h; rfl
+    | succ i ih =>
+      intro h
+      exact (hb ⟨i, by omega⟩).trans ((hf ⟨i, by omega⟩).symm.trans (ih (by omega)))
+  exact ⟨fun i => h i.val i.isLt, fun j => (hf j).symm.trans (h j.val (by omega))⟩
+
+/-! ## The lifted side conditions hold for globular diagrams -/
+
+section Lift
+
+variable (sig : Signature) (m : Nat) (e : Bool)
+
+/-- The side conditions of the end part over `A`, lifted to every level. -/
+abbrev vEnd (A : (LL sig m).Obj) (n : Nat) :=
+  upV m (opId (LL sig (m + 1))) (VOE A e, VME A e) n
+
+/-- The iterated boundary: the first regular slice at every depth, then the end slice. -/
+def bdE : (k : Nat) → (LL sig (m + k + 1)).Obj → (LL sig m).Obj
+  | 0, X => (show Zigzag (LL sig m) from X).reg (endF e X)
+  | k + 1, X => bdE k ((show Zigzag (LL sig (m + k + 1)) from X).reg 0)
+
+/-- **Valid globular diagrams satisfy the lifted side conditions over their own boundary.** -/
+theorem vEnd_glob (hL : LabelLawful sig) : ∀ k : Nat,
+    (∀ X : (LL sig (m + k + 1)).Obj, (LL sig (m + k + 1)).ObjOK X →
+      (Glob sig (m + k + 1)).1 X → (vEnd sig m e (bdE sig m e k X) (m + k + 1)).1 X) ∧
+    (∀ f : (LL sig (m + k + 1)).Mor, (LL sig (m + k + 1)).MorOK f → (Glob sig (m + k + 1)).2 f →
+      bdE sig m e k ((LL sig (m + k + 1)).src f) = bdE sig m e k ((LL sig (m + k + 1)).tgt f) ∧
+        (vEnd sig m e (bdE sig m e k ((LL sig (m + k + 1)).src f)) (m + k + 1)).2 f)
+  | 0 => by
+    have hl := (lawful_labLevel hL).iter m
+    refine ⟨fun X hX _ => ?_, fun f hf hg => ?_⟩
+    · show (upV m _ _ (m + 1)).1 X
+      rw [upV_base]
+      exact ⟨hX, rfl⟩
+    · have hf' : ZMap.OK f := hf
+      have he := reg_endF hl hf' hg.2.2.2 e
+      refine ⟨he.symm, ?_⟩
+      show (upV m _ _ (m + 1)).2 f
+      rw [upV_base]
+      exact ⟨hf', ⟨hf'.dom_ok, rfl⟩, ⟨hf'.cod_ok, he⟩, hg.2.2.2⟩
+  | k + 1 => by
+    have ih := vEnd_glob hL k
+    have hl := (lawful_labLevel hL).iter (m + k + 1)
+    have hn : m + 1 ≤ m + k + 1 := by omega
+    -- the boundary is constant on the slices
+    have hsl : ∀ X : Zigzag (LL sig (m + k + 1)), X.OK → (Glob sig (m + k + 1 + 1)).1 X →
+        (∀ i, bdE sig m e k (X.reg i) = bdE sig m e (k + 1) X) ∧
+          ∀ j, bdE sig m e k (X.sing j) = bdE sig m e (k + 1) X := fun X hX hg =>
+      const_slices (bdE sig m e k) X
+        (fun j => by
+          have := (ih.2 (X.fwd j) (hX.fwd_ok j) (hg.2.2.1 j)).1
+          rwa [hX.fwd_src, hX.fwd_tgt] at this)
+        (fun j => by
+          have := (ih.2 (X.bwd j) (hX.bwd_ok j) (hg.2.2.2 j)).1
+          rwa [hX.bwd_src, hX.bwd_tgt] at this)
+    have hobj : ∀ X : Zigzag (LL sig (m + k + 1)), X.OK → (Glob sig (m + k + 1 + 1)).1 X →
+        (vEnd sig m e (bdE sig m e (k + 1) X) (m + k + 1 + 1)).1 X := by
+      intro X hX hg
+      obtain ⟨hr, hs⟩ := hsl X hX hg
+      show (upV m _ _ (m + k + 1 + 1)).1 X
+      rw [upV_succ m _ _ hn, upOp_id]
+      refine ⟨hX, hX, fun i => ?_, fun j => ?_, fun j => ?_, fun j => ?_⟩
+      · rw [← hr i]; exact ih.1 _ (hX.reg_ok i) (hg.1 i)
+      · rw [← hs j]; exact ih.1 _ (hX.sing_ok j) (hg.2.1 j)
+      · have := (ih.2 (X.fwd j) (hX.fwd_ok j) (hg.2.2.1 j)).2
+        rwa [hX.fwd_src, hr] at this
+      · have := (ih.2 (X.bwd j) (hX.bwd_ok j) (hg.2.2.2 j)).2
+        rwa [hX.bwd_src, hr] at this
+    refine ⟨hobj, fun f hf hg => ?_⟩
+    have hf' : ZMap.OK f := hf
+    have he : bdE sig m e (k + 1) f.dom = bdE sig m e (k + 1) f.cod := by
+      show bdE sig m e k (f.dom.reg 0) = bdE sig m e k (f.cod.reg 0)
+      have := reg_endF hl hf' hg.2.2.2 false
+      rw [endF_false, endF_false] at this
+      rw [this]
+    refine ⟨he, ?_⟩
+    obtain ⟨hr, hs⟩ := hsl f.dom hf'.dom_ok hg.1
+    show (upV m _ _ (m + k + 1 + 1)).2 f
+    rw [upV_succ m _ _ hn, upOp_id]
+    have hd := hobj f.dom hf'.dom_ok hg.1
+    have hc := hobj f.cod hf'.cod_ok hg.2.1
+    rw [← he] at hc
+    change (upV m _ _ (m + k + 1 + 1)).1 f.dom at hd
+    change (upV m _ _ (m + k + 1 + 1)).1 f.cod at hc
+    rw [upV_succ m _ _ hn, upOp_id] at hd hc
+    refine ⟨hf', hf', hd, hc, fun j => ?_, fun i => ?_⟩
+    · have := (ih.2 (f.singC j) (hf'.singC_ok j) (hg.2.2.1 j)).2
+      have e1 : bdE sig m e k ((LL sig (m + k + 1)).src (f.singC j)) = bdE sig m e (k + 1) f.dom :=
+        (congrArg _ (hf'.singC_src j)).trans (hs j)
+      rw [e1] at this
+      exact this
+    · rw [hg.2.2.2 i]
+      have := (ih.2 _ (hl.id_ok _ (hf'.dom_ok.reg_ok (f.reg i)))
+        (glob_id sig _ _ (hg.1.1 (f.reg i)))).2
+      have e1 : bdE sig m e k ((LL sig (m + k + 1)).src ((LL sig (m + k + 1)).id
+          (f.dom.reg (f.reg i)))) = bdE sig m e (k + 1) f.dom :=
+        (congrArg _ (hl.src_id _)).trans (hr _)
+      rw [e1] at this
+      exact this
+
+end Lift
+
 end Diagram.Typing
