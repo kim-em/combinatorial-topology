@@ -141,4 +141,59 @@ theorem pb_full {f : ZMap B} (hf : f.OK) {lo hi : Nat} (h1 : lo ≤ hi) (h2 : hi
     obtain rfl := getElem?_replicate_pt he₀
     exact ⟨hk, (Prod.mk.inj (Option.some.inj hpb)).2.symm⟩
 
+/-- Recognising the restriction to a full window. -/
+theorem restrict_full_eq {X Y : Zigzag B} (hX : X.OK) {lo hi : Nat} (h1 : lo ≤ hi)
+    (h2 : hi ≤ X.len) (hl : Y.len = hi - lo)
+    (hr : ∀ i (h : i < Y.len + 1) (hx : lo + i < X.len + 1), X.reg ⟨lo + i, hx⟩ = Y.reg ⟨i, h⟩)
+    (hs : ∀ j (h : j < Y.len) (hx : lo + j < X.len), X.sing ⟨lo + j, hx⟩ = Y.sing ⟨j, h⟩ ∧
+      X.fwd ⟨lo + j, hx⟩ = Y.fwd ⟨j, h⟩ ∧ X.bwd ⟨lo + j, hx⟩ = Y.bwd ⟨j, h⟩) :
+    restrictZ (NbOps.base B) X (full lo hi) = some Y := by
+  obtain ⟨N, hN, hNl, hR, hS⟩ := restrict_full hX h1 h2
+  rw [hN]
+  congr 1
+  refine zigzag_ext (by omega) (fun ⟨i, h⟩ => ?_) (fun ⟨j, h⟩ => ?_) (fun ⟨j, h⟩ => ?_)
+    (fun ⟨j, h⟩ => ?_)
+  · obtain ⟨hx, e⟩ := hR i h
+    rw [e]; exact hr i (by omega) hx
+  all_goals
+    obtain ⟨hx, e1, e2, e3⟩ := hS j h
+    have := hs j (by omega) hx
+  · rw [e1]; exact this.1
+  · rw [e2]; exact this.2.1
+  · rw [e3]; exact this.2.2
+
+/-- Recognising the pullback of a full window. -/
+theorem pb_full_eq {f g₀ : ZMap B} (hf : f.OK) {lo hi lo' hi' : Nat} (h1 : lo ≤ hi)
+    (h2 : hi ≤ f.cod.len) (hlo : ∀ h, (f.reg ⟨lo, h⟩).val = lo')
+    (hhi : ∀ h, (f.reg ⟨hi, h⟩).val = hi')
+    (hd : restrictZ (NbOps.base B) f.dom (full lo' hi') = some g₀.dom)
+    (hc : restrictZ (NbOps.base B) f.cod (full lo hi) = some g₀.cod)
+    (hreg : g₀.reg = regDual g₀.sing)
+    (hs : ∀ j (hj : j < g₀.dom.len) (hp : lo' + j < f.dom.len),
+      (f.sing ⟨lo' + j, hp⟩).val = lo + (g₀.sing ⟨j, hj⟩).val ∧
+        f.singC ⟨lo' + j, hp⟩ = g₀.singC ⟨j, hj⟩)
+    (hrc : ∀ k (hk : k < g₀.cod.len + 1) (hk' : lo + k < f.cod.len + 1),
+      f.regC ⟨lo + k, hk'⟩ = g₀.regC ⟨k, hk⟩) :
+    pullbackZ (NbOps.base B) f (full lo hi) = some (full lo' hi', g₀) := by
+  obtain ⟨hlo', hhi', g, hpb, hX', hY', -, -, hreg', hS, hR⟩ := pb_full hf h1 h2
+  rw [hlo, hhi] at hpb hX'
+  rw [hpb]
+  have hdd : g.dom = g₀.dom := Option.some.inj (hX'.symm.trans hd)
+  have hcc : g.cod = g₀.cod := Option.some.inj (hY'.symm.trans hc)
+  congr 2
+  refine zmap_ext_dual hdd hcc (fun j => ?_) (fun j => ?_) hreg' hreg (fun k => ?_)
+  · obtain ⟨hp, hsj, -⟩ := hS j
+    simp only [hlo] at hp hsj
+    have := (hs j.val (by rw [← hdd]; exact j.isLt) hp).1
+    rw [hsj] at this
+    simp only [Fin.cast]
+    omega
+  · obtain ⟨hp, -, hsc⟩ := hS j
+    simp only [hlo] at hp hsc
+    rw [hsc]
+    exact (hs j.val (by rw [← hdd]; exact j.isLt) hp).2
+  · obtain ⟨hk, hrk⟩ := hR k
+    rw [hrk]
+    exact hrc k.val (by rw [← hcc]; exact k.isLt) hk
+
 end Diagram.Typing
