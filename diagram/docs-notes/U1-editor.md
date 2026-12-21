@@ -22,7 +22,7 @@ scene schema are both at **version 2** (`Diagram/Widget/Scene.lean` header).
 | **Multi-goal panes** | `Pane` | Every goal is a resizable, scrollable pane, laid out side by side. **all / 1 / 2 …** focuses one goal. |
 | **Zoom / pan / slice** | `ViewControls`, `sliceSub` | Zoom with **− / + / 1:1** or Ctrl+wheel. Pan by scrolling, or by Alt-drag or middle-drag. **slice i..j** shows only the selected layers, keeping their numbers, and **show all layers** undoes it. |
 
-| **Bicategory goals** (T1) | `bicategorySide`, `goalMode` | Equations between 2-cells of a bicategory get `mode = "bicategory"`. Their scene uses T1's `Bicat.reify`, with 1-cells as wires. The editor offers the same `diagram_*` vocabulary, elaborated by T1's bicategory tactics: exchange, `rw … at i j`, the named pattern `diagram_rw s [r]`, insert and close. `Tests/Widget/EditsBicat.lean` drives T1's `rightZigzag_idempotent_of_left_triangle` this way. Sets (`at {…}`), `slide`, the literal view and T0's palette are still monoidal-only. |
+| **Bicategory goals** (T1) | `bicategorySide`, `goalMode` | Equations between 2-cells of a bicategory get `mode = "bicategory"`. Their scene uses T1's `Bicat.reify`, with 1-cells as wires. The editor offers the same `diagram_*` vocabulary, elaborated by T1's bicategory tactics: exchange, `rw … at i j`, the named pattern `diagram_rw s [r]`, insert and close. `Tests/Widget/EditsBicat.lean` drives T1's `rightZigzag_idempotent_of_left_triangle` this way. U2 adds sets, the literal view, regions and the palette (§7). |
 
 The marker is exempt from Mathlib's unused-tactic linter.
 
@@ -107,18 +107,100 @@ Check everything in U0 §5, and in addition:
 
 ## 6. Still open
 
-- **Structural view of action goals.** The action reifier already shows `αₗ`. Unit wires of `C`
-  inside an action are still dropped. Scalar sub-diagrams do have a literal view.
-- **Selecting from the literal view** maps only atoms. Structural layers explain themselves
-  instead of being selectable. A gesture to insert or cancel a coherence (`monoidal` steps) is
-  not in the vocabulary.
-- **Strand picking** proposes only marker rules (T0 does not yet produce insertion rules from
-  generators). There is no cycling picker for occluded strands.
-- **The reader** shows the innermost tactic block and `calc` chain, up to 3 nested sections. It
-  does not yet offer a replay-checked replacement of a selected block (PLAN §9.2). `simp` steps
-  show only their endpoints, with no per-lemma trace.
+(Updated in U2; see §7.)
+
+- **Inserting or cancelling a coherence** (`monoidal` steps) is not in the vocabulary. Selecting a
+  structural layer selects the cut it sits in (§7), and strand picking proposes only marker
+  rules: T0 does not yet produce insertion rules from generators.
+- **The reader** shows the innermost tactic block and `calc` chain, up to 3 nested sections.
+  `simp` steps show only their endpoints, with no per-lemma trace.
 - **The `calc` relation** of a step whose proof is a plain term relies on the term's
   `expectedType?`.
-- **Bicategory goals** have no literal (structural) view and no region labels. The objects
-  between the wires are not drawn yet.
-- **No snapshot tokens**, as in U0. Requests are stateless.
+- **No snapshot tokens**, as in U0. Requests are stateless, apart from the check cache of §7.
+
+## 7. U2: bicategory parity, structure, strand picking, block replacement, cost
+
+| Feature | Where | Notes |
+|---|---|---|
+| Non-contiguous bicategory selections | `Diagram/Tactic/BicategorySet.lean` (new, additive), `Edit.lean` | `diagram_rw s [r] at {i, j, …}` for 2-cells. It gathers the layers by `Bicat.exchangeLayers`, then rewrites with `Bicat.rewriteBlock`. Monoidal goals fall through to the monoidal elaborator (`throwUnsupportedSyntax`). `Diagram.lean` imports it. |
+| T0 palette on bicategory goals | `lawsForAtoms` | Registered laws are offered by index keys, e.g. `BicatAdjunction.right_triangle`, and checked like any candidate. |
+| Slide | — | Does not apply: a bicategory has no braiding. |
+| Regions | `numberSub`'s `regions?`, `layoutSide` | The objects between the wires (`regions[k]` has `|boundary k| + 1` entries), drawn as small grey italic labels wherever they change. They also appear in the literal view. |
+| Literal view of 2-cells | `literalLayersBicat`, `literalWires₁` | `⊗≫` coherences, whiskers and `𝟙 a` unit wires, as written. A definition such as `rightZigzag` stays one atom, so the view reports that it disagrees with the canonical one. |
+| Action literal view | `actionSide`, `actionWiresLit` | Keeps the unit wires `𝟙_ C` of the acting category. `λₗ` is drawn as structure next to `αₗ`. |
+| Selecting structural layers | Layer `cut?`/`cutWire?`, `onCut` | Clicking a structural layer of a literal view selects the cut of the canonical diagram it sits in: the strand selection `{boundary: cut, wire: cutWire}`, where `diagram_insert` acts. |
+| Strand picker | `strandsNear`, `pickAt` | A click takes every strand within 8 screen pixels, nearest first. Repeated clicks at the same spot cycle through them, and the status line names the strand (`k of n here`). This matters when zoomed out and where strands meet at a node. |
+| Replace a block of an existing proof | `Diagram/Widget/Replace.lean`, `rpcReplaceBlock` | See below. |
+| Per-selection cost | `parMap`, `SuggestCache` | See below. |
+
+**Block replacement.** The reader's *replace from here* button on a tactic step, or *replace
+the chain* on a `calc`, asks for a diagram-tactic script. The script runs from that step to the
+end of the block, which must close its goal. The targets are the elaborator's own goals after
+each original step. For each target, a breadth-first search tries `diagram_exchange` at every
+layer and the named pattern `diagram_rw s [r] (occ n)?` for the step's `rw`/`simp` rules (both
+directions; failing that, the rules of the whole block). It stops at 3 moves or 400 runs. A move
+is accepted when the side's canonical diagram equals the target's. Structural-only steps are
+dropped, and the script ends with `diagram_close`. Only a script that is re-run from scratch on
+the starting goal and closes it is returned, together with a versioned `TextDocumentEdit`. The
+panel offers *copy* and *apply to this file*. The harnesses apply it only to the downstream
+reading copy `test/out/ReadR3.lean`, never to the Mathlib source.
+
+The R3 branch of `HopfObj.hom_antipode` (verbatim Mathlib) takes about 0.3 s and gives
+`widget/test/fixtures/ReplaceR3.txt`:
+`diagram_exchange lhs at 3 · diagram_rw lhs [← IsComonHom.hom_comul f] · diagram_rw lhs [antipode_left] · diagram_rw lhs [IsComonHom.hom_counit] · diagram_close`.
+The two structural steps (`simp only [comp_whiskerRight, …]` and `← tensorHom_def`) are dropped.
+
+The R1 `calc` chain is refused with a reason. Its second step, a bare `simp`, inserts a
+`β ≫ β⁻¹` pair, and insertion moves are not searched.
+
+**Cost.** Measured on the R3 goal over the 12 selections of up to 3 layers, on a loaded shared
+host:
+
+| | Time |
+|---|---|
+| U0-style candidates | 520–770 ms |
+| U1 | 1030–1560 ms |
+| U2, first visit | 700–930 ms |
+| U2, repeated | about 30 ms |
+
+Most of U1's extra time went to re-checking `diagram_close` (about 20 ms) for every selection,
+the palette, and the pattern lookups. U2 makes three changes:
+
+- **Deduplicated, parallel checks.** Candidates are deduplicated by tactic text before checking.
+  The remaining checks and the pattern lookups run in parallel on copies of the state (`parMap`,
+  `Core.wrapAsync`).
+- **A check cache.** Checks are cached per document version, marker and pretty-printed goal with
+  its context (`SuggestCache`): per tactic line, so `diagram_close` is checked once per goal, and
+  per selection. Headless tests pass no key and are not cached.
+- **No unsound prefilter.** A filter on the rule's atom count was rejected: a rule may match by
+  unfolding a definition, as `leftZigzag` does.
+
+### U2 verification
+
+All of these were run on this branch:
+
+- `lake build Diagram DiagramWidget Tests`;
+- the audit;
+- `check-imports`;
+- `check-bundle`;
+- `node test/protocol.mjs`, which adds the `replace` part;
+- `node test/browser.mjs`, which adds these checks:
+  - selecting a cut;
+  - bicategory region labels;
+  - the strand picker cycling 1 of 2 → 2 of 2;
+  - the bicategory structure view;
+  - `{1, 4}` → `diagram_rw lhs [h] at {1, 4}` → `diagram_close`;
+  - *replace from here* applied to the R3 reading copy with no errors;
+- `scripts/replay.sh`;
+- byte-identical `ReplayR3`, `ReplayR3p` and `ReplayR4`.
+
+Headless: `Tests/Widget/EditsBicat.lean` covers regions, the literal view, the set rewrite and
+the palette law; `Tests/Widget/Edits.lean` covers the action literal view with `𝟙_ C`.
+
+### Needs a human in VS Code
+
+- Region labels in dark themes.
+- The picker's feel at different zoom levels.
+- *apply to this file* in a real (copied) Mathlib file: the InfoView applies the edit through
+  `applyEdit`.
+- Whether the replacement's indentation suits nested `·` blocks.
