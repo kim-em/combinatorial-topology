@@ -9,6 +9,7 @@ public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
 public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
+public import FCT.Geometry.UnitTower
 
 /-!
 # Geometric FCT
@@ -23,5 +24,6 @@ the geometric half of Prop 3.7 (`FCT.Geometry.Realisation`); and Wei's Lemma 3.1
 half and the combinatorial input, with the geometric input isolated as a statement
 (`FCT.Geometry.Invariance`); local braces of towers (`FCT.Geometry.LocalBrace`) and Wei's
 transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
-(`FCT.Geometry.CMD`).
+(`FCT.Geometry.CMD`), with the unit tower and the normal form at unmarked cells
+(`FCT.Geometry.UnitTower`).
 -/
