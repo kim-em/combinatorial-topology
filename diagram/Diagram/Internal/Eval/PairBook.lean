@@ -427,4 +427,328 @@ theorem Book.cons {pos g n : Nat} {hs : List (List Event)} {F F' : List MergeG}
 
 end Build
 
+/-! ## The invariant of the pairing -/
+
+section Pairing
+
+variable {P : CheckedPres} {D : Type} (o : LevelOps D (Rew 1))
+
+variable (P) in
+/-- **The invariant of the pairing**, at a state of `pairCones F B dF dB`: the remaining cones of
+the two legs are spliced, from the current position `t0` of the singular slice, on the current
+parts `C`, `S`, `C'` of the regular slice below, the singular slice and the regular slice above;
+`pR` and `pR'` are the current positions in the two regular slices; `hs` are the heights coding
+`C`; the cones are disjoint merge cones of their legs; and each cone with 3-cells has a partner
+at its singular height. -/
+structure Inv (F B : List MergeG) (dF dB : Int) (t0 pR pR' : Nat) (hs : List (List Event))
+    (C S C' : List (Cospan (Rew 1))) : Prop where
+  fk : ∃ Fk, F.mapM (·.cone P) = some Fk ∧ spliceFwd o pR Fk C = .ok S
+  bk : ∃ Bk, B.mapM (·.cone P) = some Bk ∧ spliceBwd o pR' Bk S = .ok C'
+  hpR : (pR : Int) = t0 + dF
+  hpR' : (pR' : Int) = t0 + dB
+  code : heightsCode P hs = some C
+  okF : ∀ m ∈ F, m.Disjoint P ∧ m.back = false
+  okB : ∀ m ∈ B, m.Disjoint P ∧ m.back = true
+  cF : ∀ p ∈ F.zip (sht F dF), p.1.gens = [] ∨ p.2 ∈ sht B dB
+  cB : ∀ p ∈ B.zip (sht B dB), p.1.gens = [] ∨ p.2 ∈ sht F dF
+
+theorem lt_j_of_sht {pos : Nat} {F : List MergeG} (h : OrdM pos F) {d y : Int}
+    (hy : ∀ x ∈ sht F d, y < x) : ∀ m ∈ F, y + d < m.j := by
+  cases F with
+  | nil => simp
+  | cons m₀ F =>
+    have h0 := hy ((m₀.j : Int) - d) (by simp [sht])
+    intro m hm
+    rcases List.mem_cons.mp hm with rfl | hm
+    · omega
+    · have := h.2.le_of_mem m hm; omega
+
+theorem take_one_drop {α : Type} {l : List α} {n : Nat} {t : α} (h : l[n]? = some t) :
+    (l.drop n).take 1 = [t] := by
+  obtain ⟨hn, rfl⟩ := List.getElem?_eq_some_iff.mp h
+  rw [List.drop_eq_getElem_cons hn]; rfl
+
+theorem mem_zip_sht_head {m : MergeG} {F : List MergeG} {d : Int} :
+    (m, (m.j : Int) - d) ∈ (m :: F).zip (sht (m :: F) d) := by
+  simp [sht]
+
+theorem mem_zip_sht_tail {m : MergeG} {F : List MergeG} {d : Int} {p : MergeG × Int}
+    (h : p ∈ F.zip (sht F (d + ((m.n : Int) - 1)))) : p ∈ (m :: F).zip (sht (m :: F) d) := by
+  simp [sht, h]
+
+variable {o}
+
+/-- **A backward cone below every remaining forward cone** is paired with its forward keep. -/
+theorem step_bwd (hT : Tagged P) {F B : List MergeG} {m' : MergeG} {dF dB : Int}
+    {t0 pR pR' : Nat} {hs : List (List Event)} {C S C' : List (Cospan (Rew 1))}
+    {L : List (MergeG × MergeG)}
+    (h : Inv P o F (m' :: B) dF dB t0 pR pR' hs C S C')
+    (hlt : ∀ x ∈ sht F dF, (m'.j : Int) - dB < x)
+    (ih : ∀ t0' pR₁ pR₁' hs₁ C₁ S₁ C₁', Inv P o F B dF (dB + ((m'.n : Int) - 1)) t0' pR₁ pR₁' hs₁ C₁ S₁ C₁' →
+      Book P pR₁ hs₁ F C₁' L) :
+    Book P pR hs F C' ((m'.keep ((m'.j : Int) - dB + dF).toNat false, m') :: L) := by
+  obtain ⟨Fk, hFk, hspF⟩ := h.fk
+  obtain ⟨Bk, hBk, hspB⟩ := h.bk
+  obtain ⟨k', Bk', hk', hBk', rfl⟩ := mapM_cons_some hBk
+  obtain ⟨hi', hn', ps', src', hps', hsrc', hcs', -⟩ := MergeG.cone_spec hk'
+  obtain ⟨h1, h2, h3, tlB, htlB, hC'⟩ := spliceBwd_head o hspB
+  rw [hi'] at h1 h2 h3 htlB hC'
+  rw [hn'] at htlB
+  have hpR := h.hpR
+  have hpR' := h.hpR'
+  set g := m'.j - pR' with hg
+  have hordF := ordM_of_spliceFwd hFk hspF
+  have hFj := lt_j_of_sht hordF hlt
+  have hFge : ∀ c ∈ Fk, pR + (g + 1) ≤ c.index := fun c hc => by
+    obtain ⟨m, hm, e⟩ := index_of_mapM hFk c hc
+    have := hFj m hm; omega
+  have hClen : g + 1 ≤ C.length := by
+    cases Fk with
+    | nil =>
+      simp only [spliceFwd, Except.ok.injEq] at hspF
+      subst hspF; omega
+    | cons k₀ Fk₀ =>
+      obtain ⟨-, h4, -⟩ := spliceFwd_head o hspF
+      have := hFge k₀ (by simp); omega
+  have hX : (C.take (g + 1)).length = g + 1 := by simp; omega
+  obtain ⟨S₁, hS₁, hSe⟩ := spliceFwd_gap_inv o (C.take (g + 1)) Fk pR (C.drop (g + 1)) S
+    (fun c hc => by rw [hX]; exact hFge c hc) (by rw [List.take_append_drop]; exact hspF)
+  rw [hX] at hS₁
+  have hSg : S[g]? = C[g]? := by
+    rw [hSe, List.getElem?_append_left (by omega), List.getElem?_take_of_lt (by omega)]
+  have hSt : S.take g = C.take g := by
+    rw [hSe, List.take_append_of_le_length (by omega), List.take_take, Nat.min_eq_left (by omega)]
+  have hSd : S.drop (g + 1) = S₁ := by rw [hSe, List.drop_left' hX]
+  rw [hSg] at h3
+  rw [hSd] at htlB
+  rw [hSt] at hC'
+  -- the cone is a pure contraction
+  have hgens : m'.gens = [] := by
+    rcases h.cB _ mem_zip_sht_head with h5 | h5
+    · exact h5
+    · exact absurd (hlt _ h5) (lt_irrefl _)
+  have hjk : ((m'.j : Int) - dB + dF).toNat = pR + g := by omega
+  obtain ⟨hks, hkc⟩ := keep_code (j := ((m'.j : Int) - dB + dF).toNat) (b := false) hk' hgens
+  have hlen : g + 1 ≤ hs.length := by rw [← heightsCode_length h.code]; exact hClen
+  have hsrc : (m'.keep (((m'.j : Int) - dB + dF).toNat) false).src P = some ((hs.drop g).take 1) := by
+    rw [hks]
+    congr 1
+    refine heightsCode_inj hT (heightsCode_cons_of hkc rfl) ?_
+    have := heightsCode_take 1 (heightsCode_drop g h.code)
+    rwa [take_one_drop h3] at this
+  have hd' := h.okB m' (by simp)
+  refine Book.cons (g := g) (n := 1) (C := C) (C'' := tlB) (Y := k'.body.source) (F' := F)
+    (by simp [MergeG.keep, hjk]) rfl hlen hsrc
+    (Or.inr (Or.inr ⟨_, rfl, hd'.1, hgens, hd'.2⟩)) (Or.inr ⟨m', _, rfl⟩) h.code
+    (by rw [hsrc']; exact hcs') (by rw [hC', List.append_assoc]) (fun _ hx => hx) ?_
+  have e1 : (m'.keep (((m'.j : Int) - dB + dF).toNat) false).j +
+      (m'.keep (((m'.j : Int) - dB + dF).toNat) false).n = pR + (g + 1) := by
+    simp only [MergeG.keep, hjk]; omega
+  rw [e1]
+  refine ih (t0 + g + 1) _ _ _ _ _ _ ⟨⟨Fk, hFk, hS₁⟩, ⟨Bk', hBk', htlB⟩, by omega, by omega,
+    heightsCode_drop _ h.code, h.okF, fun m hm => h.okB m (by simp [hm]), ?_, ?_⟩
+  · intro p hp
+    rcases h.cF p hp with h5 | h5
+    · exact Or.inl h5
+    · simp only [sht, List.mem_cons] at h5
+      rcases h5 with h5 | h5
+      · exact absurd (h5 ▸ hlt p.2 (List.of_mem_zip hp).2) (lt_irrefl _)
+      · exact Or.inr h5
+  · intro p hp
+    exact h.cB p (mem_zip_sht_tail hp)
+
+/-- The first forward cone, peeled off the forward splice. -/
+theorem peel_fwd (hT : Tagged P) {m : MergeG} {k : Cone (Rew 1)}
+    {Fk : List (Cone (Rew 1))} {pR : Nat} {hs : List (List Event)} {C S : List (Cospan (Rew 1))}
+    (hk : m.cone P = some k) (hspF : spliceFwd o pR (k :: Fk) C = .ok S)
+    (hc : heightsCode P hs = some C) :
+    pR ≤ m.j ∧ m.j - pR + m.n ≤ hs.length ∧ m.src P = some ((hs.drop (m.j - pR)).take m.n) ∧
+      ∃ tlF, spliceFwd o (m.j + m.n) Fk (C.drop (m.j - pR + m.n)) = .ok tlF ∧
+        S = C.take (m.j - pR) ++ k.body.target :: tlF := by
+  obtain ⟨hi, hn, ps, src, hps, hsrc, hcs, -⟩ := MergeG.cone_spec hk
+  obtain ⟨h1, h2, h3, tlF, htlF, hS⟩ := spliceFwd_head o hspF
+  rw [hi] at h1 h2 h3 htlF hS
+  rw [hn] at h2 h3 htlF
+  refine ⟨h1, by rw [← heightsCode_length hc]; exact h2, ?_, tlF, htlF, hS⟩
+  rw [hsrc]
+  congr 1
+  refine heightsCode_inj hT hcs ?_
+  have := heightsCode_take m.n (heightsCode_drop (m.j - pR) hc)
+  rwa [h3] at this
+
+/-- **A forward cone below every remaining backward cone** is paired with its backward keep. -/
+theorem step_fwd (hT : Tagged P) {m : MergeG} {F B : List MergeG} {dF dB : Int}
+    {t0 pR pR' : Nat} {hs : List (List Event)} {C S C' : List (Cospan (Rew 1))}
+    {L : List (MergeG × MergeG)}
+    (h : Inv P o (m :: F) B dF dB t0 pR pR' hs C S C')
+    (hlt : ∀ x ∈ sht B dB, (m.j : Int) - dF < x)
+    (ih : ∀ t0' pR₁ pR₁' hs₁ C₁ S₁ C₁', Inv P o F B (dF + ((m.n : Int) - 1)) dB t0' pR₁ pR₁' hs₁ C₁ S₁ C₁' →
+      Book P pR₁ hs₁ F C₁' L) :
+    Book P pR hs (m :: F) C' ((m, m.keep 0 true) :: L) := by
+  obtain ⟨Fk, hFk, hspF⟩ := h.fk
+  obtain ⟨Bk, hBk, hspB⟩ := h.bk
+  obtain ⟨k, Fk', hk, hFk', rfl⟩ := mapM_cons_some hFk
+  have hpR := h.hpR
+  have hpR' := h.hpR'
+  obtain ⟨h1, hlen, hsrc, tlF, htlF, hS⟩ := peel_fwd hT hk hspF h.code
+  set g := m.j - pR with hg
+  have hCl : g ≤ C.length := by rw [heightsCode_length h.code]; omega
+  have hordB := ordM_of_spliceBwd hBk hspB
+  have hBj := lt_j_of_sht hordB hlt
+  have hX : (C.take g ++ [k.body.target]).length = g + 1 := by simp; omega
+  obtain ⟨tlB, htlB, hC'⟩ := spliceBwd_gap_inv o (C.take g ++ [k.body.target]) Bk pR' tlF C'
+    (fun c hc => by
+      rw [hX]
+      obtain ⟨m', hm', e⟩ := index_of_mapM hBk c hc
+      have := hBj m' hm'; omega)
+    (by rw [List.append_assoc, List.singleton_append, ← hS]; exact hspB)
+  rw [hX] at htlB
+  have hgens : m.gens = [] := by
+    rcases h.cF _ mem_zip_sht_head with h5 | h5
+    · exact h5
+    · exact absurd (hlt _ h5) (lt_irrefl _)
+  obtain ⟨hks, hkc⟩ := keep_code (j := 0) (b := true) hk hgens
+  have hd := h.okF m (by simp)
+  refine Book.cons (g := g) (n := m.n) (C := C) (C'' := tlB) (Y := [k.body.target]) (F' := F)
+    (by omega) rfl hlen hsrc (Or.inr (Or.inl ⟨0, rfl, hd.1, hgens, hd.2⟩)) (Or.inl (by simp))
+    h.code (by rw [hks]; exact heightsCode_cons_of hkc rfl)
+    (by rw [hC', List.append_assoc, List.singleton_append]) (fun _ hx => by simp [hx]) ?_
+  refine ih (t0 + g + 1) _ _ _ _ _ _ ⟨⟨Fk', hFk', htlF⟩, ⟨Bk, hBk, htlB⟩, by omega, by omega,
+    heightsCode_drop _ h.code, fun m₁ hm₁ => h.okF m₁ (by simp [hm₁]), h.okB, ?_, ?_⟩
+  · intro p hp
+    exact h.cF p (mem_zip_sht_tail hp)
+  · intro p hp
+    rcases h.cB p hp with h5 | h5
+    · exact Or.inl h5
+    · simp only [sht, List.mem_cons] at h5
+      rcases h5 with h5 | h5
+      · exact absurd (h5 ▸ hlt p.2 (List.of_mem_zip hp).2) (lt_irrefl _)
+      · exact Or.inr h5
+
+/-- **Two cones at the same singular height** form a segment, with equal targets. -/
+theorem step_pair (hT : Tagged P) {m m' : MergeG} {F B : List MergeG} {dF dB : Int}
+    {t0 pR pR' : Nat} {hs : List (List Event)} {C S C' : List (Cospan (Rew 1))}
+    {L : List (MergeG × MergeG)}
+    (h : Inv P o (m :: F) (m' :: B) dF dB t0 pR pR' hs C S C')
+    (heq : (m.j : Int) - dF = (m'.j : Int) - dB)
+    (ih : ∀ t0' pR₁ pR₁' hs₁ C₁ S₁ C₁', Inv P o F B (dF + ((m.n : Int) - 1))
+      (dB + ((m'.n : Int) - 1)) t0' pR₁ pR₁' hs₁ C₁ S₁ C₁' → Book P pR₁ hs₁ F C₁' L) :
+    Book P pR hs (m :: F) C' ((m, m') :: L) := by
+  obtain ⟨Fk, hFk, hspF⟩ := h.fk
+  obtain ⟨Bk, hBk, hspB⟩ := h.bk
+  obtain ⟨k, Fk', hk, hFk', rfl⟩ := mapM_cons_some hFk
+  obtain ⟨k', Bk', hk', hBk', rfl⟩ := mapM_cons_some hBk
+  have hpR := h.hpR
+  have hpR' := h.hpR'
+  obtain ⟨h1, hlen, hsrc, tlF, htlF, hS⟩ := peel_fwd hT hk hspF h.code
+  obtain ⟨hi', hn', ps', src', hps', hsrc', hcs', -⟩ := MergeG.cone_spec hk'
+  obtain ⟨h1', -, h3', tlB, htlB, hC'⟩ := spliceBwd_head o hspB
+  rw [hi'] at h1' h3' htlB hC'
+  rw [hn'] at htlB
+  set g := m.j - pR with hg
+  have hCl : g ≤ C.length := by rw [heightsCode_length h.code]; omega
+  have hgg : m'.j - pR' = g := by omega
+  rw [hgg] at h3' htlB hC'
+  have hTl : (C.take g).length = g := by simp; omega
+  have hSg : S[g]? = some k.body.target := by
+    rw [hS, List.getElem?_append_right (by omega), hTl, Nat.sub_self]; rfl
+  rw [hSg] at h3'
+  have ht : k.body.target = k'.body.target := Option.some.inj h3'
+  have hSt : S.take g = C.take g := by rw [hS, List.take_left' hTl]
+  have hSd : S.drop (g + 1) = tlF := by
+    rw [hS, ← List.singleton_append, ← List.append_assoc, List.drop_left' (by simp; omega)]
+  rw [hSd] at htlB
+  rw [hSt] at hC'
+  have hd := h.okF m (by simp)
+  have hd' := h.okB m' (by simp)
+  have hordF := ordM_of_spliceFwd hFk' htlF
+  have hordB := ordM_of_spliceBwd hBk' htlB
+  refine Book.cons (g := g) (n := m.n) (C := C) (C'' := tlB) (Y := k'.body.source) (F' := F)
+    (by omega) rfl hlen hsrc (Or.inl ⟨k, k', hk, hk', ht, hd.1, hd'.1, hd.2, hd'.2⟩) (Or.inl (by simp))
+    h.code (by rw [hsrc']; exact hcs') (by rw [hC', List.append_assoc]) (fun _ hx => by simp [hx]) ?_
+  refine ih (t0 + g + 1) _ _ _ _ _ _ ⟨⟨Fk', hFk', htlF⟩, ⟨Bk', hBk', htlB⟩, by omega, by omega,
+    heightsCode_drop _ h.code, fun m₁ hm₁ => h.okF m₁ (by simp [hm₁]),
+    fun m₁ hm₁ => h.okB m₁ (by simp [hm₁]), ?_, ?_⟩
+  · intro p hp
+    rcases h.cF p (mem_zip_sht_tail hp) with h5 | h5
+    · exact Or.inl h5
+    · simp only [sht, List.mem_cons] at h5
+      rcases h5 with h5 | h5
+      · have := sht_ge hordF _ p.2 (List.of_mem_zip hp).2; omega
+      · exact Or.inr h5
+  · intro p hp
+    rcases h.cB p (mem_zip_sht_tail hp) with h5 | h5
+    · exact Or.inl h5
+    · simp only [sht, List.mem_cons] at h5
+      rcases h5 with h5 | h5
+      · have := sht_ge hordB _ p.2 (List.of_mem_zip hp).2; omega
+      · exact Or.inr h5
+
+theorem sht_gt_of_head {pos : Nat} {m : MergeG} {F : List MergeG} (h : OrdM pos (m :: F))
+    {d y : Int} (hy : y < (m.j : Int) - d) : ∀ x ∈ sht (m :: F) d, y < x := by
+  intro x hx
+  simp only [sht, List.mem_cons] at hx
+  rcases hx with rfl | hx
+  · exact hy
+  · have := sht_ge h.2 _ x hx; omega
+
+theorem Inv.ordF {F B : List MergeG} {dF dB : Int} {t0 pR pR' : Nat} {hs : List (List Event)}
+    {C S C' : List (Cospan (Rew 1))} (h : Inv P o F B dF dB t0 pR pR' hs C S C') : OrdM pR F := by
+  obtain ⟨Fk, hFk, hsp⟩ := h.fk
+  exact ordM_of_spliceFwd hFk hsp
+
+theorem Inv.ordB {F B : List MergeG} {dF dB : Int} {t0 pR pR' : Nat} {hs : List (List Event)}
+    {C S C' : List (Cospan (Rew 1))} (h : Inv P o F B dF dB t0 pR pR' hs C S C') : OrdM pR' B := by
+  obtain ⟨Bk, hBk, hsp⟩ := h.bk
+  exact ordM_of_spliceBwd hBk hsp
+
+theorem Inv.nil {dF dB : Int} {t0 pR pR' : Nat} {hs : List (List Event)}
+    {C S C' : List (Cospan (Rew 1))} (h : Inv P o [] [] dF dB t0 pR pR' hs C S C') :
+    heightsCode P hs = some C' := by
+  obtain ⟨Fk, hFk, hspF⟩ := h.fk
+  obtain ⟨Bk, hBk, hspB⟩ := h.bk
+  simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at hFk hBk
+  subst hFk hBk
+  simp only [spliceFwd, spliceBwd, Except.ok.injEq] at hspF hspB
+  subst hspF hspB
+  exact h.code
+
+theorem book_pairBwd (hT : Tagged P) : (B : List MergeG) → (dF dB : Int) → (t0 pR pR' : Nat) →
+    (hs : List (List Event)) → (C S C' : List (Cospan (Rew 1))) →
+    Inv P o [] B dF dB t0 pR pR' hs C S C' → Book P pR hs [] C' (pairBwd B dF dB)
+  | [], _, _, _, _, _, _, _, _, _, h => Book.nil h.nil
+  | m' :: B, dF, dB, _, _, _, _, _, _, _, h =>
+    step_bwd hT h (by simp [sht]) fun _ _ _ _ _ _ _ h' => book_pairBwd hT B _ _ _ _ _ _ _ _ _ h'
+
+theorem book_pairGo (hT : Tagged P) (m : MergeG) (F : List MergeG)
+    (ihF : ∀ (B : List MergeG) (dF dB : Int) (t0 pR pR' : Nat) (hs : List (List Event))
+      (C S C' : List (Cospan (Rew 1))), Inv P o F B dF dB t0 pR pR' hs C S C' →
+      Book P pR hs F C' (pairCones F B dF dB)) :
+    (B : List MergeG) → (dF dB : Int) → (t0 pR pR' : Nat) →
+    (hs : List (List Event)) → (C S C' : List (Cospan (Rew 1))) →
+    Inv P o (m :: F) B dF dB t0 pR pR' hs C S C' →
+    Book P pR hs (m :: F) C' (pairGo m (pairCones F) B dF dB)
+  | [], _, _, _, _, _, _, _, _, _, h =>
+    step_fwd hT h (by simp [sht]) fun _ _ _ _ _ _ _ h' => ihF _ _ _ _ _ _ _ _ _ _ h'
+  | m' :: B, dF, dB, t0, pR, pR', hs, C, S, C', h => by
+    simp only [pairGo]
+    split_ifs with h1 h2
+    · exact step_pair hT h h1 fun _ _ _ _ _ _ _ h' => ihF _ _ _ _ _ _ _ _ _ _ h'
+    · exact step_fwd hT h (sht_gt_of_head h.ordB h2)
+        fun _ _ _ _ _ _ _ h' => ihF _ _ _ _ _ _ _ _ _ _ h'
+    · exact step_bwd hT h (sht_gt_of_head h.ordF (by omega))
+        fun _ _ _ _ _ _ _ h' => book_pairGo hT m F ihF B _ _ _ _ _ _ _ _ _ h'
+
+/-- **The bookkeeping of the pairing**: from the invariant, the segments of `pairCones` are in
+order, their forward blocks are the source heights of their cones, each is a cone pair or a pure
+contraction with its keep, and the heights after them code the regular slice above. -/
+theorem book_pairCones (hT : Tagged P) : (F B : List MergeG) → (dF dB : Int) → (t0 pR pR' : Nat) →
+    (hs : List (List Event)) → (C S C' : List (Cospan (Rew 1))) →
+    Inv P o F B dF dB t0 pR pR' hs C S C' → Book P pR hs F C' (pairCones F B dF dB)
+  | [], B, _, _, _, _, _, _, _, _, _, h => book_pairBwd hT B _ _ _ _ _ _ _ _ _ h
+  | m :: F, B, _, _, _, _, _, _, _, _, _, h =>
+    book_pairGo hT m F (book_pairCones hT F) B _ _ _ _ _ _ _ _ _ h
+
+end Pairing
+
 end Diagram.Internal.Eval
