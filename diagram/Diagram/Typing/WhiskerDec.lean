@@ -121,7 +121,7 @@ theorem length_source_of_sparseToDense {R : Type} {idR : R} {dom : List (Cospan 
 theorem hypR0 (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
     (hw : decD sig 1 w = some W) :
     LiftHyp (ops sig 1) (LL sig 1) (dec sig 1).1 (dec sig 1).2 (Diag.whiskerRight0 w 0)
-      (opRUp W 0) (PR W 0).1 (PR W 0).2 := by
+      (fun r => r) (opRUp W 0) (PR W 0).1 (PR W 0).2 := by
   have hS := sound_ops hL 1
   have hS0 := sound_ops hL 0
   have hglob : ∀ (x : Diag 1) r y f, (ops sig 1).checkD x = .ok () → (ops sig 1).checkR r x = .ok y →
@@ -208,6 +208,7 @@ theorem hypR0 (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
         (L := LL sig 0) (dO := (dec sig 0).1) (dM := (dec sig 0).2)
         (d := (show DiagN (Diag 0) (Rew 0) from x)) hf
       exact ⟨hj, (hglob x r y f hx hr hf).trans hj, hregC⟩
+    idR := rfl
     id := fun A => zmapR_id A W }
 
 /-! ## Every level -/
@@ -216,12 +217,13 @@ theorem hypR0 (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
 theorem hypR (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
     (hw : decD sig 1 w = some W) : ∀ n,
     LiftHyp (ops sig (n + 1)) (LL sig (n + 1)) (dec sig (n + 1)).1 (dec sig (n + 1)).2
-      (Diag.whiskerRight0 w n) (opRUp W n) (PR W n).1 (PR W n).2
+      (Diag.whiskerRight0 w n) (fun r => r) (opRUp W n) (PR W n).1 (PR W n).2
   | 0 => hypR0 hL hw
   | n + 1 => by
     let _ := instInhabitedDiag (n + 1)
-    exact (hypR hL hw n).succ (sound_ops hL (n + 1)) (fwdSound_ops sig (n + 1))
-      (bwd_cod_ops sig (n + 1)).1 (codOK_ops sig (n + 1))
+    exact ((hypR hL hw n).succ (sound_ops hL (n + 1)) (fwdSound_ops sig (n + 1))
+      (bwd_cod_ops sig (n + 1)).1 (codOK_ops sig (n + 1))).congr
+      (fun d => by simp only [phiZ, map_cmap_id]; rfl) liftR_id
 
 /-- **Decoding commutes with right whiskering.** -/
 theorem decD_whiskerRight0 (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
