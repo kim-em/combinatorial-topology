@@ -1,4 +1,7 @@
-import Diagram.Typing.ConeAtomic3
+import Diagram.Internal.Eval.Classify3
+import Diagram.Typing.PassiveCovTyped
+import Diagram.Typing.ColCovTyped
+import Diagram.Internal.Eval.SpliceInv
 
 /-! # K2 atomic cones of typed 3-diagrams: axiom audit -/
 
@@ -59,3 +62,59 @@ open Diagram.Typing
 /-- info: 'Diagram.Typing.cone_atomic3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms cone_atomic3
+
+/-- info: 'Diagram.Typing.localTypedD_sing_reg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTypedD_sing_reg
+
+/-- info: 'Diagram.Typing.lab_sing_reg_dim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms lab_sing_reg_dim
+
+/-- info: 'Diagram.Typing.cone_atomic3T' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_atomic3T
+
+/-- info: 'Diagram.Typing.cone3_classify' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone3_classify
+
+/-- info: 'Diagram.Typing.mergeSegs_at' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms mergeSegs_at
+
+/-- info: 'Diagram.Typing.comp_keep_seg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms comp_keep_seg
+
+/-- info: 'Diagram.Typing.colCov' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms colCov
+
+/-- info: 'Diagram.Typing.cone_tgt2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_tgt2
+
+/-- info: 'Diagram.Typing.passiveCov_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms passiveCov_of_typed
+
+/-- info: 'Diagram.Typing.cone_atomic3_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_atomic3_typed
+
+/-- info: 'Diagram.Typing.colCovSet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms colCovSet
+
+/-- info: 'Diagram.Typing.covSet_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms covSet_typed
+
+/-- info: 'Diagram.Typing.conesOf_blocks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms conesOf_blocks
+
+/-- info: 'Diagram.Typing.splice_eq_spliceC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms splice_eq_spliceC
