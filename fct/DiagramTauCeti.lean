@@ -4,6 +4,8 @@ import DiagramTauCeti.Pivotal
 import DiagramTauCeti.Examples.Frobenius
 import DiagramTauCeti.Examples.BraidedRigid
 import DiagramTauCeti.Reproofs.PivotalTrace
+import DiagramTauCeti.Ribbon
+import DiagramTauCeti.Examples.Ribbon
 import DiagramTauCeti.Reflect
 import DiagramTauCeti.Examples.Reflect
 import DiagramTauCeti.Refute
@@ -27,6 +29,10 @@ Lean namespace is `Diagram.TauCeti` (and `Diagram.Templates` for the templates).
   `presentation_transport` to evaluate diagram proofs in any interpretation.
 * `DiagramTauCeti.Pivotal`: templates `RigidDuals` and `Pivotal` (Tau Ceti's
   `PivotalCategory`) with rotation moves.
+* `DiagramTauCeti.Ribbon` (a `module`): templates `Balanced` (the twist, `twistHom`), `Ribbon`
+  (the ribbon law, a separate template) and `PivotalTrace` (left and right traces, their
+  orientation reversal and cyclicity); twists and traces with orientation reversed in
+  `DiagramTauCeti.Examples.Ribbon`.
 * `DiagramTauCeti.Reflect`: `diagram_reflect`, which moves a goal of a braided category `C` to Tau
   Ceti's free braided category on the tautological signature of `C` (PLAN §8.2 C2).
 * `DiagramTauCeti.Refute`: `diagram_refute`, a kernel-checked report that a braided goal does not

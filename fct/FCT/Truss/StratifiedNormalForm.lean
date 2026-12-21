@@ -52,7 +52,8 @@ gives everything except termination of chains.
 * **Mixed and closed trusses.**  DD's coarsenings preserve endpoint types (Term.
   `term:1-truss-surj` (2)), native ones do not.  `Tests.point_not_isNormal` shows that the closed
   point `s`, which is DD-normalized, has the native normal form `r`.  So the native normal form
-  of a closed tower is not DD's, and `strat_confluence` does not cover these cases.  `FCT.Truss.StratifiedClosed` treats them at one level.
+  of a closed tower is not DD's, and `strat_confluence` does not cover these cases.  `FCT.Truss.StratifiedClosed` treats them at one level,
+  `FCT.Truss.StratifiedEndPres` at every height.
 -/
 
 @[expose] public section

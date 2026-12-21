@@ -20,6 +20,8 @@ export interface Layer {
   /** structural layers of literal views: the cut of the canonical diagram the layer sits in
    * (after canonical layer `cut`, with `cutWire` non-unit wires on its left) */
   cut?: number; cutWire?: number
+  /** the template glyph of the atom's generator (`cup`, `cap`, …), when one is declared */
+  glyph?: string
 }
 export interface SubDiagram {
   wires: Wire[]; boundaries: number[][]; layers: Layer[]; error?: string
@@ -100,6 +102,8 @@ export interface Segment {
   fromB?: { k: number; pos: number }
   /** the boundary point at the lower end, if any */
   toB?: { k: number; pos: number }
+  /** a strand of a cup or cap: it leaves the turning point horizontally */
+  bend?: boolean
 }
 export interface BoundaryPoint { k: number; pos: number; wire: number; x: number; y: number }
 export interface SideLayout {
@@ -124,6 +128,11 @@ export function structuralGlyph(label: string): string {
   return label.length > 8 ? label.slice(0, 7) + '…' : label
 }
 
+/** Is the layer a turning point of a strand (a cup or a cap glyph), drawn without a box? */
+export function isTurn(l: Layer): boolean {
+  return (l.glyph === 'cup' && l.inputs.length === 0) || (l.glyph === 'cap' && l.outputs.length === 0)
+}
+
 /** Label drawn for a layer. */
 export function nodeLabel(l: Layer): string {
   if (l.kind === 'structural') return structuralGlyph(l.label)
@@ -143,7 +152,7 @@ export function layoutSide(side: SubDiagram, opt: LayoutOptions = defaultLayout)
   const maxW = Math.max(1, ...bs.map(b => b.length), ...side.layers.map(l => 1 + l.left))
   // wide enough for the wires and for every (centred) box label
   const labelW = Math.max(0, ...side.layers.map(l =>
-    l.braid !== undefined || l.kind === 'structural' ? 0 : nodeLabel(l).length * opt.charWidth + 12))
+    l.braid !== undefined || l.kind === 'structural' || isTurn(l) ? 0 : nodeLabel(l).length * opt.charWidth + 12))
   const width = Math.max(opt.margin * 2 + maxW * opt.dx, labelW + opt.margin * 2)
   const height = opt.margin * 2 + Math.max(1, side.layers.length) * opt.dy + opt.dy * 0.6
   const top = opt.margin + opt.dy * 0.3
@@ -167,10 +176,11 @@ export function layoutSide(side: SubDiagram, opt: LayoutOptions = defaultLayout)
       : cx + (l.left - (before.length - 1) / 2 - 0.5) * opt.dx
     const label = nodeLabel(l)
     const isBraid = l.braid !== undefined
-    const w = isBraid ? 16 : l.kind === 'structural' && xs.length > 1
+    const turn = isTurn(l)
+    const w = isBraid || turn ? 16 : l.kind === 'structural' && xs.length > 1
       ? Math.max(...xs) - Math.min(...xs) + 16
       : Math.max(24, label.length * opt.charWidth + 12)
-    const h = isBraid ? 16 : l.kind === 'structural' ? 10 : 22
+    const h = isBraid || turn ? 16 : l.kind === 'structural' ? 10 : 22
     nodes.push({ layer: l, x: nx, y: ym, w, h })
     const consumed = new Set(l.inputs), produced = new Set(l.outputs)
     const front = new Set<number>()
@@ -182,7 +192,8 @@ export function layoutSide(side: SubDiagram, opt: LayoutOptions = defaultLayout)
     before.forEach((wire, i) => {
       const fromB = { k: k - 1, pos: i }
       if (consumed.has(wire) && !produced.has(wire)) {
-        segments.push({ wire, row: k, fromB, from: { x: xAt(before, i), y: ys }, to: { x: nx, y: ym } })
+        segments.push({ wire, row: k, fromB, from: { x: xAt(before, i), y: ys }, to: { x: nx, y: ym },
+          bend: turn || undefined })
       } else {
         const j = after.indexOf(wire)
         if (j >= 0) segments.push({ wire, row: k, fromB, toB: { k, pos: j }, over: front.has(wire) || undefined,
@@ -191,7 +202,8 @@ export function layoutSide(side: SubDiagram, opt: LayoutOptions = defaultLayout)
     })
     after.forEach((wire, j) => {
       if (produced.has(wire) && !consumed.has(wire))
-        segments.push({ wire, row: k, toB: { k, pos: j }, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye } })
+        segments.push({ wire, row: k, toB: { k, pos: j }, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye },
+          bend: turn || undefined })
     })
   })
   const b0 = bs[0] ?? [], bn = bs[bs.length - 1] ?? []
@@ -225,13 +237,26 @@ export function sliceSub(d: SubDiagram, i: number, j: number): SubDiagram {
     regions: d.regions?.slice(lo - 1, hi + 1) }
 }
 
+/** The control points of a segment's cubic: vertical tangents at both ends, except that a
+ * strand of a cup or cap is horizontal at the turning point (so the two strands form an arc). */
+function controls(s: Segment): [Point, Point] {
+  const my = (s.from.y + s.to.y) / 2
+  if (s.bend) {
+    // the turning point is the end that is not on a boundary
+    return s.fromB === undefined
+      ? [{ x: s.to.x, y: s.from.y }, { x: s.to.x, y: s.from.y }]
+      : [{ x: s.from.x, y: s.to.y }, { x: s.from.x, y: s.to.y }]
+  }
+  return [{ x: s.from.x, y: my }, { x: s.to.x, y: my }]
+}
+
 /** The point at parameter `t` of a segment's cubic (see `segmentPath`). */
 export function segmentAt(s: Segment, t: number): Point {
-  const my = (s.from.y + s.to.y) / 2
+  const [c1, c2] = controls(s)
   const u = 1 - t
   const b = (p0: number, p1: number, p2: number, p3: number) =>
     u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3
-  return { x: b(s.from.x, s.from.x, s.to.x, s.to.x), y: b(s.from.y, my, my, s.to.y) }
+  return { x: b(s.from.x, c1.x, c2.x, s.to.x), y: b(s.from.y, c1.y, c2.y, s.to.y) }
 }
 
 /** A selectable strand: position `pos` of boundary `k`. */
@@ -266,9 +291,9 @@ export function strandsNear(L: SideLayout, p: Point, r = 6): StrandTarget[] {
 
 /** SVG path for a strand segment: a vertical-tangent cubic. */
 export function segmentPath(s: Segment): string {
-  const my = (s.from.y + s.to.y) / 2
+  const [c1, c2] = controls(s)
   const f = (n: number) => n.toFixed(1)
-  return `M ${f(s.from.x)} ${f(s.from.y)} C ${f(s.from.x)} ${f(my)}, ${f(s.to.x)} ${f(my)}, ${f(s.to.x)} ${f(s.to.y)}`
+  return `M ${f(s.from.x)} ${f(s.from.y)} C ${f(c1.x)} ${f(c1.y)}, ${f(c2.x)} ${f(c2.y)}, ${f(s.to.x)} ${f(s.to.y)}`
 }
 
 /** A stable colour per wire label (a fixed palette indexed by a string hash). */

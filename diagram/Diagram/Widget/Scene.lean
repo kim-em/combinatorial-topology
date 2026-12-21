@@ -4,6 +4,8 @@ public meta import Diagram.Tactic.Conventional
 public import Diagram.Tactic.Conventional
 public meta import Diagram.Tactic.Action
 public import Diagram.Tactic.Action
+public meta import Diagram.Tactic.Template.Registry
+public import Diagram.Tactic.Template.Registry
 
 /-!
 # Versioned scene schema for the diagram editor
@@ -27,7 +29,7 @@ Wire       := { id: Nat, label: String, sort: "C" | "D" | "U" }
 Layer      := { index: Nat (1-based), label, term, kind: "atom" | "scalar" | "structural",
                 left: Nat, inputs: [WireId], outputs: [WireId],
                 canon?: Nat, braid?: Nat, braidOver?: "first" | "second",
-                cut?: Nat, cutWire?: Nat }
+                cut?: Nat, cutWire?: Nat, glyph?: String }
 ```
 
 * `boundaries[k]` is the ordered list of wires between layer `k` and layer `k+1`
@@ -56,6 +58,10 @@ Layer      := { index: Nat (1-based), label, term, kind: "atom" | "scalar" | "st
 * `scalars` (action goals) holds, for each scalar layer `φ ⊵ₗ d`, the monoidal diagram of `φ`
   (canonical, plus its literal view).  Its layer numbers are those of
   `action_scalar_rw … at k i j` / `action_scalar_exchange … at k i`.
+* `glyph?` (M4, additive): the glyph shape declared by a registered template for the generator
+  whose head is the atom's head (`glyph coevaluation "cup"`), so that the panel can draw cups
+  and caps as turning strands instead of boxes.  Absent when no template declares one, so
+  scenes without such generators are unchanged.
 * `fingerprint` is a hash of the pretty-printed goal; the edit RPC refuses an action whose
   fingerprint no longer matches the goal it is applied to.
 * In `"action"` mode the `D`-strand (sort `"D"`) is always the rightmost wire; scalars
@@ -105,6 +111,8 @@ structure Layer where
   cut? : Option Nat := none
   /-- A structural layer of a literal view: the number of non-unit wires on its left. -/
   cutWire? : Option Nat := none
+  /-- The glyph shape a registered template declares for the atom's generator. -/
+  glyph? : Option String := none
   deriving ToJson, FromJson, Inhabited, Repr, BEq
 
 /-- A diagram: wires, boundaries and layers. -/
@@ -184,6 +192,16 @@ structure RawSceneLayer where
   braid? : Option (Nat × String) := none
   cut? : Option Nat := none
   cutWire? : Option Nat := none
+
+/-- The glyph shape declared (explicitly, with `glyph n "shape"`) by a registered template for
+the generator whose head constant is the head of `atom`. -/
+def glyphOf? (atom : Expr) : MetaM (Option String) := do
+  let some h := atom.getAppFn.constName? | return none
+  for t in Diagram.Tactic.Template.allTemplates (← getEnv) do
+    for g in t.generators do
+      if g.head == some h then
+        if let some s := g.glyph.shape then return some s
+  return none
 
 /-- `(X, Y, inv)` if `atom` is `(β_ X Y).hom` (`inv = false`) or `(β_ X Y).inv`. -/
 def braidingOf? (atom : Expr) : Option (Expr × Expr × Bool) :=
@@ -273,7 +291,8 @@ def numberSub (src₀ : List (Expr × String)) (ls : List RawSceneLayer)
     layers := layers.push { index := k, label := ← ppOneLine ℓ.atom, term := ← ppOneLine ℓ.term,
                             kind := ℓ.kind, left := L, inputs, outputs, canon? := ℓ.canon?,
                             braid? := braid.map (·.1), braidOver? := braid.map (·.2),
-                            cut? := ℓ.cut?, cutWire? := ℓ.cutWire? }
+                            cut? := ℓ.cut?, cutWire? := ℓ.cutWire?,
+                            glyph? := ← if ℓ.kind == "atom" then glyphOf? ℓ.atom else pure none }
     k := k + 1
   -- regions of a bicategory: the source object, then the target of each wire
   let regions ← match regions? with
