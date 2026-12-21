@@ -139,4 +139,197 @@ theorem comp_ins_square (hL : Lawful L) {F₀ F : ZMap L} (hF₀ : F₀.OK) (hF 
 
 end Square
 
+/-! ## Dense bodies of a rewrite that carries a marked cospan -/
+
+section Segs
+
+variable {R : Type}
+
+theorem segsOf_index : ∀ (ks : List (Cone R)) (pos k : Nat) (S : List (Seg R)),
+    segsOf pos k ks = some S → ∀ c ∈ ks, pos ≤ c.index ∧ c.index + c.body.source.length ≤ k
+  | [], _, _, _, _ => by simp
+  | c :: ks, pos, k, S, h => by
+    simp only [segsOf] at h
+    split at h
+    · rename_i hc
+      obtain ⟨T, hT, -⟩ := Option.map_eq_some_iff.mp h
+      have ih := segsOf_index ks _ _ _ hT
+      intro c' hc'
+      rcases List.mem_cons.mp hc' with rfl | hc'
+      · exact hc
+      · have := ih c' hc'; omega
+    · cases h
+
+theorem segsOf_dec : ∀ (ks : List (Cone R)) (pos k : Nat), (∀ c ∈ ks, 1 ≤ c.index) →
+    1 ≤ k → segsOf pos (k - 1) (ks.map Cone.dec) = segsOf (pos + 1) k ks
+  | [], pos, k, _, hk => by
+    simp only [List.map_nil, segsOf]
+    by_cases h : pos + 1 ≤ k
+    · rw [if_pos (by omega), if_pos h, show k - 1 - pos = k - (pos + 1) by omega]
+    · rw [if_neg (by omega), if_neg h]
+  | c :: ks, pos, k, hi, hk => by
+    have hc := hi c List.mem_cons_self
+    simp only [List.map_cons, segsOf, Cone.dec]
+    have e : (pos ≤ c.index - 1 ∧ c.index - 1 + c.body.source.length ≤ k - 1) ↔
+        (pos + 1 ≤ c.index ∧ c.index + c.body.source.length ≤ k) := by omega
+    by_cases h : pos + 1 ≤ c.index ∧ c.index + c.body.source.length ≤ k
+    · rw [if_pos (e.mpr h), if_pos h]
+      have ih := segsOf_dec ks (c.index - 1 + c.body.source.length) k
+        (fun c' hc' => hi c' (List.mem_cons_of_mem _ hc')) hk
+      rw [ih, show c.index - 1 + c.body.source.length + 1 = c.index + c.body.source.length by omega,
+        show c.index - 1 - pos = c.index - (pos + 1) by omega]
+    · rw [if_neg (fun h' => h (e.mp h')), if_neg h]
+
+theorem segsWidth_append (a b : List (Seg R)) : segsWidth (a ++ b) = segsWidth a + segsWidth b := by
+  induction a with
+  | nil => simp [segsWidth]
+  | cons x a ih => simp only [List.cons_append, segsWidth, ih]; omega
+
+theorem segsWidth_replicate (n : Nat) : segsWidth (List.replicate n (Seg.keep : Seg R)) = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [List.replicate_succ, segsWidth, Seg.width, ih]; omega
+
+/-- **The segments of a rewrite that carries a marked position** `P`: a `keep` at `P`, and the
+segments of the lowered rewrite on either side. -/
+theorem segs_drop : ∀ (ks : List (Cone R)) (pos k : Nat) (S : List (Seg R)) (P : Nat),
+    pos ≤ P → P < k → (∀ c ∈ ks, c.index + c.body.source.length ≤ P ∨ P < c.index) →
+    segsOf pos k ks = some S →
+    ∃ S₁ S₂, S = S₁ ++ .keep :: S₂ ∧ segsWidth S₁ = P - pos ∧
+      segsOf pos (k - 1) (dropC P ks) = some (S₁ ++ S₂) ∧ S₁.length = posF pos (P - pos) ks
+  | [], pos, k, S, P, h1, h2, _, h => by
+    simp only [segsOf] at h
+    rw [if_pos (by omega)] at h
+    obtain rfl := (Option.some.inj h).symm
+    refine ⟨List.replicate (P - pos) .keep, List.replicate (k - P - 1) .keep, ?_,
+      segsWidth_replicate _, ?_, by simp [posF]⟩
+    · rw [← List.replicate_succ, ← List.replicate_add]; congr 1; omega
+    · simp only [dropC, List.map_nil, segsOf]
+      rw [if_pos (by omega), ← List.replicate_add]; congr 2; omega
+  | c :: ks, pos, k, S, P, h1, h2, hs, h => by
+    have hidx := segsOf_index _ _ _ _ h
+    simp only [segsOf] at h
+    split at h
+    · rename_i hc
+      obtain ⟨T, hT, rfl⟩ := Option.map_eq_some_iff.mp h
+      rcases hs c List.mem_cons_self with hl | hr
+      · obtain ⟨T₁, T₂, rfl, hw, hT', hlen⟩ := segs_drop ks _ _ _ P hl h2
+          (fun c' hc' => hs c' (List.mem_cons_of_mem _ hc')) hT
+        refine ⟨List.replicate (c.index - pos) .keep ++ .cone c.body :: T₁, T₂, by simp, ?_, ?_, ?_⟩
+        · rw [segsWidth_append, segsWidth_replicate]
+          simp only [segsWidth, Seg.width]; omega
+        · rw [dropC_cons, if_neg (by omega)]
+          simp only [segsOf]
+          rw [if_pos ⟨hc.1, by omega⟩, hT']
+          simp
+        · simp only [posF, List.length_append, List.length_replicate, List.length_cons, hlen]
+          rw [if_pos (by omega)]
+          rw [show P - pos - (c.index - pos) - c.body.source.length =
+            P - (c.index + c.body.source.length) by omega]
+          omega
+      · have hall : ∀ c' ∈ c :: ks, P < c'.index := by
+          intro c' hc'
+          rcases List.mem_cons.mp hc' with rfl | hc'
+          · exact hr
+          · have := segsOf_index _ _ _ _ hT c' hc'; omega
+        refine ⟨List.replicate (P - pos) .keep,
+          List.replicate (c.index - pos - (P - pos) - 1) .keep ++ .cone c.body :: T, ?_,
+          segsWidth_replicate _, ?_, ?_⟩
+        · have e : List.replicate (c.index - pos) (Seg.keep : Seg R) =
+              List.replicate (P - pos) .keep ++ .keep ::
+                List.replicate (c.index - pos - (P - pos) - 1) .keep := by
+            rw [← List.replicate_succ, ← List.replicate_add]; congr 1; omega
+          rw [e]; simp
+        · rw [dropC_all hall, segsOf_dec _ _ _ (fun c' hc' => by have := hall c' hc'; omega)
+            (by omega)]
+          simp only [segsOf]
+          rw [if_pos ⟨by omega, hc.2⟩, hT]
+          simp only [Option.map_some, Option.some.injEq]
+          rw [← List.append_assoc, ← List.replicate_add]
+          congr 2; omega
+        · simp only [posF]; rw [if_neg (by omega)]; simp
+    · cases h
+
+theorem segs_cone_mem : ∀ {ks : List (Cone R)} {pos k : Nat} {S : List (Seg R)},
+    segsOf pos k ks = some S → ∀ b, Seg.cone b ∈ S → ∃ c ∈ ks, c.body = b
+  | [], pos, k, S, h, b, hb => by
+    simp only [segsOf] at h
+    split at h
+    · obtain rfl := (Option.some.inj h).symm
+      simp at hb
+    · cases h
+  | c :: ks, pos, k, S, h, b, hb => by
+    simp only [segsOf] at h
+    split at h
+    · obtain ⟨T, hT, rfl⟩ := Option.map_eq_some_iff.mp h
+      simp only [List.mem_append, List.mem_replicate, List.mem_cons] at hb
+      rcases hb with ⟨-, h'⟩ | h' | h'
+      · cases h'
+      · cases h'; exact ⟨c, List.mem_cons_self, rfl⟩
+      · obtain ⟨c', hc', e⟩ := segs_cone_mem hT b h'
+        exact ⟨c', List.mem_cons_of_mem _ hc', e⟩
+    · cases h
+
+theorem expandSegs_split (idR : R) : ∀ (S₁ S₂ : List (Seg R)) (dom dom' : List (Cospan R)),
+    segsWidth S₁ = dom.length →
+    expandSegs idR (dom ++ dom') (S₁ ++ S₂) = expandSegs idR dom S₁ ++ expandSegs idR dom' S₂
+  | [], S₂, dom, dom', h => by
+    have : dom = [] := List.eq_nil_of_length_eq_zero (by simp [segsWidth] at h; omega)
+    subst this; rfl
+  | .keep :: S₁, S₂, dom, dom', h => by
+    match dom, h with
+    | c :: dom, h =>
+      simp only [segsWidth, Seg.width, List.length_cons] at h
+      simp only [List.cons_append, expandSegs]
+      rw [expandSegs_split idR S₁ S₂ dom dom' (by omega)]
+    | [], h => simp [segsWidth, Seg.width] at h
+  | .cone b :: S₁, S₂, dom, dom', h => by
+    simp only [segsWidth, Seg.width] at h
+    simp only [List.cons_append, expandSegs]
+    rw [List.drop_append_of_le_length (by omega),
+      expandSegs_split idR S₁ S₂ _ dom' (by simp only [List.length_drop]; omega)]
+
+theorem expandSegs_lens (idR : R) : ∀ (S : List (Seg R)) (dom : List (Cospan R)),
+    segsWidth S = dom.length →
+    (expandSegs idR dom S).length = S.length ∧
+      ((expandSegs idR dom S).flatMap ConeBody.source).length = segsWidth S ∧
+      ((∀ b, Seg.cone b ∈ S → b.sing.length = b.source.length) →
+        ((expandSegs idR dom S).flatMap ConeBody.sing).length = segsWidth S)
+  | [], dom, _ => by simp [expandSegs, segsWidth]
+  | .keep :: S, dom, h => by
+    match dom, h with
+    | c :: dom, h =>
+      simp only [segsWidth, Seg.width, List.length_cons] at h
+      obtain ⟨h1, h2, h3⟩ := expandSegs_lens idR S dom (by omega)
+      have e1 : (expandSegs idR (c :: dom) (.keep :: S)) = idBody idR c :: expandSegs idR dom S := rfl
+      rw [e1]
+      refine ⟨by simp [h1], ?_, fun hb => ?_⟩
+      · simp only [List.flatMap_cons, List.length_append, h2, idBody, segsWidth, Seg.width]
+        simp
+      · simp only [List.flatMap_cons, List.length_append,
+          h3 (fun b h => hb b (List.mem_cons_of_mem _ h)), idBody, segsWidth, Seg.width]
+        simp
+    | [], h => simp [segsWidth, Seg.width] at h
+  | .cone b :: S, dom, h => by
+    simp only [segsWidth, Seg.width] at h
+    obtain ⟨h1, h2, h3⟩ := expandSegs_lens idR S (dom.drop b.source.length)
+      (by simp only [List.length_drop]; omega)
+    have e1 : (expandSegs idR dom (.cone b :: S)) =
+        b :: expandSegs idR (dom.drop b.source.length) S := by
+      cases dom <;> rfl
+    rw [e1]
+    refine ⟨by simp [h1], ?_, fun hb => ?_⟩
+    · simp only [List.flatMap_cons, List.length_append, h2, segsWidth, Seg.width]
+    · simp only [List.flatMap_cons, List.length_append,
+        h3 (fun b h => hb b (List.mem_cons_of_mem _ h)), segsWidth, Seg.width,
+        hb b List.mem_cons_self]
+
+theorem bodiesMap_succ : ∀ (t : Nat) (B : List (ConeBody R)),
+    bodiesMap (t + 1) B = (bodiesMap t B).map (· + 1)
+  | _, [] => rfl
+  | t, b :: B => by
+    simp only [bodiesMap, bodiesMap_succ (t + 1) B, List.map_append, List.map_replicate]
+
+end Segs
+
 end Diagram.Internal.Eval
