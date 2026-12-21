@@ -1,6 +1,7 @@
 module
 
 public import FCT.Geometry.AmbientDisk
+public import FCT.Geometry.Tangle
 
 /-!
 # The boundary of a completion and the proper marked pair
@@ -19,13 +20,42 @@ boundary `∂M = M ∩ newPart`, and `M \ ∂M` is the marked image of `Q`
 `STower.exists_closedDisk`: `M \ ∂M = cells (i Q)`, `M` is compact and the closure of the marked
 image, and there is a PL chart of the realisation onto the closed cube carrying the old part, which
 is the complement of the new part, onto the open cube.
+
+**Proper flat charts** (`LSTower.properFlatCharts_of_hasBoundaryCharts`, the chart clause of
+`compact_proper_tangle`).  For an `m`-tangle `A` whose tower is fibrewise open over a one-point
+base, `(|Δ D|, M, newPart, ∂M)` has `ProperFlatCharts` in dimensions `(n, m)`, given half-cube
+charts at the points of `∂M` (`Completion.HasBoundaryCharts`, the statement of Wei's
+`compact_boundary_point`).  The interior points of `M` are the points of the marked image, where
+the flat charts in the open old part (`IsFlatMarked`) are flat charts in the whole realisation
+(`LocallyFlatAt.of_inter_isOpen`, with `ChartAt.congr_marked`: only the marks inside the chart
+domain matter).
 -/
 
 @[expose] public section
 
+open Set Topology
+
+namespace FCT.Geometry
+
+/-- A chart of a pair only sees the marked set inside the chart domain. -/
+lemma ChartAt.congr_marked {P : Type*} [PartialOrder P] {X A A' : Set (OrdReal P)}
+    (hA : A ∩ X = A' ∩ X) {p : OrdReal P} {r s : ℕ} {Z : Set (Fin r → ℝ)}
+    (h : ChartAt X A p Z s) : ChartAt X A' p Z s := by
+  obtain ⟨U, hU, hp, φ, hφ, h0, hm⟩ := h
+  refine ⟨U, hU, hp, φ, hφ, h0, fun x => ?_⟩
+  rw [← hm x]
+  have hx : (x : OrdReal P) ∈ X := x.2.1
+  constructor
+  · intro h'
+    exact ((Set.ext_iff.1 hA x).2 ⟨h', hx⟩).1
+  · intro h'
+    exact ((Set.ext_iff.1 hA x).1 ⟨h', hx⟩).1
+
+end FCT.Geometry
+
 namespace FCT.Truss.STower
 
-open Set Topology FCT.Geometry
+open FCT.Geometry
 
 universe u
 
@@ -50,6 +80,12 @@ cells. -/
 lemma newPart_eq_spanned (hlow : IsLowerSet (range c.incl)) :
     c.newPart = spanned (range c.incl)ᶜ :=
   cellsOf_eq_spanned hlow.compl
+
+/-- **Half-cube charts at the boundary** of the realised marked set `M = cells (r⁻¹ Q)` in
+dimensions `(r, s)` (Wei `compact_boundary_point`): at every point of `M ∩ newPart`, `0 < s` and
+`M` has a chart onto the half cube. -/
+def HasBoundaryCharts (Q : Set F) (r s : ℕ) : Prop :=
+  ∀ p ∈ c.extMarkedImage Q ∩ c.newPart, 0 < s ∧ ChartAt univ (c.extMarkedImage Q) p (halfDisk r) s
 
 lemma isClosed_newPart (hlow : IsLowerSet (range c.incl)) : IsClosed c.newPart :=
   isClosed_cellsOf hlow.compl
@@ -85,3 +121,34 @@ theorem completion_properSets [Finite B] [Subsingleton B] [Nonempty B] (hT : T.I
     isClosed_newPart _ (T.isLowerSet_range_completion_incl hT), exists_closedDisk T hT⟩
 
 end FCT.Truss.STower
+
+namespace FCT.Truss.LSTower
+
+open FCT.Geometry STower STower.Completion
+
+universe u
+
+variable {B : PartOrd.{u}} {n : ℕ}
+
+/-- **The chart clause of Wei Prop 3.34** (`compact_proper_tangle`).  Let `A` be an `m`-tangle whose
+tower is fibrewise open, with `M` the realised marked set of its completion and `∂M` the part of
+`M` in the new part.  Given half-cube charts at `∂M`, the pair has proper flat charts in the closed
+cube in dimensions `(n, m)`. -/
+theorem properFlatCharts_of_hasBoundaryCharts {A : LSTower B n Bool} {m : ℕ} (ht : A.IsTangle m)
+    (hT : A.tower.IsFibOpen)
+    (hb : A.tower.completion.HasBoundaryCharts (marked A.label) n m) :
+    ProperFlatCharts univ (A.tower.completion.extMarkedImage (marked A.label))
+      A.tower.completion.newPart
+      (A.tower.completion.extMarkedImage (marked A.label) ∩ A.tower.completion.newPart) n m := by
+  set c := A.tower.completion
+  set Q := marked A.label
+  have hO : IsOpen c.oldPart := isOpen_oldPart (c := c) (A.tower.isLowerSet_range_completion_incl hT)
+  refine ⟨ht.1.1, subset_univ _, rfl, fun ⟨p, hp⟩ => (hb p hp).1, fun p hp => ?_,
+    fun p hp => (hb p hp).2⟩
+  rw [extMarkedImage_diff_inter_newPart] at hp
+  have h := ht.2 p hp
+  rw [← univ_inter c.oldPart] at h
+  refine LocallyFlatAt.of_inter_isOpen hO (ChartAt.congr_marked ?_ h)
+  rw [univ_inter, ← extMarkedImage_inter_oldPart, inter_assoc, inter_self]
+
+end FCT.Truss.LSTower
