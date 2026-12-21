@@ -19,8 +19,10 @@ a unit show where the two differ:
 
 So the resolution theorem holds only for diagrams without weak units under their cones. The
 weak-unit theorems have the same support boundary: `Mon` passes `bdUnitFreeB`, and the cone
-of `dUnit` still covers a weak unit. Diagrams
-with such units have to be evaluated through their normal forms.
+of `dUnit` still covers a weak unit. Diagrams with such units are evaluated through their
+normal forms. The encoded normal form of `dUnit` is `m` (kernel `decide`), and it passes
+`nfUnitFree`. `dUnit` satisfies `RegMin`, so it has a resolved encoded normal form
+(`dUnit_nfRes`).
 
 The presentation checks of `Eval.Resolve` (`bdTypedB`, `atomBdryB`) hold for this presentation.
 A `Split` height, `m` on the last two letters of `f f f`, is typed (`Split.seqOK`), and the cell
@@ -143,5 +145,30 @@ theorem fmm_resolves : (Cell.resolveH? fmm).isSome :=
 
 /-- The weak unit under the cone of `m` is what the theorem excludes. -/
 example : unitFree Mon.sig dUnit = false := by decide +kernel
+
+end K1EvalResolveTest
+
+namespace K1EvalResolveTest
+
+/-! ## Evaluation through the normal form -/
+
+/-- The normal form removes the weak unit under the cone of `dUnit`: its encoding is `m`. -/
+example : nfCode Mon.sig dUnit = some Mon.m := by decide +kernel
+
+example : nfUnitFree Mon.sig dUnit = true := by decide +kernel
+
+example : RegMin Mon.sig dUnit := by decide +kernel
+
+/-- `dUnit` as a cell `f · u · f ⇒ f`. -/
+def dUnitC : Cell Mon 2 fuf Mon.f := ⟨dUnit, by decide +kernel, by decide +kernel⟩
+
+/-- `dUnit` does not resolve, but its normal form does (`Cell.nfRes?_isSome`). -/
+theorem dUnit_nfRes : (Cell.nfRes? dUnitC).isSome :=
+  Cell.nfRes?_isSome resolvable dUnitC ((checkLocal_iff Mon 2 dUnit).mp (by decide +kernel))
+    (by decide +kernel)
+
+/-- The same from local typing alone (`Cell.nfRes?_isSome_typed`). -/
+example : (Cell.nfRes? dUnitC).isSome :=
+  Cell.nfRes?_isSome_typed resolvable dUnitC ((checkLocal_iff Mon 2 dUnit).mp (by decide +kernel))
 
 end K1EvalResolveTest
