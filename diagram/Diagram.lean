@@ -21,5 +21,6 @@ public import Diagram.Theory.Normalize.Relative
 public import Diagram.Internal
 public import Diagram.Tactic.Internal
 public import Diagram.Typing
+public import Diagram.Collapse
 
 /-! Mathlib-only diagram calculus, tactics and InfoView editor. -/
