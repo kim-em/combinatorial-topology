@@ -2,34 +2,11 @@
 # `scripts/Audit.lean --pending` allows exactly these. New library files must be modules;
 # C0, K0, U0 and T0 files merged before the M0 conventions were added by I0. Otherwise it only shrinks.
 # Owner of each conversion in brackets. Convert leaves first; `Diagram` (the root) last.
-Diagram.Conventional.Action       # [C0]
-Diagram.Conventional.Braided      # [C0]
-Diagram.Conventional.Collage      # [C0]
-Diagram.Conventional.Convolution  # [C0]
-Diagram.Conventional.Layered      # [C0]
-Diagram.Conventional.Lemmas       # [C0]
-Diagram.Conventional.Select       # [C0]
-Diagram.Tactic.Action             # [C0]
-Diagram.Tactic.ActionCoherence    # [C0]
-Diagram.Tactic.Braided            # [C0]
-Diagram.Tactic.Conventional       # [C0]
-Diagram.Tactic.Convolution        # [C0]
-Diagram.Tactic.MathlibCompat      # [C0]
-Diagram.Tactic.Select             # [C0]
 Diagram.Widget                    # [U0]
 Diagram.Widget.Edit               # [U0]
 Diagram.Widget.Panel              # [U0]
 Diagram.Widget.Scene              # [U0]
 Diagram.Widget.Reader             # [U1] (imports Diagram.Widget.Scene)
-Diagram.Tactic.Template.Command   # [T0]
-Diagram.Tactic.Template.Compile   # [T0]
-Diagram.Tactic.Template.Internal  # [T0]
-Diagram.Tactic.Template.Mathlib   # [T0]
-Diagram.Tactic.Template.Palette   # [T0]
-Diagram.Tactic.Template.Registry  # [T0]
-Diagram.Conventional.Bicategory   # [T1] imports Conventional.Select (pending); convert after it
-Diagram.Tactic.Bicategory         # [T1] imports Tactic.Select/Braided (pending)
-Diagram.Tactic.Template.Breadth   # [T1] imports Template.Mathlib (pending)
 Diagram.Theory.Normalize.Interval      # [N1] imports Theory.Shape.Level (pending); convert after it
 Diagram.Theory.Normalize.Oracle        # [N1] imports Theory.Normalize.Interval (pending)
 Diagram.Theory.Normalize.Bundle        # [N1] imports Theory.Normalize.Interval (pending)

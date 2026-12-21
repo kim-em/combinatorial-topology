@@ -1,5 +1,9 @@
-import Diagram.Conventional.Layered
-import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+module
+
+public meta import Diagram.Conventional.Layered
+public import Diagram.Conventional.Layered
+public meta import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
 # Crossings as first-class diagram elements (braided monoidal categories)
@@ -20,6 +24,8 @@ and provides proof-producing moves on them:
 Each move is an ordinary `rewriteBlock` with an explicitly constructed instance of a Mathlib lemma,
 so it inherits the factor-by-coherence / `congrArg` / canonicalise proof strategy.
 -/
+
+@[expose] public section
 
 namespace Diagram.Conventional
 
@@ -46,6 +52,8 @@ theorem tensorδ_unfold (X₁ X₂ Y₁ Y₂ : C) :
   rfl
 
 end Lemmas
+
+meta section
 
 open Lean Meta
 open Diagram.Tactic.MathlibCompat (objWires)
@@ -210,5 +218,7 @@ def expandAll (e : Expr) (at? : Option Nat := none) : MetaM (Expr × Expr) := do
     cur := c
     pf ← mkEqTrans pf p
   throwError "diagram: expansion did not terminate"
+
+end
 
 end Diagram.Conventional
