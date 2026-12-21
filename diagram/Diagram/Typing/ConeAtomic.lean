@@ -697,4 +697,122 @@ theorem cone_point (hL : LabelLawful P.sig) (hC : ConesNormal P) {D : Zigzag (LL
 
 end Point
 
+/-! ## The theorem -/
+
+section Main
+
+variable {P : CheckedPres}
+
+theorem sing_cast {L : Level} {A B : Zigzag L} (h : A = B) (i : Fin A.len) :
+    A.sing i = B.sing (Fin.cast (congrArg Zigzag.len h) i) := by
+  subst h; rfl
+
+/-- **Cones of typed 2-diagrams are atomic.** In a checked, locally typed 2-diagram with no
+weak unit in any slice, over a presentation whose atomic cones are normal and not degenerate,
+every cone `k` of a forward leg raises a cell whose generator `g` has an atomic 2-cone `a`;
+the backward leg has its cone `kb` at the same index, and `a` is the one-cospan diagram
+`⟨[k], [kb]⟩` over `k`'s source. -/
+theorem cone_atomic (hL : LabelLawful P.sig) (hN : ConesNondeg P) (hC : ConesNormal P)
+    {d : Diag 2} (hd : d.check P.sig = .ok ()) (ht : LocalTyped P 2 d)
+    {sl : List (Diag 1)} (hsl : d.slices P.sig = .ok sl)
+    (hU : ∀ s ∈ sl, ∀ x ∈ (show DiagN Cell0 Rew0 from s).cospans, x ≠ ⟨.id, .id⟩)
+    {j q : Nat} {c : Cospan (Rew 1)} (hc : d.cospans[j]? = some c) {k : Cone Rew0}
+    (hk : (show List (Cone Rew0) from c.fwd)[q]? = some k) :
+    ∃ x g l, ∃ (a : Diag 2) (kb : Cone Rew0), k.body.target.fwd = .step x g l ∧ coneOf P g.gen = some ⟨2, a⟩ ∧
+      (show List (Cone Rew0) from c.bwd)[q]? = some kb ∧ a.src.cospans = k.body.source ∧
+      a.cospans = [⟨Rew.mk [{ k with index := 0 }], Rew.mk [{ kb with index := 0 }]⟩] := by
+  let _ := Diagram.Internal.instInhabitedDiag 1
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  obtain ⟨D, hD, hDok⟩ := decD_sound hL 2 hd
+  have hT := (localTyped_iff_D P 2 hD).mp ht
+  obtain ⟨sl', hsl', hkD, -, -, hfwd, hbwd⟩ := decZ_some (o := ops P.sig 1) (L := LL P.sig 1)
+    (dO := (dec P.sig 1).1) (dM := (dec P.sig 1).2)
+    (d := (show DiagN (Diag 1) (Rew 1) from d)) hD
+  change slicesAux (ops P.sig 1) _ _ = _ at hsl
+  rw [hsl] at hsl'
+  obtain rfl := Except.ok.inj hsl'
+  obtain ⟨sl'', hsl'', hok⟩ := checkD_slices (o := ops P.sig 1) (fwdSound_ops P.sig 1) hd
+  rw [hsl] at hsl''
+  obtain rfl := Except.ok.inj hsl''
+  have hlen := (slicesAux_spec hsl).1
+  obtain ⟨hjl, hcj⟩ := List.getElem?_eq_some_iff.mp hc
+  have hj : j < D.len := by rw [hkD]; exact hjl
+  have mem : ∀ i, i < sl.length → sl.getD i default ∈ sl := fun i hi => by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    exact List.getElem_mem hi
+  have cA : Diag.check (n := 1) P.sig (sl.getD (2 * j) default) = .ok () :=
+    hok.reg_ok j (by omega)
+  have cB : Diag.check (n := 1) P.sig (sl.getD (2 * (j + 1)) default) = .ok () :=
+    hok.reg_ok (j + 1) (by omega)
+  have hfA : (ops P.sig 1).checkR c.fwd (sl.getD (2 * j) default) =
+      .ok (sl.getD (2 * j + 1) default) := by
+    have := hok.fwd_ok j hjl
+    rw [hcj] at this
+    exact this
+  have hfB : (ops P.sig 1).checkR c.bwd (sl.getD (2 * (j + 1)) default) =
+      .ok (sl.getD (2 * j + 1) default) := by
+    have := hok.bwd_ok j hjl
+    rw [hcj] at this
+    exact this
+  have cS : Diag.check (n := 1) P.sig (sl.getD (2 * j + 1) default) = .ok () :=
+    codOK_ops P.sig 1 _ _ _ cA hfA
+  have dA : decR P.sig 1 (sl.getD (2 * j) default) c.fwd = some (D.fwd ⟨j, hj⟩) := by
+    have := hfwd ⟨j, hj⟩
+    simp only at this
+    rw [hcj] at this
+    exact this
+  have dB : decR P.sig 1 (sl.getD (2 * (j + 1)) default) c.bwd = some (D.bwd ⟨j, hj⟩) := by
+    have := hbwd ⟨j, hj⟩
+    simp only at this
+    rw [hcj] at this
+    exact this
+  have uA := hU _ (mem (2 * j) (by omega))
+  have uB := hU _ (mem (2 * (j + 1)) (by omega))
+  have uS := hU _ (mem (2 * j + 1) (by omega))
+  obtain ⟨slA, fsA, -, hfsA, hsegA, -, hdA, hdSA, hlenA, -, -, -, -, hrcA⟩ := decR1_facts hfA dA
+  obtain ⟨slB, fsB, -, hfsB, hsegB, -, hdB, hdSB, hlenB, -, -, -, -, -⟩ := decR1_facts hfB dB
+  have hcodA : (D.fwd ⟨j, hj⟩).cod = D.sing ⟨j, hj⟩ := hDok.fwd_tgt ⟨j, hj⟩
+  have hcodB : (D.bwd ⟨j, hj⟩).cod = D.sing ⟨j, hj⟩ := hDok.bwd_tgt ⟨j, hj⟩
+  have hlAB : fsA.length = fsB.length := by rw [hlenA, hlenB, hcodA, hcodB]
+  have ufA := uf1_dec cA hdA uA
+  have ufB := uf1_dec cB hdB uB
+  have ufS := uf1_dec cS hdSA uS
+  -- the cone at a point with a cone on either side
+  have pt : ∀ t' (b : ConeBody Rew0), (fsA[t']? = some (.cone b) ∨ fsB[t']? = some (.cone b)) →
+      ∃ ht' : t' < (D.sing ⟨j, hj⟩).len, ∃ eA eB pA pB,
+        pullbackZ (NbOps.base (labLevel P.sig)) (D.fwd ⟨j, hj⟩)
+          (.win t' (t' + 1) [.pt, .pt, .pt]) = some (eA, pA) ∧
+        pullbackZ (NbOps.base (labLevel P.sig)) (D.bwd ⟨j, hj⟩)
+          (.win t' (t' + 1) [.pt, .pt, .pt]) = some (eB, pB) ∧
+        pB.cod = pA.cod ∧ ∃ a, coneOf P ((D.sing ⟨j, hj⟩).sing ⟨t', ht'⟩).gen = some ⟨2, a⟩ ∧
+          decD P.sig 2 a = some (legsZ pA pB) := by
+    intro t' b hb
+    have ht' : t' < (D.sing ⟨j, hj⟩).len := by
+      rcases hb with hb | hb
+      · have := (List.getElem?_eq_some_iff.mp hb).1
+        rw [hlenA, hcodA] at this
+        exact this
+      · have := (List.getElem?_eq_some_iff.mp hb).1
+        rw [hlenB, hcodB] at this
+        exact this
+    have hle : (PtOps.iter (labLevel P.sig) 2).le D [.singular j, .singular t']
+        [.singular j, .singular t'] :=
+      (le_sing_iff (P := P) (n := 1) D j _).mpr ⟨hj, le1_sing _ t' ht'⟩
+    obtain ⟨-, -, -, -, -, N, hNr, -⟩ := (pointTypedD_iff P 2 D _).mp (hT _ hle)
+    obtain ⟨hj', eA, eB, pA, pB, hpA, hpB, hcAB, hNe⟩ := nbRes2_sing hDok hNr
+    refine ⟨ht', eA, eB, pA, pB, hpA, hpB, hcAB, ?_⟩
+    have hNl : N = legsZ pA pB := hNe
+    subst hNl
+    obtain ⟨hl1, hl2, ⟨hh1, hX1⟩, ⟨hh2, hX2⟩, -⟩ := pullbackZ_base hpA
+    obtain ⟨hl1', hl2', ⟨hh1', hX1'⟩, -⟩ := pullbackZ_base hpB
+    have hu := uf2_legs (hX1 ▸ uf1_win ufA hh1) (hX1' ▸ uf1_win ufB hh1') (hX2 ▸ uf1_win ufS hh2)
+      (by
+        rcases hb with hb | hb
+        · exact Or.inl (cone_win_ne_id cA hfA dA hfsA hb hpA)
+        · exact Or.inr (cone_win_ne_id cB hfB dB hfsB hb hpB))
+    exact (cone_point hL hC hDok hT hj ht' hNr rfl hu).2
+  sorry
+
+end Main
+
 end Diagram.Typing
