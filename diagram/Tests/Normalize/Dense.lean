@@ -1,4 +1,6 @@
 import Diagram.Theory.Normalize.DenseNF
+import Diagram.Theory.Normalize.DenseIdem
+import Diagram.Theory.Normalize.DenseReflection
 import Tests.Normalize.Oracle
 
 /-!
@@ -58,5 +60,24 @@ both legs to identities, so stage 2 deletes the base singular.  With the pinned
 component the base singular survives. -/
 example : (nfFull (dense (true, true)) (typed_dense _)).len = 0 := by decide
 example : (nfFull (dense (false, true)) (typed_dense _)).len = 1 := by decide
+
+/-! Idempotence, checked by evaluation (`Dense.nfFull_idem` proves it in general). -/
+example : nfFull (nfFull (dense (false, true)) (typed_dense _))
+    (typed_tgt _ (typed_nfD _ (typed_dense _))) = nfFull (dense (false, true)) (typed_dense _) := by
+  decide
+example : nfD (nfD (dense (false, true)) (typed_dense _)) (typed_nfD _ _) =
+    nfD (dense (false, true)) (typed_dense _) := by
+  decide
+
+/-! The counterexample to dense composite terminality: stage 1 deletes the singular of
+`r₀` (unpinned) and keeps that of `s₀` (forced by the pin at `r₁` through `bwd₀`), so
+base singular `0` is not trivial after stage 1 and survives stage 2; keeping all of
+the top makes it trivial. -/
+example : (normalizeD Dense.Example.D Dense.Example.typed).ret ⟨0, by decide⟩ ⟨0, by decide⟩ = false := by
+  decide
+example : (normalizeD Dense.Example.D Dense.Example.typed).ret ⟨1, by decide⟩ ⟨0, by decide⟩ = true := by
+  decide
+example : (nfFull Dense.Example.D Dense.Example.typed).len = 2 := by decide
+example : ¬ ∃ T : DenseC Dense.Example.D Dense.Example.typed, IsTop T := Dense.Example.no_isTop
 
 end Tests.Normalize
