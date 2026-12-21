@@ -7,6 +7,8 @@ public import Diagram.Typing.Boundary
 
 `ConesTyped P` says every atomic cone of the presentation is locally typed. `conesTyped?`
 decides it (`conesTyped?_sound`), so the kernel discharges it for a concrete presentation.
+`BoundariesTyped P` says the declared boundaries are typed, decided by `boundariesTyped?`
+(`boundariesTyped?_sound`).
 
 For the general argument (Dorn, `anc.tex`, construction "Adjoining a generating
 `k`-morphism"), a point of an `(m+1)`-diagram at a regular height is typed when its point in the
@@ -52,6 +54,29 @@ theorem conesTyped?_sound {P : CheckedPres} (h : conesTyped? P = true) : ConesTy
       exact (checkLocal_iff P k cg).mp this
     · cases hc
   · cases hc
+
+/-- **Declared boundaries are typed**: both sides of every declaration with a boundary, cells and
+relations alike, are locally typed. Compilation checks only that they are well formed, so this is
+the hypothesis of the general theorem that atomic cones are typed. -/
+def BoundariesTyped (P : CheckedPres) : Prop :=
+  ∀ decl ∈ P.pres.gens, ∀ b : BdryPair, decl.bdry = some b →
+    LocalTyped P b.n b.src ∧ LocalTyped P b.n b.tgt
+
+/-- The boundary of one declaration is typed. -/
+def bdryTyped? (P : CheckedPres) (decl : GenDecl) : Bool :=
+  match decl.bdry with
+  | some b => checkLocalF P b.n b.src && checkLocalF P b.n b.tgt
+  | none => true
+
+/-- **The decision procedure for `BoundariesTyped`**. -/
+def boundariesTyped? (P : CheckedPres) : Bool := P.pres.gens.all (bdryTyped? P)
+
+theorem boundariesTyped?_sound {P : CheckedPres} (h : boundariesTyped? P = true) :
+    BoundariesTyped P := by
+  intro decl hmem b hb
+  have := List.all_eq_true.mp h _ hmem
+  simp only [bdryTyped?, hb, checkLocalF_eq, Bool.and_eq_true] at this
+  exact ⟨(checkLocal_iff P _ _).mp this.1, (checkLocal_iff P _ _).mp this.2⟩
 
 /-! ## Points at regular heights -/
 
