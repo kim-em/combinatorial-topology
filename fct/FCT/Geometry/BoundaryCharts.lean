@@ -4,6 +4,7 @@ public import FCT.Geometry.BoundaryInterval
 public import FCT.Geometry.CornerChart
 public import FCT.Geometry.ProperTangle
 public import FCT.Geometry.LocalFlatness
+public import FCT.Geometry.MarkedManifold
 
 /-!
 # Half-cube charts at the boundary of a compactified tangle
@@ -17,12 +18,20 @@ its marks is a standard `(n − a, m − a)` pair by the link test (`isFlatMarke
 upper link of `z` is a PL sphere of dimension `d = a − k` (`completion_standardSpherePair`).  So
 the corner charts of `chartAt_dualCell_of_corner` are half-cube charts in dimensions `(n, m)`
 (`LSTower.hasBoundaryCharts`), and the realised marked set has proper flat charts in the closed
-cube (`LSTower.properFlatCharts`).
+cube (`LSTower.properFlatCharts`).  For `0 < m` it is therefore a Mathlib topological manifold with
+boundary modelled on `EuclideanHalfSpace m`, with interior the realised marked set of the tangle
+and boundary its part in the new part (`LSTower.exists_isManifold`, Wei `marked_manifold`).
+
+Wei's Prop 3.34 is stated for Boolean towers over the point (`BooleanTower n`, a tower over
+`point`), which is the hypothesis `[Finite B] [Subsingleton B]` here (the empty base is allowed and
+vacuous).  Towers over a larger base, families of tangles parametrised by `|B|`, are outside
+Wei's statement.
 -/
 
 @[expose] public section
 
 open Set FCT.Geometry FCT.Geometry.OrdReal
+open scoped Manifold
 
 namespace FCT.Truss.LSTower
 
@@ -119,5 +128,25 @@ theorem properFlatCharts [Finite B] [Subsingleton B] {A : LSTower B n Bool} {m :
       A.tower.completion.newPart
       (A.tower.completion.extMarkedImage (marked A.label) ∩ A.tower.completion.newPart) n m :=
   properFlatCharts_of_hasBoundaryCharts ht hT (hasBoundaryCharts ht hT)
+
+/-- **A compactified tangle is a manifold with boundary** (the Mathlib clause of Wei Prop 3.34,
+`marked_manifold`): for an `m`-tangle, `0 < m`, whose tower is fibrewise open over a one-point
+base, the realised marked set `M` of the completion is a topological manifold with boundary
+modelled on `EuclideanHalfSpace m`, whose manifold interior is the realised marked set of the
+tangle itself and whose manifold boundary is the part of `M` in the new part. -/
+theorem exists_isManifold [Finite B] [Subsingleton B] {A : LSTower B n Bool} {m : ℕ} [NeZero m]
+    (ht : A.IsTangle m) (hT : A.tower.IsFibOpen) :
+    ∃ _ : ChartedSpace (EuclideanHalfSpace m) (A.tower.completion.extMarkedImage (marked A.label)),
+      IsManifold (𝓡∂ m) 0 (A.tower.completion.extMarkedImage (marked A.label)) ∧
+      (𝓡∂ m).interior (A.tower.completion.extMarkedImage (marked A.label)) =
+        Subtype.val ⁻¹' A.tower.completion.markedImage (marked A.label) ∧
+      (𝓡∂ m).boundary (A.tower.completion.extMarkedImage (marked A.label)) =
+        Subtype.val ⁻¹' A.tower.completion.newPart := by
+  obtain ⟨c, hc, hi, hb⟩ := (properFlatCharts ht hT).exists_isManifold
+  refine ⟨c, hc, ?_, ?_⟩
+  · rw [hi, extMarkedImage_diff_inter_newPart]
+  · rw [hb]
+    ext p
+    simp
 
 end FCT.Truss.LSTower

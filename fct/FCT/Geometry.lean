@@ -41,6 +41,7 @@ public import FCT.Geometry.HalfChart
 public import FCT.Geometry.ProductReal
 public import FCT.Geometry.CornerChart
 public import FCT.Geometry.BoundaryInterval
+public import FCT.Geometry.MarkedManifold
 public import FCT.Geometry.BoundaryCharts
 
 /-!
@@ -99,6 +100,8 @@ corner of a product, transported to the dual cell of any point whose closed lowe
 such a product (`FCT.Geometry.CornerChart`), all importing only Tau Ceti; the closed lower interval
 of a cell of the completion of a fibrewise open tower is that of its retraction times a Boolean
 cube (`FCT.Geometry.BoundaryInterval`); so a compactified tangle has half-cube charts at the
-boundary of its realised marked set and proper flat charts in the closed cube
+boundary of its realised marked set and proper flat charts in the closed cube; a marked set with
+proper flat charts is a Mathlib topological manifold with boundary, with the expected interior and
+boundary (`FCT.Geometry.MarkedManifold`, importing only Mathlib), so a compactified tangle is one
 (`FCT.Geometry.BoundaryCharts`).
 -/
