@@ -6,12 +6,23 @@ public import FCT.Geometry.OrderCells
 public import FCT.Geometry.OrderMap
 public import FCT.Geometry.CommonSubdivision
 public import FCT.Geometry.LinearHomeo
+public import FCT.Geometry.ClosedBundle
+public import FCT.Geometry.ClosedLayer
+public import FCT.Geometry.ClosedEmbedding
+public import FCT.Geometry.ClosedLift
+public import FCT.Geometry.ClosedRealisation
 public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
 public import FCT.Geometry.MarkedPair
 public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
+public import FCT.Geometry.FlatMarking
+public import FCT.Geometry.Tangle
+public import FCT.Geometry.UnitTower
+public import FCT.Geometry.RegularBottom
+public import FCT.Geometry.ReducedBrace
+public import FCT.Geometry.ReducedCMD
 
 /-!
 # Geometric FCT
@@ -26,9 +37,18 @@ from linear embeddings with one image (`FCT.Geometry.LinearHomeo`), all importin
 Tau Ceti; and the realisation of a completed tower with its strata, old part and marked images, and
 the geometric half of Prop 3.7 (`FCT.Geometry.Realisation`); and Wei's Lemma 3.10: completed coarsenings (`FCT.Geometry.CompletionCoarsening`), the transport
 half and the combinatorial input, with the geometric input isolated as a statement
-(`FCT.Geometry.Invariance`); the PL vocabulary of marked pairs of Wei's Definition 3.11
-(standard pairs, flat charts, proper flat charts) with its invariance under PL homeomorphisms
-(`FCT.Geometry.MarkedPair`, importing only Tau Ceti); and local braces of towers
-(`FCT.Geometry.LocalBrace`) and Wei's transverse signatures and combinatorial manifold diagrams,
-invariant under labelled coarsenings (`FCT.Geometry.CMD`).
+(`FCT.Geometry.Invariance`); the geometric input, proved by lifting coarsenings through closed
+layers (`FCT.Geometry.ClosedBundle`, `ClosedLayer`, `ClosedEmbedding`, `ClosedLift`) and tower
+induction (`FCT.Geometry.ClosedRealisation`), which makes Lemma 3.10 unconditional; and the PL
+vocabulary of marked pairs of Wei's Definition 3.11 (standard pairs, flat charts, proper flat
+charts) with its invariance under PL homeomorphisms (`FCT.Geometry.MarkedPair`, importing only
+Tau Ceti); and the invariance of flat realised marked sets under coarsening, the geometric half
+of Prop 3.29 (`FCT.Geometry.FlatMarking`); local braces of towers (`FCT.Geometry.LocalBrace`) and Wei's
+transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
+(`FCT.Geometry.CMD`); and Wei's tangles with their invariance under coarsening, Prop 3.29
+(`FCT.Geometry.Tangle`); and the unit tower and the normal form at unmarked cells
+(`FCT.Geometry.UnitTower`); the regular bottom levels below a top cell
+(`FCT.Geometry.RegularBottom`); rebasing, shifts and the reduced brace of Prop 3.33
+(`FCT.Geometry.ReducedBrace`); and iterated local braces with the reduced CMD
+(`FCT.Geometry.ReducedCMD`).
 -/
