@@ -236,7 +236,35 @@ theorem colItem_ev (hL : LabelLawful P.sig) (hC : ConesNormal P) {d : Diag 3} (b
     by_cases hkh : k = h
     · subst hkh
       left
-      sorry
+      have eS : g.singC ⟨k, hkg⟩ = ZMap.id (α.dom.sing ⟨0, hα0⟩) := by
+        rw [← hsqS]; congr 1; exact Fin.ext hh.symm
+      obtain ⟨XS, hckS, hcrS, hdrS, -, -, -, hwS, -⟩ := winPart_unpack WS hfsw hslw
+      rw [eS] at hdrS hwS
+      have e0 : winC fsw v 1 = [] := id_code hL hckS hcrS hdrS
+      have hFk := topDeg_hit hL1 hα hαc ⟨0, hα0⟩ ⟨k, hkg⟩ hh.symm
+      have WF' := WF
+      obtain ⟨fsF, slF, XF, hfsF, -, hslF, -⟩ := WF'
+      obtain ⟨XF', hckF, hcrF, hdrF, hcmF, -, hlF, -, -⟩ := winPart_unpack WF hfsF hslF
+      rw [hFk.1] at hdrF
+      obtain ⟨eDF, eCF⟩ := same_dec hL hckF hcrF hdrF c0 cF (hfwda ⟨0, hα0⟩)
+      have WB' := WB
+      obtain ⟨fsB, slB, XB, hfsB, -, hslB, -⟩ := WB'
+      obtain ⟨XB', hckB, hcrB, hdrB, hcmB, -, hlB, -, -⟩ := winPart_unpack WB hfsB hslB
+      rw [hFk.2.1] at hdrB
+      obtain ⟨eDB, eCB⟩ := same_dec hL hckB hcrB hdrB c2 cB (hbwda ⟨0, hα0⟩)
+      refine ⟨?_, ?_, ⟨fsF, hfsF, hcmF, ?_, ?_⟩, ⟨fsB, hfsB, hcmB, ?_, ?_⟩, ?_⟩
+      · rw [hSh, e0]; rfl
+      · rw [hSh]; show _ = 1; rw [← hwS]; exact hY1
+      · rw [hLh]; exact eCF
+      · rw [hR, if_pos (Nat.le_refl k), ← hlF, eDF, hs0]; rfl
+      · rw [hLh]; exact eCB
+      · rw [hR, if_neg (by omega), ← hlB, eDB, ht0]; rfl
+      · intro fsb sl0 hfsb hsl0
+        obtain rfl := Option.some.inj (hfsb.symm.trans hfsB)
+        obtain rfl := Except.ok.inj (hsl0.symm.trans hslB)
+        rw [hLh, hSh, hR, if_neg (by omega)]
+        show (ops P.sig 1).comp _ bwd [] = .ok bwd
+        rw [← eCB]; exact comp_nil_right hckB hcrB
     · right
       have hun : ∀ i : Fin α.dom.len, (α.sing i).val ≠ (⟨k, hkg⟩ : Fin g.dom.len).val := by
         intro i
@@ -250,6 +278,19 @@ theorem colItem_ev (hL : LabelLawful P.sig) (hC : ConesNormal P) {d : Diag 3} (b
         simp [h1, h2]
       · have h2 : ¬ k ≤ h := by omega
         simp [h1, h2]
-  sorry
+  have h0 : WinAt (lenAt sA (2 * segStart fs t)) body.target.fwd v 1 (p.regPart P 0).1
+      (p.regPart P 0).2 := by
+    rw [hR 0, if_pos (Nat.zero_le _)]
+    exact ⟨fsT, hfsT', hcmT, eCT, by rw [← hlT, eDT, hs0]; rfl⟩
+  obtain ⟨asm1, asm2⟩ := colWin_assemble hL hA hcR hfs htb hsA (p.regPart P) (p.singPart P)
+    (p.locCode P) h0 hk
+  refine ⟨MItem.ev (segStart fsT v) gl.id h, p, hpc, ⟨fsT, hfsT', by omega, rfl, eCT, ?_⟩,
+    ⟨fsTB, hfsTB', hcmTB, eCTB, ?_⟩, asm1, asm2, by simp [p], rfl, ?_, ?_⟩
+  · rw [← hlT, eDT, hs0]; rfl
+  · rw [← hlTB, eDTB, ht0]; exact hr1.symm
+  · intro x hx
+    simp only [p, List.mem_singleton] at hx
+    rw [hx]; exact hhn
+  · intro o g' hts e; cases e
 
 end Diagram.Typing
