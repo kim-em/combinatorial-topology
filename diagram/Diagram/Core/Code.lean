@@ -1,4 +1,6 @@
-import Diagram.Core.Basic
+module
+
+public import Diagram.Core.Basic
 
 /-!
 # Diagram.Core.Code — the compact first-order code
@@ -24,6 +26,8 @@ The code is the *data* only; validity is the total check in `Diagram.Core.Check`
 Structural equality of codes (`DecidableEq`) is the first of the five relations
 of PLAN §2.2 and nothing more.
 -/
+
+@[expose] public section
 
 namespace Diagram.Core
 
