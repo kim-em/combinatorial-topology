@@ -29,3 +29,12 @@ rev = "234714a1a489a8e5fb9e014c0882eb7973da31ee"
 [[lean_lib]]
 name = "FCT"
 globs = ["FCT", "FCT.+"]
+
+# `Diagram.TauCeti` of PLAN §5.1 (Tau Ceti tensor signatures, presentations and pivotal structures
+# as diagram templates), as the module tree `DiagramTauCeti`: a module named `Diagram.TauCeti.*`
+# would be claimed by the `Diagram` library of the `diagram` package (Lake resolves imports by
+# library root prefix). A separate library, so that `FCT` (a module tree) does not import the
+# non-module `diagram` tactic files.
+[[lean_lib]]
+name = "DiagramTauCeti"
+globs = ["DiagramTauCeti", "DiagramTauCeti.+"]

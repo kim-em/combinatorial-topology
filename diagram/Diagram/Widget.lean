@@ -1,5 +1,6 @@
 import Diagram.Widget.Scene
 import Diagram.Widget.Edit
+import Diagram.Widget.Reader
 import Diagram.Widget.Panel
 
-/-! The diagram editor InfoView panel (U0 spike). See `docs-notes/U0-frontend.md`. -/
+/-! The diagram editor and proof reader InfoView panels. See `docs-notes/U0-frontend.md` and `docs-notes/U1-editor.md`. -/
