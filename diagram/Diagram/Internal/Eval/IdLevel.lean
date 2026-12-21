@@ -16,7 +16,8 @@ Inserting one identity level is a top-level degeneracy.
 
 namespace Diagram.Internal.Eval
 
-open Diagram.Core Diagram.Typing Diagram.Theory.Shape Diagram.Theory.Normalize.Relative
+open Diagram.Core Diagram.Typing Diagram.Theory.Decide Diagram.Theory.Shape
+  Diagram.Theory.Normalize.Relative CategoryTheory
 
 section Dense
 
@@ -410,6 +411,182 @@ theorem drop_idLevel (hL : LabelLawful sig) {src : Diag 1} {cs₁ cs₂ : List (
       (hS.decId _ _ (hok.reg_ok (cs₁.length + 1) (by simp)) (hreg ⟨cs₁.length + 1, by omega⟩)) rfl
       (congrArg Cospan.bwd eI)
 
+theorem walkEnd_idLevel {cs₂ : List (Cospan (Rew 1))} :
+    ∀ (cs₁ : List (Cospan (Rew 1))) (r : Diag 1),
+      walkEnd (ops sig 1) r (cs₁ ++ idLevel :: cs₂) = walkEnd (ops sig 1) r (cs₁ ++ cs₂)
+  | [], r => rfl
+  | c :: cs₁, r => by
+    simp only [List.cons_append, walkEnd, walkEnd_idLevel cs₁]
+
 end Drop
+
+/-! ## Identity levels and evaluation -/
+
+section Eval
+
+variable {P : CheckedPres}
+
+theorem heightCode_nil : heightCode P [] = some idLevel := rfl
+
+/-- Under `Tagged`, an identity level is the code of the empty height only. -/
+theorem heightsCode_dropLevel (hT : Tagged P) {cs₂ : List (Cospan (Rew 1))} :
+    ∀ (cs₁ : List (Cospan (Rew 1))) {hs : List (List Event)},
+      heightsCode P hs = some (cs₁ ++ idLevel :: cs₂) →
+      ∃ hs₁ hs₂, hs = hs₁ ++ [] :: hs₂ ∧ heightsCode P (hs₁ ++ hs₂) = some (cs₁ ++ cs₂)
+  | cs₁, [], h => by
+    simp only [heightsCode, List.mapM_nil, Option.pure_def, Option.some.injEq] at h
+    exact absurd h.symm (by simp)
+  | [], es :: hs, h => by
+    obtain ⟨c, r, he, hr, e⟩ := heightsCode_cons h
+    simp only [List.nil_append, List.cons.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    obtain rfl := heightCode_inj hT he (heightCode_nil (P := P))
+    exact ⟨[], hs, rfl, hr⟩
+  | c :: cs₁, es :: hs, h => by
+    obtain ⟨c', r, he, hr, e⟩ := heightsCode_cons h
+    simp only [List.cons_append, List.cons.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    obtain ⟨hs₁, hs₂, rfl, h₂⟩ := heightsCode_dropLevel hT cs₁ hr
+    exact ⟨es :: hs₁, hs₂, rfl, heightsCode_cons_of he h₂⟩
+
+theorem flat_dropLevel (hs₁ hs₂ : List (List Event)) :
+    flat (hs₁ ++ [] :: hs₂) = flat (hs₁ ++ hs₂) := by
+  simp [flat]
+
+universe w v u
+
+variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B] (G : Gens2 P B)
+
+/-- The value of a typed sequence of events from the word of `s` to the word of `t`. -/
+def evalFlat {s t : Diag 1} (b : Nat) (E : List Event) (ok : seqOK P s.src.gen.id b s.cospans E)
+    (tgt : seqApply P s.cospans E = t.cospans) :
+    G.evalW s.src.gen.id s.cospans b (seqOK.src_end P ok) ⟶
+      G.evalW s.src.gen.id t.cospans b (tgt ▸ seqOK.tgt_end P ok) :=
+  G.evalSeq _ _ _ _ ok ≫ eqToHom (G.evalW_congr tgt _ _)
+
+/-- Evaluation depends only on the applied events. -/
+theorem evalCellH_heq_of_flat {s t : Diag 1} {c c' : Cell P 2 s t} (r : ResolutionH c)
+    (r' : ResolutionH c') (hb : r.b = r'.b) (hf : flat r.hs = flat r'.hs) :
+    HEq (evalCellH G r) (evalCellH G r') := by
+  rcases r with ⟨b, hs, ok, code, tgt⟩
+  rcases r' with ⟨b', hs', ok', code', tgt'⟩
+  simp only at hb hf
+  subst hb
+  have key : ∀ (E E' : List Event), E = E' → ∀ (ok : seqOK P s.src.gen.id b s.cospans E)
+      (ok' : seqOK P s.src.gen.id b s.cospans E') (tgt : seqApply P s.cospans E = t.cospans)
+      (tgt' : seqApply P s.cospans E' = t.cospans),
+      HEq (evalFlat G b E ok tgt) (evalFlat G b E' ok' tgt') := by
+    intro E E' hE _ _ _ _
+    subst hE
+    rfl
+  exact key _ _ hf ok ok' tgt tgt'
+
+/-- **Removing an identity level from a cell** keeps unit-freeness, the evaluation and the
+normal form of the decoding. -/
+theorem Cell.dropLevel (hT : Tagged P) (hL : LabelLawful P.sig) {s t : Diag 1}
+    {c : Cell P 2 s t} (r : ResolutionH c) {cs₁ cs₂ : List (Cospan (Rew 1))}
+    (hc : c.code.cospans = cs₁ ++ idLevel :: cs₂) (hU : unitFree P.sig c.code = true) :
+    ∃ (c₀ : Cell P 2 s t) (r₀ : ResolutionH c₀), c₀.code.cospans = cs₁ ++ cs₂ ∧
+      unitFree P.sig c₀.code = true ∧ HEq (evalCellH G r) (evalCellH G r₀) ∧
+      ∀ D D₀, decD P.sig 2 c.code = some D → decD P.sig 2 c₀.code = some D₀ →
+        nf P.sig 2 D = nf P.sig 2 D₀ := by
+  let _ := Diagram.Internal.instInhabitedDiag 1
+  have ec : c.code = Diag.mk c.code.src (cs₁ ++ idLevel :: cs₂) := by rw [← hc]; rfl
+  have hd : (Diag.mk c.code.src (cs₁ ++ idLevel :: cs₂) : Diag 2).check P.sig = .ok () := by
+    rw [← ec]; exact (isOk_unit_iff _).mp c.ok
+  obtain ⟨hd₀, sl₀, hsl₀, hsl, hnf⟩ := drop_idLevel hL hd
+  have hb := c.bdry
+  simp only [Cell.hasBdry, Bool.and_eq_true, decide_eq_true_eq] at hb
+  have hb₀ : Cell.hasBdry P.sig 2 (Diag.mk c.code.src (cs₁ ++ cs₂)) s t = true := by
+    simp only [Cell.hasBdry, Bool.and_eq_true, decide_eq_true_eq]
+    refine ⟨hb.1, ?_⟩
+    rw [Diag.tgt_eq_walkEnd] at hb ⊢
+    rw [ec] at hb
+    exact (walkEnd_idLevel cs₁ _).symm.trans hb.2
+  let c₀ : Cell P 2 s t := ⟨Diag.mk c.code.src (cs₁ ++ cs₂), (isOk_unit_iff _).mpr hd₀, hb₀⟩
+  have hcode := r.code
+  rw [hc] at hcode
+  obtain ⟨hs₁, hs₂, ehs, hcode₀⟩ := heightsCode_dropLevel hT cs₁ hcode
+  have hf : flat r.hs = flat (hs₁ ++ hs₂) := by rw [ehs, flat_dropLevel]
+  let r₀ : ResolutionH c₀ := ⟨r.b, hs₁ ++ hs₂, hf ▸ r.ok, hcode₀, hf ▸ r.tgt⟩
+  refine ⟨c₀, r₀, rfl, ?_, evalCellH_heq_of_flat G r r₀ rfl hf, ?_⟩
+  · have hU' := unitFree_sound hU (sl := ins2 sl₀ (2 * cs₁.length + 1)
+      (sl₀.getD (2 * cs₁.length) default)) (by rw [ec]; exact hsl)
+    show unitFree P.sig (Diag.mk c.code.src (cs₁ ++ cs₂)) = true
+    unfold unitFree
+    rw [hsl₀]
+    simp only [List.all_eq_true, decide_eq_true_eq]
+    intro x hx
+    refine hU' x ?_
+    rw [← List.take_append_drop (2 * cs₁.length + 1) sl₀] at hx
+    simp only [ins2, List.mem_append, List.mem_cons] at hx ⊢
+    tauto
+  · intro D D₀ hD hD₀
+    rw [ec] at hD
+    exact hnf D D₀ hD hD₀
+
+/-- **Removing every identity level from a cell** keeps unit-freeness, the evaluation and the
+normal form of the decoding. -/
+theorem Cell.dropLevels (hT : Tagged P) (hL : LabelLawful P.sig) : ∀ (n : Nat) {s t : Diag 1}
+    {c : Cell P 2 s t} (r : ResolutionH c), c.code.cospans.length = n →
+    unitFree P.sig c.code = true →
+    ∃ (c₀ : Cell P 2 s t) (r₀ : ResolutionH c₀), levelFree c₀.code = true ∧
+      unitFree P.sig c₀.code = true ∧ HEq (evalCellH G r) (evalCellH G r₀) ∧
+      ∀ D D₀, decD P.sig 2 c.code = some D → decD P.sig 2 c₀.code = some D₀ →
+        nf P.sig 2 D = nf P.sig 2 D₀ := by
+  have self : ∀ {s t : Diag 1} (c : Cell P 2 s t), ∀ D D₀, decD P.sig 2 c.code = some D →
+      decD P.sig 2 c.code = some D₀ → nf P.sig 2 D = nf P.sig 2 D₀ := fun c D D₀ h h₀ => by
+    rw [Option.some.inj (h.symm.trans h₀)]
+  intro n
+  induction n with
+  | zero =>
+    intro s t c r hn hU
+    refine ⟨c, r, ?_, hU, HEq.rfl, self c⟩
+    simp [levelFree, List.length_eq_zero_iff.mp hn]
+  | succ n ih =>
+    intro s t c r hn hU
+    by_cases hI : levelFree c.code = true
+    · exact ⟨c, r, hI, hU, HEq.rfl, self c⟩
+    simp only [levelFree, List.all_eq_true, decide_eq_true_eq, not_forall, not_not] at hI
+    obtain ⟨x, hx, rfl⟩ := hI
+    obtain ⟨cs₁, cs₂, hc⟩ := List.append_of_mem hx
+    obtain ⟨c₁, r₁, hc₁, hU₁, he₁, hn₁⟩ := Cell.dropLevel G hT hL r hc hU
+    have hlen : c₁.code.cospans.length = n := by
+      rw [hc] at hn; rw [hc₁]; simp only [List.length_append, List.length_cons] at hn ⊢; omega
+    obtain ⟨c₀, r₀, hI₀, hU₀, he₀, hn₀⟩ := ih r₁ hlen hU₁
+    refine ⟨c₀, r₀, hI₀, hU₀, he₁.trans he₀, fun D D₀ hD hD₀ => ?_⟩
+    obtain ⟨D₁, hD₁, -⟩ := (sound_ops hL 2).obj c₁.code ((isOk_unit_iff _).mp c₁.ok)
+    exact (hn₁ D D₁ hD hD₁).trans (hn₀ D₁ D₀ hD₁ hD₀)
+
+/-- **N4 equivalence implies equal evaluation** on checked cells with no weak unit in any slice,
+over a tagged presentation, in every strict 2-category model. Identity levels are allowed. -/
+theorem evalCellH_eq_of_equivalent_unitFree (hT : Tagged P) (hL : LabelLawful P.sig)
+    {s t : Diag 1} {c c' : Cell P 2 s t} (r : ResolutionH c) (r' : ResolutionH c')
+    (hU : unitFree P.sig c.code = true) (hU' : unitFree P.sig c'.code = true)
+    {X Y : VDiag (labLevel P.sig) 1} (hX : decV? P.sig 1 c.code = some X)
+    (hY : decV? P.sig 1 c'.code = some Y) (h : Equivalent (labLevel P.sig) 1 X Y) :
+    HEq (evalCellH G r) (evalCellH G r') := by
+  let _ := Diagram.Internal.instInhabitedDiag 1
+  obtain ⟨c₀, r₀, hI₀, hU₀, he, hn⟩ := Cell.dropLevels G hT hL _ r rfl hU
+  obtain ⟨c₀', r₀', hI₀', hU₀', he', hn'⟩ := Cell.dropLevels G hT hL _ r' rfl hU'
+  have hd₀ : c₀.code.check P.sig = .ok () := (isOk_unit_iff _).mp c₀.ok
+  have hd₀' : c₀'.code.check P.sig = .ok () := (isOk_unit_iff _).mp c₀'.ok
+  obtain ⟨D₀, hD₀, ok₀⟩ := (sound_ops hL 2).obj _ hd₀
+  obtain ⟨D₀', hD₀', ok₀'⟩ := (sound_ops hL 2).obj _ hd₀'
+  obtain ⟨sl, hsl, -⟩ := checkD_slices (o := ops P.sig 1) (fwdSound_ops P.sig 1) hd₀
+  obtain ⟨sl', hsl', -⟩ := checkD_slices (o := ops P.sig 1) (fwdSound_ops P.sig 1) hd₀'
+  have n₀ := nf_of_uf hL 2 ok₀
+    (uf2_dec hL hd₀ hsl (unitFree_sound hU₀ hsl) (levelFree_sound hI₀) hD₀)
+  have n₀' := nf_of_uf hL 2 ok₀'
+    (uf2_dec hL hd₀' hsl' (unitFree_sound hU₀' hsl') (levelFree_sound hI₀') hD₀')
+  have e1 := Equivalent.nfZ_eq (lawful_labLevel hL) h
+  rw [nfZ_eq_nf hL, nfZ_eq_nf hL] at e1
+  have e2 : D₀ = D₀' := by
+    rw [← n₀, ← n₀', ← hn _ _ (decD_of_decV hX) hD₀, ← hn' _ _ (decD_of_decV hY) hD₀', e1]
+  subst e2
+  obtain rfl := Cell.ext_code ((sound_ops hL 2).injO c₀.code c₀'.code D₀ hd₀ hd₀' hD₀ hD₀')
+  exact he.trans ((evalCellH_unique G hT r₀ r₀').trans he'.symm)
+
+end Eval
 
 end Diagram.Internal.Eval
