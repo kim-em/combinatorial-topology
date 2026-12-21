@@ -4,6 +4,7 @@ public import FCT.Geometry.IntervalCompletion
 public import FCT.Geometry.Completion
 public import FCT.Geometry.OrderCells
 public import FCT.Geometry.OrderMap
+public import FCT.Geometry.CommonSubdivision
 public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
@@ -16,8 +17,9 @@ The geometry column of PLAN §5.2 W2.3 and §6.  Cubical completion of 1-trusses
 towers, with the inclusion and retraction, label extension and the combinatorial marked stage of
 Wei's Prop 3.7 (`FCT.Geometry.IntervalCompletion`, `FCT.Geometry.Completion`); dual cells of the
 Tau Ceti order complex of a partial order (`FCT.Geometry.OrderCells`) and the realisation of
-monotone maps with the vocabulary of PL comparisons (`FCT.Geometry.OrderMap`), both importing
-only Tau Ceti; and the realisation of a completed tower with its strata, old part and marked images, and
+monotone maps with the vocabulary of PL comparisons (`FCT.Geometry.OrderMap`) and a common
+subdivision linearising a PL comparison (`FCT.Geometry.CommonSubdivision`), all importing only
+Tau Ceti; and the realisation of a completed tower with its strata, old part and marked images, and
 the geometric half of Prop 3.7 (`FCT.Geometry.Realisation`); and Wei's Lemma 3.10: completed coarsenings (`FCT.Geometry.CompletionCoarsening`), the transport
 half and the combinatorial input, with the geometric input isolated as a statement
 (`FCT.Geometry.Invariance`); and the PL vocabulary of marked pairs of Wei's Definition 3.11

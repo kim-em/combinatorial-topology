@@ -1,4 +1,6 @@
 import Tests.Internal.Eval
+import Tests.Internal.EvalInterchange
+import Tests.Internal.EvalHeight
 
 /-!
 # Axiom audit of K1-eval
@@ -48,3 +50,31 @@ open Diagram.Internal.Eval
 /-- info: 'K1EvalEHTest.eh' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1EvalEHTest.eh
+
+/-- info: 'Diagram.Internal.Eval.strictInterchange' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms strictInterchange
+
+/-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_interchange' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Gens2.evalSeq_interchange
+
+/-- info: 'K1EvalInterchangeTest.swap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalInterchangeTest.swap
+
+/-- info: 'Diagram.Internal.Eval.resolveH_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms resolveH_sound
+
+/-- info: 'Diagram.Internal.Eval.resolveH_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms resolveH_complete
+
+/-- info: 'Diagram.Internal.Eval.ResolutionH.ext_tagged' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms ResolutionH.ext_tagged
+
+/-- info: 'K1EvalHeightTest.contract_value' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalHeightTest.contract_value
