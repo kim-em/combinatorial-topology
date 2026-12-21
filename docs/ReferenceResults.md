@@ -83,14 +83,14 @@ checked equivalence of definitions).
 | ID | Result and citations | Exact source hypotheses | Native formulation and conventions | Needs | Owner | Evidence, relation |
 |---|---|---|---|---|---|---|
 | BD1 | **Definition of bordism.** DD Def 2.40 `defn:1-truss-bord` L2772, Rmk 2.41 (the printed "sing_R(a) ∈ sing T" should be `sing S`). W `Bordism/Defs.lean:75` `OneTrussBordism`; TG `Bordism.lean:210` `Bord1`. | Nonempty Boolean profunctor of face orders; functional on `sing × sing`, cofunctional on `reg × reg`; bimonotone for frame orders. | `IsBordism X Y R` and `Bordism X Y` (Bordism.lean). The functional clauses are split into `sing_exists`/`sing_unique`, `reg_exists`/`reg_unique` so that every field is decidable on `Coord`; `IsBordism.iff` and a `Decidable` instance for coordinate trusses. | IV1 | W2.1 | `N✓` (definition, decidability). `W✓`. `[≡]`. |
-| BD2 | **Dimension monotonicity**: `R a b → dim b ≤ dim a`. DD Lemma 2.49 `lem:truss-trans-dimensions` L2829 (contradiction with bimonotonicity). W `Bordism/NoSingReg.lean`, `Bordism/Covering.lean`. | Bordism. | Target `IsBordism.dim_le`. Needed for composition (BD6): in a composite the middle witness of a singular source element is singular. | BD1 | W2.1 | `N–`, `W✓`, `DD✓`. `[≡]`. |
+| BD2 | **Dimension monotonicity**: `R a b → dim b ≤ dim a`. DD Lemma 2.49 `lem:truss-trans-dimensions` L2829 (contradiction with bimonotonicity). W `Bordism/NoSingReg.lean`, `Bordism/Covering.lean`. | Bordism. | `IsBordism.dim_le` (Determination.lean), from the singular-row lemma `IsBordism.dim_eq_zero_of_rel` and its dual `dim_eq_one_of_rel`, which composition (BD6) uses directly. | BD1 | W2.1 | `N✓ dim_le`, `W✓`, `DD✓`. `[≡]`. |
 | BD3 | **Endpoint preservation.** DD Lemma 2.50 `lem:truss-trans-endpoints` L2837. W `Bordism/RelateEndpoints.lean`. | Bordism. | Target `IsBordism.rel_end`. | BD1, IV5 | W2.1 | `N–`, `W✓`, `DD✓`. `[≡]`. |
-| BD4 | **Singular (and regular) determination** (matched in §3.2). DD Lemma 2.51 `lem:truss-trans-representations` L2850. W `Bordism/Classification.lean:957` `bordism_determined_by_singular`, `Bordism/BordismCount.lean:600` `singularMorphismToBordism`, `singularMorphism_equiv_bordism`; `RegularClassification.lean:529` `bordism_determined_by_regular`; TG `OpenBordism.lean:722` `openBordEquiv` (open only); TT `IntrinsicBordism.lean:143` `correspondence`, `BordismSpecification.lean:78` `reconstruction`. | DD: `f : (sing T, ≼) → (sing S, ≼)` (monotone, read from the notation) preserving singular endpoints; unique `R` with `sing_R = f`. Dually for `reg`. W uniqueness half: `[Fintype T] [Fintype S] [OneTruss T] [OneTruss S]`, `B : OneTrussBordism T S`, `f : SingularMorphism T S` (frame-monotone, `lower_pres`, `upper_pres`), `∀ x y, B.rel x y ↔ f x = y` on singulars ⟹ `B.rel a b ↔ relFromSingularExact f a b`. | Target `Bordism.equivSingular : Bordism X Y ≃ {f : sing → sing // Monotone f ∧ PreservesSingularEnds f}` with the explicit formula of DD's proof; regular half by duality (IV7, BD9). Open case first: `Bordism (Open k) (Open l) ≃ (Fin k →o Fin l)`. Existence, open case, proved: `Coord.isBordism_openRel`, `Coord.openBordism f`, `openBordism_sing` (`s_j` related to `s_(f j)`), with DD's interval formula as `lo f a ≤ b ≤ hi f a` (OpenBordism.lean). Checks by `decide`: `isBordism_point_appears`, `isBordism_merge` (agrees with `openBordism` of `Fin 2 → Fin 1`), `not_isBordism_point_disappears`, `not_isBordism_swap`. | BD1–BD3 | W2.1, B0 (sizes 0–3) | `N✓ isBordism_openRel` (existence, open); uniqueness and general case `N–`. `W✓` (general and open). `[≡]`. |
+| BD4 | **Singular (and regular) determination** (matched in §3.2). DD Lemma 2.51 `lem:truss-trans-representations` L2850. W `Bordism/Classification.lean:957` `bordism_determined_by_singular`, `Bordism/BordismCount.lean:600` `singularMorphismToBordism`, `singularMorphism_equiv_bordism`; `RegularClassification.lean:529` `bordism_determined_by_regular`; TG `OpenBordism.lean:722` `openBordEquiv` (open only); TT `IntrinsicBordism.lean:143` `correspondence`, `BordismSpecification.lean:78` `reconstruction`. | DD: `f : (sing T, ≼) → (sing S, ≼)` (monotone, read from the notation) preserving singular endpoints; unique `R` with `sing_R = f`. Dually for `reg`. W uniqueness half: `[Fintype T] [Fintype S] [OneTruss T] [OneTruss S]`, `B : OneTrussBordism T S`, `f : SingularMorphism T S` (frame-monotone, `lower_pres`, `upper_pres`), `∀ x y, B.rel x y ↔ f x = y` on singulars ⟹ `B.rel a b ↔ relFromSingularExact f a b`. | **Uniqueness, all 1-trusses:** `IsBordism.eq_of_sing` (two bordisms that agree on singular rows are equal; one inclusion is `IsBordism.le_of_sing`) and `Bordism.ext_sing` (a bordism is determined by its stored singular map), Determination.lean. Formula-free, so it covers closed and half-open trusses. **Existence, open case:** `Coord.isBordism_openRel`, `Coord.openBordism f`, `openBordism_sing`, with DD's interval formula as `lo f a ≤ b ≤ hi f a` (OpenBordism.lean). **Both halves, open case:** `Coord.eq_openBordism` (a bordism `Open k ⇸ Open l` with singular map `f` is `openBordism f`). Remaining: existence for closed/half-open trusses and the packaged `Bordism X Y ≃ SingMap X Y`. Checks by `decide`: `isBordism_point_appears`, `isBordism_merge`, `not_isBordism_point_disappears`, `not_isBordism_swap`. | BD1–BD3 | W2.1, B0 (sizes 0–3) | `N✓ eq_of_sing` (uniqueness, general), `N✓ eq_openBordism` (open case, both halves); general existence `N–`. `W✓`. `[≡]`. |
 | BD5 | **Full matching; Cor 2.53.** DD Cor 2.52 `lem:truss-trans-right-left-lifts`, Cor 2.53 `cor:full-matching` L2871. W `Bordism/Convexity.lean`, `TG BordismRel.lean` (totality, convexity). | Bimonotone profunctor fully matching objects and *either* functional on singulars *or* cofunctional on regulars. | Target `IsBordism.of_fullMatch`. | BD4 | W2.1 | `N–`, `W✓`, `DD✓` (via BD4). `[≡]`. |
-| BD6 | **Composition, identity and the category `TBord`.** DD Obs 2.44 L2799 (no proof), Notn 2.45. W `Bordism/Comp.lean:25,47`, `Id.lean:467` `id_comp`, `Assoc.lean:21` `comp_assoc`, `Category.lean` (`OneTrussType`); W defines the identity as `singularMorphismToBordism id` and proves `id_rel_iff_face_le`. | Bordisms compose relationally; identity is `Hom_{(T,⊴)}`. | Identity: `Coord.isBordism_le`, `Coord.idBordism` (face order of a coordinate truss). Composition: W2.1, via BD2 (singular witnesses) and bimonotonicity; `sing` and `reg` maps compose covariantly and contravariantly. `TBord` objects are the coordinate trusses `(n, d)`, so `TBord : Type`; an arbitrary 1-truss enters through IV4. | BD2, IV4 | W2.1 | `N✓ isBordism_le` (coordinate identity); composition `N–`. `W✓`, `DD∘`. `[≡]`. |
+| BD6 | **Composition, identity and the category `TBord`.** DD Obs 2.44 L2799 (no proof), Notn 2.45. W `Bordism/Comp.lean:25,47`, `Id.lean:467` `id_comp`, `Assoc.lean:21` `comp_assoc`, `Category.lean` (`OneTrussType`); W defines the identity as `singularMorphismToBordism id` and proves `id_rel_iff_face_le`. | Bordisms compose relationally; identity is `Hom_{(T,⊴)}`. | `IsBordism.id` (face order of any 1-truss), `IsBordism.comp` (DD Lemma 2.44; uses BD2 for the middle witnesses and bimonotonicity of a factor), `Bordism.id`, `Bordism.comp` with `id_comp`, `comp_id`, `assoc`, and `TBord` (bundled 1-trusses, **all** objects) with `Category.{u} TBord.{u}` (Composition.lean). `sing` composes covariantly and `reg` contravariantly, by definition. Coordinate skeleton: `TBord.isoCoord` (every object is isomorphic to `𝕋(#X, d₀)`, via IV4 and `Bordism.ofIso`). | BD2, IV4 | W2.1 | `N✓ TBord`, `W✓`, `DD∘`. `[≡]`. |
 | BD7 | **Initial and terminal objects.** DD Obs 2.46 `rmk:ebun-initial-terminal` L2808. | — | Targets: `Coord 1 0` terminal, `Coord 1 1` initial. Partial checks `isBordism_point_appears`, `not_isBordism_point_disappears`. | BD4, BD6 | W2.1 | `N–` (checks `N✓`). `DD✓`. |
 | BD8 | **Invertible bordisms are balanced isomorphisms, unique.** DD Rmk 2.47. | — | Target, uses IV4 `Iso.ext'`. | BD6 | W2.1 | `N–`, `DD∘`. |
-| BD9 | **Duality `TBord ≅ TBordᵒᵖ`.** DD Constr 2.48 `constr:truss-trans-dualization` L2818. W `Bordism/Dual.lean`, `DualComp.lean`. | Transpose. | Target, with IV7. | BD6, IV7 | W2.1 | `N–`, `W✓`, `DD✓`. `[≡]`. |
+| BD9 | **Duality `TBord ≅ TBordᵒᵖ`.** DD Constr 2.48 `constr:truss-trans-dualization` L2818. W `Bordism/Dual.lean`, `DualComp.lean`. | Transpose. | `IsBordism.dual`, `Bordism.dual : Bordism X Y → Bordism Y† X†` with `dual_comp`, `dual_id`, and `TBord.dualFunctor : TBord ⥤ TBordᵒᵖ` (Composition.lean). The involution `X†† ≅ X` is not stated yet. | BD6, IV7 | W2.1 | `N✓ dualFunctor`; involutivity `N–`. `W✓`, `DD✓`. `[≡]`. |
 | BD10 | **Open bordisms ≃ augmented simplex category; closed ≃ its opposite.** DD: not stated (note 01 §4.2, immediate from Lemma 2.51). W: TG `OpenCoord.lean` (`singEquiv`, `skeletal`); `Zigzag/Defs.lean` uses `Fin n` instead of `AugmentedSimplexCategory`. | Open trusses: endpoint condition vacuous. | Target: equivalence of the full subcategory of open trusses with Mathlib `AugmentedSimplexCategory` (`WithInitial SimplexCategory`), regular dual `f^r m = #{i : f i < m}`. | BD4, BD6 | W2.1, B0 | `N–`, `W~` (no Mathlib Δ₊ equivalence), `DD–`. New statement. |
 | BD11 | **Bordism count.** W `Bordism/BordismCount.lean:1769` `bordism_count_theorem` (stars and bars, endpoint corrections). | — | Not required. B0 may use it as an oracle for sizes 0–3. | BD4 | B0 | `W✓`. `[W-only]`. |
 | BD12 | **No proper sub-bordism.** W `Bordism/SubBordism.lean:60` `eq_of_rel_subset`. | — | Optional lemma. | BD4 | W2.1 | `W✓`. `[W-only]`. |
@@ -113,8 +113,8 @@ checked equivalence of definitions).
 | ID | Result and citations | Exact source hypotheses | Native formulation and conventions | Needs | Owner | Evidence, relation |
 |---|---|---|---|---|---|---|
 | BU1 | **Definition of 1-truss bundle.** DD Def 2.54 `defn:1-truss-bundle` L2883 (garbled order symbols). W `Bundle/TotalSpaceDefs.lean` `TotalOneTrussBundle` (finite base, partial frame order total on fibres); primary W form `Bundle/Defs.lean:37` `OneTrussBundle` (fibres and arrows, i.e. a functor). TN `Bundle.lean:118` `OpenBundle` (functor form, open fibres). | Posets `B`, `(T,⊴)`, functor `dim`, order `≼` relating only elements of one fibre; fibres 1-trusses; arrow fibres bordisms. | `Bundle B E` (Tower.lean): `proj : E →o B`; `fibre x : OneTrussStr {e // proj e = x}` with the restricted face order; `arrow : x ≤ y → IsBordism (fibre x) (fibre y) (·.1 ≤ ·.1)`. `Bundle.dim`, `Bundle.arrowBordism`. Example `Coord.collageBundle` over `Fin 2`. | IV1, BD1 | W2.1 | `N✓` (definition, `collageBundle`). `W✓`. `[≡]` with `TotalOneTrussBundle`. |
-| BU2 | **Classifying functor** `χ_p : B ⥤ TBord`, i.e. `R_{y,z} ∘ R_{x,y} = R_{x,z}`. DD Constr 2.68 `constr:classification-1`. W: built into the functor form. | Bundle. | Target. Proof: both sides have the same singular map (transitivity), then BD4. | BD4, BD6 | W2.1 | `N–`, `W✓` (by construction), `DD✓`. |
-| BU3 | **Totalization and classification are inverse;** `TrsConc_1(B) ≃ Fun(B, TBord)`. DD Constr 2.69, Obs 2.74 `obs:classification-vs-totalization-1` L2984–2996 (no proof). W `Bundle/TotalSpaceIso.lean` (round trips up to iso), `TotalSpaceCategory.lean` `catEquivFunctor` (category on the total side **transported**), `Bundle/CatEquivalence.lean:88` `catEquivFunctor : OneTrussBundle B ≌ (B ⥤ OneTrussType)` (tautological). | Finite poset base. | Target with intrinsic concordance morphisms (BU4), not transported ones (PLAN B1). Base `[1]`, totalization direction: `Coord.collageBundle`. | BU1, BU2, BU4 | W2.1, B1 | `N✓ collageBundle` (base `[1]`, totalization only); rest `N–`. `W~` (equivalence by transport), `DD∘`. `[⊃]` intended: native morphisms are intrinsic. |
+| BU2 | **Classifying functor** `χ_p : B ⥤ TBord`, i.e. `R_{y,z} ∘ R_{x,y} = R_{x,z}`. DD Constr 2.68 `constr:classification-1`. W: built into the functor form. | Bundle. | `Bundle.arrow_comp` (arrow fibres compose: transitivity for one inclusion, `IsBordism.le_of_sing` for the other) and `Bundle.toFunctor : B ⥤ TBord` (BundleFunctor.lean). | BD4, BD6 | W2.1 | `N✓ toFunctor`, `W✓` (by construction), `DD✓`. |
+| BU3 | **Totalization and classification are inverse;** `TrsConc_1(B) ≃ Fun(B, TBord)`. DD Constr 2.69, Obs 2.74 `obs:classification-vs-totalization-1` L2984–2996 (no proof). W `Bundle/TotalSpaceIso.lean` (round trips up to iso), `TotalSpaceCategory.lean` `catEquivFunctor` (category on the total side **transported**), `Bundle/CatEquivalence.lean:88` `catEquivFunctor : OneTrussBundle B ≌ (B ⥤ OneTrussType)` (tautological). | Finite poset base. | `Bundle.ofFunctor F : Bundle B (Total F)` (total poset of `F : B ⥤ TBord`); round trips `Bundle.toFunctorOfFunctorIso : (ofFunctor F).toFunctor ≅ F` and `Bundle.totalIso : E ≃o Total p.toFunctor` over `B` (`totalIso_proj`, `totalIso_dim`), BundleFunctor.lean. Base and fibres share one universe. Bundle maps, concordances (BU4) and the equivalence of categories remain. | BU1, BU2, BU4 | W2.1, B1 | `N✓` round trips on objects; equivalence of categories `N–`. `W~` (equivalence by transport), `DD∘`. `[⊃]` intended: native morphisms are intrinsic. |
 | BU4 | **Concordances** are bundles over `B × [1]`; they correspond to natural transformations; invertible ones are unique. DD Def 2.70, Rmk 2.71. W `Bundle/TotalSpaceBordism.lean:139` `TotalOneTrussBundleBordism`, `bundleBordismToHom`/`homToBundleBordism` (a section, up to `Equivalent`), `CylinderFunctor.lean` `natTransCylinderEquiv`. | — | Target. | BU3 | W2.1, B1 | `N–`, `W~`, `DD✓`. |
 | BU5 | **Bundle maps are a different notion** (diposet maps over a base map). DD Def 2.63 `defn:1-truss-bundle-map` L2930, Term 2.64. W: absent from Appendix A; TN `Bundle.lean:244` `BundleMap` (base preserving). | — | Separate type from concordances and from proof steps (PLAN §2.2). Target in W2.2. | BU1, IV6 | W2.2 | `N–`, `W~`. |
 | BU6 | **Pullback and restriction.** DD Def 2.76 `constr:1-truss-bundle-pullback`, Rmk 2.78. TN `Poset.lean` (stability of poset coarsenings under pullback). | Monotone `G : B' → B`. | Target `Bundle.pullback`, with fibrewise balanced isomorphism to `p`. | BU1, IV4 | W2.1 | `N–`, `W~`. |
@@ -276,17 +276,32 @@ into `bordism_determined_by_singular` (`Bordism/Classification.lean:957`, unique
 of case analysis) and `singularMorphismToBordism`/`singularMorphism_equiv_bordism`
 (`BordismCount.lean`).
 
-**Native, proved so far** (`fct/FCT/Truss/OpenBordism.lean`): the existence half in the open
-case,
+**Native, proved.** Uniqueness for all 1-trusses (`fct/FCT/Truss/Determination.lean`):
+
+```lean
+theorem IsBordism.eq_of_sing (h : IsBordism X Y R) (h' : IsBordism X Y R')
+    (hs : ∀ a b, X.dim a = 0 → (R a b ↔ R' a b)) : R = R'
+theorem Bordism.ext_sing {B B' : Bordism X Y} (h : B.sing = B'.sing) : B = B'
+```
+
+The proof is formula-free. It uses the singular-row lemma (`dim_eq_zero_of_rel`: a singular
+element relates only to singular elements), totality (`exists_rel_right`) and frame covers. Each
+case ends in a bimonotonicity contradiction for `R` or `R'`, so closed and half-open trusses need
+no separate treatment. B0's `Diagram.Theory.Comparison.eq_bordOfSing` proves the open case for its
+Boolean encoding by comparing with the explicit formula. Only its statement was consulted (P9).
+
+Existence in the open case (`fct/FCT/Truss/OpenBordism.lean`):
 
 ```lean
 theorem Coord.isBordism_openRel (f : Fin k →o Fin l) :
     IsBordism (str (2 * k + 1) 1) (str (2 * l + 1) 1) (openRel f)
 theorem Coord.openBordism_sing (j : Fin k) :
     (openBordism f).rel (Open.sing j) (Open.sing (f j))
+theorem Coord.eq_openBordism (f : Fin k →o Fin l) (B : Bordism ...)
+    (hf : ∀ j, B.rel (Open.sing j) (Open.sing (f j))) : B = openBordism f
 ```
 
-where `openRel f a b ↔ lo f a ≤ b ≤ hi f a` on positions is DD's formula. The proof rests on
+`openRel f a b ↔ lo f a ≤ b ≤ hi f a` on positions is DD's formula. The existence proof rests on
 `hi_le_lo` (frame-earlier source elements have frame-earlier target intervals), which is also the
 whole content of bimonotonicity.
 
@@ -366,12 +381,12 @@ recorded in the relevant module docstring.
    synonym `OneTrussStr.Fr`. This avoids W's `FrameOrder` synonym on the carrier itself.
 2. **Strict dimension condition.** `dim_of_lt` makes explicit what DD Def 2.9 leaves implicit
    (IV1). `Fin 2` with `0` singular matches W's Chapter-2 library and avoids a custom inductive.
-3. **Universes.** Intrinsic 1-trusses and bundles are universe polymorphic (`Type u`). The
-   skeletal categories `TBord` and `LBord C` will use coordinate objects. Then `TBord : Type` and,
-   for `C : Type u₁` with `[Category.{v₁} C]`, `LBord C : Type (max u₁ v₁)` with
-   `Category.{max u₁ v₁}`, a fixed point of iteration from `n = 1` on. This replaces W's
-   `Cat.{max 1 w, max 1 w}` bump (LB4) and does not force objects and morphisms of `C` into one
-   universe, which TN does. `Tower n B : Type (u+1)` for `B : PartOrd.{u}`.
+3. **Universes and objects.** Intrinsic 1-trusses and bundles are universe polymorphic
+   (`Type u`). *W2.1 ruling:* the objects of `TBord.{u}` are **all** 1-trusses with carrier in
+   `Type u`, with `Category.{u}`. The coordinate skeleton is a theorem (`TBord.isoCoord`, via the
+   classification), not the definition. Labels are `C : Type u₁` with `[Category.{v₁} C]`.
+   `Tower n B : Type (u+1)` for `B : PartOrd.{u}`. `Bundle.toFunctor`/`ofFunctor` put the base,
+   the total poset and the fibres in one universe.
 4. **Variance.** Bordisms are contravariant in the source and covariant in the target face order
    (`IsBordism.mono`). In the collage `inl a ≤ inr b ↔ R a b`, so arrows run from the source
    fibre to the target fibre and from generic to special. Dualities use `OrderDual`
@@ -384,13 +399,18 @@ recorded in the relevant module docstring.
    indices, not fields, so composition can only glue equal boundaries. Endpoint data of 1-trusses
    (`end₋`, `end₊`, endpoint types) will be derived from the frame order, not stored.
 7. **Bundles in total-poset form; towers by upper truncation.** `Bundle B E` follows DD Def 2.54
-   with fibres as subtypes. The functor form is to be a theorem (BU3), not the definition, so that
+   with fibres as subtypes. *W2.1 ruling, done:* the functor form is a theorem (BU2, BU3,
+   `FCT.Truss.BundleFunctor`), not the definition, so that
    concordances and bundle maps stay distinct types. `Tower (n+1) B` is a bundle over `B` followed
    by a tower over its total poset, which needs neither mutual recursion nor W's package trick.
-8. **Decidability.** All bordism fields are first-order over finite carriers, so `decide` checks
-   small examples on `Coord`. The interface uses `∃`/`∀` pairs instead of `∃!`.
+8. **Decidability and stored maps.** All `IsBordism` fields are first-order over finite carriers,
+   so `decide` checks small examples on `Coord`. The predicate uses `∃`/`∀` pairs instead of
+   `∃!`. *W2.1 ruling:* the structure `Bordism` stores the singular map `sing` and the regular map
+   `reg` as data, with `rel_sing`, `rel_reg`. `Bordism.ext` (from `rel`) and `Bordism.ext_sing`
+   (from `sing`, DD 2.51) are separate lemmas. `Bordism.ofIsBordism` chooses the maps when only
+   the predicate is known.
 9. **Module system.** All files are Lean modules with `@[expose] public section`, so downstream
-   `decide` and `rfl` can unfold the definitions (docs/Conventions.md on branch `i0-integration`).
+   `decide` and `rfl` can unfold the definitions (docs/Conventions.md §2).
 
 **Examples supplied for consumers** (all checked): the trivial open and closed 1-trusses and their
 duality; `𝕋(3,1)`'s two strict face relations; a regular non-singular and a singular non-regular
@@ -401,10 +421,11 @@ slice `0 ⟶ 1`, and the absence of its reverse; the collage of a coordinate bor
 the two-element chain; `openBordism` of the empty map `Fin 0 → Fin 1` and of `Fin 2 → Fin 1`; towers `pointAppearsTower` and the labelled `regularStepTower` over `Fin 2`.
 
 **Import audit.** `fct/FCT/Truss/*.lean` import only `FCT.Truss.*` and Mathlib
-(`Order.Cover`, `Order.SuccPred.Nat`, `Data.Fintype.{EquivFin,Card,Sum}`, `Data.Finset.Sort`,
-`Order.Hom.Set`, `Order.Category.PartOrd`, `CategoryTheory.{Category.Preorder,EqToHom}`). No W, H
-or Q module, toolchain or module graph is used.
+(`Order.Cover`, `Order.SuccPred.Nat`, `Order.Atoms.Finite`, `Data.Fintype.{EquivFin,Card,Sum}`,
+`Data.Finset.Sort`, `Order.Hom.Set`, `Order.Category.PartOrd`,
+`CategoryTheory.{Category.Preorder,EqToHom,Opposites}`). No W, H or Q module, toolchain or module
+graph is used. `scripts/check-imports.py` and `scripts/Audit.lean` (import closure) pass.
 
-**Axiom audit.** A `run_cmd` collecting `Lean.collectAxioms` over every constant with prefix
-`FCT.Truss` (444 constants on this branch) finds only `propext`, `Classical.choice` and
-`Quot.sound`. No `sorry`, `native_decide` or `axiom`.
+**Axiom audit.** `lake env lean --run ../scripts/Audit.lean --roots FCT --modules FCT --pending
+../scripts/module-system-pending.txt --ns FCT` reports 12 modules and 769 declarations within
+`propext`, `Classical.choice` and `Quot.sound`. No `sorry`, `native_decide` or `axiom`.
