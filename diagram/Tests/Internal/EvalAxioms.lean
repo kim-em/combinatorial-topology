@@ -3,6 +3,7 @@ import Tests.Internal.EvalInterchange
 import Tests.Internal.EvalHeight
 import Tests.Internal.EvalGComp
 import Tests.Internal.EvalResolve
+import Tests.Internal.EvalNormal
 
 /-!
 # Axiom audit of K1-eval
@@ -132,3 +133,15 @@ open Diagram.Internal.Eval
 /-- info: 'K1EvalResolveTest.fmm_resolves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1EvalResolveTest.fmm_resolves
+
+/-- info: 'Diagram.Internal.Eval.eq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms eq_of_equivalent
+
+/-- info: 'Diagram.Internal.Eval.evalCellH_eq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms evalCellH_eq_of_equivalent
+
+/-- info: 'K1EvalNormalTest.interchange_not_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalNormalTest.interchange_not_equivalent
