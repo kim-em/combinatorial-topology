@@ -201,3 +201,7 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.decD_enc2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.decD_enc2
+
+/-- info: 'Diagram.Internal.Eval.enc2_nf_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.enc2_nf_spec

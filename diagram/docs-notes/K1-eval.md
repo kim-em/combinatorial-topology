@@ -339,6 +339,14 @@ to the encoded source and backward to the encoded target (`fwd_encM1`, `bwd_encM
 of `enc2 X` are the encoded slices of `X` (`slices_enc2`). On valid zigzags with globular legs
 (`LegsGlobular`) decoding inverts the encoding (`decD_enc2`).
 
+*Normal forms.* `Eval/NfGlob.lean`. HRV's normalisation invariant holds for the label level
+(`labGlob_inv`, from `GlobInv.iter`), so the normal form of a globular diagram is globular
+(`nf_glob`). Decoded legs have identity regular components, so a decoded 2-code is globular
+(`glob_of_decD`) and the legs of its normal form are globular (`nf_legsGlobular`). The normal form
+of a checked 2-code is therefore the decoding of its encoding (`decD_enc2_nf`). By K2's
+`localTyped_iff_nf`, the encoded normal form is locally typed exactly when the code is
+(`enc2_nf_spec`).
+
 ## 9. Not done (next deliveries)
 
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
