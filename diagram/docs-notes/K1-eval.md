@@ -732,8 +732,54 @@ K2's `cone3_classify` produces a disjoint merge cone for every cone of a checked
 - `ev3Code` in both legs, including the associator with two source heights;
 - `contractIn` through the singular slice of a 3-cell applied beside a bead, in both legs.
 
-**Support boundary.** Only the code is defined. The value of a merge cone is a fixed
-interchanger path (`blk`) followed by the 3-cells in context, and it is not yet written.
+*Canonical orders* (`MergeG.canon`, `canon'`, `cells`). In `canon` the items are applied right
+to left at their offsets in `W₀`, each 3-cell's declared source events contiguous. In `canon'`
+each 3-cell's target events replace its source events. The 3-cells as 3-events take `canon` to
+`canon'`.
+
+## 8o. The value of a merge cospan
+
+`Eval/GSort.lean`, `Eval/MergeVal.lean`.
+
+A cospan whose legs are one merge cone each, `m` forward and `m'` backward at the same index,
+replaces the source heights of `m` by those of `m'`. Its singular slice holds the 3-cells'
+apexes, so it has no value of its own. The value goes through the canonical orders:
+
+  flat (src m) → canon m → canon' m = canon m' ← flat (src m')
+
+*Reorderings* (`Gens2G.GSteps`). A reordering of `es` into `es'` on `w`: if `es` is typed, so is
+`es'`, with the same final word, and there is an invertible 3-cell between the values. They
+compose, extend by events before and after (`pre`, `cons`, `app`), and include the swap of two
+consecutive disjoint events (`swap`, the interchanger in context `ichgIn`).
+
+*The sort* (`insK`, `sortK`, `sortSteps`). Insertion sort by decreasing key. It is stable: events
+with equal keys keep their order. Inserting an event moves it past each event of larger key,
+which must lie right of the inserted event's target block. `InsOK`/`SortOK` say so, and are
+decidable. Under `SortOK` every intermediate list is typed, by `swap_ok`. This is the sort-typing
+lemma. It carries no disjointness hypothesis on the events, because each swap checks its own.
+
+*Keys* (`heightAtK`, `MergeG.srcK`). The flat source order, with each event keyed by the
+position of its item. Sorting it puts the items right to left, and each 3-cell's events in their
+height order, which is their declared order. `MergeG.Sorts` says the sort is valid and ends at
+`canon` (decidable).
+
+*Typed merge cospans* (`MCospOK`), a decidable condition. The two cones are at the same index,
+in the right legs. The source heights of `m` are the heights at that index. Both sorts are
+valid. The 3-cells are typed on `canon m` over the word below the cone, and end at `canon m'`.
+The heights after the cospan (`mNext`) are typed.
+
+*Value* (`Gens3.mergeVal`). The sort of `m`, the 3-cells (`evalSeq3`), and the inverse of the
+sort of `m'`, in the context of the heights below and above the cone (`inCtx`). The code is
+`mCode`.
+
+*Test* (`Tests/Internal/EvalMergeVal.lean`). θ beside a bead: the contracted cospan of `genD` is
+`mCode` of two merge cones. It is typed, and its sort moves the bead past θ's source event.
+With the associator on heights 0 and 2 and a passive `m` on height 1, the sort is valid.
+
+**Support boundary.** The sort and 3-cell conditions are checked, not derived. That they hold
+for every cone of a checked, locally typed 3-diagram is part of the resolution theorem. A merge
+cospan is not yet a `Step3`. Reading it back from its code (needed for `decodeStep_code`, hence
+uniqueness) means recovering the items, and each 3-cell's heights, from the cone code.
 
 ## 9. Not done (next deliveries)
 
