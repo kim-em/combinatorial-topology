@@ -862,7 +862,7 @@ theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-dia
 (`wEnd`, `resolveH`; the 2-dimensional theorem gives these for typed, unit-free sources), and
 `StepsLand`.
 
-**Open: `StepsLand`.** For each segment of a classified cospan it must derive `MCospOK`:
+**Open: `StepsLand`**, reduced to `StepFacts` in §8v. For each segment of a classified cospan it must derive `MCospOK`:
 * the slice bookkeeping: cone sources are the slice cospans at their index (checker, as
   `succ_fwd_source`), the keep sides carry the merged heights (cone target equals the slice above
   at the keep's position), the heights after all segments code the slice above, and both slices
@@ -925,6 +925,42 @@ offsets past its block (`canonAux_off`, `pairwise_blk`), so they do not change t
 end of the block (`take_seqApply`). The end point after the block comes from the typing of the
 word and of the declared source (`Bd3.ok`). Each application keeps the list typed
 (`ev3At.apply_ok`).
+
+## 8v. The resolution theorem in dimension 3, from the checker-level facts
+
+`Eval/Resolve3Main.lean`.
+
+`StepsLand` is derived (`stepsLand_of_facts`) from `StepFacts`. For every cospan read from
+heights coding the regular slice below it, each segment has its `SegFacts`, and the heights
+after the step code the regular slice above. `SegFacts` is what remains open of `MCospOK`, all
+of it checker-level:
+
+* `len`, `src`, `next`, `tgt`: the slice bookkeeping;
+* `pair` (`PairKind`): the segment is two disjoint readings with equal targets, or a disjoint pure
+  contraction with its keep in the other leg. This comes from `ConeClassified` and the pairing by
+  singular height (`pairCones`), with the order of cone indices from the checker;
+* `window` (`MergeG.Window`): each 3-cell's block of the word below the cone is the source word of
+  its generator. This comes from `checkCone` on the apex cone, with a presentation check.
+
+The other conditions are proved (`mCospOK_of_facts`): the legs and `src'` from the kind of the
+segment; both sorts (`MergeG.sorts_of_disjoint`, `keep_sorts`); `cells` (`MergeG.cells_of_window`,
+with `canon` typed by `sortK_ok`, the typing of the sort without a model; a forward keep has no
+3-cells); and `apply` (`apply_of_target`, `apply_keepB`, `apply_keepF`).
+
+**The main theorem in dimension 3.** Take a presentation with `Tagged`, `Tagged3` and
+`Tagged3Bwd`, and a checked 3-cell `c : Cell P 3 s t` with:
+
+* `ConeClassified P c.code`, K2's `cone3_classify`;
+* the resolution of its source (`hb`, `hE`), which the 2-dimensional theorem gives for typed,
+  unit-free sources;
+* `StepFacts`.
+
+Then `c` resolves (`Cell.resolve3H?_isSome_of_facts`). It has exactly one resolution, and in
+every Gray model its value `evalCell3H G r` is the same for every resolution
+(`eval3_wellDefined`).
+
+The hypotheses that remain beyond `ConeClassified` are `StepFacts` (bookkeeping, pairing and
+windows) and the resolution of the source.
 
 ## 9. Not done (next deliveries)
 

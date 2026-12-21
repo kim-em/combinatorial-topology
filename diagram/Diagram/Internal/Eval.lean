@@ -43,6 +43,7 @@ public import Diagram.Internal.Eval.ResolveTyped3
 public import Diagram.Internal.Eval.MergeSort
 public import Diagram.Internal.Eval.StepsLand
 public import Diagram.Internal.Eval.MergeCells
+public import Diagram.Internal.Eval.Resolve3Main
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
@@ -50,7 +51,7 @@ public import Diagram.Internal.Eval.MergeCells
 The second semantics of K1, in dimensions `n ≤ 2`: stated models (`Eval.Model`), and the
 evaluation and resolution of checked cells (`Eval.Eval`), the binary interchanger
 (`Eval.Interchange`) and its form for any two consecutive disjoint events (`Eval.Order`) and for
-any order of the events of a height (`Eval.Schedule`, `Eval.HeightSep`), Gray categories as the target in dimension 3 with 2-diagrams and 3-events evaluated there and 3-diagrams read as 3-events (`Eval.Gray`, `Eval.GrayEval`, `Eval.Model3`, `Eval.Resolve3`), the interchanger on event lists and the values of contractions, and the reading of 3-diagrams with interchanger steps (`Eval.Ichg`, `Eval.Ctr`, `Eval.Resolve3H`), Gray coherence for interchangers of events (`Eval.GrayCoh`), merge cones of 3-diagrams and the values of merge cospans (`Eval.CtrG`, `Eval.GSort`, `Eval.MergeVal`), cospans with several merge cones per leg and their reading (`Eval.MergeSeg`, `Eval.ReadMerge`), the validity of the sort of every disjoint merge cone (`Eval.MergeSort`), the cone-level parts of the one-cospan lemma (`Eval.StepsLand`, `Eval.MergeCells`), heights of several events (`Eval.Height`), and formation trees with the
+any order of the events of a height (`Eval.Schedule`, `Eval.HeightSep`), Gray categories as the target in dimension 3 with 2-diagrams and 3-events evaluated there and 3-diagrams read as 3-events (`Eval.Gray`, `Eval.GrayEval`, `Eval.Model3`, `Eval.Resolve3`), the interchanger on event lists and the values of contractions, and the reading of 3-diagrams with interchanger steps (`Eval.Ichg`, `Eval.Ctr`, `Eval.Resolve3H`), Gray coherence for interchangers of events (`Eval.GrayCoh`), merge cones of 3-diagrams and the values of merge cospans (`Eval.CtrG`, `Eval.GSort`, `Eval.MergeVal`), cospans with several merge cones per leg and their reading (`Eval.MergeSeg`, `Eval.ReadMerge`), the validity of the sort of every disjoint merge cone (`Eval.MergeSort`), the cone-level parts of the one-cospan lemma (`Eval.StepsLand`, `Eval.MergeCells`), the resolution theorem and well-defined evaluation in dimension 3 from the checker-level facts that remain (`Eval.Resolve3Main`), heights of several events (`Eval.Height`), and formation trees with the
 whiskering coherence law (`Eval.GComp`), and the resolution theorem for checked, locally typed,
 unit-free 2-diagrams (`Eval.Resolve`, `Eval.Place`, `Eval.Chain`, `Eval.ResolveTyped`), and N4
 equivalence on normal codes (`Eval.Normal`) and on codes with identity levels (`Eval.IdLevel`), and deleting a weak-unit strand from a

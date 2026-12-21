@@ -11,6 +11,7 @@ import Diagram.Internal.Eval.ResolveTyped3
 import Diagram.Internal.Eval.MergeSort
 import Diagram.Internal.Eval.StepsLand
 import Diagram.Internal.Eval.MergeCells
+import Diagram.Internal.Eval.Resolve3Main
 
 /-!
 # Axiom audit of K1-eval
@@ -460,3 +461,15 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.MergeG.cells_of_window' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.MergeG.cells_of_window
+
+/-- info: 'Diagram.Internal.Eval.stepsLand_of_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.stepsLand_of_facts
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_facts
+
+/-- info: 'Diagram.Internal.Eval.eval3_wellDefined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.eval3_wellDefined
