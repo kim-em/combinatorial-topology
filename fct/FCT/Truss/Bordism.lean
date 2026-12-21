@@ -24,8 +24,8 @@ Boolean profunctor for the face orders, bifunctional and bimonotone.
   keeps every field decidable on finite carriers.
 * **Bimonotonicity.** No `a ≺ a'`, `b ≺ b'` with `R a b'` and `R a' b`.
 
-The composition of bordisms and the singular-determination theorem (DD Lemma 2.51) are W2
-targets.  This file proves the identity bordism on the coordinate model, constructs the
+The composition of bordisms is in `FCT.Truss.Composition` and singular determination (DD
+Lemma 2.51) in `FCT.Truss.Determination`.  This file proves the identity bordism on the coordinate model, constructs the
 collage partial order of any bordism (its total poset over the two-element chain), and defines
 labelled bordisms with strict boundary labels.
 -/
@@ -50,11 +50,20 @@ structure IsBordism (X : OneTrussStr T) (Y : OneTrussStr S) (R : T → S → Pro
   reg_unique : ∀ a a' b, X.dim a = 1 → X.dim a' = 1 → R a b → R a' b → Y.dim b = 1 → a = a'
   bimono : ∀ ⦃a a' : T⦄ ⦃b b' : S⦄, X.FLT a a' → Y.FLT b b' → R a b' → R a' b → False
 
-/-- A bordism `X ⇸ Y` of 1-trusses. -/
+/-- A bordism `X ⇸ Y` of 1-trusses, with its singular map `sing X → sing Y` and its regular map
+`reg Y → reg X` stored as data.  Both are determined by `rel` (`Bordism.ext`), so the data only
+makes them computable; DD Lemma 2.51 (`FCT.Truss.Determination`) shows that `sing` in turn
+determines `rel`. -/
 structure Bordism (X : OneTrussStr T) (Y : OneTrussStr S) where
   /-- The underlying relation. -/
   rel : T → S → Prop
   isBordism : IsBordism X Y rel
+  /-- The singular map. -/
+  sing : {a // X.dim a = 0} → {b // Y.dim b = 0}
+  rel_sing : ∀ a, rel a.1 (sing a).1
+  /-- The regular map, contravariant. -/
+  reg : {b // Y.dim b = 1} → {a // X.dim a = 1}
+  rel_reg : ∀ b, rel (reg b).1 b.1
 
 namespace IsBordism
 
@@ -76,6 +85,46 @@ lemma iff (X : OneTrussStr T) (Y : OneTrussStr S) (R : T → S → Prop) :
     exact ⟨h1, fun _ _ _ _ => h2 _ _ _ _, h3, h4, h5, h6, fun _ _ _ _ => h7 _ _ _ _⟩
 
 end IsBordism
+
+namespace Bordism
+
+variable {X : OneTrussStr T} {Y : OneTrussStr S}
+
+/-- A bordism with its singular and regular maps chosen. -/
+noncomputable def ofIsBordism {R : T → S → Prop} (h : IsBordism X Y R) : Bordism X Y where
+  rel := R
+  isBordism := h
+  sing a := ⟨(h.sing_exists a.1 a.2).choose, (h.sing_exists a.1 a.2).choose_spec.1⟩
+  rel_sing a := (h.sing_exists a.1 a.2).choose_spec.2
+  reg b := ⟨(h.reg_exists b.1 b.2).choose, (h.reg_exists b.1 b.2).choose_spec.1⟩
+  rel_reg b := (h.reg_exists b.1 b.2).choose_spec.2
+
+@[simp] lemma ofIsBordism_rel {R : T → S → Prop} (h : IsBordism X Y R) :
+    (ofIsBordism h).rel = R := rfl
+
+/-- `sing a` is the unique singular element related to `a`. -/
+lemma sing_eq (B : Bordism X Y) {a : T} (ha : X.dim a = 0) {b : S} (hb : Y.dim b = 0)
+    (h : B.rel a b) : (B.sing ⟨a, ha⟩).1 = b :=
+  B.isBordism.sing_unique a _ b (B.sing ⟨a, ha⟩).2 hb (B.rel_sing ⟨a, ha⟩) h ha
+
+/-- `reg b` is the unique regular element related to `b`. -/
+lemma reg_eq (B : Bordism X Y) {b : S} (hb : Y.dim b = 1) {a : T} (ha : X.dim a = 1)
+    (h : B.rel a b) : (B.reg ⟨b, hb⟩).1 = a :=
+  B.isBordism.reg_unique _ a b (B.reg ⟨b, hb⟩).2 ha (B.rel_reg ⟨b, hb⟩) h hb
+
+/-- A bordism is determined by its relation. -/
+@[ext] theorem ext {B B' : Bordism X Y} (h : B.rel = B'.rel) : B = B' := by
+  obtain ⟨R, hR, s, hs, r, hr⟩ := B
+  obtain ⟨R', hR', s', hs', r', hr'⟩ := B'
+  subst h
+  have h1 : s = s' := funext fun a =>
+    Subtype.ext (hR.sing_unique a.1 _ _ (s a).2 (s' a).2 (hs a) (hs' a) a.2)
+  have h2 : r = r' := funext fun b =>
+    Subtype.ext (hR.reg_unique _ _ b.1 (r b).2 (r' b).2 (hr b) (hr' b) b.2)
+  subst h1 h2
+  rfl
+
+end Bordism
 
 -- The seven-fold conjunction exceeds the default instance-size bound.
 set_option synthInstance.maxSize 4096 in
@@ -114,8 +163,13 @@ theorem isBordism_le : IsBordism (str n d) (str n d) (· ≤ ·) where
     · unfold IsReg at h1r h2r; unfold Adj at h1a h2a; omega
 
 /-- The identity bordism of a coordinate 1-truss: its face order. -/
-def idBordism (n : ℕ) [NeZero n] (d : Fin 2) : Bordism (str n d) (str n d) :=
-  ⟨(· ≤ ·), isBordism_le⟩
+def idBordism (n : ℕ) [NeZero n] (d : Fin 2) : Bordism (str n d) (str n d) where
+  rel := (· ≤ ·)
+  isBordism := isBordism_le
+  sing := id
+  rel_sing _ := le_rfl
+  reg := id
+  rel_reg _ := le_rfl
 
 end Coord
 
@@ -234,7 +288,13 @@ theorem isBordism_point_appears :
     IsBordism (str 1 1) (str 3 1) (fun _ _ => True) := by decide
 
 /-- The bordism of a point appearing, `𝕋(1, 1) ⇸ 𝕋(3, 1)`. -/
-def pointAppears : Bordism (str 1 1) (str 3 1) := ⟨fun _ _ => True, isBordism_point_appears⟩
+def pointAppears : Bordism (str 1 1) (str 3 1) where
+  rel _ _ := True
+  isBordism := isBordism_point_appears
+  sing a := absurd a.2 ((by decide : ∀ a : Coord 1 1, (str 1 1).dim a ≠ 0) a.1)
+  rel_sing _ := trivial
+  reg _ := ⟨⟨0⟩, rfl⟩
+  rel_reg _ := trivial
 
 /-- Its total poset over the two-element chain has four elements. -/
 example : Fintype.card (Collage pointAppears) = 4 := rfl

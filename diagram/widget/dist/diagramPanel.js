@@ -6,39 +6,63 @@ import { EditorContext, useRpcSession } from "@leanprover/infoview";
 
 // src/scene.ts
 var SCENE_SCHEMA = "diagram.scene";
-var SCENE_VERSION = 1;
-var PROTOCOL_VERSION = 1;
+var SCENE_VERSION = 2;
+var PROTOCOL_VERSION = 2;
+function validateSub(d, name) {
+  if (d.error && d.layers.length === 0) return void 0;
+  const n = d.layers.length;
+  if (d.boundaries.length !== n + 1) return `${name}: expected ${n + 1} boundaries`;
+  const ids = new Set(d.wires.map((w) => w.id));
+  for (const b of d.boundaries) for (const w of b)
+    if (!ids.has(w)) return `${name}: unknown wire ${w}`;
+  for (const l of d.layers) {
+    const before = d.boundaries[l.index - 1], after = d.boundaries[l.index];
+    if (!before || !after) return `${name}: layer ${l.index} out of range`;
+    const slice = before.slice(l.left, l.left + l.inputs.length);
+    if (slice.length !== l.inputs.length || slice.some((w, k) => w !== l.inputs[k]))
+      return `${name}: layer ${l.index} inputs do not match its boundary`;
+    const out = after.slice(l.left, l.left + l.outputs.length);
+    if (out.some((w, k) => w !== l.outputs[k]))
+      return `${name}: layer ${l.index} outputs do not match its boundary`;
+  }
+  return void 0;
+}
 function validateScene(s) {
   if (!s || s.schema !== SCENE_SCHEMA) return `not a ${SCENE_SCHEMA} document`;
   if (s.version !== SCENE_VERSION)
     return `scene version ${s.version} is not supported (client reads ${SCENE_VERSION})`;
   if (s.protocol !== PROTOCOL_VERSION)
     return `protocol ${s.protocol} is not supported (client speaks ${PROTOCOL_VERSION})`;
-  if (!Array.isArray(s.goals)) return "scene has no goals array";
-  for (const g of s.goals) for (const side of g.sides ?? []) {
+  return validateGoals(s.goals);
+}
+function validateGoals(goals) {
+  if (!Array.isArray(goals)) return "scene has no goals array";
+  for (const g of goals) for (const side of g.sides ?? []) {
     if (side.error) continue;
-    const n = side.layers.length;
-    if (side.boundaries.length !== n + 1) return `side ${side.name}: expected ${n + 1} boundaries`;
-    const ids = new Set(side.wires.map((w) => w.id));
-    for (const b of side.boundaries) for (const w of b)
-      if (!ids.has(w)) return `side ${side.name}: unknown wire ${w}`;
-    for (const l of side.layers) {
-      const before = side.boundaries[l.index - 1], after = side.boundaries[l.index];
-      const slice = before.slice(l.left, l.left + l.inputs.length);
-      if (slice.length !== l.inputs.length || slice.some((w, k) => w !== l.inputs[k]))
-        return `side ${side.name}: layer ${l.index} inputs do not match its boundary`;
-      const out = after.slice(l.left, l.left + l.outputs.length);
-      if (out.some((w, k) => w !== l.outputs[k]))
-        return `side ${side.name}: layer ${l.index} outputs do not match its boundary`;
-    }
+    const e = validateSub(side, `side ${side.name}`) ?? (side.structural && validateSub(side.structural, `side ${side.name} (structural view)`)) ?? (side.scalars ?? []).map((sc) => validateSub(sc.diagram, `side ${side.name}, scalar ${sc.layer}`)).find((x) => x);
+    if (e) return e;
   }
   return void 0;
 }
 var defaultLayout = { dx: 44, dy: 52, margin: 26, charWidth: 7.5 };
+function structuralGlyph(label) {
+  const inv = label.includes(".inv") || label.includes("⁻¹");
+  if (label.includes("αₗ") || label.includes("α_")) return inv ? "α⁻¹" : "α";
+  if (label.includes("λₗ") || label.includes("λ_")) return inv ? "λ⁻¹" : "λ";
+  if (label.includes("ρ_")) return inv ? "ρ⁻¹" : "ρ";
+  if (label.includes("⊗𝟙") || label.includes("MonoidalCoherence")) return "≅";
+  return label.length > 8 ? label.slice(0, 7) + "…" : label;
+}
+function nodeLabel(l) {
+  if (l.kind === "structural") return structuralGlyph(l.label);
+  if (l.braid !== void 0) return l.label.includes(".inv") ? "β⁻¹" : "β";
+  return l.label;
+}
 function layoutSide(side, opt = defaultLayout) {
   const bs = side.boundaries;
   const maxW = Math.max(1, ...bs.map((b) => b.length), ...side.layers.map((l) => 1 + l.left));
-  const width = opt.margin * 2 + maxW * opt.dx;
+  const labelW = Math.max(0, ...side.layers.map((l) => l.braid !== void 0 || l.kind === "structural" ? 0 : nodeLabel(l).length * opt.charWidth + 12));
+  const width = Math.max(opt.margin * 2 + maxW * opt.dx, labelW + opt.margin * 2);
   const height = opt.margin * 2 + Math.max(1, side.layers.length) * opt.dy + opt.dy * 0.6;
   const top = opt.margin + opt.dy * 0.3;
   const cx = width / 2;
@@ -46,6 +70,8 @@ function layoutSide(side, opt = defaultLayout) {
   const yAt = (k) => top + k * opt.dy;
   const nodes = [];
   const segments = [];
+  const points = [];
+  bs.forEach((b, k) => b.forEach((wire, pos) => points.push({ k, pos, wire, x: xAt(b, pos), y: yAt(k) })));
   side.layers.forEach((l, idx) => {
     const k = idx + 1;
     const before = bs[k - 1], after = bs[k];
@@ -55,41 +81,58 @@ function layoutSide(side, opt = defaultLayout) {
       ...l.outputs.map((_, j) => xAt(after, l.left + j))
     ];
     const nx = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : cx + (l.left - (before.length - 1) / 2 - 0.5) * opt.dx;
-    const label = l.kind === "structural" ? structuralGlyph(l.label) : l.label;
-    const w = l.kind === "structural" && xs.length > 1 ? Math.max(...xs) - Math.min(...xs) + 16 : Math.max(24, label.length * opt.charWidth + 12);
-    const h = l.kind === "structural" ? 10 : 22;
+    const label = nodeLabel(l);
+    const isBraid = l.braid !== void 0;
+    const w = isBraid ? 16 : l.kind === "structural" && xs.length > 1 ? Math.max(...xs) - Math.min(...xs) + 16 : Math.max(24, label.length * opt.charWidth + 12);
+    const h = isBraid ? 16 : l.kind === "structural" ? 10 : 22;
     nodes.push({ layer: l, x: nx, y: ym, w, h });
     const consumed = new Set(l.inputs), produced = new Set(l.outputs);
+    const front = /* @__PURE__ */ new Set();
+    if (isBraid) {
+      const p = l.braid;
+      const block = l.braidOver === "second" ? l.inputs.slice(p) : l.inputs.slice(0, p);
+      block.forEach((w2) => front.add(w2));
+    }
     before.forEach((wire, i) => {
+      const fromB = { k: k - 1, pos: i };
       if (consumed.has(wire) && !produced.has(wire)) {
-        segments.push({ wire, from: { x: xAt(before, i), y: ys }, to: { x: nx, y: ym } });
+        segments.push({ wire, row: k, fromB, from: { x: xAt(before, i), y: ys }, to: { x: nx, y: ym } });
       } else {
         const j = after.indexOf(wire);
-        if (j >= 0) segments.push({ wire, from: { x: xAt(before, i), y: ys }, to: { x: xAt(after, j), y: ye } });
+        if (j >= 0) segments.push({
+          wire,
+          row: k,
+          fromB,
+          over: front.has(wire) || void 0,
+          from: { x: xAt(before, i), y: ys },
+          to: { x: xAt(after, j), y: ye }
+        });
       }
     });
     after.forEach((wire, j) => {
       if (produced.has(wire) && !consumed.has(wire))
-        segments.push({ wire, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye } });
+        segments.push({ wire, row: k, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye } });
     });
   });
   const b0 = bs[0] ?? [], bn = bs[bs.length - 1] ?? [];
-  const y0 = yAt(0), yn = yAt(side.layers.length);
-  b0.forEach((wire, i) => segments.push({ wire, from: { x: xAt(b0, i), y: y0 - opt.dy * 0.3 }, to: { x: xAt(b0, i), y: y0 } }));
-  bn.forEach((wire, i) => segments.push({ wire, from: { x: xAt(bn, i), y: yn }, to: { x: xAt(bn, i), y: yn + opt.dy * 0.3 } }));
+  const n = side.layers.length;
+  const y0 = yAt(0), yn = yAt(n);
+  b0.forEach((wire, i) => segments.push({ wire, row: 0, from: { x: xAt(b0, i), y: y0 - opt.dy * 0.3 }, to: { x: xAt(b0, i), y: y0 } }));
+  bn.forEach((wire, i) => segments.push({ wire, row: n + 1, fromB: { k: n, pos: i }, from: { x: xAt(bn, i), y: yn }, to: { x: xAt(bn, i), y: yn + opt.dy * 0.3 } }));
   return {
     width,
     height,
     nodes,
     segments,
+    points,
     sourceLabels: b0.map((wire, i) => ({ wire, x: xAt(b0, i), y: y0 - opt.dy * 0.3 })),
     targetLabels: bn.map((wire, i) => ({ wire, x: xAt(bn, i), y: yn + opt.dy * 0.3 }))
   };
 }
-function structuralGlyph(label) {
-  if (label.includes("αₗ") || label.includes("α_")) return label.includes(".inv") ? "α⁻¹" : "α";
-  if (label.includes("λₗ") || label.includes("λ_")) return label.includes(".inv") ? "λ⁻¹" : "λ";
-  return label.length > 8 ? label.slice(0, 7) + "…" : label;
+function sliceSub(d, i, j) {
+  const lo = Math.max(1, i), hi = Math.min(d.layers.length, j);
+  if (lo > hi) return d;
+  return { ...d, layers: d.layers.slice(lo - 1, hi), boundaries: d.boundaries.slice(lo - 1, hi + 1) };
 }
 function segmentPath(s) {
   const my = (s.from.y + s.to.y) / 2;
@@ -99,59 +142,144 @@ function segmentPath(s) {
 var PALETTE = ["#4e79a7", "#f28e2b", "#59a14f", "#e15759", "#76b7b2", "#b07aa1", "#edc948", "#9c755f"];
 function wireColour(label, sort) {
   if (sort === "D") return "#7f7f7f";
+  if (sort === "U") return "#b0b0b0";
   let h = 0;
   for (const c of label) h = h * 31 + c.codePointAt(0) >>> 0;
   return PALETTE[h % PALETTE.length];
 }
-function clickLayer(sel, goal, side, k, extend) {
-  if (extend && sel && sel.goal === goal && sel.side === side)
-    return { goal, side, i: Math.min(sel.i, k), j: Math.max(sel.j, k) };
-  if (sel && sel.goal === goal && sel.side === side && sel.i === k && sel.j === k) return void 0;
-  return { goal, side, i: k, j: k };
+var sortUniq = (xs) => [...new Set(xs)].sort((a, b) => a - b);
+function rangeOf(layers) {
+  if (layers.length === 0) return void 0;
+  const i = layers[0], j = layers[layers.length - 1];
+  return layers.every((l, k) => l === i + k) ? [i, j] : void 0;
+}
+function clickLayer(sel, goal, side, k, mode, scalar) {
+  const same = sel && sel.goal === goal && sel.side === side && sel.scalar === scalar && sel.boundary === void 0 && sel.layers.length > 0;
+  if (same && mode === "range") {
+    const lo = Math.min(sel.layers[0], k), hi = Math.max(sel.layers[sel.layers.length - 1], k);
+    return { goal, side, scalar, layers: Array.from({ length: hi - lo + 1 }, (_, t) => lo + t) };
+  }
+  if (same && mode === "toggle" && scalar === void 0) {
+    const has = sel.layers.includes(k);
+    const layers = has ? sel.layers.filter((l) => l !== k) : sortUniq([...sel.layers, k]);
+    return layers.length ? { goal, side, layers } : void 0;
+  }
+  if (same && sel.layers.length === 1 && sel.layers[0] === k) return void 0;
+  return { goal, side, scalar, layers: [k] };
+}
+function clickStrand(sel, goal, side, k, pos) {
+  if (sel && sel.goal === goal && sel.side === side && sel.boundary === k && sel.wire === pos)
+    return void 0;
+  return { goal, side, layers: [], boundary: k, wire: pos };
+}
+function layersInRect(L, r, canonical) {
+  const [xa, xb] = [Math.min(r.x0, r.x1), Math.max(r.x0, r.x1)];
+  const [ya, yb] = [Math.min(r.y0, r.y1), Math.max(r.y0, r.y1)];
+  const out = [];
+  for (const n of L.nodes) {
+    if (n.x < xa || n.x > xb || n.y < ya || n.y > yb) continue;
+    const c = canonical(n.layer);
+    if (c !== void 0) out.push(c);
+  }
+  return sortUniq(out);
+}
+function describeSelection(sel) {
+  if (sel.boundary !== void 0) return `Selected ${sel.side} strand ${sel.wire} below layer ${sel.boundary}`;
+  const r = rangeOf(sel.layers);
+  const what = r ? `layers ${r[0]}..${r[1]}` : `layers {${sel.layers.join(", ")}}`;
+  return sel.scalar !== void 0 ? `Selected ${sel.side} scalar ${sel.scalar} ${what}` : `Selected ${sel.side} ${what}`;
 }
 
 // src/diagramPanel.tsx
-import { jsx, jsxs } from "react/jsx-runtime";
+import { Fragment as Fragment2, jsx, jsxs } from "react/jsx-runtime";
 var NS = "Diagram.Widget.";
+var FG = "var(--vscode-editor-foreground, #333)";
+var BG = "var(--vscode-editor-background, #fff)";
 function errMsg(e) {
   if (e && typeof e === "object" && "message" in e) return String(e.message);
   return String(e);
 }
-function SideView({ side, goal, sel, onClick }) {
-  if (side.error)
-    return /* @__PURE__ */ jsxs("div", { className: "diagram-side-error", "data-side": side.name, children: [
-      side.name,
-      ": ",
-      side.error
-    ] });
-  const L = layoutSide(side);
-  const wireById = new Map(side.wires.map((w) => [w.id, w]));
-  const isSel = (k) => sel && sel.goal === goal && sel.side === side.name && sel.i <= k && k <= sel.j;
+var modeOf = (e) => e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "replace";
+function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf, testSide }) {
+  const L = layoutSide(d);
+  const wireById = new Map(d.wires.map((w) => [w.id, w]));
+  const [drag, setDrag] = React.useState();
+  const svgRef = React.useRef(null);
+  const toSvg = (e) => {
+    const r = svgRef.current.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom };
+  };
+  const segs = [...L.segments].sort((a, b) => (a.over ? 1 : 0) - (b.over ? 1 : 0));
   return /* @__PURE__ */ jsxs(
     "svg",
     {
-      width: L.width,
-      height: L.height,
+      ref: svgRef,
+      width: L.width * zoom,
+      height: L.height * zoom,
       viewBox: `0 0 ${L.width} ${L.height}`,
       role: "img",
-      "aria-label": `${side.name} string diagram`,
-      "data-side": side.name,
-      style: { display: "block", flex: "none" },
+      "aria-label": `${name} string diagram`,
+      "data-side": testSide,
+      "data-view": name,
+      style: { display: "block", flex: "none", userSelect: "none" },
       children: [
-        L.segments.map((s, k) => {
-          const w = wireById.get(s.wire);
-          return /* @__PURE__ */ jsx(
-            "path",
-            {
-              d: segmentPath(s),
-              fill: "none",
-              stroke: wireColour(w?.label ?? "", w?.sort ?? "C"),
-              strokeWidth: w?.sort === "D" ? 5 : 2.2,
-              "data-wire": s.wire,
-              children: /* @__PURE__ */ jsx("title", { children: w?.label })
+        /* @__PURE__ */ jsx(
+          "rect",
+          {
+            x: 0,
+            y: 0,
+            width: L.width,
+            height: L.height,
+            fill: "transparent",
+            className: "diagram-bg",
+            onPointerDown: (e) => {
+              if (!h.onRegion || e.button !== 0 || e.altKey) return;
+              const p = toSvg(e);
+              setDrag({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
+              e.target.setPointerCapture?.(e.pointerId);
             },
-            `s${k}`
-          );
+            onPointerMove: (e) => {
+              if (drag) {
+                const p = toSvg(e);
+                setDrag({ ...drag, x1: p.x, y1: p.y });
+              }
+            },
+            onPointerUp: (e) => {
+              if (!drag) return;
+              setDrag(void 0);
+              if (Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) < 6) return;
+              h.onRegion?.(layersInRect(L, drag, canonOf), e.ctrlKey || e.metaKey || e.shiftKey);
+            }
+          }
+        ),
+        segs.map((s, k) => {
+          const w = wireById.get(s.wire);
+          const sort = w?.sort ?? "C";
+          const path = segmentPath(s);
+          const width = sort === "D" ? 5 : sort === "U" ? 1.5 : 2.2;
+          return /* @__PURE__ */ jsxs("g", { children: [
+            s.over && /* @__PURE__ */ jsx("path", { d: path, fill: "none", stroke: BG, strokeWidth: width + 5 }),
+            /* @__PURE__ */ jsx(
+              "path",
+              {
+                d: path,
+                fill: "none",
+                stroke: wireColour(w?.label ?? "", sort),
+                strokeWidth: width,
+                strokeDasharray: sort === "U" ? "3 3" : void 0,
+                "data-wire": s.wire,
+                className: "diagram-strand",
+                style: { cursor: h.onStrand && s.fromB ? "pointer" : void 0 },
+                onClick: (e) => {
+                  if (h.onStrand && s.fromB) {
+                    e.stopPropagation();
+                    h.onStrand(s.fromB.k, s.fromB.pos);
+                  }
+                },
+                children: /* @__PURE__ */ jsx("title", { children: w?.label })
+              }
+            )
+          ] }, `s${k}`);
         }),
         L.sourceLabels.map((l) => /* @__PURE__ */ jsx(
           "text",
@@ -159,7 +287,7 @@ function SideView({ side, goal, sel, onClick }) {
             x: l.x + 4,
             y: l.y + 9,
             fontSize: 11,
-            fill: "var(--vscode-editor-foreground, #333)",
+            fill: FG,
             children: wireById.get(l.wire)?.label
           },
           `src${l.wire}`
@@ -170,34 +298,77 @@ function SideView({ side, goal, sel, onClick }) {
             x: l.x + 4,
             y: l.y,
             fontSize: 11,
-            fill: "var(--vscode-editor-foreground, #333)",
+            fill: FG,
             children: wireById.get(l.wire)?.label
           },
           `tgt${l.wire}`
         )),
+        h.onStrand && L.points.map((p) => {
+          const on = strandSel && strandSel.boundary === p.k && strandSel.wire === p.pos;
+          return /* @__PURE__ */ jsx(
+            "circle",
+            {
+              cx: p.x,
+              cy: p.y,
+              r: on ? 5 : 4,
+              className: "diagram-point",
+              "data-boundary": p.k,
+              "data-pos": p.pos,
+              fill: on ? "#d62728" : "transparent",
+              stroke: on ? "#d62728" : "none",
+              style: { cursor: "pointer" },
+              onClick: (e) => {
+                e.stopPropagation();
+                h.onStrand(p.k, p.pos);
+              },
+              children: /* @__PURE__ */ jsx("title", { children: `strand ${wireById.get(p.wire)?.label} (position ${p.pos} below layer ${p.k})` })
+            },
+            `p${p.k}.${p.pos}`
+          );
+        }),
         L.nodes.map((n) => {
-          const k = n.layer.index;
-          const selected = isSel(k);
-          const fill = n.layer.kind === "scalar" ? "#fde9c8" : n.layer.kind === "structural" ? "#ddd" : "#e8f0fb";
-          const label = n.layer.kind === "structural" ? structuralGlyph(n.layer.label) : n.layer.label;
+          const l = n.layer;
+          const c = canonOf(l);
+          const selected = c !== void 0 && highlight(c);
+          const isBraid = l.braid !== void 0;
+          const fill = l.kind === "scalar" ? "#fde9c8" : l.kind === "structural" ? "#ddd" : "#e8f0fb";
+          const label = nodeLabel(l);
+          const click = (mode) => {
+            if (c !== void 0) h.onLayer?.(c, mode);
+            else h.onInfo?.(l.kind === "structural" ? `${l.term} is structural (coherence): it is not a layer of the canonical diagram` : `layer ${l.index} has no canonical number here; select it in the canonical view`);
+          };
           return /* @__PURE__ */ jsxs(
             "g",
             {
               className: "diagram-node",
-              "data-layer": k,
-              "data-side": side.name,
-              tabIndex: 0,
-              role: "button",
+              "data-layer": c ?? "",
+              "data-view-layer": l.index,
+              "data-kind": l.kind,
+              tabIndex: h.onLayer ? 0 : void 0,
+              role: h.onLayer ? "button" : void 0,
               "aria-pressed": selected ? "true" : "false",
-              "aria-label": `layer ${k}: ${n.layer.term}`,
-              style: { cursor: "pointer" },
-              onClick: (e) => onClick(side.name, k, e.shiftKey),
+              "aria-label": `layer ${c ?? "-"}: ${l.term}`,
+              style: { cursor: h.onLayer ? "pointer" : void 0 },
+              onClick: (e) => {
+                e.stopPropagation();
+                click(modeOf(e));
+              },
               onKeyDown: (e) => {
-                if (e.key === "Enter" || e.key === " ") onClick(side.name, k, e.shiftKey);
+                if (e.key === "Enter" || e.key === " ") click(modeOf(e));
               },
               children: [
-                /* @__PURE__ */ jsx("title", { children: `${k}: ${n.layer.term}` }),
-                /* @__PURE__ */ jsx(
+                /* @__PURE__ */ jsx("title", { children: `${c ?? "·"}: ${l.term}` }),
+                isBraid ? /* @__PURE__ */ jsx(
+                  "circle",
+                  {
+                    cx: n.x,
+                    cy: n.y,
+                    r: 8,
+                    fill: selected ? "rgba(214,39,40,0.15)" : "transparent",
+                    stroke: selected ? "#d62728" : "none",
+                    strokeWidth: 2
+                  }
+                ) : /* @__PURE__ */ jsx(
                   "rect",
                   {
                     x: n.x - n.w / 2,
@@ -207,24 +378,127 @@ function SideView({ side, goal, sel, onClick }) {
                     rx: 5,
                     fill,
                     stroke: selected ? "#d62728" : "#555",
-                    strokeWidth: selected ? 2.5 : 1
+                    strokeWidth: selected ? 2.5 : 1,
+                    strokeDasharray: scalarOf?.(l) ? "4 2" : void 0
                   }
                 ),
-                n.layer.kind !== "structural" && /* @__PURE__ */ jsx("text", { x: n.x, y: n.y + 4, textAnchor: "middle", fontSize: 12, fill: "#111", children: label }),
-                n.layer.kind === "structural" && /* @__PURE__ */ jsx("text", { x: n.x + n.w / 2 + 3, y: n.y + 4, fontSize: 10, fill: "#666", children: label })
+                !isBraid && l.kind !== "structural" && /* @__PURE__ */ jsx("text", { x: n.x, y: n.y + 4, textAnchor: "middle", fontSize: 12, fill: "#111", children: label }),
+                (isBraid || l.kind === "structural") && /* @__PURE__ */ jsx("text", { x: n.x + n.w / 2 + 3, y: n.y + 4, fontSize: 10, fill: "#666", children: label })
               ]
             },
-            `n${k}`
+            `n${l.index}`
           );
-        })
+        }),
+        drag && /* @__PURE__ */ jsx(
+          "rect",
+          {
+            x: Math.min(drag.x0, drag.x1),
+            y: Math.min(drag.y0, drag.y1),
+            width: Math.abs(drag.x1 - drag.x0),
+            height: Math.abs(drag.y1 - drag.y0),
+            fill: "rgba(31,119,180,0.1)",
+            stroke: "#1f77b4",
+            strokeDasharray: "4 2",
+            pointerEvents: "none"
+          }
+        )
       ]
     }
   );
 }
-function GoalView({ g, sel, onClick }) {
+function SideView({ side, goal, sel, view, slice, onSelect, onInfo, readOnly }) {
+  const [collapsed, setCollapsed] = React.useState(/* @__PURE__ */ new Set());
+  if (side.error)
+    return /* @__PURE__ */ jsxs("div", { className: "diagram-side-error", "data-side": side.name, children: [
+      side.name,
+      ": ",
+      side.error
+    ] });
+  const structural = view.structural && side.structural && side.structural.layers !== void 0;
+  let d = structural ? side.structural : side;
+  if (slice && !structural) d = sliceSub(d, slice[0], slice[1]);
+  const onSide = sel && sel.goal === goal && sel.side === side.name;
+  const main = onSide && sel.scalar === void 0 && sel.boundary === void 0;
+  const canonOf = (l) => structural ? l.canon : l.index;
+  const h = readOnly || !onSelect ? {} : {
+    onLayer: (k, mode) => onSelect((s) => clickLayer(s, goal, side.name, k, mode)),
+    onStrand: structural ? void 0 : (b, pos) => onSelect((s) => clickStrand(s, goal, side.name, b, pos)),
+    onRegion: (ls, add) => onSelect((s) => {
+      const base = add && s && s.goal === goal && s.side === side.name && s.scalar === void 0 ? s.layers : [];
+      const layers = [.../* @__PURE__ */ new Set([...base, ...ls])].sort((a, b) => a - b);
+      return layers.length ? { goal, side: side.name, layers } : s;
+    }),
+    onInfo
+  };
+  const scalars = side.scalars ?? [];
+  const shown = scalars.filter((sc) => sc.diagram.layers.length >= 2 && !collapsed.has(sc.layer));
+  return /* @__PURE__ */ jsxs("div", { className: "diagram-side", "data-side-box": side.name, style: { flex: "none" }, children: [
+    structural && side.structural?.error && /* @__PURE__ */ jsx("div", { style: { fontSize: 11, opacity: 0.8 }, children: side.structural.error }),
+    /* @__PURE__ */ jsx(
+      DiagramSvg,
+      {
+        d,
+        name: structural ? `${side.name}-structural` : side.name,
+        zoom: view.zoom,
+        testSide: structural ? `${side.name}-structural` : side.name,
+        highlight: (k) => !!main && sel.layers.includes(k),
+        strandSel: onSide && sel.boundary !== void 0 ? { boundary: sel.boundary, wire: sel.wire } : void 0,
+        canonOf,
+        h,
+        scalarOf: (l) => l.kind === "scalar" && scalars.some((sc) => sc.layer === l.index && sc.diagram.layers.length >= 2)
+      }
+    ),
+    shown.map((sc) => {
+      const inner = view.structural && sc.structural && !sc.structural.error ? sc.structural : sc.diagram;
+      const innerStructural = inner !== sc.diagram;
+      const onThis = onSide && sel.scalar === sc.layer;
+      return /* @__PURE__ */ jsxs(
+        "div",
+        {
+          className: "diagram-scalar",
+          "data-side": side.name,
+          "data-scalar": sc.layer,
+          style: { border: "1px dashed #d9a441", borderRadius: 6, marginTop: 4, padding: 2, background: "rgba(253,233,200,0.25)" },
+          children: [
+            /* @__PURE__ */ jsxs("div", { style: { fontSize: 11 }, children: [
+              "inside scalar layer ",
+              sc.layer,
+              " ",
+              /* @__PURE__ */ jsx("a", { className: "pointer", onClick: () => setCollapsed(/* @__PURE__ */ new Set([...collapsed, sc.layer])), children: "(hide)" })
+            ] }),
+            /* @__PURE__ */ jsx(
+              DiagramSvg,
+              {
+                d: inner,
+                name: `${side.name}-scalar-${sc.layer}`,
+                zoom: view.zoom * 0.85,
+                highlight: (k) => !!onThis && sel.layers.includes(k),
+                canonOf: (l) => innerStructural ? l.canon : l.index,
+                h: readOnly || !onSelect ? {} : {
+                  onLayer: (k, mode) => onSelect((s) => clickLayer(s, goal, side.name, k, mode === "toggle" ? "replace" : mode, sc.layer)),
+                  onInfo
+                }
+              }
+            )
+          ]
+        },
+        sc.layer
+      );
+    }),
+    scalars.filter((sc) => collapsed.has(sc.layer)).map((sc) => /* @__PURE__ */ jsx("div", { style: { fontSize: 11 }, children: /* @__PURE__ */ jsxs("a", { className: "pointer", onClick: () => {
+      const c = new Set(collapsed);
+      c.delete(sc.layer);
+      setCollapsed(c);
+    }, children: [
+      "show inside scalar layer ",
+      sc.layer
+    ] }) }, `c${sc.layer}`))
+  ] });
+}
+function GoalView({ g, sel, view, slice, onSelect, onInfo, readOnly, compact }) {
   return /* @__PURE__ */ jsxs("div", { className: "diagram-goal", "data-goal": g.index, "data-fingerprint": g.fingerprint, children: [
-    /* @__PURE__ */ jsx("div", { className: "font-code", style: { whiteSpace: "pre-wrap", marginBottom: 4 }, children: g.goal }),
-    g.error ? /* @__PURE__ */ jsx("div", { className: "diagram-goal-error", children: g.error }) : /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center", gap: 8, overflowX: "auto" }, children: g.sides.map((s, k) => /* @__PURE__ */ jsxs(React.Fragment, { children: [
+    /* @__PURE__ */ jsx("div", { className: "font-code", style: { whiteSpace: "pre-wrap", marginBottom: 4, fontSize: compact ? 11 : void 0 }, children: g.goal }),
+    g.error ? /* @__PURE__ */ jsx("div", { className: "diagram-goal-error", children: g.error }) : /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: g.sides.map((s, k) => /* @__PURE__ */ jsxs(React.Fragment, { children: [
       k > 0 && /* @__PURE__ */ jsx("span", { style: { fontSize: 18 }, children: "=" }),
       /* @__PURE__ */ jsx(
         SideView,
@@ -232,11 +506,15 @@ function GoalView({ g, sel, onClick }) {
           side: s,
           goal: g.index,
           sel,
-          onClick: (side, layer, ext) => onClick(g.index, side, layer, ext)
+          view,
+          readOnly,
+          slice: slice && slice.goal === g.index && slice.side === s.name ? [slice.i, slice.j] : void 0,
+          onSelect,
+          onInfo
         }
       )
     ] }, s.name)) }),
-    /* @__PURE__ */ jsxs("details", { children: [
+    !compact && /* @__PURE__ */ jsxs("details", { children: [
       /* @__PURE__ */ jsx("summary", { className: "pointer", children: "Layers (text)" }),
       g.sides.map((s) => /* @__PURE__ */ jsxs("ol", { className: "diagram-layer-list", "data-side": s.name, children: [
         s.name,
@@ -245,7 +523,68 @@ function GoalView({ g, sel, onClick }) {
     ] })
   ] });
 }
-function DiagramPanel(props) {
+function ViewControls({ view, setView, extra }) {
+  const z = (f) => setView({ ...view, zoom: Math.min(3, Math.max(0.4, +(view.zoom * f).toFixed(2))) });
+  return /* @__PURE__ */ jsxs("div", { className: "diagram-controls", style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", margin: "4px 0" }, children: [
+    /* @__PURE__ */ jsxs("label", { title: "show associators, unitors, ⊗≫ coherences and unit wires 𝟙_ as written", children: [
+      /* @__PURE__ */ jsx(
+        "input",
+        {
+          type: "checkbox",
+          "data-testid": "structural",
+          checked: view.structural,
+          onChange: (e) => setView({ ...view, structural: e.target.checked })
+        }
+      ),
+      " structure"
+    ] }),
+    /* @__PURE__ */ jsx("button", { "data-testid": "zoom-out", onClick: () => z(1 / 1.25), title: "zoom out", children: "−" }),
+    /* @__PURE__ */ jsxs("span", { "data-testid": "zoom", children: [
+      Math.round(view.zoom * 100),
+      "%"
+    ] }),
+    /* @__PURE__ */ jsx("button", { "data-testid": "zoom-in", onClick: () => z(1.25), title: "zoom in", children: "+" }),
+    /* @__PURE__ */ jsx("button", { onClick: () => setView({ ...view, zoom: 1 }), title: "reset zoom", children: "1:1" }),
+    extra
+  ] });
+}
+function Pane({ children, view, setView, testid }) {
+  const ref = React.useRef(null);
+  const pan = React.useRef();
+  return /* @__PURE__ */ jsx(
+    "div",
+    {
+      ref,
+      className: "diagram-pane",
+      "data-testid": testid,
+      style: { overflow: "auto", resize: "both", maxHeight: 560, minWidth: 160, border: "1px solid rgba(128,128,128,0.35)", borderRadius: 4, padding: 4 },
+      onWheel: (e) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        const f = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+        setView({ ...view, zoom: Math.min(3, Math.max(0.4, +(view.zoom * f).toFixed(2))) });
+      },
+      onPointerDown: (e) => {
+        if (!(e.button === 1 || e.altKey) || !ref.current) return;
+        pan.current = { x: e.clientX, y: e.clientY, l: ref.current.scrollLeft, t: ref.current.scrollTop };
+        e.preventDefault();
+      },
+      onPointerMove: (e) => {
+        if (!pan.current || !ref.current) return;
+        ref.current.scrollLeft = pan.current.l - (e.clientX - pan.current.x);
+        ref.current.scrollTop = pan.current.t - (e.clientY - pan.current.y);
+      },
+      onPointerUp: () => {
+        pan.current = void 0;
+      },
+      onPointerLeave: () => {
+        pan.current = void 0;
+      },
+      children
+    }
+  );
+}
+function DiagramEditor(props) {
   const rs = useRpcSession();
   const ec = React.useContext(EditorContext);
   const [scene, setScene] = React.useState();
@@ -255,6 +594,9 @@ function DiagramPanel(props) {
   const [status, setStatus] = React.useState("");
   const [lastEdit, setLastEdit] = React.useState();
   const [busy, setBusy] = React.useState(false);
+  const [view, setView] = React.useState({ structural: false, zoom: 1 });
+  const [focus, setFocus] = React.useState();
+  const [slice, setSlice] = React.useState();
   const sceneRef = React.useRef();
   React.useEffect(() => {
     let cancelled = false;
@@ -264,6 +606,7 @@ function DiagramPanel(props) {
       const old = sceneRef.current;
       const same = (g) => !bad && old !== void 0 && old.goals[g]?.fingerprint === s.goals[g]?.fingerprint;
       setSel((cur) => cur && same(cur.goal) ? cur : void 0);
+      setSlice((cur) => cur && same(cur.goal) ? cur : void 0);
       if (bad) {
         setError(bad);
         setScene(void 0);
@@ -297,9 +640,7 @@ function DiagramPanel(props) {
       marker: props.marker,
       goalIndex: sel.goal,
       fingerprint: g.fingerprint,
-      side: sel.side,
-      i: sel.i,
-      j: sel.j
+      selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire }
     }).then((r) => {
       if (cancelled) return;
       setCands(r.candidates);
@@ -356,37 +697,72 @@ function DiagramPanel(props) {
   const copyText = (t) => {
     void ec.api.copyToClipboard(t);
   };
+  const onSelect = (f) => setSel((s) => f(s));
+  const range = sel && sel.scalar === void 0 && sel.boundary === void 0 ? rangeOf(sel.layers) : void 0;
+  const goals = scene ? scene.goals.filter((g) => focus === void 0 || g.index === focus) : [];
   return /* @__PURE__ */ jsxs("details", { open: true, className: "diagram-panel", "data-testid": "diagram-panel", children: [
     /* @__PURE__ */ jsx("summary", { className: "mv2 pointer", children: "Diagram editor" }),
     /* @__PURE__ */ jsxs("div", { className: "ml1", children: [
       error && /* @__PURE__ */ jsx("div", { className: "diagram-error", style: { color: "var(--vscode-errorForeground, #c00)" }, children: error }),
       !scene && !error && /* @__PURE__ */ jsx("div", { children: "Loading diagram…" }),
       scene && scene.goals.length === 0 && /* @__PURE__ */ jsx("div", { children: "No goals." }),
-      scene && scene.goals.map((g) => /* @__PURE__ */ jsx(
-        GoalView,
-        {
-          g,
-          sel,
-          onClick: (goal, side, k, ext) => setSel(clickLayer(sel, goal, side, k, ext))
-        },
-        g.index
-      )),
+      scene && /* @__PURE__ */ jsx(ViewControls, { view, setView, extra: /* @__PURE__ */ jsxs(Fragment2, { children: [
+        scene.goals.length > 1 && /* @__PURE__ */ jsxs("span", { children: [
+          "goals:",
+          " ",
+          /* @__PURE__ */ jsx("button", { "data-testid": "goals-all", disabled: focus === void 0, onClick: () => setFocus(void 0), children: "all" }),
+          scene.goals.map((g) => /* @__PURE__ */ jsx(
+            "button",
+            {
+              "data-testid": `goal-${g.index}`,
+              disabled: focus === g.index,
+              onClick: () => setFocus(g.index),
+              children: g.index + 1
+            },
+            g.index
+          ))
+        ] }),
+        range && !slice && /* @__PURE__ */ jsxs(
+          "button",
+          {
+            "data-testid": "slice",
+            onClick: () => setSlice({ goal: sel.goal, side: sel.side, i: range[0], j: range[1] }),
+            title: "show only the selected layers",
+            children: [
+              "slice ",
+              range[0],
+              "..",
+              range[1]
+            ]
+          }
+        ),
+        slice && /* @__PURE__ */ jsx("button", { "data-testid": "unslice", onClick: () => setSlice(void 0), children: "show all layers" })
+      ] }) }),
+      scene && /* @__PURE__ */ jsx("div", { className: "diagram-goals", style: { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-start" }, children: goals.map((g) => /* @__PURE__ */ jsxs(Pane, { view, setView, testid: `pane-${g.index}`, children: [
+        scene.goals.length > 1 && /* @__PURE__ */ jsxs("div", { style: { fontSize: 11, opacity: 0.8 }, children: [
+          "goal ",
+          g.index + 1,
+          " of ",
+          scene.goals.length
+        ] }),
+        /* @__PURE__ */ jsx(GoalView, { g, sel, view, slice, onSelect, onInfo: setStatus })
+      ] }, g.index)) }),
       scene && /* @__PURE__ */ jsxs("div", { className: "diagram-palette", style: { marginTop: 6 }, children: [
         "Rules: ",
         scene.palette.length === 0 ? /* @__PURE__ */ jsxs("i", { children: [
-          "none (write ",
+          "none written (",
           /* @__PURE__ */ jsx("code", { children: "diagram? [rule, …]" }),
           ")"
-        ] }) : scene.palette.map((r, k) => /* @__PURE__ */ jsx("code", { style: { marginRight: 8 }, children: r }, k))
+        ] }) : scene.palette.map((r, k) => /* @__PURE__ */ jsx("code", { style: { marginRight: 8 }, children: r }, k)),
+        (scene.registryLaws ?? 0) > 0 && /* @__PURE__ */ jsxs("span", { style: { opacity: 0.8 }, children: [
+          " + ",
+          scene.registryLaws,
+          " template laws"
+        ] })
       ] }),
       sel && /* @__PURE__ */ jsxs("div", { className: "diagram-selection", style: { marginTop: 6 }, children: [
-        "Selected ",
-        sel.side,
-        " layers ",
-        sel.i,
-        "..",
-        sel.j,
-        " (shift-click to extend)."
+        describeSelection(sel),
+        " (shift-click: range, ctrl-click: add a layer, drag: region, click a strand: insert)."
       ] }),
       sel && !cands && /* @__PURE__ */ jsx("div", { children: "Checking moves…" }),
       cands && cands.length === 0 && /* @__PURE__ */ jsx("div", { className: "diagram-no-moves", children: "No checked move applies to this selection." }),
@@ -396,6 +772,7 @@ function DiagramPanel(props) {
           {
             disabled: busy,
             "data-tactic": c.result.tactic,
+            "data-kind": c.action.kind,
             onClick: () => apply(c.action, sel.goal),
             children: "Insert"
           }
@@ -415,6 +792,110 @@ function DiagramPanel(props) {
       ] })
     ] })
   ] });
+}
+function StepView({ st, view, uri, open }) {
+  const ec = React.useContext(EditorContext);
+  const goTo = () => {
+    void ec.revealLocation({ uri, range: { start: st.range.start, end: st.range.start } });
+  };
+  const small = { ...view, zoom: view.zoom * 0.75 };
+  const sides = (g) => /* @__PURE__ */ jsx(GoalView, { g, view: small, readOnly: true, compact: true });
+  return /* @__PURE__ */ jsxs(
+    "details",
+    {
+      open,
+      className: "diagram-step",
+      "data-testid": "proof-step",
+      "data-current": st.current ? "true" : "false",
+      style: { borderLeft: st.current ? "3px solid #1f77b4" : "3px solid transparent", paddingLeft: 4, marginBottom: 4 },
+      children: [
+        /* @__PURE__ */ jsxs("summary", { className: "pointer", children: [
+          /* @__PURE__ */ jsx("code", { onClick: (e) => {
+            e.preventDefault();
+            goTo();
+          }, title: "go to this step", children: st.text }),
+          st.structuralOnly && /* @__PURE__ */ jsx("span", { "data-testid": "structural-only", style: { marginLeft: 6, fontSize: 11, opacity: 0.75 }, children: "(structural only)" }),
+          st.error && /* @__PURE__ */ jsx("span", { style: { marginLeft: 6, fontSize: 11, color: "var(--vscode-errorForeground, #c00)" }, children: st.error })
+        ] }),
+        st.relation && /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: 6, alignItems: "center" }, "data-testid": "calc-relation", children: st.relation.error ? /* @__PURE__ */ jsx("span", { children: st.relation.error }) : sides(st.relation) }),
+        st.kind === "tactic" && !st.error && /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ jsxs("div", { "data-testid": "before", children: [
+            /* @__PURE__ */ jsxs("div", { style: { fontSize: 11, opacity: 0.8 }, children: [
+              "before",
+              st.goalsBefore > 1 ? ` (${st.goalsBefore} goals)` : ""
+            ] }),
+            st.before.length ? sides(st.before[0]) : /* @__PURE__ */ jsx("i", { children: "no goals" })
+          ] }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 18, alignSelf: "center" }, children: "⟶" }),
+          /* @__PURE__ */ jsxs("div", { "data-testid": "after", children: [
+            /* @__PURE__ */ jsxs("div", { style: { fontSize: 11, opacity: 0.8 }, children: [
+              "after",
+              st.goalsAfter > 1 ? ` (${st.goalsAfter} goals)` : ""
+            ] }),
+            st.after.length ? st.after.map((g) => /* @__PURE__ */ jsx("div", { children: sides(g) }, g.index)) : /* @__PURE__ */ jsx("i", { children: "goal closed" })
+          ] })
+        ] })
+      ]
+    }
+  );
+}
+function ProofReader(props) {
+  const rs = useRpcSession();
+  const [pv, setPv] = React.useState();
+  const [error, setError] = React.useState();
+  const [view, setView] = React.useState({ structural: false, zoom: 1 });
+  const [all, setAll] = React.useState(false);
+  const pos = props.pos;
+  React.useEffect(() => {
+    let cancelled = false;
+    rs.call(NS + "rpcProofSteps", { protocol: PROTOCOL_VERSION, position: { line: pos.line, character: pos.character } }).then((v) => {
+      if (cancelled) return;
+      const bad = v.schema !== "diagram.proof" || v.version !== 1 ? "unsupported proof view" : validateGoals(v.sections.flatMap((s) => s.steps.flatMap((st) => [...st.before, ...st.after, ...st.relation ? [st.relation] : []])));
+      if (bad) {
+        setError(bad);
+        setPv(void 0);
+      } else {
+        setError(v.error);
+        setPv(v);
+      }
+    }).catch((e) => {
+      if (!cancelled) {
+        setError(errMsg(e));
+        setPv(void 0);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rs, pos.uri, pos.line, pos.character]);
+  return /* @__PURE__ */ jsxs("details", { open: true, className: "diagram-reader", "data-testid": "diagram-reader", children: [
+    /* @__PURE__ */ jsx("summary", { className: "mv2 pointer", children: "Diagram proof reader" }),
+    /* @__PURE__ */ jsxs("div", { className: "ml1", children: [
+      /* @__PURE__ */ jsx(ViewControls, { view, setView, extra: /* @__PURE__ */ jsxs("label", { children: [
+        /* @__PURE__ */ jsx("input", { type: "checkbox", checked: all, onChange: (e) => setAll(e.target.checked), "data-testid": "expand-all" }),
+        " expand all"
+      ] }) }),
+      error && /* @__PURE__ */ jsx("div", { style: { opacity: 0.8 }, children: error }),
+      !pv && !error && /* @__PURE__ */ jsx("div", { children: "Loading…" }),
+      pv && pv.sections.map((s, k) => /* @__PURE__ */ jsxs("div", { className: "diagram-section", "data-testid": `section-${s.kind}`, style: { marginBottom: 8 }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { fontSize: 11, opacity: 0.8 }, children: [
+          s.kind === "calc" ? "calc chain" : "tactic block",
+          ", lines ",
+          s.range.start.line + 1,
+          "–",
+          s.range.end.line + 1,
+          " (",
+          s.steps.length,
+          " steps)"
+        ] }),
+        /* @__PURE__ */ jsx(Pane, { view, setView, children: s.steps.map((st, j) => /* @__PURE__ */ jsx(StepView, { st, view, uri: pos.uri, open: all || st.current }, `${k}.${j}.${all}`)) })
+      ] }, k))
+    ] })
+  ] });
+}
+function DiagramPanel(props) {
+  if (props.marker) return /* @__PURE__ */ jsx(DiagramEditor, { ...props, marker: props.marker });
+  return /* @__PURE__ */ jsx(ProofReader, { ...props });
 }
 export {
   DiagramPanel as default

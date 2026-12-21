@@ -1,16 +1,44 @@
 import Diagram.Widget.Scene
+import Diagram.Tactic.Select
+import Diagram.Tactic.Braided
+import Diagram.Tactic.Bicategory
+import Diagram.Tactic.Template.Palette
+import Diagram.Tactic.Template.Mathlib
 
 /-!
-# Typed one-step edits for the diagram editor (U0 spike)
+# Typed one-step edits for the diagram editor
 
 The client never sends code.  It sends an `EditAction` from a closed vocabulary; the server turns
 it into exactly one tactic line (`diagram_rw …`, `diagram_exchange …`, `action_rw …`, …),
 elaborates that line against the selected goal (in saved/restored state), and only then produces a
 versioned LSP `TextDocumentEdit` inserting the line before the `diagram?` marker.
 
-Rules are not sent by the client either: the action carries an *index* into the palette written
-in the user's own marker `diagram? [rule₀, rule₁, …]`, and the server re-reads that marker from
-its own copy of the document.
+Rules are not sent by the client either: the action carries an *index* into the server's
+**rule table** for the goal, which is
+
+1. the rules written in the user's own marker `diagram? [rule₀, rule₁, …]` (re-read by the server
+   from its own copy of the document), followed by
+2. every equational law of the conventional templates registered in the environment (T0's single
+   template registry, `Diagram.Tactic.Template`), named as it resolves in the goal's scope.
+
+Which entries are *offered* for a selection is decided by the palette: for a range of layers of a
+monoidal side, T0's `paletteRuleTexts` (laws checked by actually rewriting); otherwise laws whose
+index keys occur in the selection.  Every candidate is still elaborated here before it is shown.
+
+## Vocabulary (`EditAction.kind`)
+
+| kind | selection | tactic |
+|---|---|---|
+| `exchange` | layer `i` | `diagram_exchange s at i` / `action_exchange s at i` |
+| `rewrite` | layers `i..j`, rule | `diagram_rw s [r] at i j` / `action_rw s [r] at i j` |
+| `rewriteSet` | layers `{a, b, …}`, rule | `diagram_rw s [r] at {a, b, …}` |
+| `pattern` | the occurrence of the rule that is the selection | `diagram_rw s [r]` (`occ n` if several) |
+| `slide` | layer `i` | `diagram_slide s at i` |
+| `insert` | strand at boundary `i`, wire `n`, rule | `diagram_insert s [r] at i wire n` |
+| `collect` | layers `i..j` (action) | `action_collect s at i j` |
+| `scalarRewrite` | layers `i..j` inside scalar `k`, rule | `action_scalar_rw s [r] at k i j` |
+| `scalarExchange` | layer `i` inside scalar `k` | `action_scalar_exchange s at k i` |
+| `close` | — | `diagram_close` / `action_close` |
 
 Everything in this file is independent of the RPC layer so it can be tested headlessly.
 -/
@@ -19,15 +47,10 @@ namespace Diagram.Widget
 
 open Lean Meta Elab Tactic
 
-/-- Version of the edit protocol (`EditAction`, `EditRequest`, `EditResponse`). -/
-def protocolVersion : Nat := 1
+/-- Version of the edit protocol (`EditAction`, `Selection`, requests and responses). -/
+def protocolVersion : Nat := 2
 
-/-- A one-step edit, from a closed vocabulary.
-
-* `exchange`: interchange layers `i` and `i+1` of `side`;
-* `rewrite`: rewrite layers `i..j` of `side` with palette rule `rule` (reversed if `symm`);
-* `collect`: (action mode) merge layers `i..j` into one scalar;
-* `close`: replace the marker by the closing tactic. -/
+/-- A one-step edit, from a closed vocabulary (see the module docstring). -/
 structure EditAction where
   kind : String
   side : String
@@ -35,26 +58,93 @@ structure EditAction where
   j : Nat
   rule : Nat
   symm : Bool
+  /-- `rewriteSet`: the selected layers. -/
+  layers? : Option (Array Nat) := none
+  /-- `scalarRewrite`/`scalarExchange`: the scalar layer. -/
+  scalar? : Option Nat := none
+  /-- `insert`: the number of wires left of the inserted material. -/
+  wire? : Option Nat := none
+  /-- `pattern`: the occurrence. -/
+  occ? : Option Nat := none
   deriving ToJson, FromJson, Inhabited, Repr, BEq
 
-/-- Render an action as one tactic line, given the palette of rule texts and the mode. -/
+/-- What the user selected on one side of one goal.
+
+* `layers` non-empty, no `scalar`: those layers (1-based) of the side's canonical view;
+* `scalar = k`: layers `layers` of the diagram inside scalar layer `k` (action goals);
+* `boundary = k`, `wire = n`: the strand at position `n` of boundary `k` (below layer `k`). -/
+structure Selection where
+  side : String
+  layers : Array Nat := #[]
+  scalar? : Option Nat := none
+  boundary? : Option Nat := none
+  wire? : Option Nat := none
+  deriving ToJson, FromJson, Inhabited, Repr, BEq
+
+/-- `{a, b, c}` -/
+private def setText (ls : Array Nat) : String := "{" ++ ", ".intercalate (ls.toList.map toString) ++ "}"
+
+/-- The editing mode of a goal: `"action"`, `"bicategory"` or `"monoidal"`. -/
+def goalMode (g : MVarId) : MetaM String := g.withContext do
+  if (← actingCategory? g).isSome then return "action"
+  try
+    let (l, _) ← Diagram.Tactic.goalSides g
+    if ← Diagram.Tactic.MathlibCompat.isBicategoryCell l then return "bicategory"
+  catch _ => pure ()
+  return "monoidal"
+
+/-- Render an action as one tactic line, given the rule table and the mode. -/
 def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) :
     Except String String := do
   unless a.side == "lhs" || a.side == "rhs" do throw s!"unknown side '{a.side}'"
   let pre := if mode == "action" then "action" else "diagram"
+  let rule : Except String String := do
+    let some r := rules[a.rule]? | throw s!"no rule number {a.rule} in the palette"
+    return (if a.symm then "← " else "") ++ r
+  let monoidalOnly (what : String) : Except String Unit := do
+    unless mode == "monoidal" || mode == "bicategory" do
+      throw s!"`{what}` is only available for monoidal and bicategory goals"
+  let range : Except String Unit := do
+    unless 1 ≤ a.i ∧ a.i ≤ a.j do throw s!"bad layer range {a.i}..{a.j}"
   match a.kind with
   | "exchange" =>
     unless 1 ≤ a.i do throw "layer indices start at 1"
     return s!"{pre}_exchange {a.side} at {a.i}"
   | "rewrite" =>
-    unless 1 ≤ a.i ∧ a.i ≤ a.j do throw s!"bad layer range {a.i}..{a.j}"
-    let some r := rules[a.rule]? | throw s!"no rule number {a.rule} in the palette"
-    let arrow := if a.symm then "← " else ""
-    return s!"{pre}_rw {a.side} [{arrow}{r}] at {a.i} {a.j}"
+    range
+    return s!"{pre}_rw {a.side} [{← rule}] at {a.i} {a.j}"
+  | "rewriteSet" =>
+    unless mode == "monoidal" do throw "`diagram_rw … at {…}` is only available for monoidal goals"
+    let some ls := a.layers? | throw "no layers"
+    unless 2 ≤ ls.size ∧ ls.all (1 ≤ ·) ∧ (List.range (ls.size - 1)).all (fun k => ls[k]! < ls[k+1]!) do
+      throw "a layer set must be strictly increasing, with at least two layers"
+    return s!"diagram_rw {a.side} [{← rule}] at {setText ls}"
+  | "pattern" =>
+    monoidalOnly "diagram_rw (by pattern)"
+    let occ := match a.occ? with | some n => s!" occ {n}" | none => ""
+    return s!"diagram_rw {a.side} [{← rule}]{occ}"
+  | "slide" =>
+    unless mode == "monoidal" do throw "`diagram_slide` is only available for monoidal goals"
+    unless 1 ≤ a.i do throw "layer indices start at 1"
+    return s!"diagram_slide {a.side} at {a.i}"
+  | "insert" =>
+    monoidalOnly "diagram_insert"
+    let w := match a.wire? with | some n => s!" wire {n}" | none => ""
+    return s!"diagram_insert {a.side} [{← rule}] at {a.i}{w}"
   | "collect" =>
     unless mode == "action" do throw "`collect` is only available for goals over an action"
-    unless 1 ≤ a.i ∧ a.i ≤ a.j do throw s!"bad layer range {a.i}..{a.j}"
+    range
     return s!"action_collect {a.side} at {a.i} {a.j}"
+  | "scalarRewrite" =>
+    unless mode == "action" do throw "scalar edits are only available for goals over an action"
+    let some k := a.scalar? | throw "no scalar layer"
+    range
+    return s!"action_scalar_rw {a.side} [{← rule}] at {k} {a.i} {a.j}"
+  | "scalarExchange" =>
+    unless mode == "action" do throw "scalar edits are only available for goals over an action"
+    let some k := a.scalar? | throw "no scalar layer"
+    unless 1 ≤ a.i do throw "layer indices start at 1"
+    return s!"action_scalar_exchange {a.side} at {k} {a.i}"
   | "close" => return s!"{pre}_close"
   | k => throw s!"unknown action kind '{k}'"
 
@@ -86,11 +176,66 @@ def checkTactic (g : MVarId) (text : String) : TermElabM CheckResult := do
     catch ex =>
       return { tactic := text, ok := false, error? := some (← ex.toMessageData.toString) }
 
+/-! ## The rule table: marker rules, then the template registry -/
+
+section Registry
+open Diagram.Tactic.Template Diagram.Theory.Template
+
+/-- The registered conventional equational laws, in registry order, without duplicates. -/
+def registryLaws : MetaM (Array Law) := do
+  let mut out : Array Law := #[]
+  let mut seen : NameSet := {}
+  for t in allTemplates (← getEnv) do
+    if t.mode != .conventional then continue
+    for l in t.laws do
+      if l.kind != .equation then continue
+      let key := if l.source.isAnonymous then l.decl else l.source
+      if seen.contains key then continue
+      seen := seen.insert key
+      out := out.push l
+  return out
+
+/-- The rule table of a goal: the marker's rules, then the registered laws (as their names
+resolve in the goal's scope).  Must be run in the goal's context. -/
+def ruleTable (markerRules : Array String) : MetaM (Array String) := do
+  let laws ← registryLaws
+  let names ← laws.mapM fun l => do return toString (← unresolveNameGlobal l.decl)
+  return markerRules ++ names
+
+/-- Rule-table entries `(index, symm)` of the registered laws whose index keys all occur in the
+atoms of the selected layers (and, if `n` is given, whose side has `n` layers). -/
+def lawsForAtoms (nMarker : Nat) (atoms : List Expr) (n : Option Nat) :
+    MetaM (Array (Nat × Bool)) := do
+  let consts : NameSet := atoms.foldl (init := {}) fun s a =>
+    a.getUsedConstants.foldl (init := s) (·.insert ·)
+  let laws ← registryLaws
+  let mut out := #[]
+  for h : k in [:laws.size] do
+    let l := laws[k]
+    let dirs : List Bool := match l.direction with
+      | .forward => [false] | .backward => [true] | .both => [false, true]
+    for back in dirs do
+      let (keys, layers) := if back then (l.rhsKeys, l.rhsLayers) else (l.lhsKeys, l.lhsLayers)
+      if keys.isEmpty then continue
+      if let (some m, some n) := (layers, n) then if m != n then continue
+      unless keys.all consts.contains do continue
+      out := out.push (nMarker + k, back)
+  return out
+
+/-- Rule-table entries offered by T0's palette for layers `i..j` of a monoidal side (checked by
+the palette by rewriting). -/
+def paletteEntries (g : MVarId) (rhs : Bool) (i j : Nat) (table : Array String) :
+    MetaM (Array (Nat × Bool)) := do
+  let texts ← try paletteRuleTexts g rhs i j catch _ => pure #[]
+  return texts.filterMap fun (t, symm) => (table.idxOf? t).map (·, symm)
+
+end Registry
+
 /-- The tactic line for `a` on goal `g`, checked.  Fails (as `Except.error`) if the action is
-not in the vocabulary, the palette index is wrong, or the step does not elaborate. -/
+not in the vocabulary, the rule index is wrong, or the step does not elaborate. -/
 def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
     TermElabM (Except String CheckResult) := do
-  let mode := if (← actingCategory? g).isSome then "action" else "monoidal"
+  let mode ← goalMode g
   match a.toTactic mode rules with
   | .error e => return .error e
   | .ok text =>
@@ -99,30 +244,130 @@ def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
       return .error s!"`{text}` leaves {r.after.size} goal(s)"
     return if r.ok then .ok r else .error (r.error?.getD "the step failed")
 
-/-- Candidate actions for a selection of layers `i..j` on `side`: every palette rule in both
-directions, the exchange (for a single layer), collection (action mode) and close.  Each
-candidate is checked; only successful ones are returned with their after-scene. -/
-def suggestActions (g : MVarId) (rules : Array String) (side : String) (i j : Nat) :
+/-- Elaborate rule-table entry `text` (reversed if `symm`) as in `elabRule`, with its leading
+binders as metavariables. -/
+def elabRuleText (text : String) (symm : Bool) : TermElabM Expr := do
+  let stx ← match Parser.runParserCategory (← getEnv) `term text "<diagram-rule>" with
+    | .ok s => pure s
+    | .error e => throwError "parse error: {e}"
+  let h ← Term.elabTerm stx none
+  Term.synthesizeSyntheticMVars (postpone := .yes)
+  let ty ← instantiateMVars (← inferType h)
+  let (xs, _, _) ← forallMetaTelescopeReducing ty
+  let h := mkAppN h xs
+  if symm then mkEqSymm h else return h
+
+/-- If the selected layers `sel` (1-based, increasing) of `side` are an occurrence of the left-hand
+side of the rule, the `occ` argument naming it (`some none` when it is the only occurrence). -/
+def patternOcc? (g : MVarId) (side : String) (text : String) (symm : Bool) (sel : Array Nat) :
+    TermElabM (Option (Option Nat)) :=
+  withoutModifyingState <| g.withContext do
+    try
+      let h ← elabRuleText text symm
+      let (l, r) ← Diagram.Tactic.goalSides g
+      let e := if side == "rhs" then r else l
+      let (_, occs) ← if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
+          Diagram.Conventional.Bicat.findOccurrences e h
+        else Diagram.Conventional.findOccurrences e h
+      match occs.findIdx? (·.sel.map (· + 1) == sel.toList) with
+      | none => return none
+      | some n => return some (if occs.size == 1 then none else some (n + 1))
+    catch _ => return none
+
+/-- The atoms of the selected canonical layers of a side. -/
+def selectedAtoms (g : MVarId) (side : String) (sel : Array Nat) : MetaM (List Expr) :=
+  g.withContext do
+    try
+      let (l, r) ← Diagram.Tactic.goalSides g
+      let e := if side == "rhs" then r else l
+      let D ← if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
+          Diagram.Conventional.Bicat.reify e
+        else Diagram.Conventional.reify e
+      return sel.toList.filterMap fun k => D.layers[k - 1]?.map (·.atom)
+    catch _ => return []
+
+/-- Is `sel` a contiguous range `i..j`? -/
+def contiguous? (sel : Array Nat) : Option (Nat × Nat) := do
+  let i ← sel[0]?
+  let j ← sel.back?
+  guard (sel.size == j + 1 - i && (List.range sel.size).all fun k => sel[k]! == i + k)
+  return (i, j)
+
+/-- Candidate actions for a selection.  Each candidate is checked; only successful ones are
+returned with their after-scene.  `rules` is the rule table (`ruleTable`) and `nMarker` the
+number of marker rules at its front: marker rules are tried in both directions for every
+selection, registered laws only when the palette (or, outside its scope, the index keys of the
+selection) proposes them. -/
+def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection) :
     TermElabM (Array (EditAction × CheckResult)) := do
-  let mode := if (← actingCategory? g).isSome then "action" else "monoidal"
+  let mode ← goalMode g
+  let side := sel.side
+  let base : EditAction := { kind := "", side, i := 0, j := 0, rule := 0, symm := false }
+  let markerRs : Array (Nat × Bool) :=
+    (List.range nMarker).toArray.flatMap fun k => #[(k, false), (k, true)]
   let mut cands : Array EditAction := #[]
-  if i == j then cands := cands.push { kind := "exchange", side, i, j, rule := 0, symm := false }
-  for k in [:rules.size] do
-    for symm in [false, true] do
-      cands := cands.push { kind := "rewrite", side, i, j, rule := k, symm }
-  if mode == "action" && i < j then
-    cands := cands.push { kind := "collect", side, i, j, rule := 0, symm := false }
-  cands := cands.push { kind := "close", side, i := 0, j := 0, rule := 0, symm := false }
+  let ls := sel.layers.qsort (· < ·)
+  match sel.scalar?, sel.boundary? with
+  | some k, _ =>
+    if let some (i, j) := contiguous? ls then
+      if i == j then cands := cands.push { base with kind := "scalarExchange", scalar? := k, i, j }
+      for (r, symm) in markerRs do
+        cands := cands.push { base with kind := "scalarRewrite", scalar? := k, i, j, rule := r, symm }
+  | none, some b =>
+    if mode == "monoidal" || mode == "bicategory" then
+      for (r, symm) in markerRs do
+        cands := cands.push { base with kind := "insert", i := b, j := b, wire? := sel.wire?,
+                                        rule := r, symm }
+  | none, none =>
+    let atoms ← selectedAtoms g side ls
+    let lawRs ← match mode, contiguous? ls with
+      | "monoidal", some (i, j) => paletteEntries g (side == "rhs") i j rules
+      | _, _ => lawsForAtoms nMarker atoms (some ls.size)
+    let rs := markerRs ++ lawRs.filter (!markerRs.contains ·)
+    -- named patterns first: the rule's unique (or `occ n`-th) occurrence is the selection
+    if (mode == "monoidal" || mode == "bicategory") && !ls.isEmpty then
+      let patRs := markerRs ++ (← lawsForAtoms nMarker atoms (some ls.size)).filter
+        (!markerRs.contains ·)
+      for (r, symm) in patRs do
+        let some text := rules[r]? | continue
+        if let some occ ← patternOcc? g side text symm ls then
+          cands := cands.push { base with kind := "pattern", rule := r, symm, occ? := occ }
+    match contiguous? ls with
+    | some (i, j) =>
+      if i == j then
+        cands := cands.push { base with kind := "exchange", i, j }
+        if mode == "monoidal" then cands := cands.push { base with kind := "slide", i, j }
+      for (r, symm) in rs do
+        cands := cands.push { base with kind := "rewrite", i, j, rule := r, symm }
+      if mode == "action" && i < j then
+        cands := cands.push { base with kind := "collect", i, j }
+    | none =>
+      if mode == "monoidal" && ls.size ≥ 2 then
+        for (r, symm) in rs do
+          cands := cands.push { base with kind := "rewriteSet", layers? := ls, rule := r, symm }
+  cands := cands.push { base with kind := "close" }
   let mut out := #[]
+  let mut seen : Array String := #[]
   for a in cands do
-    if let .ok r ← planAction g rules a then out := out.push (a, r)
+    if let .ok r ← planAction g rules a then
+      unless seen.contains r.tactic do
+        seen := seen.push r.tactic
+        out := out.push (a, r)
   return out
+
+/-- Candidate actions for a selection of layers `i..j` on `side` (the U0 entry point). -/
+def suggestActions (g : MVarId) (rules : Array String) (side : String) (i j : Nat) :
+    TermElabM (Array (EditAction × CheckResult)) :=
+  suggestFor g rules rules.size { side, layers := (List.range' i (j + 1 - i)).toArray }
 
 /-! ## The marker `diagram? [rules]` -/
 
 /-- `diagram? [r₀, r₁, …]` marks where the editor inserts steps and lists the rule palette.
 It does nothing by itself; the goal stays open. -/
 syntax (name := diagramEditorMarker) "diagram?" (" [" term,* "]")? : tactic
+
+-- The marker leaves the goal unchanged on purpose.
+allow_unused_tactic Diagram.Widget.diagramEditorMarker
 
 /-- Rule texts of a marker, as written in the source. -/
 def markerRules (src : String) (stx : Syntax) : Array String :=

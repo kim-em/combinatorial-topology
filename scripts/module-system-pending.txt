@@ -31,6 +31,7 @@ Diagram.Widget                    # [U0]
 Diagram.Widget.Edit               # [U0]
 Diagram.Widget.Panel              # [U0]
 Diagram.Widget.Scene              # [U0]
+Diagram.Widget.Reader             # [U1] (imports Diagram.Widget.Scene)
 Diagram.Tactic.Template.Command   # [T0]
 Diagram.Tactic.Template.Compile   # [T0]
 Diagram.Tactic.Template.Internal  # [T0]
@@ -42,6 +43,28 @@ Diagram.Theory.Template.Free      # [T0]
 Diagram.Conventional.Bicategory   # [T1] imports Conventional.Select (pending); convert after it
 Diagram.Tactic.Bicategory         # [T1] imports Tactic.Select/Braided (pending)
 Diagram.Tactic.Template.Breadth   # [T1] imports Template.Mathlib (pending)
+Diagram.Core.Normalize.Interval        # [N1] imports Core.Code (pending); convert after it
+Diagram.Core.Normalize                 # [N1] imports Core.Normalize.Interval (pending)
+Diagram.Theory.Normalize.Interval      # [N1] imports Theory.Shape.Level (pending); convert after it
+Diagram.Theory.Normalize.Oracle        # [N1] imports Theory.Normalize.Interval (pending)
+Diagram.Theory.Normalize.Bundle        # [N1] imports Theory.Normalize.Interval (pending)
+Diagram.Theory.Normalize.OracleBundle  # [N1] imports Theory.Normalize.Bundle/Oracle (pending)
+Diagram.Theory.Normalize.Tower         # [N1] imports Theory.Normalize.Bundle (pending)
+Diagram.Theory.Normalize               # [N1] imports the pending Normalize files above
+Diagram.Theory.Normalize.Relative.RegDual    # [N3] imports Theory.Shape.Level (pending); convert after it
+Diagram.Theory.Normalize.Relative.Lawful     # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Category   # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Ops        # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Spec       # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.DegZ       # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Factor     # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Restrict   # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Sound      # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Least      # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Correct    # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Glob       # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.AgreeN2    # [N3] imports Theory.Normalize.Interval (pending)
+Diagram.Theory.Normalize.Relative            # [N3] imports the pending Relative files above
 Diagram                           # [C0/K0/U0/T0] after the files above
 FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
 DiagramTauCeti                       # [TC] imports the pending diagram tactic files below

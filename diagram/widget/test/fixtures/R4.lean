@@ -3,10 +3,10 @@ import Mathlib.CategoryTheory.Monoidal.Mod
 import Diagram.Widget -- editor only
 
 /-!
-# U0 replay: R4 `mul_smul` of `Mod.scalarRestriction`, built in the diagram editor
+# Replay: R4 `mul_smul` of `Mod.scalarRestriction`, built in the diagram editor
 
-The action steps were inserted by the editor panel; the two edits inside the scalar region are
-ordinary text (outside the U0 vocabulary).  Source: Mathlib
+Every step was inserted by the editor panel, including the two edits inside the scalar region
+(selected in its nested sub-diagram).  Source: Mathlib
 `Mathlib/CategoryTheory/Monoidal/Mod.lean`, `Mod.scalarRestriction` (Kim Morrison, Paul Lezeau,
 Robin Carlier).
 -/
@@ -20,7 +20,7 @@ variable {C : Type*} [Category C] [MonoidalCategory C] {D : Type*} [Category D]
 
 theorem mul_smul (M : D) [ModObj B M] :
     μ ⊵ₗ M ≫ f ⊵ₗ M ≫ γ = (αₗ A A M).hom ≫ A ⊴ₗ (f ⊵ₗ M ≫ γ[B,M]) ≫ f ⊵ₗ M ≫ γ[B,M] := by
-  diagram? [ModObj.assoc_flip M]
+  diagram? [ModObj.assoc_flip M, IsMonHom.mul_hom f]
 
 /-- info: 'Diagram.Tests.Widget.ReplayR4.mul_smul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
