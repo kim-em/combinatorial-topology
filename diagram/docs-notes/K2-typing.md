@@ -45,6 +45,8 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Tests/Typing/ConeSpec.lean` | Axiom audit of the above. |
 | `Diagram/Typing/CheckExt.lean` | Checks survive extending the signature: `OpsExt` (one level accepts more, with the same results), `OpsExt.succ` through `walkCheck_ext`, `checkCones_ext`, `compS_ext`; level zero `opsExt0` (`findGen_ext`, `checkLabel_ext`, `compose?_ext`); `opsExt`, **`check_ext`**, `tgt_sig`; atomic cones are checked over the final signature (`coneOf_check`). |
 | `Tests/Typing/CheckExt.lean` | Axiom audit of the above. |
+| `Diagram/Typing/ConeApex.lean` | The apex of an atomic cone: the code shape along the centre (`CodeApex`, `coneOver_apex`), its decoding (`ApexShape`, `apex_dense`), the neighbourhood of the centre is the identity embedding (`nbhd_center`), and **`apex_typed`**; `mem_points_of_labelAt`; **`conesNondeg_of_lawful`**: atomic cones are not degenerate for every presentation with lawful labels. |
+| `Tests/Typing/ConeApex.lean` | `ConesNondeg` for the monoid from the general theorem; axiom audit. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Tests/Typing/Attach.lean` | Kernel checks of an attached diagram and of the embeddings of `f f` in `f f f`; axiom audit of the above. |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
@@ -324,10 +326,11 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      `Id^k`, by `nf_identity` and `nf_weakUnit`. The missing pieces are a dense description of
      whiskering at every depth, decoding of shifted rewrites against it (comparable to
      `DecComp`), and the nbhd, restrict and pullback computations on whiskered diagrams.
-3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
-   on examples so far.
-   A related obligation: `ConesNondeg P`, that no atomic cone normalises to an identity, which
-   `localTyped_src`/`localTyped_tgt` assume.
+3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). Done in part.
+   `ConesNondeg P` (no atomic cone normalises to an identity, assumed by
+   `localTyped_src`/`localTyped_tgt`) holds for every presentation with lawful labels
+   (`conesNondeg_of_lawful`). The apex of every atomic cone is typed (`apex_typed`). Still open
+   are the points whose first regular height is at depth `j ≥ 2`.
 4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.
    This fragment rejects them.
 5. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
