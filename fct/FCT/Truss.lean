@@ -34,6 +34,7 @@ public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
 public import FCT.Truss.BundleMapMismatch
 public import FCT.Truss.CofunctorialBordism
+public import FCT.Truss.StratifiedTruss
 
 /-!
 # Fresh truss theory
@@ -71,7 +72,8 @@ maps (`FCT.Truss.BundleMapMismatch`) and their correspondence with regular, sing
 maps through cofunctorial bordisms, over a point and over a base
 (`FCT.Truss.CofunctorialBordism`); and the agreement of the fixed-base normal form with diagram's
 dense stage 1 `normalizeB` through presentations of labelled bundles
-(`FCT.Truss.DenseComparison`).  Design
+(`FCT.Truss.DenseComparison`); stratified towers, whose labels are connected-quotient maps, and
+descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.StratifiedTruss`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and Mathlib-only `diagram` modules
