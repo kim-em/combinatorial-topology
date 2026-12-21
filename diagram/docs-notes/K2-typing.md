@@ -55,14 +55,22 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      - `Signature.rulesTyped` / `comp_checkR` (K0, `Core/Rules.lean`): the level-0 gap.
        A hand-written table must type each composite by its source generator. Under that,
        level-0 composition is closed.
-   - Remaining: `MorSound` one level up, i.e. that the dense map `decZM` of a checked
-     sparse rewrite is `ZMap.OK`. It needs:
-     - the whole-rewrite dense map with identity bodies;
-     - the slices of a spliced diagram (block boundaries and target singular slices);
-     - decoding commuting with composition (`compS` against `ZMap.comp`, beyond the singular
-       maps of K1's `compS_dense`);
-     - the converse of `coneZMap_ok`, if needed.
-   Then it is induction on the dimension.
+     - `morSound_succOps` (`Diagram/Typing/SoundMor.lean`): `MorSound` one level up. The
+       dense map `decZM` of a checked sparse rewrite is `ZMap.OK` between the decoded
+       endpoints. The hypotheses at the level below are `ObjSound`, `MorSound`, `DecId`
+       (the identity decodes to the identity), `DecComp` (composites decode to composites)
+       and a `Lawful` label level. Each `keep` segment gives an identity body, discharged
+       by `Lawful`. Each cone's equations, decoded through `DecComp`, give `left`, `right`,
+       `inner` and `empty`.
+     - `segsOK_slices`: the slices of a spliced diagram. At segment boundaries the regular
+       slices are the domain's. At a `keep` the singular slice is the domain's; at a cone it
+       is the cone's target slice.
+     - `decId_succOps`: `DecId` one level up. `decId0`, `decComp0`: level zero.
+     - `morSound_one`, `decD_sound_two`: rewrites of 1-diagrams and 2-diagrams, for a lawful
+       label table (`LabelLawful`, decided by `labelLawful?`).
+   - Remaining: `DecComp` one level up, i.e. `decZM` of `compS f g` is `ZMap.comp` of the
+     decodings. K1's `compOK_succOps` and its segment lemmas (`Internal/CompCheck.lean`)
+     are the starting point. After that, induction on the dimension.
 2. **Neighbourhood correctness**: `nbhd` yields the minimal neighbourhood (Dorn's `A//p`).
 3. **Invariance under permitted degeneracies** (identity levels, weak units).
 4. **Formation rules preserve `LocalTyped`** (composition, identity, whiskering, attach), and
