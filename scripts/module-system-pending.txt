@@ -49,6 +49,8 @@ Diagram.Theory.Normalize.Oracle        # [N1] imports Theory.Normalize.Interval 
 Diagram.Theory.Normalize.Bundle        # [N1] imports Theory.Normalize.Interval (pending)
 Diagram.Theory.Normalize.OracleBundle  # [N1] imports Theory.Normalize.Bundle/Oracle (pending)
 Diagram.Theory.Normalize.Tower         # [N1] imports Theory.Normalize.Bundle (pending)
+Diagram.Theory.Normalize.Canonical     # [N4] imports Theory.Normalize.Bundle (pending)
+Diagram.Theory.Normalize.Dense         # [N4] imports Theory.Normalize.Tower/Canonical (pending)
 Diagram.Theory.Normalize               # [N1] imports the pending Normalize files above
 Diagram                           # [C0/K0/U0/T0] after the files above
 FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
