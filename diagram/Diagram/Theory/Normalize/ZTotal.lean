@@ -126,7 +126,7 @@ theorem dec_enc (t : B.TArr) : B.dec (B.enc t) = t := by
   | fwd b j =>
     have h : (B.enc (.fwd b j)).val < B.nL := (sigEnc B.n B.len b j).isLt
     unfold dec
-    rw [dite_cond_eq_true (eq_true h)]
+    rw [dite_eq_left_of_eq_true (eq_true h)]
     dsimp only
     rw [sigDec_eq_of_val (x := ⟨(B.enc (.fwd b j)).val, h⟩) (b := b) (i := j) rfl]
   | bwd b j =>
@@ -134,7 +134,7 @@ theorem dec_enc (t : B.TArr) : B.dec (B.enc t) = t := by
     have h : ¬ (B.enc (.bwd b j)).val < B.nL := by simp only [enc]; omega
     have h' : (B.enc (.bwd b j)).val < B.nL + B.nL := by simp only [enc]; unfold nL at *; omega
     unfold dec
-    rw [dite_cond_eq_false (eq_false h), dite_cond_eq_true (eq_true h')]
+    rw [dite_eq_right_of_eq_false (eq_false h), dite_eq_left_of_eq_true (eq_true h')]
     dsimp only
     rw [sigDec_eq_of_val (b := b) (i := j) (by simp [enc])]
   | sc a j =>
@@ -143,8 +143,8 @@ theorem dec_enc (t : B.TArr) : B.dec (B.enc t) = t := by
     have h' : ¬ (B.enc (.sc a j)).val < B.nL + B.nL := by simp only [enc]; omega
     have h'' : (B.enc (.sc a j)).val < B.nL + B.nL + B.nS := by simp only [enc]; unfold nS; omega
     unfold dec
-    rw [dite_cond_eq_false (eq_false h), dite_cond_eq_false (eq_false h'),
-      dite_cond_eq_true (eq_true h'')]
+    rw [dite_eq_right_of_eq_false (eq_false h), dite_eq_right_of_eq_false (eq_false h'),
+      dite_eq_left_of_eq_true (eq_true h'')]
     dsimp only
     rw [sigDec_eq_of_val (b := a) (i := j) (by simp [enc])]
   | rc a i =>
@@ -152,8 +152,8 @@ theorem dec_enc (t : B.TArr) : B.dec (B.enc t) = t := by
     have h' : ¬ (B.enc (.rc a i)).val < B.nL + B.nL := by simp only [enc]; omega
     have h'' : ¬ (B.enc (.rc a i)).val < B.nL + B.nL + B.nS := by simp only [enc]; omega
     unfold dec
-    rw [dite_cond_eq_false (eq_false h), dite_cond_eq_false (eq_false h'),
-      dite_cond_eq_false (eq_false h'')]
+    rw [dite_eq_right_of_eq_false (eq_false h), dite_eq_right_of_eq_false (eq_false h'),
+      dite_eq_right_of_eq_false (eq_false h'')]
     dsimp only
     rw [sigDec_eq_of_val (b := a) (i := i) (by simp [enc])]
 
@@ -224,6 +224,7 @@ section Cast
 variable {N : Level} (f : ZMap N) {X Y : Zigzag N} (hd : f.dom = X) (hc : f.cod = Y)
 include hd hc
 
+omit hc in
 theorem cast_dom_sing (j : Fin X.len) : f.dom.sing (Fin.cast (congrArg Zigzag.len hd).symm j) = X.sing j := by
   subst hd; rfl
 
@@ -232,6 +233,7 @@ theorem cast_cod_sing (j : Fin X.len) :
       Y.sing (Fin.cast (congrArg Zigzag.len hc) (f.sing (Fin.cast (congrArg Zigzag.len hd).symm j))) := by
   subst hc; rfl
 
+omit hd in
 theorem cast_cod_reg (i : Fin (Y.len + 1)) :
     f.cod.reg (Fin.cast (congrArg (fun Z => Z.len + 1) hc).symm i) = Y.reg i := by
   subst hc; rfl
@@ -244,6 +246,48 @@ theorem cast_dom_regDual (i : Fin (Y.len + 1)) :
   simp only at hd hc
   subst hd hc
   rfl
+
+/-- The singular map of `f`, read between `X` and `Y`. -/
+abbrev castSing : Fin X.len → Fin Y.len := fun j =>
+  Fin.cast (congrArg Zigzag.len hc) (f.sing (Fin.cast (congrArg Zigzag.len hd).symm j))
+
+variable {f hd hc}
+
+theorem left_cast (hf : f.OK) (i : Fin Y.len) (j : Fin X.len)
+    (h₁ : regDual (castSing f hd hc) i.castSucc = j.castSucc) (h₂ : castSing f hd hc j = i) :
+    N.comp (X.fwd j) (f.singC (Fin.cast (congrArg Zigzag.len hd).symm j)) =
+      N.comp (f.regC (Fin.cast (congrArg (fun Z => Z.len + 1) hc).symm i.castSucc)) (Y.fwd i) := by
+  obtain ⟨d, c, s, r, sc, rc⟩ := f
+  simp only at hd hc
+  subst hd hc
+  exact hf.left i j (by rw [hf.reg_eq]; exact h₁) h₂
+
+theorem right_cast (hf : f.OK) (i : Fin Y.len) (j : Fin X.len)
+    (h₁ : regDual (castSing f hd hc) i.succ = j.succ) (h₂ : castSing f hd hc j = i) :
+    N.comp (X.bwd j) (f.singC (Fin.cast (congrArg Zigzag.len hd).symm j)) =
+      N.comp (f.regC (Fin.cast (congrArg (fun Z => Z.len + 1) hc).symm i.succ)) (Y.bwd i) := by
+  obtain ⟨d, c, s, r, sc, rc⟩ := f
+  simp only at hd hc
+  subst hd hc
+  exact hf.right i j (by rw [hf.reg_eq]; exact h₁) h₂
+
+theorem inner_cast (hf : f.OK) (j j' : Fin X.len) (h₁ : j'.val = j.val + 1)
+    (h₂ : castSing f hd hc j = castSing f hd hc j') :
+    N.comp (X.bwd j) (f.singC (Fin.cast (congrArg Zigzag.len hd).symm j)) =
+      N.comp (X.fwd j') (f.singC (Fin.cast (congrArg Zigzag.len hd).symm j')) := by
+  obtain ⟨d, c, s, r, sc, rc⟩ := f
+  simp only at hd hc
+  subst hd hc
+  exact hf.inner j j' h₁ h₂
+
+theorem empty_cast (hf : f.OK) (i : Fin Y.len)
+    (h₁ : regDual (castSing f hd hc) i.castSucc = regDual (castSing f hd hc) i.succ) :
+    N.comp (f.regC (Fin.cast (congrArg (fun Z => Z.len + 1) hc).symm i.castSucc)) (Y.fwd i) =
+      N.comp (f.regC (Fin.cast (congrArg (fun Z => Z.len + 1) hc).symm i.succ)) (Y.bwd i) := by
+  obtain ⟨d, c, s, r, sc, rc⟩ := f
+  simp only at hd hc
+  subst hd hc
+  exact hf.empty i (by rw [hf.reg_eq]; exact h₁)
 
 end Cast
 
@@ -322,7 +366,7 @@ theorem unfold_ok {E : ZBundle G (Level.zz M)} (hE : E.OK) : (E.unfold hE.typed)
     | bwd b j => rw [unfold_map_bwd]; exact ((hE.fib_ok b).bwd_src j).trans (unfold_fib_rPos E hT b _).symm
     | sc a j =>
       rw [unfold_map_sc, OBundle.TArr.src, unfold_fib_sPos]
-      exact ((hE.map_ok a).singC_src _).trans (cast_dom_sing _ (hE.dom a) (hE.cod a) j)
+      exact ((hE.map_ok a).singC_src _).trans (cast_dom_sing _ (hE.dom a) j)
     | rc a i =>
       rw [unfold_map_rc, OBundle.TArr.src, unfold_fib_rPos]
       refine ((hE.map_ok a).regC_src _).trans ?_
@@ -337,7 +381,124 @@ theorem unfold_ok {E : ZBundle G (Level.zz M)} (hE : E.OK) : (E.unfold hE.typed)
       exact ((hE.map_ok a).singC_tgt _).trans (cast_cod_sing _ (hE.dom a) (hE.cod a) j)
     | rc a i =>
       rw [unfold_map_rc, OBundle.TArr.tgt, unfold_fib_rPos]
-      exact ((hE.map_ok a).regC_tgt _).trans (cast_cod_reg _ (hE.dom a) (hE.cod a) i)
+      exact ((hE.map_ok a).regC_tgt _).trans (cast_cod_reg _ (hE.cod a) i)
+
+/-! ## Folding and reclassification -/
+
+section Fold
+variable (B : OBundle) (F : ZBundle B.total M)
+
+/-- The fibre of the folded bundle over `b`. -/
+def foldFib (b : Fin B.n) : Zigzag (Level.zz M) where
+  len := B.len b
+  reg i := F.fib (B.vtx b (rPos i))
+  sing j := F.fib (B.vtx b (sPos j))
+  fwd j := F.map (B.enc (.fwd b j))
+  bwd j := F.map (B.enc (.bwd b j))
+
+/-- **Folding**: a dense bundle over the total poset of `B` as a dense bundle over the base of
+`B`, labelled in `Level.zz M`. -/
+def fold : ZBundle B.graph (Level.zz M) where
+  fib := foldFib B F
+  map a := ⟨foldFib B F (B.src a), foldFib B F (B.tgt a), B.sing a, regDual (B.sing a),
+    fun j => F.map (B.enc (.sc a j)), fun i => F.map (B.enc (.rc a i))⟩
+
+theorem fold_typed : (fold B F).Typed := ⟨fun _ => rfl, fun _ => rfl⟩
+
+end Fold
+
+/-- A coarse map, read between any two vertices equal to its ends. -/
+theorem coarseMapOf_eq_descMap' {G : Graph} {N : Level} {E : ZBundle G N} {hE : E.Typed}
+    (c : E.Coarsening hE) (a : Fin G.na) {v w : Fin G.n} (hv : G.src a = v) (hw : G.tgt a = w) :
+    ∃ h, coarseMapOf c a = descMap (E.map a) ((hE.dom a).trans (congrArg E.fib hv))
+      ((hE.cod a).trans (congrArg E.fib hw)) (c.fib v) (c.fib w) h := by
+  subst hv hw; exact ⟨c.closed a, rfl⟩
+
+/-- **Coarse squares commute when fine squares do**, over a lawful level. -/
+theorem coarse_square {T : Graph} {N : Level} (hL : Lawful N) {F : ZBundle T N} (hF : F.OK)
+    (c : F.Coarsening hF.typed) {e₁ e₂ e₃ e₄ : Fin T.na} {v₁ v₂ v₂' v₃ : Fin T.n}
+    (h1s : T.src e₁ = v₁) (h1t : T.tgt e₁ = v₂) (h2s : T.src e₂ = v₂) (h2t : T.tgt e₂ = v₃)
+    (h3s : T.src e₃ = v₁) (h3t : T.tgt e₃ = v₂') (h4s : T.src e₄ = v₂') (h4t : T.tgt e₄ = v₃)
+    (hfine : ZMap.comp (F.map e₁) (F.map e₂) = ZMap.comp (F.map e₃) (F.map e₄)) :
+    ZMap.comp (coarseMapOf c e₁) (coarseMapOf c e₂) = ZMap.comp (coarseMapOf c e₃) (coarseMapOf c e₄) := by
+  obtain ⟨p1, q1⟩ := coarseMapOf_eq_descMap' c e₁ h1s h1t
+  obtain ⟨p2, q2⟩ := coarseMapOf_eq_descMap' c e₂ h2s h2t
+  obtain ⟨p3, q3⟩ := coarseMapOf_eq_descMap' c e₃ h3s h3t
+  obtain ⟨p4, q4⟩ := coarseMapOf_eq_descMap' c e₄ h4s h4t
+  rw [q1, q2, q3, q4, descMap_comp hL (hF.map_ok e₁) (hF.map_ok e₂) _ _ _ _ _ _ _ p1 p2
+    (descClosed_comp p1 p2), descMap_comp hL (hF.map_ok e₃) (hF.map_ok e₄) _ _ _ _ _ _ _ p3 p4
+    (descClosed_comp p3 p4)]
+  exact descMap_congr hfine _ _ _ _ _ _ _ _
+
+/-- The reclassification of a top coarsening of `unfold E`, labelled in `Level.zz M`. -/
+def reclass {E : ZBundle G (Level.zz M)} {hE : E.Typed} {hU : (E.unfold hE).Typed}
+    (c : (E.unfold hE).Coarsening hU) : ZBundle G (Level.zz M) :=
+  fold (E.toO hE) (nfOf c)
+
+section Reclass
+variable (hL : Lawful M) {E : ZBundle G (Level.zz M)} (hE : E.OK)
+include hL hE
+
+/-- **Reclassification is valid**: over a lawful level, the reclassification of every top
+coarsening of the unfolding of a valid dense bundle is valid in `Level.zz M`. -/
+theorem reclass_ok (c : (E.unfold hE.typed).Coarsening (unfold_ok hE).typed) : (reclass c).OK := by
+  have hU := unfold_ok hE
+  set B := E.toO hE.typed
+  have cOK : ∀ e, (coarseMapOf c e).OK := fun e => coarseMapOf_ok hL hU c e
+  have zOK : ∀ v, (czOf c v).OK := fun v => czOf_ok c v (hU.fib_ok v)
+  have fibOK : ∀ b, (foldFib B (nfOf c) b).OK := fun b =>
+    { reg_ok := fun _ => zOK _
+      sing_ok := fun _ => zOK _
+      fwd_ok := fun _ => cOK _
+      bwd_ok := fun _ => cOK _
+      fwd_src := fun j => congrArg (czOf c) (B.total_src (.fwd b j))
+      fwd_tgt := fun j => congrArg (czOf c) (B.total_tgt (.fwd b j))
+      bwd_src := fun j => congrArg (czOf c) (B.total_src (.bwd b j))
+      bwd_tgt := fun j => congrArg (czOf c) (B.total_tgt (.bwd b j)) }
+  have sq := fun {e₁ e₂ e₃ e₄ v₁ v₂ v₂' v₃} => coarse_square hL hU c (e₁ := e₁) (e₂ := e₂)
+    (e₃ := e₃) (e₄ := e₄) (v₁ := v₁) (v₂ := v₂) (v₂' := v₂') (v₃ := v₃)
+  refine ⟨fibOK, fun a => ?_, fun _ => rfl, fun _ => rfl⟩
+  have hf := hE.map_ok a
+  exact
+    { dom_ok := fibOK _
+      cod_ok := fibOK _
+      mono := fun x y h => hf.mono h
+      reg_eq := rfl
+      singC_ok := fun _ => cOK _
+      regC_ok := fun _ => cOK _
+      singC_src := fun j => congrArg (czOf c) (B.total_src (.sc a j))
+      singC_tgt := fun j => congrArg (czOf c) (B.total_tgt (.sc a j))
+      regC_src := fun i => congrArg (czOf c) (B.total_src (.rc a i))
+      regC_tgt := fun i => congrArg (czOf c) (B.total_tgt (.rc a i))
+      left := fun i j h₁ h₂ => sq (B.total_src _) (B.total_tgt _) (B.total_src _)
+        ((B.total_tgt (.sc a j)).trans (congrArg (fun x => B.vtx _ (sPos x)) h₂))
+        ((B.total_src (.rc a i.castSucc)).trans (congrArg (fun x => B.vtx _ (rPos x)) h₁))
+        (B.total_tgt _) (B.total_src (.fwd _ i)) (B.total_tgt _) (by
+          exact (congrArg₂ ZMap.comp (unfold_map_fwd _ _ _ _) (unfold_map_sc _ _ _ _)).trans
+            ((left_cast (hd := hE.dom a) (hc := hE.cod a) hf i j h₁ h₂).trans (congrArg₂ ZMap.comp (unfold_map_rc _ _ _ _) (unfold_map_fwd _ _ _ _)).symm))
+      right := fun i j h₁ h₂ => sq (B.total_src _) (B.total_tgt _) (B.total_src _)
+        ((B.total_tgt (.sc a j)).trans (congrArg (fun x => B.vtx _ (sPos x)) h₂))
+        ((B.total_src (.rc a i.succ)).trans (congrArg (fun x => B.vtx _ (rPos x)) h₁))
+        (B.total_tgt _) (B.total_src (.bwd _ i)) (B.total_tgt _) (by
+          exact (congrArg₂ ZMap.comp (unfold_map_bwd _ _ _ _) (unfold_map_sc _ _ _ _)).trans
+            ((right_cast (hd := hE.dom a) (hc := hE.cod a) hf i j h₁ h₂).trans (congrArg₂ ZMap.comp (unfold_map_rc _ _ _ _) (unfold_map_bwd _ _ _ _)).symm))
+      inner := fun j j' h₁ h₂ => sq (B.total_src _) (B.total_tgt _) (B.total_src _)
+        ((B.total_tgt (.sc a j)).trans (congrArg (fun x => B.vtx _ (sPos x)) h₂))
+        ((B.total_src (.fwd _ j')).trans (congrArg (B.vtx _)
+          (Fin.ext (by
+            show 2 * j'.castSucc.val = 2 * j.succ.val
+            rw [Fin.val_castSucc, Fin.val_succ]; omega))))
+        (B.total_tgt _) (B.total_src _) (B.total_tgt _) (by
+          exact (congrArg₂ ZMap.comp (unfold_map_bwd _ _ _ _) (unfold_map_sc _ _ _ _)).trans
+            ((inner_cast (hd := hE.dom a) (hc := hE.cod a) hf j j' h₁ h₂).trans (congrArg₂ ZMap.comp (unfold_map_fwd _ _ _ _) (unfold_map_sc _ _ _ _)).symm))
+      empty := fun i h₁ => sq (B.total_src _) (B.total_tgt _) (B.total_src (.fwd _ i))
+        (B.total_tgt _)
+        ((B.total_src (.rc a i.succ)).trans (congrArg (fun x => B.vtx _ (rPos x)) h₁.symm))
+        (B.total_tgt _) (B.total_src (.bwd _ i)) (B.total_tgt _) (by
+          exact (congrArg₂ ZMap.comp (unfold_map_rc _ _ _ _) (unfold_map_fwd _ _ _ _)).trans
+            ((empty_cast (hd := hE.dom a) (hc := hE.cod a) hf i h₁).trans (congrArg₂ ZMap.comp (unfold_map_rc _ _ _ _) (unfold_map_bwd _ _ _ _)).symm)) }
+
+end Reclass
 
 end ZBundle
 
