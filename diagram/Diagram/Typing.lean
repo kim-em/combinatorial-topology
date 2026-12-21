@@ -5,6 +5,7 @@ public import Diagram.Typing.Label
 public import Diagram.Typing.Decode
 public import Diagram.Typing.Nbhd
 public import Diagram.Typing.Typed
+public import Diagram.Typing.Sound
 
 /-! # K2: reference typing
 

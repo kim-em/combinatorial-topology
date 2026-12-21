@@ -58,8 +58,8 @@ def homEnds (e : Expr) : MetaM (Expr × Expr) := do
 
 /-! ### Monoidal categories and bicategories
 
-The same engine serves morphisms of a monoidal category and 2-cells of a bicategory (T1's backend,
-`Diagram.Conventional.Bicategory`).  The kind of an expression is read off its type: a 2-cell is a
+The same engine serves morphisms of a monoidal category and 2-cells of a bicategory (T1; the
+tactics of `Diagram.Tactic.Bicategory` are the monoidal ones).  The kind of an expression is read off its type: a 2-cell is a
 morphism between morphisms `f g : a ⟶ b` of a bicategory, whose wires are 1-cells.  Constructions
 (whiskering, `⊗≫`, connectors, exchange lemmas, the coherence closer, the reader) dispatch on it;
 recognisers accept both vocabularies, whose constants are distinct. -/
@@ -726,7 +726,13 @@ def LDiagram.toMessageData (D : LDiagram) : MetaM MessageData := do
   let mut lines : Array MessageData := #[]
   let mut k : Nat := 1
   for ℓ in D.layers do
-    lines := lines.push m!"{k}: {← ℓ.toExpr}  — {ℓ.describe}"
+    -- for a 2-cell, also the regions (objects of the bicategory) on either side of the atom
+    let regions : MessageData ← if ← isTwoCell ℓ.atom then do
+        let (s, _) ← homEnds ℓ.atom
+        let (a, b) ← homEnds s
+        pure m!", regions {a} | {b}"
+      else pure m!""
+    lines := lines.push m!"{k}: {← ℓ.toExpr}  — {ℓ.describe}{regions}"
     k := k + 1
   if lines.isEmpty then lines := #[m!"(no non-structural layers)"]
   return m!"{D.src} ⟶ {D.tgt}{indentD (MessageData.joinSep lines.toList Format.line)}"

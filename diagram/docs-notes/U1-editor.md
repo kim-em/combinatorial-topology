@@ -22,7 +22,7 @@ scene schema are both at **version 2** (`Diagram/Widget/Scene.lean` header).
 | **Multi-goal panes** | `Pane` | Every goal is a resizable, scrollable pane, laid out side by side. **all / 1 / 2 …** focuses one goal. |
 | **Zoom / pan / slice** | `ViewControls`, `sliceSub` | Zoom with **− / + / 1:1** or Ctrl+wheel. Pan by scrolling, or by Alt-drag or middle-drag. **slice i..j** shows only the selected layers, keeping their numbers, and **show all layers** undoes it. |
 
-| **Bicategory goals** (T1) | `bicategorySide`, `goalMode` | Equations between 2-cells of a bicategory get `mode = "bicategory"`. Their scene uses T1's `Bicat.reify`, with 1-cells as wires. The editor offers the same `diagram_*` vocabulary, elaborated by T1's bicategory tactics: exchange, `rw … at i j`, the named pattern `diagram_rw s [r]`, insert and close. `Tests/Widget/EditsBicat.lean` drives T1's `rightZigzag_idempotent_of_left_triangle` this way. U2 adds sets, the literal view, regions and the palette (§7). |
+| **Bicategory goals** (T1) | `bicategorySide`, `goalMode` | Equations between 2-cells of a bicategory get `mode = "bicategory"`. Their scene uses T1's `Bicat.reify`, with 1-cells as wires. The editor offers the same `diagram_*` vocabulary, elaborated by T1's bicategory tactics: exchange, `rw … at i j`, the named pattern `diagram_rw s [r]`, insert and close. `Tests/Widget/EditsBicat.lean` drives T1's `rightZigzag_idempotent_of_left_triangle` this way. U2 adds sets, the literal view, regions and the palette (§7). (Later, C2: the scene and the tactics now use the shared engine `Diagram.Conventional.reify` and the monoidal elaborators, since there is no separate bicategory backend any more.) |
 
 The marker is exempt from Mathlib's unused-tactic linter.
 
@@ -122,7 +122,7 @@ Check everything in U0 §5, and in addition:
 
 | Feature | Where | Notes |
 |---|---|---|
-| Non-contiguous bicategory selections | `Diagram/Tactic/BicategorySet.lean` (new, additive), `Edit.lean` | `diagram_rw s [r] at {i, j, …}` for 2-cells. It gathers the layers by `Bicat.exchangeLayers`, then rewrites with `Bicat.rewriteBlock`. Monoidal goals fall through to the monoidal elaborator (`throwUnsupportedSyntax`). `Diagram.lean` imports it. |
+| Non-contiguous bicategory selections | `Diagram/Tactic/BicategorySet.lean` (new, additive; later removed by C2, since `Diagram.Tactic.Braided`'s `diagramRwSet` now serves 2-cells), `Edit.lean` | `diagram_rw s [r] at {i, j, …}` for 2-cells. It gathers the layers by `Bicat.exchangeLayers`, then rewrites with `Bicat.rewriteBlock`. Monoidal goals fall through to the monoidal elaborator (`throwUnsupportedSyntax`). `Diagram.lean` imports it. |
 | T0 palette on bicategory goals | `lawsForAtoms` | Registered laws are offered by index keys, e.g. `BicatAdjunction.right_triangle`, and checked like any candidate. |
 | Slide | — | Does not apply: a bicategory has no braiding. |
 | Regions | `numberSub`'s `regions?`, `layoutSide` | The objects between the wires (`regions[k]` has `|boundary k| + 1` entries), drawn as small grey italic labels wherever they change. They also appear in the literal view. |

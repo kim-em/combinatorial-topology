@@ -4,6 +4,7 @@ public import Diagram.Core.Basic
 public import Diagram.Core.Code
 public import Diagram.Core.Error
 public import Diagram.Core.Check
+public import Diagram.Core.Rules
 public import Diagram.Core.Address
 public import Diagram.Core.Codec
 public import Diagram.Core.Examples
