@@ -341,3 +341,47 @@ The `monoidal` attempt fails before the exchange-normalised retry succeeds. No s
 dominates any more, so these ratios measure the cost of four diagrammatic steps against one Mathlib
 tactic call. They are not a hotspot. Kernel checking of the auxiliary lemmas runs asynchronously
 and is not in these numbers.
+
+## Follow-up: deciding permutation braids (`diagram_braid`)
+
+For Kim's Hopf and braided demonstrations, the most useful automatic closer is one for goals that
+only rearrange strands. `diagram_braid` closes `lhs = rhs` when both sides are *permutation
+braids* of the same permutation. A permutation braid is a composite of crossings and structural
+isomorphisms with all crossings positive, or all inverse, and no two strands crossing twice. The
+equality holds in every braided category by Matsumoto's theorem. The decision is made by
+`Diagram/Conventional/PermBraid.lean`:
+
+1. `expandAll` (`diagram_expand`) splits crossings of compound strands, using the hexagons and
+   `tensorμ`/`tensorδ`.
+2. Each side is read as a word of crossing positions. The tactic refuses a layer that is not a
+   crossing, a crossing with a unit strand, mixed signs, a word that is not reduced (two strands
+   crossing twice) and different permutations, and explains each refusal.
+3. `braidMoves` turns the word of `lhs` into the word of `rhs`. It follows the constructive proof
+   of Matsumoto's theorem. To bring a left descent `s` of `t·v` to the front, it brings `s` to the
+   front of `v`. When `s` and `t` are adjacent, it then brings `t` to the front of the rest. It
+   finishes with one move. The number of moves is polynomial in the length of the word, with no
+   search.
+4. Each move is a proved step on the goal:
+   - far commutation is `exchangeLayers`;
+   - Yang–Baxter is `rewriteBlock` with Mathlib's `yang_baxter`, or with `yang_baxter_inv` (new,
+     proved from `yang_baxter_iso`), in either direction.
+
+   After each move the word is read again and compared with the prediction.
+5. `proveCoherentModExchange` closes the remaining structural difference.
+
+The certificate is therefore a chain of Mathlib lemma applications, checked by the kernel like
+every other `diagram_*` step. As PLAN N5 says, a permutation does not determine a general braid.
+Double crossings, mixed signs and twists are therefore refused, not decided. Refuting them is
+`diagram_refute` on the fct side (`fct/docs-notes/TC-adapters.md` §6).
+
+The tests are in `Tests/Conventional/PermBraid.lean`. They cover:
+- Yang–Baxter in both directions, for positive and for inverse crossings;
+- a far commutation;
+- a hexagon;
+- the crossing of `W ⊗ X` with `Y ⊗ Z` against a hand-written reduced word;
+- a six-crossing braid on four strands;
+- `tensorμ`;
+- the empty braid;
+- the four refusals.
+
+The whole file elaborates in about 3 s.
