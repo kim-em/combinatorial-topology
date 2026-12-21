@@ -67,3 +67,9 @@ Diagram.Theory.Normalize.Relative.AgreeN2    # [N3] imports Theory.Normalize.Int
 Diagram.Theory.Normalize.Relative            # [N3] imports the pending Relative files above
 Diagram                           # [C0/K0/U0/T0] after the files above
 FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
+DiagramTauCeti                       # [TC] imports the pending diagram tactic files below
+DiagramTauCeti.Presentation          # [TC] imports Diagram.Tactic.Template.Command (pending)
+DiagramTauCeti.Pivotal               # [TC] imports Diagram.Tactic.Template.Mathlib (pending)
+DiagramTauCeti.Examples.Frobenius    # [TC] imports Diagram.Tactic.Select (pending)
+DiagramTauCeti.Examples.BraidedRigid # [TC] imports Diagram.Tactic.Select (pending)
+DiagramTauCeti.Reproofs.PivotalTrace # [TC] imports Diagram.Tactic.Select (pending)
