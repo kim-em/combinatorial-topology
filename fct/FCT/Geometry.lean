@@ -21,6 +21,7 @@ public import FCT.Geometry.FlatMarking
 public import FCT.Geometry.Tangle
 public import FCT.Geometry.UnitTower
 public import FCT.Geometry.RegularBottom
+public import FCT.Geometry.ReducedBrace
 
 /-!
 # Geometric FCT
