@@ -59,5 +59,3 @@ Terminality of the *composite* tower normaliser among all tower coarsenings
 (and recursion beyond height 2) needs the reflection/successor theorems of W2.2; HRV relative normalisation (N3) and canonical codes with residual
 symmetry (N4) are separate packets.
 -/
-
-@[expose] public section

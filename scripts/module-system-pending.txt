@@ -2,11 +2,6 @@
 # `scripts/Audit.lean --pending` allows exactly these. New library files must be modules;
 # C0, K0, U0 and T0 files merged before the M0 conventions were added by I0. Otherwise it only shrinks.
 # Owner of each conversion in brackets. Convert leaves first; `Diagram` (the root) last.
-Diagram                           # [C0/K0/U0/T0/K1] after the files above
-FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
-DiagramTauCeti                       # [TC] imports the pending diagram tactic files below
-DiagramTauCeti.Presentation          # [TC] imports Diagram.Tactic.Template.Command (pending)
-DiagramTauCeti.Pivotal               # [TC] imports Diagram.Tactic.Template.Mathlib (pending)
-DiagramTauCeti.Examples.Frobenius    # [TC] imports Diagram.Tactic.Select (pending)
-DiagramTauCeti.Examples.BraidedRigid # [TC] imports Diagram.Tactic.Select (pending)
-DiagramTauCeti.Reproofs.PivotalTrace # [TC] imports Diagram.Tactic.Select (pending)
+DiagramTauCeti                       # [TC] root; imports the two Examples below
+DiagramTauCeti.Examples.Frobenius    # [TC] `presentation_transport` needs Tau Ceti's `FreeMonoidal.liftMap` (not @[expose]; TauCeti has no allowImportAll)
+DiagramTauCeti.Examples.BraidedRigid # [TC] as Frobenius, for Tau Ceti's `FreeBraided.liftMap` and `FreeRigid.liftMap`

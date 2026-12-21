@@ -1,6 +1,11 @@
-import Diagram.Tactic.Template.Mathlib
-import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
-import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
+module
+
+public meta import Diagram.Tactic.Template.Mathlib
+public import Diagram.Tactic.Template.Mathlib
+public meta import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public meta import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
 
 /-!
 # Rigid duals and Tau Ceti's pivotal structures as templates, with rotation moves
@@ -24,6 +29,8 @@ The rigid-only profile has no such move: see `Tests/Reproofs/T1Rigid.lean` in `d
 double dual that cannot be straightened, and the negative tests in
 `Reproofs/PivotalTrace.lean`.
 -/
+
+@[expose] public section
 
 universe v u
 

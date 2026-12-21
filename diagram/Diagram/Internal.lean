@@ -20,5 +20,3 @@ the block lens laws (`Lens`) and the one-level agreement of the sparse checker a
 composite with the dense model (`Dense`, `Cod`).
 The elaborator (`diagram_signature`, `diagram internal using`) is `Diagram.Tactic.Internal`.
 -/
-
-@[expose] public section

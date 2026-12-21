@@ -52,5 +52,3 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
 * Fig. `normalisation-sink` cannot be realised in a poset unless `F = G = X`
   (B0 remark); the regression test uses B0's `ℕ` instance.
 -/
-
-@[expose] public section
