@@ -8,6 +8,11 @@ import Tests.Internal.EvalRegMin
 import Tests.Internal.EvalMergeVal
 import Tests.Internal.EvalMergeSeg
 import Diagram.Internal.Eval.ResolveTyped3
+import Diagram.Internal.Eval.MergeSort
+import Diagram.Internal.Eval.StepsLand
+import Diagram.Internal.Eval.MergeCells
+import Diagram.Internal.Eval.Resolve3Main
+import Diagram.Internal.Eval.HeightSplice
 
 /-!
 # Axiom audit of K1-eval
@@ -437,3 +442,39 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Ctr.code_toMergeG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Ctr.code_toMergeG
+
+/-- info: 'Diagram.Internal.Eval.MergeG.sorts_of_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.MergeG.sorts_of_disjoint
+
+/-- info: 'Diagram.Internal.Eval.items_strip_of_target' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.items_strip_of_target
+
+/-- info: 'Diagram.Internal.Eval.apply_of_target' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.apply_of_target
+
+/-- info: 'Diagram.Internal.Eval.keep_sorts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.keep_sorts
+
+/-- info: 'Diagram.Internal.Eval.MergeG.cells_of_window' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.MergeG.cells_of_window
+
+/-- info: 'Diagram.Internal.Eval.stepsLand_of_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.stepsLand_of_facts
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_facts
+
+/-- info: 'Diagram.Internal.Eval.eval3_wellDefined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.eval3_wellDefined
+
+/-- info: 'Diagram.Internal.Eval.MergeG.heightCode_heightAt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.MergeG.heightCode_heightAt

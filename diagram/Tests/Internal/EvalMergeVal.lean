@@ -1,4 +1,4 @@
-import Diagram.Internal.Eval.MergeVal
+import Diagram.Internal.Eval.MergeSort
 import Tests.Internal.EvalCtrG
 
 /-!
@@ -10,6 +10,8 @@ import Tests.Internal.EvalCtrG
   of the forward cone swaps the bead past `θ`'s source event.
 * **Interleaved heights.** The associator of `Mon` on heights `0` and `2`, with a passive `m` on
   height `1`: the sort is valid and gathers the associator's two source events.
+* **Sorts are derived**: both cones are disjoint, so their sorts are valid by
+  `MergeG.sorts_of_disjoint`, with no computation of the sort.
 * **A sort that is not valid**: it would move an event past one on its left.
 -/
 
@@ -48,6 +50,12 @@ noncomputable def valθ {B : Type} [Category B] [GrayCategory B] (G : Gens3 Bead
 def mA : MergeG := ⟨0, 3, false, [.cell 0 4 [0, 2], .ev 3 2 1]⟩
 
 example : mA.Sorts K1EvalMonTest.Mon := by decide +kernel
+
+/-! ## Sorts from disjointness -/
+
+example : mA.Sorts K1EvalMonTest.Mon := MergeG.sorts_of_disjoint (by decide +kernel)
+example : mθ.Sorts Bead3 := MergeG.sorts_of_disjoint (by decide +kernel)
+example : mθ'.Sorts Bead3 := MergeG.sorts_of_disjoint (by decide +kernel)
 
 /-! ## A sort that is not valid -/
 

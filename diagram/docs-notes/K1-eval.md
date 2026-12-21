@@ -796,7 +796,8 @@ Cones of the two legs at the same singular height form a *segment*. A cone with 
 pure contraction, and the other leg keeps its merged height: its partner is its *keep*
 (`MergeG.keep`), one source height carrying the cone's items as passive events at their offsets.
 
-* `pairCones F B dF dB` pairs the legs, bottom to top; `dF`, `dB` accumulate `Σ (n - 1)`. The
+* `pairCones F B dF dB` pairs the legs, bottom to top; `dF`, `dB` accumulate `Σ (n - 1)` as
+  integers (a cone with no source height adds a height to the singular slice). The
   position of a forward keep in the slice below is its singular height plus `dF`. It is
   structural (`pairGo` recurses on the backward leg, `pairCones` on the forward leg), so
   `decide +kernel` evaluates it.
@@ -862,20 +863,117 @@ theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-dia
 (`wEnd`, `resolveH`; the 2-dimensional theorem gives these for typed, unit-free sources), and
 `StepsLand`.
 
-**Open: `StepsLand`.** For each segment of a classified cospan it must derive `MCospOK`:
+**Open: `StepsLand`**, reduced to `StepFacts` in §8v. For each segment of a classified cospan it must derive `MCospOK`:
 * the slice bookkeeping: cone sources are the slice cospans at their index (checker, as
   `succ_fwd_source`), the keep sides carry the merged heights (cone target equals the slice above
   at the keep's position), the heights after all segments code the slice above, and both slices
   are typed with the same final word (the 2-dimensional theorem on the slices, globularity);
-* `Sorts` of both cones, a Schedule-style argument over the pieces: an inserted event moves only
-  past events of items to its right, which lie right of its target block at every stage, by
-  `DisjointOf`;
-* `cells`: each 3-cell is typed on `canon` (its block in `W₀` is `d.w`, recorded by the apex cone
-  of the target, which the checker matches with the slice letters);
-* `apply`: **reduced** to items agreeing up to heights. `seq3Apply_cellsAux` (no typing needed),
-  `seq3Apply_partner` (partners whose items agree after `MItem.strip`), `keep_strip` (a cone with
-  no 3-cells and its keep). What is left is that partners with equal targets agree after `strip`
-  (from `readHeight_splice` and the dimension of each generator).
+* `Sorts` of both cones: **done** for every disjoint merge cone (§8s);
+* `cells`: **reduced** to `MergeG.Window` (§8u): each 3-cell's block of `W₀` is `d.w`, starting at
+  `d.a`. What is left is that the checker gives `Window` (the apex cone of the target, matched with
+  the letters of `W₀` by `checkCone`, with a presentation check that the apex cone of each atomic
+  3-cone has source `d.w` and starts at `d.a`);
+* `apply`: **done** for a cone pair with equal targets and for a pure contraction with its keep
+  (§8t); what is left is that the segments of `pairCones` are such pairs (the bookkeeping).
+
+## 8s. The sort of a disjoint merge cone
+
+`Eval/MergeSort.lean`.
+
+`MergeG.sorts_of_disjoint`: every disjoint merge cone sorts (`MergeG.Sorts`). The insertion
+sort runs from the end of the flat source order. A *state* gives each piece its stage, the number
+of its local events already applied, and `canonK σ` is the canonical order from the state `σ`:
+the pieces right to left, each with its remaining local events, at their offsets in the word
+where the pieces to its left are at their stages.
+
+* The sort of the empty suffix is `canonK` at the top, where no event remains (`canonK_top`).
+* Inserting the next event of piece `q` into `canonK σ'`, where `σ'` is `σ` with `q` one stage
+  further, gives `canonK σ`, and the insertion is valid (`insK_canonK`). The event moves past the
+  events of the pieces to its right, whose offsets lose the change of length of the event; each
+  of them lies right of the event's target block, because the blocks are disjoint and left to
+  right and the local event lies in its local word (`MPiece.LocOK`, from the typing of the
+  declared boundary, `Bd3.ok`).
+* A height inserts its events left to right (`sort_height`): the stage of a piece at height `k`
+  rises by one exactly when `k` is one of its heights (`MPiece.stage_succ`, the heights being
+  strictly increasing).
+* At the bottom every stage is zero, and `canonK` is `canon` (`canonK_zero`).
+
+## 8t. Cone-level parts of the one-cospan lemma
+
+`Eval/StepsLand.lean`.
+
+* `items_strip_of_target`: two merge cones whose codes have the same target have the same items
+  up to source heights. The target reads as the generators of the items at their offsets
+  (`readHeight_splice`), and the kind of an item is the dimension of its generator
+  (`atom3_none_of_atom2`). With `seq3Apply_partner` this gives `apply_of_target`: the 3-cells of
+  the forward cone end at the canonical order of the backward one.
+* `apply_keepB`, `apply_keepF`: the same for a pure contraction and its keep, in either leg.
+* `readMergeG_back`, `readMergeG_index`: a reading is in its leg, at the index of its cone, with
+  one source height per source cospan.
+* `keep_pieces`, `keep_sorts`, `keep_src`: the keep of a pure contraction has local cones with the
+  same blocks, and its sort is valid (`MergeG.sorts_of_pieces`, which does not need the cover
+  condition of `Disjoint`).
+
+## 8u. The 3-cells of a merge cone are typed on its canonical order
+
+`Eval/MergeCells.lean`.
+
+`MergeG.cells_of_window`: for a forward disjoint merge cone whose canonical order is typed on
+`W`, the 3-cells are typed on it (`seq3OK`), if each 3-cell's block of `W` is the source word
+of its generator, starting at its start point (`MergeG.Window`, with the block inside `W`). The
+3-cells are applied right to left. The events before each one belong to items on its right, at
+offsets past its block (`canonAux_off`, `pairwise_blk`), so they do not change the word up to the
+end of the block (`take_seqApply`). The end point after the block comes from the typing of the
+word and of the declared source (`Bd3.ok`). Each application keeps the list typed
+(`ev3At.apply_ok`).
+
+## 8v. The resolution theorem in dimension 3, from the checker-level facts
+
+`Eval/Resolve3Main.lean`.
+
+`StepsLand` is derived (`stepsLand_of_facts`) from `StepFacts`. For every cospan read from
+heights coding the regular slice below it, each segment has its `SegFacts`, and the heights
+after the step code the regular slice above. `SegFacts` is what remains open of `MCospOK`, all
+of it checker-level:
+
+* `len`, `src`, `next`, `tgt`: the slice bookkeeping;
+* `pair` (`PairKind`): the segment is two disjoint readings with equal targets, or a disjoint pure
+  contraction with its keep in the other leg. This comes from `ConeClassified` and the pairing by
+  singular height (`pairCones`), with the order of cone indices from the checker;
+* `window` (`MergeG.Window`): each 3-cell's block of the word below the cone is the source word of
+  its generator. This comes from `checkCone` on the apex cone, with a presentation check.
+
+The other conditions are proved (`mCospOK_of_facts`): the legs and `src'` from the kind of the
+segment; both sorts (`MergeG.sorts_of_disjoint`, `keep_sorts`); `cells` (`MergeG.cells_of_window`,
+with `canon` typed by `sortK_ok`, the typing of the sort without a model; a forward keep has no
+3-cells); and `apply` (`apply_of_target`, `apply_keepB`, `apply_keepF`).
+
+**The main theorem in dimension 3.** Take a presentation with `Tagged`, `Tagged3` and
+`Tagged3Bwd`, and a checked 3-cell `c : Cell P 3 s t` with:
+
+* `ConeClassified P c.code`, K2's `cone3_classify`;
+* the resolution of its source (`hb`, `hE`), which the 2-dimensional theorem gives for typed,
+  unit-free sources;
+* `StepFacts`.
+
+Then `c` resolves (`Cell.resolve3H?_isSome_of_facts`). It has exactly one resolution, and in
+every Gray model its value `evalCell3H G r` is the same for every resolution
+(`eval3_wellDefined`).
+
+The hypotheses that remain beyond `ConeClassified` are `StepFacts` (bookkeeping, pairing and
+windows) and the resolution of the source.
+
+## 8w. The source heights of a merge cone as a splice
+
+`Eval/HeightSplice.lean`.
+
+`MergeG.heightCode_heightAt`: for a disjoint merge cone, the code of source height `k`
+(`heightAt`) is the splice of the pieces' local height codes (`MPiece.locCode`: the code of the
+piece's event at `k`, in local coordinates, or the identity). The forward leg is spliced with the
+local lengths below the height (`regLen (stage k)`), and the backward leg with those above it
+(`regLen (stage (k + 1))`). The offsets agree because the change of length of each local event is
+that of its declared boundary (`MPiece.regLen_succ`). This is the source side of the code of a
+merge cone as a splice, which K2's `MergeCover` uses.
 
 ## 9. Not done (next deliveries)
 
