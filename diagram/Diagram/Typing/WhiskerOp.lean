@@ -166,4 +166,66 @@ theorem partR_X (W : Zigzag B) :
       exact congrArg B.id (zappend_regL f.dom W _ hle)
   down X _ c p hp hle := down_full (Nat.zero_le _) c p hp hle
 
+theorem restrict_W {X : Zigzag B} (W : Zigzag B) (hX : VOR W X) :
+    restrictZ (NbOps.base B) (zappend X W) (full X.len (X.len + W.len)) = some W :=
+  restrict_full_eq hX.2.1 (Nat.le_add_right _ _) (Nat.le_refl _) (by omega)
+    (fun i h _ => zappend_regR X W hX.2.2 i h)
+    (fun j h _ => zappend_singR X W j h)
+
+/-- **The part `W`** of `zappend X W`: the heights of `W`, restricting to `W` with identity
+maps. -/
+theorem partR_W (W : Zigzag B) :
+    PartOK (NbOps.base B).zz (PtOps.base B).zz (opR W) (opConst W)
+      (fun X => full X.len (X.len + W.len)) (VOR W) (VMR W) where
+  okO _ hX := hX.2.1
+  okM _ hf := hf.2.1
+  vsrc _ hf := hf.2.2.1
+  vtgt _ hf := hf.2.2.2.1
+  src _ _ := rfl
+  tgt _ _ := rfl
+  good X _ := goodZ_full (X := zappend X W) (Nat.le_add_right _ _) (Nat.le_refl _)
+  res X hX := restrict_W W hX
+  pb f hf := by
+    obtain ⟨hfo, hfw, hdV, hcV, hrc⟩ := hf
+    refine pb_full_eq hfw (Nat.le_add_right _ _) (Nat.le_refl _) (fun h => ?_) (fun h => ?_)
+      (restrict_W W hdV) (restrict_W W hcV) (by simp [opConst, ZMap.id, regDual_id])
+      (fun j hj hp => ?_) (fun k hk hk' => ?_)
+    · exact zmapR_reg_cod f hfo W
+    · exact zmapR_reg_hi f W W.len (Nat.le_refl _)
+    · change j < W.len at hj
+      refine ⟨extSing_hi f W.len j hj, ?_⟩
+      show (zmapR f W).singC ⟨f.dom.len + j, hp⟩ = B.id (W.sing ⟨j, hj⟩)
+      simp only [zmapR, show ¬ (f.dom.len + j < f.dom.len) by omega, ↓reduceDIte,
+        Nat.add_sub_cancel_left]
+    · change k < W.len + 1 at hk
+      have e1 := zmapR_reg_hi f W k (by omega)
+      have e2 : (zmapR f W).reg ⟨f.cod.len + k, hk'⟩ = ⟨f.dom.len + k, by
+        simp [zmapR, zappend]; omega⟩ := Fin.ext e1
+      show B.id ((zappend f.dom W).reg ((zmapR f W).reg ⟨f.cod.len + k, hk'⟩)) =
+        B.id (W.reg ⟨k, hk⟩)
+      rw [e2]
+      exact congrArg B.id (zappend_regR f.dom W hdV.2.2 k hk)
+  down X _ c p hp hle := down_full (Nat.le_add_right _ _) c p hp hle
+
+/-- The two parts cover every point. -/
+theorem coverR (W : Zigzag B) (X : Zigzag B) (p : List Height)
+    (hp : (PtOps.base B).zz.le (zappend X W) p p) :
+    ∃ b : Bool, inImg p (if b then full 0 X.len else full X.len (X.len + W.len)) := by
+  have key : ∀ h : Height, p = [h] → h.toNat ≤ 2 * (X.len + W.len) →
+      ∃ b : Bool, inImg p (if b then full 0 X.len else full X.len (X.len + W.len)) := by
+    rintro h rfl hh
+    by_cases hx : h.toNat ≤ 2 * X.len
+    · exact ⟨true, (inImg_full (Nat.zero_le _)).2 ⟨h, rfl, by omega, hx⟩⟩
+    · exact ⟨false, (inImg_full (Nat.le_add_right _ _)).2 ⟨h, rfl, by omega, hh⟩⟩
+  match p, hp with
+  | .regular i :: q, hp =>
+    obtain ⟨-, hi, hq, -⟩ := hp
+    subst hq
+    exact key _ rfl (by simp only [Height.toNat]; simp [zappend] at hi; omega)
+  | .singular j :: q, hp =>
+    obtain ⟨-, hj, hq, -⟩ := hp
+    subst hq
+    exact key _ rfl (by simp only [Height.toNat]; simp [zappend] at hj; omega)
+  | [], hp => exact hp.elim
+
 end Diagram.Typing
