@@ -3,7 +3,8 @@
 
 Usage (from diagram/):
   python3 -I Tests/MathlibProofs/tools/compare_metrics.py            # regenerate the document
-  python3 -I Tests/MathlibProofs/tools/compare_metrics.py --check    # fail if it is stale (CI)
+  python3 -I Tests/MathlibProofs/tools/compare_metrics.py --check    # fail if it is stale (CI);
+      # also checks the `file#Ln` line links of the reader walkthroughs in docs/reader-trial/
   python3 -I Tests/MathlibProofs/tools/compare_metrics.py --measure [RUNS [FILE...]]
       # re-measure elaboration times and baseline citations into tools/comparison_inputs.json
       # (needs a built package: run with LAKE_RESTORE_ARTIFACTS=true after `lake build` of the
@@ -604,6 +605,36 @@ def render():
                          '; run with --measure')
     return '\n'.join(L) + '\n'
 
+# Line links in the reader walkthroughs (docs/reader-trial/*.md): every `[…](path#Ln)` is followed
+# by the line's text in backticks, which must occur in line n of the file.
+WALK = os.path.join(ROOT, 'docs', 'reader-trial')
+LINK = re.compile(r'\]\(([^)#\s]+)#L(\d+)\)(\s*`([^`]+)`)?')
+
+def check_walkthroughs():
+    errs, n = [], 0
+    for name in sorted(os.listdir(WALK)) if os.path.isdir(WALK) else []:
+        if not name.endswith('.md'):
+            continue
+        md = os.path.join(WALK, name)
+        text = open(md, encoding='utf-8').read()
+        for m in LINK.finditer(text):
+            n += 1
+            target = os.path.normpath(os.path.join(WALK, m.group(1)))
+            k, quote = int(m.group(2)), m.group(4)
+            where = f'docs/reader-trial/{name}: {m.group(1)}#L{k}'
+            if quote is None:
+                errs.append(f'{where}: no quoted line text after the link')
+                continue
+            if not os.path.isfile(target):
+                errs.append(f'{where}: no such file')
+                continue
+            lines = open(target, encoding='utf-8').read().split('\n')
+            if k > len(lines) or quote not in lines[k - 1]:
+                errs.append(f'{where}: line does not contain {quote!r}')
+    if errs:
+        sys.exit('compare_metrics: stale walkthrough line links\n  ' + '\n  '.join(errs))
+    return n
+
 def main():
     args = sys.argv[1:]
     if args[:1] == ['--measure']:
@@ -616,6 +647,7 @@ def main():
             sys.exit('compare_metrics: docs/ProofComparison.md is stale; regenerate with '
                      '`python3 -I Tests/MathlibProofs/tools/compare_metrics.py` (from diagram/)')
         print('compare_metrics: docs/ProofComparison.md is up to date')
+        print(f'compare_metrics: {check_walkthroughs()} walkthrough line links are current')
         return
     with open(OUT, 'w', encoding='utf-8') as fh:
         fh.write(doc)

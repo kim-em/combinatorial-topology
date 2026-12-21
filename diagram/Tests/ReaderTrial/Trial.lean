@@ -9,12 +9,12 @@ import Tests.Reproofs.R2BimonCompatibility
 # Reader trial file (M4, PLAN §11.1 item 6, §11.3)
 
 Open this file in VS Code with the Lean extension, put the cursor inside a proof, and read the
-proof from the **Diagram reader** panel in the InfoView. The instructions, questions, rubric and
-answer key are in `docs/reader-trial/`.
+proof from the **Proof reader** panel in the InfoView. The questions, with folded answers, are in
+`docs/reader-trial/self-test.md`.
 
 The proofs are copies of `Tests/Reproofs/R6MulAntipode.lean` (`mul_antipode₂`) and
 `Tests/Reproofs/R4ScalarRestriction.lean` (`one_smul`, `mul_smul`). The explanatory comments
-are removed so that the reader works from the diagrams alone. Do not edit them during the trial.
+are removed so that the reader works from the diagrams alone.
 -/
 
 open CategoryTheory MonoidalCategory
