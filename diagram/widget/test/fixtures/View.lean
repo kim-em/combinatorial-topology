@@ -13,3 +13,4 @@ open K1EckmannHiltonTest (EH ab ba)
 #diagram_view wCell
 #diagram_view hk using EH4
 #diagram_view idab using EH4
+#diagram_view assocCell

@@ -632,7 +632,7 @@ function ProofReader(props: Props) {
 }
 
 export default function DiagramPanel(props: Props & { view?: any; title?: string; dim?: number }) {
-  if (props.view !== undefined) return <DiagramViewer {...props} view={props.view} title={props.title ?? ''} dim={props.dim ?? 0} />
+  if (props.view !== undefined) return <DiagramViewer key={String(props.view)} {...props} view={props.view} title={props.title ?? ''} dim={props.dim ?? 0} />
   if (props.marker) return <DiagramEditor {...props} marker={props.marker} />
   return <ProofReader {...props} />
 }

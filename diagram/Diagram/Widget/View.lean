@@ -141,7 +141,11 @@ elab_rules : command
     let P ← Diagram.Tactic.Internal.evalCheckedPres Pe
     let n ← unsafe evalExpr Nat (mkConst ``Nat) ne
     let d ← Diagram.Tactic.Internal.evalDiag n code
-    let title := (← ppExpr te).pretty 100000
+    -- the term as written (a long pretty-printed code would be unreadable)
+    let pp := (← ppExpr te).pretty 100000
+    let title : String := match t.raw.getSubstring? (withLeading := false) (withTrailing := false) with
+      | some ss => ss.toString
+      | none => pp
     let gens := gensOf P
     let sig := P.sig
     let dd : Σ n, Diag n := ⟨n, d⟩

@@ -468,8 +468,100 @@ async function main() {
     // ---- n-dimensional viewer ----
     console.log('n-dimensional viewer (#diagram_view) in the real InfoView')
     const vd = await ed.open(join(here, 'fixtures', 'View.lean'))
-    await show(vd, '#diagram_view wCell')
+    await show(vd, '#diagram_view halfBraidCell')
     const viewer = page.locator('[data-testid=diagram-viewer]').first()
+    // a 3-diagram: the row of its five frames, each an actual slice drawn from the shared buffers
+    const frames = viewer.locator('[data-testid=frames]')
+    await frames.locator('[data-testid=frame-4] svg').waitFor({ timeout: 180000 })
+    const vertsIn = async loc => loc.locator('g.nslice-vertex').evaluateAll(gs => gs.map(g => g.dataset.gen))
+    assert.deepEqual(await vertsIn(frames.locator('[data-testid=frame-0]')), ['a', 'b'])
+    assert.deepEqual(await vertsIn(frames.locator('[data-testid=frame-2]')), ['a', 'b'])
+    const cy = async (loc, gen) => Number(await loc.locator(`g.nslice-vertex[data-gen=${gen}] circle`).getAttribute('cy'))
+    const cx = async (loc, gen) => Number(await loc.locator(`g.nslice-vertex[data-gen=${gen}] circle`).getAttribute('cx'))
+    const f0 = frames.locator('[data-testid=frame-0]'), f2 = frames.locator('[data-testid=frame-2]'), f4 = frames.locator('[data-testid=frame-4]')
+    assert.ok(await cy(f0, 'a') < await cy(f0, 'b'), 'R0 is a ; b: a above b (source at the top)')
+    assert.equal(await cy(f2, 'a'), await cy(f2, 'b'), 'R1: a and b side by side')
+    assert.ok(await cx(f2, 'a') < await cx(f2, 'b'), 'R1: a left of b')
+    assert.ok(await cy(f4, 'b') < await cy(f4, 'a'), 'R2 is b ; a')
+    await page.screenshot({ path: join(outDir, 'viewer-halfbraid-frames.png'), fullPage: true })
+    log('✓ explorer: half braid frames R0 = a ; b, R1 = a | b, R2 = b ; a')
+    // lock R0, pick the occurrence of a; the display flip moves it, the occurrence stays
+    await f0.locator('button').click()
+    await waitForText(viewer.locator('[data-testid=breadcrumbs]'), 'dim 3 @ R0')
+    const one = viewer.locator('svg[data-testid=slice-svg][data-path="0"]')
+    await one.waitFor({ timeout: 120000 })
+    await one.locator('g.nslice-vertex[data-gen=a]').click()
+    await waitForText(viewer.locator('[data-testid=picked]'), 'a (dim 2) at R0 S0')
+    const occA = await one.locator('g.nslice-vertex[data-gen=a]').getAttribute('data-occ')
+    const ya = await cy(one, 'a'), yb = await cy(one, 'b')
+    await viewer.locator('[data-testid=flip]').check()
+    await waitFor(() => true, 'flip')
+    const t0 = Date.now()
+    while (Date.now() - t0 < 10000 && (await cy(one, 'a')) === ya) await new Promise(r => setTimeout(r, 50))
+    assert.ok(await cy(one, 'a') > await cy(one, 'b'), 'flipped: source at the bottom')
+    assert.equal(await one.locator('g.nslice-vertex[data-gen=a]').getAttribute('data-occ'), occA, 'the occurrence is unchanged')
+    assert.ok(ya < yb)
+    await viewer.locator('[data-testid=flip]').uncheck()
+    await page.screenshot({ path: join(outDir, 'viewer-halfbraid-r0.png'), fullPage: true })
+    // step to S0 with the axis buttons, then unlock by the breadcrumb
+    await viewer.locator('[data-testid=axis-next-0]').click()
+    await waitForText(viewer.locator('[data-testid=breadcrumbs]'), 'dim 3 @ S0')
+    await viewer.locator('[data-testid=crumb-root]').click()
+    await frames.locator('[data-testid=frame-4] svg').waitFor({ timeout: 120000 })
+    log(`✓ explorer: lock R0, pick a (occurrence ${occA}), flip display, step to S0, unlock`)
+
+    // a 3-cell with wires: associativity of a monoid object
+    await show(vd, '#diagram_view assocCell')
+    await waitForText(viewer.locator('summary').first(), 'assocCell')
+    await frames.locator('[data-testid=frame-2] svg').waitFor({ timeout: 180000 })
+    const fa0 = frames.locator('[data-testid=frame-0]')
+    assert.deepEqual(await vertsIn(fa0), ['m', 'm'])
+    assert.ok(await fa0.locator('g.nslice-wire[data-gen=f]').count() >= 5, 'R0 = (m f) ; m has its f wires')
+    assert.deepEqual(await vertsIn(frames.locator('[data-testid=frame-1]')), ['assoc'])
+    await page.screenshot({ path: join(outDir, 'viewer-assoc-frames.png'), fullPage: true })
+    await fa0.locator('g.nslice-wire[data-gen=f]').first().click()
+    await waitForText(viewer.locator('[data-testid=picked]'), 'f (dim 1) at R0')
+    log('✓ explorer: assoc frames R0 = (m f) ; m with wires, S0 = assoc; a wire picks its occurrence')
+    // the 3D view (WebGL2): a click goes through the id buffer to the precise occurrence, and
+    // the linked 2D slice shows it selected
+    await viewer.locator('[data-testid=mode-3d]').click()
+    const canvas = viewer.locator('[data-testid=gl-canvas]')
+    await canvas.waitFor({ timeout: 120000 })
+    const screen = JSON.parse(await canvas.getAttribute('data-screen'))
+    const pts = await page.evaluate(() => {
+      const c = document.querySelector('[data-testid=gl-canvas]')
+      return c ? 'ok' : 'none'
+    })
+    assert.equal(pts, 'ok')
+    assert.ok(screen.length >= 3, `singular strata on screen: ${JSON.stringify(screen)}`)
+    await page.screenshot({ path: join(outDir, 'viewer-assoc-3d.png'), fullPage: true })
+    let pickedAssoc = false, pickedM = false
+    for (const p of screen) {
+      await canvas.click({ position: { x: p.x, y: p.y } })
+      await new Promise(r => setTimeout(r, 150))
+      const txt = (await viewer.locator('[data-testid=picked]').textContent().catch(() => '')) ?? ''
+      const want = p.occ.split('.').map(Number)
+      const names = want.map(h => h % 2 === 0 ? `R${h / 2}` : `S${(h - 1) / 2}`).join(' ')
+      if (!txt.includes(`at ${names}`)) continue // occluded by another stratum: the nearest id won
+      const linked = viewer.locator('[data-testid=linked-slice]')
+      await linked.locator('svg').waitFor({ timeout: 60000 })
+      if (txt.startsWith('Selected: assoc')) pickedAssoc = true
+      if (txt.startsWith('Selected: m')) {
+        pickedM = true
+        assert.equal(await linked.locator(`g.nslice-vertex[data-occ="${p.occ}"]`).count(), 1, 'the linked slice holds the picked occurrence')
+      }
+    }
+    assert.ok(pickedAssoc && pickedM, `picked assoc (${pickedAssoc}) and an m line (${pickedM}) through the id buffer`)
+    await page.screenshot({ path: join(outDir, 'viewer-assoc-3d-picked.png'), fullPage: true })
+    log('✓ 3D view (WebGL2): id-buffer picks of assoc and of an m line give their occurrences; the linked 2D slice selects them')
+    // context loss: the SVG slices take over
+    await page.evaluate(() => document.querySelector('[data-testid=gl-canvas]').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+    await viewer.locator('[data-testid=gl-fallback] [data-testid=frames] [data-testid=frame-2] svg').waitFor({ timeout: 60000 })
+    log('✓ 3D view: after a lost WebGL context the SVG frames are shown')
+    await viewer.locator('[data-testid=mode-explore]').click()
+
+    await show(vd, '#diagram_view wCell')
+    await waitForText(viewer.locator('summary').first(), 'wCell')
     await viewer.locator('[data-testid=axis-select-0]').waitFor({ timeout: 180000 })
     await waitForText(viewer, 'S0 · w')
     await viewer.locator('[data-testid=axis-select-0]').selectOption('0')
@@ -479,6 +571,55 @@ async function main() {
     await waitForText(viewer.locator('[data-testid=list-view]'), 'h (dim 3)')
     await page.screenshot({ path: join(outDir, 'viewer-w.png'), fullPage: true })
     log('✓ viewer: lock dim 4 at R0 (h ; k), then dim 3 at S0: the frame meets h')
+    // the movie of the 4-cell: three 3-dimensional frames, each shown as its row of 2D frames
+    await viewer.locator('[data-testid=crumb-root]').click()
+    await viewer.locator('[data-testid=mode-movie]').click()
+    const movie = viewer.locator('[data-testid=movie]')
+    const frameName = () => movie.locator('[data-testid=movie-frame]').textContent()
+    await movie.waitFor({ timeout: 120000 })
+    assert.equal(await frameName(), 'R0')
+    await movie.locator('[data-testid=frames] [data-testid=frame-4] svg').waitFor({ timeout: 120000 })
+    assert.deepEqual(await vertsIn(movie.locator('[data-testid=frames] [data-testid=frame-1]')), ['h'], 'frame R0 = h ; k')
+    await movie.locator('[data-testid=movie-next-event]').click()
+    assert.equal(await frameName(), 'S0')
+    await waitForText(movie, 'event w')
+    await waitForText(movie.locator('[data-testid=movie-event-checked]'), 'R0 ⇒ R1 checked')
+    await waitFor(() => true, 'x')
+    const t3 = Date.now()
+    while (Date.now() - t3 < 60000 && await movie.locator('[data-testid=movie-loading]').count() > 0) await new Promise(r => setTimeout(r, 50))
+    await movie.locator('[data-testid=frames] [data-testid=frame-2] svg').waitFor({ timeout: 120000 })
+    assert.deepEqual(await vertsIn(movie.locator('[data-testid=frames] [data-testid=frame-1]')), ['w'], 'frame S0 meets w')
+    await page.screenshot({ path: join(outDir, 'viewer-movie-w-event.png'), fullPage: true })
+    await movie.locator('[data-testid=movie-target]').click()
+    assert.equal(await frameName(), 'R1')
+    await movie.locator('[data-testid=movie-source]').click()
+    assert.equal(await frameName(), 'R0')
+    await movie.locator('[data-testid=movie-step-next]').click()
+    assert.equal(await frameName(), 'S0')
+    await movie.locator('[data-testid=movie-scrub]').fill('2')
+    assert.equal(await frameName(), 'R1')
+    // play at 4 frames per second with loop: the frame advances and wraps
+    await movie.locator('[data-testid=movie-speed]').selectOption('4')
+    await movie.locator('[data-testid=movie-play]').click()
+    const seen = new Set()
+    const t2 = Date.now()
+    while (Date.now() - t2 < 4000) { seen.add(await frameName()); await new Promise(r => setTimeout(r, 60)) }
+    await movie.locator('[data-testid=movie-play]').click()
+    assert.deepEqual([...seen].sort(), ['R0', 'R1', 'S0'], 'playing visits every frame and loops')
+    log('✓ movie: source/target, step, scrub, next-event (S0 · w, its boundaries checked), play with loop at 4×')
+    await viewer.locator('[data-testid=mode-explore]').click()
+    // no WebGL2 at all: the 3D view of the half braid falls back to SVG slices
+    await page.evaluate(() => {
+      const orig = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : orig.call(this, k, ...a) }
+    })
+    await show(vd, '#diagram_view halfBraidCell')
+    await waitForText(viewer.locator('summary').first(), 'halfBraidCell')
+    await viewer.locator('[data-testid=mode-3d]').click()
+    await waitForText(viewer.locator('[data-testid=gl-fallback]'), 'WebGL2 is not available')
+    await viewer.locator('[data-testid=gl-fallback] [data-testid=frame-4] svg').waitFor({ timeout: 60000 })
+    await page.screenshot({ path: join(outDir, 'viewer-nowebgl.png'), fullPage: true })
+    log('✓ 3D view without WebGL2: SVG slices')
 
     const hookErrors = consoleErrors.filter(e => /hook|Invalid|Minified React/i.test(e))
     assert.deepEqual(hookErrors, [], 'no React hook errors (single React copy)')
