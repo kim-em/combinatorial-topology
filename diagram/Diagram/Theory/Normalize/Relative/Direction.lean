@@ -247,7 +247,7 @@ omit hU in
 theorem degR_units (R : Fin P.len → Bool) (hR : Adm P R) :
     (∀ i, O.IsUnit ((degR O P R).regC i)) ∧ ∀ k, O.IsUnit ((degR O P R).singC k) :=
   ⟨fun i => (chain_spec hL hO hP (enumR_strictMono R) (core_hU hL hO hP R hR) i).1,
-    fun k => unit_id hL hO (hP.sing_ok _)⟩
+    fun _ => unit_id hL hO (hP.sing_ok _)⟩
 
 omit hU in
 /-- Factorisation between re-insertion maps is inclusion of retained sets. -/
