@@ -33,8 +33,11 @@ rechecks the whole block.
 - **Contract, expand.** At a point of the top (`target`) or bottom (`source`) slice, the
   homotopy moves `contract at b …` and `expand at b …` (K4, K5) whose location contains the
   point are offered (`Diagram.Internal.Moves.movesAt`): every prefix of the point's coordinates
-  in that boundary is a path, contractions of the intervals whose singular heights contain the
-  next coordinate, and expansions at the next two coordinates. A contraction of two cospans that
+  in that boundary is a path, contractions of the intervals whose singular range contains the
+  next coordinate or has it as a regular end, and expansions at the next two coordinates.
+  Every prefix is tried, regular heights included (a contraction inside a regular slice is a
+  move), so a pick costs up to one contraction search per dimension, each over the intervals
+  meeting the coordinate, with the typing gate on every one that passes its checker. A contraction of two cospans that
   is refused without a bias is offered with each bias that makes it pass. `smooth` is offered
   next to the plain move only where it changes the result: a top-level contraction whose
   smoothed cell differs, and the smoothed expansions through a path that are not plain
