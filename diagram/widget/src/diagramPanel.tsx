@@ -19,7 +19,7 @@ import { EditorContext, useRpcSession } from '@leanprover/infoview'
 import type { PanelWidgetProps } from '@leanprover/infoview'
 import {
   PROTOCOL_VERSION, Scene, GoalScene, Side, SubDiagram, Layer, Selection, ClickMode,
-  validateScene, validateGoals, layoutSide, sliceSub, segmentPath, wireColour, clickLayer,
+  validateScene, validateGoals, layoutSide, sliceSub, segmentPath, isTurn, wireColour, clickLayer,
   clickStrand, layersInRect, describeSelection, nodeLabel, rangeOf, SideLayout, strandsNear,
 } from './scene'
 import { DiagramViewer } from './viewer'
@@ -192,6 +192,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
           strandSel.boundary === l.cut && strandSel.wire === (l.cutWire ?? 0)
         const selected = (c !== undefined && highlight(c)) || atCut
         const isBraid = l.braid !== undefined
+        const turn = isTurn(l)
         const fill = l.kind === 'scalar' ? '#fde9c8' : l.kind === 'structural' ? '#ddd' : '#e8f0fb'
         const label = nodeLabel(l)
         const click = (mode: ClickMode) => {
@@ -203,22 +204,22 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
         }
         return (
           <g key={`n${l.index}`} className="diagram-node" data-layer={c ?? ''} data-view-layer={l.index}
-              data-kind={l.kind} data-cut={l.cut ?? ''} tabIndex={h.onLayer ? 0 : undefined} role={h.onLayer ? 'button' : undefined}
+              data-kind={l.kind} data-cut={l.cut ?? ''} data-glyph={l.glyph ?? ''} tabIndex={h.onLayer ? 0 : undefined} role={h.onLayer ? 'button' : undefined}
               aria-pressed={selected ? 'true' : 'false'}
               aria-label={`layer ${c ?? '-'}: ${l.term}`}
               style={{ cursor: h.onLayer ? 'pointer' : undefined }}
               onClick={e => { e.stopPropagation(); click(modeOf(e)) }}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') click(modeOf(e)) }}>
             <title>{`${c ?? '·'}: ${l.term}`}</title>
-            {isBraid ?
+            {isBraid || turn ?
               <circle cx={n.x} cy={n.y} r={8} fill={selected ? 'rgba(214,39,40,0.15)' : 'transparent'}
                 stroke={selected ? '#d62728' : 'none'} strokeWidth={2} /> :
               <rect x={n.x - n.w / 2} y={n.y - n.h / 2} width={n.w} height={n.h} rx={5}
                 fill={fill} stroke={selected ? '#d62728' : '#555'} strokeWidth={selected ? 2.5 : 1}
                 strokeDasharray={scalarOf?.(l) ? '4 2' : undefined} />}
-            {!isBraid && l.kind !== 'structural' &&
+            {!isBraid && !turn && l.kind !== 'structural' &&
               <text x={n.x} y={n.y + 4} textAnchor="middle" fontSize={12} fill="#111">{label}</text>}
-            {(isBraid || l.kind === 'structural') &&
+            {(isBraid || turn || l.kind === 'structural') &&
               <text x={n.x + n.w / 2 + 3} y={n.y + 4} fontSize={10} fill="#666">{label}</text>}
           </g>)
       })}
