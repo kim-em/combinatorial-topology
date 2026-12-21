@@ -98,3 +98,5 @@ is a separate relation, which K1 does not define.
 
 - `docs/Syntax.md`: `attach g at b #k` (manager-approved).
 - `docs/Conventions.md` §9: `decode/duplicate-name`.
+- `docs/Syntax.md`: invertible generators, `invertible cell α : f => g` and `invertible α` (decision 13, both
+  forms). `GenDecl.invertible`/`GenEntry.invertible` default to `false`; `compileCell` takes the flag.

@@ -891,8 +891,8 @@ theorem decComp0 : DecComp (ops0 sig) (labLevel sig) dec0M := by
     rw [hG]; simp [lcomp]
   | step x y l =>
     obtain rfl := step_cod sig hf
-    obtain ⟨rfl, -, -, hdim, -⟩ := checkR_step_iff.mp hf
-    have hxy : x ≠ y := fun e => by subst e; omega
+    obtain rfl := (checkR0_step_ok sig hf).1
+    have hxy : x ≠ y := checkR_step_ne hf
     simp only [dec0M, Option.some.injEq] at hF
     subst hF
     cases g with
@@ -904,8 +904,8 @@ theorem decComp0 : DecComp (ops0 sig) (labLevel sig) dec0M := by
       simp [lcomp, hxy, dec0M]
     | step y' z l' =>
       obtain rfl := step_cod sig hg
-      obtain ⟨rfl, -, -, hdim', -⟩ := checkR_step_iff.mp hg
-      have hyz : y' ≠ z := fun e => by subst e; omega
+      obtain rfl := (checkR0_step_ok sig hg).1
+      have hyz : y' ≠ z := checkR_step_ne hg
       simp only [ops0, ne_eq, not_true_eq_false, ↓reduceIte] at hc
       cases hcp : sig.compose? l y'.gen l' z.gen with
       | none => simp [hcp, raise] at hc

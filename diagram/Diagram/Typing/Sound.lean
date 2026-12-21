@@ -151,26 +151,18 @@ theorem morSound0 :
     show (if a = a then none = none ∧ ptOK sig a else _)
     simp only [↓reduceIte, true_and]; exact ha
   | step x y l =>
-    have hy : y = b := by
-      simp only [ops0] at h
-      by_cases h0 : x ≠ a
-      · simp [h0, raise, bind, Except.bind] at h
-      rcases h1 : findGen sig x.gen with e | _ <;> simp [h0, h1, bind, Except.bind] at h
-      rcases h2 : findGen sig y.gen with e | _ <;> simp [h2] at h
-      by_cases h3 : x.gen.dim < y.gen.dim <;> simp [h3, raise, pure, Except.pure] at h
-      rcases h4 : checkLabel sig x.gen y.gen l with e | _ <;> simp [h4] at h
-      exact h
-    subst hy
-    obtain ⟨hx, -, -, hdim, hl⟩ := checkR_step_iff.mp h
-    subst hx
+    obtain ⟨hx, hy⟩ := checkR0_step_ok sig h
+    subst a b
     refine ⟨(x, l, y), rfl, ?_, rfl, rfl⟩
-    have hne : x ≠ y := fun e => by subst e; omega
+    have hne : x ≠ y := checkR_step_ne h
     show (if x = y then _ else stepOK sig x l y)
     rw [if_neg hne]
     refine ⟨h, ?_⟩
-    cases l with
-    | none => trivial
-    | some fl => exact portsAgree_sigPortGen sig _ _ _ hl
+    obtain ⟨-, -, -, -, -, hc | ⟨-, hl⟩⟩ := checkR_step_iff'.mp h
+    · obtain ⟨-, -, rfl, -⟩ := isCancel_iff.mp hc; trivial
+    · cases l with
+      | none => trivial
+      | some fl => exact portsAgree_sigPortGen sig _ _ _ hl
 
 /-- **Decode soundness for 1-diagrams.** -/
 theorem decD_sound_one {d : Diag 1}

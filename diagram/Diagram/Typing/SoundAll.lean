@@ -124,8 +124,8 @@ theorem compOK0 (hL : LabelLawful sig) : CompOK (ops0 sig) := by
       exact ⟨_, rfl, hf⟩
     | step y' z l₂ =>
       obtain rfl := step_cod sig hg
-      obtain ⟨rfl, ⟨ex, hex⟩, -, d₁, -⟩ := checkR_step_iff.mp hf
-      obtain ⟨rfl, -, ⟨ez, hez⟩, d₂, -⟩ := checkR_step_iff.mp hg
+      obtain rfl := (checkR0_step_ok sig hf).1
+      obtain rfl := (checkR0_step_ok sig hg).1
       have hs : ∀ {u v : Cell0} {l : Option FrameLabel},
           (ops0 sig).checkD u = .ok () → (ops0 sig).checkR (.step u v l) u = .ok v →
             stepOK sig u l v := by
@@ -133,15 +133,15 @@ theorem compOK0 (hL : LabelLawful sig) : CompOK (ops0 sig) := by
         obtain ⟨F, hF, hok, hs, ht⟩ := morSound0 sig u (.step u v l) v hu h
         simp only [dec0M, Option.some.injEq] at hF
         subst hF
-        have hne : u ≠ v := by
-          obtain ⟨-, -, -, hd, -⟩ := checkR_step_iff.mp h
-          intro e; subst e; omega
+        have hne : u ≠ v := checkR_step_ne h
         exact (morOK_step (f := (u, l, v)) hne).mp hok
       have hb := codOK_ops0 sig _ _ _ ha hf
-      obtain ⟨l, hl, hcl, -⟩ := hL.closed _ _ _ _ _ (hs ha hf) (hs hb hg)
-      refine ⟨.step x z l, ?_, ?_⟩
-      · simp [ops0, hl]
-      · exact checkR_step_iff.mpr ⟨rfl, ⟨ex, hex⟩, ⟨ez, hez⟩, by omega, hcl⟩
+      obtain ⟨l, hl, -, -⟩ := hL.closed _ _ _ _ _ (hs ha hf) (hs hb hg)
+      have hok := labComp_ok hL (hs ha hf) (hs hb hg)
+      have e : labComp sig l₁ y' l₂ z = l := by simp [labComp, hl]
+      rw [e] at hok
+      refine ⟨.step x z l, ?_, hok.1⟩
+      simp [ops0, hl]
 
 /-- **Level zero is sound**, for a lawful label table. -/
 theorem sound0 (hL : LabelLawful sig) : Sound (ops0 sig) (labLevel sig) (fun c => some c) dec0M :=

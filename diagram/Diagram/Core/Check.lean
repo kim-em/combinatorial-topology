@@ -96,6 +96,25 @@ def checkLabel (src tgt : Gen) (l : Option FrameLabel) : Except CoreError Unit :
             | some (_, g) => if g = src then .ok () else bad (.portGenerator g src)
             | none => bad .notAPort
 
+/-- Is the generator invertible in the signature (decision 13)?  Unknown generators are not. -/
+def isInvertible (g : Gen) : Bool := (sig.find? g).any (·.invertible)
+
+/-- May a point with this label occur?  A directed generator only with positive orientation;
+an invertible one with any orientation. -/
+def oriOK (c : Cell0) : Bool := c.ori == .pos || isInvertible sig c.gen
+
+/-- A *cancellation step* `a → ⟨a.gen, zero⟩` of an invertible generator, unlabelled: the
+level-zero directed identity of homotopy-rs (`Diagram::directed_identity`), the incidence of
+a point onto its zero-oriented copy in a bubble.  It is the only admitted incidence between
+equal generators, and only for a generator of positive dimension. -/
+def isCancel (a b : Cell0) (l : Option FrameLabel) : Bool :=
+  b.gen == a.gen && b.ori == .zero && a.ori != .zero && l.isNone && isInvertible sig a.gen &&
+    0 < a.gen.dim
+
+/-- No generator of the signature is invertible: every point is positive and every incidence
+strictly raises dimension, as before decision 13. -/
+def directed : Bool := sig.gens.all (!·.invertible)
+
 /-- Level-zero operations of a signature. -/
 def ops0 : LevelOps Cell0 Rew0 where
   dim := 0
@@ -108,13 +127,18 @@ def ops0 : LevelOps Cell0 Rew0 where
   bwd r c := match r with
     | .id => .ok c
     | .step a b _ => if b = c then .ok a else raise 0 .rewriteCodomain
-  checkD c := do let _ ← findGen sig c.gen; pure ()
+  checkD c := do
+    let _ ← findGen sig c.gen
+    if oriOK sig c then pure () else raise 0 (.orientation c.gen c.ori)
   checkR r c := match r with
     | .id => .ok c
     | .step a b l => do
       if a ≠ c then raise 0 .rewriteDomain
       let _ ← findGen sig a.gen
       let _ ← findGen sig b.gen
+      if oriOK sig a then pure () else raise 0 (.orientation a.gen a.ori)
+      if oriOK sig b then pure () else raise 0 (.orientation b.gen b.ori)
+      if isCancel sig a b l then pure b else do
       if a.gen.dim < b.gen.dim then pure () else raise 0 (.dimensionOrder a.gen b.gen)
       checkLabel sig a.gen b.gen l
       pure b
@@ -129,6 +153,42 @@ def ops0 : LevelOps Cell0 Rew0 where
   checkAddr _ path := match path with
     | [] => .ok ()
     | _ => raise 0 (.addressLength 0 path.length)
+
+set_option linter.unusedSimpArgs false in
+/-- A checked incidence starts at the given point and returns its target. -/
+theorem checkR0_step_ok {a b c x : Cell0} {l : Option FrameLabel}
+    (h : (ops0 sig).checkR (.step a b l) c = .ok x) : a = c ∧ x = b := by
+  simp only [ops0] at h
+  by_cases h0 : a = c
+  · subst h0
+    refine ⟨rfl, ?_⟩
+    rcases h1 : findGen sig a.gen with e | ea <;>
+      rcases h2 : findGen sig b.gen with e' | eb <;>
+      rcases h5 : oriOK sig a with _ | _ <;>
+      rcases h6 : oriOK sig b with _ | _ <;>
+      rcases h7 : isCancel sig a b l with _ | _ <;>
+      by_cases h3 : a.gen.dim < b.gen.dim <;>
+      rcases h4 : checkLabel sig a.gen b.gen l with e'' | _ <;>
+      simp [h1, h2, h3, h4, h5, h6, h7, bind, Except.bind, raise, pure, Except.pure] at h <;>
+      exact h.symm
+  · simp [h0, raise, bind, Except.bind] at h
+
+set_option linter.unusedSimpArgs false in
+/-- The target of a checked incidence is a valid point. -/
+theorem checkR0_step_cod {a b c x : Cell0} {l : Option FrameLabel}
+    (h : (ops0 sig).checkR (.step a b l) c = .ok x) : (ops0 sig).checkD b = .ok () := by
+  simp only [ops0] at h ⊢
+  by_cases h0 : a = c
+  · subst h0
+    rcases h1 : findGen sig a.gen with e | ea <;>
+      rcases h2 : findGen sig b.gen with e' | eb <;>
+      rcases h5 : oriOK sig a with _ | _ <;>
+      rcases h6 : oriOK sig b with _ | _ <;>
+      rcases h7 : isCancel sig a b l with _ | _ <;>
+      by_cases h3 : a.gen.dim < b.gen.dim <;>
+      rcases h4 : checkLabel sig a.gen b.gen l with e'' | _ <;>
+      simp [h1, h2, h3, h4, h5, h6, h7, bind, Except.bind, raise, pure, Except.pure] at h ⊢
+  · simp [h0, raise, bind, Except.bind] at h
 
 end Level0
 

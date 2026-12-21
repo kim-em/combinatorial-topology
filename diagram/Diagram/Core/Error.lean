@@ -38,8 +38,12 @@ inductive LabelError where
 /-- The violated invariant. -/
 inductive ErrorKind where
   | unknownGenerator (g : Gen)
-  /-- An incidence must strictly raise dimension. -/
+  /-- An incidence must strictly raise dimension (or be a cancellation step of an invertible
+  generator). -/
   | dimensionOrder (src tgt : Gen)
+  /-- A point of a directed generator is not positively oriented (decision 13: only an
+  invertible generator has negative and zero points). -/
+  | orientation (g : Gen) (o : Orientation)
   /-- The rewrite's source does not match the slice it is applied to. -/
   | rewriteDomain
   /-- The rewrite's target does not match the slice it is matched against. -/
