@@ -39,6 +39,10 @@ structure Lawful (L : Level) : Prop where
 
 variable {L : Level}
 
+theorem Lawful.id_id (hL : Lawful L) (a : L.Obj) (ha : L.ObjOK a) : L.comp (L.id a) (L.id a) = L.id a := by
+  have := hL.id_comp (L.id a) (hL.id_ok a ha)
+  rwa [hL.src_id] at this
+
 /-! ## Extensionality -/
 
 theorem Zigzag.ext' {X Y : Zigzag L} (hlen : X.len = Y.len)

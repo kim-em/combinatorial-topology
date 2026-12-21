@@ -137,6 +137,12 @@ theorem regDual_unhit (hσ : Monotone σ) (h : Fin m) (hh : ∀ k, σ k ≠ h) :
   have : (σ k).val ≠ h.val := fun e => hh k (Fin.ext e)
   omega
 
+theorem unhit_of_regDual_eq (hσ : StrictMono σ) (i : Fin m)
+    (h : regDual σ i.castSucc = regDual σ i.succ) : ∀ k, σ k ≠ i := by
+  intro k hk; subst hk
+  rw [regDual_castSucc_hit hσ, regDual_succ_hit hσ] at h
+  exact absurd (congrArg Fin.val h) (by simp)
+
 /-- The least regular height of the codomain over the regular height `p` of the
 domain: `0` for `p = 0`, else the height just above `σ (p-1)`. -/
 def rep (σ : Fin n → Fin m) (p : Fin (n + 1)) : Fin (m + 1) :=

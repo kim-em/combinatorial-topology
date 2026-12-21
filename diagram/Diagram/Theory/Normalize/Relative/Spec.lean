@@ -131,8 +131,8 @@ theorem norm_unique {T : L.Obj} {S : List L.Mor} (hT : L.ObjOK T) (hS : SinkOK L
     (hO.norm_least T S hT hS d hd hdt hfac)
     (hleast _ (hO.norm_deg T S hT hS) (hO.norm_tgt T S hT hS) (hO.norm_factors T S hT hS))
 
-theorem factors_self {d : L.Mor} (hd : O.Deg d) : Factors L d d := by
-  have o := hO.deg_ok _ hd
+omit hO in
+theorem factors_self {d : L.Mor} (o : L.MorOK d) : Factors L d d := by
   exact ⟨L.id (L.src d), hL.id_ok _ (hL.src_ok _ o), hL.tgt_id _, hL.id_comp _ o⟩
 
 /-- If a degeneracy `δ` is in the sink and the whole sink factors through it,
@@ -143,12 +143,14 @@ theorem norm_eq_self {T : L.Obj} {S : List L.Mor} (hT : L.ObjOK T) (hS : SinkOK 
   deg_antisymm hL hO (hO.norm_deg T S hT hS) hδ
     (hO.norm_least T S hT hS δ hδ hδt hall) (hO.norm_factors T S hT hS δ hmem)
 
+omit hO in
 theorem factors_comp {f d e : L.Mor} (hd : L.MorOK d) (he : L.MorOK e) (hde : L.tgt d = L.src e)
     (h : Factors L f d) : Factors L (L.comp f e) (L.comp d e) := by
   obtain ⟨g, hg, hgt, rfl⟩ := h
   refine ⟨g, hg, by rw [hL.src_comp _ _ hde, hgt], ?_⟩
   exact (hL.assoc _ _ _ hg hd he hgt hde).symm
 
+omit hO in
 theorem factors_trans {f d e : L.Mor} (hd : L.MorOK d) (he : L.MorOK e)
     (h1 : Factors L f d) (h2 : Factors L d e) : Factors L f e := by
   obtain ⟨g, hg, hgt, rfl⟩ := h1
@@ -181,7 +183,7 @@ theorem norm_comp_deg {δ : L.Mor} (hδ : O.Deg δ) {S₀ : List L.Mor} (hS₀ :
   · rw [← hn₂e]; apply hO.norm_least _ _ hT hS _ hn₁ (hL.tgt_comp _ _ hνt)
     intro f hf
     obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hf
-    exact factors_comp hL hO oν oδ hνt (hνe ▸ hO.norm_factors _ _ hN hS₀ s hs)
+    exact factors_comp hL oν oδ hνt (hνe ▸ hO.norm_factors _ _ hN hS₀ s hs)
   · -- n₂ factors through δ via ψ, which is a degeneracy through which S₀ factors
     have h2 : Factors L n₂ δ := by
       rw [← hn₂e]; apply hO.norm_least _ _ hT hS _ hδ rfl
