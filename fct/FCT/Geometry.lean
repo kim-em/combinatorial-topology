@@ -7,6 +7,8 @@ public import FCT.Geometry.OrderMap
 public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
+public import FCT.Geometry.LocalBrace
+public import FCT.Geometry.CMD
 
 /-!
 # Geometric FCT
@@ -19,5 +21,7 @@ monotone maps with the vocabulary of PL comparisons (`FCT.Geometry.OrderMap`), b
 only Tau Ceti; and the realisation of a completed tower with its strata, old part and marked images, and
 the geometric half of Prop 3.7 (`FCT.Geometry.Realisation`); and Wei's Lemma 3.10: completed coarsenings (`FCT.Geometry.CompletionCoarsening`), the transport
 half and the combinatorial input, with the geometric input isolated as a statement
-(`FCT.Geometry.Invariance`).
+(`FCT.Geometry.Invariance`); local braces of towers (`FCT.Geometry.LocalBrace`) and Wei's
+transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
+(`FCT.Geometry.CMD`).
 -/
