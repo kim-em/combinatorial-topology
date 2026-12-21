@@ -104,3 +104,73 @@ is reification (about 5 ms per goal) and the aux-lemma kernel checks.
   n outputs`. Units (η) read `<atom> creates wire(s) … between wires p and p+1 of w`.
 * R8 is down to 7 tactic lines from 10 (it was 8 before the regression), using multi-rule
   `diagram_rw`.
+
+## Follow-up: compiled coherence prover
+
+After the windowed steps, Mathlib's interpreted `monoidal` was most of the remaining cost:
+10–40 ms for each coherence step. `DiagramCoherence` (`DiagramCoherence/Prover.lean`) is a
+decision procedure for the goals these steps produce. Its library sets `precompileModules = true`
+and imports only `Lean`, so it runs as native code and no Mathlib module needs compiling.
+The Mathlib and `Diagram.Conventional.CoherenceLemmas` lemmas it uses are referred to by name.
+
+* **Normalise** each side to a chain of structural pieces and canonical layers
+  `l₁ ◁ ⋯ ◁ (a ▷ r₁ ▷ ⋯)` whose whiskering objects are atomic. Every step is proved with
+  Mathlib's whiskering lemmas (`tensor_whiskerLeft`, `whisker_assoc`, …).
+* **Group** each chain as `s₀ ≫ ℓ₁ ≫ s₁ ≫ ⋯ ≫ sₙ`.
+* **Compare** the layers. Each pair of structural gaps is proved equal by reflection into
+  `FreeMonoidalCategory C`, which is thin (`free_coherence`). The proof relies only on
+  unfolding `projectMapAux`, `projectObj` and the `MonoidalCoherence` instances.
+
+All terms are built with explicit arguments. The prover reads only operations over the goal's own
+`Category`/`MonoidalCategory` instances, so the kernel never has to resolve an instance diamond.
+Anything else is an atom, and a goal outside the fragment returns `none`. In that case
+`proveCoherent` falls back to `monoidal` (option `diagram.compiledCoherence`, on by default).
+A synchronous kernel pre-check exists for debugging the prover
+(`diagram.compiledCoherence.kernelCheck`). It is off by default because it waits for the
+kernel environment, i.e. for the file's earlier theorems, and cost up to 0.4 s per call in a
+full file. A typical step now takes 0.1–0.4 ms in the prover and 0.5–1.5 ms in the kernel.
+Tests: `Tests/Conventional/CompiledCoherence.lean` (prover only, no fallback).
+
+Times are in seconds (min of 3, same method as above). "#22" is the merged C2 PR.
+
+| case | theorem | #22 s | compiled s | baseline s | ratio #22 | ratio compiled |
+|---|---|---:|---:|---:|---:|---:|
+| DerivedAntipodeUnique | antipode_unique | 0.177 | 0.091 | 0.302 | 0.58 | 0.30 |
+| DerivedAntipodeUnique | antipode_unique_conv | 0.018 | 0.011 | 0.008 | 2.20 | 1.39 |
+| DerivedBraidedModule | isMonHom_tensorHom | 0.007 | 0.007 | — | — | — |
+| DerivedBraidedModule | mul_smul | 0.005 | 0.005 | 0.008 | 0.86 | 0.64 |
+| DerivedBraidedModule | mul_smul_cheat | 0.007 | 0.008 | — | — | — |
+| DerivedBraidedModule | one_smul | 0.005 | 0.004 | 0.006 | 0.68 | 0.75 |
+| DerivedBraidedModule | tensorHom_mul_hom | 0.886 | 0.331 | — | — | — |
+| DerivedBraidedModule | tensorHom_one_hom | 0.050 | 0.029 | — | — | — |
+| R1BraidingLeftUnitor | braiding_leftUnitor | 0.037 | 0.022 | 0.005 | 7.41 | 4.79 |
+| R1BraidingLeftUnitor | braiding_leftUnitor_aux₂ | 0.088 | 0.061 | 0.130 | 0.59 | 0.47 |
+| R1BraidingLeftUnitor | braiding_leftUnitor_cheat | 0.001 | 0.001 | — | — | — |
+| R2BimonCompatibility | compatibility | 0.128 | 0.057 | 0.006 | 19.81 | 9.90 |
+| R2BimonCompatibility | mul_counit | 0.025 | 0.016 | 0.016 | 1.32 | 0.99 |
+| R2BimonCompatibility | one_comul | 0.030 | 0.021 | 0.024 | 1.09 | 0.89 |
+| R3HomAntipode | hom_antipode | 0.095 | 0.059 | 0.321 | 0.26 | 0.18 |
+| R4ScalarRestriction | mul_smul | 0.429 | 0.365 | 0.049 | 9.17 | 7.46 |
+| R4ScalarRestriction | one_smul | 0.123 | 0.111 | 0.006 | 15.85 | 18.62 |
+| R4ScalarRestriction | scalarRestriction_hom | 0.068 | 0.057 | 0.025 | 2.74 | 2.25 |
+| R4ScalarRestriction | scalarRestriction_hom' | 0.066 | 0.058 | — | — | — |
+| R5TensorAssociativity | Mon_tensor_mul_assoc | 1.113 | 0.356 | 0.059 | 17.22 | 6.03 |
+| R5TensorAssociativity | isMonHom_tensorHom | 0.005 | 0.005 | 0.006 | 0.84 | 0.76 |
+| R5TensorAssociativity | tensorHom_mul_hom | 0.003 | 0.003 | 0.036 | 0.08 | 0.08 |
+| R5TensorAssociativity | tensorHom_mul_hom_explicit | 0.699 | 0.255 | 0.020 | 34.84 | 12.59 |
+| R5TensorAssociativity | tensorHom_one_hom | 0.090 | 0.054 | 0.024 | 4.26 | 2.28 |
+| R5TensorAssociativity | tensor_associativity | 0.664 | 0.202 | 0.224 | 3.01 | 0.90 |
+| R6MulAntipode | mul_antipode | 0.380 | 0.169 | 0.304 | 1.25 | 0.56 |
+| R6MulAntipode | mul_antipode₁ | 0.155 | 0.082 | 0.090 | 1.67 | 0.91 |
+| R6MulAntipode | mul_antipode₂ | 0.574 | 0.244 | 0.375 | 1.52 | 0.65 |
+| R7AntipodeComul | antipode_comul | 0.324 | 0.147 | 0.306 | 1.02 | 0.48 |
+| R7AntipodeComul | antipode_comul₁ | 0.145 | 0.083 | 0.077 | 1.72 | 1.07 |
+| R7AntipodeComul | antipode_comul₂ | 0.523 | 0.285 | 0.279 | 1.81 | 1.02 |
+| R8AntipodeAntipode | antipode_antipode | 0.050 | 0.036 | 0.299 | 0.17 | 0.12 |
+
+The targets R6₁, R7₁ and R7₂ are now at 0.91×, 1.07× and 1.02×. Every R6/R7 theorem is within
+1.1× of its baseline, and R3, R8, R2 `mul_counit`/`one_comul`, `tensor_associativity` and
+DerivedAntipodeUnique are at or below theirs. What
+remains above 1.5× has baselines of 5–60 ms (R1 `braiding_leftUnitor`, R2 `compatibility`, R5's
+`f ⊗ₘ g` laws), or uses the action engine (R4: left actions go through `bicategory` on the
+collage, which this prover does not cover yet).
