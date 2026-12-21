@@ -47,5 +47,8 @@ of Prop 3.29 (`FCT.Geometry.FlatMarking`); local braces of towers (`FCT.Geometry
 transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
 (`FCT.Geometry.CMD`); and Wei's tangles with their invariance under coarsening, Prop 3.29
 (`FCT.Geometry.Tangle`); and the unit tower and the normal form at unmarked cells
-(`FCT.Geometry.UnitTower`).
+(`FCT.Geometry.UnitTower`); the regular bottom levels below a top cell
+(`FCT.Geometry.RegularBottom`); rebasing, shifts and the reduced brace of Prop 3.33
+(`FCT.Geometry.ReducedBrace`); and iterated local braces with the reduced CMD
+(`FCT.Geometry.ReducedCMD`).
 -/
