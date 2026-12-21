@@ -15,6 +15,7 @@ import Diagram.Internal.Eval.Resolve3Main
 import Diagram.Internal.Eval.HeightSplice
 import Diagram.Internal.Eval.Window
 import Diagram.Internal.Eval.Resolve3Checked
+import Diagram.Internal.Eval.Resolve3Typed
 
 /-!
 # Axiom audit of K1-eval
@@ -512,3 +513,19 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.eval3_wellDefined_of_classified' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.eval3_wellDefined_of_classified
+
+/-- info: 'Diagram.Internal.Eval.source_resolves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.source_resolves
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_typed3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_typed3
+
+/-- info: 'Diagram.Internal.Eval.eval3_wellDefined_of_typed3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.eval3_wellDefined_of_typed3
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_mergeCover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_mergeCover

@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked 3-cell whose cones are classified and whose source resolves has exactly one resolution, so a well-defined value in every Gray model (§8z); the classification of the cones of every checked 3-cell is not established here. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) whose cones are classified has exactly one resolution, so a well-defined value in every Gray model (§8z, §8za); the classification of the cones of every checked 3-cell is not established here. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -1032,14 +1032,28 @@ Then `c` resolves (`Cell.resolve3H?_isSome_of_classified`). It has exactly one r
 every Gray model its value `evalCell3H G r` is the same for every resolution
 (`eval3_wellDefined_of_classified`).
 
+## 8za. The source of a typed 3-cell resolves
+
+`Eval/Resolve3Typed.lean`.
+
+`source_resolves`: the source of a checked, locally typed 3-code with no weak unit in its slices
+(`UF3`) resolves into heights. It is checked (`check_src`) and typed (`localTyped_src`), and it is
+the first slice of the code, so `UF3` says that its 1-dimensional slices have no weak unit; the
+2-dimensional theorem (`hchain_of_typed`, `resolveH_of_chain`) gives `hb` and `hE`.
+
+So the resolution theorem in dimension 3 needs only the classification, typing and decidable
+checks on the presentation: `Resolvable` (§8), `Tagged`, `Tagged3`, `Tagged3Bwd` and `Apex3`
+(`Cell.resolve3H?_isSome_of_typed3`, `eval3_wellDefined_of_typed3`). With K2's `cone3_classify`,
+the classification reduces to `MergeCover` and `hB3` (`Cell.resolve3H?_isSome_of_mergeCover`).
+
 ## 9. Not done (next deliveries)
 
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
-- **`n = 3`:** the classification of the cones of a checked 3-cell (`ConeClassified`, K2's
-  `cone3_classify`) and the resolution of its source; given these, the resolution theorem is
-  done (§8z).
+- **`n = 3`:** the classification of the cones of a checked, typed 3-cell (`ConeClassified`,
+  K2's `cone3_classify`, conditional on `MergeCover`); given it, the resolution theorem is done
+  (§8za).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
   obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height
