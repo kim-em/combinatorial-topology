@@ -39,25 +39,44 @@ def sameNF (n : Nat) (d e : Diag n) : Bool :=
   | some X, some Y => (eqOps EH.sig n).eqO X Y
   | _, _ => false
 
+/-! The same Booleans, evaluated with the kernel-friendly decoder, normaliser and equality
+(`decDF_eq`, `nfF_eq`, `eqOpsF_eq`). -/
+
+def isNFF (n : Nat) (d : Diag n) : Bool :=
+  match decDF EH.sig n d with
+  | some X => (eqOpsF EH.sig n).eqO (nfF EH.sig n X) X
+  | none => false
+
+def sameNFF (n : Nat) (d e : Diag n) : Bool :=
+  match (decDF EH.sig n d).map (nfF EH.sig n), (decDF EH.sig n e).map (nfF EH.sig n) with
+  | some X, some Y => (eqOpsF EH.sig n).eqO X Y
+  | _, _ => false
+
+theorem isNF_eq (n : Nat) (d : Diag n) : isNF n d = isNFF n d := by
+  simp only [isNF, isNFF, decDF_eq, nfF_eq, eqOpsF_eq]
+
+theorem sameNF_eq (n : Nat) (d e : Diag n) : sameNF n d e = sameNFF n d e := by
+  simp only [sameNF, sameNFF, nfOf, decDF_eq, nfF_eq, eqOpsF_eq]
+
 example : labelLawful? EH.sig = true := by decide +kernel
 
 /-! ## Endpoints and the intermediate diagram are normal -/
 
-example : isNF 2 ab = true := by decide +kernel
-example : isNF 2 ba = true := by decide +kernel
-example : isNF 2 side = true := by decide +kernel
-example : isNF 3 halfBraid = true := by decide +kernel
+example : isNF 2 ab = true := (isNF_eq _ _).trans (by decide +kernel)
+example : isNF 2 ba = true := (isNF_eq _ _).trans (by decide +kernel)
+example : isNF 2 side = true := (isNF_eq _ _).trans (by decide +kernel)
+example : isNF 3 halfBraid = true := (isNF_eq _ _).trans (by decide +kernel)
 
 /-- The endpoints are different normal forms. -/
-example : sameNF 2 ab ba = false := by decide +kernel
+example : sameNF 2 ab ba = false := (sameNF_eq _ _ _).trans (by decide +kernel)
 
 /-- `a ; b` with an identity cospan between the scalars: checked, not normal, and its
 normal form is that of `a ; b`. -/
 def abPadded : Diag 2 := Diag.mk idx [ca, ⟨Rew.id 1, Rew.id 1⟩, cb]
 
 example : isOk (abPadded.check EH.sig) = true := by decide +kernel
-example : isNF 2 abPadded = false := by decide +kernel
-example : sameNF 2 abPadded ab = true := by decide +kernel
+example : isNF 2 abPadded = false := (isNF_eq _ _).trans (by decide +kernel)
+example : sameNF 2 abPadded ab = true := (sameNF_eq _ _ _).trans (by decide +kernel)
 
 /-! ## Local typing (Dorn Ch. 8) -/
 
