@@ -22,14 +22,14 @@ open Diagram.Theory.Shape Diagram.Theory.Normalize
 variable {L : Level} (hL : Lawful L) (isId : L.Mor → Bool)
 
 include hL in
-theorem rigid_P_fwd {T : Zigzag L} (hT : T.OK) (h : Fin T.len) :
-    ((NormOps.rigidBase L isId).P T []).fwd h = T.fwd h := by
+theorem rigid_P_fwd {T : Zigzag L} {S : List (ZMap L)} (hT : T.OK) (h : Fin T.len) :
+    ((NormOps.rigidBase L isId).P T S).fwd h = T.fwd h := by
   show L.comp (L.id (T.reg h.castSucc)) (T.fwd h) = T.fwd h
   rw [← hT.fwd_src h, hL.id_comp _ (hT.fwd_ok h)]
 
 include hL in
-theorem rigid_P_bwd {T : Zigzag L} (hT : T.OK) (h : Fin T.len) :
-    ((NormOps.rigidBase L isId).P T []).bwd h = T.bwd h := by
+theorem rigid_P_bwd {T : Zigzag L} {S : List (ZMap L)} (hT : T.OK) (h : Fin T.len) :
+    ((NormOps.rigidBase L isId).P T S).bwd h = T.bwd h := by
   show L.comp (L.id (T.reg h.succ)) (T.bwd h) = T.bwd h
   rw [← hT.bwd_src h, hL.id_comp _ (hT.bwd_ok h)]
 
