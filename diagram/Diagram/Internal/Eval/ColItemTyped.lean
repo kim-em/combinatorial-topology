@@ -6,6 +6,7 @@ public import Diagram.Typing.ColAtomicShape
 public import Diagram.Typing.ColCovTyped
 public import Diagram.Typing.ConeAtomic3
 public import Diagram.Typing.ColDense
+public import Diagram.Internal.Eval.ColItemEv
 
 /-!
 # Diagram.Internal.Eval.ColItemTyped — every active column of a typed cone is an item (K2)
@@ -150,7 +151,12 @@ theorem colItem_of_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU : Co
         · exact (hδok.regC_tgt _).trans hNr1
         · have := hun.2; rw [hNb] at this; exact this
     rcases hrest with ⟨gl, a2, hlab, hdim, hcone, hda⟩ | ⟨B, rfl⟩
-    · sorry
+    · have hgok : (if b then pB else pA).OK := by
+        cases b
+        · have := hδok.cod_ok.fwd_ok ⟨0, by omega⟩; rw [hNf] at this; exact this
+        · have := hδok.cod_ok.bwd_ok ⟨0, by omega⟩; rw [hNb] at this; exact this
+      exact colItem_ev hL hC b hA hcR hF hfs htb hsA hp hgok hcone (by rw [hαd]; exact hda)
+        hα hαc hγ
     · exfalso
       obtain ⟨hgc1, -, ⟨slS2, hslS2, tF, tB⟩, -⟩ := pb2_win hL hA hcR hF hfs htb hp
       have hγd := comp_dom_cod (f := α) (g := if b then pB else pA) hαc
