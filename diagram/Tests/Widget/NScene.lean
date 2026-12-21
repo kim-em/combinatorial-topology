@@ -61,6 +61,20 @@ example : sliceD EH4.sig ⟨4, EH4.w⟩ [2, 0] 2 = some ab4 := by decide
 /-- The singular frame of `w` is a 3-diagram with one event, `w` itself. -/
 example : (sliceAt EH4.sig ⟨4, EH4.w⟩ [1]).toOption.map heightsOf = some 3 := by decide
 
+/-! ## Events: the frames around an event are its checked boundaries -/
+
+example : eventChecks EH.sig ⟨3, halfBraid⟩ 0 = true := by decide
+example : eventChecks EH.sig ⟨3, halfBraid⟩ 1 = true := by decide
+example : eventChecks EH4.sig ⟨4, EH4.w⟩ 0 = true := by decide
+example : eventChecks EH4.sig ⟨3, hk⟩ 0 = true := by decide
+example : eventChecks EH4.sig ⟨3, hk⟩ 1 = true := by decide
+example : eventChecks Mon.sig ⟨3, Mon.assoc⟩ 0 = true := by decide
+/-- The event `S0` of the half braid is the contraction `a ; b ⇛ a | b`. -/
+example : (eventAt EH.sig ⟨3, halfBraid⟩ 0).toOption.bind (asDim 3) = some K1EckmannHiltonTest.interchange := by
+  decide
+/-- No event past the last cospan. -/
+example : eventChecks EH4.sig ⟨4, EH4.w⟩ 1 = false := by decide
+
 /-! ## The scene documents -/
 
 def sceneW (path : List Nat) : NScene := nsceneAt EH4.sig "w" (gensOf EH4) ⟨4, EH4.w⟩ path
@@ -71,6 +85,7 @@ def sceneW (path : List Nat) : NScene := nsceneAt EH4.sig "w" (gensOf EH4) ⟨4,
 #guard ((sceneW [0]).slice?.map (·.dim)) == some 3
 #guard ((sceneW [0]).axes.map (·.locked?)) == #[some 0, none]
 #guard ((sceneW [0]).axes.map (·.eventLabels)) == #[#["w"], #["h", "k"]]
+#guard ((sceneW [0]).axes.map (·.eventsChecked)) == #[#[true], #[true, true]]
 -- Every occurrence is the full coordinate in `w`: the locked path, then the slice coordinate.
 #guard (sceneW [0, 1]).slice?.all fun s =>
   s.points.all fun p => p.occ == #[0, 1] ++ p.coord && p.coord.size == 2

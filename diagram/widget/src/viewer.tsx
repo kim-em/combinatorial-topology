@@ -28,22 +28,34 @@ function errMsg(e: any): string {
   return String(e)
 }
 
+/** Answers already received, per view (bounded): slices of one checked code never change. */
+const sceneCache = new Map<string, NScene>()
+const CACHE_MAX = 512
+const cacheKey = (view: any, path: number[], maxDim: number) => `${JSON.stringify(view)}|${path.join(',')}/${maxDim}`
+
 /** Fetch the scene at `path`, ignoring answers to superseded requests. */
 export function useNScene(view: any, path: number[], maxDim = 2): { scene?: NScene; error?: string } {
   const rs = useRpcSession()
   const [st, setSt] = React.useState<{ scene?: NScene; error?: string; key?: string }>({})
-  const key = `${path.join(',')}/${maxDim}`
+  const key = cacheKey(view, path, maxDim)
+  const cached = sceneCache.get(key)
   React.useEffect(() => {
+    if (sceneCache.has(key)) return
     let cancelled = false
     rs.call<any, NScene>('Diagram.Widget.rpcSlice', { protocol: PROTOCOL_VERSION, view, path, maxDim })
       .then(s => {
         if (cancelled) return
         const bad = validateNScene(s)
+        if (!bad && !s.error) {
+          if (sceneCache.size >= CACHE_MAX) sceneCache.delete(sceneCache.keys().next().value!)
+          sceneCache.set(key, s)
+        }
         setSt(bad ? { error: bad, key } : { scene: s, error: s.error, key })
       })
       .catch(e => { if (!cancelled) setSt({ error: errMsg(e), key }) })
     return () => { cancelled = true }
-  }, [rs, view, key])
+  }, [rs, key])
+  if (cached) return { scene: cached }
   // never show the answer to another path
   return st.key === key ? st : {}
 }
@@ -150,6 +162,101 @@ function AxisRow({ a, path, setPath }: { a: NAxis; path: number[]; setPath: (p: 
     </div>)
 }
 
+/** The picture of the slice `scene` (at `path`): SVG for dimension ≤ 2, the row of its frames
+for dimension 3. */
+function SliceBody({ view, scene, path, settings, selected, onPick, onLock }: {
+  view: any; scene: NScene; path: number[]; settings: ViewerSettings; selected?: number[]
+  onPick: (p: Picked, s: NScene) => void; onLock?: (path: number[]) => void
+}) {
+  const free = scene.axes.find(a => a.locked === undefined)
+  const sliceDim = scene.dim - path.length
+  if (scene.slice?.truncated) return <div>This slice is too large to send; lock another coordinate.</div>
+  if (scene.slice) return <SliceSvg scene={scene} settings={settings} selected={selected} onPick={p => onPick(p, scene)} />
+  if (sliceDim === 3 && free)
+    return <div data-testid="frames" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      {Array.from({ length: free.heights }, (_, h) => {
+        const ev = free.events.indexOf(h)
+        return <Frame key={`${path.join('.')}:${h}`} view={view} path={[...path, h]} settings={settings}
+          label={`${heightName(h)}${ev >= 0 ? ` · ${free.eventLabels[ev]}` : ''}`}
+          selected={selected} onOpen={() => onLock?.([...path, h])} onPick={p => onPick(p, scene)} />
+      })}
+    </div>
+  return <div>Lock a height on an outer axis to see a slice.</div>
+}
+
+/** The next event height after `h` (wrapping when `loop`), or `undefined`. */
+export function nextEvent(events: number[], h: number, loop: boolean): number | undefined {
+  const after = events.find(e => e > h)
+  return after !== undefined ? after : loop ? events[0] : undefined
+}
+export function prevEvent(events: number[], h: number, loop: boolean): number | undefined {
+  const before = [...events].reverse().find(e => e < h)
+  return before !== undefined ? before : loop ? events[events.length - 1] : undefined
+}
+
+const SPEEDS = [0.5, 1, 2, 4]
+
+/** The movie of the free axis of the slice at `path`: each frame is the actual slice at one
+height (fetched from the server, never interpolated); there is no transition between frames. */
+function Movie({ view, path, axis, settings, selected, onPick }: {
+  view: any; path: number[]; axis: NAxis; settings: ViewerSettings; selected?: number[]
+  onPick: (p: Picked, s: NScene) => void
+}) {
+  const last = axis.heights - 1
+  const [h, setH] = React.useState(0)
+  const [playing, setPlaying] = React.useState(false)
+  const [speed, setSpeed] = React.useState(1)
+  const [loop, setLoop] = React.useState(true)
+  React.useEffect(() => { setH(0); setPlaying(false) }, [path.join(','), axis.heights])
+  React.useEffect(() => {
+    if (!playing) return
+    const t = setInterval(() => setH(x => {
+      if (x < last) return x + 1
+      if (loop) return 0
+      setPlaying(false)
+      return x
+    }), 1000 / speed)
+    return () => clearInterval(t)
+  }, [playing, speed, loop, last])
+  const { scene, error } = useNScene(view, [...path, h], 2)
+  // keep showing the previous frame while the next one is fetched (marked as such)
+  const shown = React.useRef<{ scene: NScene; h: number }>()
+  if (scene) shown.current = { scene, h }
+  const ev = axis.events.indexOf(h)
+  const go = (x: number | undefined) => { if (x !== undefined) { setPlaying(false); setH(Math.max(0, Math.min(last, x))) } }
+  return (
+    <div data-testid="movie" style={{ marginTop: 4 }}>
+      <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+        <button data-testid="movie-source" onClick={() => go(0)} title="first frame">source</button>
+        <button data-testid="movie-prev-event" onClick={() => go(prevEvent(axis.events, h, loop))} title="previous event">⇤</button>
+        <button data-testid="movie-step-prev" onClick={() => go(h - 1)} disabled={h === 0} title="previous frame">‹</button>
+        <button data-testid="movie-play" onClick={() => setPlaying(!playing)} title={playing ? 'pause' : 'play'}>{playing ? 'pause' : '▶ play'}</button>
+        <button data-testid="movie-step-next" onClick={() => go(h + 1)} disabled={h === last} title="next frame">›</button>
+        <button data-testid="movie-next-event" onClick={() => go(nextEvent(axis.events, h, loop))} title="next event">⇥</button>
+        <button data-testid="movie-target" onClick={() => go(last)} title="last frame">target</button>
+        <input type="range" data-testid="movie-scrub" min={0} max={last} value={h}
+          onChange={e => go(Number(e.target.value))} style={{ width: 160 }} />
+        <select data-testid="movie-speed" value={speed} onChange={e => setSpeed(Number(e.target.value))} title="frames per second">
+          {SPEEDS.map(v => <option key={v} value={v}>{v}×</option>)}
+        </select>
+        <label><input type="checkbox" data-testid="movie-loop" checked={loop} onChange={e => setLoop(e.target.checked)} /> loop</label>
+      </div>
+      <div style={{ fontSize: 11, margin: '2px 0' }}>
+        frame <span data-testid="movie-frame">{heightName(h)}</span> of {axis.heights} along the dim {axis.dim} axis
+        {h === 0 && ' (source)'}{h === last && ' (target)'}
+        {ev >= 0 && <> · event <span data-testid="movie-event">{axis.eventLabels[ev]}</span>
+          {axis.eventsChecked?.[ev] === true && <span data-testid="movie-event-checked" title="the server checked this event as a cell from the frame below to the frame above"> (✓ {heightName(h - 1)} ⇒ {heightName(h + 1)} checked)</span>}
+          {axis.eventsChecked?.[ev] === false && <span data-testid="movie-event-unchecked"> (boundary check failed)</span>}</>}
+        <span style={{ opacity: 0.7 }}> — the actual slice at this height; no interpolation between frames</span>
+        {!scene && shown.current && <span data-testid="movie-loading"> (fetching; showing {heightName(shown.current.h)})</span>}
+      </div>
+      {error && <div>{error}</div>}
+      {shown.current &&
+        <SliceBody view={view} scene={shown.current.scene} path={[...path, shown.current.h]} settings={settings}
+          selected={selected} onPick={onPick} />}
+    </div>)
+}
+
 /** The textual description of a selected occurrence. */
 export function describePicked(s: NScene, p: Picked): string {
   const at = p.occ.map(heightName).join(" ")
@@ -165,7 +272,7 @@ export function DiagramViewer(props: ViewerProps) {
   const free = scene?.axes.find(a => a.locked === undefined)
   const sliceDim = props.dim - path.length
   const z = (f: number) => setSettings({ ...settings, zoom: Math.min(3, Math.max(0.4, +(settings.zoom * f).toFixed(2))) })
-  const onPick = (s: NScene) => (p: Picked) => setPicked({ p, scene: s })
+  const [mode, setMode] = React.useState<'explore' | 'movie'>('explore')
   return (
     <details open className="diagram-viewer" data-testid="diagram-viewer">
       <summary className="mv2 pointer">Diagram viewer: <code>{props.title}</code> ({props.dim}-diagram)</summary>
@@ -178,6 +285,12 @@ export function DiagramViewer(props: ViewerProps) {
           <button data-testid="zoom-out" onClick={() => z(1 / 1.25)} title="zoom out">−</button>
           <span>{Math.round(settings.zoom * 100)}%</span>
           <button data-testid="zoom-in" onClick={() => z(1.25)} title="zoom in">+</button>
+          <span style={{ marginLeft: 8 }}>
+            <button data-testid="mode-explore" disabled={mode === 'explore'} onClick={() => setMode('explore')}
+              title="all heights of the free axis side by side">slices</button>
+            <button data-testid="mode-movie" disabled={mode === 'movie'} onClick={() => setMode('movie')}
+              title="play the free axis one height at a time">movie</button>
+          </span>
         </div>
         {error && <div data-testid="viewer-error" style={{ opacity: 0.8 }}>{error}</div>}
         {!scene && !error && <div>Loading…</div>}
@@ -191,20 +304,13 @@ export function DiagramViewer(props: ViewerProps) {
           </div>
           {scene.axes.map(a => <AxisRow key={a.depth} a={a} path={path} setPath={setPath} />)}
           <div className="diagram-pane" style={{ overflow: 'auto', resize: 'both', maxHeight: 560, border: '1px solid rgba(128,128,128,0.35)', borderRadius: 4, padding: 4, marginTop: 4 }}>
-            {scene.slice && !scene.slice.truncated &&
-              <SliceSvg scene={scene} settings={settings} selected={picked?.p.occ} onPick={onPick(scene)} />}
-            {!scene.slice && sliceDim === 3 && free &&
-              <div data-testid="frames" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                {Array.from({ length: free.heights }, (_, h) => {
-                  const ev = free.events.indexOf(h)
-                  return <Frame key={`${path.join('.')}:${h}`} view={props.view} path={[...path, h]} settings={settings}
-                    label={`${heightName(h)}${ev >= 0 ? ` · ${free.eventLabels[ev]}` : ''}`}
-                    selected={picked?.p.occ} onOpen={() => setPath([...path, h])}
-                    onPick={p => setPicked({ p, scene })} />
-                })}
-              </div>}
-            {!scene.slice && sliceDim > 3 && <div>Lock a height on an outer axis to see a slice.</div>}
-            {scene.slice?.truncated && <div>This slice is too large to send; lock another coordinate.</div>}
+            {mode === 'explore' &&
+              <SliceBody view={props.view} scene={scene} path={path} settings={settings} selected={picked?.p.occ}
+                onPick={(p, sc) => setPicked({ p, scene: sc })} onLock={setPath} />}
+            {mode === 'movie' && (free
+              ? <Movie view={props.view} path={path} axis={free} settings={settings} selected={picked?.p.occ}
+                  onPick={(p, sc) => setPicked({ p, scene: sc })} />
+              : <div>The slice is a point: there is nothing to play.</div>)}
           </div>
           {picked && <div data-testid="picked" style={{ fontSize: 12, margin: '4px 0' }}>
             Selected: <span className="font-code">{describePicked(picked.scene, picked.p)}</span></div>}

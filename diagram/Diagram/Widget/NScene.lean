@@ -28,7 +28,8 @@ transitions between frames are labelled as such in the client.
 NScene  := { schema: "diagram.nscene", version: 1, title, dim: Nat, gens: [NGen],
              path: [Nat], axes: [NAxis], slice?: NSlice, error?: String }
 NGen    := { id, name, dim }                 -- generator `id` of the presentation
-NAxis   := { depth, dim, heights, events: [Nat], eventLabels: [String], locked?: Nat }
+NAxis   := { depth, dim, heights, events: [Nat], eventLabels: [String], eventsChecked: [Bool],
+             locked?: Nat }
 NSlice  := { dim, points: [NPoint], edges: [NEdge], truncated: Bool }
 NPoint  := { coord: [Nat], gen: Nat, dim: Nat, ori: "+" | "-" | "0", occ: [Nat] }
 NEdge   := { src: Nat, tgt: Nat, ident: Bool, port?: String }
@@ -166,6 +167,38 @@ def eventsOf : (Σ n, Diag n) → List Nat
       | some c => if c.fwd = Rew.id n ∧ c.bwd = Rew.id n then none else some (2 * i + 1)
       | none => none
 
+/-- The event at singular height `2i+1` of the outermost axis, as a diagram of height one: its
+cospan over the regular slice below it. -/
+def eventAt (sig : Signature) : (Σ n, Diag n) → Nat → Except String (Σ n, Diag n)
+  | ⟨0, _⟩, _ => .error "a 0-diagram has no events"
+  | ⟨n + 1, d⟩, i => do
+    let r ← sliceOnce sig ⟨n + 1, d⟩ (2 * i)
+    match asDim n r, (show DiagN (Diag n) (Rew n) from d).cospans[i]? with
+    | some r, some c => pure ⟨n + 1, Diag.mk r [c]⟩
+    | _, _ => .error s!"no cospan {i}"
+
+/-- Does the event at singular height `2i+1` check, with the slices around it as its boundary
+and singular slice?  (The event-adjacent frames of a movie are the event's combinatorial
+boundaries, PLAN §9.2 item 3.) -/
+def eventChecks (sig : Signature) (d : Σ n, Diag n) (i : Nat) : Bool :=
+  match d, eventAt sig d i with
+  | ⟨n + 1, _⟩, .ok e =>
+    match asDim (n + 1) e, sliceOnce sig d (2 * i), sliceOnce sig d (2 * i + 1),
+        sliceOnce sig d (2 * i + 2) with
+    | some e, .ok ⟨_, a⟩, .ok ⟨_, _⟩, .ok ⟨_, b⟩ =>
+      isOk (e.check sig) &&
+        (match asDim n ⟨_, a⟩, asDim n ⟨_, b⟩, e.tgt sig with
+         | some a, some b, .ok t => decide (e.src = a) && decide (t = b)
+         | _, _, _ => false) &&
+        (match sliceOnce sig ⟨n + 1, e⟩ 1, sliceOnce sig d (2 * i + 1) with
+         | .ok ⟨_, x⟩, .ok ⟨_, y⟩ =>
+           match asDim n ⟨_, x⟩, asDim n ⟨_, y⟩ with
+           | some x, some y => decide (x = y)
+           | _, _ => false
+         | _, _ => false)
+    | _, _, _, _ => false
+  | _, _ => false
+
 /-! ## Scene document -/
 
 /-- A generator of the presentation. -/
@@ -184,6 +217,9 @@ structure NAxis where
   heights : Nat
   events : Array Nat
   eventLabels : Array String
+  /-- For each event: it checks as a diagram of height one whose source, singular slice and
+  target are the slices below, at and above it (`eventChecks`). -/
+  eventsChecked : Array Bool := #[]
   locked? : Option Nat := none
   deriving ToJson, FromJson, Inhabited, Repr, BEq
 
@@ -280,6 +316,7 @@ def axesAlong (sig : Signature) (names : Nat → String) (dims : Nat → Nat) :
     let evs := eventsOf d
     let ax : NAxis := { depth := k, dim := d.1, heights := heightsOf d, events := evs.toArray,
                         eventLabels := (eventLabelsOf sig names dims d evs).toArray,
+                        eventsChecked := (evs.map fun h => eventChecks sig d (h / 2)).toArray,
                         locked? := path.head? }
     match path with
     | [] => pure (if d.1 = 0 then [] else [ax])
