@@ -25,14 +25,12 @@ theorem antipode_antipode (A : C) [HopfObj A] (comm : (β_ _ _).hom ≫ μ[A] = 
     𝒮[A] ≫ 𝒮[A] = 𝟙 A := by
   diagram_convolution around 𝒮[A]
   case left =>                                      -- Δ ≫ (𝒮 ≫ 𝒮) ▷ A ≫ A ◁ 𝒮 ≫ μ
-    diagram_rw lhs [← comm]                         -- μ = β ≫ μ: the commutativity move
-    diagram_rw lhs [← Diagram.Reproofs.R6.mul_antipode A]  -- (𝒮 ⊗ 𝒮) ≫ β ≫ μ = μ ≫ 𝒮
+    -- the commutativity move `μ = β ≫ μ`, then fold `(𝒮 ⊗ 𝒮) ≫ β ≫ μ = μ ≫ 𝒮` (R6)
+    diagram_rw lhs [← comm, ← Diagram.Reproofs.R6.mul_antipode A]
     diagram_contract_antipode                       -- Δ ≫ 𝒮 ▷ A ≫ μ = ε ≫ η
     diagram_rw lhs [HopfObj.one_antipode A]
     diagram_close
-  case right =>                                     -- Δ ≫ 𝒮 ▷ A ≫ A ◁ 𝟙 ≫ μ
-    diagram_contract_antipode
-    diagram_close
+  case right => diagram_exact HopfObj.antipode_left A  -- Δ ≫ 𝒮 ▷ A ≫ A ◁ 𝟙 ≫ μ
 
 /-! ## Checks -/
 
