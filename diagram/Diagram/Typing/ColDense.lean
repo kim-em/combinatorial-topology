@@ -71,6 +71,10 @@ theorem winPart_unpack {x : DiagN Cell0 Rew0} {r : List (Cone Rew0)} {c m : Nat}
     show ((fs.drop c).take m).length = m
     rw [List.length_take, List.length_drop]; omega
 
+theorem getD_of_lt {α : Type} {l : List α} {i : Nat} (d : α) (h : i < l.length) :
+    l.getD i d = l[i] := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h, Option.getD_some]
+
 variable {R : Type}
 
 /-- A 1-rewrite whose window at a column has no cones keeps the column. -/
