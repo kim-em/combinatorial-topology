@@ -1,0 +1,83 @@
+import Diagram.Tactic.Conventional
+import Diagram.Conventional.Braided
+
+/-!
+# Tactics for crossings, insertions and non-contiguous selections
+
+All of these edit one side of an equation goal (`lhs` by default) and leave it in canonical
+layered form, so that layer `k` is the `k`-th displayed `≫`-factor.
+
+* `diagram_slide lhs at i`: naturality of the braiding.  Slides the morphism at layer `i` down
+  through the crossing at layer `i + 1`, or the morphism at layer `i + 1` up through the crossing at
+  layer `i`.  The morphism may occupy part of a compound strand of the crossing.
+* `diagram_expand lhs` / `diagram_expand lhs at i`: expand crossings of compound strands into
+  crossings of their parts (hexagon identities) and unfold `tensorμ`/`tensorδ`, everywhere or only
+  starting from layer `i`.
+* `diagram_insert lhs [rule] at k`: insert the right-hand side of a rule whose left-hand side has no
+  layers (e.g. `← Iso.hom_inv_id e`, inserting `e.hom ≫ e.inv`) below layer `k` (`k = 0`: at the
+  top).  `diagram_insert lhs [rule] at k wire n` places it with `n` wires on its left.
+* `diagram_rw lhs [rule] at {i, j, …}`: rewrite a selection of layers that need not be adjacent;
+  the unselected layers in between are first moved out of the way by proved exchanges.
+
+`diagram_close` (in `Diagram.Tactic.Conventional`) also accepts sides that differ by interchange of
+independent layers.
+-/
+
+namespace Diagram.Tactic
+
+open Lean Meta Elab Tactic
+open Diagram.Conventional
+
+/-- `diagram_slide lhs at i` slides a morphism through an adjacent crossing (layers `i`, `i+1`). -/
+syntax (name := diagramSlide) "diagram_slide " (diagSide)? " at " num : tactic
+
+elab_rules : tactic
+  | `(tactic| diagram_slide $[$side]? at $i) => withMainContext do
+    let rhs := isRhs side
+    let (l, r) ← goalSides (← getMainGoal)
+    let (new, pf) ← slideThrough (if rhs then r else l) i.getNat
+    replaceSide rhs new pf
+
+/-- `diagram_expand lhs (at i)?` expands crossings of compound strands and `tensorμ`/`tensorδ`. -/
+syntax (name := diagramExpand) "diagram_expand" (ppSpace diagSide)? (" at " num)? : tactic
+
+elab_rules : tactic
+  | `(tactic| diagram_expand $[$side]? $[at $i]?) => withMainContext do
+    let rhs := isRhs side
+    let (l, r) ← goalSides (← getMainGoal)
+    let e := if rhs then r else l
+    let (new, pf) ← expandAll e (i.map (·.getNat))
+    if ← withReducible <| isDefEq new e then
+      throwError "diagram_expand: nothing to expand"
+    replaceSide rhs new pf
+
+/-- `diagram_insert lhs [rule] at k (wire n)?` inserts material below layer `k`. -/
+syntax (name := diagramInsert)
+  "diagram_insert " (diagSide)? " [" ("← ")? term "]" " at " num (" wire " num)? : tactic
+
+elab_rules : tactic
+  | `(tactic| diagram_insert $[$side]? [$[←%$rev]? $rule] at $k $[wire $n]?) => withMainContext do
+    let rhs := isRhs side
+    let (l, r) ← goalSides (← getMainGoal)
+    let h ← elabRule rule rev.isSome
+    let (new, pf) ← insertAt (if rhs then r else l) k.getNat h (n.map (·.getNat))
+    Term.synthesizeSyntheticMVarsNoPostponing
+    replaceSide rhs new pf
+
+/-- `diagram_rw lhs [rule] at {i, j, …}` rewrites a non-contiguous selection of layers, after
+gathering it by exchanges. -/
+syntax (name := diagramRwSet)
+  "diagram_rw " (diagSide)? " [" ("← ")? term "]" " at " "{" num,+ "}" : tactic
+
+elab_rules : tactic
+  | `(tactic| diagram_rw $[$side]? [$[←%$rev]? $rule] at {$ks,*}) => withMainContext do
+    let rhs := isRhs side
+    let (l, r) ← goalSides (← getMainGoal)
+    let e := if rhs then r else l
+    let (e₁, p₁, i, j) ← gatherLayers e (ks.getElems.toList.map (·.getNat))
+    let h ← elabRule rule rev.isSome
+    let (new, p₂) ← rewriteBlock e₁ i j h
+    Term.synthesizeSyntheticMVarsNoPostponing
+    replaceSide rhs new (← mkEqTrans p₁ p₂)
+
+end Diagram.Tactic
