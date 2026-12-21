@@ -4,12 +4,12 @@ import Diagram.Tactic.Template.Internal
 
 /-! # K2 atomic cones are typed: examples and axiom audit
 
-The kernel decides `conesTyped?` and `boundariesTyped?` (no `native_decide`) for the shipped test
+The kernel decides `conesTyped?` (no `native_decide`) for the shipped test
 signatures: the monoid with its associator, the Eckmann–Hilton scalars in dimensions 2 and 3 and
 with braidings, the walking 2-cell, beads, unit and counit, the adjunction with cusps and
-rotations, and the compiled internal monoid template. `conesTyped?_sound` and
-`boundariesTyped?_sound` turn the checks into `ConesTyped` and `BoundariesTyped`. The general
-lemmas are audited for axioms. -/
+rotations, and the compiled internal monoid template. `conesTyped?_sound` turns the checks
+into `ConesTyped`. Declared boundaries and the general theorem are tested in
+`Tests/Typing/ConeBdry.lean`. The general lemmas are audited for axioms. -/
 
 open Diagram.Internal Diagram.Typing Diagram.Core Diagram.Theory.Template Free
 
@@ -94,18 +94,6 @@ example : ConesTyped Beads := conesTyped?_sound (by decide +kernel)
 example : ConesTyped UC := conesTyped?_sound (by decide +kernel)
 example : ConesTyped Adj3 := conesTyped?_sound (by decide +kernel)
 example : ConesTyped IMonoidK := conesTyped?_sound (by decide +kernel)
-
-/-! ### Declared boundaries, relations included -/
-
-example : BoundariesTyped Mon := boundariesTyped?_sound (by decide +kernel)
-example : BoundariesTyped EH := boundariesTyped?_sound (by decide +kernel)
-example : BoundariesTyped EH3 := boundariesTyped?_sound (by decide +kernel)
-example : BoundariesTyped EH4 := boundariesTyped?_sound (by decide +kernel)
-example : BoundariesTyped Walk := boundariesTyped?_sound (by decide +kernel)
-example : BoundariesTyped Beads := boundariesTyped?_sound (by decide +kernel)
-example : BoundariesTyped UC := boundariesTyped?_sound (by decide +kernel)
-example : BoundariesTyped Adj3 := boundariesTyped?_sound (by decide +kernel)
-example : BoundariesTyped IMonoidK := boundariesTyped?_sound (by decide +kernel)
 
 /-- info: 'Diagram.Typing.conesTyped?_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

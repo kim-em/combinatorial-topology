@@ -17,8 +17,9 @@ parts and the marked images onto each other.  Local flatness is invariant under 
 (`FCT.Geometry.locallyFlatAt_iff_of_preimage`).  So the marked set of `q⁻¹ Q` is flat exactly
 when the marked set of `Q` is (`STower.isFlatMarked_iff_of_isEPCoarsening`), and in particular
 for the Boolean labellings of a strict label-preserving coarsening
-(`STower.isFlatMarked_label_iff`).  This is the geometric half of Wei's Prop 3.29
-(`tangle_coarsening_iff`).
+(`STower.isFlatMarked_label_iff`).  The same comparison works one stratum at a time
+(`STower.locallyFlatAt_stratumImage_of_isEPCoarsening`).  This is the geometric half of Wei's
+Prop 3.29 (`tangle_coarsening_iff`).
 -/
 
 @[expose] public section
@@ -46,14 +47,20 @@ universe u
 
 variable {B : PartOrd.{u}} {n : ℕ} {F F' : PartOrd.{u}} {T : STower B n F} {S : STower B n F'}
 
-/-- **Flatness of realised marked sets is invariant under coarsening** (the geometric half of
-Wei's Prop 3.29).  For an endpoint-preserving coarsening `q` over a finite base, the marked set of
-`q⁻¹ Q` is flat in the completion of `T` exactly when the marked set of `Q` is flat in the
-completion of `S`. -/
-theorem isFlatMarked_iff_of_isEPCoarsening [Finite B] {q : F →o F'} (hq : T.IsEPCoarsening S q)
-    (Q : Set F') (r s : ℕ) :
-    T.completion.IsFlatMarked (q ⁻¹' Q) r s ↔ S.completion.IsFlatMarked Q r s := by
-  obtain ⟨-, H, -, -, h, hh, hpl, hpl', -, hmark⟩ := exists_realisation_invariance hq
+/-- **Local flatness of realised marked sets is invariant under coarsening, pointwise.**  For an
+endpoint-preserving coarsening `q` over a finite base, the homeomorphism `H` of Lemma 3.10 carries
+the stratum image of each `x` into that of `q x`, pulls the marked image of `Q` back to the marked
+image of `q⁻¹ Q`, and the marked image of `q⁻¹ Q` is locally flat at `p` exactly when the marked
+image of `Q` is locally flat at `H p`. -/
+theorem exists_locallyFlatAt_iff_of_isEPCoarsening [Finite B] {q : F →o F'}
+    (hq : T.IsEPCoarsening S q) :
+    ∃ H : T.completion.space ≃ₜ S.completion.space,
+      (∀ x, Set.MapsTo H (T.completion.stratumImage x) (S.completion.stratumImage (q x))) ∧
+      (∀ Q : Set F', T.completion.markedImage (q ⁻¹' Q) = H ⁻¹' S.completion.markedImage Q) ∧
+      ∀ (Q : Set F') (p : T.completion.space) (r s : ℕ),
+        LocallyFlatAt T.completion.oldPart (T.completion.markedImage (q ⁻¹' Q)) p r s ↔
+          LocallyFlatAt S.completion.oldPart (S.completion.markedImage Q) (H p) r s := by
+  obtain ⟨-, H, -, -, h, hh, hpl, hpl', hstr, hmark⟩ := exists_realisation_invariance hq
   have hX : T.completion.oldPart = H ⁻¹' S.completion.oldPart := by
     ext x
     refine ⟨fun hx => ?_, fun hx => ?_⟩
@@ -61,7 +68,8 @@ theorem isFlatMarked_iff_of_isEPCoarsening [Finite B] {q : F →o F'} (hq : T.Is
       rwa [hh] at this
     · have he : H (h.symm ⟨H x, hx⟩) = H x := by rw [← hh, h.apply_symm_apply]
       exact H.injective he ▸ (h.symm ⟨H x, hx⟩).2
-  have hA : T.completion.markedImage (q ⁻¹' Q) = H ⁻¹' S.completion.markedImage Q := by
+  have hA (Q : Set F') :
+      T.completion.markedImage (q ⁻¹' Q) = H ⁻¹' S.completion.markedImage Q := by
     ext x
     have hm := Set.ext_iff.mp (hmark Q)
     constructor
@@ -74,15 +82,37 @@ theorem isFlatMarked_iff_of_isEPCoarsening [Finite B] {q : F →o F'} (hq : T.Is
         rw [hX]; exact S.completion.markedImage_subset_oldPart _ hx
       obtain ⟨y, hy, hye⟩ := (hm (h ⟨x, hx'⟩)).mpr (by rw [mem_preimage, hh]; exact hx)
       rwa [h.injective hye] at hy
+  exact ⟨H, hstr, hA, fun Q p r s => locallyFlatAt_iff_of_preimage H hX (hA Q) hpl hpl'⟩
+
+/-- **Flatness of realised marked sets is invariant under coarsening** (the geometric half of
+Wei's Prop 3.29).  For an endpoint-preserving coarsening `q` over a finite base, the marked set of
+`q⁻¹ Q` is flat in the completion of `T` exactly when the marked set of `Q` is flat in the
+completion of `S`. -/
+theorem isFlatMarked_iff_of_isEPCoarsening [Finite B] {q : F →o F'} (hq : T.IsEPCoarsening S q)
+    (Q : Set F') (r s : ℕ) :
+    T.completion.IsFlatMarked (q ⁻¹' Q) r s ↔ S.completion.IsFlatMarked Q r s := by
+  obtain ⟨H, -, hA, hflat⟩ := exists_locallyFlatAt_iff_of_isEPCoarsening hq
   constructor
   · intro hT p hp
     have hp' : H.symm p ∈ T.completion.markedImage (q ⁻¹' Q) := by
       rw [hA, mem_preimage, H.apply_symm_apply]; exact hp
-    have := (locallyFlatAt_iff_of_preimage H hX hA hpl hpl').mp (hT _ hp')
+    have := (hflat Q _ r s).mp (hT _ hp')
     rwa [H.apply_symm_apply] at this
   · intro hS p hp
-    refine (locallyFlatAt_iff_of_preimage H hX hA hpl hpl').mpr (hS _ ?_)
+    refine (hflat Q p r s).mpr (hS _ ?_)
     rw [hA] at hp; exact hp
+
+/-- **Flatness along a stratum descends along coarsenings**: if the marked image of `Q` is locally
+flat at every point of the stratum image of `q x`, then the marked image of `q⁻¹ Q` is locally
+flat at every point of the stratum image of `x`. -/
+theorem locallyFlatAt_stratumImage_of_isEPCoarsening [Finite B] {q : F →o F'}
+    (hq : T.IsEPCoarsening S q) (Q : Set F') (x : F) {r s : ℕ}
+    (h : ∀ p ∈ S.completion.stratumImage (q x),
+      LocallyFlatAt S.completion.oldPart (S.completion.markedImage Q) p r s) :
+    ∀ p ∈ T.completion.stratumImage x,
+      LocallyFlatAt T.completion.oldPart (T.completion.markedImage (q ⁻¹' Q)) p r s := by
+  obtain ⟨H, hstr, -, hflat⟩ := exists_locallyFlatAt_iff_of_isEPCoarsening hq
+  exact fun p hp => (hflat Q p r s).mpr (h _ (hstr x hp))
 
 /-- **Flatness of realised Boolean markings is invariant under coarsening.**  For an
 endpoint-preserving coarsening `q` over a finite base that carries the Boolean labelling `L` to
