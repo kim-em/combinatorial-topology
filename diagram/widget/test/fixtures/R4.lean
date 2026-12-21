@@ -1,0 +1,29 @@
+import Diagram.Tactic.Action
+import Mathlib.CategoryTheory.Monoidal.Mod
+import Diagram.Widget -- editor only
+
+/-!
+# U0 replay: R4 `mul_smul` of `Mod.scalarRestriction`, built in the diagram editor
+
+The action steps were inserted by the editor panel; the two edits inside the scalar region are
+ordinary text (outside the U0 vocabulary).  Source: Mathlib
+`Mathlib/CategoryTheory/Monoidal/Mod.lean`, `Mod.scalarRestriction` (Kim Morrison, Paul Lezeau,
+Robin Carlier).
+-/
+
+open CategoryTheory MonoidalCategory MonoidalLeftAction MonObj
+
+namespace Diagram.Tests.Widget.ReplayR4
+
+variable {C : Type*} [Category C] [MonoidalCategory C] {D : Type*} [Category D]
+  [MonoidalLeftAction C D] {A B : C} [MonObj A] [MonObj B] (f : A ⟶ B) [IsMonHom f]
+
+theorem mul_smul (M : D) [ModObj B M] :
+    μ ⊵ₗ M ≫ f ⊵ₗ M ≫ γ = (αₗ A A M).hom ≫ A ⊴ₗ (f ⊵ₗ M ≫ γ[B,M]) ≫ f ⊵ₗ M ≫ γ[B,M] := by
+  diagram? [ModObj.assoc_flip M]
+
+/-- info: 'Diagram.Tests.Widget.ReplayR4.mul_smul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms mul_smul
+
+end Diagram.Tests.Widget.ReplayR4

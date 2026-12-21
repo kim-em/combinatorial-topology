@@ -33,9 +33,9 @@ example : ∀ (M : C) [HopfObj M], M ◁ μ ≫ μ = (α_ M M M).inv ≫ μ ▷ 
 example : ∀ (M : C) [HopfObj M], Δ[M] ≫ M ◁ Δ = Δ ≫ Δ ▷ M ≫ (α_ M M M).hom :=
   HopfMonoid.comul_assoc
 example : ∀ {M N : C} [BimonObj M] [BimonObj N] (f : M ⟶ N) [IsBimonHom f],
-    f ≫ Δ = Δ ≫ (f ⊗ₘ f) := BimonoidHom.hom_comul
+    f ≫ Δ = Δ ≫ (f ⊗ₘ f) := BimonHom.hom_comul
 example : ∀ {M N : C} [BimonObj M] [BimonObj N] (f : M ⟶ N) [IsBimonHom f],
-    μ ≫ f = (f ⊗ₘ f) ≫ μ := BimonoidHom.mul_hom
+    μ ≫ f = (f ⊗ₘ f) ≫ μ := BimonHom.mul_hom
 
 /-! ## The registry records the inheritance -/
 

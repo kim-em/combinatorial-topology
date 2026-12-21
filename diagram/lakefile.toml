@@ -13,3 +13,17 @@ name = "Diagram"
 [[lean_lib]]
 name = "Tests"
 globs = ["Tests.+"]
+
+# U0 editor: the committed InfoView bundle (built from widget/src by `npm run build` in widget/;
+# downstream users never run npm).  Its trace is mixed into the widget modules only, so a new
+# bundle rebuilds `Diagram.Widget.*` and nothing else.
+[[input_file]]
+name = "diagramPanelJs"
+path = "widget/dist/diagramPanel.js"
+text = true
+
+[[lean_lib]]
+name = "DiagramWidget"
+roots = ["Diagram.Widget"]
+globs = ["Diagram.Widget.+"]
+needs = ["diagramPanelJs"]

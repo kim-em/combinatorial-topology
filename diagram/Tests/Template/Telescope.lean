@@ -6,8 +6,8 @@ import Diagram.Tactic.Template.Palette
 
 * A template extracted from a class: `HopfMonoid` (from `HopfObj`): universe parameters, the
   category, its instances, the object and the subject, each classified.
-* Families: `LaxMonoidal` has the tensorator `μ X Y` (a family of arity 2) whose ports depend on
-  the family binders; `Braided` has the braiding (an invertible 2 → 2 family).
+* Families: `LaxMonoidalFunctor` has the tensorator `μ X Y` (a family of arity 2) whose ports depend on
+  the family binders; `BraidedMonoidal` has the braiding (an invertible 2 → 2 family).
 * A template with an explicit telescope, declared generators and a law (the C3 smoke test
   `LaxTensor`), used by name with `diagram_rw`.
 -/
@@ -22,7 +22,7 @@ universe v₁ v₂ u₁ u₂
 info: template Diagram.Templates.HopfMonoid (schema 1, version 1)
 binding: some (CategoryTheory.HopfObj)
 parents: [Diagram.Templates.Bimonoid]
-uses: [Diagram.Templates.Braided]
+uses: [Diagram.Templates.BraidedMonoidal]
 telescope:
   (C : Type u₁) — category
   (inst✝² : Category.{v₁, u₁} C) — instance
@@ -55,19 +55,19 @@ laws:
 #diagram_template HopfMonoid
 
 #guard_msgs (drop info) in
-#diagram_template LaxMonoidal
+#diagram_template LaxMonoidalFunctor
 
 open Lean Elab Command Diagram.Theory.Template in
 run_cmd do
   let env ← getEnv
-  let some t := Diagram.Tactic.Template.findTemplate? env `Diagram.Templates.LaxMonoidal
+  let some t := Diagram.Tactic.Template.findTemplate? env `Diagram.Templates.LaxMonoidalFunctor
     | throwError "missing"
   unless t.params.map (·.kind) ==
       #[.category, .inst, .inst, .category, .inst, .inst, .object, .inst] do
     throwError "LaxMonoidal parameter kinds"
   let some mu := t.findGenerator? `μ | throwError "no μ"
   unless mu.familyArity == 2 && mu.src.size == 2 && mu.tgt.size == 1 do throwError "μ ports"
-  let some b := Diagram.Tactic.Template.findTemplate? env `Diagram.Templates.Braided
+  let some b := Diagram.Tactic.Template.findTemplate? env `Diagram.Templates.BraidedMonoidal
     | throwError "missing"
   let some br := b.findGenerator? `braiding | throwError "no braiding"
   unless br.invertible && br.familyArity == 2 && br.defaultShape == "crossing" do

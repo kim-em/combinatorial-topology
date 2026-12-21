@@ -10,7 +10,7 @@ existing templates:
 
 * `Duality` — an exact pairing `[ExactPairing X Y]` (rigid categories), with an explicit
   telescope, declared cup/cap generators and the two snake equations as laws;
-* `CommMonoid` — a commutative monoid object, extracted from `IsCommMonObj`, extending
+* `CommMonoidObject` — a commutative monoid object, extracted from `IsCommMonObj`, extending
   `MonoidObject` explicitly (its `[MonObj X]` is an instance parameter, not a structure parent).
 
 Both are used together in one goal with `diagram_rw`, and appear in the palette.
@@ -35,14 +35,14 @@ diagram_template Duality {C : Type u} [Category.{v} C] [MonoidalCategory C] (X Y
   glyph evaluation "cap"
 
 /-- Commutative monoid objects (in a braided category). -/
-diagram_template CommMonoid from CategoryTheory.IsCommMonObj where
+diagram_template CommMonoidObject from CategoryTheory.IsCommMonObj where
   extends MonoidObject X
 
 /--
-info: template Diagram.Tests.Template.Plugin.CommMonoid (schema 1, version 1)
+info: template Diagram.Tests.Template.Plugin.CommMonoidObject (schema 1, version 1)
 binding: some (CategoryTheory.IsCommMonObj)
 parents: [Diagram.Templates.MonoidObject]
-uses: [Diagram.Templates.Braided, Diagram.Templates.MonoidObject]
+uses: [Diagram.Templates.BraidedMonoidal, Diagram.Templates.MonoidObject]
 telescope:
   (C : Type u₁) — category
   (inst✝³ : Category.{v₁, u₁} C) — instance
@@ -62,7 +62,7 @@ laws:
   mul_assoc_flip ↔ : [mul] ⟶ [mul] (from Diagram.Templates.MonoidObject)
 -/
 #guard_msgs in
-#diagram_template CommMonoid
+#diagram_template CommMonoidObject
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
 
@@ -70,13 +70,13 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
 example (X Y A : C) [ExactPairing X Y] [MonObj A] [IsCommMonObj A] :
     (Y ⊗ 𝟙_ C) ◁ ((β_ A A).hom ≫ μ) ≫ (Y ◁ η_ X Y ≫ (α_ Y X Y).inv ≫ ε_ X Y ▷ Y) ▷ A =
       (Y ⊗ 𝟙_ C) ◁ μ ≫ ((ρ_ Y).hom ≫ (λ_ Y).inv) ▷ A := by
-  diagram_rw lhs [CommMonoid.mul_comm] at 1 2
+  diagram_rw lhs [CommMonoidObject.mul_comm] at 1 2
   diagram_rw lhs [Duality.snake_right] at 2 3
   diagram_close
 
 /-- Without the commutativity hypothesis, the commutativity move is not available. -/
 example (A : C) [MonObj A] : (β_ A A).hom ≫ μ = (β_ A A).hom ≫ μ[A] := by
-  fail_if_success diagram_rw lhs [CommMonoid.mul_comm] at 1 2
+  fail_if_success diagram_rw lhs [CommMonoidObject.mul_comm] at 1 2
   rfl
 
 set_option linter.unusedTactic false in

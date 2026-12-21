@@ -63,7 +63,7 @@ def scalarRestriction (M : D) [ModObj B M] : ModObj A M where
   smul := f ⊵ₗ M ≫ γ[B,M]
   one_smul := by
     action_collect lhs at 1 2                              -- (η ≫ f) ⊵ₗ M ≫ γ
-    action_scalar_rw lhs [MonoidHom.one_hom] at 1 1 2      -- η ⊵ₗ M ≫ γ
+    action_scalar_rw lhs [MonHom.one_hom] at 1 1 2      -- η ⊵ₗ M ≫ γ
     action_rw lhs [ModuleObject.one_smul] at 1 2
     action_close
   mul_smul := by
@@ -71,7 +71,7 @@ def scalarRestriction (M : D) [ModObj B M] : ModObj A M where
     action_rw rhs [ModuleObject.assoc_flip] at 4 5
     action_collect rhs at 1 5
     action_collect lhs at 1 2
-    action_scalar_rw lhs [MonoidHom.mul_hom] at 1 1 2
+    action_scalar_rw lhs [MonHom.mul_hom] at 1 1 2
     action_scalar_exchange lhs at 1 1
     action_close
 
@@ -85,7 +85,7 @@ lemma scalarRestriction_hom (M N : D) [ModObj B M] [ModObj B N] (g : M ⟶ N) [I
   { smul_hom := by
       show (f ⊵ₗ M ≫ γ[B,M]) ≫ g = A ⊴ₗ g ≫ f ⊵ₗ N ≫ γ[B,N]
       action_exchange rhs at 1
-      action_rw rhs [← ModuleHom.smul_hom] at 2 3
+      action_rw rhs [← ModHom.smul_hom] at 2 3
       action_close }
 
 end Diagram.Tests.Template

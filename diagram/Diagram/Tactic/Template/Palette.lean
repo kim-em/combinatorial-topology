@@ -126,13 +126,6 @@ def lawsAt (e : Expr) (i j : Nat) (side : String := "lhs") : MetaM (Array Palett
       tried := tried.insert key idxs
   return out
 
-/-- The wires of the boundary below layer `cut` (`0` = the source). -/
-def boundaryAt (D : LDiagram) (cut : Nat) : MetaM (List Expr) := do
-  if cut == 0 then Diagram.Tactic.MathlibCompat.objWires D.src
-  else
-    let some ℓ := D.layers[cut - 1]? | throwError "palette: cut {cut} out of range"
-    return ℓ.tgtWires
-
 /-- Try to instantiate generator `g` of template `t` with its input ports on `window` (or, for a
 nullary generator, its first output on `anchor`). -/
 def instantiateGenerator (t : Template) (g : Generator) (window : List Expr)
@@ -166,7 +159,7 @@ def instantiateGenerator (t : Template) (g : Generator) (window : List Expr)
 /-- Generators insertable at the cut below layer `cut` of `e`. -/
 def generatorsAt (e : Expr) (cut : Nat) : MetaM (Array PaletteEntry) := do
   let D ← reify e
-  let wires ← boundaryAt D cut
+  let wires ← D.boundaryWires cut
   let mut anchors : Array Expr := #[]
   for w in wires do
     unless ← anchors.anyM (fun a => withReducible (isDefEq a w)) do anchors := anchors.push w
@@ -201,6 +194,16 @@ def paletteAt (g : MVarId) (rhs : Bool) (i j : Nat) : MetaM Palette := g.withCon
   let laws ← lawsAt e i j side
   let gens ← generatorsAt e j
   return { side, first := i, last := j, layers := D.layers.size, entries := laws ++ gens }
+
+/-- Rule texts for the editor's existing `EditAction` vocabulary (U0, `Diagram.Widget.Edit`):
+each checked template law at layers `i..j` as `(text, symm)`, where `text` is the law's name as
+it resolves in the current scope and `symm` says whether it is used right to left.  The editor can
+offer these alongside (or instead of) the rules written in a `diagram?` marker. -/
+def paletteRuleTexts (g : MVarId) (rhs : Bool) (i j : Nat) : MetaM (Array (String × Bool)) := do
+  let p ← paletteAt g rhs i j
+  p.entries.filterMapM fun en => do
+    if en.kind != "law" then return none
+    return some (toString (← unresolveNameGlobal en.decl), en.direction == "←")
 
 /-- `diagram_palette lhs at i j` logs the template laws applicable to layers `i..j` and the
 generators insertable below layer `j`. -/

@@ -31,6 +31,8 @@ open Diagram.Tactic.MathlibCompat
 /-- A layer of a generic-position string diagram: `left ◁ (atom ▷ right)` with ordered wires. -/
 abbrev Layer := RawLayer
 
+instance : Inhabited Layer := ⟨⟨[], default, [], [], []⟩⟩
+
 /-- A layered diagram: boundary objects and the list of layers, top to bottom. -/
 structure LDiagram where
   /-- The source object (as written in the goal). -/
@@ -197,44 +199,10 @@ def splitBlock (D : LDiagram) (i j : Nat) : MetaM (List Layer × List Layer × L
   let ls := D.layers.toList
   return (ls.take (i - 1), (ls.drop (i - 1)).take (j - i + 1), ls.drop j)
 
-/-- The non-structural atoms of a rule side, left to right (the left factor of `⊗ₘ` first, as
-in `split`); associators, unitors and identities are skipped. -/
-partial def patternAtoms (e : Expr) : MetaM (Array Expr) := do
-  let e ← instantiateMVars e
-  let structural (i : Expr) : Bool :=
-    match i.getAppFn.constName? with
-    | some n => n == ``MonoidalCategoryStruct.associator ||
-        n == ``MonoidalCategoryStruct.leftUnitor || n == ``MonoidalCategoryStruct.rightUnitor ||
-        n == ``MonoidalCoherence.iso
-    | none => false
-  match e.getAppFnArgs with
-  | (``CategoryStruct.comp, #[_, _, _, _, _, f, g]) =>
-    return (← patternAtoms f) ++ (← patternAtoms g)
-  | (``monoidalComp, #[_, _, _, _, _, _, _, f, g]) =>
-    return (← patternAtoms f) ++ (← patternAtoms g)
-  | (``MonoidalCategoryStruct.whiskerLeft, #[_, _, _, _, _, _, f]) => patternAtoms f
-  | (``MonoidalCategoryStruct.whiskerRight, #[_, _, _, _, _, f, _]) => patternAtoms f
-  | (``MonoidalCategoryStruct.tensorHom, #[_, _, _, _, _, _, _, f, g]) =>
-    return (← patternAtoms f) ++ (← patternAtoms g)
-  | (``CategoryStruct.id, _) => return #[]
-  | (``Iso.hom, #[_, _, _, _, i]) => return if structural i then #[] else #[e]
-  | (``Iso.inv, #[_, _, _, _, i]) => return if structural i then #[] else #[e]
-  | _ => return #[e]
-
-/-- Instantiate the metavariables of a rule side by unifying its atoms, in order, with the atoms
-of the selected layers (all or nothing).  Used when the rule side has a different structural
-shape than the selection, e.g. `f ⊗ₘ g` against `f ▷ _ ≫ _ ◁ g`. -/
-def unifyAtoms (l : Expr) (atoms : List Expr) : MetaM Bool := do
-  let ps ← patternAtoms l
-  unless ps.size == atoms.length do return false
-  commitWhen do
-    for (p, a) in ps.toList.zip atoms do
-      unless ← isDefEq p a do return false
-    return true
-
 /-- Synthesise the instance metavariables of a rule that matching did not determine (e.g. the
 `[BimonObj N]` of `Δ[N]` on the side that was not matched, or a hypothesis such as
-`[IsCommMonObj A]` that occurs in neither side), and fail if any metavariable remains. -/
+`[IsCommMonObj A]` that occurs in neither side).  Fails if such an instance cannot be
+synthesised. -/
 def synthRemainingInstances (h : Expr) : MetaM Unit := do
   for m in (← getMVars (← inferType h)) ++ (← getMVars h) do
     if ← m.isAssigned then continue
@@ -246,69 +214,6 @@ def synthRemainingInstances (h : Expr) : MetaM Unit := do
           synthesized here"
     unless ← isDefEq (.mvar m) inst do
       throwError "diagram: instance mismatch for{indentExpr ty}"
-  if (← instantiateMVars h).hasExprMVar then
-    throwError "diagram: rule has uninstantiated metavariables{indentExpr (← instantiateMVars h)}"
-
-/-- Given a rule `h : l = r` (fully elaborated), rewrite the block of layers `i..j` of `e`.
-The block is factored as `Lt ◁ (block') ▷ Rt` for the widest common whiskering compatible with the
-input wires of `l`; the factorisation is proved by coherence, the rule is applied under the
-whiskers by congruence, and the result is canonicalised.  Returns `(e', proof of e = e')`. -/
-def rewriteBlock (e : Expr) (i j : Nat) (h : Expr) : MetaM (Expr × Expr) := do
-  let D ← reify e
-  let (before, block, after) ← splitBlock D i j
-  let some (_, l, r) := (← whnfR (← instantiateMVars (← inferType h))).eq?
-    | throwError "diagram: rule is not an equation: {← inferType h}"
-  let some first := block.head? | unreachable!
-  let srcW := first.srcWires
-  let minLeft := (block.map (·.left.length)).min?.getD 0
-  let minRight := (block.map (·.right.length)).min?.getD 0
-  -- If the rule still has metavariables, try to determine them from the selected block.
-  if (← instantiateMVars l).hasExprMVar then
-    let inner ← block.mapM fun ℓ =>
-      wrap (ℓ.left.drop minLeft) ℓ.atom (ℓ.right.take (ℓ.right.length - minRight))
-    let (iX, _) ← homEnds inner.head!
-    let (_, iY) ← homEnds inner.getLast!
-    let innerE ← glue iX iY inner
-    unless (← isDefEq l innerE) || (← unifyAtoms l (block.map (·.atom))) do
-      throwError "diagram: could not instantiate the rule{indentExpr l}\nagainst the selected \
-        layers{indentExpr innerE}"
-  synthRemainingInstances h
-  let l ← instantiateMVars l
-  let r ← instantiateMVars r
-  let h ← instantiateMVars h
-  if l.hasExprMVar || r.hasExprMVar then
-    throwError "diagram: rule has uninstantiated metavariables{indentExpr (← inferType h)}"
-  let (lX, _) ← homEnds l
-  let ruleW ← objWires lX
-  let width := srcW.length
-  let mut errs : Array MessageData := #[]
-  let mut k := minLeft + 1
-  while k > 0 do
-    k := k - 1
-    if k + ruleW.length > width then continue
-    let rLen := width - k - ruleW.length
-    if rLen > minRight then continue
-    let window := (srcW.drop k).take ruleW.length
-    let ok ← (window.zip ruleW).allM fun (a, b) => sameObj a b
-    unless ok do continue
-    let Lt := srcW.take k
-    let Rt := srcW.drop (k + ruleW.length)
-    let mkSide (x : Expr) : MetaM Expr := do
-      let pre ← before.mapM Layer.toExpr
-      let post ← after.mapM Layer.toExpr
-      glue D.src D.tgt (pre ++ [← wrap Lt x Rt] ++ post)
-    try
-      let eBefore ← mkSide l
-      let p₁ ← proveCoherent e eBefore
-      let lam ← withLocalDeclD `x (← inferType l) fun x => do
-        mkLambdaFVars #[x] (← mkSide x)
-      let eAfter ← mkSide r
-      let p₂ ← mkExpectedTypeHint (← mkCongrArg lam h) (← mkEq eBefore eAfter)
-      let (eCanon, p₃) ← canonicalize eAfter
-      return (eCanon, ← mkEqTrans (← mkEqTrans p₁ p₂) p₃)
-    catch ex => errs := errs.push m!"with {k} wire(s) on the left: {ex.toMessageData}"
-  throwError "diagram: layers {i}..{j} do not match the left-hand side of the rule{indentExpr l}\
-    {indentD (MessageData.joinSep errs.toList Format.line)}"
 
 /-- `X₁ ⊗ (X₂ ⊗ … )` for a nonempty list of wires. -/
 private def tensorWires : List Expr → MetaM (Option Expr)
@@ -376,5 +281,245 @@ def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := do
   let eDisplay ← glue D.src D.tgt (pre ++ [← lb.toExpr, ← la.toExpr] ++ post)
   let p₃ ← proveCoherent eAfter eDisplay
   return (eDisplay, ← mkEqTrans (← mkEqTrans p₁ p₂) p₃)
+
+/-! ## Interchange normal form -/
+
+/-- Does the lower layer `b` lie strictly to the left of the upper layer `a` (at their common
+boundary), so that the exchange normal form moves it up? -/
+def Layer.leftOfAbove (a b : Layer) : Bool :=
+  b.pos + b.src.length ≤ a.pos && !(a.pos + a.tgt.length ≤ b.pos)
+
+/-- Put `e` in *exchange normal form*: repeatedly exchange adjacent independent layers when the
+lower one lies strictly to the left of the upper one.  Two diagrams that differ only by
+interchange of independent layers have the same normal form.  Returns `(e', proof of e = e')`. -/
+def exchangeNormalize (e : Expr) : MetaM (Expr × Expr) := do
+  let mut cur := e
+  let mut pf ← mkEqRefl e
+  let n := (← reify e).layers.size
+  for _ in [0:n * n + 1] do
+    let D ← reify cur
+    let some j := (List.range (D.layers.size - 1)).find? fun j =>
+        D.layers[j]!.leftOfAbove D.layers[j + 1]!
+      | return (cur, pf)
+    let (c, p) ← exchangeLayers cur (j + 1)
+    cur := c; pf ← mkEqTrans pf p
+  throwError "diagram: exchange normalisation did not terminate"
+
+/-- Prove `lhs = rhs` up to coherence *and interchange of independent layers*: first as in
+`proveCoherent`, otherwise after putting both sides in exchange normal form. -/
+def proveCoherentModExchange (lhs rhs : Expr) : MetaM Expr := do
+  try proveCoherent lhs rhs
+  catch ex₀ =>
+    let (l', pl) ← exchangeNormalize lhs
+    let (r', pr) ← exchangeNormalize rhs
+    try
+      let p ← proveCoherent l' r'
+      mkEqTrans (← mkEqTrans pl p) (← mkEqSymm pr)
+    catch _ => throw ex₀
+
+/-! ### Instantiating rules with metavariables
+
+A rule such as `Iso.hom_inv_id` or `← BraidedCategory.braiding_tensor_left_hom` is elaborated with
+its explicit arguments as metavariables.  They are determined, in this order, by
+
+1. matching the non-structural atoms of the rule's left-hand side against the atoms of the
+   selected layers, one by one (`instantiateRuleByAtoms`);
+2. matching the whole left-hand side against the stripped selection (the original C0 heuristic);
+3. matching the wires of the rule's source against each candidate window of the selection's
+   input wires (inside `rewriteSplit`), where an object metavariable counts as one wire.
+-/
+
+/-- Is `i` (an isomorphism expression) one of the structural isomorphisms that Mathlib's
+`monoidal` treats as coherence data? -/
+def isStructuralIso (i : Expr) : Bool :=
+  match i.getAppFn.constName? with
+  | some n => n == ``MonoidalCategoryStruct.associator ||
+      n == ``MonoidalCategoryStruct.leftUnitor || n == ``MonoidalCategoryStruct.rightUnitor ||
+      n == ``MonoidalCoherence.iso || n == ``Iso.refl
+  | none => false
+
+/-- The non-structural leaves of a morphism expression, in the order in which they appear as
+layers (composition left to right; `f ⊗ₘ g` as `f` then `g`).  Unlike `reify`, this works on
+expressions with metavariables. -/
+partial def ruleAtoms (e : Expr) : MetaM (List Expr) := do
+  let e ← instantiateMVars e
+  match e.getAppFnArgs with
+  | (``CategoryStruct.comp, #[_, _, _, _, _, f, g]) => return (← ruleAtoms f) ++ (← ruleAtoms g)
+  | (``monoidalComp, #[_, _, _, _, _, _, _, f, g]) => return (← ruleAtoms f) ++ (← ruleAtoms g)
+  | (``MonoidalCategoryStruct.tensorHom, #[_, _, _, _, _, _, _, f, g]) =>
+    return (← ruleAtoms f) ++ (← ruleAtoms g)
+  | (``MonoidalCategoryStruct.whiskerLeft, #[_, _, _, _, _, _, f]) => ruleAtoms f
+  | (``MonoidalCategoryStruct.whiskerRight, #[_, _, _, _, _, f, _]) => ruleAtoms f
+  | (``CategoryStruct.id, _) => return []
+  | (``Iso.hom, #[_, _, _, _, i]) | (``Iso.inv, #[_, _, _, _, i]) =>
+    return if isStructuralIso i then [] else [e]
+  | _ => return [e]
+
+/-- Try to instantiate the metavariables of `l` by unifying its atoms with the atoms of the
+selected layers, in order.  On failure the metavariable context is restored. -/
+def instantiateRuleByAtoms (l : Expr) (block : List Layer) : MetaM Bool := do
+  let as ← ruleAtoms l
+  unless as.length == block.length do return false
+  let s ← saveState
+  for (a, ℓ) in as.zip block do
+    unless (← isDefEq (← inferType a) (← inferType ℓ.atom)) && (← isDefEq a ℓ.atom) do
+      s.restore
+      return false
+  return true
+
+/-- The wires of an object that may contain metavariables: an object metavariable (or any
+subterm with metavariables that is not syntactically `⊗` or `𝟙_`) counts as a single wire. -/
+partial def patternWires (X : Expr) : MetaM (List Expr) := do
+  let X ← instantiateMVars X
+  if !X.hasExprMVar then return ← objWires X
+  match X.getAppFnArgs with
+  | (``MonoidalCategoryStruct.tensorObj, #[_, _, _, a, b]) =>
+    return (← patternWires a) ++ (← patternWires b)
+  | (``MonoidalCategoryStruct.tensorUnit, _) => return []
+  | _ => return [X]
+
+/-- The common core of selected rewrites: rewrite `e`, whose diagram `D` has been split as
+`before ++ block ++ after`, by `h : l = r` placed on a window of the wires `srcW` (the input wires of
+the block, or the boundary wires if the block is empty).  `maxLeft`/`maxRight` bound the number of
+wires that may be left of / right of the rule (the common whiskering of the block); `onlyLeft`
+restricts to one placement.  Returns `(e', proof of e = e')`. -/
+def rewriteSplit (e : Expr) (D : LDiagram) (before block after : List Layer) (srcW : List Expr)
+    (maxLeft maxRight : Nat) (h : Expr) (onlyLeft : Option Nat := none) (what : MessageData) :
+    MetaM (Expr × Expr) := do
+  let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq?
+    | throwError "diagram: rule is not an equation: {← inferType h}"
+  if (← instantiateMVars l).hasExprMVar && !block.isEmpty then
+    unless ← instantiateRuleByAtoms l block do
+      -- Fall back to matching the whole left-hand side against the stripped selection.
+      let inner ← block.mapM fun ℓ =>
+        wrap (ℓ.left.drop maxLeft) ℓ.atom (ℓ.right.take (ℓ.right.length - maxRight))
+      let (iX, _) ← homEnds inner.head!
+      let (_, iY) ← homEnds inner.getLast!
+      let innerE ← glue iX iY inner
+      let s ← saveState
+      unless ← isDefEq l innerE do s.restore
+  let (lX, _) ← homEnds l
+  let ruleW ← patternWires lX
+  let width := srcW.length
+  let pre ← before.mapM Layer.toExpr
+  let post ← after.mapM Layer.toExpr
+  let mut errs : Array MessageData := #[]
+  let mut k := maxLeft + 1
+  while k > 0 do
+    k := k - 1
+    if let some o := onlyLeft then if k != o then continue
+    if k + ruleW.length > width then continue
+    let rLen := width - k - ruleW.length
+    if rLen > maxRight then continue
+    let s ← saveState
+    let window := (srcW.drop k).take ruleW.length
+    let ok ← (window.zip ruleW).allM fun (a, b) => sameObj a b
+    unless ok do s.restore; continue
+    try synthRemainingInstances h
+    catch ex => errs := errs.push m!"with {k} wire(s) on the left: {ex.toMessageData}"; s.restore; continue
+    let h ← instantiateMVars h
+    let some (_, l, r) := (← whnfR (← inferType h)).eq? | unreachable!
+    if l.hasExprMVar || r.hasExprMVar || h.hasExprMVar then
+      errs := errs.push m!"with {k} wire(s) on the left: the rule has uninstantiated \
+        metavariables{indentExpr (← inferType h)}\n(supply its arguments explicitly)"
+      s.restore; continue
+    let Lt := srcW.take k
+    let Rt := srcW.drop (k + ruleW.length)
+    let mkSide (x : Expr) : MetaM Expr := do
+      glue D.src D.tgt (pre ++ [← wrap Lt x Rt] ++ post)
+    try
+      let eBefore ← mkSide l
+      -- Up to interchange, so that `f ⊗ₘ g` in a rule matches either orientation of its layers.
+      let p₁ ← proveCoherentModExchange e eBefore
+      let lam ← withLocalDeclD `x (← inferType l) fun x => do
+        mkLambdaFVars #[x] (← mkSide x)
+      let eAfter ← mkSide r
+      let p₂ ← mkExpectedTypeHint (← mkCongrArg lam h) (← mkEq eBefore eAfter)
+      let (eCanon, p₃) ← canonicalize eAfter
+      return (eCanon, ← mkEqTrans (← mkEqTrans p₁ p₂) p₃)
+    catch ex =>
+      errs := errs.push m!"with {k} wire(s) on the left: {ex.toMessageData}"
+      s.restore
+  throwError "diagram: {what} do not match the left-hand side of the rule\
+    {indentExpr (← instantiateMVars l)}\
+    {indentD (MessageData.joinSep errs.toList Format.line)}"
+
+/-- Given a rule `h : l = r`, rewrite the block of layers `i..j` of `e`.
+The block is factored as `Lt ◁ (block') ▷ Rt` for the widest common whiskering compatible with the
+input wires of `l`; the factorisation is proved by coherence, the rule is applied under the
+whiskers by congruence, and the result is canonicalised.  Metavariables in the rule are determined
+from the selection (see `instantiateRuleByAtoms`).  Returns `(e', proof of e = e')`. -/
+def rewriteBlock (e : Expr) (i j : Nat) (h : Expr) : MetaM (Expr × Expr) := do
+  let D ← reify e
+  let (before, block, after) ← splitBlock D i j
+  let some first := block.head? | unreachable!
+  let minLeft := (block.map (·.left.length)).min?.getD 0
+  let minRight := (block.map (·.right.length)).min?.getD 0
+  rewriteSplit e D before block after first.srcWires minLeft minRight h
+    (what := m!"layers {i}..{j}")
+
+/-- The wires of the boundary below the first `k` layers of `D` (`k = 0`: the source). -/
+def LDiagram.boundaryWires (D : LDiagram) (k : Nat) : MetaM (List Expr) := do
+  if k = 0 then objWires D.src else return D.layers[k - 1]!.tgtWires
+
+/-- Insert material between layers `k` and `k + 1` (`k = 0`: at the top), using a rule
+`h : l = r` whose left-hand side `l` has no layers (typically `𝟙 X = f ≫ g`, such as
+`(Iso.hom_inv_id e).symm`).  With `left := some n` the rule is placed with `n` wires to its left;
+otherwise the rightmost placement whose wires match is used. -/
+def insertAt (e : Expr) (k : Nat) (h : Expr) (left : Option Nat := none) :
+    MetaM (Expr × Expr) := do
+  let D ← reify e
+  unless k ≤ D.layers.size do
+    throwError "diagram: position {k} is out of bounds (the diagram has {D.layers.size} layers)"
+  let ls := D.layers.toList
+  let srcW ← D.boundaryWires k
+  rewriteSplit e D (ls.take k) [] (ls.drop k) srcW srcW.length srcW.length h left
+    (what := m!"the wires below layer {k}")
+
+/-! ## Selections modulo interchange -/
+
+/-- Swap entries `j` and `j + 1` of an array. -/
+private def swapAdj {α : Type} [Inhabited α] (a : Array α) (j : Nat) : Array α :=
+  (a.set! j a[j + 1]!).set! (j + 1) a[j]!
+
+/-- Make the selected layers `sel` (1-based) of `e` contiguous by proved exchanges of independent
+layers.  Each unselected layer lying between selected ones is moved out of the way, upwards if
+possible and downwards otherwise.  Returns `(e', proof of e = e', i, j)` where `i..j` is the
+selected block of `e'`. -/
+def gatherLayers (e : Expr) (sel : List Nat) : MetaM (Expr × Expr × Nat × Nat) := do
+  let D ← reify e
+  let n := D.layers.size
+  for k in sel do
+    unless 1 ≤ k ∧ k ≤ n do
+      throwError "diagram: layer {k} is out of bounds (the diagram has {n} layers)"
+  if sel.isEmpty then throwError "diagram: empty selection"
+  let mut tags : Array Bool := (Array.range n).map fun k => sel.contains (k + 1)
+  let mut cur := e
+  let mut pf ← mkEqRefl e
+  for _ in [0:n * n + 1] do
+    let some first := tags.findIdx? id | unreachable!
+    let last := n - 1 - ((tags.reverse.findIdx? id).getD 0)
+    let some u := (List.range n).find? fun u => first < u ∧ u < last ∧ !tags[u]!
+      | return (cur, pf, first + 1, last + 1)
+    -- Try to move layer `u` above the selected layers `first..u-1`.
+    let up : MetaM (Expr × Expr × Array Bool) := do
+      let mut c := cur; let mut p := pf; let mut t := tags
+      let mut j := u
+      while j > first do
+        j := j - 1
+        let (c', p') ← exchangeLayers c (j + 1)
+        c := c'; p ← mkEqTrans p p'; t := swapAdj t j
+      return (c, p, t)
+    let down : MetaM (Expr × Expr × Array Bool) := do
+      let mut c := cur; let mut p := pf; let mut t := tags
+      for j in [u:last] do
+        let (c', p') ← exchangeLayers c (j + 1)
+        c := c'; p ← mkEqTrans p p'; t := swapAdj t j
+      return (c, p, t)
+    let (c, p, t) ← try up catch _ => try down catch ex =>
+      throwError "diagram: cannot make the selection contiguous: layer {u + 1} can be moved \
+        neither above nor below the selected layers\n{ex.toMessageData}"
+    cur := c; pf := p; tags := t
+  throwError "diagram: gathering the selection did not terminate"
 
 end Diagram.Conventional

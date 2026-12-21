@@ -22,17 +22,21 @@ editor then all read the same record:
 | `Diagram/Tactic/Template/Command.lean` | The `diagram_template` command (`from Class`, or an explicit telescope with items), the `@[diagram_law T]` attribute, and `#diagram_template` / `#diagram_templates`. |
 | `Diagram/Tactic/Template/Internal.lean` | `diagram_template T internal where object … generator … relation …`. |
 | `Diagram/Tactic/Template/Palette.lean` | The palette query API (`lawsAt`, `generatorsAt`, `paletteAt`, the JSON records `Palette` and `PaletteEntry`) and the `diagram_palette` tactic. |
-| `Diagram/Tactic/Template/Mathlib.lean` | The templates bound to Mathlib: `Braided`, `MonoidObject`, `ComonoidObject`, `Bimonoid`, `HopfMonoid`, `MonoidHom`, `ComonoidHom`, `BimonoidHom`, `ModuleObject`, `ModuleHom`, `LaxMonoidal`. These are the first part of T1, all in namespace `Diagram.Templates`. |
+| `Diagram/Tactic/Template/Mathlib.lean` | The templates bound to Mathlib: `BraidedMonoidal`, `MonoidObject`, `ComonoidObject`, `Bimonoid`, `HopfMonoid`, `MonHom`, `ComonHom`, `BimonHom`, `ModuleObject`, `ModHom`, `LaxMonoidalFunctor`. These are the first part of T1, all in namespace `Diagram.Templates`. |
 | `Tests/Template/*.lean` | `Telescope`, `Inherited`, `Module`, `Internal`, `Reject`, `DiagramRw`, `Extension`. |
 
-There are three small additive changes to shared code:
+There is one small additive change to shared code. `Conventional/Layered.lean` gains
+`synthRemainingInstances`, which `rewriteSplit` and `Tactic/Action.lean`'s `rwA` call after
+matching:
 
-- `Conventional/Layered.lean` gains `patternAtoms`, `unifyAtoms` and `synthRemainingInstances`.
-- `rewriteBlock` falls back to atom-wise unification when the rule's side has a different
-  structural shape from the selection. For example, `f ⊗ₘ f` and `f ▷ _ ≫ _ ◁ f`.
-- `rewriteBlock` and `Tactic/Action.lean`'s `rwA` synthesise instances that matching did not
-  determine, and refuse a rule whose proof still has metavariables. Before this change,
-  `[IsCommMonObj A]`, which occurs in neither side, slipped through.
+- It synthesises the instances that matching did not determine, for example the `[BimonObj N]` of
+  `Δ[N]` on the side that was not matched.
+- The rule is then refused if its proof still has metavariables. Before this change, a hypothesis
+  such as `[IsCommMonObj A]`, which occurs in neither side, slipped through as an unassigned
+  metavariable.
+
+Matching template laws with no explicit arguments relies on main's `instantiateRuleByAtoms`, which
+also handles `⊗ₘ`.
 
 ## 2. Declaring templates
 
@@ -41,7 +45,7 @@ There are three small additive changes to shared code:
 diagram_template MonoidObject from CategoryTheory.MonObj where
   law mul_assoc_flip := MonObj.mul_assoc_flip X          -- an extra lemma, elaborated in the telescope
 diagram_template Bimonoid from CategoryTheory.BimonObj   -- parents found from `extends`
-diagram_template CommMonoid from CategoryTheory.IsCommMonObj where
+diagram_template CommMonoidObject from CategoryTheory.IsCommMonObj where
   extends MonoidObject X                                 -- explicit parent ([MonObj X] is a parameter)
 
 -- explicit telescope; the subject is the last instance binder
@@ -129,7 +133,7 @@ structure PaletteEntry where kind template name decl direction shape srcPorts tg
   - It is then **checked** by running the actual proof-producing `rewriteBlock` in a discarded
     state.
   - Each entry carries the instantiated rule, the resulting side and the replayable tactic line,
-    for example `diagram_rw lhs [← ComonoidHom.hom_comul] at 1 3`.
+    for example `diagram_rw lhs [← ComonHom.hom_comul] at 1 3`.
   - Inherited copies are tried once and reported as `aliases`.
 - **Generators** (`generatorsAt`).
   - Each generator is instantiated in the local context at the cut below layer `j`.
@@ -139,6 +143,10 @@ structure PaletteEntry where kind template name decl direction shape srcPorts tg
   - Parameter boxes are not offered.
 - `diagram_palette lhs at i j` logs the palette. U0 should call `paletteAt` from its RPC handler
   and serialise it with `toJson`. There is no second registry.
+- `paletteRuleTexts goal rhs i j : MetaM (Array (String × Bool))` gives the checked laws as
+  `(rule text, symm)` pairs. This matches U0's existing `EditAction`/`diagram? [rules]`
+  vocabulary in `Diagram/Widget/Edit.lean`, so the editor can offer template laws without the user
+  listing them in the marker.
 
 ## 5. The extension contract
 
@@ -154,7 +162,11 @@ It provides:
 3. **Laws.** Equational fields are found automatically. Others are added with `law n := proof` or
    `attribute [diagram_law T] lemma`. Each law is a theorem, so there are never generated axioms.
 4. **Parents.** These come automatically from structure parents, or from `extends P args`.
-5. **Display hints** (optional): `glyph n "shape"`. Without them, rendering is generic by arity
+5. **Display hints** (optional): `glyph n "shape"`.
+6. **A name that does not clash with a Mathlib namespace.** Users `open` the template namespace and
+   write `T.law`, so `T` must not shadow an existing namespace. This is why the templates here are
+   `BraidedMonoidal`, `MonHom` and `LaxMonoidalFunctor` rather than `Braided`, `MonoidHom` and
+   `LaxMonoidal`. Without them, rendering is generic by arity
    (`merge`, `split`, `unit`, `counit`, `crossing`, `box`).
 
 The plugin then gets the following from the same machinery:
@@ -194,8 +206,8 @@ generators or laws change incompatibly (for example when saved scripts would rep
 - **Rules not yet supplied.**
   - Rules whose two sides have zero layers in the selected direction are skipped by the palette:
     inserting a unit is a separate gesture.
-  - There is no `diagram_insert` tactic yet. Generator entries carry the instantiated term for
-    U0/C2 to build one.
+  - Generator entries carry the instantiated term. Building an insertion step from one (via
+    main's `insertAt` / `diagram_insert`, which take a rule with an empty side) is left to U0/C2.
 - **Not implemented from PLAN §8.1.**
   - Overlap priority: `Template.priority` is stored, but the palette lists every checked match,
     and the user picks by name.
