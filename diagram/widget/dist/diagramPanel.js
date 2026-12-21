@@ -25,6 +25,8 @@ function validateSub(d, name) {
     if (out.some((w, k) => w !== l.outputs[k]))
       return `${name}: layer ${l.index} outputs do not match its boundary`;
   }
+  if (d.regions && (d.regions.length !== d.boundaries.length || d.regions.some((r, k) => r.length !== d.boundaries[k].length + 1)))
+    return `${name}: regions do not match the boundaries`;
   return void 0;
 }
 function validateScene(s) {
@@ -103,6 +105,7 @@ function layoutSide(side, opt = defaultLayout) {
           wire,
           row: k,
           fromB,
+          toB: { k, pos: j },
           over: front.has(wire) || void 0,
           from: { x: xAt(before, i), y: ys },
           to: { x: xAt(after, j), y: ye }
@@ -111,20 +114,35 @@ function layoutSide(side, opt = defaultLayout) {
     });
     after.forEach((wire, j) => {
       if (produced.has(wire) && !consumed.has(wire))
-        segments.push({ wire, row: k, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye } });
+        segments.push({ wire, row: k, toB: { k, pos: j }, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye } });
     });
   });
   const b0 = bs[0] ?? [], bn = bs[bs.length - 1] ?? [];
   const n = side.layers.length;
   const y0 = yAt(0), yn = yAt(n);
-  b0.forEach((wire, i) => segments.push({ wire, row: 0, from: { x: xAt(b0, i), y: y0 - opt.dy * 0.3 }, to: { x: xAt(b0, i), y: y0 } }));
+  b0.forEach((wire, i) => segments.push({ wire, row: 0, toB: { k: 0, pos: i }, from: { x: xAt(b0, i), y: y0 - opt.dy * 0.3 }, to: { x: xAt(b0, i), y: y0 } }));
   bn.forEach((wire, i) => segments.push({ wire, row: n + 1, fromB: { k: n, pos: i }, from: { x: xAt(bn, i), y: yn }, to: { x: xAt(bn, i), y: yn + opt.dy * 0.3 } }));
+  const regionLabels = [];
+  const rs = side.regions;
+  if (rs && rs.length === bs.length) bs.forEach((b, k) => {
+    const r = rs[k];
+    if (r.length !== b.length + 1) return;
+    if (k > 0 && rs[k - 1].join("\0") === r.join("\0") && bs[k - 1].length === b.length) return;
+    r.forEach((label, pos) => regionLabels.push({
+      k,
+      pos,
+      label,
+      x: b.length === 0 ? cx : xAt(b, pos) - opt.dx / 2,
+      y: yAt(k)
+    }));
+  });
   return {
     width,
     height,
     nodes,
     segments,
     points,
+    regionLabels,
     sourceLabels: b0.map((wire, i) => ({ wire, x: xAt(b0, i), y: y0 - opt.dy * 0.3 })),
     targetLabels: bn.map((wire, i) => ({ wire, x: xAt(bn, i), y: yn + opt.dy * 0.3 }))
   };
@@ -132,7 +150,39 @@ function layoutSide(side, opt = defaultLayout) {
 function sliceSub(d, i, j) {
   const lo = Math.max(1, i), hi = Math.min(d.layers.length, j);
   if (lo > hi) return d;
-  return { ...d, layers: d.layers.slice(lo - 1, hi), boundaries: d.boundaries.slice(lo - 1, hi + 1) };
+  return {
+    ...d,
+    layers: d.layers.slice(lo - 1, hi),
+    boundaries: d.boundaries.slice(lo - 1, hi + 1),
+    regions: d.regions?.slice(lo - 1, hi + 1)
+  };
+}
+function segmentAt(s, t) {
+  const my = (s.from.y + s.to.y) / 2;
+  const u = 1 - t;
+  const b = (p0, p1, p2, p3) => u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+  return { x: b(s.from.x, s.from.x, s.to.x, s.to.x), y: b(s.from.y, my, my, s.to.y) };
+}
+function strandsNear(L, p, r = 6) {
+  const best = /* @__PURE__ */ new Map();
+  const offer = (k, pos, wire, dist) => {
+    if (dist > r) return;
+    const key = `${k}.${pos}`;
+    const old = best.get(key);
+    if (!old || dist < old.dist) best.set(key, { k, pos, wire, dist });
+  };
+  for (const q of L.points) offer(q.k, q.pos, q.wire, Math.hypot(q.x - p.x, q.y - p.y));
+  for (const s of L.segments) {
+    const b = s.fromB ?? s.toB;
+    if (!b) continue;
+    let d = Infinity;
+    for (let i = 0; i <= 24; i++) {
+      const q = segmentAt(s, i / 24);
+      d = Math.min(d, Math.hypot(q.x - p.x, q.y - p.y));
+    }
+    offer(b.k, b.pos, s.wire, d);
+  }
+  return [...best.values()].sort((a, b) => a.dist - b.dist || a.k - b.k || a.pos - b.pos);
 }
 function segmentPath(s) {
   const my = (s.from.y + s.to.y) / 2;
@@ -209,6 +259,28 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
     const r = svgRef.current.getBoundingClientRect();
     return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom };
   };
+  const pickRef = React.useRef();
+  const [pick, setPick] = React.useState();
+  const pickAt = (e) => {
+    if (!h.onStrand) return false;
+    const p = toSvg(e);
+    const cs = strandsNear(L, p);
+    if (cs.length === 0) return false;
+    const keys = cs.map((c2) => `${c2.k}.${c2.pos}`).join(" ");
+    const last = pickRef.current;
+    const again = last && last.keys === keys && Math.hypot(last.x - p.x, last.y - p.y) < 4;
+    const idx = again && cs.length > 1 ? (last.idx + 1) % cs.length : 0;
+    pickRef.current = { x: p.x, y: p.y, keys, idx };
+    const c = cs[idx];
+    const label = wireById.get(c.wire)?.label ?? "";
+    if (cs.length > 1) {
+      const msg = `strand ${label} (${idx + 1} of ${cs.length} here; click again for the next)`;
+      setPick(`${idx + 1}/${cs.length}`);
+      h.onInfo?.(msg);
+    } else setPick(void 0);
+    h.onStrand(c.k, c.pos);
+    return true;
+  };
   const segs = [...L.segments].sort((a, b) => (a.over ? 1 : 0) - (b.over ? 1 : 0));
   return /* @__PURE__ */ jsxs(
     "svg",
@@ -221,6 +293,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
       "aria-label": `${name} string diagram`,
       "data-side": testSide,
       "data-view": name,
+      "data-pick": pick,
       style: { display: "block", flex: "none", userSelect: "none" },
       children: [
         /* @__PURE__ */ jsx(
@@ -247,7 +320,10 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
             onPointerUp: (e) => {
               if (!drag) return;
               setDrag(void 0);
-              if (Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) < 6) return;
+              if (Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) < 6) {
+                pickAt(e);
+                return;
+              }
               h.onRegion?.(layersInRect(L, drag, canonOf), e.ctrlKey || e.metaKey || e.shiftKey);
             }
           }
@@ -259,6 +335,18 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
           const width = sort === "D" ? 5 : sort === "U" ? 1.5 : 2.2;
           return /* @__PURE__ */ jsxs("g", { children: [
             s.over && /* @__PURE__ */ jsx("path", { d: path, fill: "none", stroke: BG, strokeWidth: width + 5 }),
+            strandSel && s.fromB && s.fromB.k === strandSel.boundary && s.fromB.pos === strandSel.wire && /* @__PURE__ */ jsx(
+              "path",
+              {
+                d: path,
+                fill: "none",
+                stroke: "#d62728",
+                strokeOpacity: 0.35,
+                strokeWidth: width + 5,
+                className: "diagram-strand-picked",
+                pointerEvents: "none"
+              }
+            ),
             /* @__PURE__ */ jsx(
               "path",
               {
@@ -269,12 +357,9 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
                 strokeDasharray: sort === "U" ? "3 3" : void 0,
                 "data-wire": s.wire,
                 className: "diagram-strand",
-                style: { cursor: h.onStrand && s.fromB ? "pointer" : void 0 },
+                style: { cursor: h.onStrand && (s.fromB || s.toB) ? "pointer" : void 0 },
                 onClick: (e) => {
-                  if (h.onStrand && s.fromB) {
-                    e.stopPropagation();
-                    h.onStrand(s.fromB.k, s.fromB.pos);
-                  }
+                  if (pickAt(e)) e.stopPropagation();
                 },
                 children: /* @__PURE__ */ jsx("title", { children: w?.label })
               }
@@ -303,6 +388,23 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
           },
           `tgt${l.wire}`
         )),
+        L.regionLabels.map((r) => /* @__PURE__ */ jsx(
+          "text",
+          {
+            className: "diagram-region",
+            "data-boundary": r.k,
+            "data-pos": r.pos,
+            x: r.x,
+            y: r.y + 4,
+            textAnchor: "middle",
+            fontSize: 10,
+            fontStyle: "italic",
+            fill: "#999",
+            pointerEvents: "none",
+            children: r.label
+          },
+          `r${r.k}.${r.pos}`
+        )),
         h.onStrand && L.points.map((p) => {
           const on = strandSel && strandSel.boundary === p.k && strandSel.wire === p.pos;
           return /* @__PURE__ */ jsx(
@@ -319,7 +421,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
               style: { cursor: "pointer" },
               onClick: (e) => {
                 e.stopPropagation();
-                h.onStrand(p.k, p.pos);
+                pickAt(e);
               },
               children: /* @__PURE__ */ jsx("title", { children: `strand ${wireById.get(p.wire)?.label} (position ${p.pos} below layer ${p.k})` })
             },
@@ -329,12 +431,14 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
         L.nodes.map((n) => {
           const l = n.layer;
           const c = canonOf(l);
-          const selected = c !== void 0 && highlight(c);
+          const atCut = c === void 0 && l.cut !== void 0 && !!strandSel && strandSel.boundary === l.cut && strandSel.wire === (l.cutWire ?? 0);
+          const selected = c !== void 0 && highlight(c) || atCut;
           const isBraid = l.braid !== void 0;
           const fill = l.kind === "scalar" ? "#fde9c8" : l.kind === "structural" ? "#ddd" : "#e8f0fb";
           const label = nodeLabel(l);
           const click = (mode) => {
             if (c !== void 0) h.onLayer?.(c, mode);
+            else if (l.cut !== void 0 && h.onCut) h.onCut(l.cut, l.cutWire ?? 0);
             else h.onInfo?.(l.kind === "structural" ? `${l.term} is structural (coherence): it is not a layer of the canonical diagram` : `layer ${l.index} has no canonical number here; select it in the canonical view`);
           };
           return /* @__PURE__ */ jsxs(
@@ -344,6 +448,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
               "data-layer": c ?? "",
               "data-view-layer": l.index,
               "data-kind": l.kind,
+              "data-cut": l.cut ?? "",
               tabIndex: h.onLayer ? 0 : void 0,
               role: h.onLayer ? "button" : void 0,
               "aria-pressed": selected ? "true" : "false",
@@ -423,6 +528,7 @@ function SideView({ side, goal, sel, view, slice, onSelect, onInfo, readOnly }) 
   const h = readOnly || !onSelect ? {} : {
     onLayer: (k, mode) => onSelect((s) => clickLayer(s, goal, side.name, k, mode)),
     onStrand: structural ? void 0 : (b, pos) => onSelect((s) => clickStrand(s, goal, side.name, b, pos)),
+    onCut: structural ? (b, pos) => onSelect((s) => clickStrand(s, goal, side.name, b, pos)) : void 0,
     onRegion: (ls, add) => onSelect((s) => {
       const base = add && s && s.goal === goal && s.side === side.name && s.scalar === void 0 ? s.layers : [];
       const layers = [.../* @__PURE__ */ new Set([...base, ...ls])].sort((a, b) => a - b);
