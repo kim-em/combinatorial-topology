@@ -5,7 +5,7 @@ public import FCT.Geometry.StarTransport
 public import FCT.Geometry.ReducedBrace
 
 /-!
-# Standard normalised links make a CMD a tangle (Wei Prop 3.28, sufficiency)
+# A CMD is a tangle exactly when its normalised links are standard (Wei Prop 3.28)
 
 Let `A` be a fibrewise open `(m, n)`-CMD over a one-point base.  At a marked cell `x`, write
 `N` for the chosen normal form of the local brace of `x`, `t` for the image of the apex in `N`,
@@ -40,6 +40,16 @@ This is the "standard links ⇒ tangle" half of Wei's Prop 3.28 (`tangle_iff_nor
 `tangle_iff_reduced_links`, with the link test `NormalisedLinkTest`; statements only).  The lower
 links are the same posets in the local brace, its normal form and its reduction, so no suspension
 of sphere pairs enters.
+
+Conversely, a tangle passes the normalised link test at every marked cell
+(`LSTower.normalisedLinkTest_of_isTangle`).  The star transport is an equivalence
+(`LSTower.locallyFlatAt_stratumImage_localBrace_iff`), and Lemma 3.10 carries flatness at a
+point of the stratum of the apex to flatness at a point of the stratum of `t` in the normal form.
+Flatness at one point of a stratum gives the standard lower link
+(`STower.link_of_locallyFlatAt_mem_stratumImage`), since the push map of the open star moves that
+point to the vertex.  So Prop 3.28 holds as an equivalence (`LSTower.isTangle_iff_normalisedLinks`,
+`LSTower.isTangle_iff_reducedLinks`), and the reduced link is standard in every relabelling of the
+normal form (`LSTower.reducedLink_of_isTangle`).
 -/
 
 @[expose] public section
@@ -147,13 +157,13 @@ noncomputable def inclBelowBrace (A : LSTower B n Bool) (x : A.top) :
 
 /-- **Flatness along the stratum of a cell is flatness along the stratum of its apex in the local
 brace**, at a marked cell.  The open stars of the two have the same lower link and spherical upper
-links of the same dimension (`FCT.Geometry.locallyFlatAt_dualCell_of`). -/
-theorem locallyFlatAt_stratumImage_of_localBrace (A : LSTower B n Bool) (hA : A.tower.IsFibOpen)
-    {x : A.top} (hx : x ∈ marked A.label) {r s : ℕ}
-    (h : ∀ p ∈ (A.localBraceOver x _ rfl).tower.completion.stratumImage (A.apex x),
+links of the same dimension (`FCT.Geometry.locallyFlatAt_dualCell_iff`). -/
+theorem locallyFlatAt_stratumImage_localBrace_iff (A : LSTower B n Bool)
+    (hA : A.tower.IsFibOpen) {x : A.top} (hx : x ∈ marked A.label) {r s : ℕ} :
+    (∀ p ∈ (A.localBraceOver x _ rfl).tower.completion.stratumImage (A.apex x),
       LocallyFlatAt (A.localBraceOver x _ rfl).tower.completion.oldPart
         ((A.localBraceOver x _ rfl).tower.completion.markedImage
-          (marked (A.localBraceOver x _ rfl).label)) p r s) :
+          (marked (A.localBraceOver x _ rfl).label)) p r s) ↔
     ∀ p ∈ A.tower.completion.stratumImage x,
       LocallyFlatAt A.tower.completion.oldPart
         (A.tower.completion.markedImage (marked A.label)) p r s := by
@@ -193,11 +203,24 @@ theorem locallyFlatAt_stratumImage_of_localBrace (A : LSTower B n Bool) (hA : A.
   rw [e] at hup
   have hup' := A.tower.completion_standardSpherePair (A.tower.completion.incl x)
   rw [STower.completion_dimSig_incl] at hup'
-  exact locallyFlatAt_dualCell_of hι hι' (Lb.tower.isLowerSet_range_completion_incl hLb)
+  exact locallyFlatAt_dualCell_iff hι hι' (Lb.tower.isLowerSet_range_completion_incl hLb)
     (mem_range_self _) (A.tower.isLowerSet_range_completion_incl hA) (mem_range_self _)
     (mem_image_of_mem _ (show A.apex x ∈ marked Lb.label from hx)) (mem_image_of_mem _ hx)
     (Lb.tower.mem_incl_image_of_le hLb (isUpperSet_marked _) _)
-    (A.tower.mem_incl_image_of_le hA (isUpperSet_marked _) _) hKK hup hup' h
+    (A.tower.mem_incl_image_of_le hA (isUpperSet_marked _) _) hKK hup hup'
+
+/-- **Flatness along the stratum of a cell from flatness along the stratum of its apex in the
+local brace**, at a marked cell (`LSTower.locallyFlatAt_stratumImage_localBrace_iff`). -/
+theorem locallyFlatAt_stratumImage_of_localBrace (A : LSTower B n Bool) (hA : A.tower.IsFibOpen)
+    {x : A.top} (hx : x ∈ marked A.label) {r s : ℕ}
+    (h : ∀ p ∈ (A.localBraceOver x _ rfl).tower.completion.stratumImage (A.apex x),
+      LocallyFlatAt (A.localBraceOver x _ rfl).tower.completion.oldPart
+        ((A.localBraceOver x _ rfl).tower.completion.markedImage
+          (marked (A.localBraceOver x _ rfl).label)) p r s) :
+    ∀ p ∈ A.tower.completion.stratumImage x,
+      LocallyFlatAt A.tower.completion.oldPart
+        (A.tower.completion.markedImage (marked A.label)) p r s :=
+  (A.locallyFlatAt_stratumImage_localBrace_iff hA hx).1 h
 
 /-- The image of the apex of `x` in the chosen normal form of its local brace. -/
 noncomputable def nfApex (A : LSTower B n Bool) (x : A.top) :
@@ -245,6 +268,48 @@ theorem isTangle_of_normalisedLinks (A : LSTower B n Bool) (hA : A.tower.IsFibOp
     (by rw [e]; exact hcmd.2.2 x hx) ?_ hp
   rw [e]
   exact h x hx
+
+/-- **A tangle passes the normalised link test at its marked cells** (Wei Prop 3.28, necessity).
+Flatness along the stratum of `x` is flatness along the stratum of the apex in the local brace;
+Lemma 3.10 carries a point of that stratum to a point of the stratum of `t` in the normal form,
+where flatness at one point gives the standard lower link
+(`STower.link_of_locallyFlatAt_mem_stratumImage`). -/
+theorem normalisedLinkTest_of_isTangle (A : LSTower B n Bool) (hA : A.tower.IsFibOpen) {m : ℕ}
+    (h : A.IsTangle m) {x : A.top} (hx : x ∈ marked A.label) : A.NormalisedLinkTest m x := by
+  set Lb := A.localBraceOver x _ rfl
+  set R := Lb.nf
+  have hLb : Lb.tower.IsFibOpen := A.tower.isFibOpen_localBraceOver hA x _ rfl
+  have hEP : Lb.tower.IsEPCoarsening R.tgt.tower R.map.toFun := R.map.isEP_of_isFibOpen hLb
+  have hm : marked Lb.label = R.map.toFun ⁻¹' marked R.tgt.label := by
+    ext w
+    change Lb.label.obj w = true ↔ R.tgt.label.obj (R.map.toFun w) = true
+    rw [R.map.label_obj]
+  have hflatA : ∀ p ∈ A.tower.completion.stratumImage x,
+      LocallyFlatAt A.tower.completion.oldPart
+        (A.tower.completion.markedImage (marked A.label)) p n m :=
+    fun p hp => h.2 p ⟨x, hx, hp.symm⟩
+  have hflatLb := (A.locallyFlatAt_stratumImage_localBrace_iff hA hx).2 hflatA
+  obtain ⟨H, hstr, -, hflat⟩ := STower.exists_locallyFlatAt_iff_of_isEPCoarsening hEP
+  have hp0 := vertex_mem_dualCell (Lb.tower.completion.incl (A.apex x))
+  have h1 := (hflat (marked R.tgt.label) _ n m).1 (by rw [← hm]; exact hflatLb _ hp0)
+  have hN : R.tgt.tower.IsFibOpen := R.map.isCoarsening.isFibOpen hLb
+  have e : R.tgt.tower.completion.tower.dimSig (R.tgt.tower.completion.incl (A.nfApex x)) =
+      A.tdimSig x :=
+    STower.completion_dimSig_incl _ _
+  have ht : A.nfApex x ∈ marked R.tgt.label := (R.map.label_obj _).trans hx
+  obtain ⟨-, hl⟩ := STower.link_of_locallyFlatAt_mem_stratumImage R.tgt.tower hN
+    (isUpperSet_marked _) ht (hstr _ hp0) h1
+  rw [e] at hl
+  exact hl
+
+/-- **Wei Prop 3.28** (`tangle_iff_normalised_links`): a fibrewise open `(m, n)`-CMD over a
+one-point base is a tangle exactly when it passes the normalised link test at every marked
+cell. -/
+theorem isTangle_iff_normalisedLinks (A : LSTower B n Bool) (hA : A.tower.IsFibOpen) {m : ℕ}
+    (hcmd : A.IsCMDmn m) :
+    A.IsTangle m ↔ ∀ x ∈ marked A.label, A.NormalisedLinkTest m x :=
+  ⟨fun h _ hx => A.normalisedLinkTest_of_isTangle hA h hx,
+    A.isTangle_of_normalisedLinks hA hcmd⟩
 
 /-! ### Reduced links -/
 
@@ -355,6 +420,43 @@ theorem isTangle_of_reducedLinks (A : LSTower B n Bool) (hA : A.tower.IsFibOpen)
   refine (A.normalisedLinkTest_iff_of_orderIso hA x e (M := marked U.label) fun a => ?_).2 hU
   change _ = true ↔ U.label.obj (e a) = true
   rw [he]
+
+
+/-- **A tangle has standard reduced links** (Wei Prop 3.28, necessity, `tangle_iff_reduced_links`):
+for every labelled tower `U` whose top total poset is identified with the normal form of the local
+brace of a marked cell `x`, keeping labels, the lower link of the apex in `U` with the marked cells
+of `U` is a standard `(n − k, m − k)` pair. -/
+theorem reducedLink_of_isTangle (A : LSTower B n Bool) (hA : A.tower.IsFibOpen) {m : ℕ}
+    (h : A.IsTangle m) {x : A.top} (hx : x ∈ marked A.label) {j : ℕ}
+    (U : LSTower (PartOrd.of (Set.Iic (A.tower.proj x))) j Bool)
+    (e : (A.localBraceOver x _ rfl).nf.tgt.top ≃o U.top)
+    (he : ∀ a, U.label.obj (e a) = (A.localBraceOver x _ rfl).nf.tgt.label.obj a) :
+    StandardSpherePair (spanned (Iio (e (A.nfApex x))))
+      (spanned (marked U.label ∩ Iio (e (A.nfApex x))))
+      (n - totalDim (A.tdimSig x)) (m - totalDim (A.tdimSig x)) := by
+  have := U.tower.finite_top
+  refine (A.normalisedLinkTest_iff_of_orderIso hA x e (M := marked U.label) fun a => ?_).1
+    (A.normalisedLinkTest_of_isTangle hA h hx)
+  change _ = true ↔ U.label.obj (e a) = true
+  rw [he]
+
+/-- **Wei Prop 3.28 with reduced links** (`tangle_iff_reduced_links`): a fibrewise open
+`(m, n)`-CMD over a one-point base is a tangle exactly when each marked cell has a relabelling of
+the normal form of its local brace in which the lower link of the apex is standard.  By
+`LSTower.reducedLink_of_isTangle` the link is then standard in every such relabelling, in
+particular in the reduced brace of `LSTower.exists_reducedBrace`. -/
+theorem isTangle_iff_reducedLinks (A : LSTower B n Bool) (hA : A.tower.IsFibOpen) {m : ℕ}
+    (hcmd : A.IsCMDmn m) :
+    A.IsTangle m ↔ ∀ x ∈ marked A.label,
+      ∃ (j : ℕ) (U : LSTower (PartOrd.of (Set.Iic (A.tower.proj x))) j Bool)
+      (e : (A.localBraceOver x _ rfl).nf.tgt.top ≃o U.top),
+      (∀ a, U.label.obj (e a) = (A.localBraceOver x _ rfl).nf.tgt.label.obj a) ∧
+      StandardSpherePair (spanned (Iio (e (A.nfApex x))))
+        (spanned (marked U.label ∩ Iio (e (A.nfApex x))))
+        (n - totalDim (A.tdimSig x)) (m - totalDim (A.tdimSig x)) :=
+  ⟨fun h _ hx => ⟨_, _, OrderIso.refl _, fun _ => rfl,
+    A.reducedLink_of_isTangle hA h hx _ (OrderIso.refl _) fun _ => rfl⟩,
+    A.isTangle_of_reducedLinks hA hcmd⟩
 
 end LSTower
 
