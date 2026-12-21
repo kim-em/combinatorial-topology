@@ -107,58 +107,100 @@ def bubble (sig : Signature) {n : Nat} (d : Diag (n + 1)) : Except CoreError (Di
 
 /-! ## The predicate -/
 
-/-- The reference code at an orientation, from the atomic cone. -/
-def refOf (P : CheckedPres) (inv : Gen → Bool) (g : Gen) :
-    Orientation → (Σ n, Diag n) → Option (Σ n, Diag n)
-  | .pos, x => some x
-  | .neg, ⟨n + 1, cg⟩ => if inv g then (invD P.sig cg).toOption.map (⟨n + 1, ·⟩) else none
-  | .zero, ⟨n + 1, cg⟩ => if inv g then (bubble P.sig cg).toOption.map (⟨n + 2, ·⟩) else none
-  | _, _ => none
+/-- The zero cone of an atomic `(n+1)`-diagram `g`: its source, with the one cospan of `g`
+replaced by the zero-transformed forward leg on both sides, `s → g⁰ ← s`. It is the singular
+slice of the bubble, and the result of contracting `g ; g⁻¹` onto a zero-oriented apex. -/
+def zeroCone {n : Nat} (d : Diag (n + 1)) : Option (Diag (n + 1)) :=
+  let x : DiagN (Diag n) (Rew n) := d
+  match x.cospans with
+  | [c] => some (Diag.mk x.source [⟨oriT .zero n c.fwd, oriT .zero n c.fwd⟩])
+  | _ => none
 
-/-- The reference code of a label: the atomic cone for a positive point, its inverse for a
-negative point of an invertible generator, and its bubble for a zero point of an invertible
-generator. -/
-def refCodeI (P : CheckedPres) (inv : Gen → Bool) (c : Cell0) : Option (Σ n, Diag n) :=
-  (coneOf P c.gen).bind (refOf P inv c.gen c.ori)
+/-- **The references of a zero-oriented point** of an invertible generator with atomic cone `cg`:
+the bubble (`g⁰` expanding the identity to `g ; g⁻¹`), the inverse bubble (`g ; g⁻¹`
+contracting to the identity) and the zero cone `s → g⁰ ← s` in `g`'s own dimension.
 
-/-- The two sides at a point, with the reference code read off the orientation. -/
-def sidesI (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) (p : List Height) :
+This list approximates homotopy-rs's check, which forgets orientation. homotopy-rs
+(`typecheck.rs`, `collapse_simplicies`) compares the set of frame-labelled simplices of the
+collapsed neighbourhood with that of the generator's positive diagram. Frame labels carry no
+orientation, and cancellation steps are unlabelled, so homotopy-rs accepts every zero point
+whose collapsed neighbourhood matches. The faithful version (forget orientations, contract
+cancellations, compare with the cone) is open; it should imply this list. -/
+def zeroRefs (sig : Signature) {n : Nat} (cg : Diag (n + 1)) : List (Σ n, Diag n) :=
+  match bubble sig cg with
+  | .ok b =>
+    [⟨n + 2, b⟩] ++ ((invD sig b).toOption.map (⟨n + 2, ·⟩)).toList ++
+      ((zeroCone cg).map (⟨n + 1, ·⟩)).toList
+  | .error _ => ((zeroCone cg).map (⟨n + 1, ·⟩)).toList
+
+/-- The reference codes at an orientation, from the atomic cone. -/
+def refsOf (P : CheckedPres) (inv : Gen → Bool) (g : Gen) :
+    Orientation → (Σ n, Diag n) → List (Σ n, Diag n)
+  | .pos, x => [x]
+  | .neg, ⟨n + 1, cg⟩ => if inv g then ((invD P.sig cg).toOption.map (⟨n + 1, ·⟩)).toList else []
+  | .zero, ⟨_ + 1, cg⟩ => if inv g then zeroRefs P.sig cg else []
+  | _, _ => []
+
+/-- The reference codes of a label: the atomic cone for a positive point; its inverse for a
+negative point of an invertible generator; and the `zeroRefs` of the cone for a zero point of
+an invertible generator. -/
+def refsI (P : CheckedPres) (inv : Gen → Bool) (c : Cell0) : List (Σ n, Diag n) :=
+  match coneOf P c.gen with
+  | some x => refsOf P inv c.gen c.ori x
+  | none => []
+
+/-- The two sides at a point, against a given reference code. -/
+def sidesR (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) (r : Σ n, Diag n) :
     Option ((LL P.sig m).Obj × (LL P.sig m).Obj) := do
-  let c ← labelAt P.sig m d p
   let D ← decD P.sig m d
-  let ⟨k, cg⟩ ← refCodeI P inv c
-  let G ← decD P.sig k cg
-  let G' ← idTo P.sig k m G
+  let G ← decD P.sig r.1 r.2
+  let G' ← idTo P.sig r.1 m G
   let e ← (NbOps.iter (labLevel P.sig) m).nbhd D p
   let N ← (NbOps.iter (labLevel P.sig) m).restrict D e
   pure (N, G')
 
-/-- **The local typing condition with invertible generators.** -/
+/-- **The local typing condition with invertible generators**: the point is labelled, and its
+neighbourhood has the normal form of one of the label's references. -/
 def PointTypedI (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) (p : List Height) :
     Prop :=
-  ∃ N G, sidesI P inv m d p = some (N, G) ∧ nf P.sig m N = nf P.sig m G
+  ∃ c, labelAt P.sig m d p = some c ∧ ∃ r ∈ refsI P inv c,
+    ∃ N G, sidesR P m d p r = some (N, G) ∧ nf P.sig m N = nf P.sig m G
 
 /-- **Local typing with invertible generators**: every point is typed. -/
 def LocalTypedI (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) : Prop :=
   ∀ p ∈ points P.sig m d, PointTypedI P inv m d p
 
+/-- The local condition against one reference, as a Boolean. -/
+def refOKI (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) (r : Σ n, Diag n) : Bool :=
+  match sidesR P m d p r with
+  | some (N, G) => (eqOps P.sig m).eqO (nf P.sig m N) (nf P.sig m G)
+  | none => false
+
 /-- The local condition at one point, as a Boolean. -/
 def pointOKI (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) (p : List Height) :
     Bool :=
-  match sidesI P inv m d p with
-  | some (N, G) => (eqOps P.sig m).eqO (nf P.sig m N) (nf P.sig m G)
+  match labelAt P.sig m d p with
+  | some c => (refsI P inv c).any (refOKI P m d p)
   | none => false
 
 /-- The checker. -/
 def checkLocalI (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) : Bool :=
   (points P.sig m d).all (pointOKI P inv m d)
 
+theorem refOKI_iff (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height)
+    (r : Σ n, Diag n) : refOKI P m d p r = true ↔
+      ∃ N G, sidesR P m d p r = some (N, G) ∧ nf P.sig m N = nf P.sig m G := by
+  unfold refOKI
+  rcases sidesR P m d p r with _ | ⟨N, G⟩
+  · simp
+  · simp [(eqOps_sound P.sig m).1]
+
 theorem pointOKI_iff (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m)
     (p : List Height) : pointOKI P inv m d p = true ↔ PointTypedI P inv m d p := by
   unfold pointOKI PointTypedI
-  rcases sidesI P inv m d p with _ | ⟨N, G⟩
+  rcases labelAt P.sig m d p with _ | c
   · simp
-  · simp [(eqOps_sound P.sig m).1]
+  · simp [List.any_eq_true, refOKI_iff]
 
 /-- **`checkLocalI = true ↔ LocalTypedI`.** -/
 theorem checkLocalI_iff (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) :
@@ -167,26 +209,30 @@ theorem checkLocalI_iff (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Di
 
 /-! ## Directed generators -/
 
-theorem refCodeI_pos (P : CheckedPres) (inv : Gen → Bool) {c : Cell0} (h : c.ori = .pos) :
-    refCodeI P inv c = coneOf P c.gen := by
-  unfold refCodeI
+theorem refsI_pos (P : CheckedPres) (inv : Gen → Bool) {c : Cell0} (h : c.ori = .pos) :
+    refsI P inv c = (coneOf P c.gen).toList := by
+  unfold refsI
   rw [h]
   rcases coneOf P c.gen with _ | x <;> rfl
 
-theorem refCodeI_false (P : CheckedPres) {c : Cell0} (h : c.ori ≠ .pos) :
-    refCodeI P (fun _ => false) c = none := by
-  unfold refCodeI
+theorem refsI_false (P : CheckedPres) {c : Cell0} (h : c.ori ≠ .pos) :
+    refsI P (fun _ => false) c = [] := by
+  unfold refsI
   rcases coneOf P c.gen with _ | ⟨k, cg⟩
   · rfl
   · rcases c with ⟨g, o⟩
-    cases o <;> cases k <;> simp_all [refOf]
+    cases o <;> cases k <;> simp_all [refsOf]
 
-theorem sidesI_pos (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) (p : List Height)
-    {c : Cell0} (hc : labelAt P.sig m d p = some c) (h : c.ori = .pos) :
-    sidesI P inv m d p = sides P m d p := by
-  unfold sidesI sides
-  rw [hc]
-  simp only [Option.bind_eq_bind, Option.bind_some, refCodeI_pos P inv h]
+/-- Against the atomic cone of the label, `sidesR` is `sides`. -/
+theorem sidesR_cone (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) {c : Cell0}
+    (hc : labelAt P.sig m d p = some c) {x : Σ n, Diag n} (hx : coneOf P c.gen = some x) :
+    sidesR P m d p x = sides P m d p := by
+  unfold sidesR sides
+  rcases x with ⟨k, cg⟩
+  simp only [hc, Option.bind_eq_bind, Option.bind_some]
+  rcases decD P.sig m d with _ | D
+  · rfl
+  · simp only [Option.bind_some, hx]
 
 /-- **A diagram typed with positive points only is typed for every set of invertible
 generators.** -/
@@ -194,18 +240,24 @@ theorem localTypedI_of_localTyped {P : CheckedPres} (inv : Gen → Bool) {m : Na
     (h : LocalTyped P m d) : LocalTypedI P inv m d := by
   intro p hp
   obtain ⟨⟨c, hc, hpos⟩, N, G, hs, hnf⟩ := h p hp
-  exact ⟨N, G, by rw [sidesI_pos P inv m d p hc hpos]; exact hs, hnf⟩
+  rcases hx : coneOf P c.gen with _ | x
+  · simp [sides, hc, hx] at hs
+  refine ⟨c, hc, x, by rw [refsI_pos P inv hpos, hx]; simp, N, G, ?_, hnf⟩
+  rw [sidesR_cone P m d p hc hx]; exact hs
 
 /-- **With no invertible generators, the predicate is `LocalTyped`.** -/
 theorem localTypedI_false {P : CheckedPres} {m : Nat} {d : Diag m} :
     LocalTypedI P (fun _ => false) m d ↔ LocalTyped P m d := by
   refine ⟨fun h p hp => ?_, localTypedI_of_localTyped _⟩
-  obtain ⟨N, G, hs, hnf⟩ := h p hp
-  rcases hc : labelAt P.sig m d p with _ | c
-  · simp [sidesI, hc] at hs
+  obtain ⟨c, hc, r, hr, N, G, hs, hnf⟩ := h p hp
   by_cases hpos : c.ori = .pos
-  · exact ⟨⟨c, hc, hpos⟩, N, G, by rw [← sidesI_pos P _ m d p hc hpos]; exact hs, hnf⟩
-  · simp [sidesI, hc, refCodeI_false P hpos] at hs
+  · rw [refsI_pos P _ hpos] at hr
+    rcases hx : coneOf P c.gen with _ | x
+    · rw [hx] at hr; cases hr
+    rw [hx] at hr
+    obtain rfl : r = x := by simpa using hr
+    exact ⟨⟨c, hc, hpos⟩, N, G, by rw [← sidesR_cone P m d p hc hx]; exact hs, hnf⟩
+  · rw [refsI_false P hpos] at hr; cases hr
 
 /-! ## The signature's own invertible generators (decision 13) -/
 
