@@ -20,6 +20,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Model.lean` | Declared boundaries (`bd1`, `bd2`, `bd3`, `atom2`). Letters and words (`letter?`, `wEnd`). `Gens1` and the unbiased composite `evalW`, `evalW_append`. `Model0` (sets), `Model1` (categories). Events (`evOK`, `evApply`, `seqOK`, `seqApply`, `evCode`, `seqCode`). `Gens2`, `evalEv`, `evalEv_eq`, `evalSeq`. `Model2` (strict 2-categories). |
 | `Diagram/Internal/Eval/Eval.lean` | `evalCell1`, `evalCell1_comp`. `readEv`, `Tagged`/`taggedB`, `seqCode_inj`. `decodeEv`, `resolve`, `resolve_sound`, `resolve_complete`. `Resolution`, `Cell.resolve?`, `Resolution.ext_tagged`, `evalCell`, `evalCell_unique`. `Gens2.evalSeq_append`. |
 | `Diagram/Internal/Eval/Interchange.lean` | `strictInterchange` (and `'`, `''` with arbitrary reassociations). Words in five blocks (`take₅_fst` …), `evOK_of_split`, `evApply_split`. `Gens2.evalEv_split`, `evalSeq_pair`, `evalW_eq₃`. `interchange_ok₁`, `interchange_ok₂`, `interchange_tgt`, `Gens2.evalSeq_interchange`. |
+| `Diagram/Internal/Eval/Order.lean` | `split_of_evOK`, `evOK_data`, `evApply_eq`, `cut_right`, `swap_split`, `swap_ok`, `swap_tgt`, `Gens2.evalSeq_swap`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
@@ -105,6 +106,11 @@ declared sources of `i₁` and `i₂`, the list `[(|U|, i₁), (|U| + |t₁| + |
 (`interchange_tgt`). `interchange_ok₁` and `interchange_ok₂` show that both lists are typed. The
 proof rewrites each event with `evalEv_split`, which states the value of an event with its prefix
 and suffix values replaced by equal 1-cells (by `subst`), and then applies `strictInterchange''`.
+
+For any word (`Eval/Order.lean`, `Gens2.evalSeq_swap`): if `(k₁, i₁)` then `(k₂, i₂)` is typed on
+`w` and `k₁ + |t₁| ≤ k₂`, it has the value of `(k₃, i₂)` then `(k₁, i₁)`, where
+`k₃ + |t₁| = k₂ + |s₁|`. The swapped list is typed (`swap_ok`), and both end at the same word
+(`swap_tgt`). The typed events cut `w` into `U s₁ M s₂ V` (`swap_split`).
 
 ## 5. Several events per height
 
