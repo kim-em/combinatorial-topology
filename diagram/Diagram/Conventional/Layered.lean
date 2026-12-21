@@ -56,10 +56,67 @@ def homEnds (e : Expr) : MetaM (Expr × Expr) := do
   | (``Quiver.Hom, #[_, _, X, Y]) => return (X, Y)
   | _ => throwError "diagram: {e} is not a morphism"
 
+/-! ### Monoidal categories and bicategories
+
+The same engine serves morphisms of a monoidal category and 2-cells of a bicategory (T1's backend,
+`Diagram.Conventional.Bicategory`).  The kind of an expression is read off its type: a 2-cell is a
+morphism between morphisms `f g : a ⟶ b` of a bicategory, whose wires are 1-cells.  Constructions
+(whiskering, `⊗≫`, connectors, exchange lemmas, the coherence closer, the reader) dispatch on it;
+recognisers accept both vocabularies, whose constants are distinct. -/
+
+/-- Whether the morphisms of a category (keyed by its object type and `Quiver` instance) are
+2-cells of a bicategory, as decided by `isBicategoryCell`. -/
+initialize kindCache : IO.Ref (Array ((Expr × Expr) × Bool)) ← IO.mkRef #[]
+
+/-- Is `f` a 2-cell of a bicategory (handled with bicategory operations and `bicategory`), rather
+than a morphism of a monoidal category?  Decided once per category by `isBicategoryCell`. -/
+def isTwoCell (f : Expr) : MetaM Bool := do
+  let ty ← whnfR (← instantiateMVars (← inferType f))
+  unless ty.isAppOfArity ``Quiver.Hom 4 do return false
+  let key := (ty.getArg! 0, ty.getArg! 1)
+  if let some (_, b) := (← kindCache.get).find? (·.1 == key) then return b
+  let b ← try withNewMCtxDepth (isBicategoryCell f) catch _ => pure false
+  unless key.1.hasMVar || key.2.hasMVar do
+    kindCache.modify fun c => (if c.size ≥ 32 then c.extract 1 c.size else c).push (key, b)
+  return b
+
+/-- Whether the objects of a type are 1-cells of a bicategory (keyed by the type). -/
+initialize oneCellCache : IO.Ref (Array (Expr × Bool)) ← IO.mkRef #[]
+
+/-- Is `X` a 1-cell of a bicategory (a wire of a 2-cell diagram)? -/
+def isOneCell (X : Expr) : MetaM Bool := do
+  let T ← instantiateMVars (← inferType X)
+  if let some (_, b) := (← oneCellCache.get).find? (·.1 == T) then return b
+  let b ← try isTwoCell (← mkAppM ``CategoryStruct.id #[X]) catch _ => pure false
+  unless T.hasMVar do
+    oneCellCache.modify fun c => (if c.size ≥ 32 then c.extract 1 c.size else c).push (T, b)
+  return b
+
+/-- The wires of an object (of a 1-cell, for a bicategory), as seen by Mathlib's recogniser. -/
+def wiresOf (X : Expr) : MetaM (List Expr) := do
+  if ← isOneCell X then morWires X else objWires X
+
+/-- The structural isomorphisms (associators, unitors, coherence isomorphisms, identities). -/
+def isStructuralIsoName (n : Name) : Bool :=
+  n == ``MonoidalCategoryStruct.associator || n == ``MonoidalCategoryStruct.leftUnitor ||
+  n == ``MonoidalCategoryStruct.rightUnitor || n == ``MonoidalCoherence.iso ||
+  n == ``Bicategory.associator || n == ``Bicategory.leftUnitor ||
+  n == ``Bicategory.rightUnitor || n == ``BicategoricalCoherence.iso || n == ``Iso.refl
+
+/-- `W ◁ f` (monoidal or bicategorical whiskering, after the kind of `f`). -/
+def mkWhiskerLeft (W f : Expr) : MetaM Expr := do
+  if ← isTwoCell f then mkAppM ``Bicategory.whiskerLeft #[W, f]
+  else mkAppM ``MonoidalCategoryStruct.whiskerLeft #[W, f]
+
+/-- `f ▷ W`. -/
+def mkWhiskerRight (f W : Expr) : MetaM Expr := do
+  if ← isTwoCell f then mkAppM ``Bicategory.whiskerRight #[f, W]
+  else mkAppM ``MonoidalCategoryStruct.whiskerRight #[f, W]
+
 /-- `w₁ ◁ … ◁ wₙ ◁ (x ▷ r₁ ▷ … ▷ rₖ)`. -/
 def wrap (left : List Expr) (x : Expr) (right : List Expr) : MetaM Expr := do
-  let x ← right.foldlM (fun acc r => mkAppM ``MonoidalCategoryStruct.whiskerRight #[acc, r]) x
-  left.foldrM (fun l acc => mkAppM ``MonoidalCategoryStruct.whiskerLeft #[l, acc]) x
+  let x ← right.foldlM (fun acc r => mkWhiskerRight acc r) x
+  left.foldrM (fun l acc => mkWhiskerLeft l acc) x
 
 /-- The expression of a single layer. -/
 def Layer.toExpr (ℓ : Layer) : MetaM Expr := wrap ℓ.left ℓ.atom ℓ.right
@@ -73,8 +130,13 @@ def Layer.srcWires (ℓ : Layer) : List Expr := ℓ.left ++ ℓ.src ++ ℓ.right
 /-- The output wires of a layer. -/
 def Layer.tgtWires (ℓ : Layer) : List Expr := ℓ.left ++ ℓ.tgt ++ ℓ.right
 
-/-- The structural isomorphism `⊗𝟙.hom : X ⟶ Y` chosen by `MonoidalCoherence`. -/
+/-- The structural isomorphism `⊗𝟙.hom : X ⟶ Y` chosen by `MonoidalCoherence` (by
+`BicategoricalCoherence` for 1-cells `X Y`). -/
 def coherenceHom (X Y : Expr) : MetaM Expr := do
+  if ← isOneCell X then
+    let inst ← synthInstance (← mkAppM ``BicategoricalCoherence #[X, Y])
+    let iso ← mkAppOptM ``BicategoricalCoherence.iso #[none, none, none, none, X, Y, inst]
+    return ← mkAppM ``Iso.hom #[iso]
   let inst ← synthInstance (← mkAppM ``MonoidalCoherence #[X, Y])
   let iso ← mkAppOptM ``MonoidalCoherence.iso #[none, none, X, Y, inst]
   mkAppM ``Iso.hom #[iso]
@@ -102,6 +164,7 @@ where
       let (_, t) ← homEnds f
       let (s, _) ← homEnds g
       if ← sameObj t s then mkAppM ``CategoryStruct.comp #[f, g]
+      else if ← isTwoCell f then mkAppM ``bicategoricalComp #[f, g]
       else mkAppM ``monoidalComp #[f, g]
 
 /-- The denotation of a layered diagram. -/
@@ -171,9 +234,27 @@ register_option diagram.compiledCoherence.kernelCheck : Bool := {
 structural isomorphisms and by the splitting of `⊗ₘ`. -/
 def proveCoherent (lhs rhs : Expr) : MetaM Expr := perfNode "proveCoherent" do
   if ← withReducible <| isDefEq lhs rhs then return ← mkEqRefl lhs
+  let aux := diagram.auxCoherence.get (← getOptions)
+  if ← isTwoCell lhs then
+    -- As below: the compiled prover first (`DiagramCoherence.Bicategory`), Mathlib's
+    -- `bicategory` as the fallback.
+    if diagram.compiledCoherence.get (← getOptions) then
+      if let some p ← perfNode "compiled" <| Diagram.Coherence.Bicat.prove? lhs rhs then
+        let ty ← mkEq lhs rhs
+        let ok ← if diagram.compiledCoherence.kernelCheck.get (← getOptions) then
+            perfNode "kernel" <| Diagram.Coherence.kernelAccepts ty p
+          else pure true
+        if ok then
+          return ← if aux then perfNode "auxLemma" <| mkAuxTheorem ty p else pure p
+        trace[Diagram.perf] "compiled coherence proof rejected by the kernel"
+    let m ← mkFreshExprMVar (← mkEq lhs rhs)
+    try perfNode "bicategory" <| closeByBicategory m.mvarId!
+    catch ex => throwError "diagram: the two sides are not equal up to coherence:{indentExpr lhs}\
+        \nand{indentExpr rhs}\n{ex.toMessageData}"
+    let p ← instantiateMVars m
+    return ← if aux then perfNode "auxLemma" <| mkAuxTheorem (← mkEq lhs rhs) p else pure p
   let (l', pl) ← split lhs
   let (r', pr) ← split rhs
-  let aux := diagram.auxCoherence.get (← getOptions)
   -- The compiled prover first (`DiagramCoherence`), Mathlib's `monoidal` as the fallback when the
   -- goal is outside its fragment.  Its proofs are well typed by construction (it reads only
   -- operations over the goal's own instances); the kernel checks them with the theorem.
@@ -215,7 +296,8 @@ running coherence over the whole diagram.  All terms here are built with explici
 
 /-- Is `f` a coherence connector `⊗𝟙.hom`? -/
 def isConnector (f : Expr) : Bool :=
-  f.isAppOfArity ``Iso.hom 5 && (f.getArg! 4).isAppOfArity ``MonoidalCoherence.iso 5
+  f.isAppOfArity ``Iso.hom 5 && ((f.getArg! 4).isAppOfArity ``MonoidalCoherence.iso 5 ||
+    (f.getArg! 4).isAppOfArity ``BicategoricalCoherence.iso 7)
 
 /-- A factor of a chain with its source and target. -/
 structure Fac where
@@ -238,13 +320,14 @@ partial def chainFactorsNodes (e : Expr) : MetaM (Array Expr × Array (Option Ex
   if e.isAppOfArity ``CategoryStruct.comp 7 then
     let (fs, ns) ← chainFactorsNodes (e.getArg! 6)
     return (#[e.getArg! 5] ++ fs, #[some e] ++ ns)
-  if e.isAppOfArity ``monoidalComp 9 then
+  if e.isAppOfArity ``monoidalComp 9 || e.isAppOfArity ``bicategoricalComp 11 then
     if let some e' ← unfoldDefinition? e then
       if e'.isAppOfArity ``CategoryStruct.comp 7 && (e'.getArg! 6).isAppOfArity
           ``CategoryStruct.comp 7 then
         let c := (e'.getArg! 6).getArg! 5
-        let (fs, ns) ← chainFactorsNodes (e.getArg! 8)
-        return (#[e.getArg! 7, c] ++ fs, #[some e, none] ++ ns)
+        let k := e.getAppNumArgs
+        let (fs, ns) ← chainFactorsNodes (e.getArg! (k - 1))
+        return (#[e.getArg! (k - 2), c] ++ fs, #[some e, none] ++ ns)
   return (#[e], #[some e])
 
 /-- The factors of a right-nested composite (see `chainFactorsNodes`). -/
@@ -352,9 +435,14 @@ where
       if !isConnector f.e && isConnector c.e && (!gs.isEmpty || R?.isSome) then
         let (g, ns) := go gs
         let iso := c.e.getArg! 4
-        let t : Fac := ⟨mkAppN (.const ``monoidalComp [x.v, x.u])
-            #[x.C, iso.getArg! 1, f.src, f.tgt, g.src, g.tgt, iso.getArg! 4, f.e, g.e],
-            f.src, g.tgt⟩
+        let comp := if iso.isAppOfArity ``MonoidalCoherence.iso 5 then
+            mkAppN (.const ``monoidalComp iso.getAppFn.constLevels!)
+              #[x.C, iso.getArg! 1, f.src, f.tgt, g.src, g.tgt, iso.getArg! 4, f.e, g.e]
+          else  -- `BicategoricalCoherence.iso B inst a b f g self`
+            mkAppN (.const ``bicategoricalComp iso.getAppFn.constLevels!)
+              #[iso.getArg! 0, iso.getArg! 1, iso.getArg! 2, iso.getArg! 3, f.src, f.tgt, g.src,
+                g.tgt, iso.getArg! 6, f.e, g.e]
+        let t : Fac := ⟨comp, f.src, g.tgt⟩
         (t, t.e :: ns)
       else
         let (g, ns) := go (c :: gs)
@@ -368,23 +456,24 @@ partial def wiresFast (X : Expr) : MetaM (List Expr) := do
     return (← wiresFast (X.getArg! 3)) ++ (← wiresFast (X.getArg! 4))
   if X.isAppOf ``MonoidalCategoryStruct.tensorUnit then return []
   if X.isFVar then return [X]
-  objWires X
+  wiresOf X
 
 /-- A whiskering object that is a single wire of a canonical layer. -/
 private def isWireLeaf (W : Expr) : Bool :=
-  !(W.isAppOf ``MonoidalCategoryStruct.tensorObj || W.isAppOf ``MonoidalCategoryStruct.tensorUnit)
+  !(W.isAppOf ``MonoidalCategoryStruct.tensorObj || W.isAppOf ``MonoidalCategoryStruct.tensorUnit ||
+    W.isAppOf ``CategoryStruct.comp || W.isAppOf ``CategoryStruct.id)
 
 /-- Could `f` be the atom of a layer (not composite, whiskered, an identity or structural)? -/
 private def isAtomCandidate (f : Expr) : Bool :=
   let structural := (f.isAppOfArity ``Iso.hom 5 || f.isAppOfArity ``Iso.inv 5) &&
     match (f.getArg! 4).getAppFn.constName? with
-    | some n => n == ``MonoidalCategoryStruct.associator ||
-        n == ``MonoidalCategoryStruct.leftUnitor || n == ``MonoidalCategoryStruct.rightUnitor ||
-        n == ``MonoidalCoherence.iso || n == ``Iso.refl
+    | some n => isStructuralIsoName n
     | none => false
   !(structural || f.isAppOf ``CategoryStruct.comp || f.isAppOf ``monoidalComp ||
+    f.isAppOf ``bicategoricalComp ||
     f.isAppOf ``MonoidalCategoryStruct.whiskerLeft ||
     f.isAppOf ``MonoidalCategoryStruct.whiskerRight ||
+    f.isAppOf ``Bicategory.whiskerLeft || f.isAppOf ``Bicategory.whiskerRight ||
     f.isAppOf ``MonoidalCategoryStruct.tensorHom || f.isAppOf ``CategoryStruct.id ||
     f.isMVar)
 
@@ -392,18 +481,30 @@ private def isAtomCandidate (f : Expr) : Bool :=
 def parseLayer? (f : Expr) : MetaM (Option Layer) := do
   let mut x := f
   let mut left : Array Expr := #[]
-  while x.isAppOfArity ``MonoidalCategoryStruct.whiskerLeft 7 do
-    let W := x.getArg! 3
+  -- `MonoidalCategoryStruct.whiskerLeft C cat st W Y Z g` / `Bicategory.whiskerLeft B inst a b c W g h η`
+  let isWL (x : Expr) := x.isAppOfArity ``MonoidalCategoryStruct.whiskerLeft 7 ||
+    x.isAppOfArity ``Bicategory.whiskerLeft 9
+  let isWR (x : Expr) := x.isAppOfArity ``MonoidalCategoryStruct.whiskerRight 7 ||
+    x.isAppOfArity ``Bicategory.whiskerRight 9
+  while isWL x do
+    let k := x.getAppNumArgs
+    let W := x.getArg! (k - 4)
     unless isWireLeaf W do return none
     left := left.push W
-    x := x.getArg! 6
+    x := x.getArg! (k - 1)
   let mut right : List Expr := []
-  while x.isAppOfArity ``MonoidalCategoryStruct.whiskerRight 7 do
-    let W := x.getArg! 6
+  while isWR x do
+    let k := x.getAppNumArgs
+    let W := x.getArg! (k - 1)
     unless isWireLeaf W do return none
     right := W :: right
-    x := x.getArg! 5
+    x := x.getArg! (k - 2)
   unless isAtomCandidate x do return none
+  -- A reducible head (e.g. `leftZigzag`, an `abbrev`) is not an atom: Mathlib's reader sees
+  -- through it.
+  if let some n := x.getAppFn.constName? then
+    if (← getReducibilityStatus n) matches .reducible then
+      unless (← getEnv).isProjectionFn n do return none
   let (X, Y) ← homEnds x
   return some { left := left.toList, atom := x, src := ← wiresFast X, tgt := ← wiresFast Y, right }
 
@@ -478,8 +579,7 @@ def reify (e : Expr) : MetaM LDiagram := perfNode "reify" do
   let e ← instantiateMVars e
   if let some (_, D) := (← reifyCache.get).find? (·.1 == e) then return D
   let (X, Y) ← homEnds e
-  let (e', _) ← split e
-  let layers ← normalLayers e'
+  let layers ← if ← isTwoCell e then normalLayersBicat e else normalLayers (← split e).1
   let D : LDiagram := { src := X, tgt := Y, layers := layers.toArray }
   unless e.hasMVar do
     reifyCache.modify fun c => (if c.size ≥ 8 then c.extract 1 c.size else c).push (e, D)
@@ -617,13 +717,20 @@ def synthRemainingInstances (h : Expr) : MetaM Unit := do
     unless ← isDefEq (.mvar m) inst do
       throwError "diagram: instance mismatch for{indentExpr ty}"
 
-/-- `X₁ ⊗ (X₂ ⊗ … )` for a nonempty list of wires. -/
+/-- `X₁ ⊗ (X₂ ⊗ … )` for a nonempty list of wires (`X₁ ≫ (X₂ ≫ …)` for 1-cells). -/
 private def tensorWires : List Expr → MetaM (Option Expr)
   | [] => return none
   | [x] => return some x
   | x :: xs => do
     let some t ← tensorWires xs | unreachable!
+    if ← isOneCell x then return some (← mkAppM ``CategoryStruct.comp #[x, t])
     return some (← mkAppM ``MonoidalCategoryStruct.tensorObj #[x, t])
+
+/-- `exchange_right` or `exchange_left` (or their bicategory forms) for `f` and `g`. -/
+private def mkExchange (right : Bool) (f g : Expr) : MetaM Expr := do
+  if ← isTwoCell f then
+    mkAppM (if right then ``bicat_exchange_right else ``bicat_exchange_left) #[f, g]
+  else mkAppM (if right then ``exchange_right else ``exchange_left) #[f, g]
 
 /-- Exchange layers `i` and `i+1` (1-based) of `e`, when their atoms are on disjoint wires.
 Returns `(e', proof of e = e')`. -/
@@ -644,12 +751,11 @@ def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := perfNode "exch
       let mid := b.left.drop (p + a.tgt.length)
       let g ← match ← tensorWires mid with
         | none => pure fb
-        | some M => mkAppM ``MonoidalCategoryStruct.whiskerLeft #[M, fb]
+        | some M => mkWhiskerLeft M fb
       let (gY, _) ← homEnds g
       let inner₀ ← mkAppM ``CategoryStruct.comp #[
-        ← mkAppM ``MonoidalCategoryStruct.whiskerRight #[fa, gY],
-        ← mkAppM ``MonoidalCategoryStruct.whiskerLeft #[Xa', g]]
-      let pf ← mkAppM ``exchange_right #[fa, g]
+        ← mkWhiskerRight fa gY, ← mkWhiskerLeft Xa' g]
+      let pf ← mkExchange true fa g
       let lb : Layer := { b with left := a.left ++ a.src ++ mid }
       let la : Layer := { a with right := mid ++ b.tgt ++ b.right }
       pure (a.left, b.right, inner₀, pf, la, lb)
@@ -658,12 +764,11 @@ def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := perfNode "exch
       let mid := a.left.drop (q + b.src.length)
       let f ← match ← tensorWires mid with
         | none => pure fb
-        | some M => mkAppM ``MonoidalCategoryStruct.whiskerRight #[fb, M]
+        | some M => mkWhiskerRight fb M
       let (fW, _) ← homEnds f
       let inner₀ ← mkAppM ``CategoryStruct.comp #[
-        ← mkAppM ``MonoidalCategoryStruct.whiskerLeft #[fW, fa],
-        ← mkAppM ``MonoidalCategoryStruct.whiskerRight #[f, Xa']]
-      let pf ← mkAppM ``exchange_left #[f, fa]
+        ← mkWhiskerLeft fW fa, ← mkWhiskerRight f Xa']
+      let pf ← mkExchange false f fa
       let lb : Layer := { b with right := mid ++ a.src ++ a.right }
       let la : Layer := { a with left := b.left ++ b.tgt ++ mid }
       pure (b.left, a.right, inner₀, pf, la, lb)
@@ -756,9 +861,7 @@ its explicit arguments as metavariables.  They are determined, in this order, by
 `monoidal` treats as coherence data? -/
 def isStructuralIso (i : Expr) : Bool :=
   match i.getAppFn.constName? with
-  | some n => n == ``MonoidalCategoryStruct.associator ||
-      n == ``MonoidalCategoryStruct.leftUnitor || n == ``MonoidalCategoryStruct.rightUnitor ||
-      n == ``MonoidalCoherence.iso || n == ``Iso.refl
+  | some n => isStructuralIsoName n
   | none => false
 
 /-- The non-structural leaves of a morphism expression, in the order in which they appear as
@@ -769,6 +872,10 @@ partial def ruleAtoms (e : Expr) : MetaM (List Expr) := do
   match e.getAppFnArgs with
   | (``CategoryStruct.comp, #[_, _, _, _, _, f, g]) => return (← ruleAtoms f) ++ (← ruleAtoms g)
   | (``monoidalComp, #[_, _, _, _, _, _, _, f, g]) => return (← ruleAtoms f) ++ (← ruleAtoms g)
+  | (``bicategoricalComp, #[_, _, _, _, _, _, _, _, _, f, g]) =>
+    return (← ruleAtoms f) ++ (← ruleAtoms g)
+  | (``Bicategory.whiskerLeft, #[_, _, _, _, _, _, _, _, f]) => ruleAtoms f
+  | (``Bicategory.whiskerRight, #[_, _, _, _, _, _, _, f, _]) => ruleAtoms f
   | (``MonoidalCategoryStruct.tensorHom, #[_, _, _, _, _, _, _, f, g]) =>
     return (← ruleAtoms f) ++ (← ruleAtoms g)
   | (``MonoidalCategoryStruct.whiskerLeft, #[_, _, _, _, _, _, f]) => ruleAtoms f
@@ -794,11 +901,14 @@ def instantiateRuleByAtoms (l : Expr) (block : List Layer) : MetaM Bool := do
 subterm with metavariables that is not syntactically `⊗` or `𝟙_`) counts as a single wire. -/
 partial def patternWires (X : Expr) : MetaM (List Expr) := do
   let X ← instantiateMVars X
-  if !X.hasExprMVar then return ← objWires X
+  if !X.hasExprMVar then return ← wiresOf X
   match X.getAppFnArgs with
   | (``MonoidalCategoryStruct.tensorObj, #[_, _, _, a, b]) =>
     return (← patternWires a) ++ (← patternWires b)
   | (``MonoidalCategoryStruct.tensorUnit, _) => return []
+  | (``CategoryStruct.comp, #[_, _, _, _, _, a, b]) =>
+    if ← isOneCell X then return (← patternWires a) ++ (← patternWires b) else return [X]
+  | (``CategoryStruct.id, _) => if ← isOneCell X then return [] else return [X]
   | _ => return [X]
 
 /-- The placement loop of `rewriteSplit`: try each placement of the rule on the wires `srcW`.
@@ -931,7 +1041,7 @@ def rewriteBlock (e : Expr) (i j : Nat) (h : Expr) : MetaM (Expr × Expr) := per
 
 /-- The wires of the boundary below the first `k` layers of `D` (`k = 0`: the source). -/
 def LDiagram.boundaryWires (D : LDiagram) (k : Nat) : MetaM (List Expr) := do
-  if k = 0 then objWires D.src else return D.layers[k - 1]!.tgtWires
+  if k = 0 then wiresOf D.src else return D.layers[k - 1]!.tgtWires
 
 /-- Insert material between layers `k` and `k + 1` (`k = 0`: at the top), using a rule
 `h : l = r` whose left-hand side `l` has no layers (typically `𝟙 X = f ≫ g`, such as
@@ -977,10 +1087,10 @@ def exchangeBlock? (e : Expr) (lo hi : Nat) (up : Bool) : MetaM (Option (Expr ×
     else ((if up then u.srcWires else u.tgtWires).drop (uPos + uLen)).take (s - uPos - uLen)
   let h ← if right then wrap mid u.atom [] else wrap [] u.atom mid
   let rule ← match up, right with
-    | true, true => mkAppM ``exchange_right #[g, h]    -- g ▷ _ ≫ _ ◁ h = _ ◁ h ≫ g ▷ _
-    | true, false => mkAppM ``exchange_left #[h, g]    -- _ ◁ g ≫ h ▷ _ = h ▷ _ ≫ _ ◁ g
-    | false, true => mkEqSymm (← mkAppM ``exchange_right #[g, h])   -- _ ◁ h ≫ g ▷ _ = …
-    | false, false => mkEqSymm (← mkAppM ``exchange_left #[h, g])   -- h ▷ _ ≫ _ ◁ g = …
+    | true, true => mkExchange true g h    -- g ▷ _ ≫ _ ◁ h = _ ◁ h ≫ g ▷ _
+    | true, false => mkExchange false h g    -- _ ◁ g ≫ h ▷ _ = h ▷ _ ≫ _ ◁ g
+    | false, true => mkEqSymm (← mkExchange true g h)   -- _ ◁ h ≫ g ▷ _ = …
+    | false, false => mkEqSymm (← mkExchange false h g)   -- h ▷ _ ≫ _ ◁ g = …
   return some (← rewriteBlock e lo hi rule)
 
 /-- Insert material directly above (`below = false`) or below the unique layer whose atom or

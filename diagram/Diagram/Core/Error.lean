@@ -30,6 +30,9 @@ inductive LabelError where
   | notCanonical
   /-- Well formed, but not one of the generator's declared ports. -/
   | notAPort
+  /-- A declared port, but the incidence comes from the wrong generator: the port carries
+  `expected`, the incidence's source is `actual`. -/
+  | portGenerator (expected actual : Gen)
   deriving DecidableEq, Repr
 
 /-- The violated invariant. -/

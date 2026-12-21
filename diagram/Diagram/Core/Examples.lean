@@ -52,8 +52,8 @@ def mM : FrameLabel := ⟨⟨.source, 0⟩, [[.regular 1]]⟩
 def monoidSig : Signature where
   gens :=
     [ { gen := gx, ports := [] },
-      { gen := gf, ports := [fSrc, fTgt] },
-      { gen := gm, ports := [mIn0, mIn1, mOut, mL, mR, mM] } ]
+      { gen := gf, ports := [(fSrc, gx), (fTgt, gx)] },
+      { gen := gm, ports := [(mIn0, gf), (mIn1, gf), (mOut, gf), (mL, gx), (mR, gx), (mM, gx)] } ]
   rules :=
     [ ⟨some fSrc, gf, some mIn0, gm, some mL⟩,
       ⟨some fTgt, gf, some mIn0, gm, some mM⟩,

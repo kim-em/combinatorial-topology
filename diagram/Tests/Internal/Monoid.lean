@@ -27,9 +27,21 @@ example : Diagram.Core.Examples.monoidSig.rules.all (Mon.sig.rules.contains ·) 
 example : (Mon.sig.find? Diagram.Core.Examples.gm).map (·.ports.length) = some 6 := by decide
 
 /-- The two equal inputs of `m` stay distinct ports. -/
-example : Diagram.Core.Examples.mIn0 ∈ ((Mon.sig.find? Diagram.Core.Examples.gm).map (·.ports)).getD [] ∧
-    Diagram.Core.Examples.mIn1 ∈ ((Mon.sig.find? Diagram.Core.Examples.gm).map (·.ports)).getD [] := by
+example : (Diagram.Core.Examples.mIn0, Diagram.Core.Examples.gf) ∈
+      ((Mon.sig.find? Diagram.Core.Examples.gm).map (·.ports)).getD [] ∧
+    (Diagram.Core.Examples.mIn1, Diagram.Core.Examples.gf) ∈
+      ((Mon.sig.find? Diagram.Core.Examples.gm).map (·.ports)).getD [] := by
   decide
+
+section
+open Diagram.Core.Examples in
+/-- Ports are typed by the computed signature: `m`'s left region `mL` is where `x` sits, so an
+incidence `f → m` labelled `mL` is rejected (and `x → m` labelled `mL` is accepted). -/
+example : checkLabel Mon.sig gx gm (some mL) = .ok () := by decide
+open Diagram.Core.Examples in
+example : (ops0 Mon.sig).checkR (.step Examples.f Examples.m (some mL)) Examples.f =
+    .error { kind := .label (.portGenerator gx gf) gm (some mL), dim := 0 } := by decide
+end
 
 /-! ## Building cells -/
 

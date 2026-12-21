@@ -24,7 +24,7 @@ diagram_signature EH where
 length-0 boundary are one stratum). -/
 def L : FrameLabel := ⟨⟨.source, 1⟩, [[]]⟩
 
-example : (EH.sig.find? ⟨1, 2⟩).map (·.ports) = some [L] := by decide
+example : (EH.sig.find? ⟨1, 2⟩).map (·.ports) = some [(L, ⟨0, 0⟩)] := by decide
 
 def px : Cell0 := ⟨⟨0, 0⟩, .pos⟩
 def pa : Cell0 := ⟨⟨1, 2⟩, .pos⟩

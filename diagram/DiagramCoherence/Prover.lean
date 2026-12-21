@@ -66,21 +66,27 @@ private def nmMC (s : String) : Name := .str `CategoryTheory.MonoidalCategory s
 
 /-! ## Lifting structural morphisms to the free monoidal category -/
 
-/-- What the prover needs to know about the category: its object type `C : Type u`. -/
-structure Ctx where
+/-- A category: its object type `C : Type u` and its instances.  The chain, grouping and
+comparison code below only needs this, so the bicategory prover reuses it for hom-categories. -/
+structure Cat where
   C : Expr
   u : Level
   v : Level
   /-- `Category C` -/
   cat : Expr
-  /-- `MonoidalCategory C` -/
-  mon : Expr
   /-- `@Quiver.Hom C q`, as in the goal -/
   hom : Expr
   /-- `Category.toCategoryStruct C cat` -/
   cs : Expr
+
+/-- What the prover needs to know about the monoidal category. -/
+structure Ctx extends Cat where
+  /-- `MonoidalCategory C` -/
+  mon : Expr
   /-- `MonoidalCategory.toMonoidalCategoryStruct C cat mon` -/
   st : Expr
+
+instance : CoeOut Ctx Cat := ⟨Ctx.toCat⟩
 
 /-- The prover only reads operations whose instance arguments are syntactically those of the
 context (`Ctx.cs`, `Ctx.st`, `Ctx.cat`, `Ctx.mon`); anything else is an atom.  So every
@@ -255,23 +261,13 @@ def ctxOf (e : Expr) : MetaM Ctx := do
 /-! ## Terms with explicit arguments -/
 
 section Build
-variable (x : Ctx)
+variable (x : Cat)
 
-private def cs : Expr := x.cs
-private def st : Expr := x.st
-def bComp (X Y Z f g : Expr) : Expr := mkAppN (mkConst nmComp [x.v, x.u]) #[x.C, cs x, X, Y, Z, f, g]
-def bId (X : Expr) : Expr := mkApp3 (mkConst nmId [x.v, x.u]) x.C (cs x) X
-def bTensor (X Y : Expr) : Expr := mkApp5 (mkConst nmTensorObj [x.v, x.u]) x.C x.cat (st x) X Y
-def bWL (W Y₁ Y₂ f : Expr) : Expr :=
-  mkAppN (mkConst nmWL [x.v, x.u]) #[x.C, x.cat, st x, W, Y₁, Y₂, f]
-def bWR (X₁ X₂ f Y : Expr) : Expr :=
-  mkAppN (mkConst nmWR [x.v, x.u]) #[x.C, x.cat, st x, X₁, X₂, f, Y]
+def bComp (X Y Z f g : Expr) : Expr := mkAppN (mkConst nmComp [x.v, x.u]) #[x.C, x.cs, X, Y, Z, f, g]
+def bId (X : Expr) : Expr := mkApp3 (mkConst nmId [x.v, x.u]) x.C x.cs X
 /-- A lemma of `Diagram.Conventional.Coherence` over `C` and its `Category` instance. -/
 def bLem (s : String) (args : Array Expr) : Expr :=
   mkAppN (mkConst (nmLem s) [x.v, x.u]) (#[x.C, x.cat] ++ args)
-/-- A lemma over `C` and its `Category` and `MonoidalCategory` instances. -/
-def bLemM (n : Name) (args : Array Expr) : Expr :=
-  mkAppN (mkConst n [x.v, x.u]) (#[x.C, x.cat, x.mon] ++ args)
 def bHomTy (X Y : Expr) : Expr := mkApp2 x.hom X Y
 def bEq (X Y a b : Expr) : Expr := mkApp3 (mkConst ``Eq [.succ x.v]) (bHomTy x X Y) a b
 def bRefl (X Y a : Expr) : Expr := mkApp2 (mkConst ``Eq.refl [.succ x.v]) (bHomTy x X Y) a
@@ -281,6 +277,21 @@ def bSymm (X Y a b p : Expr) : Expr :=
   mkAppN (mkConst ``Eq.symm [.succ x.v]) #[bHomTy x X Y, a, b, p]
 
 end Build
+
+section BuildM
+variable (x : Ctx)
+
+private def st : Expr := x.st
+def bTensor (X Y : Expr) : Expr := mkApp5 (mkConst nmTensorObj [x.v, x.u]) x.C x.cat (st x) X Y
+def bWL (W Y₁ Y₂ f : Expr) : Expr :=
+  mkAppN (mkConst nmWL [x.v, x.u]) #[x.C, x.cat, st x, W, Y₁, Y₂, f]
+def bWR (X₁ X₂ f Y : Expr) : Expr :=
+  mkAppN (mkConst nmWR [x.v, x.u]) #[x.C, x.cat, st x, X₁, X₂, f, Y]
+/-- A lemma over `C` and its `Category` and `MonoidalCategory` instances. -/
+def bLemM (n : Name) (args : Array Expr) : Expr :=
+  mkAppN (mkConst n [x.v, x.u]) (#[x.C, x.cat, x.mon] ++ args)
+
+end BuildM
 
 /-! ## Normalisation into chains of pieces -/
 
@@ -311,15 +322,15 @@ def isStr (x : Ctx) (e : Expr) : M Bool := do
   modify (·.insert e b)
   return b
 
-private def single (x : Ctx) (p : Piece) : Chain :=
+def single (x : Cat) (p : Piece) : Chain :=
   { X := p.X, Y := p.Y, e := p.e, pieces := [p], d := p.e, pf := bRefl x p.X p.Y p.e }
 
 /-- A chain for `c.e`, given `h : e = c.e`. -/
-private def Chain.pre (x : Ctx) (c : Chain) (e h : Expr) : Chain :=
+def Chain.pre (x : Cat) (c : Chain) (e h : Expr) : Chain :=
   { c with e, pf := bTrans x c.X c.Y e c.e c.d h c.pf }
 
 /-- `dP ≫ q = d` for the display `dP` of the pieces `P` (ending at `Y`) and `q : Y ⟶ Z`. -/
-private partial def appendTo (x : Ctx) (P : List Piece) (dP q Z : Expr) : Expr × Expr :=
+partial def appendTo (x : Cat) (P : List Piece) (dP q Z : Expr) : Expr × Expr :=
   match P with
   | [] | [_] =>
     let p := P.headD default
@@ -334,7 +345,7 @@ private partial def appendTo (x : Ctx) (P : List Piece) (dP q Z : Expr) : Expr �
     (d, bLem x "append_cons" #[p.X, p.Y, Y, Z, p.e, restD, q, d', h])
 
 /-- Concatenate chains for `f` and `g` into a chain for `f ≫ g`. -/
-private def concat (x : Ctx) (A B : Chain) : Chain :=
+def concat (x : Cat) (A B : Chain) : Chain :=
   let e := bComp x A.X A.Y B.Y A.e B.e
   let h₁ := bLem x "comp_congr" #[A.X, A.Y, B.Y, A.e, A.d, B.e, B.d, A.pf, B.pf]
   let (d, h₂) := appendTo x A.pieces A.d B.d B.Y
@@ -463,7 +474,7 @@ end
 
 /-- The pieces `P` (display `dP : X ⟶ Y`) grouped as `s₀ ≫ ℓ₁ ≫ s₁ ≫ ⋯ ≫ sₙ`: the groups (each
 with its ends), the grouped display and a proof `dP = grouped`. -/
-partial def group (x : Ctx) (P : List Piece) (dP : Expr) :
+partial def group (x : Cat) (P : List Piece) (dP : Expr) :
     MetaM (List Piece × Expr × Expr) := do
   match P with
   | [] => throwError "diagram coherence: empty chain"
@@ -506,23 +517,29 @@ def proveStr (x : Ctx) (X Y s t : Expr) : MetaM (Option Expr) := do
     #[x.C, x.cat, x.mon, s'.src, s'.tgt, s'.e, t'.e]
   return some (mkApp2 (mkConst ``id [.zero]) (bEq x X Y s t) pf)
 
-/-- Compare grouped chains with displays `dL` and `dR`; a proof `dL = dR`. -/
-partial def compare (x : Ctx) (GL GR : List Piece) (dL dR : Expr) : MetaM (Option Expr) := do
+/-- Compare grouped chains with displays `dL` and `dR`; a proof `dL = dR`.  Structural gaps
+`s t : X ⟶ Y` are proved equal by `str X Y s t`. -/
+partial def compareWith (x : Cat) (str : Expr → Expr → Expr → Expr → MetaM (Option Expr))
+    (GL GR : List Piece) (dL dR : Expr) : MetaM (Option Expr) := do
   match GL, GR with
-  | [s], [t] => proveStr x s.X s.Y s.e t.e
+  | [s], [t] => str s.X s.Y s.e t.e
   | s :: l :: GL', t :: l' :: GR' =>
     unless l.e == l'.e do
       unless ← withReducible <| isDefEq l.e l'.e do return none
-    let some h₁ ← proveStr x s.X s.Y s.e t.e | return none
+    let some h₁ ← str s.X s.Y s.e t.e | return none
     let (rL, rR) := ((dL.getArg! 6).getArg! 6, (dR.getArg! 6).getArg! 6)
     let Z := (GL'.getLast!).Y
-    let some h₂ ← compare x GL' GR' rL rR | return none
+    let some h₂ ← compareWith x str GL' GR' rL rR | return none
     let hl := bLem x "comp_congr" #[l.X, l.Y, Z, l.e, l.e, rL, rR, bRefl x l.X l.Y l.e, h₂]
     return some (bLem x "comp_congr"
       #[s.X, s.Y, Z, s.e, t.e, bComp x l.X l.Y Z l.e rL, bComp x l.X l.Y Z l.e rR, h₁, hl])
   | _, _ => return none
 
-private def node {α : Type} (msg : String) (k : M α) : M α :=
+/-- `compareWith` for the monoidal prover. -/
+def compare (x : Ctx) (GL GR : List Piece) (dL dR : Expr) : MetaM (Option Expr) :=
+  compareWith x (proveStr x) GL GR dL dR
+
+def node {α : Type} (msg : String) (k : M α) : M α :=
   withTraceNode `Diagram.perf (fun _ => return msg) k
 
 /-- Prove `lhs = rhs` (morphisms of a monoidal category) up to coherence; `none` if the goal
