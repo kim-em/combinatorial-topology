@@ -563,4 +563,138 @@ theorem cone_win_code (hL : LabelLawful sig) {r s : DiagN Cell0 Rew0} {cones : L
 
 end Window
 
+/-! ## Unit-free neighbourhoods and the cone at a point -/
+
+section Point
+
+variable {sig : Signature}
+
+theorem uf1_win {R : Zigzag (labLevel sig)} (hR : UF (labLevel sig) 1 R) {lo n : Nat}
+    (h : lo + n ≤ R.len) : UF (labLevel sig) 1 (winZ R lo n h) :=
+  ⟨fun _ => trivial, fun _ => trivial, fun i hi =>
+    hR.2.2 ⟨lo + i.val, by have : i.val < n := i.isLt; omega⟩ hi⟩
+
+/-- A checked 1-code: each leg is checked from its regular slice into its singular slice. -/
+theorem cospan_check_dec {r : DiagN Cell0 Rew0} (hr : Diag.check (n := 1) sig r = .ok ())
+    {R : Zigzag (labLevel sig)} (hR : decD sig 1 r = some R) {t : Nat} (ht : t < R.len)
+    {x : Cospan Rew0} (hx : r.cospans[t]? = some x) :
+    (ops0 sig).checkR x.fwd (R.reg ⟨t, by omega⟩) = .ok (R.sing ⟨t, ht⟩) ∧
+      dec0M (R.reg ⟨t, by omega⟩) x.fwd = some (R.fwd ⟨t, ht⟩) := by
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  obtain ⟨sl, hsl, hk, hreg, hsing, hfwd, -⟩ := decZ_some (o := ops sig 0) (L := LL sig 0)
+    (dO := (dec sig 0).1) (dM := (dec sig 0).2) (d := r) hR
+  obtain ⟨sl', hsl', hok⟩ := checkD_slices (o := ops sig 0) (fwdSound_ops sig 0) hr
+  rw [hsl] at hsl'
+  obtain rfl := Except.ok.inj hsl'
+  have hl : t < r.cospans.length := hk ▸ ht
+  have hxe : r.cospans[t] = x := Option.some.inj ((List.getElem?_eq_getElem hl).symm.trans hx)
+  have cF := hok.fwd_ok t hl
+  have r0 : sl.getD (2 * t) default = R.reg ⟨t, by omega⟩ := Option.some.inj (hreg ⟨t, by omega⟩)
+  have s0 : sl.getD (2 * t + 1) default = R.sing ⟨t, ht⟩ := Option.some.inj (hsing ⟨t, ht⟩)
+  have dF : dec0M (sl.getD (2 * t) default) (r.cospans[t]).fwd = some (R.fwd ⟨t, ht⟩) :=
+    hfwd ⟨t, ht⟩
+  change (ops0 sig).checkR _ _ = _ at cF
+  subst hxe
+  rw [r0, s0] at cF
+  rw [r0] at dF
+  exact ⟨cF, dF⟩
+
+/-- A checked 1-code without weak units decodes to a unit-free 1-diagram. -/
+theorem uf1_dec {r : DiagN Cell0 Rew0} (hr : Diag.check (n := 1) sig r = .ok ())
+    {R : Zigzag (labLevel sig)} (hR : decD sig 1 r = some R)
+    (hU : ∀ x ∈ r.cospans, x ≠ ⟨.id, .id⟩) : UF (labLevel sig) 1 R := by
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  refine ⟨fun _ => trivial, fun _ => trivial, fun h ⟨hf, hb⟩ => ?_⟩
+  obtain ⟨sl, hsl, hk, hreg, -, hfwd, hbwd⟩ := decZ_some (o := ops sig 0) (L := LL sig 0)
+    (dO := (dec sig 0).1) (dM := (dec sig 0).2) (d := r) hR
+  obtain ⟨sl', hsl', hok⟩ := checkD_slices (o := ops sig 0) (fwdSound_ops sig 0) hr
+  rw [hsl] at hsl'
+  obtain rfl := Except.ok.inj hsl'
+  have hl : h.val < r.cospans.length := hk ▸ h.isLt
+  have cF := hok.fwd_ok h.val hl
+  have cB := hok.bwd_ok h.val hl
+  have dF := hfwd h
+  have dB := hbwd h
+  have r0 : sl.getD (2 * h.val) default = R.reg h.castSucc :=
+    Option.some.inj (hreg h.castSucc)
+  have r1 : sl.getD (2 * (h.val + 1)) default = R.reg h.succ :=
+    Option.some.inj (hreg h.succ)
+  change (ops0 sig).checkR _ _ = _ at cF cB
+  have e1 := dec0M_id cF (dF.trans (congrArg some (hf.trans (congrArg _ r0.symm))))
+  have e2 := dec0M_id cB (dB.trans (congrArg some (hb.trans (congrArg _ r1.symm))))
+  apply hU _ (List.getElem_mem hl)
+  have : r.cospans[h.val] = ⟨r.cospans[h.val].fwd, r.cospans[h.val].bwd⟩ := rfl
+  exact this.trans (congrArg₂ Cospan.mk e1 e2)
+
+/-- The one-cospan 2-diagram of two legs. -/
+def legsZ (pA pB : ZMap (labLevel sig)) : Zigzag (LL sig 1) where
+  len := 1
+  reg i := if i.val = 0 then pA.dom else pB.dom
+  sing _ := pA.cod
+  fwd _ := pA
+  bwd _ := pB
+
+/-- The one-cospan neighbourhood of two legs, one of which is not an identity, is unit-free. -/
+theorem uf2_legs {pA pB : ZMap (labLevel sig)} (hA : UF (labLevel sig) 1 pA.dom)
+    (hB : UF (labLevel sig) 1 pB.dom) (hS : UF (labLevel sig) 1 pA.cod)
+    (hne : pA ≠ ZMap.id pA.dom ∨ pB ≠ ZMap.id pB.dom) :
+    UF (labLevel sig) 2 (legsZ pA pB) := by
+  refine ⟨fun i => ?_, fun _ => hS, fun h ⟨h1, h2⟩ => ?_⟩
+  · by_cases hi : i.val = 0
+    · have e : (legsZ pA pB).reg i = pA.dom := by simp [legsZ, hi]; rfl
+      exact e ▸ hA
+    · have e : (legsZ pA pB).reg i = pB.dom := by simp [legsZ, hi]; rfl
+      exact e ▸ hB
+  · match h with
+    | ⟨0, _⟩ =>
+      change pA = ZMap.id pA.dom at h1
+      change pB = ZMap.id pB.dom at h2
+      rcases hne with hne | hne
+      · exact hne h1
+      · exact hne h2
+
+variable {P : CheckedPres}
+
+/-- **The cone at a singular point of a typed 2-diagram with a unit-free one-cospan
+neighbourhood**: the label is a positive cell whose atomic cone decodes to the neighbourhood. -/
+theorem cone_point (hL : LabelLawful P.sig) (hC : ConesNormal P) {D : Zigzag (LL P.sig 1)}
+    (hD : (LL P.sig 2).ObjOK D) (hT : LocalTypedD P 2 D) {j t : Nat} (hj : j < D.len)
+    (ht : t < (D.sing ⟨j, hj⟩).len) {N : (LL P.sig 2).Obj}
+    (hN : nbRes P 2 D [.singular j, .singular t] = some N)
+    (hlen : Zigzag.len (L := LL P.sig 1) N = 1) (hu : UF (labLevel P.sig) 2 N) :
+    ((D.sing ⟨j, hj⟩).sing ⟨t, ht⟩).ori = .pos ∧
+      ∃ a, coneOf P ((D.sing ⟨j, hj⟩).sing ⟨t, ht⟩).gen = some ⟨2, a⟩ ∧
+        decD P.sig 2 a = some N := by
+  have hle : (PtOps.iter (labLevel P.sig) 2).le D [.singular j, .singular t]
+      [.singular j, .singular t] :=
+    (le_sing_iff (P := P) (n := 1) D j _).mpr ⟨hj, le1_sing _ t ht⟩
+  obtain ⟨c, hc, hpos, G, hG, N', hN', hnf⟩ := (pointTypedD_iff P 2 D _).mp (hT _ hle)
+  rw [hN] at hN'
+  obtain rfl := Option.some.inj hN'
+  have hlab : labD P.sig 2 D [.singular j, .singular t] =
+      some ((D.sing ⟨j, hj⟩).sing ⟨t, ht⟩) := by
+    rw [labD_sing' (n := 1) D ⟨j, hj⟩ [.singular t]]
+    simp [labD, ht]
+    rfl
+  rw [hlab] at hc
+  obtain rfl := Option.some.inj hc
+  refine ⟨hpos, ?_⟩
+  have hok : (LL P.sig 2).ObjOK N := by
+    unfold nbRes at hN
+    obtain ⟨e, he, hr⟩ := Option.bind_eq_some_iff.mp hN
+    exact nbhd_restrict_ok (lawful_labLevel hL) 2 hD he hr
+  have hself := nf_of_uf hL 2 hok hu
+  rw [hself] at hnf
+  rcases refSide_succ_inv (m := 1) hG with ⟨G₁, -, rfl⟩ | ⟨cg, hcg, hd⟩
+  · exfalso
+    have := congrArg (Zigzag.len (L := LL P.sig 1)) (hnf.trans (nf_identity 1 G₁))
+    simp [Zigzag.identity] at this
+    omega
+  · obtain ⟨-, G', hd', hG'⟩ := hC _ _ _ hcg
+    rw [hd] at hd'
+    obtain rfl := Option.some.inj hd'
+    exact ⟨cg, hcg, by rw [hd, hnf, hG']⟩
+
+end Point
+
 end Diagram.Typing
