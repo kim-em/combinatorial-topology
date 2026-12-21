@@ -802,6 +802,7 @@ def HasCellFrame (z : P) (d : ℕ) : Prop :=
     a (coords (AbstractSimplicialComplex.vertex (orderComplex P) z)) ∈
       interior (a '' (coords '' spanned (Ici z)))
 
+omit [DecidableEq P] in
 /-- A frame into any real space of dimension `d` is a cell frame of dimension `d`. -/
 lemma hasCellFrame_of_clm {z : P} {d : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] (hV : Module.finrank ℝ V = d) (a : (P → ℝ) →L[ℝ] V)
@@ -821,7 +822,7 @@ lemma hasCellFrame_of_subsingleton [Subsingleton P] (z : P) : HasCellFrame z 0 :
   have hall (x : OrdReal P) : coords x = coords (AbstractSimplicialComplex.vertex (orderComplex P) z) := by
     funext p
     obtain rfl := Subsingleton.elim p z
-    rw [coords_vertex_apply, if_pos rfl]
+    rw [coords_vertex_apply, ite_eq_left rfl]
     have h1 := AbstractSimplicialComplex.Realization.sum_eq_one_of_support_subset _ x
       (s := {p}) fun q _ => Finset.mem_singleton.2 (Subsingleton.elim q p)
     rwa [Finset.sum_singleton] at h1
@@ -840,6 +841,7 @@ theorem HasCellFrame.standardSpherePair [Fintype P] {z : P} {d : ℕ} (h : HasCe
   obtain ⟨a, ha, hint⟩ := h
   exact standardSpherePair_spanned_Ioi ha hint
 
+omit [DecidableEq P] in
 /-- Continuous functions on a compact set with a coordinate-linear injection factor continuously
 through the image. -/
 lemma exists_continuousOn_comp {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -849,7 +851,7 @@ lemma exists_continuousOn_comp {V : Type*} [NormedAddCommGroup V] [NormedSpace �
   classical
   have : CompactSpace S := isCompact_iff_compactSpace.1 hS
   let g : S → V := fun y => a (coords (y : OrdReal P))
-  have hgc : Continuous g := a.continuous.comp (OrdReal.continuous_coords.comp continuous_subtype_val)
+  have hgc : Continuous g := a.continuous.comp (OrdReal.continuous_coords.comp continuous_subtypeVal)
   have hginj : Function.Injective g := fun y y' h =>
     Subtype.ext (coords_injective (ha ⟨_, y.2, rfl⟩ ⟨_, y'.2, rfl⟩ h))
   let H := (hgc.isClosedEmbedding hginj).isEmbedding.toHomeomorph
@@ -861,12 +863,12 @@ lemma exists_continuousOn_comp {V : Type*} [NormedAddCommGroup V] [NormedSpace �
     · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
       exact ⟨⟨y, hy⟩, rfl⟩
   refine ⟨fun v => if h : v ∈ range g then F (H.symm ⟨v, h⟩ : OrdReal P) else 0, ?_, fun y hy => ?_⟩
-  · rw [← hrange, continuousOn_iff_continuous_restrict]
-    refine (hF.comp (continuous_subtype_val.comp H.symm.continuous)).congr fun v => ?_
+  · rw [← hrange, continuousOn_iff_continuous_domRestrict]
+    refine (hF.comp (continuous_subtypeVal.comp H.symm.continuous)).congr fun v => ?_
     change F (H.symm v : OrdReal P) = if h : (v : V) ∈ range g then F (H.symm ⟨v, h⟩) else 0
-    rw [dif_pos v.2]
+    rw [dite_eq_left v.2]
   · have hmem : a (coords y) ∈ range g := ⟨⟨y, hy⟩, rfl⟩
-    simp only [dif_pos hmem]
+    simp only [dite_eq_left hmem]
     congr 1
     exact congrArg Subtype.val
       ((hgc.isClosedEmbedding hginj).isEmbedding.toHomeomorph_symm_apply ⟨y, hy⟩)
