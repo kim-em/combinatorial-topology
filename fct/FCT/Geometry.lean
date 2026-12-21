@@ -8,6 +8,7 @@ public import FCT.Geometry.CommonSubdivision
 public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
+public import FCT.Geometry.MarkedPair
 
 /-!
 # Geometric FCT
@@ -21,5 +22,7 @@ subdivision linearising a PL comparison (`FCT.Geometry.CommonSubdivision`), all 
 Tau Ceti; and the realisation of a completed tower with its strata, old part and marked images, and
 the geometric half of Prop 3.7 (`FCT.Geometry.Realisation`); and Wei's Lemma 3.10: completed coarsenings (`FCT.Geometry.CompletionCoarsening`), the transport
 half and the combinatorial input, with the geometric input isolated as a statement
-(`FCT.Geometry.Invariance`).
+(`FCT.Geometry.Invariance`); and the PL vocabulary of marked pairs of Wei's Definition 3.11
+(standard pairs, flat charts, proper flat charts) with its invariance under PL homeomorphisms
+(`FCT.Geometry.MarkedPair`, importing only Tau Ceti).
 -/
