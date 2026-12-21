@@ -741,6 +741,40 @@ theorem objSound_succOps (hf : FwdSound o) (hcod : CodOK o) (ho : ObjSound o L d
   obtain ⟨_, X, _, hX, hok, _⟩ := decZ_sound hf hcod ho hm hd
   exact ⟨X, hX, hok⟩
 
+/-- What a decoded rewrite records: its endpoints are decoded diagrams, its singular map is
+the dense singular map of its bodies, its singular components decode the bodies' singular
+witnesses, and its regular components are identities. -/
+theorem decZM_some {d : DiagN D R} {cones : List (Cone R)} {F : ZMap L}
+    (h : decZM o L dO dM d cones = some F) :
+    ∃ sl cs' bs, slicesAux o d.source d.cospans = .ok sl ∧ spliceFwd o 0 cones d.cospans = .ok cs' ∧
+      sparseToDense o.idR d.cospans cones = some bs ∧
+      decZ o L dO dM d = some F.dom ∧ decZ o L dO dM ⟨d.source, cs'⟩ = some F.cod ∧
+      (∀ j : Fin F.dom.len, (bodiesMap 0 bs)[j.val]? = some (F.sing j).val) ∧
+      F.reg = regDual F.sing ∧
+      (∀ j : Fin F.dom.len, dM (sl.getD (2 * j.val + 1) default)
+        ((bs.flatMap ConeBody.sing).getD j.val o.idR) = some (F.singC j)) ∧
+      (∀ i, F.regC i = L.id (F.dom.reg (F.reg i))) := by
+  unfold decZM at h
+  split at h
+  · rename_i X cs' sl bs hX hcs hsl hbs
+    split at h
+    · rename_i Y hY
+      split at h
+      · rename_i hlen
+        simp only [bind, Option.bind] at h
+        split at h
+        · cases h
+        rename_i singC hsc
+        simp only [pure, Option.some.injEq] at h
+        subst h
+        rw [optFn_eq_some] at hsc
+        refine ⟨sl, cs', bs, hsl, hcs, hbs, hX, hY, fun j => ?_, rfl, hsc, fun _ => rfl⟩
+        simp only [Fin.val_cast, denseMap]
+        exact List.getElem?_eq_getElem _
+      · cases h
+    · cases h
+  · cases h
+
 end Main
 
 /-! ## Level zero -/
