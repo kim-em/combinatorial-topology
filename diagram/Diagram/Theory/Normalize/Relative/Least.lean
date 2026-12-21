@@ -13,7 +13,7 @@ hits `h`, and normalisation commuting with post-composition by degeneracies show
 that both leg composites `legA h`, `legB h` equal the same degeneracy
 `δ = ν ≫ (d'(r_h) ≫ T.fwd h)`; so `dS h = δ` and both legs of `P` at `h` are
 identities, and `h` was deleted.  This replaces HRV's pullback argument
-(Prop `degeneracy-pullback`) in the rigid setting.
+(Prop `degeneracy-pullback`) for identity-based degeneracies.
 -/
 
 namespace Diagram.Theory.Normalize.Relative

@@ -7,8 +7,8 @@ The substantial part is `comp_ok`: the composite of valid dense zigzag maps is
 valid.  The HRV commutativity conditions of `f ≫ g` are obtained by walking along
 a fibre of `g` across the regular heights of the middle zigzag over which `f` has
 empty fibres ("chains"), alternating `f`'s empty-fibre triangles with `g`'s inner
-triangles.  Rigidity of `L.zz` uses that a monotone bijection `Fin n → Fin n` is
-the identity.
+triangles.  Relative rigidity of `L.zz` (`zz_rigid_of`) uses that a monotone
+bijection `Fin n → Fin n` is the identity.
 -/
 
 namespace Diagram.Theory.Normalize.Relative
@@ -452,7 +452,13 @@ theorem eq_id_of_comps (hL : Lawful L) (f : ZMap L) (hf : f.OK) (hlen : f.dom.le
   · funext j; exact hFs j
   · funext i; rw [hFrc i, hFr']
 
-theorem zz_rigid (hL : Lawful L) (f g : ZMap L) (hf : f.OK) (hg : g.OK) (h1 : f.cod = g.dom)
+/-- Rigidity relative to a class `R` of components: if mutually inverse valid maps
+with components in `R` are identities in `L`, the same holds in `L.zz`. -/
+theorem zz_rigid_of (hL : Lawful L) (R : L.Mor → Prop)
+    (hR : ∀ f g, R f → R g → L.MorOK f → L.MorOK g → L.tgt f = L.src g → L.tgt g = L.src f →
+      L.comp f g = L.id (L.src f) → L.comp g f = L.id (L.src g) → f = L.id (L.src f))
+    (f g : ZMap L) (hf : f.OK) (hg : g.OK) (hRf : (∀ j, R (f.singC j)) ∧ ∀ i, R (f.regC i))
+    (hRg : (∀ j, R (g.singC j)) ∧ ∀ i, R (g.regC i)) (h1 : f.cod = g.dom)
     (h2 : g.cod = f.dom) (e1 : ZMap.comp f g = ZMap.id f.dom) (e2 : ZMap.comp g f = ZMap.id g.dom) :
     f = ZMap.id f.dom := by
   obtain ⟨X, Y, F, Fr, Fs, Frc⟩ := f
@@ -490,7 +496,7 @@ theorem zz_rigid (hL : Lawful L) (f g : ZMap L) (hf : f.OK) (hg : g.OK) (h1 : f.
     have c1 := congrFun esc1 j
     have c2 := congrFun esc2 (F j)
     rw [hGF] at c2
-    have := hL.rigid (Fs j) (Gs (F j)) (hf.singC_ok j) (hg.singC_ok _)
+    have := hR (Fs j) (Gs (F j)) (hRf.1 j) (hRg.1 _) (hf.singC_ok j) (hg.singC_ok _)
       (by rw [hf.singC_tgt, hg.singC_src])
       (by rw [hg.singC_tgt, hf.singC_src]; change X.sing (G (F j)) = X.sing j; rw [hGF])
       (by rw [c1, hf.singC_src]) (by rw [c2, hg.singC_src])
@@ -499,7 +505,7 @@ theorem zz_rigid (hL : Lawful L) (f g : ZMap L) (hf : f.OK) (hg : g.OK) (h1 : f.
     have c1 := congrFun erc1 (Fr y)
     have c2 := congrFun erc2 y
     rw [hGrFr] at c1
-    exact hL.rigid (Frc y) (Grc (Fr y)) (hf.regC_ok y) (hg.regC_ok _)
+    exact hR (Frc y) (Grc (Fr y)) (hRf.2 y) (hRg.2 _) (hf.regC_ok y) (hg.regC_ok _)
       (by rw [hf.regC_tgt, hg.regC_src]; change Y.reg y = Y.reg (Gr (Fr y)); rw [hGrFr])
       (by rw [hg.regC_tgt, hf.regC_src])
       (by rw [c1, hf.regC_src]) (by rw [c2, hg.regC_src]; change _ = L.id (Y.reg (Gr (Fr y))); rw [hGrFr])
@@ -517,14 +523,13 @@ theorem Lawful.zz (hL : Lawful L) : Lawful L.zz where
   id_comp f hf := zz_id_comp hL f hf
   comp_id f hf := zz_comp_id hL f hf
   assoc f g h hf hg hh h1 h2 := zz_assoc hL f g h hf hg hh h1 h2
-  rigid f g hf hg h1 h2 e1 e2 := zz_rigid hL f g hf hg h1 h2 e1 e2
 
 /-- Every iterate of a lawful level is lawful. -/
 theorem Lawful.iter (hL : Lawful L) : ∀ n, Lawful (L.iter n)
   | 0 => hL
   | n + 1 => (Lawful.iter hL n).zz
 
-/-- Thin labels: a partial order is a lawful (rigid) level. -/
+/-- Thin labels: a partial order is a lawful level. -/
 theorem Lawful.ofPartialOrder (P : Type) [PartialOrder P] : Lawful (Level.ofPreorder P) where
   src_id _ := rfl
   tgt_id _ := rfl
@@ -540,10 +545,5 @@ theorem Lawful.ofPartialOrder (P : Type) [PartialOrder P] : Lawful (Level.ofPreo
   id_comp _ _ := rfl
   comp_id _ _ := rfl
   assoc _ _ _ _ _ _ _ _ := rfl
-  rigid f g hf hg h1 h2 _ _ := by
-    rcases f with ⟨a, b⟩; rcases g with ⟨c, d⟩
-    change a ≤ b at hf; change c ≤ d at hg; change b = c at h1; change d = a at h2
-    have : b = a := le_antisymm (h1 ▸ h2 ▸ hg) hf
-    change (a, b) = (a, a); rw [this]
 
 end Diagram.Theory.Normalize.Relative

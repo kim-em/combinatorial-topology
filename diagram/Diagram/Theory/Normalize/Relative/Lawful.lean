@@ -4,15 +4,16 @@ import Diagram.Theory.Normalize.Relative.RegDual
 # Lawful levels and the zigzag construction
 
 `Level` (K0) imposes no laws.  `Lawful L` collects the category laws of a level,
-stated for *valid* and *typed* data (validity is a separate predicate in K0), plus
-**rigidity**: mutually inverse valid maps are identities.  Rigidity is HRV's
-setting for ℕ-labelled diagrams (in a poset every isomorphism is an identity) and
-is the condition `IsoIsEqToHom` of PLAN B4; under it HRV's "isomorphism" tests are
-identity tests.
+stated for *valid* and *typed* data (validity is a separate predicate in K0).  No
+rigidity is assumed: labels may have non-identity isomorphisms.  The normaliser
+built on top tests for *identities* (dimension-0 degeneracies are identities); it
+coincides with HRV's isomorphism-based normalisation when isomorphisms are
+identities (PLAN B4 `IsoIsEqToHom`, e.g. HRV's ℕ labels), and is the
+identity-normal form otherwise (B0 `Divergence` exhibits the difference).
 
 This file proves the structural lemmas on dense zigzags and zigzag maps
 (extensionality, composition of `mk` data) and the easy laws of `L.zz`.  The
-validity of composites (`comp_ok`) and rigidity of `L.zz` are in
+validity of composites (`comp_ok`) and relative rigidity of `L.zz` are in
 `Diagram.Theory.Normalize.Relative.Category`.
 -/
 
@@ -20,7 +21,7 @@ namespace Diagram.Theory.Normalize.Relative
 
 open Diagram.Theory.Shape
 
-/-- The category laws of a level, for valid typed data, and rigidity. -/
+/-- The category laws of a level, for valid typed data. -/
 structure Lawful (L : Level) : Prop where
   src_id : ∀ a, L.src (L.id a) = a
   tgt_id : ∀ a, L.tgt (L.id a) = a
@@ -34,8 +35,6 @@ structure Lawful (L : Level) : Prop where
   comp_id : ∀ f, L.MorOK f → L.comp f (L.id (L.tgt f)) = f
   assoc : ∀ f g h, L.MorOK f → L.MorOK g → L.MorOK h → L.tgt f = L.src g → L.tgt g = L.src h →
     L.comp (L.comp f g) h = L.comp f (L.comp g h)
-  rigid : ∀ f g, L.MorOK f → L.MorOK g → L.tgt f = L.src g → L.tgt g = L.src f →
-    L.comp f g = L.id (L.src f) → L.comp g f = L.id (L.src g) → f = L.id (L.src f)
 
 variable {L : Level}
 
