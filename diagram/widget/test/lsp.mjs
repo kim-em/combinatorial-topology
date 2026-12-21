@@ -11,6 +11,7 @@ export class LeanServer {
     this.log = log
     this.diagnostics = new Map()
     this.proc.stdout.on('data', d => this.onData(d))
+    this.proc.stdin.on('error', () => {})
     this.proc.stderr.on('data', d => { if (this.log) process.stderr.write(`[lean] ${d}`) })
     this.proc.on('exit', code => {
       for (const [, p] of this.pending) p.reject(new Error(`lake serve exited (${code})`))
@@ -49,6 +50,7 @@ export class LeanServer {
     }
   }
   send(msg) {
+    if (this.closed && msg.method !== 'shutdown' && msg.method !== 'exit') return
     const body = JSON.stringify(msg)
     if (this.log) console.error('=>', body.slice(0, 300))
     const b = Buffer.from(body, 'utf8')
@@ -91,6 +93,7 @@ export class LeanServer {
     const sessionId = String(r.sessionId)
     const t = setInterval(() => this.notify('$/lean/rpc/keepAlive', { uri, sessionId }), 2000)
     t.unref()
+    ;(this.timers ??= []).push(t)
     return sessionId
   }
   rpcCall(uri, sessionId, position, method, params) {
@@ -98,6 +101,8 @@ export class LeanServer {
   }
   errors(uri) { return (this.diagnostics.get(uri) ?? []).filter(d => d.severity === 1) }
   async shutdown() {
+    for (const t of this.timers ?? []) clearInterval(t)
+    this.closed = true
     try { await Promise.race([this.request('shutdown', null), new Promise(r => setTimeout(r, 3000))]) } catch {}
     this.notify('exit', null)
     setTimeout(() => this.proc.kill('SIGKILL'), 2000).unref()

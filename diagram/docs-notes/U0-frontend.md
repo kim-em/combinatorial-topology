@@ -198,21 +198,7 @@ Run all of these from `diagram/`.
 
 ## 6. Limitations and next steps
 
-- **Selection.** Selection is by layer range, matching C0's tactic vocabulary. No named patterns
-  exist yet, and the layout cannot pick a single strand.
-- **Inside scalars.** Edits inside a scalar region (`action_scalar_rw/exchange … at k i j`) are not
-  in the vocabulary, so the user types them (R4). The scene shows a scalar `(μ ≫ f) ⊵ₗ M` as one
-  coupon. The next step is to show it as a nested sub-diagram.
-- **Structural morphisms.** Unitors and associators of monoidal goals are invisible: C0's normal
-  form forgets them, and unit wires disappear. In the R1 scenes this makes `β_ X (𝟙_ C)` a 1→1 box.
-  A structural-visibility toggle needs provenance from C1.
-- **Rule palette.** The palette is the marker's rule list; T0 is to supply it from the signature.
-  Rules with `←` must be tried by the server (it tries both directions). A palette entry cannot
-  itself contain `←`.
-- **Single-pane view.** There are no `inspect`, `slice`, zoom or pan and no multi-goal parallel
-  panes. Snapshot tokens are absent too, because each request is recomputed from the goals the
-  InfoView passes, which is stateless and survives server restarts. The goal fingerprint is a hash
-  of the pretty-printed target, not of the local context.
-- **Picking prototype.** The "native indexed picking" prototype was not started. The SVG nodes
-  carry `data-layer` and `data-side`, and the scene carries stable wire ids, which is the input an
-  indexed picker would use.
+U1 has addressed most of the limitations that were listed here: structural visibility, scalar
+sub-diagrams, named-pattern and strand selection, the template palette, proof reading, panes,
+slicing, zoom and pan. See `U1-editor.md`. The protocol is now version 2 and the scene schema is
+version 2. What remains open is listed in `U1-editor.md` §6.

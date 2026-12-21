@@ -1,4 +1,5 @@
 import Diagram.Widget.Edit
+import Diagram.Widget.Reader
 
 /-!
 # The diagram editor panel (U0 spike): RPC methods and widget module
@@ -12,10 +13,16 @@ RPC methods (all take the panel's `goals`, so they run in the goals' own `Contex
 
 | method | request | result |
 |---|---|---|
-| `Diagram.Widget.rpcScene` | goals, marker range | `Scene` (schema `diagram.scene` v1) and palette |
-| `Diagram.Widget.rpcSuggest` | goal, fingerprint, side, `i..j` | checked candidates with after-scenes |
+| `Diagram.Widget.rpcScene` | goals, marker range | `Scene` (schema `diagram.scene` v2) and palette |
+| `Diagram.Widget.rpcSuggest` | goal, fingerprint, `Selection` | checked candidates with after-scenes |
 | `Diagram.Widget.rpcPrepareEdit` | doc version, goal, fingerprint, marker, `EditAction` | `PlannedEdit` |
 | `Diagram.Widget.rpcPrepareUndo` | inserted range and text | versioned deleting `TextDocumentEdit` |
+| `Diagram.Widget.rpcProofSteps` | cursor position | `ProofView` (read-only, `Diagram.Widget.Reader`) |
+
+Two widget modules share one bundle: `DiagramPanel` (the editor, shown by the `diagram?` marker)
+and `DiagramReader` (the proof reader, opt-in with
+`show_panel_widgets [Diagram.Widget.DiagramReader]`).  The bundle tells them apart by their
+props (the reader has no `marker`).
 
 Each request carries `protocol`; a mismatch is refused.  `rpcPrepareEdit` refuses a stale
 document version, a goal whose fingerprint changed, and a marker range that no longer holds the
@@ -41,6 +48,8 @@ structure Scene where
   docVersion : Nat
   /-- Rule palette from the marker, as written in the source (display only). -/
   palette : Array String
+  /-- Number of laws of the template registry that the editor also offers. -/
+  registryLaws : Nat := 0
   goals : Array GoalScene
   error? : Option String := none
   deriving ToJson, FromJson
@@ -57,9 +66,7 @@ structure SuggestParams where
   marker : Lsp.Range
   goalIndex : Nat
   fingerprint : String
-  side : String
-  i : Nat
-  j : Nat
+  selection : Selection
   deriving RpcEncodable
 
 structure Candidate where
@@ -102,15 +109,18 @@ def readPalette (doc : FileWorker.EditableDocument) (marker : Lsp.Range) (env : 
   let t ← rangeText doc.meta.text marker
   parseMarker env t
 
-/-- Run `k` on goal `goalIndex` in its own context, with the palette from the document. -/
+/-- Run `k` on goal `goalIndex` in its own context, with the rule table (marker rules from the
+document, then the template registry) and the number of marker rules. -/
 def withGoal {α} (goals : Array Widget.InteractiveGoal) (goalIndex : Nat) (marker : Lsp.Range)
-    (k : MVarId → Array String → TermElabM α) : RequestM α := do
+    (k : MVarId → Array String → Nat → TermElabM α) : RequestM α := do
   let doc ← RequestM.readDoc
   let some g := goals[goalIndex]? | reject s!"no goal number {goalIndex}"
   let r ← g.ctx.val.runMetaM {} do
     match readPalette doc marker (← getEnv) with
     | .error e => return Except.error e
-    | .ok rules => return .ok (← (k g.mvarId rules).run')
+    | .ok rules =>
+      let table ← g.mvarId.withContext (ruleTable rules)
+      return .ok (← (k g.mvarId table rules.size).run')
   match r with
   | .ok a => return a
   | .error e => reject e
@@ -120,27 +130,30 @@ def rpcScene (p : SceneParams) : RequestM (RequestTask Scene) := RequestM.asTask
   checkProtocol p.protocol
   let doc ← RequestM.readDoc
   let mut palette := #[]
+  let mut nLawsTotal := 0
   let mut error? := none
   let mut goals := #[]
   for h : k in [:p.goals.size] do
     let g := p.goals[k]
-    let (s, pal) ← g.ctx.val.runMetaM {} do
+    let (s, pal, nLaws) ← g.ctx.val.runMetaM {} do
       let pal := readPalette doc p.marker (← getEnv)
-      return (← sceneOfGoal k g.mvarId, pal)
+      return (← sceneOfGoal k g.mvarId, pal, (← registryLaws).size)
     goals := goals.push s
+    nLawsTotal := nLaws
     match pal with
     | .ok r => palette := r
     | .error e => error? := some e
-  return { uri := doc.meta.uri, docVersion := doc.meta.version, palette, goals, error? }
+  return { uri := doc.meta.uri, docVersion := doc.meta.version, palette, registryLaws := nLawsTotal, goals,
+           error? }
 
 @[server_rpc_method]
 def rpcSuggest (p : SuggestParams) : RequestM (RequestTask SuggestResponse) := RequestM.asTask do
   checkProtocol p.protocol
-  withGoal p.goals p.goalIndex p.marker fun g rules => do
+  withGoal p.goals p.goalIndex p.marker fun g rules nMarker => do
     let fp ← goalFingerprint g
     if fp != p.fingerprint then
       return { candidates := #[], error? := some "the goal changed; refresh the scene" }
-    let cs ← suggestActions g rules p.side p.i p.j
+    let cs ← suggestFor g rules nMarker p.selection
     return { candidates := cs.map fun (a, r) => { action := a, result := r } }
 
 @[server_rpc_method]
@@ -150,7 +163,7 @@ def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := Requ
   if doc.meta.version != p.docVersion then
     reject s!"stale document: the request was made for version {p.docVersion}, \
       the document is at version {doc.meta.version}"
-  let r ← withGoal p.goals p.goalIndex p.marker fun g rules => do
+  let r ← withGoal p.goals p.goalIndex p.marker fun g rules _ => do
     let fp ← goalFingerprint g
     if fp != p.fingerprint then return .error "the goal changed since the scene was computed"
     planAction g rules p.action
@@ -171,11 +184,33 @@ def rpcPrepareUndo (p : UndoParams) : RequestM (RequestTask Lsp.TextDocumentEdit
     | .ok e => return e
     | .error e => reject e
 
+structure ProofStepsParams where
+  protocol : Nat
+  position : Lsp.Position
+  deriving ToJson, FromJson
+
+/-- The proof reader: the steps around the cursor with their diagrams (read-only). -/
+@[server_rpc_method]
+def rpcProofSteps (p : ProofStepsParams) : RequestM (RequestTask ProofView) := do
+  checkProtocol p.protocol
+  let doc ← RequestM.readDoc
+  let text := doc.meta.text
+  let pos := text.lspPosToUtf8Pos p.position
+  RequestM.withWaitFindSnapAtPos p.position fun snap => do
+    proofViewAt text snap.stx snap.infoTree pos
+
 /-- The panel. The bundle is built from `widget/src` and committed (see
 `docs-notes/U0-frontend.md`); no Node is needed to use it. -/
 @[widget_module]
 def DiagramPanel : Widget.Module where
   javascript := include_str ".." / ".." / "widget" / "dist" / "diagramPanel.js"
+
+/-- The proof reader panel: `show_panel_widgets [Diagram.Widget.DiagramReader]` shows, at any
+cursor position inside a tactic block or `calc` chain, the diagrams before and after each step.
+Same bundle as `DiagramPanel` (a distinct module, so a distinct hash). -/
+@[widget_module]
+def DiagramReader : Widget.Module where
+  javascript := DiagramPanel.javascript ++ "\n// Diagram.Widget.DiagramReader\n"
 
 /-- The marker shows the panel while the cursor is on it, and otherwise does nothing. -/
 @[tactic diagramEditorMarker]

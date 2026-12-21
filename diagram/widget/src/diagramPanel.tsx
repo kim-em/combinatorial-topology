@@ -1,20 +1,24 @@
 /*
- * Diagram editor panel (U0 spike).
+ * Diagram editor and proof reader panels.
  *
- * Loaded by the Lean InfoView as the widget module `Diagram.Widget.DiagramPanel`.  `react`,
- * `react/jsx-runtime` and `@leanprover/infoview` are *external*: the InfoView supplies its own
- * copies through its import map, so there is exactly one React in the page (a bundled second copy
- * would break hooks).
+ * Loaded by the Lean InfoView as the widget modules `Diagram.Widget.DiagramPanel` (the editor,
+ * shown by a `diagram?` marker, whose props carry the marker range) and
+ * `Diagram.Widget.DiagramReader` (the read-only proof reader, opt-in with `show_panel_widgets`).
+ * `react`, `react/jsx-runtime` and `@leanprover/infoview` are *external*: the InfoView supplies
+ * its own copies through its import map, so there is exactly one React in the page (a bundled
+ * second copy would break hooks).
  *
- * The panel never sends code to the server: it sends typed `EditAction`s, and the server answers
- * with checked tactic lines and versioned `TextDocumentEdit`s.
+ * The panels never send code to the server: the editor sends typed `EditAction`s and
+ * `Selection`s, and the server answers with checked tactic lines and versioned
+ * `TextDocumentEdit`s.
  */
 import * as React from 'react'
 import { EditorContext, useRpcSession } from '@leanprover/infoview'
 import type { PanelWidgetProps } from '@leanprover/infoview'
 import {
-  PROTOCOL_VERSION, Scene, GoalScene, Side, Selection, validateScene, layoutSide,
-  segmentPath, wireColour, clickLayer, structuralGlyph,
+  PROTOCOL_VERSION, Scene, GoalScene, Side, SubDiagram, Layer, Selection, ClickMode,
+  validateScene, validateGoals, layoutSide, sliceSub, segmentPath, wireColour, clickLayer,
+  clickStrand, layersInRect, describeSelection, nodeLabel, rangeOf, SideLayout,
 } from './scene'
 
 interface LspPosition { line: number; character: number }
@@ -23,95 +27,305 @@ interface TextDocumentEdit {
   textDocument: { uri: string; version: number | null }
   edits: { range: LspRange; newText: string }[]
 }
-interface EditAction { kind: string; side: string; i: number; j: number; rule: number; symm: boolean }
+interface EditAction {
+  kind: string; side: string; i: number; j: number; rule: number; symm: boolean
+  layers?: number[]; scalar?: number; wire?: number; occ?: number
+}
 interface CheckResult { tactic: string; ok: boolean; error?: string; after: GoalScene[] }
 interface Candidate { action: EditAction; result: CheckResult }
 interface PlannedEdit {
   protocol: number; tactic: string; edit: TextDocumentEdit; newSelection: LspRange
   insertedRange: LspRange; insertedText: string
 }
+interface ProofStep {
+  text: string; range: LspRange; kind: string; current: boolean
+  before: GoalScene[]; after: GoalScene[]; goalsBefore: number; goalsAfter: number
+  relation?: GoalScene; structuralOnly: boolean; error?: string
+}
+interface ProofView {
+  schema: string; version: number
+  sections: { kind: string; range: LspRange; steps: ProofStep[] }[]; error?: string
+}
 
-type Props = PanelWidgetProps & { marker: LspRange }
+type Props = PanelWidgetProps & { marker?: LspRange }
 
 const NS = 'Diagram.Widget.'
+const FG = 'var(--vscode-editor-foreground, #333)'
+const BG = 'var(--vscode-editor-background, #fff)'
 
 function errMsg(e: any): string {
   if (e && typeof e === 'object' && 'message' in e) return String(e.message)
   return String(e)
 }
 
-function SideView({ side, goal, sel, onClick }: {
-  side: Side; goal: number; sel?: Selection
-  onClick: (side: string, k: number, extend: boolean) => void
+/** View settings shared by all diagrams of a panel. */
+interface ViewSettings { structural: boolean; zoom: number }
+
+/** Interaction callbacks of one rendered diagram (absent: read-only). */
+interface DiagramHandlers {
+  /** canonical layer `k` clicked (in the diagram of scalar `scalar`, if given) */
+  onLayer?: (k: number, mode: ClickMode) => void
+  onStrand?: (boundary: number, pos: number) => void
+  onRegion?: (layers: number[], add: boolean) => void
+  onInfo?: (msg: string) => void
+}
+
+const modeOf = (e: React.MouseEvent | React.KeyboardEvent): ClickMode =>
+  e.shiftKey ? 'range' : (e.ctrlKey || e.metaKey) ? 'toggle' : 'replace'
+
+/** One diagram as SVG.  `canonOf` maps a layer of the drawn view to its canonical index. */
+function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf, testSide }: {
+  d: SubDiagram; name: string; zoom: number
+  highlight: (k: number) => boolean
+  strandSel?: { boundary: number; wire: number }
+  canonOf: (l: Layer) => number | undefined
+  h: DiagramHandlers
+  /** marks scalar layers with an inner diagram */
+  scalarOf?: (l: Layer) => boolean
+  /** `data-side` of the svg (only for the main view of a side) */
+  testSide?: string
 }) {
-  if (side.error)
-    return <div className="diagram-side-error" data-side={side.name}>{side.name}: {side.error}</div>
-  const L = layoutSide(side)
-  const wireById = new Map(side.wires.map(w => [w.id, w]))
-  const isSel = (k: number) => sel && sel.goal === goal && sel.side === side.name && sel.i <= k && k <= sel.j
+  const L: SideLayout = layoutSide(d)
+  const wireById = new Map(d.wires.map(w => [w.id, w]))
+  const [drag, setDrag] = React.useState<{ x0: number; y0: number; x1: number; y1: number } | undefined>()
+  const svgRef = React.useRef<SVGSVGElement>(null)
+  const toSvg = (e: React.PointerEvent) => {
+    const r = svgRef.current!.getBoundingClientRect()
+    return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom }
+  }
+  const segs = [...L.segments].sort((a, b) => (a.over ? 1 : 0) - (b.over ? 1 : 0))
   return (
-    <svg width={L.width} height={L.height} viewBox={`0 0 ${L.width} ${L.height}`}
-        role="img" aria-label={`${side.name} string diagram`} data-side={side.name}
-        style={{ display: 'block', flex: 'none' }}>
-      {L.segments.map((s, k) => {
+    <svg ref={svgRef} width={L.width * zoom} height={L.height * zoom} viewBox={`0 0 ${L.width} ${L.height}`}
+        role="img" aria-label={`${name} string diagram`} data-side={testSide} data-view={name}
+        style={{ display: 'block', flex: 'none', userSelect: 'none' }}>
+      {/* background: drag to select a region */}
+      <rect x={0} y={0} width={L.width} height={L.height} fill="transparent" className="diagram-bg"
+        onPointerDown={e => {
+          if (!h.onRegion || e.button !== 0 || e.altKey) return
+          const p = toSvg(e); setDrag({ x0: p.x, y0: p.y, x1: p.x, y1: p.y })
+          ;(e.target as Element).setPointerCapture?.(e.pointerId)
+        }}
+        onPointerMove={e => { if (drag) { const p = toSvg(e); setDrag({ ...drag, x1: p.x, y1: p.y }) } }}
+        onPointerUp={e => {
+          if (!drag) return
+          setDrag(undefined)
+          if (Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) < 6) return
+          h.onRegion?.(layersInRect(L, drag, canonOf), e.ctrlKey || e.metaKey || e.shiftKey)
+        }} />
+      {segs.map((s, k) => {
         const w = wireById.get(s.wire)
-        return <path key={`s${k}`} d={segmentPath(s)} fill="none"
-          stroke={wireColour(w?.label ?? '', w?.sort ?? 'C')}
-          strokeWidth={w?.sort === 'D' ? 5 : 2.2} data-wire={s.wire}>
-          <title>{w?.label}</title>
-        </path>
+        const sort = w?.sort ?? 'C'
+        const path = segmentPath(s)
+        const width = sort === 'D' ? 5 : sort === 'U' ? 1.5 : 2.2
+        return <g key={`s${k}`}>
+          {s.over && <path d={path} fill="none" stroke={BG} strokeWidth={width + 5} />}
+          <path d={path} fill="none" stroke={wireColour(w?.label ?? '', sort)}
+            strokeWidth={width} strokeDasharray={sort === 'U' ? '3 3' : undefined}
+            data-wire={s.wire} className="diagram-strand"
+            style={{ cursor: h.onStrand && s.fromB ? 'pointer' : undefined }}
+            onClick={e => { if (h.onStrand && s.fromB) { e.stopPropagation(); h.onStrand(s.fromB.k, s.fromB.pos) } }}>
+            <title>{w?.label}</title>
+          </path>
+        </g>
       })}
       {L.sourceLabels.map(l => <text key={`src${l.wire}`} x={l.x + 4} y={l.y + 9} fontSize={11}
-        fill="var(--vscode-editor-foreground, #333)">{wireById.get(l.wire)?.label}</text>)}
+        fill={FG}>{wireById.get(l.wire)?.label}</text>)}
       {L.targetLabels.map(l => <text key={`tgt${l.wire}`} x={l.x + 4} y={l.y} fontSize={11}
-        fill="var(--vscode-editor-foreground, #333)">{wireById.get(l.wire)?.label}</text>)}
+        fill={FG}>{wireById.get(l.wire)?.label}</text>)}
+      {h.onStrand && L.points.map(p => {
+        const on = strandSel && strandSel.boundary === p.k && strandSel.wire === p.pos
+        return <circle key={`p${p.k}.${p.pos}`} cx={p.x} cy={p.y} r={on ? 5 : 4}
+          className="diagram-point" data-boundary={p.k} data-pos={p.pos}
+          fill={on ? '#d62728' : 'transparent'} stroke={on ? '#d62728' : 'none'}
+          style={{ cursor: 'pointer' }}
+          onClick={e => { e.stopPropagation(); h.onStrand!(p.k, p.pos) }}>
+          <title>{`strand ${wireById.get(p.wire)?.label} (position ${p.pos} below layer ${p.k})`}</title>
+        </circle>
+      })}
       {L.nodes.map(n => {
-        const k = n.layer.index
-        const selected = isSel(k)
-        const fill = n.layer.kind === 'scalar' ? '#fde9c8' : n.layer.kind === 'structural' ? '#ddd' : '#e8f0fb'
-        const label = n.layer.kind === 'structural' ? structuralGlyph(n.layer.label) : n.layer.label
+        const l = n.layer
+        const c = canonOf(l)
+        const selected = c !== undefined && highlight(c)
+        const isBraid = l.braid !== undefined
+        const fill = l.kind === 'scalar' ? '#fde9c8' : l.kind === 'structural' ? '#ddd' : '#e8f0fb'
+        const label = nodeLabel(l)
+        const click = (mode: ClickMode) => {
+          if (c !== undefined) h.onLayer?.(c, mode)
+          else h.onInfo?.(l.kind === 'structural'
+            ? `${l.term} is structural (coherence): it is not a layer of the canonical diagram`
+            : `layer ${l.index} has no canonical number here; select it in the canonical view`)
+        }
         return (
-          <g key={`n${k}`} className="diagram-node" data-layer={k} data-side={side.name}
-              tabIndex={0} role="button" aria-pressed={selected ? 'true' : 'false'}
-              aria-label={`layer ${k}: ${n.layer.term}`}
-              style={{ cursor: 'pointer' }}
-              onClick={e => onClick(side.name, k, e.shiftKey)}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onClick(side.name, k, e.shiftKey) }}>
-            <title>{`${k}: ${n.layer.term}`}</title>
-            <rect x={n.x - n.w / 2} y={n.y - n.h / 2} width={n.w} height={n.h} rx={5}
-              fill={fill} stroke={selected ? '#d62728' : '#555'} strokeWidth={selected ? 2.5 : 1} />
-            {n.layer.kind !== 'structural' &&
+          <g key={`n${l.index}`} className="diagram-node" data-layer={c ?? ''} data-view-layer={l.index}
+              data-kind={l.kind} tabIndex={h.onLayer ? 0 : undefined} role={h.onLayer ? 'button' : undefined}
+              aria-pressed={selected ? 'true' : 'false'}
+              aria-label={`layer ${c ?? '-'}: ${l.term}`}
+              style={{ cursor: h.onLayer ? 'pointer' : undefined }}
+              onClick={e => { e.stopPropagation(); click(modeOf(e)) }}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') click(modeOf(e)) }}>
+            <title>{`${c ?? '·'}: ${l.term}`}</title>
+            {isBraid ?
+              <circle cx={n.x} cy={n.y} r={8} fill={selected ? 'rgba(214,39,40,0.15)' : 'transparent'}
+                stroke={selected ? '#d62728' : 'none'} strokeWidth={2} /> :
+              <rect x={n.x - n.w / 2} y={n.y - n.h / 2} width={n.w} height={n.h} rx={5}
+                fill={fill} stroke={selected ? '#d62728' : '#555'} strokeWidth={selected ? 2.5 : 1}
+                strokeDasharray={scalarOf?.(l) ? '4 2' : undefined} />}
+            {!isBraid && l.kind !== 'structural' &&
               <text x={n.x} y={n.y + 4} textAnchor="middle" fontSize={12} fill="#111">{label}</text>}
-            {n.layer.kind === 'structural' &&
+            {(isBraid || l.kind === 'structural') &&
               <text x={n.x + n.w / 2 + 3} y={n.y + 4} fontSize={10} fill="#666">{label}</text>}
           </g>)
       })}
+      {drag && <rect x={Math.min(drag.x0, drag.x1)} y={Math.min(drag.y0, drag.y1)}
+        width={Math.abs(drag.x1 - drag.x0)} height={Math.abs(drag.y1 - drag.y0)}
+        fill="rgba(31,119,180,0.1)" stroke="#1f77b4" strokeDasharray="4 2" pointerEvents="none" />}
     </svg>)
 }
 
-function GoalView({ g, sel, onClick }: {
-  g: GoalScene; sel?: Selection; onClick: (goal: number, side: string, k: number, extend: boolean) => void
+/** One side: its main (canonical or structural) view, and the insides of its scalars. */
+function SideView({ side, goal, sel, view, slice, onSelect, onInfo, readOnly }: {
+  side: Side; goal: number; sel?: Selection; view: ViewSettings
+  slice?: [number, number]
+  onSelect?: (f: (s: Selection | undefined) => Selection | undefined) => void
+  onInfo?: (msg: string) => void
+  readOnly?: boolean
 }) {
+  const [collapsed, setCollapsed] = React.useState<Set<number>>(new Set())
+  if (side.error)
+    return <div className="diagram-side-error" data-side={side.name}>{side.name}: {side.error}</div>
+  const structural = view.structural && side.structural && side.structural.layers !== undefined
+  let d: SubDiagram = structural ? side.structural! : side
+  if (slice && !structural) d = sliceSub(d, slice[0], slice[1])
+  const onSide = sel && sel.goal === goal && sel.side === side.name
+  const main = onSide && sel!.scalar === undefined && sel!.boundary === undefined
+  const canonOf = (l: Layer) => structural ? l.canon : l.index
+  const h: DiagramHandlers = readOnly || !onSelect ? {} : {
+    onLayer: (k, mode) => onSelect(s => clickLayer(s, goal, side.name, k, mode)),
+    onStrand: structural ? undefined : (b, pos) => onSelect(s => clickStrand(s, goal, side.name, b, pos)),
+    onRegion: (ls, add) => onSelect(s => {
+      const base = add && s && s.goal === goal && s.side === side.name && s.scalar === undefined ? s.layers : []
+      const layers = [...new Set([...base, ...ls])].sort((a, b) => a - b)
+      return layers.length ? { goal, side: side.name, layers } : s
+    }),
+    onInfo,
+  }
+  const scalars = side.scalars ?? []
+  const shown = scalars.filter(sc => sc.diagram.layers.length >= 2 && !collapsed.has(sc.layer))
   return (
-    <div className="diagram-goal" data-goal={g.index} data-fingerprint={g.fingerprint}>
-      <div className="font-code" style={{ whiteSpace: 'pre-wrap', marginBottom: 4 }}>{g.goal}</div>
-      {g.error ? <div className="diagram-goal-error">{g.error}</div> :
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflowX: 'auto' }}>
-          {g.sides.map((s, k) => <React.Fragment key={s.name}>
-            {k > 0 && <span style={{ fontSize: 18 }}>=</span>}
-            <SideView side={s} goal={g.index} sel={sel}
-              onClick={(side, layer, ext) => onClick(g.index, side, layer, ext)} />
-          </React.Fragment>)}
-        </div>}
-      <details>
-        <summary className="pointer">Layers (text)</summary>
-        {g.sides.map(s => <ol key={s.name} className="diagram-layer-list" data-side={s.name}>
-          {s.name}{s.layers.map(l => <li key={l.index}>{l.term}</li>)}</ol>)}
-      </details>
+    <div className="diagram-side" data-side-box={side.name} style={{ flex: 'none' }}>
+      {(structural && side.structural?.error) &&
+        <div style={{ fontSize: 11, opacity: 0.8 }}>{side.structural.error}</div>}
+      <DiagramSvg d={d} name={structural ? `${side.name}-structural` : side.name} zoom={view.zoom}
+        testSide={structural ? `${side.name}-structural` : side.name}
+        highlight={k => !!main && sel!.layers.includes(k)}
+        strandSel={onSide && sel!.boundary !== undefined ? { boundary: sel!.boundary, wire: sel!.wire! } : undefined}
+        canonOf={canonOf} h={h}
+        scalarOf={l => l.kind === 'scalar' && scalars.some(sc => sc.layer === l.index && sc.diagram.layers.length >= 2)} />
+      {shown.map(sc => {
+        const inner = view.structural && sc.structural && !sc.structural.error ? sc.structural : sc.diagram
+        const innerStructural = inner !== sc.diagram
+        const onThis = onSide && sel!.scalar === sc.layer
+        return (
+          <div key={sc.layer} className="diagram-scalar" data-side={side.name} data-scalar={sc.layer}
+              style={{ border: '1px dashed #d9a441', borderRadius: 6, marginTop: 4, padding: 2, background: 'rgba(253,233,200,0.25)' }}>
+            <div style={{ fontSize: 11 }}>
+              inside scalar layer {sc.layer}{' '}
+              <a className="pointer" onClick={() => setCollapsed(new Set([...collapsed, sc.layer]))}>(hide)</a>
+            </div>
+            <DiagramSvg d={inner} name={`${side.name}-scalar-${sc.layer}`} zoom={view.zoom * 0.85}
+              highlight={k => !!onThis && sel!.layers.includes(k)}
+              canonOf={l => innerStructural ? l.canon : l.index}
+              h={readOnly || !onSelect ? {} : {
+                onLayer: (k, mode) => onSelect(s => clickLayer(s, goal, side.name, k, mode === 'toggle' ? 'replace' : mode, sc.layer)),
+                onInfo,
+              }} />
+          </div>)
+      })}
+      {scalars.filter(sc => collapsed.has(sc.layer)).map(sc =>
+        <div key={`c${sc.layer}`} style={{ fontSize: 11 }}>
+          <a className="pointer" onClick={() => { const c = new Set(collapsed); c.delete(sc.layer); setCollapsed(c) }}>
+            show inside scalar layer {sc.layer}</a></div>)}
     </div>)
 }
 
-export default function DiagramPanel(props: Props) {
+/** One goal pane: the goal text and its two sides. */
+function GoalView({ g, sel, view, slice, onSelect, onInfo, readOnly, compact }: {
+  g: GoalScene; sel?: Selection; view: ViewSettings; slice?: { goal: number; side: string; i: number; j: number }
+  onSelect?: (f: (s: Selection | undefined) => Selection | undefined) => void
+  onInfo?: (msg: string) => void
+  readOnly?: boolean; compact?: boolean
+}) {
+  return (
+    <div className="diagram-goal" data-goal={g.index} data-fingerprint={g.fingerprint}>
+      <div className="font-code" style={{ whiteSpace: 'pre-wrap', marginBottom: 4, fontSize: compact ? 11 : undefined }}>{g.goal}</div>
+      {g.error ? <div className="diagram-goal-error">{g.error}</div> :
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {g.sides.map((s, k) => <React.Fragment key={s.name}>
+            {k > 0 && <span style={{ fontSize: 18 }}>=</span>}
+            <SideView side={s} goal={g.index} sel={sel} view={view} readOnly={readOnly}
+              slice={slice && slice.goal === g.index && slice.side === s.name ? [slice.i, slice.j] : undefined}
+              onSelect={onSelect} onInfo={onInfo} />
+          </React.Fragment>)}
+        </div>}
+      {!compact && <details>
+        <summary className="pointer">Layers (text)</summary>
+        {g.sides.map(s => <ol key={s.name} className="diagram-layer-list" data-side={s.name}>
+          {s.name}{s.layers.map(l => <li key={l.index}>{l.term}</li>)}</ol>)}
+      </details>}
+    </div>)
+}
+
+/** Zoom and structure controls. */
+function ViewControls({ view, setView, extra }: {
+  view: ViewSettings; setView: (v: ViewSettings) => void; extra?: React.ReactNode
+}) {
+  const z = (f: number) => setView({ ...view, zoom: Math.min(3, Math.max(0.4, +(view.zoom * f).toFixed(2))) })
+  return (
+    <div className="diagram-controls" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' }}>
+      <label title="show associators, unitors, ⊗≫ coherences and unit wires 𝟙_ as written">
+        <input type="checkbox" data-testid="structural" checked={view.structural}
+          onChange={e => setView({ ...view, structural: e.target.checked })} /> structure
+      </label>
+      <button data-testid="zoom-out" onClick={() => z(1 / 1.25)} title="zoom out">−</button>
+      <span data-testid="zoom">{Math.round(view.zoom * 100)}%</span>
+      <button data-testid="zoom-in" onClick={() => z(1.25)} title="zoom in">+</button>
+      <button onClick={() => setView({ ...view, zoom: 1 })} title="reset zoom">1:1</button>
+      {extra}
+    </div>)
+}
+
+/** A scrollable, resizable pane: scroll or Alt-drag (or middle-drag) to pan, Ctrl+wheel to zoom. */
+function Pane({ children, view, setView, testid }: {
+  children: React.ReactNode; view: ViewSettings; setView: (v: ViewSettings) => void; testid?: string
+}) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const pan = React.useRef<{ x: number; y: number; l: number; t: number } | undefined>()
+  return (
+    <div ref={ref} className="diagram-pane" data-testid={testid}
+      style={{ overflow: 'auto', resize: 'both', maxHeight: 560, minWidth: 160, border: '1px solid rgba(128,128,128,0.35)', borderRadius: 4, padding: 4 }}
+      onWheel={e => {
+        if (!e.ctrlKey) return
+        e.preventDefault()
+        const f = e.deltaY < 0 ? 1.1 : 1 / 1.1
+        setView({ ...view, zoom: Math.min(3, Math.max(0.4, +(view.zoom * f).toFixed(2))) })
+      }}
+      onPointerDown={e => {
+        if (!(e.button === 1 || e.altKey) || !ref.current) return
+        pan.current = { x: e.clientX, y: e.clientY, l: ref.current.scrollLeft, t: ref.current.scrollTop }
+        e.preventDefault()
+      }}
+      onPointerMove={e => {
+        if (!pan.current || !ref.current) return
+        ref.current.scrollLeft = pan.current.l - (e.clientX - pan.current.x)
+        ref.current.scrollTop = pan.current.t - (e.clientY - pan.current.y)
+      }}
+      onPointerUp={() => { pan.current = undefined }}
+      onPointerLeave={() => { pan.current = undefined }}>
+      {children}
+    </div>)
+}
+
+function DiagramEditor(props: Props & { marker: LspRange }) {
   const rs = useRpcSession()
   const ec = React.useContext(EditorContext)
   const [scene, setScene] = React.useState<Scene | undefined>()
@@ -121,6 +335,9 @@ export default function DiagramPanel(props: Props) {
   const [status, setStatus] = React.useState<string>('')
   const [lastEdit, setLastEdit] = React.useState<PlannedEdit | undefined>()
   const [busy, setBusy] = React.useState(false)
+  const [view, setView] = React.useState<ViewSettings>({ structural: false, zoom: 1 })
+  const [focus, setFocus] = React.useState<number | undefined>()
+  const [slice, setSlice] = React.useState<{ goal: number; side: string; i: number; j: number } | undefined>()
 
   // (Re)load the scene whenever the goals or the marker change.  The InfoView may re-render the
   // panel with equal goals; the selection survives as long as its goal's fingerprint is unchanged.
@@ -135,6 +352,7 @@ export default function DiagramPanel(props: Props) {
         const same = (g: number) => !bad && old !== undefined &&
           old.goals[g]?.fingerprint === s.goals[g]?.fingerprint
         setSel(cur => cur && same(cur.goal) ? cur : undefined)
+        setSlice(cur => cur && same(cur.goal) ? cur : undefined)
         if (bad) { setError(bad); setScene(undefined); sceneRef.current = undefined }
         else { setError(s.error); setScene(s); sceneRef.current = s }
       })
@@ -150,7 +368,8 @@ export default function DiagramPanel(props: Props) {
     setCands(undefined)
     rs.call<any, { candidates: Candidate[]; error?: string }>(NS + 'rpcSuggest', {
       protocol: PROTOCOL_VERSION, goals: props.goals, marker: props.marker, goalIndex: sel.goal,
-      fingerprint: g.fingerprint, side: sel.side, i: sel.i, j: sel.j,
+      fingerprint: g.fingerprint,
+      selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire },
     }).then(r => {
       if (cancelled) return
       setCands(r.candidates)
@@ -193,6 +412,9 @@ export default function DiagramPanel(props: Props) {
   }
 
   const copyText = (t: string) => { void ec.api.copyToClipboard(t) }
+  const onSelect = (f: (s: Selection | undefined) => Selection | undefined) => setSel(s => f(s))
+  const range = sel && sel.scalar === undefined && sel.boundary === undefined ? rangeOf(sel.layers) : undefined
+  const goals = scene ? scene.goals.filter(g => focus === undefined || g.index === focus) : []
 
   return (
     <details open className="diagram-panel" data-testid="diagram-panel">
@@ -201,21 +423,37 @@ export default function DiagramPanel(props: Props) {
         {error && <div className="diagram-error" style={{ color: 'var(--vscode-errorForeground, #c00)' }}>{error}</div>}
         {!scene && !error && <div>Loading diagram…</div>}
         {scene && scene.goals.length === 0 && <div>No goals.</div>}
-        {scene && scene.goals.map(g =>
-          <GoalView key={g.index} g={g} sel={sel}
-            onClick={(goal, side, k, ext) => setSel(clickLayer(sel, goal, side, k, ext))} />)}
+        {scene && <ViewControls view={view} setView={setView} extra={<>
+          {scene.goals.length > 1 && <span>
+            goals:{' '}
+            <button data-testid="goals-all" disabled={focus === undefined} onClick={() => setFocus(undefined)}>all</button>
+            {scene.goals.map(g => <button key={g.index} data-testid={`goal-${g.index}`} disabled={focus === g.index}
+              onClick={() => setFocus(g.index)}>{g.index + 1}</button>)}
+          </span>}
+          {range && !slice && <button data-testid="slice" onClick={() => setSlice({ goal: sel!.goal, side: sel!.side, i: range[0], j: range[1] })}
+            title="show only the selected layers">slice {range[0]}..{range[1]}</button>}
+          {slice && <button data-testid="unslice" onClick={() => setSlice(undefined)}>show all layers</button>}
+        </>} />}
+        {scene && <div className="diagram-goals" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-start' }}>
+          {goals.map(g =>
+            <Pane key={g.index} view={view} setView={setView} testid={`pane-${g.index}`}>
+              {scene.goals.length > 1 && <div style={{ fontSize: 11, opacity: 0.8 }}>goal {g.index + 1} of {scene.goals.length}</div>}
+              <GoalView g={g} sel={sel} view={view} slice={slice} onSelect={onSelect} onInfo={setStatus} />
+            </Pane>)}
+        </div>}
         {scene && <div className="diagram-palette" style={{ marginTop: 6 }}>
-          Rules: {scene.palette.length === 0 ? <i>none (write <code>diagram? [rule, …]</code>)</i> :
+          Rules: {scene.palette.length === 0 ? <i>none written (<code>diagram? [rule, …]</code>)</i> :
             scene.palette.map((r, k) => <code key={k} style={{ marginRight: 8 }}>{r}</code>)}
+          {(scene.registryLaws ?? 0) > 0 && <span style={{ opacity: 0.8 }}> + {scene.registryLaws} template laws</span>}
         </div>}
         {sel && <div className="diagram-selection" style={{ marginTop: 6 }}>
-          Selected {sel.side} layers {sel.i}..{sel.j} (shift-click to extend).
+          {describeSelection(sel)} (shift-click: range, ctrl-click: add a layer, drag: region, click a strand: insert).
         </div>}
         {sel && !cands && <div>Checking moves…</div>}
         {cands && cands.length === 0 && <div className="diagram-no-moves">No checked move applies to this selection.</div>}
         {cands && cands.length > 0 && <ul className="diagram-candidates">
           {cands.map((c, k) => <li key={k} style={{ marginBottom: 4 }}>
-            <button disabled={busy} data-tactic={c.result.tactic}
+            <button disabled={busy} data-tactic={c.result.tactic} data-kind={c.action.kind}
               onClick={() => apply(c.action, sel!.goal)}>Insert</button>{' '}
             <code>{c.result.tactic}</code>{' '}
             <a className="pointer" title="copy the step" onClick={() => copyText(c.result.tactic)}>⧉</a>
@@ -231,4 +469,75 @@ export default function DiagramPanel(props: Props) {
         </div>
       </div>
     </details>)
+}
+
+/** Before → after diagrams of one step of an existing proof. */
+function StepView({ st, view, uri, open }: { st: ProofStep; view: ViewSettings; uri: string; open: boolean }) {
+  const ec = React.useContext(EditorContext)
+  const goTo = () => { void ec.revealLocation({ uri, range: { start: st.range.start, end: st.range.start } }) }
+  const small = { ...view, zoom: view.zoom * 0.75 }
+  const sides = (g: GoalScene) => <GoalView g={g} view={small} readOnly compact />
+  return (
+    <details open={open} className="diagram-step" data-testid="proof-step" data-current={st.current ? 'true' : 'false'}
+        style={{ borderLeft: st.current ? '3px solid #1f77b4' : '3px solid transparent', paddingLeft: 4, marginBottom: 4 }}>
+      <summary className="pointer">
+        <code onClick={e => { e.preventDefault(); goTo() }} title="go to this step">{st.text}</code>
+        {st.structuralOnly && <span data-testid="structural-only" style={{ marginLeft: 6, fontSize: 11, opacity: 0.75 }}>(structural only)</span>}
+        {st.error && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--vscode-errorForeground, #c00)' }}>{st.error}</span>}
+      </summary>
+      {st.relation && <div style={{ display: 'flex', gap: 6, alignItems: 'center' }} data-testid="calc-relation">
+        {st.relation.error ? <span>{st.relation.error}</span> : sides(st.relation)}
+      </div>}
+      {st.kind === 'tactic' && !st.error && <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div data-testid="before"><div style={{ fontSize: 11, opacity: 0.8 }}>before{st.goalsBefore > 1 ? ` (${st.goalsBefore} goals)` : ''}</div>
+          {st.before.length ? sides(st.before[0]) : <i>no goals</i>}</div>
+        <div style={{ fontSize: 18, alignSelf: 'center' }}>⟶</div>
+        <div data-testid="after"><div style={{ fontSize: 11, opacity: 0.8 }}>after{st.goalsAfter > 1 ? ` (${st.goalsAfter} goals)` : ''}</div>
+          {st.after.length ? st.after.map(g => <div key={g.index}>{sides(g)}</div>) : <i>goal closed</i>}</div>
+      </div>}
+    </details>)
+}
+
+/** The read-only proof reader: steps around the cursor with their diagrams. */
+function ProofReader(props: Props) {
+  const rs = useRpcSession()
+  const [pv, setPv] = React.useState<ProofView | undefined>()
+  const [error, setError] = React.useState<string | undefined>()
+  const [view, setView] = React.useState<ViewSettings>({ structural: false, zoom: 1 })
+  const [all, setAll] = React.useState(false)
+  const pos = props.pos
+  React.useEffect(() => {
+    let cancelled = false
+    rs.call<any, ProofView>(NS + 'rpcProofSteps', { protocol: PROTOCOL_VERSION, position: { line: pos.line, character: pos.character } })
+      .then(v => {
+        if (cancelled) return
+        const bad = v.schema !== 'diagram.proof' || v.version !== 1 ? 'unsupported proof view' :
+          validateGoals(v.sections.flatMap(s => s.steps.flatMap(st => [...st.before, ...st.after, ...(st.relation ? [st.relation] : [])])))
+        if (bad) { setError(bad); setPv(undefined) } else { setError(v.error); setPv(v) }
+      })
+      .catch(e => { if (!cancelled) { setError(errMsg(e)); setPv(undefined) } })
+    return () => { cancelled = true }
+  }, [rs, pos.uri, pos.line, pos.character])
+  return (
+    <details open className="diagram-reader" data-testid="diagram-reader">
+      <summary className="mv2 pointer">Diagram proof reader</summary>
+      <div className="ml1">
+        <ViewControls view={view} setView={setView} extra={
+          <label><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} data-testid="expand-all" /> expand all</label>} />
+        {error && <div style={{ opacity: 0.8 }}>{error}</div>}
+        {!pv && !error && <div>Loading…</div>}
+        {pv && pv.sections.map((s, k) =>
+          <div key={k} className="diagram-section" data-testid={`section-${s.kind}`} style={{ marginBottom: 8 }}>
+            <div style={{ fontSize: 11, opacity: 0.8 }}>{s.kind === 'calc' ? 'calc chain' : 'tactic block'}, lines {s.range.start.line + 1}–{s.range.end.line + 1} ({s.steps.length} steps)</div>
+            <Pane view={view} setView={setView}>
+              {s.steps.map((st, j) => <StepView key={`${k}.${j}.${all}`} st={st} view={view} uri={pos.uri} open={all || st.current} />)}
+            </Pane>
+          </div>)}
+      </div>
+    </details>)
+}
+
+export default function DiagramPanel(props: Props) {
+  if (props.marker) return <DiagramEditor {...props} marker={props.marker} />
+  return <ProofReader {...props} />
 }

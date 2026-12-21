@@ -31,6 +31,7 @@ Diagram.Widget                    # [U0]
 Diagram.Widget.Edit               # [U0]
 Diagram.Widget.Panel              # [U0]
 Diagram.Widget.Scene              # [U0]
+Diagram.Widget.Reader             # [U1] (imports Diagram.Widget.Scene)
 Diagram.Tactic.Template.Command   # [T0]
 Diagram.Tactic.Template.Compile   # [T0]
 Diagram.Tactic.Template.Internal  # [T0]
