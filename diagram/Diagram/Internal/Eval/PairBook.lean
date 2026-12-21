@@ -1,6 +1,7 @@
 module
 
 public import Diagram.Internal.Eval.Resolve3Main
+public import Diagram.Internal.Eval.ResolveTyped
 
 /-!
 # Diagram.Internal.Eval.PairBook — the segments of a checked cospan (PLAN §7.1 K1)
@@ -750,5 +751,266 @@ theorem book_pairCones (hT : Tagged P) : (F B : List MergeG) → (dF dB : Int) �
     book_pairGo hT m F (book_pairCones hT F) B _ _ _ _ _ _ _ _ _ h
 
 end Pairing
+
+/-! ## From the bottom-up bookkeeping to the segments processed top down -/
+
+section TopDown
+
+variable {P : CheckedPres}
+
+theorem segsNext_append (hs : List (List Event)) (A : List (MergeG × MergeG)) (x : MergeG × MergeG) :
+    segsNext P hs (A ++ [x]) = mNext P x.1 x.2 (segsNext P hs A) := by
+  induction A generalizing hs with
+  | nil => rfl
+  | cons y A ih => exact ih _
+
+theorem segsFacts_append {a b : Nat} {w : Word} (hs : List (List Event))
+    (A : List (MergeG × MergeG)) (x : MergeG × MergeG) :
+    SegsFacts P a b w hs (A ++ [x]) ↔
+      SegsFacts P a b w hs A ∧ SegFacts P a b w (segsNext P hs A) x.1 x.2 := by
+  induction A generalizing hs with
+  | nil => simp [SegsFacts, segsNext]
+  | cons y A ih =>
+    simp only [List.cons_append, SegsFacts, segsNext, ih, and_assoc]
+
+theorem mNext_take {m m' : MergeG} {hs : List (List Event)} {K : Nat} (hK : K ≤ m.j)
+    (hK' : K ≤ hs.length) : (mNext P m m' hs).take K = hs.take K := by
+  simp only [mNext]
+  rw [List.take_append_of_le_length (by simp; omega), List.take_take, Nat.min_eq_left hK]
+
+theorem segsNext_prefix : (L : List (MergeG × MergeG)) → (pos : Nat) → (H : List (List Event)) →
+    OrdM pos (L.map Prod.fst) → (∀ x ∈ L, x.1.j + x.1.n ≤ H.length) → pos ≤ H.length →
+    (segsNext P H L.reverse).take pos = H.take pos ∧ pos ≤ (segsNext P H L.reverse).length
+  | [], _, _, _, _, h => ⟨rfl, h⟩
+  | (m, m') :: L, pos, H, ho, hl, hp => by
+    have hm := hl (m, m') (by simp)
+    obtain ⟨ih1, ih2⟩ := segsNext_prefix L (m.j + m.n) H ho.2
+      (fun x hx => hl x (by simp [hx])) hm
+    have h0 : pos ≤ m.j := ho.1
+    rw [List.reverse_cons, segsNext_append]
+    simp only
+    refine ⟨?_, ?_⟩
+    · rw [mNext_take h0 (by omega)]
+      have := congrArg (List.take pos) ih1
+      simp only [List.take_take, Nat.min_eq_left (show pos ≤ m.j + m.n by omega)] at this
+      exact this
+    · simp only [mNext, List.length_append, List.length_take]
+      omega
+
+/-- **The segments, processed from the top down, have their facts**, if each forward block is
+the source of its cone in the heights `H`, and each 3-cell has its window in the word below. -/
+theorem segsFacts_of_blocks {a b : Nat} {w : Word} : (L : List (MergeG × MergeG)) → (pos : Nat) →
+    (H : List (List Event)) → OrdM pos (L.map Prod.fst) →
+    (∀ x ∈ L, x.1.j + x.1.n ≤ H.length ∧ x.1.src P = some ((H.drop x.1.j).take x.1.n) ∧
+      PairKind P x.1 x.2 ∧ x.1.Window (P := P) a (seqApply P w (flat (H.take x.1.j)))) →
+    SegsFacts P a b w H L.reverse
+  | [], _, _, _, _ => trivial
+  | (m, m') :: L, pos, H, ho, hx => by
+    have hm := hx (m, m') (by simp)
+    rw [List.reverse_cons, segsFacts_append]
+    refine ⟨segsFacts_of_blocks L (m.j + m.n) H ho.2 fun x hx' => hx x (by simp [hx']), ?_⟩
+    obtain ⟨h1, h2⟩ := segsNext_prefix (P := P) L (m.j + m.n) H ho.2
+      (fun x hx' => (hx x (by simp [hx'])).1) hm.1
+    set Y := segsNext P H L.reverse
+    have hY : Y.take m.j = H.take m.j := by
+      have := congrArg (List.take m.j) h1
+      simp only [List.take_take, Nat.min_eq_left (show m.j ≤ m.j + m.n by omega)] at this
+      exact this
+    refine ⟨by simpa using h2, ?_, hm.2.2.1, ?_⟩
+    · have e : (Y.drop m.j).take m.n = (H.drop m.j).take m.n := by
+        have e1 : ∀ Z : List (List Event), (Z.drop m.j).take m.n = (Z.take (m.j + m.n)).drop m.j :=
+          fun Z => by rw [List.drop_take]; simp
+        rw [e1, e1, h1]
+      simp only
+      rw [e]; exact hm.2.1
+    · simp only
+      rw [hY]; exact hm.2.2.2
+
+/-- The heights after the segments, processed from the top down, are those built from the bottom. -/
+theorem segsNext_build : (L : List (MergeG × MergeG)) → (pos : Nat) → (A hs : List (List Event)) →
+    A.length = pos → OrdM pos (L.map Prod.fst) → (∀ x ∈ L, x.1.j - pos + x.1.n ≤ hs.length) →
+    segsNext P (A ++ hs) L.reverse = A ++ build P pos hs L
+  | [], _, _, _, _, _, _ => rfl
+  | (m, m') :: L, pos, A, hs, hA, ho, hl => by
+    have hm : m.j - pos + m.n ≤ hs.length := hl (m, m') (by simp)
+    have h0 : pos ≤ m.j := ho.1
+    set g := m.j - pos with hg
+    have ih := segsNext_build L (m.j + m.n) (A ++ hs.take (g + m.n)) (hs.drop (g + m.n))
+      (by simp; omega) ho.2 (fun x hx => by
+        have h5 : x.1.j - pos + x.1.n ≤ hs.length := hl x (by simp [hx])
+        have h6 : m.j + m.n ≤ x.1.j := ho.2.le_of_mem x.1 (List.mem_map_of_mem hx)
+        simp only [List.length_drop]; omega)
+    rw [List.append_assoc, List.take_append_drop] at ih
+    rw [List.reverse_cons, segsNext_append, ih]
+    simp only [mNext, build]
+    set B' := build P (m.j + m.n) (hs.drop (g + m.n)) L
+    have hT : (hs.take (g + m.n)).length = g + m.n := by simp; omega
+    have e1 : (A ++ hs.take (g + m.n) ++ B').take m.j = A ++ hs.take g := by
+      rw [List.append_assoc, List.take_append, List.take_of_length_le (by omega), hA,
+        List.take_append, hT, show m.j - pos - (g + m.n) = 0 by omega, List.take_zero,
+        List.append_nil, List.take_take, Nat.min_eq_left (by omega : m.j - pos ≤ g + m.n)]
+    have e2 : (A ++ hs.take (g + m.n) ++ B').drop (m.j + m.n) = B' := by
+      rw [List.append_assoc, List.drop_append, List.drop_of_length_le (by omega), hA,
+        List.drop_append, hT, List.drop_of_length_le (by simp; omega),
+        show m.j + m.n - pos - (g + m.n) = 0 by omega, List.drop_zero, List.nil_append,
+        List.nil_append]
+    rw [e1, e2]
+    simp only [List.append_assoc, hg]
+
+end TopDown
+
+/-! ## The facts of the segments of a classified cospan -/
+
+section Classified
+
+variable {P : CheckedPres}
+
+theorem mapM_getElem? {α β : Type} {f : α → Option β} : {l : List α} → {l' : List β} →
+    l.mapM f = some l' → ∀ {q : Nat} {x : α}, l[q]? = some x → ∃ y, l'[q]? = some y ∧ f x = some y
+  | [], _, _, _, _, hx => by simp at hx
+  | a :: l, l', h, q, x, hx => by
+    obtain ⟨y, r, hy, hr, rfl⟩ := mapM_cons_some h
+    cases q with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hx
+      subst hx; exact ⟨y, rfl, hy⟩
+    | succ q =>
+      simp only [List.getElem?_cons_succ] at hx ⊢
+      exact mapM_getElem? hr hx
+
+theorem sht_length : (F : List MergeG) → (d : Int) → (sht F d).length = F.length
+  | [], _ => rfl
+  | _ :: F, _ => by simp [sht, sht_length F]
+
+theorem sht_getElem? : {F : List MergeG} → {Fk : List (Cone (Rew 1))} →
+    F.mapM (·.cone P) = some Fk → ∀ (q : Nat) (d : Int), q < F.length →
+    (sht F d)[q]? = some (tgtHt Fk q - d)
+  | [], _, _, _, _, hq => absurd hq (by simp)
+  | m :: F, Fk, hF, q, d, hq => by
+    obtain ⟨k, r, hk, hr, rfl⟩ := mapM_cons_some hF
+    obtain ⟨hi, hn, -⟩ := MergeG.cone_spec hk
+    cases q with
+    | zero => simp [sht, tgtHt, hi]
+    | succ q =>
+      simp only [sht, List.getElem?_cons_succ]
+      rw [sht_getElem? hr q _ (by simpa using hq)]
+      simp only [tgtHt, List.getElem?_cons_succ, List.take_succ_cons, List.map_cons, List.sum_cons,
+        hn, Option.some.injEq]
+      omega
+
+/-- The 3-cells of merge cones with the same code. -/
+theorem gens_eq_of_cone (hT : Tagged P) (hT3 : Tagged3 P) (hT3b : Tagged3Bwd P) {m m' : MergeG}
+    {k : Cone (Rew 1)} (hm : m.cone P = some k) (hm' : m'.cone P = some k) : m.gens = m'.gens := by
+  have h := items_strip_of_target hT hT3 hT3b hm hm' rfl
+  have e : ∀ l : List MItem, (l.map MItem.strip).filterMap
+      (fun | .cell o g _ => some (o, g) | .ev .. => none) =
+      l.filterMap (fun | .cell o g _ => some (o, g) | .ev .. => none) := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons x l ih => rcases x <;> simp [MItem.strip, ih]
+  calc m.gens = (m.items.map MItem.strip).filterMap
+        (fun | .cell o g _ => some (o, g) | .ev .. => none) := (e m.items).symm
+    _ = (m'.items.map MItem.strip).filterMap
+        (fun | .cell o g _ => some (o, g) | .ev .. => none) := by rw [h]
+    _ = m'.gens := e m'.items
+
+/-- The classification of the cones of one leg, as the invariant needs it. -/
+theorem cls_of_classified (hT : Tagged P) (hT3 : Tagged3 P) (hT3b : Tagged3Bwd P) {d : Diag 3}
+    (hC : ConeClassified P d) {j : Nat} {c : Cospan (Rew 2)}
+    (hc : (show List (Cospan (Rew 2)) from d.cospans)[j]? = some c) (b : Bool)
+    {F B : List MergeG}
+    (hF : F.mapM (·.cone P) = some (legCones (if b then c.bwd else c.fwd)))
+    (hB : B.mapM (·.cone P) = some (legCones (if b then c.fwd else c.bwd))) :
+    ∀ p ∈ F.zip (sht F 0), p.1.gens = [] ∨ p.2 ∈ sht B 0 := by
+  intro p hp
+  obtain ⟨q, hq⟩ := List.mem_iff_getElem?.mp hp
+  obtain ⟨h1, h2⟩ := List.getElem?_zip_eq_some.mp hq
+  obtain ⟨k, hk, hmk⟩ := mapM_getElem? hF h1
+  have hqF : q < F.length := (List.getElem?_eq_some_iff.mp h1).1
+  rw [sht_getElem? hF q 0 hqF, Option.some.injEq] at h2
+  obtain ⟨m₀, -, hm₀, -, h⟩ := hC j c b q k hc hk
+  rcases h with ⟨q', k', hk', -, hq'⟩ | ⟨hg, -⟩
+  · right
+    have hq'B : q' < B.length := by
+      rw [← mapM_length hB]; exact (List.getElem?_eq_some_iff.mp hk').1
+    have := sht_getElem? hB q' 0 hq'B
+    have e : tgtHt (legCones (if b then c.fwd else c.bwd)) q' - 0 = p.2 := by
+      rw [Int.sub_zero] at h2 ⊢; exact hq'.trans h2
+    rw [e] at this
+    exact List.mem_of_getElem? this
+  · left
+    rw [gens_eq_of_cone hT hT3 hT3b hmk hm₀, hg]
+
+/-- The readings of a decoded step: disjoint merge cones of their legs, with the legs as codes. -/
+theorem decodeStep_readings {c : Cospan (Rew 2)} {s : MStep} (h : decodeStep P c = some s) :
+    (∀ m ∈ s.fwd, m.Disjoint P ∧ m.back = false) ∧ (∀ m ∈ s.bwd, m.Disjoint P ∧ m.back = true) ∧
+      s.fwd.mapM (·.cone P) = some (show List (Cone (Rew 1)) from c.fwd) ∧
+      s.bwd.mapM (·.cone P) = some (show List (Cone (Rew 1)) from c.bwd) := by
+  obtain ⟨hF, hB⟩ := MStep.code_eq (decodeStep_sound h)
+  unfold decodeStep at h
+  split at h
+  · rename_i F B hF' hB'
+    split_ifs at h
+    obtain rfl := Option.some.inj h
+    refine ⟨fun m hm => ?_, fun m hm => ?_, hF, hB⟩
+    · obtain ⟨k, -, hk⟩ := mem_mapM_inv hF' m hm
+      exact ⟨(readMergeG_sound hk).2, readMergeG_back hk⟩
+    · obtain ⟨k, -, hk⟩ := mem_mapM_inv hB' m hm
+      exact ⟨(readMergeG_sound hk).2, readMergeG_back hk⟩
+  · exact absurd h (by simp)
+
+/-- A keep has no 3-cells, so its windows hold vacuously. -/
+theorem keep_window (m : MergeG) (j : Nat) (b : Bool) (a : Nat) (W : Word) :
+    (m.keep j b).Window (P := P) a W := by
+  intro o g hts d hm
+  simp [MergeG.keep] at hm
+
+/-- The windows of the forward cones of the steps read off a 3-code. -/
+def StepWindows (P : CheckedPres) (d : Diag 3) (sl : List (Diag 2)) (a b : Nat) (w : Word) : Prop :=
+  ∀ (j : Nat) (c : Cospan (Rew 2)) (hs : List (List Event)) (s : MStep),
+    (show List (Cospan (Rew 2)) from d.cospans)[j]? = some c →
+    heightsCode P hs = some (sl.getD (2 * j) default).cospans → seqOK P a b w (flat hs) →
+    decodeStep P c = some s →
+    ∀ m ∈ s.fwd, m.Window (P := P) a (seqApply P w (flat (hs.take m.j)))
+
+/-- **The checker-level facts of every step of a classified 3-code**, given the windows of its
+forward cones: the slice bookkeeping and the pairing come from the slices and the classification. -/
+theorem stepFacts_of_windows (hT : Tagged P) (hT3 : Tagged3 P) (hT3b : Tagged3Bwd P) {d : Diag 3}
+    (hC : ConeClassified P d) {sl : List (Diag 2)} (hsl : d.slices P.sig = .ok sl) {a b : Nat}
+    {w : Word} (hW : StepWindows P d sl a b w) : StepFacts P d sl a b w := by
+  intro j c hs s hc hcode hok hs'
+  let _ := Diagram.Internal.instInhabitedDiag 2
+  have hsl' : slicesAux (ops P.sig 2) (show DiagN (Diag 2) (Rew 2) from d).source
+      (show DiagN (Diag 2) (Rew 2) from d).cospans = .ok sl := hsl
+  obtain ⟨hjl, hcj⟩ := List.getElem?_eq_some_iff.mp hc
+  have hsp := (slicesAux_spec hsl').2 j hjl
+  rw [hcj] at hsp
+  obtain ⟨hF, -⟩ := succ_fwd_source hsp.1
+  obtain ⟨hB, -⟩ := succ_bwd_source hsp.2
+  obtain ⟨okF, okB, cF, cB⟩ := decodeStep_readings hs'
+  have hInv : Inv P (ops P.sig 1) s.fwd s.bwd 0 0 0 0 0 hs (sl.getD (2 * j) default).cospans
+      (sl.getD (2 * j + 1) default).cospans (sl.getD (2 * (j + 1)) default).cospans :=
+    ⟨⟨_, cF, hF⟩, ⟨_, cB, hB⟩, rfl, rfl, hcode, okF, okB,
+      cls_of_classified hT hT3 hT3b hC hc false cF cB,
+      cls_of_classified hT hT3 hT3b hC hc true cB cF⟩
+  have hbk := book_pairCones hT _ _ _ _ _ _ _ _ _ _ _ hInv
+  have hwin := hW j c hs s hc hcode hok hs'
+  refine ⟨?_, ?_⟩
+  · refine segsFacts_of_blocks (pairCones s.fwd s.bwd 0 0) 0 hs hbk.ord fun x hx => ?_
+    obtain ⟨h1, h2⟩ := hbk.blk x hx
+    rw [Nat.sub_zero] at h1 h2
+    refine ⟨h1, h2, hbk.pair x hx, ?_⟩
+    rcases hbk.mem x hx with h3 | ⟨m', j', h3⟩
+    · exact hwin x.1 h3
+    · rw [h3]; exact keep_window _ _ _ _ _
+  · have := segsNext_build (P := P) (pairCones s.fwd s.bwd 0 0) 0 [] hs rfl hbk.ord
+      (fun x hx => by rw [Nat.sub_zero]; exact (hbk.blk x hx).1)
+    simp only [List.nil_append] at this
+    show heightsCode P (segsNext P hs (pairCones s.fwd s.bwd 0 0).reverse) = _
+    rw [this]
+    exact hbk.code
+
+end Classified
 
 end Diagram.Internal.Eval
