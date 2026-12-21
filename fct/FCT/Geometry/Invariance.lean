@@ -2,6 +2,7 @@ module
 
 public import FCT.Geometry.Realisation
 public import FCT.Truss.TowerCoarsening
+public import FCT.Geometry.CompletionCoarsening
 public import TauCeti.Topology.PL.Map
 
 /-!
@@ -14,19 +15,21 @@ This homeomorphism carries strata and marks.  It restricts to a bi-PL homeomorph
 parts, which carries stratum images to stratum images and marked images to marked images.  Two
 completions of one tower are the special case `q = id`.
 
-This file proves the **transport half**: everything that follows once the completed cell map and
-its PL realisation are given.  The two inputs that produce them are isolated as statements, each
-named with its consumer:
+This file proves the **transport half**, everything that follows once the completed cell map and
+its PL realisation are given.  It also proves the combinatorial input for the cubical completions.
+The geometric input remains, isolated as a statement with its consumer:
 
-* `CoarseningExtends c c' q`: a completed cell map `Fm : c.top →o c'.top` that is a coarsening of
-  the completed towers and is compatible with `i`, `r` and `q`.  This is combinatorial, the
-  completion of a fibrewise coarsening of 1-trusses (Wei's `Coarsening.extension`).  Consumer:
-  `realisation_invariance_of`.
+* `CoarseningExtends c c' q Fm`: a completed cell map `Fm : c.top →o c'.top` that is a coarsening
+  of the completed towers and is compatible with `i`, `r` and `q`.  For the cubical completions
+  and an endpoint-preserving coarsening `q` this is **proved** (`exists_coarseningExtends`), via
+  the fibrewise completion of 1-truss coarsenings (`FCT.Geometry.CompletionCoarsening`).
+  Endpoint preservation is needed: the singular end of `s ≺ r` can coarsen onto the open `r`.
 * `ClosedCoarseningRealised`: every coarsening of fibrewise closed towers over a finite base is
   realised by a stratum-carrying bi-PL homeomorphism of order-complex realisations (Wei's
   `closed_tower`, whose single-layer step is `lift_pl`).  This is the geometric input.  It needs
   common subdivisions of order complexes and PL lifting through one closed 1-truss layer, which
-  Tau Ceti does not yet provide.  Consumer: `realisation_invariance_of`.
+  Tau Ceti does not yet provide.  Consumers: `realisation_invariance_of`,
+  `STower.realisation_invariance`.
 
 ## Main declarations
 
@@ -37,7 +40,11 @@ named with its consumer:
   it, `H` carries the extended marked images, and restricts to a homeomorphism of the old parts
   that carries stratum images and marked images, PL whenever `H` is.  `transport_label` covers a
   strict label-preserving map of Boolean labellings.
-* `realisation_invariance_of`: Lemma 3.10 assuming the two isolated inputs.
+* `realisation_invariance_of`: Lemma 3.10 for any completions, assuming both inputs.
+* `exists_coarseningExtends`: the combinatorial input for `STower.completion`, together with
+  endpoint preservation of the completed cell map.
+* **`STower.realisation_invariance`**: Lemma 3.10 for the cubical completions of an
+  endpoint-preserving coarsening, assuming only `ClosedCoarseningRealised`.
 -/
 
 @[expose] public section
@@ -109,6 +116,54 @@ def CoarseningExtends (c : T.Completion) (c' : S.Completion) (q : F →o F') (Fm
     Prop :=
   c.tower.IsCoarsening c'.tower Fm ∧ (∀ x, Fm (c.incl x) = c'.incl (q x)) ∧
     (∀ z, c'.retr (Fm z) = q (c.retr z)) ∧ Fm ⁻¹' range c'.incl = range c.incl
+
+/-- **Endpoint-preserving coarsenings extend to the cubical completions**, discharging
+`CoarseningExtends` for `STower.completion`: the completed cell map is itself an endpoint-preserving
+coarsening of the completed towers. -/
+theorem exists_coarseningExtends : {n : ℕ} → {F F' : PartOrd.{u}} → {T : STower B n F} →
+    {S : STower B n F'} → {q : F →o F'} → T.IsEPCoarsening S q →
+    ∃ Fm, CoarseningExtends T.completion S.completion q Fm ∧
+      T.completion.tower.IsEPCoarsening S.completion.tower Fm
+  | 0, _, _, base, base, q, h => by
+    subst h
+    exact ⟨OrderHom.id, ⟨rfl, fun _ => rfl, fun _ => rfl, rfl⟩, rfl⟩
+  | _ + 1, _, _, snoc T p, snoc S p', _, h => by
+    obtain ⟨a, ha, c, rfl, hcc, hce⟩ := h
+    obtain ⟨Fa, ⟨-, hi, hr, hA⟩, hEP⟩ := exists_coarseningExtends ha
+    have hc : ∀ x, (c.fib x).IsEPC := fun x => ⟨hcc x, hce x⟩
+    let pl := c.pull T.completion.retr S.completion.retr Fa hr
+    have hpl := c.pull_fib_isEPC hc T.completion.retr S.completion.retr Fa hr
+    have hEP' : (snoc T p).completion.tower.IsEPCoarsening (snoc S p').completion.tower
+        (pl.cplFun hpl) :=
+      ⟨Fa, hEP, pl.cpl hpl, rfl, pl.cpl_isCoarsening hpl, fun x => (pl.cpl_fib_isEPC hpl x).2⟩
+    refine ⟨pl.cplFun hpl, ⟨hEP'.isCoarsening, fun x => ?_, fun z => ?_, ?_⟩, hEP'⟩
+    · change pl.cplFun hpl ((p.pullback _).cplIncl _) = (p'.pullback _).cplIncl _
+      rw [pl.cplFun_cplIncl hpl]
+      congr 1
+      apply Subtype.ext
+      change (Fa (T.completion.incl (p.proj x)), c.toFun x) =
+        (S.completion.incl (p'.proj (c.toFun x)), c.toFun x)
+      rw [hi, c.proj_toFun]
+    · change ((p'.pullback _).cplRetr (pl.cplFun hpl z)).1.2 = c.toFun ((p.pullback _).cplRetr z).1.2
+      exact congrArg (fun g => g.1.2) (pl.cplRetr_cplFun hpl (z : (p.pullback _).CplTot))
+    · refine Set.ext fun (z : (p.pullback T.completion.retr).CplTot) => ?_
+      change pl.cplFun hpl z ∈ Set.range (p'.stageIncl _ _ S.completion.retr_incl) ↔
+        z ∈ Set.range (p.stageIncl _ _ T.completion.retr_incl)
+      rw [Bundle.mem_range_stageIncl_iff, Bundle.mem_range_stageIncl_iff]
+      constructor
+      · rintro ⟨g', hg', hy'⟩
+        obtain ⟨g, rfl⟩ : z ∈ Set.range (p.pullback _).cplIncl := by
+          rw [← pl.cplFun_preimage_range hpl]; exact ⟨g', hg'.symm⟩
+        rw [pl.cplFun_cplIncl hpl] at hg'
+        obtain rfl := Bundle.cplIncl_injective hg'
+        refine ⟨g, rfl, ?_⟩
+        rw [← hA]
+        exact hy'
+      · rintro ⟨g, rfl, hy⟩
+        refine ⟨_, pl.cplFun_cplIncl hpl g, ?_⟩
+        change Fa g.1.1 ∈ Set.range S.completion.incl
+        rw [← Set.mem_preimage, hA]
+        exact hy
 
 /-- **Isolated input (geometric)**: every coarsening of fibrewise closed towers over a finite
 base is realised by a cell-carrying bi-PL homeomorphism (Wei's `closed_tower`). -/
@@ -223,3 +278,34 @@ theorem realisation_invariance_of (hreal : ClosedCoarseningRealised.{u}) [Finite
   exact ⟨H, ⟨hPL, hH⟩, hextm, h, hh, (hpl hPL).1, (hpl hPL).2, hstr, hmark⟩
 
 end FCT.Truss.STower.Completion
+
+namespace FCT.Truss.STower
+
+open FCT.Geometry STower.Completion
+
+universe u
+
+variable {B : PartOrd.{u}} {n : ℕ} {F F' : PartOrd.{u}} {T : STower B n F} {S : STower B n F'}
+
+/-- **Wei's Lemma 3.10 for the cubical completions, conditional only on the geometric input.**
+An endpoint-preserving coarsening `q` of towers over a finite base gives a bi-PL homeomorphism of
+the realisations of the completions.  It realises the completed cell map, carries every extended
+marked image, and restricts to a bi-PL homeomorphism of the old parts carrying stratum images
+along `q` and marked images. -/
+theorem realisation_invariance (hreal : ClosedCoarseningRealised.{u}) [Finite B] {q : F →o F'}
+    (hq : T.IsEPCoarsening S q) :
+    ∃ Fm : T.completion.top →o S.completion.top,
+    ∃ H : T.completion.space ≃ₜ S.completion.space, RealisedBy Fm H ∧
+      (∀ Q : Set F', H '' T.completion.extMarkedImage (q ⁻¹' Q) =
+        S.completion.extMarkedImage Q) ∧
+      ∃ h : T.completion.oldPart ≃ₜ S.completion.oldPart,
+        (∀ x, (h x : S.completion.space) = H x) ∧
+        IsPLOnCells H T.completion.oldPart ∧ IsPLOnCells H.symm S.completion.oldPart ∧
+        (∀ x, Set.MapsTo H (T.completion.stratumImage x) (S.completion.stratumImage (q x))) ∧
+        (∀ Q : Set F', h '' ((↑) ⁻¹' T.completion.markedImage (q ⁻¹' Q)) =
+          (↑) ⁻¹' S.completion.markedImage Q) := by
+  obtain ⟨Fm, hext, -⟩ := exists_coarseningExtends hq
+  exact ⟨Fm, realisation_invariance_of hreal T.completion_isFibClosed S.completion_isFibClosed
+    hext⟩
+
+end FCT.Truss.STower

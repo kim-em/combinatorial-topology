@@ -15,7 +15,7 @@ block       ::= INDENT (step NL)* terminal NL? DEDENT
 step        ::= side? command
 side        ::= "lhs" | "rhs"                    -- conventional only; default "lhs"
 command     ::= "select" selector
-              | "apply" "←"? rule ("at" selector)?
+              | "apply" "←"? rule ("#" num)? ("at" selector)?  -- "#k": k-th exposable occurrence, 1-based (D1)
               | "exchange" ("at" selector)?
               | "slide" ident+ "at" selector
               | "start" term                     -- internal only, must be the first step
@@ -50,6 +50,7 @@ block and after each rewriting step. "Before" and "after" refer to the displayed
 |---|---|---|---|
 | `select s` | none | `s` resolves to exactly one layer range | selection := that range; goal unchanged |
 | `apply r at s` | `InterpEq` step | layers of `s` (or the selection) match the source of `r` (target with `←`) under the widest compatible whiskering | side rewritten by `r`, redisplayed canonically (occurrence invariant) |
+| `apply r #k` | `InterpEq` step | no selector and no selection on the side; the source of `r` (target with `←`) has at least `k` occurrences that interchanges of independent layers can expose | side rewritten at the `k`-th occurrence, redisplayed canonically |
 | `exchange at s` | `InterpEq` step | `s` is two adjacent layers `i..i+1` with disjoint wires (default: the selection) | the two atoms swap height by `whisker_exchange`; redisplayed |
 | `slide f… at s` | `InterpEq` step | the template supplies a naturality rule for the selected atom and the named morphisms | the morphisms pass through the atom; redisplayed |
 | `close` | `InterpEq` | the two sides are equal up to coherence | goal closed by `monoidal`/`bicategory` only |
@@ -103,11 +104,27 @@ deterministic bounded search (`Diagram.Internal.Expand.expandCandidates`, at mos
 `k`-th. Persisted scripts store the heights, the direction, the path and `k`. The elaborated
 term is a literal code that the kernel rechecks without searching.
 
+### Conventional mode: occurrence tie-break `apply r #k` (D1, approved by the manager)
+
+Interface change (additive): an optional `#k` after the rule of `apply`. Every existing script and
+replay is unchanged. A pattern-directed `apply r` (no selector, no selection) rewrites the
+unique occurrence of the rule's source, first exposing it by proved interchanges. When there are
+several, a bare `apply r` is rejected with `select/ambiguous`,
+and `apply r #k` picks the `k`-th. Occurrences are ordered lexicographically by their selected layers,
+as in `diagram_rw side [r] occ k` (`Diagram.Conventional.findOccurrences`). The error message
+prints each one as `i..j` when its layers are consecutive and as `{i, j, …}` otherwise. `#k` cannot
+be combined with `at s` or a selection, because those already fix the layers (`unsupported/occurrence`).
+
+Rationale: an occurrence that interchanges can expose need not be consecutive. A pattern selector
+`at (t) #k` only chooses among consecutive matches, so it cannot name it. R6's `mul_antipode₂` needs
+`mul_assoc` at layers `{4, 8}`, while `8..9` also matches: `lhs apply (MonObj.mul_assoc A) #1`.
+
 ## 3. Elaboration targets (conventional mode)
 
 | Script command | Layer tactic (C0, `Diagram/Tactic/Conventional.lean`) |
 |---|---|
 | `side apply [←] r at i..j` | `diagram_rw side [← r] at i j` |
+| `side apply [←] r #k` | `diagram_rw side [← r] occ k` |
 | `side exchange at i..(i+1)` | `diagram_exchange side at i` |
 | `close` | `diagram_close` |
 
@@ -132,6 +149,9 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `select/out-of-range` | index beyond the side | `layer range {i}..{j} out of bounds ({n} layers on {side})` |
 | `select/no-match` | rule source does not match | `layers {i}..{j}{newline}{expr}{newline}do not match the {source/target} of {rule}{newline}{pattern}` |
 | `select/ambiguous` | pattern has several matches, no `#k` | `pattern {p} matches {m} times (layers {ranges}); add #k to choose` |
+| `select/ambiguous` | conventional: `apply r` has several exposable occurrences, no `#k` | `pattern {source} matches {m} times (layers {occurrences}); add #k to choose` |
+| `select/out-of-range` | conventional: `apply r #k` with fewer than `k` occurrences | `{rule} has no occurrence #{k} ({m} occurrences on {side})` |
+| `unsupported/occurrence` | conventional: `apply r #k` with `at s` or a selection | `` `apply r #k` with a selection is not supported in conventional mode yet; the selection already fixes the occurrence `` |
 | `select/ambiguous` | internal: `attach` boundary occurs several times, no `#k` | `` `{g}` attaches at {m} positions {offsets}; add #k to choose `` |
 | `type/port` | match only after permuting equal-labelled ports | `{rule} expects port {k} of {atom} at wire {w}, found wire {w'}` |
 | `goal/not-equation` | the supplied rule is not an equation | `{rule} is not an equation` |
