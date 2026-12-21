@@ -23,8 +23,11 @@ the dimension:
   points are identified (the identity part of homotopy-rs `collapse`); then legs of classes are
   propagated against the edges between classes: every edge `p → q` gives the candidate
   `e ≫ leg q` (labels composed by the signature's table), and all candidates must agree
-  (`labelInconsistency` otherwise).  Points of other orientations at the top dimension are
-  not supported.
+  (`labelInconsistency` otherwise).  When the points of maximal dimension are one generator
+  with several orientations, the homotopy-rs orientation count (`orientationCount`, per
+  coordinate prefix; node coordinates are carried in `CGraph.coords`) is reported in
+  `CErr.orientation`: unsupported, since the legs would be arrows between orientations of one
+  generator, which the core rejects.
 * **successor level** (`colimitSucc`): (1) the singular ordinal constraints of all nodes and
   edges form a `DDiag`, solved by SCC and reachability (`DDiag.solve`); an incomparable pair
   of components is reported with its proof certificate (`noDeltaColimit`); (2) for each
@@ -36,8 +39,11 @@ the dimension:
   with a non-empty fibre, and every node with an empty fibre forces `fwd = bwd` there
   (`emptyFibre` otherwise: a sparse cone with no source must have equal legs); (5) the apex is
   the concatenation and each leg is assembled from the windows (`denseToSparse`).
-* `contractBase d i len`: the contraction cone of cospans `i … i+len-1` (`len ≥ 2`), unbiased,
-  without smoothing.  `contractIn` contracts inside a slice (homotopy-rs `contract_in_path`
+* `contractBase d i len bias?`: the contraction cone of cospans `i … i+len-1` (`len ≥ 2`),
+  without smoothing.  A bias (homotopy-rs `Bias`, `len = 2` only) tags the two singular slices
+  (`contractGraph`); step (1) then solves the singular ordinal diagram with the bias's
+  precedence edges (`biasedDelta`, `DDiag.biasPrec`), and only the bias `same` is passed down to
+  the subproblems, as in homotopy-rs.  `contractIn` contracts inside a slice (homotopy-rs `contract_in_path`
   with the identity expansion): through a regular slice by a unit cone, through a singular
   slice by composing the legs.
 
@@ -50,7 +56,8 @@ width `len`) when
   cocone (`checkCone`'s equations `srcⱼ.fwd ≫ singⱼ = regⱼ`, `srcⱼ.bwd ≫ singⱼ = regⱼ₊₁`); and
 * the singular maps of the legs are a colimit of the singular ordinal diagram
   (`DDiag.checkTight`), i.e. RV step (1) is verified with **universal factorisation**
-  (`checkContract_sound`).
+  (`checkContract_sound`).  With a bias, the diagram is the biased one (with precedence edges):
+  a different problem, whose colimit is certified the same way.
 
 For 1-diagrams (point slices) `checkContract0` checks instead that the apex is the unique
 point of maximal dimension, a least upper bound of the slices in RV's label order
@@ -82,6 +89,16 @@ inductive CErr where
   | labelInconsistency
   /-- A node with an empty fibre over height `k`, where the legs differ. -/
   | emptyFibre (k : Nat)
+  /-- The points of maximal dimension are one generator with several orientations.  The
+  homotopy-rs count (`colimit_base`) gives the apex orientation (`some o`), or fails (`none`: the
+  orientations of a subslice do not cancel to one, or subslices disagree).  Unsupported either
+  way: the legs would be arrows between orientations of one generator, which the core rejects. -/
+  | orientation (g : Gen) (o : Option Orientation)
+  /-- A bias is given, but it does not order two components of equal priority (one of them
+  has no bias, or mixed ones). -/
+  | biasAmbiguous
+  /-- A bias is given for a contraction of other than two cospans. -/
+  | biasArity
   | invalid (msg : String)
   | core (e : CoreError)
   deriving Repr, Inhabited
@@ -100,10 +117,15 @@ def getE {α : Type} (a : Array α) (i : Nat) (msg : String) : CM α :=
   | some x => .ok x
   | none => .error (.invalid msg)
 
-/-- A graph of codes: nodes and edges `(src, tgt, rewrite)`. -/
+/-- A graph of codes: nodes and edges `(src, tgt, rewrite)`, and optionally a bias per node
+(homotopy-rs `ContractNode.bias`; none when absent). -/
 structure CGraph (A B : Type) where
   nodes : Array A
   edges : Array (Nat × Nat × B)
+  tags : Array (Option Bias) := #[]
+  /-- The coordinate of each node (homotopy-rs `ContractNode.coordinate`): its height in the
+  contraction diagram, then its slice heights through the explosion (interleaved). -/
+  coords : Array (List Nat) := #[]
 
 instance (n : Nat) : Inhabited (Rew n) := ⟨Rew.id n⟩
 
@@ -118,13 +140,36 @@ variable (sig : Signature)
 
 /-! ## Level zero -/
 
+/-- The homotopy-rs orientation count (`colimit_base`): the points of maximal dimension `dmax`
+are grouped by the first `codim` coordinates (`codim` = coordinate length minus `dmax`); in each
+group `#pos - #neg` must be `1`, `0` or `-1` (orientation `pos`, `zero`, `neg`), and all groups must
+agree.  `none` when they do not. -/
+def orientationCount (G : CGraph Cell0 Rew0) (dmax : Nat) : Option Orientation := do
+  let idx := (List.range G.nodes.size).filter fun i => (G.nodes[i]?.map (·.gen.dim)) == some dmax
+  let coord (i : Nat) : List Nat := G.coords.getD i []
+  let codim := (idx.head?.map fun i => (coord i).length - dmax).getD 0
+  let keys := (idx.map fun i => (coord i).take codim).eraseDups
+  let os ← keys.mapM fun k =>
+    let mem := idx.filter fun i => (coord i).take codim == k
+    let cnt (o : Orientation) : Nat := (mem.filter fun i => (G.nodes[i]?.map (·.ori)) == some o).length
+    let p := cnt .pos
+    let q := cnt .neg
+    if p = q then some Orientation.zero
+    else if p = q + 1 then some .pos
+    else if q = p + 1 then some .neg
+    else none
+  match os with
+  | o :: rest => if rest.all (· == o) then some o else none
+  | [] => none
+
 /-- The colimit of a graph of points. -/
 def colimit0 (G : CGraph Cell0 Rew0) : CM (Cell0 × Array Rew0) := do
   if G.nodes.isEmpty then throw (.invalid "empty colimit diagram")
   let dmax := G.nodes.foldl (fun m c => max m c.gen.dim) 0
   let tops := G.nodes.filter (·.gen.dim == dmax)
   let some apex := tops[0]? | throw (.invalid "no point of maximal dimension")
-  unless tops.all (· == apex) do throw .nonUniqueMax
+  unless tops.all (·.gen == apex.gen) do throw .nonUniqueMax
+  unless tops.all (· == apex) do throw (.orientation apex.gen (orientationCount G dmax))
   let N := G.nodes.size
   -- collapse: identify the endpoints of identity edges, and all apex points
   let some a₀ := (List.range N).find? (fun i => G.nodes[i]? == some apex)
@@ -178,6 +223,17 @@ def deltaOf {n : Nat} (G : CGraph (Diag (n + 1)) (Rew (n + 1))) : CM DDiag := do
     pure (x, y, f)
   pure { sizes, arrows }
 
+/-- The singular ordinal diagram of a graph of codes with its bias: when some node has a bias,
+the precedence edges of `DDiag.biasPrec` (sinks: the nodes with no outgoing edge). -/
+def biasedDelta {n : Nat} (G : CGraph (Diag (n + 1)) (Rew (n + 1))) : CM DDiag := do
+  let D ← deltaOf G
+  if G.tags.any (·.isSome) then
+    let sink (x : Nat) : Bool := !(G.edges.any fun (s, _, _) => s == x)
+    match D.biasPrec (fun x => G.tags.getD x none) sink with
+    | some p => pure { D with prec := p }
+    | none => throw .biasAmbiguous
+  else pure D
+
 /-- The Wraith dual of a singular map given as values: `reg i = #{j | f j < i}`, `i ≤ m`. -/
 def regOf (f : List Nat) (m : Nat) : List Nat :=
   (List.range (m + 1)).map fun i => (f.filter (· < i)).length
@@ -222,8 +278,8 @@ def colimitSucc (n : Nat) (rec : CGraph (Diag n) (Rew n) → CM (Diag n × Array
   let off := (sizes.foldl (fun (acc : Array Nat × Nat) k => (acc.1.push acc.2, acc.2 + 2 * k + 1))
     (#[], 0)).1
   let bods ← G.edges.mapM fun (x, _, r) => do bodiesOf (← getE G.nodes x "edge source") r
-  -- (1) the singular ordinal constraints
-  let D ← deltaOf G
+  -- (1) the singular ordinal constraints (with the precedence of a bias)
+  let D ← biasedDelta G
   let (m, c) ← match D.solve with
     | .colim m c => pure (m, c)
     | .noColim a b Sa Sb => throw (.noDeltaColimit D a b Sa Sb)
@@ -243,18 +299,24 @@ def colimitSucc (n : Nat) (rec : CGraph (Diag n) (Rew n) → CM (Diag n × Array
   for k in [0:m] do
     let mut loc : Array (Option Nat) := Array.replicate total none
     let mut nodes : Array (Diag n) := #[]
+    let mut tags : Array (Option Bias) := #[]
+    let mut coords : Array (List Nat) := #[]
     for x in [0:G.nodes.size] do
       let r := regs.getD x []
       let a := r.getD k 0
       let b := r.getD (k + 1) 0
       let o := off.getD x 0
+      -- only the bias `same` is passed down (homotopy-rs: the restriction keeps `Bias::Same`)
+      let tag : Option Bias := if G.tags.getD x none == some .same then some .same else none
       for h in [2 * a:2 * b + 1] do
         loc := loc.set! (o + h) (some nodes.size)
         nodes := nodes.push (allSlices.getD (o + h) default)
+        tags := tags.push tag
+        coords := coords.push (G.coords.getD x [] ++ [h])
     let edges := X.filterMap fun (s, t, w) => match loc[s]?.join, loc[t]?.join with
       | some s', some t' => some (s', t', w)
       | _, _ => none
-    let (_, legs) ← rec { nodes, edges }
+    let (_, legs) ← rec { nodes, edges, tags := if tags.any (·.isSome) then tags else #[], coords }
     -- (4) the height-`k` cospan, from a node with a non-empty fibre
     let pick := (List.range G.nodes.size).find? fun x =>
       let r := regs.getD x []
@@ -298,19 +360,29 @@ def colimit : (n : Nat) → CGraph (Diag n) (Rew n) → CM (Diag n × Array (Rew
 /-! ## Contraction -/
 
 /-- The contraction diagram of cospans `i … i+len-1`: slices `R_i … R_{i+len}` in interleaved
-order and the legs between them. -/
-def contractGraph {n : Nat} (d : Diag (n + 1)) (i len : Nat) : CM (CGraph (Diag n) (Rew n)) := do
+order and the legs between them.  A bias `b` (two cospans only, homotopy-rs `contract_base`
+with `step = 1`) tags the singular slices: `S_i` with `b.flip` and `S_{i+1}` with `b`, so
+`b = higher` puts the components of `S_i` above those of `S_{i+1}` where they are unordered. -/
+def contractGraph {n : Nat} (d : Diag (n + 1)) (i len : Nat) (bias : Option Bias := none) :
+    CM (CGraph (Diag n) (Rew n)) := do
   let cs := Diag.cospans d
   if len < 2 ∨ cs.length < i + len then throw .outOfBounds
   let sl ← liftC (Diag.slices sig d)
   let nodes := ((sl.drop (2 * i)).take (2 * len + 1)).toArray
   let edges := (((cs.drop i).take len).zipIdx.flatMap fun (c, j) =>
     [(2 * j, 2 * j + 1, c.fwd), (2 * j + 2, 2 * j + 1, c.bwd)]).toArray
-  pure { nodes, edges }
+  let coords := (Array.range nodes.size).map fun j => [j]
+  match bias with
+  | none => pure { nodes, edges, coords }
+  | some b =>
+    if len ≠ 2 then throw .biasArity
+    pure { nodes, edges, coords, tags := #[none, some b.flip, none, some b, none] }
 
-/-- **Contract cospans `i … i+len-1`**: the contraction rewrite out of `d` (one cone). -/
-def contractBase {n : Nat} (d : Diag (n + 1)) (i len : Nat) : CM (Rew (n + 1)) := do
-  let G ← contractGraph sig d i len
+/-- **Contract cospans `i … i+len-1`**: the contraction rewrite out of `d` (one cone), with an
+optional bias. -/
+def contractBase {n : Nat} (d : Diag (n + 1)) (i len : Nat) (bias : Option Bias := none) :
+    CM (Rew (n + 1)) := do
+  let G ← contractGraph sig d i len bias
   let (_, legs) ← colimit sig n G
   let leg (h : Nat) : CM (Rew n) := getE legs h "leg"
   let reg ← (List.range (len + 1)).mapM fun q => leg (2 * q)
@@ -322,13 +394,14 @@ def contractBase {n : Nat} (d : Diag (n + 1)) (i len : Nat) : CM (Rew (n + 1)) :
 /-- Contract inside the slice at `path` (outermost height first), then cospans `i … i+len-1`
 of that slice.  Through a regular slice the contraction is inserted as a unit cone; through a
 singular slice the legs of its cospan are composed with it. -/
-def contractIn : (n : Nat) → Diag (n + 1) → List Height → Nat → Nat → CM (Rew (n + 1))
-  | _, d, [], i, len => contractBase sig d i len
+def contractInB (bias : Option Bias) :
+    (n : Nat) → Diag (n + 1) → List Height → Nat → Nat → CM (Rew (n + 1))
+  | _, d, [], i, len => contractBase sig d i len bias
   | 0, _, _ :: _, _, _ => throw .outOfBounds
   | n + 1, d, h :: rest, i, len => do
     let sl ← liftC (Diag.slices sig d)
     let some s := sl[h.toNat]? | throw .outOfBounds
-    let cb ← contractIn n s rest i len
+    let cb ← contractInB bias n s rest i len
     match h with
     | .regular j =>
       pure (show Rew (n + 2) from
@@ -342,18 +415,92 @@ def contractIn : (n : Nat) → Diag (n + 1) → List Height → Nat → Nat → 
       pure (show Rew (n + 2) from
         [⟨j, { source := [c], target := ⟨fwd, bwd⟩, reg := [fwd, bwd], sing := [cb] }⟩])
 
+/-- `contractInB` without a bias. -/
+def contractIn (n : Nat) (d : Diag (n + 1)) (path : List Height) (i len : Nat) : CM (Rew (n + 1)) :=
+  contractInB sig none n d path i len
+
+/-! ## Smoothing (homotopy-rs `contract_base`, the `expand` part)
+
+After a contraction with target cospan `T = ⟨F, B⟩`, homotopy-rs attaches `⟨contract, smooth⟩`
+instead of `⟨contract, id⟩`: `smooth : t'' → t'` removes redundant structure from the contracted
+target `t'`.  A rewrite is *redundant* when every point it reaches is zero-oriented (an identity
+is redundant).
+
+* **coarse**: when `F = B` and `F` is redundant, the cospan is removed (a unit cone);
+* **cone-wise**: over each height of the apex, a forward and a backward cone with the same body
+  that is redundant are removed together; the rest of the legs form the new cospan.
+
+Like the contraction itself this is a proposal: the move checks `smooth` as an expansion of the
+contracted target (`Expand.checkExpand`) and gates the whole move cell. -/
+
+/-- A redundant rewrite (homotopy-rs `Rewrite::is_redundant`): every target point it reaches is
+zero-oriented. -/
+def redundant : (n : Nat) → Rew n → Bool
+  | 0, r => match (show Rew0 from r) with
+    | .id => true
+    | .step _ b _ => b.ori == .zero
+  | n + 1, r => (show List (Cone (Rew n)) from r).all fun c =>
+      (c.body.sing ++ c.body.reg).all (redundant n)
+
+/-- The target heights of a sparse cone list. -/
+def coneTargets {R : Type} (cs : List (Cone R)) : List Nat :=
+  (cs.foldl (fun (acc : List Nat × Int) c =>
+    (acc.1 ++ [(c.index + acc.2).toNat], acc.2 + 1 - c.body.source.length)) ([], 0)).1
+
+/-- Cone-wise smoothing of the legs `F`, `B` of a cospan: `(F', B', smooth)` with
+`F = F' ≫ smooth` and `B = B' ≫ smooth` (when it succeeds). -/
+def smoothCones {m : Nat} (F B : Rew (m + 1)) : Rew (m + 1) × Rew (m + 1) × Rew (m + 1) :=
+  let _ : DecidableEq (Rew m) := instDecEqRew m
+  let fs : List (Cone (Rew m)) := show List (Cone (Rew m)) from F
+  let bs : List (Cone (Rew m)) := show List (Cone (Rew m)) from B
+  let ft := fs.zip (coneTargets fs)
+  let bt := bs.zip (coneTargets bs)
+  let hs := ((ft.map (·.2) ++ bt.map (·.2)).mergeSort (· ≤ ·)).eraseDups
+  let step := fun (acc : List (Cone (Rew m)) × List (Cone (Rew m)) × List (Cone (Rew m)) × Int)
+      (h : Nat) =>
+    let (f', b', s, off) := acc
+    match (ft.find? (·.2 = h)).map (·.1), (bt.find? (·.2 = h)).map (·.1) with
+    | some fc, some bc =>
+      if fc.body = bc.body && redundant (m + 1) (show Rew (m + 1) from [fc]) then
+        (f', b', s ++ [⟨(h + off).toNat, fc.body⟩], off + fc.body.source.length - 1)
+      else (f' ++ [fc], b' ++ [bc], s, off)
+    | some fc, none => (f' ++ [fc], b', s, off)
+    | none, some bc => (f', b' ++ [bc], s, off)
+    | none, none => acc
+  let (f', b', s, _) := hs.foldl step ([], [], [], 0)
+  (show Rew (m + 1) from f', show Rew (m + 1) from b', show Rew (m + 1) from s)
+
+/-- **The smoothing** of the cospan `T` at height `i` of a contracted diagram (homotopy-rs
+`contract_base`): a rewrite into it, the identity when nothing is redundant. -/
+def smoothing : (n : Nat) → Nat → Cospan (Rew n) → Rew (n + 1)
+  | n, i, T =>
+    let _ : DecidableEq (Rew n) := instDecEqRew n
+    if T.fwd = T.bwd && redundant n T.fwd then
+      show List (Cone (Rew n)) from [⟨i, { source := [], target := T, reg := [T.fwd], sing := [] }⟩]
+    else match n, T with
+      | 0, _ => Rew.id 1
+      | m + 1, T =>
+        let (f', b', s) := smoothCones T.fwd T.bwd
+        if (show List (Cone (Rew m)) from s).isEmpty then Rew.id (m + 2)
+        else if (show List (Cone (Rew m)) from f').isEmpty && (show List (Cone (Rew m)) from b').isEmpty then
+          show List (Cone (Rew (m + 1))) from
+            [⟨i, { source := [], target := T, reg := [s], sing := [] }⟩]
+        else
+          show List (Cone (Rew (m + 1))) from
+            [⟨i, { source := [⟨f', b'⟩], target := T, reg := [T.fwd, T.bwd], sing := [s] }⟩]
+
 /-! ## The checker -/
 
 /-- The certificate data of a proposed contraction `w` of cospans `i … i+len-1` of `t`: the
 singular ordinal diagram of the contraction graph, the apex's length and the singular maps of
 the legs.  Fails unless `w` is one cone at `i` of width `len`. -/
-def contractCert {n : Nat} (t : Diag (n + 2)) (i len : Nat) (w : Rew (n + 2)) :
-    CM (DDiag × Nat × List (List Nat)) := do
+def contractCert {n : Nat} (t : Diag (n + 2)) (i len : Nat) (w : Rew (n + 2))
+    (bias : Option Bias := none) : CM (DDiag × Nat × List (List Nat)) := do
   match (show List (Cone (Rew (n + 1))) from w) with
   | [cone] =>
     if cone.index ≠ i ∨ cone.body.source.length ≠ len then throw (.invalid "cone shape")
-    let G ← contractGraph sig t i len
-    let D ← deltaOf G
+    let G ← contractGraph sig t i len bias
+    let D ← biasedDelta G
     let r₀ ← getE G.nodes 0 "slice"
     let apex ← liftC ((ops sig (n + 1)).fwd cone.body.target.fwd r₀)
     let m := (Diag.cospans apex).length
@@ -365,24 +512,27 @@ def contractCert {n : Nat} (t : Diag (n + 2)) (i len : Nat) (w : Rew (n + 2)) :
   | _ => throw (.invalid "not a single cone")
 
 /-- **The contraction checker**: `w` is a valid rewrite out of `t` (apex, legs and commuting
-cocone, by `Rew.check`), and its singular maps are a colimit of the singular ordinal diagram. -/
-def checkContract {n : Nat} (t : Diag (n + 2)) (i len : Nat) (w : Rew (n + 2)) : Bool :=
+cocone, by `Rew.check`), and its singular maps are a colimit of the singular ordinal diagram
+(with a bias: of that diagram with the bias's precedence edges, `biasedDelta`). -/
+def checkContract {n : Nat} (t : Diag (n + 2)) (i len : Nat) (w : Rew (n + 2))
+    (bias : Option Bias := none) : Bool :=
   isOk (Rew.check sig w t) &&
-  match contractCert sig t i len w with
+  match contractCert sig t i len w bias with
   | .ok (D, m, cs) => D.checkTight m cs
   | .error _ => false
 
 theorem checkContract_sound {n : Nat} {t : Diag (n + 2)} {i len : Nat} {w : Rew (n + 2)}
-    (h : checkContract sig t i len w = true) :
+    {bias : Option Bias}
+    (h : checkContract sig t i len w bias = true) :
     (∃ t', Rew.check sig w t = .ok t') ∧
-    ∃ D m cs, contractCert sig t i len w = .ok (D, m, cs) ∧ D.IsColimit m (DDiag.cfun cs) := by
+    ∃ D m cs, contractCert sig t i len w bias = .ok (D, m, cs) ∧ D.IsColimit m (DDiag.cfun cs) := by
   unfold checkContract at h
   rw [Bool.and_eq_true] at h
   obtain ⟨h₁, h₂⟩ := h
   refine ⟨?_, ?_⟩
   · revert h₁; cases Rew.check sig w t <;> simp [isOk]
   · revert h₂
-    rcases contractCert sig t i len w with _ | ⟨D, m, cs⟩
+    rcases contractCert sig t i len w bias with _ | ⟨D, m, cs⟩
     · simp
     · intro h₂; exact ⟨D, m, cs, rfl, DDiag.colim_of_tight h₂⟩
 

@@ -378,6 +378,69 @@ of a checked 2-code is therefore the decoding of its encoding (`decD_enc2_nf`). 
 `localTyped_iff_nf`, the encoded normal form is locally typed exactly when the code is
 (`enc2_nf_spec`).
 
+*Checked encodings.* `Eval/EncodeCheck.lean`. Encoded valid morphisms check from their source
+(`checkR0_enc0`). Over a lawful label table the encoding of a composite is the composite of the
+encodings (`comp0_enc0`). A valid zigzag encodes to a checked 1-code (`checkD1_enc1`). Each cone
+of `encM1 F` is a non-identity dense body at its cut point (`mem_conesOf_compress`). Its
+witnesses form a `Chain` (`chain_of_fun`), because the fibre of the singular map is the block
+(`sing_of_cut`). The cone equations are HRV's `left`, `inner` and `right` with identity regular
+components, and over an empty fibre `empty` makes the two target legs equal. So a valid globular
+map encodes to a checked 1-rewrite with the encoded target as codomain (`checkR1_encM1`). A valid
+2-diagram with globular legs encodes to a checked 2-code (`check_enc2`). In particular the encoded
+normal form of a checked 2-code is checked (`check_enc2_nf`).
+
+## 8f. Evaluation through the normal form
+
+`Eval/EvalNF.lean`. `nfCode d` is the encoded normal form of a 2-code. An `NFRes c` is the encoded
+normal form of the cell `c` as a resolved cell, and `evalNF` is its value.
+
+- *Existence* (`Cell.nfRes?_isSome`). Assume the presentation is `Resolvable`, the cell is locally
+  typed, and it satisfies `RegMin`: the regular points of its regular slices are 0-cells
+  (`regMinB`, decided). Then `Cell.nfRes?` finds one. The encoding is checked (§8e), typed with
+  the code (`enc2_nf_spec`), and has no weak unit in any slice (`unitFree_enc2_nf`, §8g), so the
+  resolution theorem applies.
+- *Agreement* (`evalNF_heq_evalCellH`). Assume a resolved cell over a tagged presentation with
+  `BdUnitFree`, `AtomBdry` and `AtomCone`. Then `evalNF` is the cell's value, as `HEq`. The two
+  boundaries differ by weak units, which evaluate to identities. Weak units are dropped from both
+  cells (`Cell.toUnitFree`). Unit-free resolved cells with equal normal forms have equal codes,
+  whatever their stated boundaries (`evalCellH_heq_of_nf_gen`). The normal form is idempotent
+  (`nf_nf2`).
+- *Locally typed cells* (`Cell.nfRes?_isSome_typed`). `RegMin` follows from local typing
+  (`regMin_of_localTyped`, K2), so every locally typed cell over a `Resolvable` presentation has
+  a resolved encoded normal form `Cell.nfResT` and a value `evalNFT`. Agreement and invariance
+  hold for it (`evalNFT_heq_evalCellH`, `evalNFT_heq_of_equivalent`).
+- *Invariance* (`evalNF_heq_of_equivalent`). N4-equivalent cells have the same encoded normal
+  form, and so the same `evalNF`. This holds over tagged presentations, with no condition on weak
+  units (`evalCellH_heq_of_code`).
+
+`Tests/Internal/EvalResolve.lean` covers a cone over a weak unit. `dUnit` does not resolve, but its
+encoded normal form is `m` and it has an `NFRes` (`dUnit_nfRes`).
+
+## 8g. Normal forms have no weak unit
+
+`Typing/RegMin.lean`, `Typing/UnitDel.lean`, `Typing/UnitDelM.lean`, `Typing/UnitDel2.lean`.
+
+- *The hypothesis.* `RegMinD N`: every regular point of every regular slice of `N` is a 0-cell.
+  `RegMin d` asks it of the decoding of `d`. It is needed: the 2-code of
+  `Tests/Internal/EvalRegMin.lean` is checked and is its own normal form, but has a weak unit in a
+  slice. Its slice `f → f ← x → f ← f` has the 1-cell `f` as a regular point, and maps onto the
+  weak unit on `f`.
+- *Slices.* `unitDel A` deletes the weak units of a 1-diagram. Regular points are constant
+  across a run of units (`reg_run`). `unitIns A : unitDel A → A` re-inserts them and is a
+  degeneracy (`unitIns_deg`).
+- *Legs.* Let `F : A → B` be a valid globular map whose target has 0-cells as regular points.
+  Over a weak unit of `B` lie only weak units of `A`, since a morphism into a 0-cell is an
+  identity (`fibre_unit`). So `F` restricts to `unitDelM F : unitDel A → unitDel B`
+  (`unitDelM_ok`). Its HRV conditions chain those of `F` through the deleted units. An empty
+  fibre of `unitDelM F` over a nonempty fibre of units is an absorbed strand: the two legs of the
+  target agree (`absorbed`). Re-inserting commutes with deleting (`unitDelM_nat`).
+- *2-diagrams.* For `N` valid with globular legs and `RegMinD`, `unitIns2 N : unitDel2 N → N` is
+  a degeneracy (`unitIns2_deg`), so `nf N = nf (unitDel2 N)`. If `N` is normal, the
+  normalisation of `unitDel2 N` is a degeneracy `N → unitDel2 N` into slices without units.
+  Its components are identities (`rigid_iter`), so the slices of `N` have no weak unit
+  (`slices_uf_of_normal`). The normal form keeps `RegMinD` (`regMinD_nf`), and its legs are
+  globular, so the encoded normal form passes `unitFree` (`unitFree_enc2_nf`).
+
 ## 8h. Gray categories
 
 `Eval/Gray.lean`. The stated models in dimension 3 are Gray categories (Gordon–Power–Street).
@@ -614,18 +677,15 @@ legs to come). These relations are the local moves that relate any two such path
 
 ## 9. Not done (next deliveries)
 
-- **General diagrams**: evaluate through the normal form, and show the value is invariant under
-  the normalisation steps (this meets step 4).
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
-- **Weak units under a cone** (§8c support boundary): such codes do not resolve. Evaluating them
-  through their normal form is open.
 - **`n = 3`:** a resolution theorem for checked 3-cells (every checked 3-cell over a tagged
-  presentation resolves), and the general contraction steps it needs. Gray categories, 2-diagram
+  presentation resolves), and the general merge cones it needs: contractions of several heights
+  of several events, and 3-cells merged with events beside them. Gray categories, 2-diagram
   evaluation in them, 3-events that are generators, the interchanger on event lists, contractions
-  of two one-event heights, and reading and evaluating 3-diagrams made of these steps are done
-  (§8h–§8l).
+  of two one-event heights, reading and evaluating 3-diagrams made of these steps, and the local
+  Gray coherence relations are done (§8h–§8m).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
   obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height

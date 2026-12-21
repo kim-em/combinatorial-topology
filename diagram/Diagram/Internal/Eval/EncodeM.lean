@@ -197,6 +197,21 @@ def body (F : ZMap (labLevel sig)) (i : ℕ) : ConeBody Rew0 :=
 /-- The dense form of a map: one body per target singular height. -/
 def bodies (F : ZMap (labLevel sig)) : List (ConeBody Rew0) := (List.range F.cod.len).map (body F)
 
+/-- `bodies` with the encoded cospans and singular components computed once: `body F i` reads
+them by index, and the partial application `body F` would recompute them for every `i` in
+compiled code.  The compiler uses this form (`bodies_eq_fast`). -/
+def bodiesFast (F : ZMap (labLevel sig)) : List (ConeBody Rew0) :=
+  let cd := encCs F.dom
+  let cc := encCs F.cod
+  let sc := singCs F
+  (List.range F.cod.len).map fun i =>
+    { source := blk F cd i
+      target := cc.getD i default
+      reg := bodyReg F i (cc.getD i default) (blk F cd i).length
+      sing := blk F sc i }
+
+@[csimp] theorem bodies_eq_fast : @bodies = @bodiesFast := rfl
+
 /-- **The encoding of a dense map** as a sparse 1-rewrite. -/
 def encM1 (F : ZMap (labLevel sig)) : List (Cone Rew0) := denseToSparse Rew0.id (bodies F)
 

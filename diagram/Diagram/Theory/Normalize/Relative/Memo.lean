@@ -16,9 +16,10 @@ dimension) equals `NormOps.iter` (`iterM_eq`), and `relNormFast = relNorm`.  All
 correctness theorems therefore apply to the fast version.  The kernel-checked tests
 use `relNorm`, because `Vector.ofFn` does not reduce well in the kernel.
 
-`NormOps.normZL` is the same memoisation through lists (`tab`), which the kernel reduces
+`NormOps.normZL` is the same memoisation through lists (`tabOf`), which the kernel reduces
 well: every index reaches the same stored value, so each recursive normalisation is computed
-once per call.  `normZL_eq`, `iterL_eq` and `relNormL_eq` relate it to the specification.
+once per call.  Each list is bound by its own `let`, so the compiled code also computes it
+once.  `normZL_eq`, `iterL_eq` and `relNormL_eq` relate it to the specification.
 `Diagram.Typing.nfF` uses it for the kernel-checked benchmarks (`decide +kernel`).
 
 The memo is per call, keyed by the target and the entire sink (PLAN §7.2 N3 step 4).
@@ -95,28 +96,41 @@ theorem iterM_eq : ∀ n, O.iterM n = O.iter n
 
 /-! ## Memoisation through lists (kernel-friendly) -/
 
+/-- Read a function on `Fin n` from the list of its values. -/
+def tabOf {α : Type} {n : ℕ} (l : List α) (h : l.length = n) : Fin n → α :=
+  fun i => l.get (Fin.cast h.symm i)
+
 /-- Tabulate a function on `Fin n` through the list of its values, in index order.  In the
-kernel, every index (whatever its proof term) reaches the same stored value. -/
+kernel, every index (whatever its proof term) reaches the same stored value.
+
+The compiled code shares the values only where the list is bound by a `let` of its own, as in
+`normZL`.  The compiler eta-expands a partial application `tab n f` into `fun i => tab n f i`,
+which builds the whole list again for every index. -/
 def tab {α : Type} (n : ℕ) (f : Fin n → α) : Fin n → α :=
-  let l := List.ofFn f
-  fun i => l.get (Fin.cast List.length_ofFn.symm i)
+  tabOf (List.ofFn f) List.length_ofFn
 
-theorem tab_eq {α : Type} (n : ℕ) (f : Fin n → α) : tab n f = f := by
+theorem tabOf_ofFn {α : Type} {n : ℕ} (f : Fin n → α) : tabOf (List.ofFn f) List.length_ofFn = f := by
   funext i
-  simp [tab]
+  simp [tabOf]
 
-/-- The memoised construction, through lists. -/
+theorem tab_eq {α : Type} (n : ℕ) (f : Fin n → α) : tab n f = f := tabOf_ofFn f
+
+/-- The memoised construction, through lists.  Each list of values is bound by its own `let`,
+so the compiled code computes it once. -/
 def normZL : ZMap L :=
-  let dR' := tab (T.len + 1) (O.dR T S)
+  let lR := List.ofFn (O.dR T S)
+  let dR' := tabOf lR List.length_ofFn
   let lA : Fin T.len → L.Mor := fun h => L.comp (dR' h.castSucc) (T.fwd h)
   let lB : Fin T.len → L.Mor := fun h => L.comp (dR' h.succ) (T.bwd h)
-  let dS' := tab T.len fun h => O.norm (T.sing h) (lA h :: lB h :: singSink S h.val)
-  O.assemble T S dR' dS' (tab T.len fun h => O.fac (dS' h) (lA h))
-    (tab T.len fun h => O.fac (dS' h) (lB h))
+  let lS := List.ofFn fun h => O.norm (T.sing h) (lA h :: lB h :: singSink S h.val)
+  let dS' := tabOf lS List.length_ofFn
+  let lF := List.ofFn fun h => O.fac (dS' h) (lA h)
+  let lG := List.ofFn fun h => O.fac (dS' h) (lB h)
+  O.assemble T S dR' dS' (tabOf lF List.length_ofFn) (tabOf lG List.length_ofFn)
 
 theorem normZL_eq : O.normZL T S = O.normZ T S := by
   rw [normZ_eq_assemble]
-  simp only [normZL, tab_eq]
+  simp only [normZL, tabOf_ofFn]
   rfl
 
 /-- The list-memoised lift to `L.zz`. -/

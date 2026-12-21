@@ -246,7 +246,8 @@ theorem tdimSig_shift (k : ℕ) (U : LSTower B (n + 1) C) (u : U.top) :
 `(m, n + k + 1)`-CMD whose transverse signature has total dimension `k`, the normal form of the
 local brace is isomorphic to the `k`-fold shift of a normal `(m − k, n + 1)`-CMD `U` over the same
 base, whose apex is a top cell, singular at every level, with the label of `x` (Wei
-`reduced_cmd`, `marked_local_normal_form`; the singularity clause needs Prop 3.28). -/
+`reduced_cmd`, `marked_local_normal_form`; for tangles the singularity clause is
+`LSTower.exists_reducedBrace_isSingularity`). -/
 theorem exists_reducedBrace_isCMDmn {m k : ℕ} {A : LSTower B (n + k + 1) Bool} (hA : A.IsCMDmn m)
     (x : A.top) (hk : totalDim (A.tdimSig x) = k) :
     ∃ (U : LSTower (PartOrd.of (Set.Iic (A.tower.proj x))) (n + 1) Bool)

@@ -25,6 +25,21 @@ public import FCT.Geometry.ReducedBrace
 public import FCT.Geometry.ReducedCMD
 public import FCT.Geometry.LinkSphere
 public import FCT.Geometry.ClosedCells
+public import FCT.Geometry.StarChart
+public import FCT.Geometry.LocalFlatness
+public import FCT.Geometry.StarTransport
+public import FCT.Geometry.TangleLinks
+public import FCT.Geometry.FlatLink
+public import FCT.Geometry.SphereLink
+public import FCT.Geometry.Desuspension
+public import FCT.Geometry.DualCellFlat
+public import FCT.Geometry.Singularity
+public import FCT.Geometry.ClosedCone
+public import FCT.Geometry.AmbientDisk
+public import FCT.Geometry.ProperTangle
+public import FCT.Geometry.HalfChart
+public import FCT.Geometry.ProductReal
+public import FCT.Geometry.CornerChart
 
 /-!
 # Geometric FCT
@@ -54,5 +69,30 @@ transverse signatures and combinatorial manifold diagrams, invariant under label
 (`FCT.Geometry.ReducedBrace`); and iterated local braces with the reduced CMD
 (`FCT.Geometry.ReducedCMD`); and the sphere clause of Prop 3.7: links of interior vertices are PL
 spheres (`FCT.Geometry.LinkSphere`, importing only Tau Ceti), and cells of fibrewise closed towers
-have linear frames (`FCT.Geometry.ClosedCells`).
+have linear frames (`FCT.Geometry.ClosedCells`); and the sufficiency half of Prop 3.12: open stars
+with standard links have flat join charts (`FCT.Geometry.StarChart`, importing only Tau Ceti), so
+standard lower links make realised marked sets flat (`FCT.Geometry.LocalFlatness`); and the
+sufficiency half of Prop 3.28: open stars with the same lower link and spherical upper links are
+equally flat, and standard pairs on spans of embeddings of one poset depend only on the poset
+(`FCT.Geometry.StarTransport`, importing only Tau Ceti), so standard normalised or reduced links
+make a CMD a tangle (`FCT.Geometry.TangleLinks`); and the necessity half of Prop 3.12 at a vertex:
+the link of a vertex at which a pair is locally flat is a standard sphere pair, read from the
+conical germ of the chart (`FCT.Geometry.FlatLink`, importing only Tau Ceti); standard sphere pairs
+are locally flat at their marked points, so links of marked vertices of standard pairs are
+standard (`FCT.Geometry.SphereLink`, importing only Tau Ceti); and a standard pair on a join with a
+PL sphere desuspends to a standard pair (`FCT.Geometry.Desuspension`, importing only Tau Ceti); and
+flatness at one point of a dual cell with a spherical upper link is flatness at its vertex, by a PL
+push map of the open star (`FCT.Geometry.DualCellFlat`, importing only Tau Ceti), which gives the
+necessity half of Prop 3.28 (`FCT.Geometry.TangleLinks`); and the singularity clause of Prop 3.33:
+the reduced brace of a tangle is a singularity (`FCT.Geometry.Singularity`); and the first step of
+Prop 3.34: a closed cell with a spherical upper link is a closed PL cube
+(`FCT.Geometry.ClosedCone`, importing only Tau Ceti), so the realisation of the completion of a
+fibrewise open tower over a point is a closed PL cube with interior its old part
+(`FCT.Geometry.AmbientDisk`), whose new part is the complement of the old part and meets the
+realised marked set in its boundary (`FCT.Geometry.ProperTangle`); and the half-cube charts at
+boundary points: half-cube charts from ambient PL homeomorphisms and their transport along dual
+cells (`FCT.Geometry.HalfChart`), the realisation of a product poset as the product of the
+realisations with product charts (`FCT.Geometry.ProductReal`), and half-cube charts at the
+corner of a product, transported to the dual cell of any point whose closed lower interval is
+such a product (`FCT.Geometry.CornerChart`), all importing only Tau Ceti.
 -/
