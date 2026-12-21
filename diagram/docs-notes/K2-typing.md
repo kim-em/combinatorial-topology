@@ -32,6 +32,10 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/DecWhisker.lean`, `DecLift.lean`, `WhiskerDec.lean` | Decoding commutes with right whiskering: `decZM_append` (first level), the generic lift `LiftHyp`/`LiftHyp.succ`/`LiftHyp.walk`, `hypR`, `decD_whiskerRight0`, `decR_whiskerRight0`; the junction `pr_iff`, the side conditions `vr_of_pr`; for codes `localTyped_whiskerRight0`. |
 | `Diagram/Typing/WhiskerOpL.lean`, `WhiskerL.lean` | Dense left whiskering: `zmapL`, `opL`, the parts `partL_X`/`partL_W` and `coverL`; the tower `opLUp`, side conditions `VLUp`; `localTypedD_whiskerL`. |
 | `Diagram/Typing/DecWhiskerL.lean`, `WhiskerDecL.lean` | Decoding commutes with left whiskering: cones moved up by `shiftC` (`spliceFwd_prepend`, `sparseToDense_prepend`), `decZM_prepend` (first level), `shift1_eq` (`Rew.shift` at the first level), `hypL`, `decD_whiskerLeft0`, `decR_whiskerLeft0`; the junction `pl_iff`, the side conditions `vl_of_pl`; for codes `localTyped_whiskerLeft0`. |
+| `Diagram/Typing/IdEmb.lean`, `WhiskerOpE.lean` | Identity embeddings `idE` at every level (`IdEmbOK`, `idOK_iter`); full windows `fullE` of a zigzag over any level, good, downward closed, restricting and pulling back as windows (`goodZ_fullE`, `down_fullE`, `restrict_fullE_eq`, `pb_fullE_eq`); the whiskering parts over any level (`partRE_X`, `partRE_W`, `partLE_X`, `partLE_W`, `coverRE`, `coverLE`). |
+| `Diagram/Typing/WhiskerAt.lean` | Operations lifted from level `m + 1` (`upOp`, `upV`, `upE`, the tower `upTower`); constant lifts above `m + 1` are degenerate (`constK`, `degK_deg`); dense whiskering along the `m`-boundary, `localTypedD_whiskerL_at`, `localTypedD_whiskerR_at`. |
+| `Diagram/Typing/WhiskerDecAt.lean` | Code whiskering along the `m`-boundary (`whiskerLA`, `whiskerRA`), decoding (`hypLA0`/`hypRA0` at level `m + 1`, `hypLA`/`hypRA` above, `decD_whiskerLA`, `decD_whiskerRA`), code junctions (`JLA`, `JRA`, `pla_iff`, `pra_iff`), and `localTyped_whiskerLA`, `localTyped_whiskerRA`. |
+| `Tests/Typing/WhiskerAt.lean` | Axiom audit of whiskering along the `m`-boundary. |
 | `Diagram/Typing/Tensor.lean` | Boundaries of codes (`decD_tgt`, `check_tgt`, `check_src`, `tgt_whiskerRight0_one`); the horizontal composite `localTyped_tensor2`. |
 | `Diagram/Typing/Attach.lean` | Attaching at the target is composing with the one-cospan diagram over `tgt d` (`attachTarget_eq`, `localTyped_attachTarget`, every dimension); in dimension 2 that diagram is `g` whiskered on both sides (`attachCospan_whisker`, `localTyped_attachTarget2`). |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
@@ -246,6 +250,24 @@ the style of `NbBnd`) proves, for good embeddings:
   `A ◁ (g ▷ B)`, so the attached diagram is typed iff `d` and `g` are (given `A`, `B` typed
   and the whiskered codes checked).
 
+**Whiskering along the `m`-boundary, every dimension** (`IdEmb`, `WhiskerOpE`, `WhiskerAt`,
+`WhiskerDecAt`).
+- Over the level `LL m`, the parts of whiskering are full windows `fullE` whose slices carry the
+  identity embedding `idE` (the point at level zero, every height of every slice above). The
+  identity embeddings satisfy the part laws at every level (`idOK_iter`, by `PartOK.zz`), and full
+  windows restrict and pull back as windows (`restrict_fullE_eq`, `pb_fullE_eq`).
+- `localTypedD_whiskerL_at`, `localTypedD_whiskerR_at`: whiskering by a valid typed
+  `(m+1)`-diagram `W` along the `m`-boundary (`opL W`/`opR W` at level `m + 1`, lifted by
+  `upOp`) preserves and reflects local typing at every level `n ≥ m + 1`. The `W` part is the
+  constant lift `constK`, the target of a degeneracy out of the iterated identity (`degK_deg`).
+- For codes, `whiskerLA m w N` composes with `w` at dimension `m + 1` and shifts rewrites by `|w|`
+  at dimension `m + 1` above it; `whiskerRA m w N` composes on the other side. Decoding commutes
+  with both (`decD_whiskerLA`, `decD_whiskerRA`); the dense junctions are the code junctions
+  `JLA`, `JRA` (`pla_iff`, `pra_iff`), using injectivity of decoding at level `m`.
+  `localTyped_whiskerLA`, `localTyped_whiskerRA`: for checked `w`, `d` and checked whiskered code,
+  with the junction, the whiskered code is typed iff `d` is (given `w` typed). At `m = 0` these
+  are the 0-boundary whiskerings again.
+
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
@@ -259,11 +281,11 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach** is reduced to the
      one-cospan diagram in context in every dimension, and done in dimension 2
      (`localTyped_attachTarget`, `localTyped_attachTarget2`). Still open: attach in dimension
-     ≥ 3, which needs whiskering along the k-boundary for every k (by k-diagrams, over the base
-     `LL k`): `opL`/`opR` and the parts already work over any base level, but `partL_X` etc.
-     are stated over `NbOps.base B`, whereas the tower at base `m` needs `NbOps.iter _ m`;
-     the decode side needs `hypL0`/`hypR0` over base `m` (`decD_comp`, `decZM_append` and
-     `decZM_prepend` are already generic). Also open: deriving the checks of the whiskered
+     ≥ 3. Whiskering along the `m`-boundary is done in every dimension
+     (`localTyped_whiskerLA`, `localTyped_whiskerRA`; §3). What remains is the decomposition:
+     `Rew.shift n (i :: es)` splits level by level, and an embedding `i :: es` presents the
+     target as `Pre · (src g in context es) · Post` at each level, so the attached one-cospan
+     diagram is `g` whiskered at every level. Also open: deriving the checks of the whiskered
      codes from the check of the attached code, and `attachSource`.
      `attachTarget d g emb` is `Diag.comp d W`, where `W` is the one-cospan diagram that whiskers
      `g` into the context `tgt d`. So attach reduces to composition plus whiskering in a
