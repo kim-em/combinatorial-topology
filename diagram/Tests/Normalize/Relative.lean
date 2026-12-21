@@ -1,4 +1,5 @@
 import Diagram.Theory.Normalize.Relative
+import Diagram.Theory.Normalize.Interval
 
 /-!
 # N3 regression tests: HRV relative normalisation
@@ -126,6 +127,25 @@ example : sum2 (relNorm ℕ 2 Wid [ZMap.id Wid]).dom = sum2 Wid := by decide +ke
 
 /-- Absolute normalisation is relative normalisation for the empty sink. -/
 example : absNorm ℕ 2 W = relNorm ℕ 2 W [] := rfl
+
+/-! ## Agreement with N2 (`Diagram.Theory.Normalize.nf`) for the empty sink -/
+
+instance : DecidableEq L0.Obj := inferInstanceAs (DecidableEq ℕ)
+instance : DecidableEq L0.Mor := inferInstanceAs (DecidableEq (ℕ × ℕ))
+
+
+/-- Valid thin 1-diagrams (legs `reg ≤ sing`) used for the comparison. -/
+def n2Cases : List (Zigzag L0) :=
+  [T, M, B, pz [0, 0, 0] [0, 1], pz [0, 1, 1, 2] [1, 1, 2], pz [2, 2, 2, 2] [2, 3, 2],
+   pz [0, 0, 1, 1, 0] [0, 1, 1, 1], pz [3] [], pz [1, 1, 1, 1, 1] [1, 1, 1, 1]]
+
+example : n2Cases.all (fun X => decide (sum1 (Diagram.Theory.Normalize.nf X) = sum1 (absNorm ℕ 1 X).dom)) =
+    true := by decide +kernel
+
+/-- … and the expected normal forms. -/
+example : n2Cases.map (fun X => sum1 (absNorm ℕ 1 X).dom) =
+    [([1, 0, 1], [1, 1]), ([1], []), ([1], []), ([0, 0], [1]), ([0, 1, 2], [1, 2]),
+     ([2, 2], [3]), ([0, 1, 0], [1, 1]), ([3], []), ([1], [])] := by decide +kernel
 
 /-! ## Instantiating the correctness theorems -/
 
