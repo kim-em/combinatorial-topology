@@ -26,6 +26,7 @@ public import Diagram.Typing.Attach
 public import Diagram.Typing.WhiskerDecAt
 public import Diagram.Typing.AttachTyped
 public import Diagram.Typing.ShiftComp
+public import Diagram.Typing.AttachUp
 
 /-! # K2: reference typing
 
