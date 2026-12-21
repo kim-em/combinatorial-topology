@@ -1,5 +1,6 @@
 import Diagram.Theory.Normalize.Relative.Correct
 import Diagram.Theory.Normalize.Relative.Glob
+import Diagram.Theory.Normalize.Relative.GlobIso
 import Diagram.Theory.Normalize.Relative.AgreeN2
 import Diagram.Theory.Normalize.Relative.NfEq
 import Diagram.Theory.Normalize.Relative.Memo
@@ -29,7 +30,11 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   level: the isomorphism test and inverses one dimension up (`isoOps_isUnit_iff`,
   `isoOps_inv`), leastness (`isoNorm_least`), uniqueness and idempotence up to
   isomorphism (`isoNorm_unique`, `isoNorm_idem`), and the comparison with the
-  identity-normal form (`rigid_eq_iso`, `rigid_ne_iso`, `rigid_eq_iso_iff`).
+  identity-normal form (`rigid_eq_iso`, `rigid_ne_iso`, `rigid_eq_iso_iff`);
+* `Relative/GlobIso.lean` — the globularity results with isomorphisms as units, for
+  any correct normaliser (`GlobInvU.iter`) and for `isoOps` (`isoNorm_globular`,
+  `isoAbsNorm_globular`); regular slices are normal forms up to a unit, and an
+  absolute normal form moves along an isomorphism (`normUpTo_comp_unit`).
 
 ## Deviations from HRV
 

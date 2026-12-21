@@ -333,3 +333,40 @@ example : ((isoOps WI (fun _ => true) (fun f => (f.2, f.1)) 1).norm (isoCospan (
   decide +kernel
 
 end Tests.Normalize.Relative
+
+namespace Tests.Normalize.Relative
+
+/-! ### Iso-normal globularity over `ℤ/2` -/
+
+theorem C2_ok (a b : Bool) : (C2 a b).OK where
+  reg_ok _ := trivial
+  sing_ok _ := trivial
+  fwd_ok _ := trivial
+  bwd_ok _ := trivial
+  fwd_src _ := rfl
+  fwd_tgt _ := rfl
+  bwd_src _ := rfl
+  bwd_tgt _ := rfl
+
+/-- HRV Proposition `normalisation-globular` for the iso-normal form, in every
+dimension over `ℤ/2`. -/
+example (n : ℕ) (T : (Z2.iter n).Obj) (hT : (Z2.iter n).ObjOK T)
+    (hTG : (isoGlob Z2 (fun _ => true) (fun f => f) n).GObj T) :
+    (isoGlob Z2 (fun _ => true) (fun f => f) n).GObj
+        ((Z2.iter n).src ((isoOps Z2 (fun _ => true) (fun f => f) n).norm T [])) ∧
+      (isoGlob Z2 (fun _ => true) (fun f => f) n).RN ((isoOps Z2 (fun _ => true) (fun f => f) n).norm T []) :=
+  isoAbsNorm_globular Z2_lawful z2_hiso z2_hinv hT hTG
+
+/-- The normalising degeneracy of `true, false` is regularly normalising: each
+regular slice is an isomorphism followed by the normal form of its target … -/
+example : (isoGlob Z2 (fun _ => true) (fun f => f) 1).RN (z2Iso.zz.norm (C2 true false) []) :=
+  (isoAbsNorm_globular (n := 1) Z2_lawful z2_hiso z2_hinv (C2_ok true false)
+    ⟨fun _ => trivial, fun _ => ⟨trivial, trivial, trivial⟩⟩).2
+
+/-- … but only up to that isomorphism: the slice at height 1 is `true`, while the
+normal form of its target is the identity `false`, so the identity-based predicate
+of `Glob.lean` fails here. -/
+example : z2b ((z2Iso.zz.norm (C2 true false) []).regC ⟨1, by decide⟩) = true ∧
+    z2b (z2Iso.norm () []) = false := by decide +kernel
+
+end Tests.Normalize.Relative

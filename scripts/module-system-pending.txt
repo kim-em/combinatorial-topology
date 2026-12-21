@@ -34,6 +34,7 @@ Diagram.Theory.Normalize.Relative.NfEq       # [N3] imports Relative.AgreeN2 (pe
 Diagram.Theory.Normalize.Relative.Memo       # [N3] imports Relative.Least (pending)
 Diagram.Theory.Normalize.Relative.Iso        # [N3b] imports Theory.Shape.Level (pending)
 Diagram.Theory.Normalize.Relative.IsoNormal  # [N3b] imports Relative.Correct (pending)
+Diagram.Theory.Normalize.Relative.GlobIso    # [N3] imports Relative.Glob (pending)
 Diagram.Theory.Normalize.Relative            # [N3] imports the pending Relative files above
 Diagram.Internal                  # [K1] imports Diagram.Core (pending); convert after it
 Diagram.Internal.Build            # [K1] imports Diagram.Core (pending)
