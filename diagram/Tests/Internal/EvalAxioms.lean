@@ -13,6 +13,8 @@ import Diagram.Internal.Eval.StepsLand
 import Diagram.Internal.Eval.MergeCells
 import Diagram.Internal.Eval.Resolve3Main
 import Diagram.Internal.Eval.HeightSplice
+import Diagram.Internal.Eval.Window
+import Diagram.Internal.Eval.Resolve3Checked
 
 /-!
 # Axiom audit of K1-eval
@@ -478,3 +480,35 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.MergeG.heightCode_heightAt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.MergeG.heightCode_heightAt
+
+/-- info: 'Diagram.Internal.Eval.slices_heights' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.slices_heights
+
+/-- info: 'Diagram.Internal.Eval.MergeG.window_of_checkCone' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.MergeG.window_of_checkCone
+
+/-- info: 'Diagram.Internal.Eval.next_of_cells' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.next_of_cells
+
+/-- info: 'Diagram.Internal.Eval.book_pairCones' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.book_pairCones
+
+/-- info: 'Diagram.Internal.Eval.stepFacts_of_windows' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.stepFacts_of_windows
+
+/-- info: 'Diagram.Internal.Eval.stepWindows_of_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.stepWindows_of_checked
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_classified' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_classified
+
+/-- info: 'Diagram.Internal.Eval.eval3_wellDefined_of_classified' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.eval3_wellDefined_of_classified
