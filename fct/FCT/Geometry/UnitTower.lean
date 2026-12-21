@@ -21,6 +21,9 @@ public import FCT.Geometry.CMD
   half of Wei's Prop 3.33.
 * `LSTower.empty B n`, the unmarked unit tower, is an `(m, n)`-CMD for `m < n`
   (`isCMDmn_empty`, Wei `empty_cmd`).
+
+Check: the cut point of the unmarked open interval with one cut is singular, but its transverse
+signature is regular.
 -/
 
 @[expose] public section
@@ -200,5 +203,31 @@ theorem isCMDmn_empty {m : ℕ} (hm : m < n) : (empty B n).IsCMDmn m :=
   ⟨hm, fun _ => isTransversal_tdimSig_of_unmarked _ rfl, fun _ h => absurd h Bool.false_ne_true⟩
 
 end LSTower
+
+/-! ### Checks -/
+
+namespace Checks
+
+open LSTower
+
+/-- The open interval with one cut over the point, unmarked. -/
+abbrev cut : LSTower (PartOrd.of PUnit.{1}) 1 Bool :=
+  pointTower (Coord.str 3 1) ((Functor.const _).obj false)
+
+/-- The cut point. -/
+def cutPoint : cut.top := (⟨⟨1, by omega⟩⟩ : Coord 3 1)
+
+/-- The cut point is singular... -/
+example : cut.tower.dimSig cutPoint = fun _ => 0 := by
+  funext i; rw [Subsingleton.elim i 0]; rfl
+
+/-- ...but unmarked, so its local brace normalises away the cut: its transverse signature is
+regular. -/
+example : cut.tdimSig cutPoint = fun _ => 1 := tdimSig_of_unmarked _ rfl
+
+example : cut.IsCMDmn 0 :=
+  ⟨by decide, fun _ => isTransversal_tdimSig_of_unmarked _ rfl, fun _ h => absurd h Bool.false_ne_true⟩
+
+end Checks
 
 end FCT.Truss
