@@ -121,6 +121,18 @@ def planExpose (ls : Array Layer) (sel : List Nat) : Option ExposePlan := Id.run
   unless idx == List.range' s idx.length do return none
   return some { swaps, layers := cur, start := s }
 
+/-- The exchange normal form of a layer table, simulated (as `exchangeNormalize` proves it):
+exchange adjacent independent layers while the lower one lies strictly left of the upper one. -/
+def simExchangeNormalize (ls : Array Layer) : Array Layer := Id.run do
+  let mut cur := ls
+  for _ in [0:ls.size * ls.size + 1] do
+    let some j := (List.range (cur.size - 1)).find? fun j => cur[j]!.leftOfAbove cur[j + 1]!
+      | return cur
+    match simSwapAt cur j with
+    | some t => cur := t
+    | none => return cur
+  return cur
+
 /-! ## Matching a rule against the goal -/
 
 /-- A candidate occurrence of a rule. -/
@@ -223,7 +235,11 @@ def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := perfN
     let R ← reify lInst
     let some plan := planExpose D.layers sel | continue
     let block := (plan.layers.toList.drop plan.start).take R.layers.size
-    if offsetsMatch block R.layers.toList then
+    -- Up to interchange inside the block, so that e.g. `f ⊗ₘ g` matches either order of its two
+    -- layers (the rewrite proves the selection up to interchange, `proveCoherentModExchange`).
+    if offsetsMatch block R.layers.toList ||
+        offsetsMatch (simExchangeNormalize block.toArray).toList
+          (simExchangeNormalize R.layers).toList then
       out := out.push { sel, rule := hInst, plan }
   return (D, out)
 

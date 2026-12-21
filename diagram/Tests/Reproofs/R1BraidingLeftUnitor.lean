@@ -1,4 +1,5 @@
 import Diagram.Tactic.Braided
+import Diagram.Tactic.Select
 import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 import Tests.MathlibProofs.Check
 import Tests.MathlibProofs.Audit
@@ -34,13 +35,13 @@ theorem braiding_leftUnitor_aux₂ (X : C) :
     ((β_ X (𝟙_ C)).hom ▷ 𝟙_ C) ≫ ((λ_ X).hom ▷ 𝟙_ C) = (ρ_ X).hom ▷ 𝟙_ C := by
   -- lhs layers: β_X𝟙
   diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] below (β_ X (𝟙_ C)).hom -- β_X𝟙, β_X𝟙, β_X𝟙⁻¹
-  diagram_rw lhs [← braiding_tensor_right_hom] at 1 2          -- β_X(𝟙⊗𝟙), β_X𝟙⁻¹
-  diagram_rw lhs [← braiding_naturality_right X (λ_ (𝟙_ C)).hom] at 1 1  -- β_X𝟙, β_X𝟙⁻¹
-  diagram_rw lhs [Iso.hom_inv_id] at 1 2                       -- (structural)
+  diagram_rw lhs [← braiding_tensor_right_hom]          -- β_X(𝟙⊗𝟙), β_X𝟙⁻¹
+  diagram_rw lhs [← braiding_naturality_right X (λ_ (𝟙_ C)).hom]  -- β_X𝟙, β_X𝟙⁻¹
+  diagram_rw lhs [Iso.hom_inv_id]                       -- (structural)
   diagram_close
 
 theorem braiding_leftUnitor (X : C) : (β_ X (𝟙_ C)).hom ≫ (λ_ X).hom = (ρ_ X).hom := by
-  diagram_rw lhs [braiding_leftUnitor_aux₂ X] at 1 1
+  diagram_rw lhs [braiding_leftUnitor_aux₂ X]
   diagram_close
 
 /-! ## Invalid edits are refused and leave the goal intact -/
@@ -52,9 +53,9 @@ example (X : C) :
   fail_if_success diagram_rw lhs [Iso.hom_inv_id] at 1 2
   -- The wrong hexagon (`β_(𝟙⊗𝟙)X`-shaped) does not match.
   fail_if_success diagram_rw lhs [← braiding_tensor_left_hom] at 1 2
-  diagram_rw lhs [← braiding_tensor_right_hom] at 1 2
-  diagram_rw lhs [← braiding_naturality_right X (λ_ (𝟙_ C)).hom] at 1 1
-  diagram_rw lhs [Iso.hom_inv_id] at 1 2
+  diagram_rw lhs [← braiding_tensor_right_hom]
+  diagram_rw lhs [← braiding_naturality_right X (λ_ (𝟙_ C)).hom]
+  diagram_rw lhs [Iso.hom_inv_id]
   diagram_close
 
 /-! ## Statement checks and dependency audit (PLAN §11.1 item 3) -/
