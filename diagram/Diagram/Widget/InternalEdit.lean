@@ -173,28 +173,32 @@ def candidatesAt (v : ViewData) (ctx : InternalEditCtx) (occ : List Nat) : Array
     for b in bs do
       let c := occ.drop 1
       for g in v.gens do
-        if g.dim != n + 1 then continue
-        let some gd := genCone? v g.id (n + 1) | continue
-        let pat : Except CoreError (Diag n) := match b with
-          | .target => .ok gd.src
-          | .source => gd.tgt v.sig
-        let .ok p := pat | continue
-        let .ok embs := attachEmbeddings v.sig cur gd b | continue
-        for h : k in [:embs.length] do
-          let emb := embs[k]
-          unless embCovers v.sig n p emb c do continue
-          let line := s!"attach {g.name} at {bdryName b}{if embs.length > 1 then s!" #{k + 1}" else ""}"
-          let res := match attach v.sig cur gd b emb with
-            | .ok d => match d.check v.sig with
-              | .ok () =>
-                let t := match d.tgt v.sig with
-                  | .ok e => describeN v.sig names dims n e
-                  | .error _ => "?"
-                (true, none, some s!"{describeN v.sig names dims n d.src} ⇒ {t}")
-              | .error e => (false, some s!"the attachment does not check: {repr e}", none)
-            | .error e => (false, some s!"{repr e}", none)
-          out := out.push { line, kind := "attach", gen? := some g.name, boundary? := some (bdryName b),
-                            ok := res.1, error? := res.2.1, after? := res.2.2 }
+        let inv := v.sig.gens.any fun e => e.gen.id == g.id && e.invertible
+        for form in Diagram.Internal.Moves.genForms inv do
+          if g.dim + (if form == .bubble then 1 else 0) != n + 1 then continue
+          let some cone := (v.cones[g.id]?).bind id | continue
+          let .ok fd := Diagram.Internal.Moves.formDiag v.sig form cone | continue
+          let some gd := asDim (n + 1) fd | continue
+          let pat : Except CoreError (Diag n) := match b with
+            | .target => .ok gd.src
+            | .source => gd.tgt v.sig
+          let .ok p := pat | continue
+          let .ok embs := attachEmbeddings v.sig cur gd b | continue
+          for h : k in [:embs.length] do
+            let emb := embs[k]
+            unless embCovers v.sig n p emb c do continue
+            let line := s!"attach {form.text g.name} at {bdryName b}{if embs.length > 1 then s!" #{k + 1}" else ""}"
+            let res := match attach v.sig cur gd b emb with
+              | .ok d => match d.check v.sig with
+                | .ok () =>
+                  let t := match d.tgt v.sig with
+                    | .ok e => describeN v.sig names dims n e
+                    | .error _ => "?"
+                  (true, none, some s!"{describeN v.sig names dims n d.src} ⇒ {t}")
+                | .error e => (false, some s!"the attachment does not check: {repr e}", none)
+              | .error e => (false, some s!"{repr e}", none)
+            out := out.push { line, kind := "attach", gen? := some g.name, boundary? := some (bdryName b),
+                              ok := res.1, error? := res.2.1, after? := res.2.2 }
     -- homotopy moves at a point of the target or source slice: the elaborator's own gated steps
     if let some P := ctx.P? then
       for b in bs do
@@ -211,10 +215,6 @@ def candidatesAt (v : ViewData) (ctx : InternalEditCtx) (occ : List Nat) : Array
         if cur.tgt v.sig = .ok (h ▸ ctx.goalTgt) then
           out := out.push { line := s!"finish {ct}", kind := "close", ok := true }
     return out
-where
-  /-- The atomic cone of generator `i`, as a `k`-diagram. -/
-  genCone? (v : ViewData) (i : Nat) (k : Nat) : Option (Diag k) :=
-    (v.cones[i]?).bind fun o => o.bind (asDim k)
 
 /-! ## RPC -/
 
