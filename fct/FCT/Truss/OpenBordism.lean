@@ -278,8 +278,8 @@ theorem isBordism_openRel :
     omega
 
 /-- The bordism `Open k ⇸ Open l` of a monotone map of singular heights. -/
-def openBordism : Bordism (str (2 * k + 1) 1) (str (2 * l + 1) 1) :=
-  ⟨openRel f, isBordism_openRel f⟩
+noncomputable def openBordism : Bordism (str (2 * k + 1) 1) (str (2 * l + 1) 1) :=
+  Bordism.ofIsBordism (isBordism_openRel f)
 
 /-- Its singular map is `f`: `s_j` is related to `s_(f j)`. -/
 theorem openBordism_sing (j : Fin k) :
