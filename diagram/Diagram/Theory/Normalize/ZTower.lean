@@ -44,11 +44,18 @@ def iterDec (L : Level) [DecidableEq L.Obj] [DecidableEq L.Mor] :
     (inferInstanceAs (DecidableEq (Level.zz (L.iter n)).Obj),
       inferInstanceAs (DecidableEq (Level.zz (L.iter n)).Mor))
 
-instance instDecEqIterObj [DecidableEq L.Obj] [DecidableEq L.Mor] (n : ℕ) :
+-- scoped, so that files reasoning classically about iterates are unaffected
+namespace IterDec
+
+scoped instance instDecEqIterObj [DecidableEq L.Obj] [DecidableEq L.Mor] (n : ℕ) :
     DecidableEq (L.iter n).Obj := (iterDec L n).1
 
-instance instDecEqIterMor [DecidableEq L.Obj] [DecidableEq L.Mor] (n : ℕ) :
+scoped instance instDecEqIterMor [DecidableEq L.Obj] [DecidableEq L.Mor] (n : ℕ) :
     DecidableEq (L.iter n).Mor := (iterDec L n).2
+
+end IterDec
+
+open scoped IterDec
 
 /-! ## Tower coarsenings -/
 
