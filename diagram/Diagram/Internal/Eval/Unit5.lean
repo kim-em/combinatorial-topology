@@ -40,6 +40,95 @@ theorem heq_eqToHom {C : Type u} [Category.{v} C] {X X' Y Y' : C} (hX : X = X') 
     (e : X = Y) (e' : X' = Y') : HEq (eqToHom e) (eqToHom e') := by
   subst hX hY; rfl
 
+/-! ## No weak unit in the source: no weak unit anywhere -/
+
+section NoUnit
+
+variable {D R : Type} (o : LevelOps D R) (x : Cospan R)
+
+theorem spliceFwd_nomem : ∀ (ks : List (Cone R)) (pos : Nat) (cs out : List (Cospan R)),
+    (∀ k ∈ ks, k.body.target ≠ x) → x ∉ cs → spliceFwd o pos ks cs = .ok out → x ∉ out
+  | [], _, cs, out, _, hx, h => by
+    simp only [spliceFwd, Except.ok.injEq] at h; subst h; exact hx
+  | c :: ks, pos, cs, out, hk, hx, h => by
+    simp only [spliceFwd] at h
+    by_cases h1 : c.index < pos
+    · simp only [h1, ↓reduceIte, raise, reduceCtorEq] at h
+    simp only [h1, ↓reduceIte] at h
+    by_cases h2 : cs.length < c.index - pos + c.body.source.length
+    · simp only [h2, ↓reduceIte, raise, reduceCtorEq] at h
+    simp only [h2, ↓reduceIte] at h
+    by_cases h3 : (cs.drop (c.index - pos)).take c.body.source.length ≠ c.body.source
+    · simp only [h3, ne_eq, not_false_eq_true, ↓reduceIte, raise, reduceCtorEq] at h
+    simp only [h3, ↓reduceIte] at h
+    obtain ⟨tl, htl, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    have ih := spliceFwd_nomem ks _ _ _ (fun k hk' => hk k (List.mem_cons_of_mem _ hk'))
+      (fun hm => hx (List.mem_of_mem_drop (List.mem_of_mem_drop hm))) htl
+    simp only [List.mem_append, List.mem_cons, not_or]
+    exact ⟨fun hm => hx (List.mem_of_mem_take hm), fun e => hk c List.mem_cons_self e.symm, ih⟩
+
+theorem spliceBwd_nomem : ∀ (ks : List (Cone R)) (pos : Nat) (cs out : List (Cospan R)),
+    (∀ k ∈ ks, x ∉ k.body.source) → x ∉ cs → spliceBwd o pos ks cs = .ok out → x ∉ out
+  | [], _, cs, out, _, hx, h => by
+    simp only [spliceBwd, Except.ok.injEq] at h; subst h; exact hx
+  | c :: ks, pos, cs, out, hk, hx, h => by
+    simp only [spliceBwd] at h
+    by_cases h1 : c.index < pos
+    · simp only [h1, ↓reduceIte, raise, reduceCtorEq] at h
+    simp only [h1, ↓reduceIte] at h
+    rcases hdr : cs.drop (c.index - pos) with _ | ⟨t, rest⟩
+    · simp only [hdr, raise, reduceCtorEq] at h
+    simp only [hdr] at h
+    split at h
+    · simp [raise] at h
+    obtain ⟨tl, htl, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    have hrest : x ∉ rest := fun hm =>
+      hx (List.mem_of_mem_drop (hdr ▸ List.mem_cons_of_mem t hm))
+    have ih := spliceBwd_nomem ks _ _ _ (fun k hk' => hk k (List.mem_cons_of_mem _ hk')) hrest htl
+    simp only [List.mem_append, not_or]
+    exact ⟨⟨fun hm => hx (List.mem_of_mem_take hm), hk c List.mem_cons_self⟩, ih⟩
+
+end NoUnit
+
+theorem slices_nomem [Inhabited (Diag 1)] {sig : Signature} : ∀ (cs : List (Cospan (Rew 1)))
+    (r : Diag 1) (sl : List (Diag 1)), AvoidD cs → u0 ∉ (show DiagN Cell0 Rew0 from r).cospans →
+    slicesAux (ops sig 1) r cs = .ok sl → ∀ x ∈ sl, u0 ∉ (show DiagN Cell0 Rew0 from x).cospans
+  | [], r, sl, _, hr, h => by
+    simp only [slicesAux, Except.ok.injEq] at h; subst h
+    intro x hx; rw [List.mem_singleton.mp hx]; exact hr
+  | c :: cs, r, sl, hA, hr, h => by
+    obtain ⟨⟨hAf, hAb⟩, hA⟩ := avoidD_cons hA
+    simp only [slicesAux] at h
+    obtain ⟨s, hs, h⟩ := bind_ok.mp h
+    obtain ⟨r', hr', h⟩ := bind_ok.mp h
+    obtain ⟨tl, htl, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    have hs' : u0 ∉ (show DiagN Cell0 Rew0 from s).cospans := by
+      change (spliceFwd (ops sig 0) 0 (cf c) (show DiagN Cell0 Rew0 from r).cospans >>= fun cs =>
+        pure (⟨(show DiagN Cell0 Rew0 from r).source, cs⟩ : DiagN Cell0 Rew0)) = .ok s at hs
+      obtain ⟨o, ho, e⟩ := bind_ok.mp hs
+      have e' := Except.ok.inj e
+      subst e'
+      exact spliceFwd_nomem _ _ _ _ _ _ (fun k hk => (hAf k hk).2) hr ho
+    have hr'' : u0 ∉ (show DiagN Cell0 Rew0 from r').cospans := by
+      change (spliceBwd (ops sig 0) 0 (cb c) (show DiagN Cell0 Rew0 from s).cospans >>= fun cs =>
+        pure (⟨(show DiagN Cell0 Rew0 from s).source, cs⟩ : DiagN Cell0 Rew0)) = .ok r' at hr'
+      obtain ⟨o, ho, e⟩ := bind_ok.mp hr'
+      have e' := Except.ok.inj e
+      subst e'
+      exact spliceBwd_nomem _ _ _ _ _ _ (fun k hk => (hAb k hk).1) hs' ho
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact hr
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact hs'
+    exact slices_nomem cs r' tl hA hr'' htl x hx
+
 variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B] (G : Gens2 P B)
 
 /-- **Deleting a weak unit from a resolved cell.** If no declared boundary of a 2-generator
