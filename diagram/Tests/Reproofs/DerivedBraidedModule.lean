@@ -1,4 +1,5 @@
 import Diagram.Tactic.Braided
+import Diagram.Tactic.Select
 import Tests.Reproofs.R4ScalarRestriction
 import Tests.MathlibProofs.DerivedBraidedModule
 import Tests.MathlibProofs.Check
@@ -45,12 +46,12 @@ expanded (`diagram_expand`). The four strands are `A B A B`. -/
 theorem tensorHom_mul_hom :
     (tensorμ A B A B ≫ (μ[A] ⊗ₘ μ[B])) ≫ (f ⊗ₘ g) =
       ((f ⊗ₘ g) ⊗ₘ (f ⊗ₘ g)) ≫ tensorμ A' B' A' B' ≫ (μ[A'] ⊗ₘ μ[B']) := by
-  diagram_expand lhs                                  -- β_ B A, μ, μ, f, g
-  diagram_expand rhs                                  -- f, g, f, g, β_ B' A', μ, μ
-  diagram_rw rhs [braiding_naturality_right] at {3, 5}  -- f slides through the crossing
-  diagram_rw rhs [braiding_naturality_left] at {2, 4}   -- g slides through: f, g, β_ B A, g, f, μ, μ
-  diagram_rw rhs [← IsMonHom.mul_hom f] at {1, 5, 6}
-  diagram_rw rhs [← IsMonHom.mul_hom g] at {1, 3, 6}
+  diagram_expand lhs                          -- β_ B A, μ, μ, f, g
+  diagram_expand rhs                          -- f, g, f, g, β_ B' A', μ, μ
+  diagram_rw rhs [braiding_naturality_right]  -- f slides through the crossing
+  diagram_rw rhs [braiding_naturality_left]   -- g slides through: f, g, β_ B A, g, f, μ, μ
+  diagram_rw rhs [← IsMonHom.mul_hom f]
+  diagram_rw rhs [← IsMonHom.mul_hom g]
   diagram_close
 
 omit [BraidedCategory C] in
@@ -59,9 +60,9 @@ ports. -/
 theorem tensorHom_one_hom :
     ((λ_ (𝟙_ C)).inv ≫ (η[A] ⊗ₘ η[B])) ≫ (f ⊗ₘ g) = (λ_ (𝟙_ C)).inv ≫ (η[A'] ⊗ₘ η[B']) := by
   -- lhs: η, η, f, g
-  diagram_exchange lhs at 2                           -- η, f, η, g
-  diagram_rw lhs [IsMonHom.one_hom f] at 1 2          -- η, η, g
-  diagram_rw lhs [IsMonHom.one_hom g] at 2 3          -- η, η
+  diagram_exchange lhs at 2            -- η, f, η, g
+  diagram_rw lhs [IsMonHom.one_hom f]  -- η, η, g
+  diagram_rw lhs [IsMonHom.one_hom g]  -- η, η
   diagram_close
 
 /-- `f ⊗ₘ g` is a monoid morphism, for the tensor-product monoid structures that are synthesized
