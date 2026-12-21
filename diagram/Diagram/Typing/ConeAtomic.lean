@@ -165,6 +165,11 @@ theorem checkCone_down {sl sl' : List D} {k : Nat} {b : ConeBody R}
     rw [show 2 * b.source.length + 2 * k = 2 * (k + b.source.length) by omega]
     exact h2
 
+omit [Inhabited D] in
+theorem spliceFwd_one (o : LevelOps D R) (b : ConeBody R) :
+    spliceFwd o 0 [⟨0, b⟩] b.source = .ok [b.target] := by
+  simp [spliceFwd]
+
 end Chain
 
 /-! ## One cone of a checked 1-rewrite, through its window -/
@@ -363,6 +368,198 @@ theorem cone_win_ne_id {r s : DiagN Cell0 Rew0} {cones : List (Cone Rew0)}
   revert hni
   simp [isIdentityBody, isIdBody, hsrc, hsg, hidR]
   exact ⟨rfl, rfl⟩
+
+/-- The slices of a checked 1-code decoding to a window are the window of the slices. -/
+theorem slices_win {r₁ r₂ : DiagN Cell0 Rew0} {R : Zigzag (labLevel sig)}
+    (hR : decD sig 1 r₂ = some R) {lo n : Nat} {hh : lo + n ≤ R.len}
+    (hW : decD sig 1 r₁ = some (winZ R lo n hh)) {sl₁ sl₂ : List (Diag 0)}
+    (h₁ : slicesAux (ops sig 0) r₁.source r₁.cospans = .ok sl₁)
+    (h₂ : slicesAux (ops sig 0) r₂.source r₂.cospans = .ok sl₂) :
+    sl₁.length = 2 * n + 1 ∧ ∀ i, i < sl₁.length →
+      sl₁.getD i (Diagram.Internal.instInhabitedDiag 0).default =
+        sl₂.getD (i + 2 * lo) (Diagram.Internal.instInhabitedDiag 0).default := by
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  obtain ⟨sl₁', hsl₁, hk₁, hreg₁, hsing₁, -⟩ := decZ_some (o := ops sig 0) (L := LL sig 0)
+    (dO := (dec sig 0).1) (dM := (dec sig 0).2) (d := r₁) hW
+  rw [h₁] at hsl₁
+  obtain rfl := Except.ok.inj hsl₁
+  obtain ⟨sl₂', hsl₂, hk₂, hreg₂, hsing₂, -⟩ := decZ_some (o := ops sig 0) (L := LL sig 0)
+    (dO := (dec sig 0).1) (dM := (dec sig 0).2) (d := r₂) hR
+  rw [h₂] at hsl₂
+  obtain rfl := Except.ok.inj hsl₂
+  have hlen : sl₁.length = 2 * n + 1 := by
+    rw [(slicesAux_spec h₁).1, ← hk₁]; rfl
+  refine ⟨hlen, fun i hi => ?_⟩
+  obtain ⟨m, rfl | rfl⟩ : ∃ m, i = 2 * m ∨ i = 2 * m + 1 := ⟨i / 2, by omega⟩
+  · have a := Option.some.inj (hreg₁ ⟨m, by show m < n + 1; omega⟩)
+    have b := Option.some.inj (hreg₂ ⟨lo + m, by omega⟩)
+    rw [show 2 * m + 2 * lo = 2 * (lo + m) by omega]
+    exact a.trans b.symm
+  · have a := Option.some.inj (hsing₁ ⟨m, by show m < n; omega⟩)
+    have b := Option.some.inj (hsing₂ ⟨lo + m, by omega⟩)
+    rw [show 2 * m + 1 + 2 * lo = 2 * (lo + m) + 1 by omega]
+    exact a.trans b.symm
+
+theorem reg_cast {L : Level} {A B : Zigzag L} (h : A = B) (i : Fin (A.len + 1)) :
+    A.reg i = B.reg (Fin.cast (by rw [h]) i) := by
+  subst h; rfl
+
+/-- In a valid decoded 1-rewrite the regular components are identities on the target. -/
+theorem regC_id_cod {f : ZMap (labLevel sig)} (hf : f.OK)
+    (h : ∀ i, f.regC i = (labLevel sig).id (f.dom.reg (f.reg i))) (i : Fin (f.cod.len + 1)) :
+    f.regC i = (labLevel sig).id (f.cod.reg i) := by
+  have e := hf.regC_tgt i
+  rw [h i] at e
+  rw [h i]
+  exact congrArg _ e
+
+/-- **The code of a cone, through its window.** Checked codes decoding to the domain and
+codomain of the pullback of a decoded 1-rewrite at its cone `b` are `b`'s source and
+target, and the one-cone rewrite `[⟨0, b⟩]` between them decodes to the pullback. -/
+theorem cone_win_code (hL : LabelLawful sig) {r s : DiagN Cell0 Rew0} {cones : List (Cone Rew0)}
+    (hr : Diag.check (n := 1) sig r = .ok ()) (hcR : (ops sig 1).checkR cones r = .ok s)
+    {f : ZMap (labLevel sig)} (hf : decR sig 1 r cones = some f) {fs : List (Seg Rew0)}
+    (hfs : segsOf 0 r.cospans.length cones = some fs) {t : Nat} {b : ConeBody Rew0}
+    (ht : fs[t]? = some (.cone b)) {E' : Emb} {g : ZMap (labLevel sig)}
+    (hp : pullbackZ (NbOps.base (labLevel sig)) f (.win t (t + 1) [.pt, .pt, .pt]) =
+      some (E', g)) {a0 y : DiagN Cell0 Rew0} (ha : Diag.check (n := 1) sig a0 = .ok ())
+    (hy : Diag.check (n := 1) sig y = .ok ()) (hda : decD sig 1 a0 = some g.dom)
+    (hdy : decD sig 1 y = some g.cod) :
+    a0.cospans = b.source ∧ y = ⟨a0.source, [b.target]⟩ ∧
+      (ops sig 1).checkR [⟨0, b⟩] a0 = .ok y ∧ decR sig 1 a0 [⟨0, b⟩] = some g := by
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  have hs : Diag.check (n := 1) sig s = .ok () := codOK_ops sig 1 _ _ _ hr hcR
+  obtain ⟨sl, fs', hsl, hfs', hseg, -, hdr, hds, hlen, -, hreg, hsing, hsc, hrc⟩ :=
+    decR1_facts hcR hf
+  rw [hfs] at hfs'
+  obtain rfl := Option.some.inj hfs'
+  obtain ⟨f', hf', hfo, -, -⟩ := decR_sound hL 1 hr hcR
+  rw [hf] at hf'
+  obtain rfl := Option.some.inj hf'
+  obtain ⟨htl, hft⟩ := List.getElem?_eq_some_iff.mp ht
+  obtain ⟨hcone, hE, htake, hbound⟩ := (segsOK_at hseg t htl).2 b hft
+  simp only [Nat.zero_add] at hcone htake hbound
+  obtain ⟨hlo, hhi, ⟨hh1, hX1⟩, ⟨hh2, hX2⟩, hgreg, hS, hR⟩ := pullbackZ_base hp
+  have hst : (f.reg ⟨t, hlo⟩).val = segStart fs t := hreg t hlo
+  have hst1 : (f.reg ⟨t + 1, hhi⟩).val = segStart fs t + b.source.length := by
+    rw [hreg (t + 1) hhi, segStart_succ fs t htl, hft]; rfl
+  have key : ∀ {α : Type} (l : List α) k x, l[k]? = some x → (l.drop k).take 1 = [x] := by
+    intro α l k x h
+    obtain ⟨hk, rfl⟩ := List.getElem?_eq_some_iff.mp h
+    rw [List.drop_eq_getElem_cons hk]
+    rfl
+  -- the two codes
+  rw [hX1] at hda
+  rw [hX2] at hdy
+  have ca := code1_win ha hr hdr hh1 hda
+  have cy := code1_win hy hs hds hh2 hdy
+  have hacs : a0.cospans = b.source := by
+    rw [ca]
+    show (r.cospans.drop _).take _ = _
+    rw [hst, hst1, Nat.add_sub_cancel_left]
+    exact htake
+  have hsrc : f.cod.reg ⟨t, by omega⟩ = f.dom.reg ⟨(f.reg ⟨t, hlo⟩).val, by omega⟩ := by
+    have e := hfo.regC_tgt ⟨t, hlo⟩
+    have e' := hfo.regC_src ⟨t, hlo⟩
+    rw [← e, ← e', hrc]
+    rfl
+  have hy' : y = ⟨a0.source, [b.target]⟩ := by
+    rw [cy, ca]
+    show (⟨f.cod.reg _, (s.cospans.drop t).take (t + 1 - t)⟩ : DiagN Cell0 Rew0) = ⟨f.dom.reg _, _⟩
+    rw [hsrc, show t + 1 - t = 1 by omega]
+    congr 1
+    exact key _ _ _ hE
+  -- the one-cone rewrite is checked
+  obtain ⟨sl0, hsl0, -⟩ := checkD_slices (o := ops sig 0) (fwdSound_ops sig 0) ha
+  obtain ⟨hl0, hag⟩ := slices_win hdr hda hsl0 hsl
+  rw [hst, hst1, Nat.add_sub_cancel_left] at hl0
+  have hag' : ∀ i, i < sl0.length → sl0.getD i default = sl.getD (i + 2 * segStart fs t) default := by
+    intro i hi; rw [← hst]; exact hag i hi
+  have hck : checkCone (ops sig 0) sl0 ⟨0, b⟩ = .ok () :=
+    checkCone_down hag' (lt_of_lt_of_eq (Nat.lt_succ_self _) hl0.symm) hcone
+  have hspl : spliceFwd (ops sig 0) 0 [⟨0, b⟩] a0.cospans = .ok [b.target] := by
+    rw [hacs]
+    exact spliceFwd_one _ b
+  have hcR0 : (ops sig 1).checkR [⟨0, b⟩] a0 = .ok y := by
+    rw [hy']
+    exact checkR_of_parts hsl0 hspl (checkCones_of_mem (fun c hc => by
+      simp only [List.mem_singleton] at hc; subst hc; exact hck))
+  refine ⟨hacs, hy', hcR0, ?_⟩
+  -- its decoding is the pullback
+  obtain ⟨F, hF, hFo, -, -⟩ := decR_sound hL 1 ha hcR0
+  obtain ⟨slF, fsF, hslF, hfsF, hsegF, -, hdF, hdyF, hlenF, hwF, hregF, hsingF, hscF, hrcF⟩ :=
+    decR1_facts hcR0 hF
+  rw [hsl0] at hslF
+  obtain rfl := Except.ok.inj hslF
+  have hfsF' : fsF = [.cone b] := by
+    rw [hacs] at hfsF
+    simp [segsOf] at hfsF
+    exact hfsF.symm
+  subst hfsF'
+  rw [hF]
+  congr 1
+  have hd : F.dom = g.dom := by rw [hX1]; exact Option.some.inj (hdF.symm.trans hda)
+  have hc : F.cod = g.cod := by rw [hX2]; exact Option.some.inj (hdyF.symm.trans hdy)
+  have hFs : ∀ j : Fin F.dom.len, (F.sing j).val = 0 := by
+    intro j
+    have e2 : segsWidth [Seg.cone b] = b.source.length := by simp [segsWidth, Seg.width]
+    have hjw : j.val < b.source.length := by have := j.isLt; omega
+    have := hsingF 0 j.val (by simp) (by simpa [Seg.width] using hjw)
+      (by simp only [segStart, List.take_zero, segsWidth, Nat.zero_add]; exact j.isLt)
+    simpa [segStart, segsWidth] using this
+  have hgs : ∀ j : Fin g.dom.len, (g.sing j).val = 0 := by
+    intro j
+    obtain ⟨hp', hv, -⟩ := hS j
+    have hjw : j.val < b.source.length := by
+      have := j.isLt
+      have e : g.dom.len = (f.reg ⟨t + 1, hhi⟩).val - (f.reg ⟨t, hlo⟩).val := by rw [hX1]; rfl
+      omega
+    have := hsing t j.val htl (by rw [hft]; exact hjw) (by have := hp'; omega)
+    have e : (f.sing ⟨segStart fs t + j.val, by have := hp'; omega⟩) =
+        f.sing ⟨(f.reg ⟨t, hlo⟩).val + j.val, hp'⟩ := by congr 1; exact Fin.ext (by simp only [hst])
+    rw [e, hv] at this
+    omega
+  have hjw : ∀ j : Fin F.dom.len, j.val < b.source.length := by
+    intro j
+    have e2 : segsWidth [Seg.cone b] = b.source.length := by simp [segsWidth, Seg.width]
+    have := j.isLt
+    omega
+  refine ZMap.ext' hd hc (fun j => ?_) (fun i => ?_) (fun j => ?_) (fun i => ?_)
+  · rw [hFs, hgs]
+  · rw [hFo.reg_eq, hgreg, regDual_val_countP, regDual_val_countP]
+    have e1 : List.ofFn (fun j => (F.sing j).val) = List.replicate F.dom.len 0 := by
+      apply List.ext_getElem (by simp)
+      intro k h1 h2
+      simp [hFs]
+    have e2 : List.ofFn (fun j => (g.sing j).val) = List.replicate g.dom.len 0 := by
+      apply List.ext_getElem (by simp)
+      intro k h1 h2
+      simp [hgs]
+    rw [e1, e2, congrArg Zigzag.len hd]
+    rfl
+  · obtain ⟨hp', -, hgc⟩ := hS (Fin.cast (congrArg Zigzag.len hd) j)
+    rw [hgc]
+    have a := hscF j.val j.isLt
+    have b' := hsc _ hp'
+    have hfl := flatSing_at Rew0.id fs (segsOK_sings hseg) t j.val htl
+      (by rw [hft]; exact hjw j)
+    rw [hft] at hfl
+    have i1 : (flatSing Rew0.id [Seg.cone b]).getD j.val .id =
+        (flatSing Rew0.id fs).getD ((f.reg ⟨t, hlo⟩).val + j.val) .id := by
+      rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, hst]
+      show _ = (((flatSing Rew0.id fs)[segStart fs t + j.val]?).getD _)
+      rw [hfl]
+      simp [flatSing, Seg.sings]
+    have i2 : sl0.getD (2 * j.val + 1) default =
+        sl.getD (2 * ((f.reg ⟨t, hlo⟩).val + j.val) + 1) default := by
+      rw [hag _ (by have := hjw j; omega)]
+      congr 1
+      omega
+    rw [i1, i2] at a
+    exact Option.some.inj (a.symm.trans b')
+  · obtain ⟨hk, hgk⟩ := hR (Fin.cast (by rw [hc]) i)
+    rw [hgk, regC_id_cod hfo hrc, regC_id_cod hFo hrcF]
+    exact congrArg _ ((reg_cast hc i).trans (reg_cast hX2 _))
 
 end Window
 
