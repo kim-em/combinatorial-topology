@@ -41,6 +41,8 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/CheckLift.lean`, `CheckWhisker.lean` | Checking in a context: cone checks move with the slices they read (`chain_transport`, `checkCone_transport`), so checked rewrites stay checked in a right context (`checkR_append`) or, moved up, a left one (`checkR_prepend`); checked diagrams glue and split (`checkD_append`, `checkD_split`); checked rewrites keep the walk end (`walkEnd_checkR`), so every slice of a checked diagram has the same boundary (`walk_glob`); the walk lift `walkCheck_map`. Whiskered 2-diagrams are checked: `check_whiskerRight0_one`, `check_whiskerLeft0_one`. |
 | `Diagram/Typing/Embed.lean` | Embeddings of 1-diagrams are positions (`mem_embeddings1`), so the target splits as `A · p · B` (`split_of_embeddings1`); prefixes and suffixes of checked codes are checked (`check_prefix`, `check_suffix`). |
 | `Diagram/Typing/Boundary.lean` | Boundaries of typed diagrams are typed: `ConesNondeg` (no atomic cone normalises to an identity), decided by `conesNondeg?` (`conesNondeg?_sound`), `refSide_succ_inv`, `localTypedD_reg`; for codes `decD_src`, `localTyped_src`, `localTyped_tgt`, `tgt_glob` (globularity of checked codes), `localTyped_comp_check`. |
+| `Diagram/Typing/ConesTyped.lean` | Atomic cones are typed: `ConesTyped`, decided by `conesTyped?` (`conesTyped?_sound`); points at regular heights are typed when their slice points are (`pointTypedD_reg_up`), so a dense diagram is typed when its regular slices and its points at singular heights are (`localTypedD_of_parts`, and `localTypedD_iff_parts` under `ConesNondeg`). |
+| `Tests/Typing/ConesTyped.lean` | Kernel checks that every atomic cone of the monoid (with its associator) and of the Eckmann–Hilton scalars is typed; axiom audit. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Tests/Typing/Attach.lean` | Kernel checks of an attached diagram and of the embeddings of `f f` in `f f f`; axiom audit of the above. |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
@@ -320,8 +322,16 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      `Id^k`, by `nf_identity` and `nf_weakUnit`. The missing pieces are a dense description of
      whiskering at every depth, decoding of shifted rewrites against it (comparable to
      `DecComp`), and the nbhd, restrict and pullback computations on whiskered diagrams.
-3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
-   on examples so far.
+3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). The kernel decides it
+   for a concrete presentation (`conesTyped?_sound`). For the general theorem, compilation
+   checks that the declared boundaries are well formed but not that they are typed, so the
+   statement assumes typed boundaries, as Dorn's does. The points at regular heights of a cone
+   are then typed by `localTypedD_of_parts`: the regular slices are the source and target. Still
+   open are the points at the singular height. These are the apex, whose neighbourhood is the
+   whole cone, and the points whose first regular height is
+   at depth `j ≥ 2`. For the latter, Dorn's argument restricts the cone to the constant part
+   over `∂ʲ` of the source or target, which collapses to `Id^j` of that boundary. That needs the
+   shape of `coneOver`'s legs at every depth.
    A related obligation: `ConesNondeg P`, that no atomic cone normalises to an identity, which
    `localTyped_src`/`localTyped_tgt` assume.
 4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.
