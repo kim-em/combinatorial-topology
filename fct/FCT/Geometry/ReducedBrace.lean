@@ -29,6 +29,9 @@ namespace OneTrussStr
 
 variable {T : Type u} [PartialOrder T] {T' : Type u} [PartialOrder T']
 
+lemma fLE_of_subsingleton (X : OneTrussStr T) [Subsingleton T] (a b : T) : X.FLE a b := by
+  rw [Subsingleton.elim a b]; exact X.fLE_refl b
+
 lemma isFrameConvex_of_surjective (X : OneTrussStr T) (ι : T' ↪o T)
     (h : Function.Surjective ι) : X.IsFrameConvex ι := fun _ _ c _ _ => h c
 
@@ -183,6 +186,85 @@ lemma isCoarsening_ofUnrebase_iff (e : E ≃o B) (d : HomOver q (q'.rebase e.sym
 
 end HomOver
 
+/-! ### Bundles of single regular points -/
+
+/-- A bundle is **point-regular** if every fibre is a single regular point. -/
+structure IsPointRegular {B E : Type u} [PartialOrder B] [PartialOrder E] (p : Bundle B E) :
+    Prop where
+  subsingleton : ∀ x, Subsingleton {e : E // p.proj e = x}
+  dim_eq_one : ∀ e, p.dim e = 1
+
+/-- The unit bundle is point-regular. -/
+lemma isPointRegular_unit (B : Type u) [PartialOrder B] : (unit B).IsPointRegular :=
+  ⟨fun x => unitFibre_subsingleton B x, fun _ => rfl⟩
+
+namespace HomOver
+
+/-- The identity of the total poset, as a map from a bundle to its rebasing over `e`. -/
+def toRebase (e : E ≃o B) (q : Bundle E F) :
+    HomOver q (q.rebase e) ⟨e, e.monotone⟩ where
+  toFun := OrderHom.id
+  proj_toFun _ := rfl
+  frame_mono x s t h :=
+    (q.fLE_congr (e.symm_apply_apply x).symm rfl rfl s.2 t.2 _ _).1 h
+
+lemma isCoarsening_toRebase (e : E ≃o B) (q : Bundle E F) : (toRebase e q).IsCoarsening := by
+  rw [isCoarsening_iff]
+  refine ⟨fun s hs => by rw [rebase_dim]; exact hs, fun x t ht => ⟨t, e.injective ht, rfl⟩⟩
+
+/-- The identity of the total poset, as a map from a rebased bundle back to the bundle. -/
+def fromRebase (e : E ≃o B) (q : Bundle E F) :
+    HomOver (q.rebase e) q ⟨e.symm, e.symm.monotone⟩ where
+  toFun := OrderHom.id
+  proj_toFun _ := (e.symm_apply_apply _).symm
+  frame_mono _ _ _ h := h
+
+lemma isCoarsening_fromRebase (e : E ≃o B) (q : Bundle E F) : (fromRebase e q).IsCoarsening := by
+  rw [isCoarsening_iff]
+  refine ⟨fun s hs => by rw [rebase_dim] at hs; exact hs, fun y t ht => ⟨t, ?_, rfl⟩⟩
+  change e (q.proj t) = y
+  rw [show q.proj t = e.symm y from ht]; exact e.apply_symm_apply y
+
+variable {B' E' : Type u} [PartialOrder B'] [PartialOrder E']
+
+/-- Coarsenings preserve point-regularity. -/
+lemma IsCoarsening.isPointRegular {p : Bundle B E} {p' : Bundle B E'} {c : HomOver p p' OrderHom.id}
+    (hc : c.IsCoarsening) (hp : p.IsPointRegular) : p'.IsPointRegular := by
+  rw [isCoarsening_iff] at hc
+  refine ⟨fun x => ⟨fun t t' => ?_⟩, fun t => ?_⟩
+  · obtain ⟨s, hs, hst⟩ := hc.2 x t.1 t.2
+    obtain ⟨s', hs', hst'⟩ := hc.2 x t'.1 t'.2
+    have : s = s' := congrArg Subtype.val
+      ((hp.subsingleton x).elim (⟨s, hs⟩ : {e : E // p.proj e = x}) ⟨s', hs'⟩)
+    exact Subtype.ext (hst.symm.trans (this ▸ hst'))
+  · obtain ⟨s, -, rfl⟩ := hc.2 (p'.proj t) t rfl
+    exact hc.1 s (hp.dim_eq_one s)
+
+end HomOver
+
+/-- The projection of a point-regular bundle, as an order isomorphism. -/
+noncomputable def IsPointRegular.orderIso {p : Bundle B E} (hp : p.IsPointRegular) : E ≃o B :=
+  p.projOrderIso hp.subsingleton
+
+@[simp] lemma IsPointRegular.orderIso_apply {p : Bundle B E} (hp : p.IsPointRegular) (a : E) :
+    hp.orderIso a = p.proj a := rfl
+
+/-- The inverse of the projection of a point-regular bundle, as a map from the unit bundle. -/
+noncomputable def IsPointRegular.fromUnit {p : Bundle B E} (hp : p.IsPointRegular) :
+    HomOver (unit B) p OrderHom.id where
+  toFun := ⟨hp.orderIso.symm, hp.orderIso.symm.monotone⟩
+  proj_toFun y := hp.orderIso.apply_symm_apply y
+  frame_mono x _ _ _ := by
+    have := hp.subsingleton x
+    exact (p.fibre x).fLE_of_subsingleton _ _
+
+lemma IsPointRegular.isCoarsening_fromUnit {p : Bundle B E} (hp : p.IsPointRegular) :
+    hp.fromUnit.IsCoarsening := by
+  rw [HomOver.isCoarsening_iff]
+  refine ⟨fun _ _ => hp.dim_eq_one _, fun x t ht => ⟨x, rfl, hp.orderIso.injective ?_⟩⟩
+  change p.proj (hp.orderIso.symm x) = p.proj t
+  rw [ht]; exact hp.orderIso.apply_symm_apply x
+
 end Bundle
 
 /-! ### Rebasing towers -/
@@ -232,6 +314,81 @@ lemma isCoarsening_symm_rebase (e : E ≃o B) {n : ℕ} {F : PartOrd.{u}} (T : S
     (rebase e.symm (rebase e T)).IsCoarsening T OrderHom.id :=
   (isCoarsening_rebase_iff e.symm (rebase e T) T _).2 (IsCoarsening.id _)
 
+/-! ### Putting a bundle underneath -/
+
+variable {B E : PartOrd.{u}}
+
+/-- **Coarsenings extend under a common bottom bundle.** -/
+theorem IsCoarsening.cons (p : Bundle B E) {n : ℕ} {F F' : PartOrd.{u}} {T : STower E n F}
+    {T' : STower E n F'} {f : F →o F'} (hf : T.IsCoarsening T' f) :
+    (STower.cons p T).IsCoarsening (STower.cons p T') f := by
+  induction T generalizing F' with
+  | base =>
+    cases T'
+    obtain rfl : f = OrderHom.id := hf
+    exact IsCoarsening.id _
+  | snoc T q ih =>
+    cases T' with | snoc T' q' =>
+    obtain ⟨a, ha, c, rfl, hc⟩ := hf
+    exact ⟨a, ih ha, c, rfl, hc⟩
+
+/-- **Coarsenings under a common bottom bundle are coarsenings of the upper towers**: the map of
+bottom bundles is a self-coarsening, so it is the identity (rigidity). -/
+theorem IsCoarsening.of_cons (p : Bundle B E) {n : ℕ} {F F' : PartOrd.{u}} {T : STower E n F}
+    {T' : STower E n F'} {f : F →o F'} (hf : (STower.cons p T).IsCoarsening (STower.cons p T') f) :
+    T.IsCoarsening T' f := by
+  induction T generalizing F' with
+  | base =>
+    cases T'
+    exact IsCoarsening.eq_id hf
+  | snoc T q ih =>
+    cases T' with | snoc T' q' =>
+    obtain ⟨a, ha, c, rfl, hc⟩ := hf
+    exact ⟨a, ih ha, c, rfl, hc⟩
+
+/-- A coarsening of towers restricts to a coarsening of their bottom bundles. -/
+theorem IsCoarsening.bottom {E' : PartOrd.{u}} {p : Bundle B E} {p' : Bundle B E'} {n : ℕ}
+    {F F' : PartOrd.{u}} {T : STower E n F} {T' : STower E' n F'} {f : F →o F'}
+    (hf : (STower.cons p T).IsCoarsening (STower.cons p' T') f) :
+    ∃ c : Bundle.HomOver p p' OrderHom.id, c.IsCoarsening := by
+  induction T generalizing F' with
+  | base =>
+    cases T'
+    obtain ⟨a, rfl, c, -, hc⟩ := hf
+    exact ⟨c, hc⟩
+  | snoc T q ih =>
+    cases T' with | snoc T' q' =>
+    obtain ⟨a, ha, -, -, -⟩ := hf
+    exact ih ha
+
+/-- **A point-regular bottom bundle is the unit bundle up to rebasing**: `cons p V` coarsens to
+`cons (unit B) (rebase e V)` by the identity, where `e` is the projection of `p`. -/
+theorem isCoarsening_cons_unit {p : Bundle B E} (hp : p.IsPointRegular) {n : ℕ} {F : PartOrd.{u}}
+    (V : STower E (n + 1) F) :
+    (STower.cons p V).IsCoarsening (STower.cons (Bundle.unit B) (rebase hp.orderIso V)) OrderHom.id := by
+  induction n generalizing F with
+  | zero =>
+    cases V with | snoc V q =>
+    cases V
+    exact ⟨(snoc base p).proj, isCoarsening_proj (snoc base p), Bundle.HomOver.toRebase _ q, rfl,
+      Bundle.HomOver.isCoarsening_toRebase _ q⟩
+  | succ n ih =>
+    cases V with | snoc V q =>
+    exact ⟨OrderHom.id, ih V, Bundle.HomOver.id q, rfl, Bundle.HomOver.isCoarsening_id⟩
+
+theorem isCoarsening_unit_cons {p : Bundle B E} (hp : p.IsPointRegular) {n : ℕ} {F : PartOrd.{u}}
+    (V : STower E (n + 1) F) :
+    (STower.cons (Bundle.unit B) (rebase hp.orderIso V)).IsCoarsening (STower.cons p V) OrderHom.id := by
+  induction n generalizing F with
+  | zero =>
+    cases V with | snoc V q =>
+    cases V
+    exact ⟨_, ⟨_, rfl, hp.fromUnit, rfl, hp.isCoarsening_fromUnit⟩,
+      Bundle.HomOver.fromRebase _ q, rfl, Bundle.HomOver.isCoarsening_fromRebase _ q⟩
+  | succ n ih =>
+    cases V with | snoc V q =>
+    exact ⟨OrderHom.id, ih V, Bundle.HomOver.id q, rfl, Bundle.HomOver.isCoarsening_id⟩
+
 end STower
 
 namespace LSTower
@@ -278,6 +435,69 @@ theorem isNormal_rebase_iff (e : E ≃o B) {A : LSTower E (n + 1) C} :
     Coarsening.ext fun a => ?_⟩
   have := DFunLike.congr_fun (congrArg Coarsening.toFun ek) a
   exact this
+
+/-! ### Labelled towers with a bundle underneath -/
+
+/-- Put a bundle underneath a labelled tower. -/
+def cons (p : Bundle B E) (A : LSTower E n C) : LSTower B (n + 1) C :=
+  ⟨A.top, STower.cons p A.tower, A.label⟩
+
+/-- Labelled coarsenings extend under a common bottom bundle. -/
+def Coarsening.cons (p : Bundle B E) {A D : LSTower E n C} (c : Coarsening A D) :
+    Coarsening (A.cons p) (D.cons p) :=
+  ⟨c.toFun, c.isCoarsening.cons p, c.label⟩
+
+/-- Labelled coarsenings under a common bottom bundle. -/
+def Coarsening.ofCons (p : Bundle B E) {A D : LSTower E n C} (c : Coarsening (A.cons p) (D.cons p)) :
+    Coarsening A D :=
+  ⟨c.toFun, STower.IsCoarsening.of_cons p c.isCoarsening, c.label⟩
+
+/-- The identity from a point-regular bottom bundle to the rebased unit bundle. -/
+noncomputable def toUnitCons {p : Bundle B E} (hp : p.IsPointRegular) (A : LSTower E (n + 1) C) :
+    Coarsening (A.cons p) ((A.rebase hp.orderIso).cons (Bundle.unit B)) :=
+  ⟨OrderHom.id, STower.isCoarsening_cons_unit hp A.tower, rfl⟩
+
+/-- The identity from the rebased unit bundle back to a point-regular bottom bundle. -/
+noncomputable def ofUnitCons {p : Bundle B E} (hp : p.IsPointRegular) (A : LSTower E (n + 1) C) :
+    Coarsening ((A.rebase hp.orderIso).cons (Bundle.unit B)) (A.cons p) :=
+  ⟨OrderHom.id, STower.isCoarsening_unit_cons hp A.tower, rfl⟩
+
+/-- **Normality passes to the tower above a bottom bundle.** -/
+theorem IsNormal.of_cons {p : Bundle B E} {A : LSTower E n C} (h : (A.cons p).IsNormal) :
+    A.IsNormal := fun R => by
+  obtain ⟨k, ek⟩ := h ⟨_, R.map.cons p⟩
+  refine ⟨k.ofCons p, Coarsening.ext fun a => ?_⟩
+  have := DFunLike.congr_fun (congrArg Coarsening.toFun ek) a
+  exact this
+
+/-- **A normal tower with a point-regular bundle underneath is normal.**  A coarsening out of
+`cons p A` has a point-regular bottom bundle `q` too; reading both bottoms as rebased unit
+bundles, it becomes a coarsening of the rebased upper towers, which inverts by normality. -/
+theorem IsNormal.cons {p : Bundle B E} (hp : p.IsPointRegular) {A : LSTower E (n + 1) C}
+    (h : A.IsNormal) : (A.cons p).IsNormal := fun R => by
+  set q := R.tgt.tower.uncons.2.1
+  set W := R.tgt.tower.uncons.2.2
+  have hRW : STower.cons q W = R.tgt.tower := STower.cons_uncons _
+  let D : LSTower R.tgt.tower.uncons.1 (n + 1) C := ⟨R.tgt.top, W, R.tgt.label⟩
+  let i : Coarsening R.tgt (D.cons q) :=
+    ⟨OrderHom.id, by rw [show (D.cons q).tower = R.tgt.tower from hRW]; exact .id _, rfl⟩
+  let i' : Coarsening (D.cons q) R.tgt :=
+    ⟨OrderHom.id, by rw [show (D.cons q).tower = R.tgt.tower from hRW]; exact .id _, rfl⟩
+  obtain ⟨c₀, hc₀⟩ := STower.IsCoarsening.bottom (R.map.comp i).isCoarsening
+  have hq : q.IsPointRegular := hc₀.isPointRegular hp
+  let g : Coarsening (A.rebase hp.orderIso) (D.rebase hq.orderIso) :=
+    Coarsening.ofCons (Bundle.unit B)
+      ((((ofUnitCons hp A).comp R.map).comp i).comp (toUnitCons hq D))
+  obtain ⟨k, ek⟩ := (h.rebase hp.orderIso) ⟨_, g⟩
+  refine ⟨((i.comp (toUnitCons hq D)).comp (k.cons (Bundle.unit B))).comp (ofUnitCons hp A),
+    Coarsening.ext fun a => ?_⟩
+  have := DFunLike.congr_fun (congrArg Coarsening.toFun ek) a
+  exact this
+
+/-- For point-regular bottom bundles, normality is that of the tower above. -/
+theorem isNormal_cons_iff {p : Bundle B E} (hp : p.IsPointRegular) {A : LSTower E (n + 1) C} :
+    (A.cons p).IsNormal ↔ A.IsNormal :=
+  ⟨IsNormal.of_cons, IsNormal.cons hp⟩
 
 end LSTower
 
