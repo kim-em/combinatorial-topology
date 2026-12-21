@@ -1,0 +1,58 @@
+# K2: reference typing
+
+PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relative`) and K1
+(`CheckedPres`, atomic cones).
+
+## 1. Files
+
+| File | Contents |
+|---|---|
+| `Diagram/Typing/Point.lean` | Points of a code (`points`), the label at a point (`labelAt`), iterated boundaries, and `portGen`: the generator each frame label of an atomic cone carries. |
+| `Diagram/Typing/Label.lean` | `labLevel sig pg`: the label level. Objects are `Cell0`; morphisms are `(a, label, b)`, and a step has to pass K0's `checkLabel` and also carry a port that `pg` types by `a`'s generator. `lawful_labLevel` proves it is an N3 `Lawful` (rigid) level whenever `LabelLawful` holds. `labelLawful?` decides that, and `labelLawful?_sound` proves the decision correct. |
+| `Diagram/Typing/Decode.lean` | `decD`/`decR`: sparse codes to dense `Zⁿ(labLevel)` (`sparseToDense` at each level). |
+| `Diagram/Typing/Nbhd.lean` | Embedding trees `Emb`, `restrict`, `pullback`, and the minimal neighbourhood `nbhd` of a point, defined at every level. |
+| `Diagram/Typing/Typed.lean` | Boolean equality `eqOps` and `eqOps_sound`; `nf` (N3 normal form, empty sink); `idTo`; `sides`, `PointTyped`, `LocalTyped`, `pointOK`, `checkLocal`; `pointOK_iff`, `checkLocal_iff`. |
+| `Tests/Typing/Local.lean` | Kernel `decide` checks on K1's monoid. Typed: `x`, `f`, `m`, `e`, `(m f);m`, `f m`, `assoc`, plus `labelLawful?`. Rejected: `m`'s cone with the wrong generator, the wrong orientation, or a mislabelled port. |
+
+## 2. The predicate
+
+`PointTyped P m d p` holds when `p` is labelled by a positively oriented `c` with generator
+`g` of dimension `k ≤ m`, and `NF(d//p) = NF(Id^{m-k} ⟦g⟧)`. Both sides are taken over
+`labLevel P.sig P.pg`, so the comparison checks orientation, the source and target generators
+of every incidence, frame labels (ports), and both boundaries, not only `g`. The restriction
+uses `p` itself (note 06's `//ip_g` typo corrected). `LocalTyped` is `∀ p ∈ points`. It
+quantifies over a finite set, so it does not depend on traversal order.
+
+The predicate is applied **before normalisation**: the neighbourhood is cut from the code as
+given, and only then normalised.
+
+K0's `checkLabel` checks only that a port belongs to the target's port list. It does not
+check which generator sits at the port, so the monoid's label table is not lawful without
+`pg` (an `f → m` step with an `x` port). With `pg` it is lawful, and the test proves this by
+`decide +kernel`.
+
+## 3. Proved
+
+- `lawful_labLevel`, `labelLawful?_sound`;
+- `eqOps_sound`: Boolean equality decides equality of dense diagrams in every dimension;
+- `pointOK_iff`, `checkLocal_iff`: `checkLocal = true ↔ LocalTyped`, with `LocalTyped` stated
+  using propositional equality of normal forms.
+
+All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
+`native_decide`.
+
+## 4. Not yet done (K2 obligations still open)
+
+1. **Decode soundness**: if the K0 check succeeds, the decoded diagram is `ObjOK`. This
+   includes proving the cone checker against `ZMap.OK`'s left, right, inner and empty
+   conditions.
+2. **Neighbourhood correctness**: `nbhd` yields the minimal neighbourhood (Dorn's `A//p`).
+3. **Invariance under permitted degeneracies** (identity levels, weak units).
+4. **Formation rules preserve `LocalTyped`** (composition, identity, whiskering, attach), and
+   the derivations are interpreted soundly.
+5. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
+   on examples so far.
+6. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.
+   This fragment rejects them.
+7. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
+   and it is out of scope.

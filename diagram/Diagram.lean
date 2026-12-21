@@ -19,5 +19,6 @@ import Diagram.Theory.Reflection
 import Diagram.Theory.Normalize.Relative
 import Diagram.Internal
 import Diagram.Tactic.Internal
+import Diagram.Typing
 
 /-! Mathlib-only diagram calculus, tactics and InfoView editor. -/
