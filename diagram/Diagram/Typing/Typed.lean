@@ -17,8 +17,8 @@ traversal order), with label `c` whose generator `g` has dimension `k`:
 
    `NF(d//p) = NF(Id^{m-k} ⟦g⟧)`  (Dorn `anc.tex:7660`, with `//p`, not `//ip_g`).
 
-Everything is compared on dense diagrams over the label level `labLevel P.sig pg`
-(`pg` = ports typed by the cones), so the comparison sees points with orientation, typed
+Everything is compared on dense diagrams over the label level `labLevel P.sig`
+(ports typed by K0's `GenEntry.ports`, `sigPortGen`), so the comparison sees points with orientation, typed
 incidences with frame labels, globularity and both boundaries of the neighbourhood — not
 only the central generator name.  Normal forms are N3's absolute normal forms (relative
 normalisation with the empty sink) over that level.
@@ -131,15 +131,15 @@ theorem EqOps.Sound.zz {E : EqOps L} (hE : E.Sound) : E.zz.Sound :=
   ⟨eqZ_iff hE, eqZM_iff hE⟩
 
 
-variable (sig : Signature) (pg : Gen → FrameLabel → Option Gen)
+variable (sig : Signature)
 
 /-- Equality in every dimension of the label level. -/
-def eqOps : (n : Nat) → EqOps (LL sig pg n)
+def eqOps : (n : Nat) → EqOps (LL sig n)
   | 0 => ⟨fun (a b : Cell0) => decide (a = b), fun (f g : LMor) => decide (f = g)⟩
   | n + 1 => (eqOps n).zz
 
 /-- Boolean equality is equality in every dimension. -/
-theorem eqOps_sound : (n : Nat) → (eqOps sig pg n).Sound
+theorem eqOps_sound : (n : Nat) → (eqOps sig n).Sound
   | 0 => ⟨fun (a b : Cell0) => decide_eq_true_iff (p := a = b),
       fun (f g : LMor) => decide_eq_true_iff (p := f = g)⟩
   | n + 1 => (eqOps_sound n).zz
@@ -148,30 +148,20 @@ theorem eqOps_sound : (n : Nat) → (eqOps sig pg n).Sound
 /-! ## Normal forms and iterated identities -/
 
 /-- N3's operations on the label level: the rigid base with the identity test. -/
-def labOps : NormOps (labLevel sig pg) :=
+def labOps : NormOps (labLevel sig) :=
   NormOps.rigidBase _ (fun f => decide ((f : LMor).1 = (f : LMor).2.2))
 
 /-- The absolute normal form of an `n`-diagram (the domain of its normalisation). -/
-def nf (n : Nat) (X : (LL sig pg n).Obj) : (LL sig pg n).Obj :=
-  (LL sig pg n).src (((labOps sig pg).iter n).norm X [])
+def nf (n : Nat) (X : (LL sig n).Obj) : (LL sig n).Obj :=
+  (LL sig n).src (((labOps sig).iter n).norm X [])
 
 /-- `Id` from dimension `k` up to dimension `m` (`none` if `m < k`). -/
-def idTo (k : Nat) : (m : Nat) → (LL sig pg k).Obj → Option (LL sig pg m).Obj
+def idTo (k : Nat) : (m : Nat) → (LL sig k).Obj → Option (LL sig m).Obj
   | 0, X => if h : k = 0 then some (h ▸ X) else none
   | m + 1, X =>
     if h : k = m + 1 then some (h ▸ X)
-    else (idTo k m X).map fun Y => show (LL sig pg (m + 1)).Obj from Zigzag.identity Y
+    else (idTo k m X).map fun Y => show (LL sig (m + 1)).Obj from Zigzag.identity Y
 
-end Diagram.Typing
-
-/-- Ports typed by the atomic cones of a checked presentation. -/
-def Diagram.Internal.CheckedPres.pg (P : Diagram.Internal.CheckedPres) :
-    Diagram.Core.Gen → Diagram.Core.FrameLabel → Option Diagram.Core.Gen :=
-  Diagram.Typing.portGen P.sig P.cones
-
-namespace Diagram.Typing
-
-open Diagram.Core Diagram.Theory.Shape Diagram.Theory.Normalize.Relative Diagram.Internal
 
 /-! ## The predicate -/
 
@@ -186,21 +176,21 @@ def coneOf (P : CheckedPres) (g : Gen) : Option (Σ n, Diag n) :=
 `none` if `p` has no label, the code or the cone does not decode, the cone is missing or of the
 wrong dimension, `m < k`, or the neighbourhood cannot be cut out. -/
 def sides (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) :
-    Option ((LL P.sig P.pg m).Obj × (LL P.sig P.pg m).Obj) := do
+    Option ((LL P.sig m).Obj × (LL P.sig m).Obj) := do
   let c ← labelAt P.sig m d p
-  let D ← decD P.sig P.pg m d
+  let D ← decD P.sig m d
   let ⟨k, cg⟩ ← coneOf P c.gen
-  let G ← decD P.sig P.pg k cg
-  let G' ← idTo P.sig P.pg k m G
-  let e ← (NbOps.iter (labLevel P.sig P.pg) m).nbhd D p
-  let N ← (NbOps.iter (labLevel P.sig P.pg) m).restrict D e
+  let G ← decD P.sig k cg
+  let G' ← idTo P.sig k m G
+  let e ← (NbOps.iter (labLevel P.sig) m).nbhd D p
+  let N ← (NbOps.iter (labLevel P.sig) m).restrict D e
   pure (N, G')
 
 /-- **The local typing condition at a point** (Dorn Ch. 8): `p` is labelled by a positively
 oriented `c`, and `NF(d//p) = NF(Id^{m-k} ⟦c.gen⟧)`. -/
 def PointTyped (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) : Prop :=
   (∃ c, labelAt P.sig m d p = some c ∧ c.ori = .pos) ∧
-  ∃ N G, sides P m d p = some (N, G) ∧ nf P.sig P.pg m N = nf P.sig P.pg m G
+  ∃ N G, sides P m d p = some (N, G) ∧ nf P.sig m N = nf P.sig m G
 
 /-- The local condition at one point, as a Boolean. -/
 def pointOK (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) : Bool :=
@@ -208,7 +198,7 @@ def pointOK (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) : Bool :=
    | some c => c.ori == .pos
    | none => false) &&
   match sides P m d p with
-  | some (N, G) => (eqOps P.sig P.pg m).eqO (nf P.sig P.pg m N) (nf P.sig P.pg m G)
+  | some (N, G) => (eqOps P.sig m).eqO (nf P.sig m N) (nf P.sig m G)
   | none => false
 
 theorem pointOK_iff (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) :
@@ -219,7 +209,7 @@ theorem pointOK_iff (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) :
   · cases labelAt P.sig m d p <;> simp
   · rcases sides P m d p with _ | ⟨N, G⟩
     · simp
-    · simp [(eqOps_sound P.sig P.pg m).1]
+    · simp [(eqOps_sound P.sig m).1]
 
 /-- **Local typing** (reference predicate): every point of the diagram satisfies the local
 condition.  Quantifies over the finite set of points, independent of traversal order. -/

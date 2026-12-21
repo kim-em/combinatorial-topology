@@ -24,9 +24,8 @@ cylinder poset `B × Fin 2` (`Cyl B`), which we prove for an arbitrary target ca
   classifying functor is `glue α` (`Bundle.toFunctorOfNatTransIso`), with `cylTrans_glue_app`
   recovering `α`.
 
+Composition of concordances, glued over the prism `B × [2]`, is in `FCT.Truss.ConcordanceComp`.
 Wei's development (`Bundle/TotalSpaceBordism.lean`, `CylinderFunctor.lean`) was not consulted.
-Remaining from row `BU4`: uniqueness of invertible concordances (it needs every isomorphism in
-`TBord` to be the graph of a 1-truss isomorphism).
 -/
 
 @[expose] public section
@@ -154,18 +153,19 @@ theorem glue_cylTrans (F : Cyl B ⥤ D) : glue (cylTrans F) = F := by
 
 /-- **Functors on the cylinder with prescribed ends are natural transformations** (DD Rmk 2.71,
 functor side). -/
-def cylinderEquiv : {F : Cyl B ⥤ D // cylEnd 0 ⋙ F = G ∧ cylEnd 1 ⋙ F = H} ≃ (G ⟶ H) where
+def cylinderEquiv {G' H' : B ⥤ D} :
+    {F : Cyl B ⥤ D // cylEnd 0 ⋙ F = G' ∧ cylEnd 1 ⋙ F = H'} ≃ (G' ⟶ H') where
   toFun F := eqToHom F.2.1.symm ≫ cylTrans F.1 ≫ eqToHom F.2.2
-  invFun α := ⟨glue α, cylEnd_zero_comp_glue α, cylEnd_one_comp_glue α⟩
+  invFun γ := ⟨glue γ, cylEnd_zero_comp_glue γ, cylEnd_one_comp_glue γ⟩
   left_inv := by
     rintro ⟨F, h₀, h₁⟩
     subst h₀ h₁
     exact Subtype.ext (by simpa using glue_cylTrans F)
-  right_inv α := by
+  right_inv γ := by
     ext x
     simp only [NatTrans.comp_app, eqToHom_app]
     erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-    exact cylTrans_glue_app α x
+    exact cylTrans_glue_app γ x
 
 end Cylinder
 
