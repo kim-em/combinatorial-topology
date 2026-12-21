@@ -38,6 +38,12 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/Embed.lean` | Embeddings of 1-diagrams are positions (`mem_embeddings1`), so the target splits as `A · p · B` (`split_of_embeddings1`); prefixes and suffixes of checked codes are checked (`check_prefix`, `check_suffix`). |
 | `Diagram/Typing/Boundary.lean` | Boundaries of typed diagrams are typed: `ConesNondeg` (no atomic cone normalises to an identity), `refSide_succ_inv`, `localTypedD_reg`; for codes `decD_src`, `localTyped_src`, `localTyped_tgt`, `tgt_glob` (globularity of checked codes), `localTyped_comp_check`. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
+| `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
+| `Diagram/Typing/ConesNormal.lean` | `ConesNormal P`: every atomic cone is checked and its decoding is its own normal form; the decision `conesNormal?` and `conesNormal?_sound`. |
+| `Diagram/Typing/Words.lean` | Cospans of checked typed 1-diagrams are words: a weak unit or the unique cospan of the atomic 1-cone of a positive generator (`word1D`, `word1`); for the regular slices of a typed 2-diagram, `slice_word`. |
+| `Diagram/Typing/ConeNbhd.lean`, `ConeCode.lean` | Windows `winZ`; restrictions and pullbacks along `.pt` windows (`restrictZ_base`, `pullbackZ_base`); the neighbourhood of a singular point of a 2-diagram (`nbRes2_sing`); codes decoding to windows (`code1_win`); the shape of decoded 1-rewrites (`decR1_facts`). |
+| `Diagram/Typing/ConeAtomic.lean` | Cones by index (`conesOf_getElem?`, `nCones_take_eq`), cone checks against a window of slices (`checkCone_down`); the pullback at a cone is not an identity (`cone_win_ne_id`) and is decoded by the one-cone rewrite (`cone_win_code`); the cone at a unit-free point (`cone_point`); `cone_atomic`. |
+| `Tests/Typing/ConeAtomic.lean` | `conesNormal?` on the monoid presentation (kernel `decide`); axiom audit of the above. |
 | `Tests/Typing/Attach.lean` | Kernel checks of an attached diagram and of the embeddings of `f f` in `f f f`; axiom audit of the above. |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
@@ -265,6 +271,25 @@ the style of `NbBnd`) proves, for good embeddings:
   `localTyped_tensor2_of_check`: `tensor2 d e` of checked `d`, `e` meeting at the 0-boundary is
   typed iff both are. The only hypothesis beyond the checks is `ConesNondeg P`.
 
+- `slice_word`: each cospan of a regular slice of a checked typed 2-diagram is `⟨id, id⟩` or
+  `⟨step x g sp, step y g tp⟩` with `x`, `y`, `g` positive and `g`'s atomic cone the
+  one-cospan 1-diagram `[c]`, given `ConesNondeg P` and `ConesNormal P` (decided by
+  `conesNormal?`). The proof: at the singular point the neighbourhood is the cospan itself;
+  if it is not a weak unit it is unit-free, hence its own normal form (`nf_of_uf`), and so is
+  the atomic cone, so the two agree; decoding is injective on checked codes.
+- `cone_atomic`: in a checked typed 2-diagram with no weak unit in any slice, every cone `k` of
+  a forward leg raises a cell `g` (`k.body.target.fwd = step x g l`) whose atomic cone `a` is
+  2-dimensional, the backward leg has a cone `kb` at the same index, `a.src.cospans` is
+  `k`'s source and `a.cospans = [⟨[k], [kb]⟩]` (indices reset to 0). The proof: the
+  neighbourhood of the point at `k`'s target is the one-cospan diagram of the pullbacks of the
+  two legs (`nbRes2_sing`); it is unit-free (the slices have no weak unit and the pullback at
+  a cone is not an identity), so it equals the decoded atomic cone. The one-cone rewrites
+  `[⟨0, k.body⟩]` decode to the same pullbacks (`cone_win_code`), so injectivity gives `a`'s
+  legs. Forward and backward legs have their cones at the same positions: a kept cospan
+  beside a cone would put a 1-dimensional generator at a point whose reference is a 2-cone.
+  The weak-unit hypothesis is needed: a cone `[] → ⟨id, id⟩` beside another cone breaks the
+  index matching.
+
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
@@ -296,7 +321,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      whiskering at every depth, decoding of shifted rewrites against it (comparable to
      `DecComp`), and the nbhd, restrict and pullback computations on whiskered diagrams.
 3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
-   on examples so far.
+   on examples so far. The converse direction for dimension 2 is done: cones of typed
+   2-diagrams without weak units are atomic (`cone_atomic`, `slice_word`; §3).
    A related obligation: `ConesNondeg P`, that no atomic cone normalises to an identity, which
    `localTyped_src`/`localTyped_tgt` assume.
 4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.

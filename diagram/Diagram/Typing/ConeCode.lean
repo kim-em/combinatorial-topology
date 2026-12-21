@@ -109,7 +109,7 @@ theorem decR1_facts {r s : DiagN Cell0 Rew0} {cones : List (Cone Rew0)}
       decD sig 1 r = some f.dom ∧ decD sig 1 s = some f.cod ∧
       fs.length = f.cod.len ∧ segsWidth fs = f.dom.len ∧
       (∀ t (ht : t < f.cod.len + 1), (f.reg ⟨t, ht⟩).val = segStart fs t) ∧
-      (∀ t u (ht : t < fs.length) (hu : u < fs[t].width) (hj : segStart fs t + u < f.dom.len),
+      (∀ t u (ht : t < fs.length), u < fs[t].width → ∀ (hj : segStart fs t + u < f.dom.len),
         (f.sing ⟨segStart fs t + u, hj⟩).val = t) ∧
       (∀ j (hj : j < f.dom.len), dec0M (sl.getD (2 * j + 1) (Diagram.Internal.instInhabitedDiag 0).default)
         ((flatSing (Rew0.id) fs).getD j .id) = some (f.singC ⟨j, hj⟩)) ∧
