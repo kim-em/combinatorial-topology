@@ -41,6 +41,7 @@ public import FCT.Truss.StratifiedClosed
 public import FCT.Truss.CoarseningTermination
 public import FCT.Truss.StratifiedEndPres
 public import FCT.Truss.SnocClassifier
+public import FCT.Truss.TowerRelabel
 
 /-!
 # Fresh truss theory
@@ -86,7 +87,8 @@ normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClo
 chains over finite bases (`FCT.Truss.CoarseningTermination`), and the terminal endpoint-preserving
 coarsening at every height, DD 5.69 for mixed and closed towers (`FCT.Truss.StratifiedEndPres`); and
 the snoc-form classifier of fibrewise-open labelled towers, which determines them up to labelled
-isomorphism, strictly (`FCT.Truss.SnocClassifier`).  Design
+isomorphism, strictly (`FCT.Truss.SnocClassifier`), with relabelling of labelled snoc towers
+along functors (`FCT.Truss.TowerRelabel`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and Mathlib-only `diagram` modules
