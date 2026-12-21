@@ -95,4 +95,59 @@ theorem spliceBwd_append (cones : List (Cone R)) :
 
 end Splice
 
+section Segs
+
+variable {R : Type}
+
+theorem segsOf_append (m : Nat) (cones : List (Cone R)) :
+    ∀ (pos k : Nat) (s : List (Seg R)), segsOf pos k cones = some s →
+      segsOf pos (k + m) cones = some (s ++ List.replicate m .keep) := by
+  induction cones with
+  | nil =>
+    intro pos k s h
+    simp only [segsOf] at h ⊢
+    by_cases hp : pos ≤ k
+    · simp only [hp, ↓reduceIte, Option.some.injEq] at h
+      subst h
+      rw [ite_eq_left_of_eq_true _ _ (eq_true (by omega)), show k + m - pos = (k - pos) + m by omega, List.replicate_add]
+    · simp [hp] at h
+  | cons c cones ih =>
+    intro pos k s h
+    simp only [segsOf] at h ⊢
+    by_cases hp : pos ≤ c.index ∧ c.index + c.body.source.length ≤ k
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true hp)] at h
+      rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨hp.1, by omega⟩)]
+      obtain ⟨t, ht, rfl⟩ := Option.map_eq_some_iff.mp h
+      rw [ih _ _ _ ht]
+      simp
+    · simp [hp] at h
+
+theorem expandSegs_append (idR : R) (ws : List (Cospan R)) :
+    ∀ (s : List (Seg R)) (dom : List (Cospan R)), segsWidth s = dom.length →
+      expandSegs idR (dom ++ ws) (s ++ List.replicate ws.length .keep) =
+        expandSegs idR dom s ++ ws.map (idBody idR)
+  | [], dom, h => by
+    have : dom = [] := List.eq_nil_of_length_eq_zero (by simp [segsWidth] at h; omega)
+    subst this
+    simp only [List.nil_append, expandSegs]
+    induction ws with
+    | nil => rfl
+    | cons w ws ih =>
+      simp only [List.length_cons, List.replicate_succ, expandSegs,
+        List.map_cons, ih]
+  | .keep :: s, dom, h => by
+    match dom, h with
+    | c :: dom, h =>
+      simp only [segsWidth, Seg.width, List.length_cons] at h
+      simp only [List.cons_append, expandSegs]
+      rw [expandSegs_append idR ws s dom (by omega)]
+    | [], h => simp [segsWidth, Seg.width] at h
+  | .cone b :: s, dom, h => by
+    simp only [segsWidth, Seg.width] at h
+    simp only [List.cons_append, expandSegs]
+    rw [List.drop_append_of_le_length (by omega),
+      expandSegs_append idR ws s _ (by simp only [List.length_drop]; omega)]
+
+end Segs
+
 end Diagram.Typing
