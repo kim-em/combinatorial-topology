@@ -500,7 +500,7 @@ theorem coneOf_fresh {P : CheckedPres} {g : Gen} {n : Nat} {cg : Diag (n + 1)}
     (h : coneOf P g = some ⟨n + 1, cg⟩) : ∃ sig₀ s t ls lt fwd bwd,
       s.check sig₀ = .ok () ∧ t.check sig₀ = .ok () ∧ (∀ e ∈ sig₀.gens, e.gen ≠ g) ∧
       coneOver g ls sig₀ n s [] = .ok fwd ∧ coneOver g lt sig₀ n t [] = .ok bwd ∧
-      cg = Diag.mk s [⟨fwd, bwd⟩] ∧ g.dim = n + 1 := by
+      cg = Diag.mk s [⟨fwd, bwd⟩] ∧ cg.tgt P.sig = .ok t ∧ g.dim = n + 1 := by
   unfold coneOf at h
   split at h
   · rename_i c hgc
@@ -519,15 +519,140 @@ theorem coneOf_fresh {P : CheckedPres} {g : Gen} {n : Nat} {cg : Diag (n + 1)}
       obtain ⟨decl, sig₀, sig₁, -, hdecl, hfr⟩ := hj g.id _ hgc
       rw [Nat.zero_add] at hdecl hfr
       obtain ⟨s, t, e, rows, -, hs, ht, hcc, -⟩ := compileDecl_cell hdecl
-      obtain ⟨-, ⟨ls, lt, fwd, bwd, hf, hb, rfl⟩, -⟩ := compileCell_inv hcc
+      obtain ⟨-, ⟨ls, lt, fwd, bwd, hf, hb, rfl⟩, -, htg, -⟩ := compileCell_inv hcc
       have hg : (⟨g.id, n + 1⟩ : Gen) = g := by cases g; simp_all
       rw [hg] at hf hb
       exact ⟨sig₀, s, t, ls, lt, fwd, bwd, hs, ht,
         fun e he hge => absurd (hfr e he) (by rw [hge]; exact Nat.lt_irrefl _), hf, hb, rfl,
-        by rw [← hg]⟩
+        (tgt_sig _ _ _).trans htg, by rw [← hg]⟩
     · cases h
   · cases h
 
 end Compile
+
+/-! ## The inverse cone -/
+
+section Inverse
+
+/-- An `n`-diagram whose iterated singular slice along the centre is the label `c`. -/
+def CodeApexC (sig : Signature) (c : Cell0) : (n : Nat) → Diag n → Prop
+  | 0, x => x = c
+  | n + 1, d => ∃ k s₁, (show DiagN (Diag n) (Rew n) from d).cospans = [k] ∧
+      (ops sig n).fwd k.fwd (show DiagN (Diag n) (Rew n) from d).source = .ok s₁ ∧
+      CodeApexC sig c n s₁
+
+/-- Decoded, the apex shape has one cospan along the centre, labelled `c`. -/
+theorem apex_denseC (sig : Signature) (c : Cell0) : ∀ (n : Nat) (d : Diag n) (Z : (LL sig n).Obj),
+    CodeApexC sig c n d → decD sig n d = some Z →
+      ApexShape sig n Z ∧ labelAt sig n d (center n) = some c
+  | 0, d, Z, hA, _ => ⟨trivial, by simp only [CodeApexC] at hA; subst hA; rfl⟩
+  | n + 1, d, Z, ⟨k, s₁, hcs, hf, hA⟩, hX => by
+    let _ := instInhabitedDiag n
+    obtain ⟨sl, hsl, hk, -, hsing, -, -⟩ := decZ_some (o := ops sig n) (L := LL sig n)
+      (dO := (dec sig n).1) (dM := (dec sig n).2) (d := (show DiagN (Diag n) (Rew n) from d)) hX
+    rw [hcs] at hsl hk
+    simp only [slicesAux, hf, bind, Except.bind] at hsl
+    rcases hb : (ops sig n).bwd k.bwd s₁ with e | r'
+    · rw [hb] at hsl; cases hsl
+    rw [hb] at hsl
+    obtain rfl : [_, s₁, r'] = sl := Except.ok.inj hsl
+    have h1 : (show Zigzag (LL sig n) from Z).len = 1 := hk
+    have hs := hsing ⟨0, by rw [hk]; simp⟩
+    simp only [Nat.mul_zero, Nat.zero_add] at hs
+    obtain ⟨hA', hl⟩ := apex_denseC sig c n s₁ _ hA hs
+    refine ⟨⟨h1, hA'⟩, ?_⟩
+    rw [center_succ]
+    simp only [labelAt, sliceAt, Diag.slices]
+    rw [hcs]
+    simp only [slicesAux, hf, hb, bind, Except.bind, pure, Except.pure]
+    exact hl
+
+/-- Relabelling carries the apex along. -/
+theorem codeApex_rl {ρ : Cell0 → Cell0} (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen)
+    (hi : Function.Injective ρ) (g : Gen) :
+    ∀ (n : Nat) (d : Diag n), CodeApex sig g n d → CodeApexC sig (ρ ⟨g, .pos⟩) n (rlD ρ n d)
+  | 0, d, hA => by simp only [CodeApex] at hA; subst hA; rfl
+  | n + 1, d, ⟨k, s₁, hcs, hf, hA⟩ => by
+    refine ⟨cmap (rlR ρ n) k, rlD ρ n s₁, ?_, ?_, codeApex_rl sig hg hi g n s₁ hA⟩
+    · show ((show DiagN (Diag n) (Rew n) from d).cospans.map (cmap (rlR ρ n))) = _
+      rw [hcs]; rfl
+    · exact (ctxOK_rl sig hg hi n).fwd _ _ _ hf
+
+theorem flipG_apex (g : Gen) : flipG g ⟨g, .pos⟩ = ⟨g, .neg⟩ := by simp [flipG]; rfl
+
+theorem bwdComplete_ops (sig : Signature) (n : Nat) : BwdComplete (ops sig n) :=
+  (bwd_cod_ops sig n).1
+
+variable {P : CheckedPres}
+
+/-- **The inverse of an atomic cone**: the target, with the legs relabelled by `flipG g` and
+swapped. It is checked, it goes from the target of the cone to its source, and its apex is `g`
+negatively oriented. -/
+theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some ⟨n + 1, cg⟩) :
+    ∃ s t ic, cg.src = s ∧ cg.tgt P.sig = .ok t ∧ invD P.sig cg = .ok ic ∧
+      ic.check P.sig = .ok () ∧ ic.src = t ∧ ic.tgt P.sig = .ok s ∧
+      CodeApexC P.sig ⟨g, .neg⟩ (n + 1) ic := by
+  obtain ⟨sig₀, s, t, ls, lt, F, Bw, hs0, ht0, hfr, hF, hB, rfl, htg, hdim⟩ := coneOf_fresh h
+  have hfix : ∀ c e, sig₀.find? c.gen = some e → flipG g c = c := by
+    intro c e he
+    have hm := List.mem_of_find?_eq_some he
+    have hq : e.gen = c.gen := by simpa using List.find?_some he
+    unfold flipG
+    rw [ite_eq_right_iff.mpr]
+    intro hc; exact absurd (hq.trans hc) (hfr e hm)
+  have hsf : rlD (flipG g) n s = s := rl_check (flipG_gen g) (flipG_inj g) hfix hs0
+  have htf : rlD (flipG g) n t = t := rl_check (flipG_gen g) (flipG_inj g) hfix ht0
+  have hd : n < g.dim := by omega
+  have eF : oriT .neg n F = rlR (flipG g) n F := oriAbove_coneOver sig₀ g n hd n s ls [] F hsf hF
+  have eB : oriT .neg n Bw = rlR (flipG g) n Bw :=
+    oriAbove_coneOver sig₀ g n hd n t lt [] Bw htf hB
+  have H := ctxOK_rl P.sig (flipG_gen g) (flipG_inj g) n
+  have hck := coneOf_check h
+  change (do (ops P.sig n).checkD s; walkCheck (ops P.sig n) 0 s [⟨F, Bw⟩]) = .ok () at hck
+  obtain ⟨⟨⟩, hcs, hw⟩ := bind_ok.mp hck
+  simp only [walkCheck] at hw
+  obtain ⟨S, h1, hw⟩ := bind_ok.mp hw
+  obtain ⟨t', h2, hw⟩ := bind_ok.mp hw
+  obtain ⟨⟨⟩, h3, hw⟩ := bind_ok.mp hw
+  obtain ⟨S', h4, hw⟩ := bind_ok.mp hw
+  rw [withCtx_ok] at h1 h2 h3 h4
+  have hS : S' = S := by
+    by_contra hne; rw [ite_eq_left hne] at hw; simp [raise, bind, Except.bind] at hw
+  subst hS
+  have f1 := fwdSound_ops P.sig n _ _ _ h1
+  have ht' : t' = t := by
+    unfold Diag.tgt Diag.slices at htg
+    simp only [Diag.mk, slicesAux, f1, h2, bind, Except.bind, pure, Except.pure,
+      List.getLast?_cons_cons, List.getLast?_singleton] at htg
+    exact Except.ok.inj htg
+  subst ht'
+  have k1 : (ops P.sig n).checkR (rlR (flipG g) n Bw) t' = .ok (rlD (flipG g) n S') := by
+    have := H.checkR Bw t' S' h3 trivial h4; rwa [htf] at this
+  have k2 : (ops P.sig n).bwd (rlR (flipG g) n F) (rlD (flipG g) n S') = .ok s := by
+    have := H.bwd F S' s (bwdComplete_ops P.sig n F s S' h1); rwa [hsf] at this
+  have k3 : (ops P.sig n).checkR (rlR (flipG g) n F) s = .ok (rlD (flipG g) n S') := by
+    have := H.checkR F s S' hcs trivial h1; rwa [hsf] at this
+  have g1 := fwdSound_ops P.sig n _ _ _ k1
+  refine ⟨s, t', Diag.mk t' [⟨rlR (flipG g) n Bw, rlR (flipG g) n F⟩], rfl, htg, ?_, ?_, rfl,
+    ?_, ?_⟩
+  · unfold invD
+    rw [htg]
+    simp only [Diag.mk, List.reverse_cons, List.reverse_nil, List.nil_append, List.map_cons,
+      List.map_nil, cospanInv, eF, eB, bind, Except.bind, pure, Except.pure]
+  · change (do (ops P.sig n).checkD t'; walkCheck (ops P.sig n) 0 t' [⟨rlR (flipG g) n Bw, rlR (flipG g) n F⟩]) = .ok ()
+    simp only [walkCheck, withCtx, k1, k2, hcs, k3, h3, bind, Except.bind, ne_eq,
+      not_true_eq_false, ↓reduceIte]
+  · unfold Diag.tgt Diag.slices
+    simp only [Diag.mk, slicesAux, g1, k2, bind, Except.bind, pure, Except.pure,
+      List.getLast?_cons_cons, List.getLast?_singleton]
+  · obtain ⟨c, s₁, hc1, hc2, hc3⟩ := coneOver_apex sig₀ P.sig g n s ls [] F Bw hF
+    obtain rfl : (⟨F, Bw⟩ : Cospan (Rew n)) = c := List.singleton_inj.mp hc1
+    have : s₁ = S' := Except.ok.inj (hc2.symm.trans f1)
+    subst this
+    refine ⟨⟨rlR (flipG g) n Bw, rlR (flipG g) n F⟩, rlD (flipG g) n s₁, rfl, g1, ?_⟩
+    have := codeApex_rl P.sig (flipG_gen g) (flipG_inj g) g n s₁ hc3
+    rwa [flipG_apex] at this
+
+end Inverse
 
 end Diagram.Typing
