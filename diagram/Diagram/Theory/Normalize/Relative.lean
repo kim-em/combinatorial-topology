@@ -9,6 +9,7 @@ public import Diagram.Theory.Normalize.Relative.Memo
 public import Diagram.Theory.Normalize.Relative.IsoNormal
 public import Diagram.Theory.Normalize.Relative.Direction
 public import Diagram.Theory.Normalize.Relative.DenseCmp
+public import Diagram.Theory.Normalize.Relative.DenseAgree
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -48,10 +49,15 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   dimension (`iter_norm_eq_normalizeRel`, `relNorm_succ_eq`, `direction_iter`); in
   dimension 1 every degeneracy is a re-insertion map (`deg_eq_degR`) and
   `relNorm_one_eq` compares with N2 on `T` itself;
-* `Relative/DenseCmp.lean` (B4) — in dimension 2, HRV's parallel stage is N2's dense
-  stage 1 without pins (`hrv_reg_keep`, `hrv_sing_keep`): N2 retains at least as much
+* `Relative/DenseCmp.lean` (B4) — in dimension 2, HRV's parallel stage retains exactly
+  what N2's lawful (unpinned) dense stage 1 retains (`hrv_reg_eq_stage1`,
+  `hrv_sing_eq_stage1`).  The pinned encoding `normalizeD` retains at least as much
   (`hrv_reg_le_normalizeD`), the same when no pin fires (`hrv_reg_eq_normalizeD`), and
-  strictly more on the kernel-checked witness `sepD` (`hrv_ne_normalizeD`).
+  strictly more on the kernel-checked witness `sepD` (`hrv_ne_normalizeD`);
+* `Relative/DenseAgree.lean` (B4) — **dimension-2 agreement**: HRV's parallel stage is
+  the coarsening of `D` by lawful stage 1 (`hrvP_eq_nfOf`), so the absolute HRV normal
+  form of a valid dense 2-diagram is N2's lawful dense normal form `nfFullL`
+  (`normZ_rigid_two_eq_nfFullL`; thin labels, e.g. `Z²(ℕ)`: `absNorm_two_eq_nfFullL`).
 
 ## Deviations from HRV
 
