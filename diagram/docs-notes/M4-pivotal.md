@@ -52,5 +52,5 @@ and caps were drawn as boxes. Now:
 ## Not done here
 
 - Bookkeeping of the winding of iterated duals beyond `φ` (audit §2, gap 2).
-- Inserting a cup/cap pair from the editor palette. The palette already offers the snake laws
-  read backwards through `diagram_insert`.
+- Inserting a cup/cap pair from the editor palette, as an insertion rule given by a snake law
+  read backwards.
