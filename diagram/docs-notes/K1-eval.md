@@ -332,6 +332,13 @@ identities, so the round trip needs a globular map. On valid globular maps decod
 encoding (`decR_encM1`). `Tests/Internal/EvalEncode.lean` checks the other round trip on a word
 and a leg (kernel `decide`).
 
+*Dimension two.* `enc2 X` has source the encoded first regular slice and one cospan
+`⟨encM1 fwdⱼ, encM1 bwdⱼ⟩` per singular height (`encCs2`). Splicing the bodies of a map backward
+gives their sources (`spliceBwd_dense`). So the encoding of a valid globular map applies forward
+to the encoded source and backward to the encoded target (`fwd_encM1`, `bwd_encM1`), and the slices
+of `enc2 X` are the encoded slices of `X` (`slices_enc2`). On valid zigzags with globular legs
+(`LegsGlobular`) decoding inverts the encoding (`decD_enc2`).
+
 ## 9. Not done (next deliveries)
 
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
