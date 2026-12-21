@@ -333,8 +333,9 @@ def sliceSize (sig : Signature) : (n : Nat) → Diag n → List Height → Optio
 
 /-- The checked moves whose location contains the point `coord` (interleaved heights) of the
 boundary `b` of `c` (the target, or the source): for every prefix of `coord` as the path, the
-contractions of intervals whose singular heights contain the next coordinate, and the expansions
-at the next two coordinates (both directions, every checked candidate).  A contraction of two
+contractions of intervals `i … i+len-1` with `2i ≤ h ≤ 2(i+len)` for the next coordinate `h`
+(the singular range contains `h`, or `h` is one of its two regular ends), and the expansions at
+the next two coordinates (both directions, every checked candidate), below a singular path.  A contraction of two
 cospans that is refused without a bias is retried with each bias (`higher`, `same`, `lower`),
 and each one that passes is offered.
 
@@ -345,7 +346,13 @@ the smoothed list, as in `expandStep … smooth`).  So a move with nothing to sm
 once.
 
 Each move is the step line and the resulting cell; every one is the result of `contractStep` /
-`expandStep` on that line. -/
+`expandStep` on that line.
+
+**Cost.** Contractions are tried at every prefix of `coord`, regular heights included: a
+contraction inside a regular slice is a real move (`contractInB` inserts a cospan with both legs
+the slice's contraction), so the prefixes are not bounded to singular heights.  There are at most
+`n + 1` prefixes; at each, every interval of at least two cospans that meets `h` is tried, which
+is quadratic in the slice size, and every try that passes its checker runs the typing gate. -/
 def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat)
     (b : Boundary := .target) : List (String × Diag (n + 1)) := Id.run do
   let bdry : Option (Diag n) := match b with
@@ -356,11 +363,12 @@ def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat)
   for k in List.range coord.length do
     let path := (coord.take k).map Height.ofNat
     let h := coord.getD k 0
-    -- contractions of `i … i+len-1` with `2i < h < 2(i+len)`
+    -- contractions of `i … i+len-1` with `2i ≤ h ≤ 2(i+len)`: the singular range contains
+    -- `h`, or `h` is one of its regular ends
     if let some size := sliceSize P.sig n t path then
       for i in List.range size do
         for len in List.range (size + 1 - i) do
-          if len < 2 ∨ ¬ (2 * i < h ∧ h < 2 * (i + len)) then continue
+          if len < 2 ∨ ¬ (2 * i ≤ h ∧ h ≤ 2 * (i + len)) then continue
           -- the contraction with `bias`, then its smoothing if that differs
           let offer (out : List (String × Diag (n + 1))) (bias : Option Bias) (d : Diag (n + 1)) :=
             let out := out ++ [(contractLine path i len bias false b, d)]

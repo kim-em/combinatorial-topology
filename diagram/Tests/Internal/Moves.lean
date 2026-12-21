@@ -24,7 +24,8 @@ import Diagram.Tactic.Block
   conventional block (`diagram conventional using T`) and not tactics.
 * **Editor**: `movesAt` and the widget's `candidatesAt` offer exactly the gated steps, at the
   target and at the source, and a refused contraction of two cospans with each bias that passes;
-  `smooth` only where it changes the result.
+  `smooth` only where it changes the result; contractions whose range has the picked
+  coordinate as a regular end, and through a regular height of the path.
 -/
 
 open Lean Elab Command
@@ -481,6 +482,18 @@ def twice : Diag 3 := match Diag.cospans contracted with
       (expandStep Beads (Diag.identity twice) [.singular 0] (.singular 0, .singular 0) false none .target true).toOption == some d &&
       d.tgt Beads.sig == .ok (Diag.identity beads)
   | none => false
+
+-- a contraction is offered when the picked coordinate is a regular end of its singular range
+-- (the wire below or above the two beads), also inside a path
+#guard (movesAt Beads (Diag.identity beads) [0, 1]).map (·.1) = ["contract at target s0 2"]
+#guard (movesAt Beads (Diag.identity beads) [4, 1]).map (·.1) = ["contract at target s0 2"]
+#guard (movesAt Sm (Diag.identity pointBead) [1, 0]).map (·.1) =
+  ["contract at target s0 2", "contract at target s0 2 smooth", "contract at target s0 2 in s0"]
+-- a path through a regular height: the contraction inside the regular slice `beads` of `twice`
+#guard match movesAt Beads (Diag.identity twice) [0, 1, 1] with
+  | [(line, d)] => line == contractLine [.regular 0] 0 2 &&
+      (contractStep Beads (Diag.identity twice) [.regular 0] 0 2).toOption == some d
+  | _ => false
 
 /-- The identity on `beads`, in the editor. -/
 def v : ViewData := { title := "t", sig := Beads.sig, gens := gensOf Beads, diag := ⟨3, Diag.identity beads⟩,
