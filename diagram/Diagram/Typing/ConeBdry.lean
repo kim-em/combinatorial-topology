@@ -149,7 +149,8 @@ theorem endF_false {B : Level} (X : Zigzag B) : endF false X = 0 := Fin.ext rfl
 
 /-- Along the legs, a function constant on each cospan is constant on the zigzag. -/
 theorem const_slices {L : Level} {β : Type _} (bd : L.Obj → β) (X : Zigzag L)
-    (hf : ∀ j, bd (X.reg j.castSucc) = bd (X.sing j)) (hb : ∀ j, bd (X.reg j.succ) = bd (X.sing j)) :
+    (hf : ∀ j, bd (X.reg j.castSucc) = bd (X.sing j))
+    (hb : ∀ j, bd (X.reg j.succ) = bd (X.sing j)) :
     (∀ i, bd (X.reg i) = bd (X.reg 0)) ∧ ∀ j, bd (X.sing j) = bd (X.reg 0) := by
   have h : ∀ i (h : i < X.len + 1), bd (X.reg ⟨i, h⟩) = bd (X.reg 0) := by
     intro i
@@ -286,7 +287,8 @@ theorem pointTypedD_end (hL : LabelLawful Q.sig) (m : Nat) {A : (LL Q.sig m).Obj
   obtain ⟨k, rfl⟩ : ∃ k, n = m + k + 1 := ⟨n - m - 1, by omega⟩
   have hd := localTypedD_deg Q hL (m + k + 1)
     (degK_deg m (hl.iter m) hW (labOps Q.sig) (fun x hx => (labOps_correct hL m).deg_id x hx) k X
-      (cvK_of_up hl m (Zigzag.identity A) (opId _) (VOE A e, VME A e) (endE (idE _ m) e) hpW k X hX))
+      (cvK_of_up hl m (Zigzag.identity A) (opId _) (VOE A e, VME A e) (endE (idE _ m) e) hpW k X
+        hX))
   rw [degK_tgt, degK_src] at hd
   have := hd.2 (localTypedD_idK m hWt k)
   change PointTypedD Q (m + k + 1) ((upOp m (opConst (Zigzag.identity A)) (m + k + 1)).o X) a
@@ -449,8 +451,8 @@ theorem conesTyped_of_boundaries (hL : LabelLawful P.sig) (hB : BoundariesTyped 
     have hT0 : LocalTypedD P n ((show Zigzag (LL P.sig n) from G).reg (Fin.last _)) :=
       (localTyped_iff_D P n (decD_tgt hG ht)).mp htt
     obtain ⟨⟨s', t', ls, lt, fwd, bwd, sig₀, hf, -, hcg⟩, -⟩ := coneOf_shape hc
-    have hS := (apex_dense P.sig g (n + 1) _ G (hcg ▸ coneOver_apex sig₀ P.sig g n s' ls [] fwd bwd hf)
-      hG).1
+    have hS := (apex_dense P.sig g (n + 1) _ G
+      (hcg ▸ coneOver_apex sig₀ P.sig g n s' ls [] fwd bwd hf) hG).1
     have hglob := (glob_dec P.sig (n + 1)).1 _ _ hG
     intro p hp
     rcases apex_points (n + 1) G hS p hp with rfl | ⟨k, i, q, hk, rfl⟩
