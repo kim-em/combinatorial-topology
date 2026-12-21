@@ -4,9 +4,33 @@ public import Diagram.Internal.Eval.Resolve3Main
 public import Diagram.Internal.Eval.ResolveTyped
 
 /-!
-# Diagram.Internal.Eval.PairBook — the segments of a checked cospan (PLAN §7.1 K1)
+# Diagram.Internal.Eval.PairBook — the segments of a classified cospan (PLAN §7.1 K1)
 
-TODO doc
+The slice bookkeeping and the pairing of the one-cospan lemma (`StepFacts`, `Eval.Resolve3Main`),
+from the slices of the 3-code and the classification of its cones (`ConeClassified`).
+
+A cospan `⟨F, B⟩` of a 3-code splices its forward cones into the regular slice below
+(`spliceFwd 0 F R = S`) and its backward cones out of the singular slice (`spliceBwd 0 B S = R'`).
+`pairCones` walks both legs by singular height. Its invariant (`Inv`) holds at every state: the
+remaining cones of both legs are spliced from the current position `t0` of `S`, at the current
+positions `pR`, `pR'` of `R` and `R'` (`pR = t0 + dF`, `pR' = t0 + dB`); and each remaining cone
+with 3-cells has a partner among the remaining cones of the other leg at its singular height
+(`sht`). Each branch of `pairCones` peels one segment off both splices:
+
+* `step_pair`: two cones at the same singular height have the same target, the cospan of `S`
+  there;
+* `step_fwd`, `step_bwd`: a cone with no partner at its singular height is a pure contraction (by
+  the classification), and its keep has one source height, coded by the cone's target
+  (`keep_code`), which is the cospan of the other regular slice at that place.
+
+`book_pairCones` collects what this gives (`Book`): the forward blocks are in order, each is the
+source of its cone (`heightsCode_inj`), each segment is a cone pair or a pure contraction with its
+keep (`PairKind`), and the heights built from the bottom (`build`) code `R'`. The segments are
+processed from the top down, which leaves each forward block where it was (`segsNext_prefix`,
+`segsNext_build`), so `SegsFacts` holds (`segsFacts_of_blocks`).
+
+`stepFacts_of_windows`: **every step of a classified 3-code has its `StepFacts`**, given the
+windows of its forward cones (`StepWindows`, from the checker in `Eval.Resolve3Checked`).
 -/
 
 @[expose] public section
@@ -228,7 +252,7 @@ theorem keep_height (b b' : Bool) : (items : List MItem) → (ps : List MPiece) 
             s.cospans, [(0, i)], [hh]⟩ : MPiece).T P = t.cospans.length := by
           simp [MPiece.T, MPiece.regLen, seqApply, evApply, hst]
         show heightAux P S T ((o, i) :: items.map fun it => (it.off, it.gen)) = _
-        simp only [List.map_cons, heightAux, hc, hst, hA, Option.map_some, splice, hT,
+        simp only [List.map_cons, heightAux, hc, hst, hA, splice, hT,
           MPiece.S, Nat.add_sub_cancel]
         rfl
     · cases hp
@@ -244,7 +268,7 @@ theorem keep_code {m : MergeG} {k : Cone (Rew 1)} (hk : m.cone P = some k) (hg :
   refine ⟨?_, ?_⟩
   · simp only [MergeG.src, MergeG.pieces, MergeG.keep, hps', Option.map_some, MergeG.srcOf]
     simp [hS 0]
-  · simp only [heightCode, hA 0 0, Option.map_some, ht, targetOf]
+  · simp only [heightCode, hA 0 0, ht, targetOf]
     rfl
 
 end Codes

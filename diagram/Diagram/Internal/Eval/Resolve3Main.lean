@@ -15,12 +15,14 @@ collected per segment in `SegFacts`. All the other conditions of `MCospOK` are p
 * `cells`: from the windows of the 3-cells (`MergeG.cells_of_window`), the canonical order being
   typed because the sort is (`sortK_ok`);
 * `apply`: from the equal targets of a cone pair (`apply_of_target`), or the keep
-  (`apply_keepB`, `apply_keepF`).
+  (`apply_keepB`, `apply_keepF`);
+* `next`, `tgt`: the heights after the segment are typed, with the same final word
+  (`next_of_cells`): the sort of the backward cone undone (`sortK_rev`) types its source heights
+  on the word below the cone.
 
 `SegFacts` holds what is left for one segment:
 
-* `len`, `src`, `next`, `tgt`: the slice bookkeeping (the cone's source heights are the heights at
-  its index; the heights after the segment are typed and end at the same word);
+* `len`, `src`: the slice bookkeeping (the cone's source heights are the heights at its index);
 * `pair`: the segment is a pair of readings with equal targets, or a pure contraction with its keep
   (from `ConeClassified` and the pairing of the legs by singular height, `pairCones`);
 * `window`: each 3-cell's block of the word below the cone is the source word of its generator
@@ -35,6 +37,8 @@ it, so:
   `Tagged3`, `Tagged3Bwd`;
 * `eval3_wellDefined`: its value in every Gray model is well defined: it has exactly one
   resolution, so `evalCell3H` depends only on the cell.
+
+`StepFacts` is proved for checked classified 3-codes in `Eval.PairBook` and `Eval.Resolve3Checked`.
 -/
 
 @[expose] public section

@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m); a value of every checked 3-cell is not. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked 3-cell whose cones are classified and whose source resolves has exactly one resolution, so a well-defined value in every Gray model (§8z); the classification of the cones of every checked 3-cell is not established here. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -863,7 +863,7 @@ theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-dia
 (`wEnd`, `resolveH`; the 2-dimensional theorem gives these for typed, unit-free sources), and
 `StepsLand`.
 
-**Open: `StepsLand`**, reduced to `StepFacts` in §8v. For each segment of a classified cospan it must derive `MCospOK`:
+**`StepsLand`** is reduced to `StepFacts` in §8v, and proved for checked classified 3-cells in §8z. For each segment of a classified cospan it derives `MCospOK`:
 * the slice bookkeeping: cone sources are the slice cospans at their index (checker, as
   `succ_fwd_source`), the keep sides carry the merged heights (cone target equals the slice above
   at the keep's position), the heights after all segments code the slice above, and both slices
@@ -933,35 +933,25 @@ word and of the declared source (`Bd3.ok`). Each application keeps the list type
 
 `StepsLand` is derived (`stepsLand_of_facts`) from `StepFacts`. For every cospan read from
 heights coding the regular slice below it, each segment has its `SegFacts`, and the heights
-after the step code the regular slice above. `SegFacts` is what remains open of `MCospOK`, all
-of it checker-level:
+after the step code the regular slice above. `SegFacts` is the checker-level part of `MCospOK`:
 
-* `len`, `src`, `next`, `tgt`: the slice bookkeeping;
+* `len`, `src`: the forward cone's source heights are the heights at its index;
 * `pair` (`PairKind`): the segment is two disjoint readings with equal targets, or a disjoint pure
-  contraction with its keep in the other leg. This comes from `ConeClassified` and the pairing by
-  singular height (`pairCones`), with the order of cone indices from the checker;
+  contraction with its keep in the other leg;
 * `window` (`MergeG.Window`): each 3-cell's block of the word below the cone is the source word of
-  its generator. This comes from `checkCone` on the apex cone, with a presentation check.
+  its generator.
 
 The other conditions are proved (`mCospOK_of_facts`): the legs and `src'` from the kind of the
 segment; both sorts (`MergeG.sorts_of_disjoint`, `keep_sorts`); `cells` (`MergeG.cells_of_window`,
 with `canon` typed by `sortK_ok`, the typing of the sort without a model; a forward keep has no
-3-cells); and `apply` (`apply_of_target`, `apply_keepB`, `apply_keepF`).
+3-cells); `apply` (`apply_of_target`, `apply_keepB`, `apply_keepF`); and `next`, `tgt`
+(`next_of_cells`): the sort of the backward cone undone (`sortK_rev`, each insertion undone by
+the interchange of a left event moved first, `swapE_rev`) types its flat source order on the
+word below the cone, with the final word of its canonical order, which the 3-cells and the sort
+of the forward cone carry back to the source heights of the forward cone.
 
-**The main theorem in dimension 3.** Take a presentation with `Tagged`, `Tagged3` and
-`Tagged3Bwd`, and a checked 3-cell `c : Cell P 3 s t` with:
-
-* `ConeClassified P c.code`, K2's `cone3_classify`;
-* the resolution of its source (`hb`, `hE`), which the 2-dimensional theorem gives for typed,
-  unit-free sources;
-* `StepFacts`.
-
-Then `c` resolves (`Cell.resolve3H?_isSome_of_facts`). It has exactly one resolution, and in
-every Gray model its value `evalCell3H G r` is the same for every resolution
-(`eval3_wellDefined`).
-
-The hypotheses that remain beyond `ConeClassified` are `StepFacts` (bookkeeping, pairing and
-windows) and the resolution of the source.
+`Cell.resolve3H?_isSome_of_facts` and `eval3_wellDefined` state the resolution theorem from
+`StepFacts`; §8z discharges it.
 
 ## 8w. The source heights of a merge cone as a splice
 
@@ -975,17 +965,81 @@ local lengths below the height (`regLen (stage k)`), and the backward leg with t
 that of its declared boundary (`MPiece.regLen_succ`). This is the source side of the code of a
 merge cone as a splice, which K2's `MergeCover` uses.
 
+## 8x. The windows of the 3-cells, from the checker
+
+`Eval/Window.lean`.
+
+* `slices_heights`: the regular 1-slices of a 2-diagram whose cospans are the codes of heights are
+  the words after the heights below them. Splicing the forward cones of the code of a height in
+  and its backward cones out applies its events right to left (`AtomBdry`, `AtomCone`). Only the
+  slices are used, not their typing.
+* `Apex3` (decided by `apex3B`): in the forward leg of the target of the forward cone of the
+  atomic cone of each 3-generator there is exactly one cone, the apex, at offset `0`, with the
+  source word of the generator as its source and a target starting at its start point. It holds
+  for `Bead3` and the internal monoid (`Tests/Internal/EvalResolve3H.lean`).
+* `MergeG.window_of_checkCone`: the target of a forward merge cone is the pieces' targets side by
+  side, so the apex of each 3-cell is a cone at its offset. The checker splices it into the slice
+  below the cone, so its source is the block there, and checks its point against the point of the
+  slice there, which is where the prefix of the typed word ends (`wEnd_slice`).
+
+## 8y. The segments of a classified cospan
+
+`Eval/PairBook.lean`.
+
+A cospan `⟨F, B⟩` of a 3-code splices its forward cones into the regular slice below
+(`spliceFwd 0 F R = S`) and its backward cones out of the singular slice (`spliceBwd 0 B S = R'`).
+`pairCones` walks both legs by singular height, and keeps an invariant (`Inv`):
+
+* the remaining cones of both legs are spliced from the current position `t0` of `S`, at the
+  current positions `pR = t0 + dF` of `R` and `pR' = t0 + dB` of `R'`;
+* each remaining cone with 3-cells has a partner among the remaining cones of the other leg at its
+  singular height (`sht`).
+
+At the start this is the slices (`slicesAux_spec`) and the classification (`cls_of_classified`:
+the singular heights `sht` are `tgtHt`, and merge cones with the same code have the same 3-cells,
+`gens_eq_of_cone`). Each branch of `pairCones` peels one segment off both splices:
+
+* `step_pair`: two cones at the same singular height have the same target, the cospan of `S`
+  there;
+* `step_fwd`, `step_bwd`: a cone with no partner at its singular height is a pure contraction,
+  since the partners of the other leg's cones are elsewhere, and its keep has one source height
+  coded by the cone's target (`keep_code`), which is the cospan of the other regular slice there.
+
+`book_pairCones` collects what this gives (`Book`): the forward blocks are in order; each is the
+source of its cone (`heightsCode_inj`); each segment is a cone pair or a pure contraction with its
+keep (`PairKind`); each forward cone is a reading or a keep; and the heights built from the
+bottom (`build`) code `R'`. The segments are processed from the top down, which leaves each
+forward block where it was (`segsNext_prefix`, `segsNext_build`), so `SegsFacts` holds
+(`segsFacts_of_blocks`). `stepFacts_of_windows`: every step of a classified 3-code has its
+`StepFacts`, given the windows of its forward readings (`StepWindows`).
+
+## 8z. The resolution theorem in dimension 3
+
+`Eval/Resolve3Checked.lean`.
+
+`stepWindows_of_checked`: the windows of the forward readings of every step of a checked 3-code
+hold, by `MergeG.window_of_checkCone` on each forward cone (`checkR_cones` of the slice check).
+
+**The main theorem in dimension 3.** Take a presentation with the decidable checks `Tagged`,
+`Tagged3`, `Tagged3Bwd`, `AtomBdry`, `AtomCone` and `Apex3`, and a checked 3-cell
+`c : Cell P 3 s t` with:
+
+* `ConeClassified P c.code`, K2's `cone3_classify`;
+* the resolution of its source (`hb`, `hE`), which the 2-dimensional theorem gives for typed,
+  unit-free sources.
+
+Then `c` resolves (`Cell.resolve3H?_isSome_of_classified`). It has exactly one resolution, and in
+every Gray model its value `evalCell3H G r` is the same for every resolution
+(`eval3_wellDefined_of_classified`).
+
 ## 9. Not done (next deliveries)
 
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
-- **`n = 3`:** a resolution theorem for checked 3-cells (every checked 3-cell over a tagged
-  presentation resolves), and the general merge cones it needs: contractions of several heights
-  of several events, and 3-cells merged with events beside them. Gray categories, 2-diagram
-  evaluation in them, 3-events that are generators, the interchanger on event lists, contractions
-  of two one-event heights, reading and evaluating 3-diagrams made of these steps, and the local
-  Gray coherence relations are done (§8h–§8m).
+- **`n = 3`:** the classification of the cones of a checked 3-cell (`ConeClassified`, K2's
+  `cone3_classify`) and the resolution of its source; given these, the resolution theorem is
+  done (§8z).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
   obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height

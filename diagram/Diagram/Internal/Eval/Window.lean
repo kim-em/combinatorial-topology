@@ -327,7 +327,7 @@ theorem letters_of_wEnd {a b : Nat} : {w : Word} → wEnd P a w = some b →
       · exact ⟨a, L, hl⟩
       · exact letters_of_wEnd h c' hc'
 
-theorem MergeG.cone_spec {m : MergeG} {k : Cone (Rew 1)} (hm : m.cone P = some k) :
+theorem MergeG.cone_target {m : MergeG} {k : Cone (Rew 1)} (hm : m.cone P = some k) :
     ∃ ps, m.pieces P = some ps ∧ k.index = m.j ∧ k.body.target = targetOf P ps := by
   unfold MergeG.cone at hm
   split at hm
@@ -352,7 +352,7 @@ theorem MergeG.window_of_checkCone (hA : AtomBdry P) (hC : AtomCone P) (hX : Ape
     m.Window (P := P) R.src.src.gen.id (seqApply P R.src.cospans (flat (hs.take m.j))) := by
   let _ := Diagram.Internal.instInhabitedDiag 1
   intro o g hts d hit hd3
-  obtain ⟨ps, hps, hidx, htgt⟩ := MergeG.cone_spec hm
+  obtain ⟨ps, hps, hidx, htgt⟩ := MergeG.cone_target hm
   -- the piece of the 3-cell
   obtain ⟨p, hp, hpiece⟩ := mem_of_mapM hps _ hit
   rw [hb] at hpiece
