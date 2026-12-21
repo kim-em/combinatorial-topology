@@ -35,8 +35,7 @@ positive level.
   `BoundaryGlobular`, `Globular` (Def 4.14), with `boundaryAt_of_globularAt` and
   `boundaryGlobular_of_globular`.
 * Lemma 4.15 at the top level: `boundaryRawAt_iff_boundaryAt_zero`.  The general Lemma 4.15
-  (normal and boundary globular implies boundary raw globular) needs the stability of normality
-  under pullback along open maps at tower level, and is not proved here.
+  (normal and boundary globular implies boundary raw globular) is in `FCT.Tangle.RawGlobular`.
 
 Wei's identities are equalities of `LabObj`s; here they are labelled isomorphisms
 (`Coarsening.IsIso`), the native notion of sameness of labelled towers.
