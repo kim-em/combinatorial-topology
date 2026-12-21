@@ -76,6 +76,43 @@ example : LocalTypedP WalkI 3 (half WalkI 1 true) := (checkLocalP_iff _ _ _).mp 
 example : labelAt WalkI.sig 2 (zc WalkI) [.singular 0, .singular 0] = some ⟨α, .zero⟩ := by
   decide +kernel
 
+/-! ## A shape `zeroRefs` misses
+
+`α⁰ : f → α⁰ ← g` is the cone with both legs zero-transformed. It is checked and its centre
+is `α⁰`, and homotopy-rs typechecks it (orientation-blind), but no reference in `zeroRefs`
+matches it, so it is not `LocalTypedP`. -/
+
+/-- `f → α⁰ ← g`. -/
+def za (P : CheckedPres) : Diag 2 :=
+  let x : DiagN (Diag 1) (Rew 1) := cone P
+  match x.cospans with
+  | [c] => Diag.mk x.source [⟨oriT .zero 1 c.fwd, oriT .zero 1 c.bwd⟩]
+  | _ => cone P
+
+example : (za WalkI).check WalkI.sig = .ok () := by decide +kernel
+example : labelAt WalkI.sig 2 (za WalkI) [.singular 0, .singular 0] = some ⟨α, .zero⟩ := by
+  decide +kernel
+example : ¬ LocalTypedP WalkI 2 (za WalkI) := fun h =>
+  absurd ((checkLocalP_iff _ _ _).mpr h) (by decide +kernel)
+
+/-- The bubble of `α⁻¹`, `id g ⇛ α⁰ ⇚ α⁻¹ ; α`. -/
+def bubInv (P : CheckedPres) : Diag 3 :=
+  match invD P.sig (cone P) with
+  | .ok ic => (match bubble P.sig ic with | .ok d => d | .error _ => Diag.identity (cone P))
+  | .error _ => Diag.identity (cone P)
+
+/-- The inverse of `α⁰`, `g → α⁰ ← f`. -/
+def zaInv (P : CheckedPres) : Diag 2 := match invD P.sig (za P) with
+  | .ok d => d
+  | .error _ => cone P
+
+example : (bubInv WalkI).check WalkI.sig = .ok () := by decide +kernel
+example : ¬ LocalTypedP WalkI 3 (bubInv WalkI) := fun h =>
+  absurd ((checkLocalP_iff _ _ _).mpr h) (by decide +kernel)
+example : (zaInv WalkI).check WalkI.sig = .ok () := by decide +kernel
+example : ¬ LocalTypedP WalkI 2 (zaInv WalkI) := fun h =>
+  absurd ((checkLocalP_iff _ _ _).mpr h) (by decide +kernel)
+
 /-! ## Directed: zero points are rejected -/
 
 example : errKind? ((zc WalkD).check WalkD.sig) = some (.orientation α .zero) := by decide +kernel
