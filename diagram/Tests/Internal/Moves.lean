@@ -23,7 +23,9 @@ import Diagram.Tactic.Block
 * **Grammar**: the steps parse in `diagram internal` blocks only: they are not steps of the
   conventional block (`diagram conventional using T`) and not tactics.
 * **Editor**: `movesAt` and the widget's `candidatesAt` offer exactly the gated steps, at the
-  target and at the source, and a refused contraction of two cospans with each bias that passes.
+  target and at the source, and a refused contraction of two cospans with each bias that passes;
+  `smooth` only where it changes the result; contractions whose range has the picked
+  coordinate as a regular end, and through a regular height of the path.
 -/
 
 open Lean Elab Command
@@ -452,6 +454,46 @@ def contractedId : Diag 3 := match contracted.tgt Beads.sig with
 #guard (movesAt Sc (Diag.identity scalars) [1, 1]).all fun (line, d) =>
   [Diagram.Theory.Contract.Bias.higher, .lower].any fun b =>
     line == contractLine [] 0 2 (some b) && (contractStep Sc (Diag.identity scalars) [] 0 2 .target (some b)).toOption == some d
+
+-- `smooth` is offered only where it changes the result: for the weak units and the weak point
+-- (at both ends), not for `beads` or the biased scalars (above)
+#guard (movesAt Sm (Diag.identity units) [1, 1]).map (·.1) =
+  ["contract at target s0 2", "contract at target s0 2 smooth"]
+#guard (movesAt Sm (Diag.identity units) [1, 1] .source).map (·.1) =
+  ["contract at source s0 2", "contract at source s0 2 smooth"]
+#guard (movesAt Sm (Diag.identity pointBead) [1, 1]).map (·.1) =
+  ["contract at target s0 2", "contract at target s0 2 smooth", "contract at target s0 2 in s0"]
+#guard (movesAt Sm (Diag.identity units) [1, 1]).all fun (line, d) =>
+  [false, true].any fun sm =>
+    line == contractLine [] 0 2 none sm && (contractStep Sm (Diag.identity units) [] 0 2 .target none sm).toOption == some d
+
+/-- `beads → side ← beads` (both legs the contraction): its backward split inside `s0` propagates
+to a redundant cospan, which `expand … smooth` removes (`Tests/Internal/Expand.lean`). -/
+def twice : Diag 3 := match Diag.cospans contracted with
+  | [c] => Diag.mk beads [⟨c.fwd, c.fwd⟩]
+  | _ => default
+
+-- the smoothed backward split is offered; the forward one has nothing to smooth
+#guard (movesAt Beads (Diag.identity twice) [1, 1, 1]).map (·.1) =
+  ["expand at target s0 s0 forward in s0", "expand at target s0 s0 backward in s0",
+   "expand at target s0 s0 backward smooth in s0"]
+#guard match (movesAt Beads (Diag.identity twice) [1, 1, 1]).getLast? with
+  | some (line, d) => line == expandLine [.singular 0] (.singular 0, .singular 0) false none .target true &&
+      (expandStep Beads (Diag.identity twice) [.singular 0] (.singular 0, .singular 0) false none .target true).toOption == some d &&
+      d.tgt Beads.sig == .ok (Diag.identity beads)
+  | none => false
+
+-- a contraction is offered when the picked coordinate is a regular end of its singular range
+-- (the wire below or above the two beads), also inside a path
+#guard (movesAt Beads (Diag.identity beads) [0, 1]).map (·.1) = ["contract at target s0 2"]
+#guard (movesAt Beads (Diag.identity beads) [4, 1]).map (·.1) = ["contract at target s0 2"]
+#guard (movesAt Sm (Diag.identity pointBead) [1, 0]).map (·.1) =
+  ["contract at target s0 2", "contract at target s0 2 smooth", "contract at target s0 2 in s0"]
+-- a path through a regular height: the contraction inside the regular slice `beads` of `twice`
+#guard match movesAt Beads (Diag.identity twice) [0, 1, 1] with
+  | [(line, d)] => line == contractLine [.regular 0] 0 2 &&
+      (contractStep Beads (Diag.identity twice) [.regular 0] 0 2).toOption == some d
+  | _ => false
 
 /-- The identity on `beads`, in the editor. -/
 def v : ViewData := { title := "t", sig := Beads.sig, gens := gensOf Beads, diag := ⟨3, Diag.identity beads⟩,
