@@ -21,6 +21,8 @@ The diagrams are single cospans `A → S ← B` of 2-diagrams built from the fix
 -/
 
 namespace Tests.Normalize.HRVAgreeN
+
+open scoped Diagram.Theory.Normalize.IterDec
 set_option synthInstance.maxSize 4096
 set_option maxRecDepth 100000
 
@@ -85,7 +87,7 @@ def dH := relNorm ℕ 2 W2 [hit0]
 def X14 := cosp dH.dom W2 Wid dH hit0
 
 /-- Equality of 3-diagrams is decidable. -/
-instance : DecidableEq (Zigzag (L0.iter 2)) := instDecEqIterObj (L := L0) 3
+instance : DecidableEq (Zigzag (L0.iter 2)) := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3
 
 theorem X1_ok : X1.OK := by decide +kernel
 theorem X2_ok : X2.OK := by decide +kernel
@@ -96,52 +98,52 @@ theorem X6_ok : X6.OK := by decide +kernel
 theorem X7_ok : X7.OK := by decide +kernel
 
 theorem e1 : (absNorm ℕ 3 X1).dom = normalizeZ 2 X1 X1_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem e2 : (absNorm ℕ 3 X2).dom = normalizeZ 2 X2 X2_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem e3 : (absNorm ℕ 3 X3).dom = normalizeZ 2 X3 X3_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem e4 : (absNorm ℕ 3 X4).dom = normalizeZ 2 X4 X4_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem e5 : (absNorm ℕ 3 X5).dom = normalizeZ 2 X5 X5_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem e6 : (absNorm ℕ 3 X6).dom = normalizeZ 2 X6 X6_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem e7 : (absNorm ℕ 3 X7).dom = normalizeZ 2 X7 X7_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 
 theorem X8_ok : X8.OK := by decide +kernel
 theorem e8 : (absNorm ℕ 3 X8).dom = normalizeZ 2 X8 X8_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem X9_ok : X9.OK := by decide +kernel
 theorem e9 : (absNorm ℕ 3 X9).dom = normalizeZ 2 X9 X9_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem X10_ok : X10.OK := by decide +kernel
 theorem e10 : (absNorm ℕ 3 X10).dom = normalizeZ 2 X10 X10_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem X11_ok : X11.OK := by decide +kernel
 theorem e11 : (absNorm ℕ 3 X11).dom = normalizeZ 2 X11 X11_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem X12_ok : X12.OK := by decide +kernel
 theorem e12 : (absNorm ℕ 3 X12).dom = normalizeZ 2 X12 X12_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem X13_ok : X13.OK := by decide +kernel
 theorem e13 : (absNorm ℕ 3 X13).dom = normalizeZ 2 X13 X13_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 theorem X14_ok : X14.OK := by decide +kernel
 theorem e14 : (absNorm ℕ 3 X14).dom = normalizeZ 2 X14 X14_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 3 _ _) (by decide +kernel)
 
 
 open Tests.Normalize.ZTotal in
 theorem eD3 : (absNorm Bool 3 D3).dom = normalizeZ 2 D3 (E3_ok.fib_ok 0) :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := PB) 3 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := PB) 3 _ _) (by decide +kernel)
 
 def d8 := absNorm ℕ 3 X8
 def Y1 : Zigzag L2.zz := ⟨1, fun _ => d8.dom, fun _ => X8, fun _ => d8, fun _ => d8⟩
 theorem Y1_ok : Y1.OK := by decide +kernel
 theorem eY1 : (absNorm ℕ 4 Y1).dom = normalizeZ 3 Y1 Y1_ok :=
-  of_decide_eq_true (inst := instDecEqIterObj (L := L0) 4 _ _) (by decide +kernel)
+  of_decide_eq_true (inst := Diagram.Theory.Normalize.IterDec.instDecEqIterObj (L := L0) 4 _ _) (by decide +kernel)
 
 end Tests.Normalize.HRVAgreeN
 
