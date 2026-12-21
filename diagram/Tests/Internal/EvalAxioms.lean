@@ -3,6 +3,7 @@ import Tests.Internal.EvalInterchange
 import Tests.Internal.EvalHeight
 import Tests.Internal.EvalGComp
 import Tests.Internal.EvalResolve
+import Tests.Internal.EvalNormal
 
 /-!
 # Axiom audit of K1-eval
@@ -116,3 +117,47 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.atom1Letter_of_atom1LetterB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms atom1Letter_of_atom1LetterB
+
+/-- info: 'Diagram.Internal.Eval.placed_of_splice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms placed_of_splice
+
+/-- info: 'Diagram.Internal.Eval.hchain_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms hchain_of_typed
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolveH?_isSome_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Cell.resolveH?_isSome_of_typed
+
+/-- info: 'K1EvalResolveTest.fmm_resolves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalResolveTest.fmm_resolves
+
+/-- info: 'Diagram.Internal.Eval.eq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms eq_of_equivalent
+
+/-- info: 'Diagram.Internal.Eval.evalCellH_eq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms evalCellH_eq_of_equivalent
+
+/-- info: 'K1EvalNormalTest.interchange_not_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalNormalTest.interchange_not_equivalent
+
+/-- info: 'Diagram.Internal.Eval.drop_idLevel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.drop_idLevel
+
+/-- info: 'Diagram.Internal.Eval.Cell.dropLevels' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.dropLevels
+
+/-- info: 'Diagram.Internal.Eval.evalCellH_eq_of_equivalent_unitFree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCellH_eq_of_equivalent_unitFree
+
+/-- info: 'K1EvalNormalTest.leftI_eval' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalNormalTest.leftI_eval
