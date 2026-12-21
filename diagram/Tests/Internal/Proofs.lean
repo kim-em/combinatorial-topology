@@ -3,6 +3,7 @@ import Diagram.Internal.Lens
 import Diagram.Internal.Dense
 import Diagram.Internal.Cod
 import Diagram.Internal.ConeMap
+import Diagram.Internal.CompCheck
 
 /-! Ruling (5) of K1: the block lens, the one-level checker/dense agreement and the
 sparse/dense composition agreement — concrete instances and an axiom audit. -/
@@ -83,5 +84,8 @@ example : ∃ sl, slicesAux (ops LMon.sig 0) (Diag.src (diagram% LMon (f f)))
 /-- info: 'Diagram.Internal.ops_checkR_coneZMap_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms ops_checkR_coneZMap_ok
+/-- info: 'Diagram.Internal.compOK_succOps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms compOK_succOps
 
 end K1ProofsTest
