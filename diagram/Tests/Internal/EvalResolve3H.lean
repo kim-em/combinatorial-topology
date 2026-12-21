@@ -1,5 +1,6 @@
 import Diagram.Internal.Eval.Resolve3H
 import Diagram.Internal.Eval.Window
+import Diagram.Internal.Eval.Sides
 import Tests.Internal.EvalCtr
 import Tests.Internal.EvalResolve3
 
@@ -102,6 +103,12 @@ example : tagged3BwdB K1EvalMonTest.Mon = true := by decide +kernel
 /-- The apex check (`Apex3`, `Eval.Window`) holds on both presentations. -/
 example : apex3B Bead3 = true := by decide +kernel
 example : apex3B K1EvalMonTest.Mon = true := by decide +kernel
+
+/-- The boundaries of the 3-generators read as one event per height (`Bd3Read`, K2's `hB3`), and
+the sides of the 3-dimensional declarations resolve into heights (`SidesResolve`). -/
+example : bd3ReadB Bead3 = true := by decide +kernel
+example : bd3ReadB K1EvalMonTest.Mon = true := by decide +kernel
+example : sidesResolveB K1EvalMonTest.Mon = true := by decide +kernel
 
 /-- The reader recovers `θ`'s cone, with its source height, from its code. -/
 example : ((ev3Code Bead3 (0, 0, 4)).bind fun c =>

@@ -18,6 +18,7 @@ import Diagram.Internal.Eval.Resolve3Checked
 import Diagram.Internal.Eval.Resolve3Typed
 import Diagram.Internal.Eval.TreeCheck
 import Diagram.Internal.Eval.Sides
+import Diagram.Internal.Eval.Model3H
 import Diagram.Internal.Eval.Resolve3Final
 
 /-!
@@ -592,3 +593,19 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.eval3_wellDefined_final' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.eval3_wellDefined_final
+
+/-- info: 'Diagram.Internal.Eval.sidesResolve4_of_sidesResolve4B' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.sidesResolve4_of_sidesResolve4B
+
+/-- info: 'Diagram.Internal.Eval.Model3.eq4_of_sides' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model3.eq4_of_sides
+
+/-- info: 'Diagram.Internal.Eval.Model3.eq4_nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model3.eq4_nonvacuous
+
+/-- info: 'Diagram.Internal.Eval.bd3Read_of_bd3ReadB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.bd3Read_of_bd3ReadB

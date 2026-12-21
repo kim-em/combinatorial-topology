@@ -51,6 +51,7 @@ public import Diagram.Internal.Eval.Resolve3Checked
 public import Diagram.Internal.Eval.Classify3
 public import Diagram.Internal.Eval.Resolve3Typed
 public import Diagram.Internal.Eval.TreeCheck
+public import Diagram.Internal.Eval.Model3H
 public import Diagram.Internal.Eval.Sides
 public import Diagram.Internal.Eval.Resolve3Final
 public import Diagram.Internal.Eval.SpliceInv

@@ -25,7 +25,9 @@ exactly (§8).
 | `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
 | `Diagram/Internal/Eval/Gray.lean` | `GrayCategory` (mixin on a `Category`), notation `⊲ ⊳ ⊲₃ ⊳₃`, `whiskerLeft_of_eq_id`, `whiskerRight_of_eq_id`, `interchange_congr_left/right`, `interchange_id_left`, `interchange_id_right`. `thinHom`, `thinIso`, `thinBicategory`, `thinBicategory_strict`, `StrictGray` and its instance, `StrictGray.interchange_hom`. |
 | `Diagram/Internal/Eval/GrayEval.lean` | `gray_whiskerLeft_eqToHom`, `gray_eqToHom_whiskerRight`, `grayWhiskerWhisker`. `Gens2G`, `evalEv`, `evalEv_eq`, `evalSeq`, `evalSeq_append`, `evalEv_split`, `evalSeq_congrW`, `evalSeq_whisker`. `Gens2.toGray`, `Gens2.evalSeq_toGray`. |
-| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. `Model3`. `Model2.toModel3`. |
+| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
+| `Diagram/Internal/Eval/Model3H.lean` | `Model3` (with `rel3` on heights and `eq4` on steps), `Model2.toModel3`. |
+| `Diagram/Internal/Eval/Sides.lean` | `SidesRes`, `SidesResolve`, `sidesResolveB`, `Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`, `Model3.rel3_of_sides`. `SidesRes4`, `SidesResolve4`, `sidesResolve4B`, `Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`. `Bd3Read`, `bd3ReadB`. |
 | `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
 | `Diagram/Internal/Eval/Ichg.lean` | `whiskerRight₃Iso`, `grayPair₁`, `grayPair₂`. `Five` (a word cut into `U s₁ M s₂ V` around two events), `five_of_swap`, `Five.ok₁`, `Five.ok₂`, `Five.tgt₁`, `Five.tgt₂`, `Five.e₀`, `Five.e₁`, `Five.α`. `Gens1.evalW_eq₃`. `Gens2G.evalSeq_pair`, `Gens2G.pair₁`, `Gens2G.pair₂`, `Gens2G.ichg`, `Gens2G.evalSeqTo_split₃`, `Gens2G.ichgIn`. |
 | `Diagram/Internal/Eval/Ctr.lean` | `flat_append`. `Ctr`, `Ctr.y'`, `Ctr.src`, `Ctr.tgt`, `Ctr.apply`, `Ctr.OK`. Codes: `Ctr.fwdAt`, `Ctr.bwdAt`, `Ctr.sing`, `Ctr.mid`, `Ctr.body`, `Ctr.code`. `swap_in`, `Ctr.OK.split`, `Ctr.OK.flat_eq`, `Ctr.OK.apply_ok`, `Ctr.OK.apply_tgt`, `Ctr.OK.five`. `Gens2G.ctrIsoLf`, `Gens2G.ctrIso`. |
@@ -1094,8 +1096,8 @@ declaration's obligation is an equation (`Model2.eq3_of_sides`, `Model2.eq3_nonv
 `Model3.rel3_of_sides`).
 
 3-generators are still read with one event per height (`bd3Ev?`). A 3-generator whose boundary
-has a height of several events has no reading. K2's `hB3` (`(atom3 P g).isSome →
-(bd3Ev? P g).isSome`) excludes it.
+has a height of several events has no reading. K2's `hB3` (`Bd3Read`, `bd3ReadB`) excludes it
+(§9).
 
 ## 8zd. The resolution theorem in dimension 3, final form
 
@@ -1109,8 +1111,26 @@ normal and unit-free atomic cones (`LabelLawful`, `ConesNormal`, `ConesUF`), typ
 boundaries matching the atomic cones (`BdTyped`, `AtomBdry`, `AtomCone`, `Atom1Letter`), readable
 3-generator boundaries (`hB3`), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
 
+## 8ze. The obligations of 4-dimensional declarations
+
+`Eval/Model3H.lean`, `Eval/Sides.lean`.
+
+`Model3.eq4` quantifies over the resolutions of the two sides of a 4-dimensional declaration
+`S ⇛ T` into steps. These are generator steps and merge cospans (`MStep`, `Steps3OK`,
+`steps3Code`), from the same heights of the source of `S`, valued by `Gens3.evalSteps`, as for
+`evalCell3H`. An earlier form quantified over lists of 3-generator events (`seq3Code`). Like the
+earlier `eq3`, it imposed nothing on a declaration whose sides have interchanger steps or
+heights of several events. `Model3` moved from `Eval/Model3.lean` to `Eval/Model3H.lean`, after
+the steps. `SidesResolve4` (decided by `sidesResolve4B`) says that the sides of every
+4-dimensional declaration resolve. Under it each obligation is an equation
+(`Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`).
+
 ## 9. Not done (next deliveries)
 
-- 4-dimensional declarations (`Model3.eq4`) and 3-generators (`bd3Ev?`) are stated on one event
-  per height. Their sides with several events per height, or with interchanger steps, impose
-  nothing or cannot be interpreted (§8zc).
+- **Support boundary: 3-generators are read with one event per height** (`Bd3Read`, decided by
+  `bd3ReadB`, K2's `hB3`). A 3-generator whose declared boundary has a height of several events
+  has no value in a `Gens3`. An example is `θ : α ⊗ α ⇛ id`, with the two beads `α : a ⇒ a` on
+  `a a` at one height. Cells using it are outside the resolution theorem. `diagram_signature`
+  boundaries always have one event per height, so only hand-built presentations reach this
+  case. Lifting it needs merge pieces with local heights (`MPiece`, `heightCode_heightAt`, the
+  sort, the windows, the reader, and K2's column items).
