@@ -485,4 +485,313 @@ theorem CtxOK.succ (H : CtxOK o φ ρ Q) (hf : FwdSound o) (hc : CodOK o) :
 
 end Map
 
+/-! ## Merges in a wider context
+
+A merge only reads the slices and cospans it reaches. So it is unchanged when the slices and
+cospans are embedded at an offset `k` in longer lists (`mergeSegs_reindex`), and kept segments on
+either side pass through (`mergeSegs_keeps`, `mergeSegs_append_keeps`). -/
+
+section Reindex
+
+variable {D R : Type} {o : LevelOps D R}
+
+theorem nthE_reindex {sl sl' : List D} {k : Nat}
+    (hA : ∀ i a, nth? sl i = some a → nth? sl' (2 * k + i) = some a) {e i : Nat} {a : D}
+    (h : nthE e sl i = .ok a) : nthE e sl' (2 * k + i) = .ok a := by
+  simp [nthE, hA _ _ (nthE_ok h)]
+
+theorem segSing_go_reindex {sl sl' : List D} {k : Nat}
+    (hA : ∀ i a, nth? sl i = some a → nth? sl' (2 * k + i) = some a) {q : Nat} {gs : R} :
+    ∀ (ss : List R) (u : Nat) (out : List R), segSing.go o sl q gs u ss = .ok out →
+      segSing.go o sl' (k + q) gs u ss = .ok out
+  | [], u, out, h => h
+  | s :: ss, u, out, h => by
+    simp only [segSing.go] at h
+    obtain ⟨y, hy, h⟩ := bind_ok.mp h
+    obtain ⟨x, hx, h⟩ := bind_ok.mp h
+    obtain ⟨rest, hrest, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    have hy' := nthE_reindex hA hy
+    rw [show 2 * k + (2 * (q + u) + 1) = 2 * (k + q + u) + 1 by omega] at hy'
+    simp only [segSing.go, hy', hx, segSing_go_reindex hA ss (u + 1) rest hrest, bind,
+      Except.bind, pure, Except.pure]
+
+theorem blockSing_reindex {sl sl' : List D} {k : Nat}
+    (hA : ∀ i a, nth? sl i = some a → nth? sl' (2 * k + i) = some a) :
+    ∀ (fs : List (Seg R)) (q : Nat) (gss out : List R), blockSing o sl q fs gss = .ok out →
+      blockSing o sl' (k + q) fs gss = .ok out
+  | [], q, gss, out, h => by
+    match gss, h with
+    | [], h => exact h
+    | _ :: _, h => simp [blockSing, raise] at h
+  | f :: fs, q, gss, out, h => by
+    match gss, h with
+    | [], h => simp [blockSing, raise] at h
+    | g :: gss, h =>
+      simp only [blockSing] at h
+      obtain ⟨a, ha, h⟩ := bind_ok.mp h
+      obtain ⟨rest, hrest, h⟩ := bind_ok.mp h
+      simp only [pure, Except.pure, Except.ok.injEq] at h
+      subst h
+      have ha' : segSing o sl' (k + q) g f = .ok a := by
+        cases f with
+        | keep => exact ha
+        | cone b => exact segSing_go_reindex hA b.sing 0 a ha
+      have := blockSing_reindex hA fs (q + f.width) gss rest hrest
+      rw [← Nat.add_assoc] at this
+      simp only [blockSing, ha', this, bind, Except.bind, pure, Except.pure]
+
+theorem regsOf_reindex1 {sl sl' : List D} {k : Nat}
+    (hA : ∀ i a, nth? sl i = some a → nth? sl' (2 * k + i) = some a) (p : Nat) :
+    ∀ (j : Nat) (c : Cospan R) (s : R) (out : List R), regsOf o sl p j [c] [s] = .ok out →
+      regsOf o sl' (k + p) j [c] [s] = .ok out
+  | j, c, s, out, h => by
+    simp only [regsOf] at h
+    obtain ⟨y, hy, h⟩ := bind_ok.mp h
+    obtain ⟨a, ha, h⟩ := bind_ok.mp h
+    obtain ⟨y', hy', h⟩ := bind_ok.mp h
+    obtain ⟨b, hb, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    have e1 := nthE_reindex hA hy
+    have e2 := nthE_reindex hA hy'
+    rw [show 2 * k + 2 * (p + j) = 2 * (k + p + j) by omega] at e1
+    rw [show 2 * k + 2 * (p + j + 1) = 2 * (k + p + j + 1) by omega] at e2
+    simp only [regsOf, e1, e2, ha, hb, bind, Except.bind, pure, Except.pure]
+
+theorem regsOf_reindex {sl sl' : List D} {k : Nat}
+    (hA : ∀ i a, nth? sl i = some a → nth? sl' (2 * k + i) = some a) (p : Nat) :
+    ∀ (j : Nat) (cs : List (Cospan R)) (ss out : List R), regsOf o sl p j cs ss = .ok out →
+      regsOf o sl' (k + p) j cs ss = .ok out
+  | j, c :: cs, s :: ss, out, h => by
+    by_cases hn : cs = [] ∧ ss = []
+    · obtain ⟨rfl, rfl⟩ := hn
+      exact regsOf_reindex1 hA p j c s out h
+    have hn' : cs = [] → ss = [] → False := fun a b => hn ⟨a, b⟩
+    rw [regsOf.eq_2 _ _ _ _ _ _ _ _ hn'] at h
+    obtain ⟨y, hy, h⟩ := bind_ok.mp h
+    obtain ⟨a, ha, h⟩ := bind_ok.mp h
+    obtain ⟨rest, hrest, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    have e1 := nthE_reindex hA hy
+    rw [show 2 * k + 2 * (p + j) = 2 * (k + p + j) by omega] at e1
+    rw [regsOf.eq_2 _ _ _ _ _ _ _ _ hn']
+    simp only [e1, ha, regsOf_reindex hA p (j + 1) cs ss rest hrest, bind, Except.bind, pure,
+      Except.pure]
+  | j, [], _, out, h => by simp [regsOf, raise] at h
+  | j, _ :: _, [], out, h => by simp [regsOf, raise] at h
+
+theorem segsWidth_take_le (fs : List (Seg R)) (l : Nat) :
+    segsWidth (fs.take l) ≤ segsWidth fs := by
+  have := segsWidth_append (fs.take l) (fs.drop l)
+  rw [List.take_append_drop] at this
+  omega
+
+theorem segsWidth_take_drop (fs : List (Seg R)) (l : Nat) :
+    segsWidth (fs.take l) + segsWidth (fs.drop l) = segsWidth fs := by
+  have := segsWidth_append (fs.take l) (fs.drop l)
+  rw [List.take_append_drop] at this
+  omega
+
+/-- **Merges in a wider context.** -/
+theorem mergeSegs_reindex {sl sl' : List D} {k : Nat}
+    (hA : ∀ i a, nth? sl i = some a → nth? sl' (2 * k + i) = some a)
+    {pre cs post : List (Cospan R)} (hpre : pre.length = k) :
+    ∀ (p : Nat) (fs gs out : List (Seg R)), p + segsWidth fs ≤ cs.length →
+      mergeSegs o sl cs p fs gs = .ok out →
+      mergeSegs o sl' (pre ++ cs ++ post) (k + p) fs gs = .ok out
+  | p, [], [], out, _, h => h
+  | p, f :: fs, .keep :: gs, out, hw, h => by
+    simp only [mergeSegs] at h
+    obtain ⟨rest, hrest, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    have := mergeSegs_reindex hA (post := post) hpre (p + f.width) fs gs rest
+      (by simp only [segsWidth] at hw; omega) hrest
+    rw [← Nat.add_assoc] at this
+    simp only [mergeSegs, this, bind, Except.bind, pure, Except.pure]
+  | p, fs, .cone b :: gs, out, hw, h => by
+    obtain ⟨hl, sing, reg, rest, hb, hreg, hr, rfl⟩ := mergeSegs_cone_iff.mp h
+    have hw1 := segsWidth_take_le fs b.source.length
+    have hsrc : ((pre ++ cs ++ post).drop (k + p)).take (segsWidth (fs.take b.source.length)) =
+        (cs.drop p).take (segsWidth (fs.take b.source.length)) := by
+      rw [List.append_assoc, ← hpre, List.drop_length_add_append,
+        List.drop_append_of_le_length (by omega),
+        List.take_append_of_le_length (by simp; omega)]
+    refine mergeSegs_cone_iff.mpr ⟨hl, sing, reg, rest, blockSing_reindex hA _ _ _ _ hb, ?_, ?_, ?_⟩
+    · rw [hsrc]
+      split
+      · rename_i h0; simpa [h0] using hreg
+      · rename_i h0; simp only [h0, ↓reduceIte] at hreg; exact regsOf_reindex hA p 0 _ _ _ hreg
+    · have := mergeSegs_reindex hA (post := post) hpre _ _ gs rest
+        (by have := segsWidth_take_drop fs b.source.length; omega) hr
+      rw [← Nat.add_assoc] at this
+      exact this
+    · rw [hsrc]
+  | p, _ :: _, [], out, _, h => by simp [mergeSegs, raise] at h
+  | p, [], .keep :: _, out, _, h => by simp [mergeSegs, raise] at h
+
+theorem mergeSegs_keeps {sl : List D} {cs : List (Cospan R)} :
+    ∀ (n p : Nat) (fs gs out : List (Seg R)), mergeSegs o sl cs (p + n) fs gs = .ok out →
+      mergeSegs o sl cs p (List.replicate n .keep ++ fs) (List.replicate n .keep ++ gs) =
+        .ok (List.replicate n .keep ++ out)
+  | 0, p, fs, gs, out, h => by simpa using h
+  | n + 1, p, fs, gs, out, h => by
+    have := mergeSegs_keeps n (p + 1) fs gs out (by rw [Nat.add_assoc, Nat.add_comm 1 n]; exact h)
+    simp only [List.replicate_succ, List.cons_append, mergeSegs, Seg.width, this, bind,
+      Except.bind, pure, Except.pure]
+
+theorem mergeSegs_append_keeps {sl : List D} {cs : List (Cospan R)} (n : Nat) :
+    ∀ (p : Nat) (fs gs out : List (Seg R)), mergeSegs o sl cs p fs gs = .ok out →
+      mergeSegs o sl cs p (fs ++ List.replicate n .keep) (gs ++ List.replicate n .keep) =
+        .ok (out ++ List.replicate n .keep)
+  | p, [], [], out, h => by
+    simp only [mergeSegs, Except.ok.injEq] at h; subst h
+    simpa using mergeSegs_keeps n p [] [] [] (by simp [mergeSegs])
+  | p, f :: fs, .keep :: gs, out, h => by
+    simp only [mergeSegs] at h
+    obtain ⟨rest, hrest, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    simp only [List.cons_append, mergeSegs,
+      mergeSegs_append_keeps n (p + f.width) fs gs rest hrest, bind, Except.bind, pure, Except.pure]
+  | p, fs, .cone b :: gs, out, h => by
+    obtain ⟨hl, sing, reg, rest, hb, hreg, hr, rfl⟩ := mergeSegs_cone_iff.mp h
+    have ht : (fs ++ List.replicate n (Seg.keep : Seg R)).take b.source.length = fs.take b.source.length :=
+      List.take_append_of_le_length hl
+    have hd : (fs ++ List.replicate n (Seg.keep : Seg R)).drop b.source.length =
+        fs.drop b.source.length ++ List.replicate n .keep := List.drop_append_of_le_length hl
+    rw [List.cons_append]
+    refine mergeSegs_cone_iff.mpr ⟨by simp; omega, sing, reg, rest ++ List.replicate n .keep,
+      by rw [ht]; exact hb, by rw [ht]; exact hreg, ?_, by rw [ht]; rfl⟩
+    rw [ht, hd]
+    exact mergeSegs_append_keeps n _ _ gs rest hr
+  | p, _ :: _, [], out, h => by simp [mergeSegs, raise] at h
+  | p, [], .keep :: _, out, h => by simp [mergeSegs, raise] at h
+
+theorem conesOf_add (k : Nat) : ∀ (p : Nat) (m : List (Seg R)),
+    conesOf (p + k) m = shiftC k (conesOf p m)
+  | _, [] => rfl
+  | p, .keep :: m => by
+    show conesOf (p + k + 1) m = shiftC k (conesOf (p + 1) m)
+    rw [← conesOf_add k (p + 1) m, Nat.add_right_comm]
+  | p, .cone b :: m => by
+    show ⟨p + k, b⟩ :: conesOf (p + k + b.source.length) m =
+      shiftC k (⟨p, b⟩ :: conesOf (p + b.source.length) m)
+    rw [shiftC_cons, ← conesOf_add k (p + b.source.length) m, Nat.add_right_comm]
+
+theorem conesOf_keeps : ∀ (n p : Nat) (m : List (Seg R)),
+    conesOf p (List.replicate n (Seg.keep : Seg R) ++ m) = conesOf (p + n) m
+  | 0, _, _ => rfl
+  | n + 1, p, m => by
+    rw [List.replicate_succ, List.cons_append]
+    show conesOf (p + 1) _ = _
+    rw [conesOf_keeps n (p + 1) m, Nat.add_assoc, Nat.add_comm 1 n]
+
+theorem conesOf_append_keeps (n : Nat) : ∀ (p : Nat) (m : List (Seg R)),
+    conesOf p (m ++ List.replicate n (Seg.keep : Seg R)) = conesOf p m
+  | p, [] => by
+    rw [List.nil_append, ← List.append_nil (List.replicate n _), conesOf_keeps]
+    rfl
+  | p, .keep :: m => conesOf_append_keeps n (p + 1) m
+  | p, .cone b :: m => by
+    show (⟨p, b⟩ :: conesOf (p + b.source.length) (m ++ _)) = _
+    rw [conesOf_append_keeps n]
+    rfl
+
+theorem nth?_eq_getElem? {α : Type} : ∀ (l : List α) (i : Nat), nth? l i = l[i]?
+  | [], _ => rfl
+  | _ :: _, 0 => rfl
+  | _ :: l, i + 1 => nth?_eq_getElem? l i
+
+variable [Inhabited D]
+
+/-- **Composites with a context on the left**: the cones move up. -/
+theorem compS_prepend {w x : DiagN D R} (hq : walkEnd o w.source w.cospans = .ok x.source)
+    {f g out : List (Cone R)} (h : compS o x f g = .ok out) :
+    compS o ⟨w.source, w.cospans ++ x.cospans⟩ (shiftC w.cospans.length f)
+      (shiftC w.cospans.length g) = .ok (shiftC w.cospans.length out) := by
+  unfold compS at h ⊢
+  obtain ⟨sl, hsl, h⟩ := bind_ok.mp h
+  dsimp only at h ⊢
+  obtain ⟨slw, hslw, hlast⟩ := slicesAux_ok_of_walkEnd o hq
+  have hsl' := slicesAux_append o hslw hlast hsl
+  have hlw := (slicesAux_spec hslw).1
+  have hhead := slicesAux_head hsl
+  have hA : ∀ i a, nth? sl i = some a → nth? (slw ++ sl.tail) (2 * w.cospans.length + i) = some a := by
+    intro i a hi
+    rw [nth?_eq_getElem?] at hi ⊢
+    cases i with
+    | zero =>
+      have hl0 := (slicesAux_spec hsl).1
+      rw [List.getElem?_append_left (by omega), Nat.add_zero]
+      rw [List.getLast?_eq_getElem?, hlw, show 2 * w.cospans.length + 1 - 1 = 2 * w.cospans.length
+        by omega] at hlast
+      rw [hlast]
+      rw [List.getElem?_eq_some_iff] at hi
+      obtain ⟨h0, rfl⟩ := hi
+      rw [← hhead, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h0, Option.getD_some]
+    | succ i =>
+      rw [List.getElem?_append_right (by omega), show 2 * w.cospans.length + (i + 1) - slw.length = i
+        by omega, List.getElem?_tail]
+      exact hi
+  rcases hfs : segsOf 0 x.cospans.length f with _ | fs
+  · simp [hfs, raise, bind, Except.bind] at h
+  simp only [hfs, pure, Except.pure, bind, Except.bind] at h
+  rcases hgs : segsOf 0 fs.length g with _ | gs
+  · simp [hgs, raise] at h
+  simp only [hgs] at h
+  rcases hm : mergeSegs o sl x.cospans 0 fs gs with e | m
+  · simp [hm] at h
+  simp only [hm, Except.ok.injEq] at h
+  subst h
+  have hw := segsOf_width hfs
+  have hm' := mergeSegs_reindex hA (pre := w.cospans) (post := []) rfl 0 fs gs m (by omega) hm
+  rw [List.append_nil] at hm'
+  have hk := mergeSegs_keeps (sl := slw ++ sl.tail) (cs := w.cospans ++ x.cospans)
+    w.cospans.length 0 fs gs m (by rw [Nat.zero_add]; exact hm')
+  simp only [hsl', List.length_append, segsOf_prepend, hfs, Option.map_some, List.length_append,
+    List.length_replicate, hgs, bind, Except.bind, pure, Except.pure]
+  simp only [hk, conesOf_keeps, Nat.zero_add]
+  rw [← conesOf_add, Nat.zero_add]
+
+/-- **Composites with a context on the right** are unchanged. -/
+theorem compS_append {x w : DiagN D R} (hq : walkEnd o x.source x.cospans = .ok w.source)
+    {slw : List D} (hslw : slicesAux o w.source w.cospans = .ok slw)
+    {f g out : List (Cone R)} (h : compS o x f g = .ok out) :
+    compS o ⟨x.source, x.cospans ++ w.cospans⟩ f g = .ok out := by
+  unfold compS at h ⊢
+  obtain ⟨sl, hsl, h⟩ := bind_ok.mp h
+  dsimp only at h ⊢
+  have hlast : sl.getLast? = some w.source := by
+    have := slicesAux_getLast o x.source x.cospans
+    rw [hq, hsl] at this; simpa [Except.map] using this
+  have hsl' := slicesAux_append o hsl hlast hslw
+  have hA : ∀ i a, nth? sl i = some a → nth? (sl ++ slw.tail) (2 * 0 + i) = some a := by
+    intro i a hi
+    rw [nth?_eq_getElem?] at hi ⊢
+    rw [Nat.mul_zero, Nat.zero_add, List.getElem?_append_left (List.getElem?_eq_some_iff.mp hi).1]
+    exact hi
+  rcases hfs : segsOf 0 x.cospans.length f with _ | fs
+  · simp [hfs, raise, bind, Except.bind] at h
+  simp only [hfs, pure, Except.pure, bind, Except.bind] at h
+  rcases hgs : segsOf 0 fs.length g with _ | gs
+  · simp [hgs, raise] at h
+  simp only [hgs] at h
+  rcases hm : mergeSegs o sl x.cospans 0 fs gs with e | m
+  · simp [hm] at h
+  simp only [hm, Except.ok.injEq] at h
+  subst h
+  have hw := segsOf_width hfs
+  have hm' := mergeSegs_reindex hA (pre := []) (post := w.cospans) rfl 0 fs gs m (by omega) hm
+  rw [List.nil_append] at hm'
+  have hk := mergeSegs_append_keeps w.cospans.length 0 fs gs m hm'
+  simp only [hsl', List.length_append, segsOf_append _ f 0 _ fs hfs, List.length_append,
+    List.length_replicate, segsOf_append _ g 0 _ gs hgs, bind, Except.bind, pure, Except.pure]
+  simp only [hk, conesOf_append_keeps]
+
+end Reindex
+
 end Diagram.Typing
