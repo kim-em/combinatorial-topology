@@ -22,6 +22,8 @@ public import Diagram.Typing.Formation
 public import Diagram.Typing.ConesTyped
 public import Diagram.Typing.ConeSpec
 public import Diagram.Typing.CheckExt
+public import Diagram.Typing.ConeApex
+public import Diagram.Typing.Lawful
 public import Diagram.Typing.WhiskerDec
 public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
@@ -52,8 +54,9 @@ map-level pullback theory (`Pullback`) and invariance of local typing under dege
 `WhiskerAt`, `WhiskerDecAt`; whiskered codes are checked in `CheckLift`,
 `CheckWhisker`; embeddings of 1-diagrams in `Embed`; typed boundaries in `Boundary`; typed
 atomic cones in `ConesTyped`; what compilation records about atomic cones in `ConeSpec`; checks
-over extended signatures in `CheckExt`; attach and tensor from checks alone in `AttachTyped`;
-composing shifts in `ShiftComp`); unit-free diagrams are normal (`Rigid`), normal atomic cones
-(`ConesNormal`), cospans of typed 1-diagrams are words (`Words`), and cones of typed 2-diagrams
-are atomic (`ConeNbhd`, `ConeCode`, `ConeAtomic`).
+over extended signatures in `CheckExt`; the apex of atomic cones and non-degeneracy in
+`ConeApex`, and the theorems without the non-degeneracy hypothesis in `Lawful`; attach and tensor from checks alone in `AttachTyped`; composing shifts in
+`ShiftComp`); unit-free diagrams are normal (`Rigid`), normal atomic cones (`ConesNormal`),
+cospans of typed 1-diagrams are words (`Words`), and cones of typed 2-diagrams are atomic
+(`ConeNbhd`, `ConeCode`, `ConeAtomic`).
 See `docs-notes/K2-typing.md`. -/

@@ -47,6 +47,10 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Tests/Typing/ConeSpec.lean` | Axiom audit of the above. |
 | `Diagram/Typing/CheckExt.lean` | Checks survive extending the signature: `OpsExt` (one level accepts more, with the same results), `OpsExt.succ` through `walkCheck_ext`, `checkCones_ext`, `compS_ext`; level zero `opsExt0` (`findGen_ext`, `checkLabel_ext`, `compose?_ext`); `opsExt`, **`check_ext`**, `tgt_sig`; atomic cones are checked over the final signature (`coneOf_check`). |
 | `Tests/Typing/CheckExt.lean` | Axiom audit of the above. |
+| `Diagram/Typing/ConeApex.lean` | The apex of an atomic cone: the code shape along the centre (`CodeApex`, `coneOver_apex`), its decoding (`ApexShape`, `apex_dense`), the neighbourhood of the centre is the identity embedding (`nbhd_center`), and **`apex_typed`**; `mem_points_of_labelAt`; **`conesNondeg_of_lawful`**: atomic cones are not degenerate for every presentation with lawful labels. |
+| `Tests/Typing/ConeApex.lean` | `ConesNondeg` for the monoid from the general theorem; axiom audit. |
+| `Diagram/Typing/Lawful.lean` | The typing theorems with `ConesNondeg P` discharged by `conesNondeg_of_lawful`: `localTypedD_reg_lawful`, `localTyped_src_lawful`, `localTyped_tgt_lawful`, `localTypedD_iff_parts_lawful`, `localTyped_attach2_lawful`, `localTyped_tensor2_of_check_lawful`, `localTyped_attach'_lawful`, `localTyped_attachSource_lawful`, **`localTyped_attachAt_lawful`**, `reg1_typed_lawful`, `word1_lawful`, `slice_word_lawful`, `cone_atomic_lawful`, `cone_count_lawful`. |
+| `Tests/Typing/Lawful.lean` | Axiom audit of the above. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
 | `Diagram/Typing/ConesNormal.lean` | `ConesNormal P`: every atomic cone is checked and its decoding is its own normal form; the decision `conesNormal?` and `conesNormal?_sound`. |
@@ -373,23 +377,24 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    are interpreted soundly by decode soundness (§3). Still open:
    - Right and left whiskering and `tensor2` are done (`localTyped_whiskerRight0`,
      `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach at the target** is done in
-     every dimension from the checks alone (`localTyped_attach'`; §3), with `ConesNondeg P`,
-     which belongs with item 3. **Attach at the source** is done too
-     (`localTyped_attachSource`, `localTyped_attachAt`; §3).
-3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). The kernel decides it
-   for a concrete presentation (`conesTyped?_sound`). For the general theorem, compilation
-   checks that the declared boundaries are well formed but not that they are typed, so the
-   statement assumes typed boundaries (`BoundariesTyped`), as Dorn's does. The kernel decides that
-   hypothesis for a concrete presentation (`boundariesTyped?_sound`). The points at regular heights of a cone
-   are then typed by `localTypedD_of_parts`: the regular slices are the source and target. Still
-   open are the points at the singular height. These are the apex, whose neighbourhood is the
-   whole cone, and the points whose first regular height is
-   at depth `j ≥ 2`. For the latter, Dorn's argument restricts the cone to the constant part
-   over `∂ʲ` of the source or target, which collapses to `Id^j` of that boundary. That needs the
-   shape of `coneOver`'s legs at every depth. The converse direction for dimension 2 is done: cones of typed
-   2-diagrams without weak units are atomic (`cone_atomic`, `slice_word`; §3).
-   A related obligation: `ConesNondeg P`, that no atomic cone normalises to an identity, which
-   `localTyped_src`/`localTyped_tgt` assume.
+     every dimension from the checks alone (`localTyped_attach'`; §3). **Attach at the source**
+     is done too (`localTyped_attachSource`, `localTyped_attachAt`; §3). Their `ConesNondeg P`
+     hypothesis holds whenever labels are lawful (`conesNondeg_of_lawful`), so
+     `localTyped_attachAt_lawful` needs only the checks and `LabelLawful P.sig`.
+3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). Done in part. The kernel
+   decides it for a concrete presentation (`conesTyped?_sound`). For the general theorem,
+   compilation checks that the declared boundaries are well formed but not that they are typed,
+   so the statement assumes typed boundaries (`BoundariesTyped`), as Dorn's does. The kernel
+   decides that hypothesis for a concrete presentation (`boundariesTyped?_sound`). The points at
+   regular heights of a cone are typed by `localTypedD_of_parts`: the regular slices are the
+   source and target. The apex is typed (`apex_typed`): its neighbourhood is the whole cone.
+   `ConesNondeg P` (no atomic cone normalises to an identity, assumed by
+   `localTyped_src`/`localTyped_tgt`) holds for every presentation with lawful labels
+   (`conesNondeg_of_lawful`). Still open are the points whose first regular height is at depth
+   `j ≥ 2`. For these, Dorn's argument restricts the cone to the constant part over `∂ʲ` of the
+   source or target, which collapses to `Id^j` of that boundary. The converse direction for
+   dimension 2 is done: cones of typed 2-diagrams without weak units are atomic (`cone_atomic`,
+   `slice_word`; §3).
 4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.
    This fragment rejects them.
 5. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
