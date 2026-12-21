@@ -1,4 +1,7 @@
 import Diagram.Typing.AttachTyped
+import Diagram.Typing.AttachUp
+import Diagram.Typing.WhiskChecks
+import Diagram.Typing.AttachSource
 import Diagram.Tactic.Internal
 
 /-! # K2 attach and tensor from checks: examples and axiom audit
@@ -114,5 +117,56 @@ example : ConesNondeg EH := conesNondeg?_sound (by decide)
 /-- info: 'Diagram.Typing.localTyped_tensor2_of_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms localTyped_tensor2_of_check
+
+/-- info: 'Diagram.Typing.shift_shift' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms shift_shift
+/-- info: 'Diagram.Typing.sh_cons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sh_cons
+/-- info: 'Diagram.Typing.split_of_embeddings' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms split_of_embeddings
+/-- info: 'Diagram.Typing.localTyped_sh' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_sh
+/-- info: 'Diagram.Typing.localTyped_attach' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_attach
+
+/-- info: 'Diagram.Typing.CtxOK.succ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms CtxOK.succ
+/-- info: 'Diagram.Typing.compS_prepend' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms compS_prepend
+/-- info: 'Diagram.Typing.compS_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms compS_append
+/-- info: 'Diagram.Typing.ctxOK_LA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms ctxOK_LA
+/-- info: 'Diagram.Typing.ctxOK_RA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms ctxOK_RA
+/-- info: 'Diagram.Typing.whiskChecks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms whiskChecks
+/-- info: 'Diagram.Typing.localTyped_attach'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_attach'
+
+/-- info: 'Diagram.Typing.attachSource_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms attachSource_eq
+/-- info: 'Diagram.Typing.source_ctx' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms source_ctx
+/-- info: 'Diagram.Typing.localTyped_attachSource' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_attachSource
+/-- info: 'Diagram.Typing.localTyped_attachAt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_attachAt
 
 end K2AttachTest
