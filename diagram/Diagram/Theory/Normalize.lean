@@ -4,6 +4,7 @@ import Diagram.Theory.Normalize.Oracle
 import Diagram.Theory.Normalize.Closure
 import Diagram.Theory.Normalize.Bundle
 import Diagram.Theory.Normalize.OracleBundle
+import Diagram.Theory.Normalize.Tower
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2)
@@ -45,11 +46,14 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   property** `normalizeB_universal`; `isTerminalB_iff`; the coarse bundle and
   `factor_commutes`.
 * `OracleBundle`: N1 over a base; **`oracleB_eq`** (N1 = N2 for all inputs).
+* `Tower`: height-2 towers; two-stage normaliser `normalize2` (stage 1
+  `normalizeB` on the top bundle, reclassification `reclass` into labels in
+  `BL L`, stage 2 `normalize` on the base); `Tower2.stage1_universal`,
+  `normalize2_universal`, `reclass_triv_iff`.
 
 ## Not yet here (N2 towers, N3, N4)
 
-Tower normalisation (normalise the top bundle, reclassify it as labels on the
-lower tower, recurse) needs the reflection/successor theorems of W2.2 for its
-terminality; HRV relative normalisation (N3) and canonical codes with residual
+Terminality of the *composite* tower normaliser among all tower coarsenings
+(and recursion beyond height 2) needs the reflection/successor theorems of W2.2; HRV relative normalisation (N3) and canonical codes with residual
 symmetry (N4) are separate packets.
 -/

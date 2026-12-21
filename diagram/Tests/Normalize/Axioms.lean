@@ -57,6 +57,10 @@ open Diagram.Theory.Normalize
 /-- info: 'Diagram.Theory.Normalize.BCoarsening.factor_commutes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms BCoarsening.factor_commutes
+/-- info: 'Diagram.Theory.Normalize.normalize2_universal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms normalize2_universal
+
 /-- info: 'Tests.Normalize.agree_thin_3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Normalize.agree_thin_3
