@@ -336,8 +336,16 @@ boundary `b` of `c` (the target, or the source): for every prefix of `coord` as 
 contractions of intervals whose singular heights contain the next coordinate, and the expansions
 at the next two coordinates (both directions, every checked candidate).  A contraction of two
 cospans that is refused without a bias is retried with each bias (`higher`, `same`, `lower`),
-and each one that passes is offered.  Each move is the step line and the resulting cell; every
-one is the result of `contractStep` / `expandStep` on that line. -/
+and each one that passes is offered.
+
+`smooth` is offered only where it changes the result: after each top-level contraction (no
+path), its smoothed version when that passes and gives a different cell; after the expansions
+of one direction through a path, the smoothed candidates that are not plain ones (`#k` indexes
+the smoothed list, as in `expandStep … smooth`).  So a move with nothing to smooth is offered
+once.
+
+Each move is the step line and the resulting cell; every one is the result of `contractStep` /
+`expandStep` on that line. -/
 def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat)
     (b : Boundary := .target) : List (String × Diag (n + 1)) := Id.run do
   let bdry : Option (Diag n) := match b with
@@ -353,29 +361,41 @@ def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat)
       for i in List.range size do
         for len in List.range (size + 1 - i) do
           if len < 2 ∨ ¬ (2 * i < h ∧ h < 2 * (i + len)) then continue
+          -- the contraction with `bias`, then its smoothing if that differs
+          let offer (out : List (String × Diag (n + 1))) (bias : Option Bias) (d : Diag (n + 1)) :=
+            let out := out ++ [(contractLine path i len bias false b, d)]
+            if !path.isEmpty then out else
+              match contractStep P c path i len b bias true with
+              | .ok d' => if d' == d then out else out ++ [(contractLine path i len bias true b, d')]
+              | .error _ => out
           match contractStep P c path i len b with
-          | .ok d => out := out ++ [(contractLine path i len none false b, d)]
+          | .ok d => out := offer out none d
           | .error _ =>
             if len = 2 then
               for bias in [Bias.higher, .same, .lower] do
                 if let .ok d := contractStep P c path i len b (some bias) then
-                  out := out ++ [(contractLine path i len (some bias) false b, d)]
+                  out := offer out (some bias) d
     -- expansions at the next two coordinates, below a singular path
     if k + 2 ≤ coord.length ∧ path.all (· matches .singular _) then
       let pt := (Height.ofNat h, Height.ofNat (coord.getD (k + 1) 0))
       for fw in [true, false] do
         let ws := expandChecked P t path pt fw b
-        let pick (j : Nat) := if ws.length > 1 then some (j + 1) else none
-        for j in List.range ws.length do
-          let some w := ws[j]? | continue
-          -- `w` passed gates 1–3: the last steps of `expandStep`
-          let res : MM (Diag (n + 1)) := match b with
-            | .target => extendChecked P c ⟨Rew.id n, w⟩
-            | .source => match expandSource P.sig t w with
-              | some t' => extendCheckedSrc P c t' ⟨w, Rew.id n⟩
-              | none => throw ⟨"shape/commute", "the expansion has no source"⟩
-          if let .ok d := res then
-            out := out ++ [(expandLine path pt fw (pick j) b, d)]
+        -- with a path, the smoothed candidates too (`smooth` needs one)
+        let wsS := if path.isEmpty then [] else expandChecked P t path pt fw b (smooth := true)
+        for (smooth, list) in [(false, ws), (true, wsS)] do
+          let pick (j : Nat) := if list.length > 1 then some (j + 1) else none
+          for j in List.range list.length do
+            let some w := list[j]? | continue
+            -- a smoothed candidate that is also a plain one changes nothing
+            if smooth && ws.contains w then continue
+            -- `w` passed gates 1–3: the last steps of `expandStep`
+            let res : MM (Diag (n + 1)) := match b with
+              | .target => extendChecked P c ⟨Rew.id n, w⟩
+              | .source => match expandSource P.sig t w with
+                | some t' => extendCheckedSrc P c t' ⟨w, Rew.id n⟩
+                | none => throw ⟨"shape/commute", "the expansion has no source"⟩
+            if let .ok d := res then
+              out := out ++ [(expandLine path pt fw (pick j) b smooth, d)]
   return out
 
 end Diagram.Internal.Moves
