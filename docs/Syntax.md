@@ -19,7 +19,7 @@ command     ::= "select" selector
               | "exchange" ("at" selector)?
               | "slide" ident+ "at" selector
               | "start" term                     -- internal only, must be the first step
-              | "attach" ident "at" boundary     -- internal only
+              | "attach" ident "at" boundary ("#" num)?  -- internal only; "#k": k-th occurrence, 1-based
 terminal    ::= "close"                          -- conventional
               | "finish" term                    -- internal
 
@@ -48,10 +48,25 @@ block and after each rewriting step. "Before" and "after" refer to the displayed
 | `close` | `InterpEq` | the two sides are equal up to coherence | goal closed by `monoidal`/`bicategory` only |
 | `start t` | `Cell` | `t` is a well-typed boundary in the template signature | current cell := identity on `t` |
 | `attach g at b` | `Cell` | the boundary of generator `g` matches boundary `b` of the current cell | current cell := attachment |
+| `attach g at b #k` | `Cell` | as above; the boundary of `g` occurs at least `k` times in boundary `b` | current cell := attachment at the `k`-th occurrence |
 | `finish t` | `Cell` | the current cell's target is `t` structurally (`StructEq`) | the requested `Cell` is constructed |
 
 `close` never constructs a cell and `finish` never proves an equation. A step's indices always
 refer to the goal before that step; afterwards layer `k` is the `k`-th displayed `≫` factor.
+
+### Internal mode: occurrences in `attach` (K1, approved by the manager)
+
+`attach g at b` looks for the source (or target) of `g` inside boundary `b` of the current
+cell. When it occurs more than once, a bare `attach` is rejected with `select/ambiguous`, and
+`attach g at b #k` chooses the `k`-th occurrence. Occurrences are listed in the order of
+`Diagram.Internal.embeddings`: lexicographically by offset vector, outermost dimension first. This is the same `#k` as named
+pattern selectors (Conventions §7). Persisted scripts store the generator, the boundary and
+`k`, never an embedding pointer. With `m : f f ⇒ f` on a target `f f f`, for example,
+`attach m at target #2` contracts the second and third `f`.
+
+Rationale: in the internal language a cell is built by attaching generators, so attach
+needs a way to choose an occurrence just as `apply` does. Reusing the existing `#k`
+convention adds no new concept.
 
 ## 3. Elaboration targets (conventional mode)
 
@@ -82,6 +97,7 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `select/out-of-range` | index beyond the side | `layer range {i}..{j} out of bounds ({n} layers on {side})` |
 | `select/no-match` | rule source does not match | `layers {i}..{j}{newline}{expr}{newline}do not match the {source/target} of {rule}{newline}{pattern}` |
 | `select/ambiguous` | pattern has several matches, no `#k` | `pattern {p} matches {m} times (layers {ranges}); add #k to choose` |
+| `select/ambiguous` | internal: `attach` boundary occurs several times, no `#k` | `` `{g}` attaches at {m} positions {offsets}; add #k to choose `` |
 | `type/port` | match only after permuting equal-labelled ports | `{rule} expects port {k} of {atom} at wire {w}, found wire {w'}` |
 | `goal/not-equation` | the supplied rule is not an equation | `{rule} is not an equation` |
 | `rule/side-condition` | undischarged hypothesis | `side condition of {rule} not discharged: {goal}` |

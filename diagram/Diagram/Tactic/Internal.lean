@@ -1,0 +1,595 @@
+import Diagram.Internal.Cell
+import Diagram.Internal.Spec
+import Diagram.Tactic.Template.Compile
+import Diagram.Theory.Template.Free
+import Mathlib.Tactic.ToExpr
+
+/-!
+# Internal mode: `diagram_signature` and `diagram internal using` (PLAN §8.1–8.2, K1)
+
+```
+diagram_signature Walk where
+  object A B
+  arrow f g : A -> B
+  cell alpha : f => g
+
+example : Cell Walk 2 Walk.f Walk.g := by
+  diagram internal using Walk
+    start Walk.f
+    attach alpha at target
+    finish Walk.g
+```
+
+`diagram_signature P where …` declares a finite presentation stratified by dimension:
+`object`s (0-cells), `arrow`s `s -> t` between objects, `cell`s `s => t` between parallel
+diagrams of any dimension (the dimension is one more than that of the boundary terms), and
+`relation`s `s = t` (equations of the truncated presentation; checked parallel, not usable in
+diagrams).  Boundary terms: generator names, `id t`, `t ; u` (composite along the top
+boundary), `t ⊗ u` or juxtaposition `t u` (composite along the 0-boundary: words of arrows,
+horizontal composite of 2-diagrams).  Lower-dimensional operands are lifted by identities.
+
+It elaborates to ordinary declarations, all literal codes:
+
+* `P.pres : Presentation`, `P.sig : Signature` (ports and label rows **computed** from the
+  boundaries), `P.cones` (the atomic double cones),
+* `P.valid` — `P.pres.compile` produces exactly `P.sig` and `P.cones`, proved by kernel
+  evaluation (`decide +kernel`, no `native_decide`),
+* `P : CheckedPres`, and one constant `P.g : Diag n` per cell (its atomic double cone) and
+  `P.r : BdryPair` per relation,
+
+and registers a template of mode `internal` named `P` in **the** template registry of T0
+(`Diagram.Tactic.Template.templateExt`), with one generator per cell (`dim` set) and one law
+of kind `relation` per relation.  There is no second registry.
+
+`diagram internal using P` (the internal mode of the `diagram` block, `docs/Syntax.md`) builds
+a `Cell P k s t`: `start t` (identity on `t`), `attach g at b` (attach generator `g` at
+boundary `b`; `#k` selects the `k`-th embedding, 1-based, when there are several — an
+ambiguous attachment without `#k` is an error, never a silent choice; `target.target` /
+`source.source` whisker a 2-cell by an arrow), `finish t` (the target must be `t`
+structurally).  The resulting term is a literal code whose validity and boundaries the kernel
+rechecks.
+-/
+
+namespace Diagram.Tactic.Internal
+
+open Lean Elab Command Term Meta
+open Lean.Elab.Tactic (TacticM getMainGoal replaceMainGoal withMainContext)
+open Diagram.Core Diagram.Internal
+
+/-! ## Reflection of codes -/
+
+deriving instance ToExpr for Height
+deriving instance ToExpr for Boundary
+deriving instance ToExpr for BoundaryPath
+deriving instance ToExpr for Orientation
+deriving instance ToExpr for Gen
+deriving instance ToExpr for Cell0
+deriving instance ToExpr for FrameLabel
+deriving instance ToExpr for Rew0
+deriving instance ToExpr for Cospan
+deriving instance ToExpr for ConeBody
+deriving instance ToExpr for Cone
+deriving instance ToExpr for DiagN
+deriving instance ToExpr for GenEntry
+deriving instance ToExpr for LabelRule
+deriving instance ToExpr for Signature
+deriving instance ToExpr for GenKind
+
+/-- `ToExpr` for `Rew n`, by recursion on `n`. -/
+@[reducible] def toExprRew : (n : Nat) → ToExpr (Rew n)
+  | 0 => ⟨fun r => toExpr (show Rew0 from r), mkApp (mkConst ``Rew) (toExpr (0 : Nat))⟩
+  | n + 1 =>
+    letI := toExprRew n
+    ⟨fun r => toExpr (show List (Cone (Rew n)) from r), mkApp (mkConst ``Rew) (toExpr (n + 1))⟩
+
+instance (n : Nat) : ToExpr (Rew n) := toExprRew n
+
+/-- `ToExpr` for `Diag n`, by recursion on `n`. -/
+@[reducible] def toExprDiag : (n : Nat) → ToExpr (Diag n)
+  | 0 => ⟨fun d => toExpr (show Cell0 from d), mkApp (mkConst ``Diag) (toExpr (0 : Nat))⟩
+  | n + 1 =>
+    letI := toExprDiag n
+    ⟨fun d => toExpr (show DiagN (Diag n) (Rew n) from d), mkApp (mkConst ``Diag) (toExpr (n + 1))⟩
+
+instance (n : Nat) : ToExpr (Diag n) := toExprDiag n
+
+instance : ToExpr (Σ n, Diag n) where
+  toExpr d := mkApp4 (mkConst ``Sigma.mk [Level.zero, Level.zero]) (mkConst ``Nat) (mkConst ``Diag)
+    (toExpr d.1) (toExpr d.2)
+  toTypeExpr := mkApp2 (mkConst ``Sigma [Level.zero, Level.zero]) (mkConst ``Nat) (mkConst ``Diag)
+
+instance : ToExpr BdryPair where
+  toExpr b := mkApp3 (mkConst ``BdryPair.mk) (toExpr b.n) (toExpr b.src) (toExpr b.tgt)
+  toTypeExpr := mkConst ``BdryPair
+
+deriving instance ToExpr for GenDecl
+deriving instance ToExpr for Presentation
+
+/-! ## Rendering codes for messages -/
+
+/-- Names of the singular points of a 1-diagram (a word), for messages. -/
+def wordOf (names : Nat → String) (d : Diag 1) : String :=
+  let d' : DiagN (Diag 0) (Rew 0) := d
+  let pts := d'.cospans.map fun c => match (show Rew0 from c.fwd) with
+    | .step _ b _ => names b.gen.id
+    | .id => "1"
+  if pts.isEmpty then s!"id {names (show Cell0 from d'.source).gen.id}" else " ".intercalate pts
+
+/-- A short description of a code. -/
+def describe (names : Nat → String) : (n : Nat) → Diag n → String
+  | 0, d => names (show Cell0 from d).gen.id
+  | 1, d => wordOf names d
+  | n + 2, d => s!"a {n + 2}-diagram of height {(show DiagN (Diag (n + 1)) (Rew (n + 1)) from d).cospans.length}"
+
+/-- Names of a presentation's generators. -/
+def namesOf (P : Presentation) (i : Nat) : String :=
+  match P.gens[i]? with
+  | some d => d.name
+  | none => s!"#{i}"
+
+/-- `source` / `target`. -/
+def bname : Boundary → String
+  | .source => "source"
+  | .target => "target"
+
+/-! ## Boundary term syntax -/
+
+/-- Boundary terms of `diagram_signature`. -/
+declare_syntax_cat dterm (behavior := both)
+
+/-- A generator name. -/
+syntax (name := dtermIdent) ident : dterm
+/-- Parentheses. -/
+syntax (name := dtermParen) "(" dterm ")" : dterm
+/-- Composite along the 0-boundary. -/
+syntax:70 (name := dtermTensor) dterm:70 " ⊗ " dterm:71 : dterm
+/-- Composite along the top boundary. -/
+syntax:60 (name := dtermComp) dterm:60 " ; " dterm:61 : dterm
+/-- Juxtaposition: composite along the 0-boundary. -/
+syntax:80 (name := dtermJux) dterm:80 colGt dterm:81 : dterm
+
+/-- Translate a boundary term. -/
+partial def toITerm (stx : Syntax) : CommandElabM ITerm := do
+  match stx.getKind with
+  | ``dtermIdent => pure (.gen stx[0].getId.toString)
+  | ``dtermParen => toITerm stx[1]
+  | ``dtermTensor => .tensor <$> toITerm stx[0] <*> toITerm stx[2]
+  | ``dtermComp => .comp <$> toITerm stx[0] <*> toITerm stx[2]
+  | ``dtermJux =>
+    -- `id t` is the identity on `t` (`id` is not a keyword, so it parses as juxtaposition)
+    if stx[0].getKind == ``dtermIdent && stx[0][0].getId == `id then .id <$> toITerm stx[1]
+    else .tensor <$> toITerm stx[0] <*> toITerm stx[1]
+  | _ => throwErrorAt stx "diagram [decode/version]: unsupported boundary term"
+
+/-! ## `diagram_signature` -/
+
+/-- Items of a `diagram_signature`. -/
+declare_syntax_cat diagramSigItem (behavior := symbol)
+
+/-- `object A B …`: 0-cells. -/
+syntax (name := sigObject) &"object" (ppSpace colGt ident)+ : diagramSigItem
+/-- `arrow f g … : s -> t`: 1-cells between objects. -/
+syntax (name := sigArrow) &"arrow" (ppSpace colGt ident)+ " : " dterm (" -> " <|> " → ") dterm :
+  diagramSigItem
+/-- `cell α β … : s => t`: cells between parallel diagrams. -/
+syntax (name := sigCell) &"cell" (ppSpace colGt ident)+ " : " dterm (" => " <|> " ⇒ ") dterm :
+  diagramSigItem
+/-- `relation r : s = t`: an equation of the truncated presentation. -/
+syntax (name := sigRelation) &"relation" (ppSpace colGt ident)+ " : " dterm " = " dterm :
+  diagramSigItem
+
+/-- Declare an internal presentation. -/
+syntax (name := diagramSignature) (docComment)? "diagram_signature " ident " where"
+  ppIndent(many1Indent(ppLine diagramSigItem)) : command
+
+/-- Names generated by `diagram_signature` in the presentation's namespace. -/
+def reservedNames : List String := ["pres", "sig", "cones", "valid", "id"]
+
+/-- The error code of a spec error. -/
+def SpecError.code : SpecError → String
+  | .term _ _ (.unknown _) => "select/no-match"
+  | .term _ _ (.relation _) => "rule/unlicensed"
+  | .term _ _ (.core _) => "shape/commute"
+  | .term _ _ (.mismatch _) => "type/parallel"
+  | .term _ _ (.unsupported _) => "unsupported/term"
+  | .dims _ _ _ => "type/dimension"
+  | .pres e => e.kind.code
+
+/-- The message of a spec error. -/
+def SpecError.message : SpecError → String
+  | .term n b (.unknown s) => s!"unknown generator `{s}` in the {bname b} of `{n}`"
+  | .term n b (.relation s) => s!"`{s}` is a relation and cannot be used in the {bname b} of `{n}`"
+  | .term n b (.core e) => s!"the {bname b} of `{n}` is ill formed: {repr e}"
+  | .term n b (.mismatch w) => s!"the {bname b} of `{n}` does not compose: {w}"
+  | .term n b (.unsupported w) => s!"the {bname b} of `{n}`: {w}"
+  | .dims n s t => s!"`{n}` has dimension {t}, expected {s}"
+  | .pres e => match e.kind with
+    | .duplicateName => s!"`{e.name}` is declared twice"
+    | .boundaryGenerator g => s!"the boundary of `{e.name}` uses generator #{g.id} of dimension {g.dim}, which is not a lower cell"
+    | .boundary b ce => s!"the {bname b} of `{e.name}` is ill formed: {repr ce}"
+    | .nonGlobular b => s!"the boundaries of `{e.name}` are not parallel: their {bname b}s differ"
+    | .labelConflict r₁ r₂ => s!"the frame labels of `{e.name}` are ambiguous (unsupported boundary): {repr r₁} vs {repr r₂}"
+    | .cone ce => s!"the atomic double cone of `{e.name}` does not check: {repr ce}"
+    | .coneBoundary b => s!"the atomic double cone of `{e.name}` has the wrong {bname b}"
+    | .center => s!"the distinguished point of `{e.name}` is not the generator"
+    | .internal ce => s!"internal error while compiling `{e.name}`: {repr ce}"
+
+/-- Add a literal definition. -/
+def addLit (n : Name) (ty val : Expr) : CommandElabM Unit := liftCoreM do
+  addAndCompile <| .defnDecl {
+    name := n, levelParams := [], type := ty, value := val, hints := .abbrev, safety := .safe }
+
+/-- Ports of a cell for the template record: the arrows of a 1-dimensional boundary word. -/
+def portsOf (ns : Name) (P : Presentation) (b : Option (Σ n, Diag n)) : Array Theory.Template.Port :=
+  match b with
+  | some ⟨1, d⟩ =>
+    let d' : DiagN (Diag 0) (Rew 0) := d
+    (d'.cospans.filterMap fun c => match (show Rew0 from c.fwd) with
+      | .step _ g _ => some { obj := mkConst (ns ++ Name.mkSimple (namesOf P g.gen.id)),
+                              sort := .internal, label := namesOf P g.gen.id }
+      | .id => none).toArray
+  | _ => #[]
+
+/-- Elaborate a spec into declarations under `ns` and register its template.  `refs` maps
+declaration names to syntax for error locations. -/
+def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Syntax)) (doc : String)
+    (ref : Syntax) (uses : Array Name := #[]) : CommandElabM Unit := do
+  for (s, stx) in refs do
+    if reservedNames.contains s then
+      throwErrorAt stx "diagram [decode/duplicate-name]: `{s}` is reserved in a diagram_signature"
+  let (P, C) ← match elabSpec specs with
+    | .ok r => pure r
+    | .error e =>
+      let name := match e with | .term n _ _ => n | .dims n _ _ => n | .pres e => e.name
+      let at_ := (refs.find? (·.1 == name)).map (·.2) |>.getD ref
+      throwErrorAt at_ "diagram [{SpecError.code e}]: {SpecError.message e}"
+  let presN := ns ++ `pres
+  let sigN := ns ++ `sig
+  let conesN := ns ++ `cones
+  addLit presN (mkConst ``Presentation) (toExpr P)
+  addLit sigN (mkConst ``Signature) (toExpr C.sig)
+  addLit conesN (toTypeExpr (List (Option (Σ n, Diag n)))) (toExpr C.diags)
+  -- `ns` is already absolute: declare under `_root_` so the current namespace is not added twice
+  let validId := mkIdent (`_root_ ++ ns ++ `valid)
+  let presId := mkIdent presN
+  let sigId := mkIdent sigN
+  let conesId := mkIdent conesN
+  elabCommand (← `(
+    /-- The compiled signature and atomic cones are those computed by `Presentation.compile`
+    (checked by kernel evaluation). -/
+    theorem $validId : (Presentation.compile $presId).map (fun c => (c.sig, c.diags)) =
+        .ok ($sigId, $conesId) := by decide +kernel))
+  let nsId := mkIdent (`_root_ ++ ns)
+  elabCommand (← `(
+    /-- The checked presentation. -/
+    def $nsId : Diagram.Internal.CheckedPres := ⟨$presId, $sigId, $conesId, $validId⟩))
+  -- one constant per generator
+  let mut gens : Array Theory.Template.Generator := #[]
+  let mut laws : Array Theory.Template.Law := #[]
+  for (d, i) in P.gens.zipIdx do
+    let n := ns ++ Name.mkSimple d.name
+    match d.kind, C.diags[i]? with
+    | .cell, some (some ⟨k, c⟩) =>
+      addLit n (toTypeExpr (Diag k)) (toExpr c)
+      let bd : Option (Σ n, Diag n) × Option (Σ n, Diag n) := match d.bdry with
+        | some ⟨m, s, t⟩ => (some ⟨m, s⟩, some ⟨m, t⟩)
+        | none => (none, none)
+      gens := gens.push {
+        name := Name.mkSimple d.name, head := some n, term := mkConst n, familyArity := 0,
+        src := portsOf ns P bd.1, tgt := portsOf ns P bd.2, dim := k, origin := .internal }
+    | .relation, _ =>
+      match d.bdry with
+      | some b =>
+        addLit n (mkConst ``BdryPair) (toExpr b)
+        laws := laws.push {
+          name := Name.mkSimple d.name, decl := n, source := n, kind := .relation,
+          origin := .internal }
+      | none => pure ()
+    | _, _ => pure ()
+  liftCoreM <| Diagram.Tactic.Template.registerTemplate
+    { name := ns, mode := .internal, telescope := mkConst ``True, params := #[],
+      generators := gens, laws := laws, uses := uses, doc := doc }
+
+/-- Parse the items of a `diagram_signature`. -/
+def parseItems (items : Array Syntax) : CommandElabM (List SpecDecl × List (String × Syntax)) := do
+  let mut out : Array SpecDecl := #[]
+  let mut refs : Array (String × Syntax) := #[]
+  for it in items do
+    let names := it[1].getArgs
+    let kindOf := it.getKind
+    let bdry ← if kindOf == ``sigObject then pure none else do
+      let s ← toITerm it[3]
+      let t ← toITerm it[5]
+      pure (some (s, t))
+    let kind := if kindOf == ``sigRelation then GenKind.relation else .cell
+    let dim? := if kindOf == ``sigArrow then some 1 else none
+    for n in names do
+      out := out.push { name := n.getId.toString, kind, bdry, dim? }
+      refs := refs.push (n.getId.toString, n)
+  return (out.toList, refs.toList)
+
+elab_rules : command
+  | `(command| $[$doc?:docComment]? diagram_signature $n:ident where $items*) => do
+    let ns := (← getCurrNamespace) ++ n.getId
+    let (specs, refs) ← parseItems (items.map (·.raw))
+    let doc := match doc? with | some d => d.getDocString | none => ""
+    declareSpec ns specs refs doc n
+
+/-! ## Presentations from T0 internal templates -/
+
+/-- `diagram_signature P from T`: the K1 presentation of a T0 internal template `T`
+(`diagram_template T internal where …`, a one-level free monoidal signature): one object
+`star`, one arrow per generating object of `T`, one 2-cell per generator of `T` with its
+ordered ports, and one relation (an equation between parallel 2-diagrams) per relation of
+`T`.  Registered in the same registry as `P`, recording `T` in `uses`. -/
+syntax (name := diagramSignatureFrom) (docComment)? "diagram_signature " ident " from " ident : command
+
+/-- A word of generating objects as a 1-dimensional boundary term. -/
+def wordTerm (objs : List String) : ITerm :=
+  match objs with
+  | [] => .id (.gen "star")
+  | o :: os => os.foldl (fun t o => .tensor t (.gen o)) (.gen o)
+
+/-- The generating object named by a constant `T.Obj.a`. -/
+def objName (e : Expr) : MetaM String := do
+  let e ← whnfR e
+  match e.constName? with
+  | some n => pure n.getString!
+  | none => throwError "diagram [goal/unsupported]: not a generating object:{indentExpr e}"
+
+/-- Read a list literal of generating objects. -/
+def wordOf? (e : Expr) : MetaM (List String) := do
+  let e ← instantiateMVars e
+  match e.listLit? with
+  | some (_, es) => es.mapM objName
+  | none => throwError "diagram [goal/unsupported]: not a word literal:{indentExpr e}"
+
+/-- Translate a free term `Free.Hom S xs ys` of a T0 internal template to a boundary term. -/
+partial def homToITerm (e : Expr) : MetaM ITerm := do
+  let e ← whnfR (← instantiateMVars e)
+  let args := e.getAppArgs
+  match e.getAppFn.constName? with
+  | some ``Diagram.Theory.Template.Free.Hom.id => pure (.id (wordTerm (← wordOf? args[1]!)))
+  | some ``Diagram.Theory.Template.Free.Hom.gen =>
+    pure (.gen (← whnfR args[1]!).constName!.getString!)
+  | some ``Diagram.Theory.Template.Free.Hom.comp =>
+    pure (.comp (← homToITerm args[4]!) (← homToITerm args[5]!))
+  | some ``Diagram.Theory.Template.Free.Hom.tensor =>
+    pure (.tensor (← homToITerm args[5]!) (← homToITerm args[6]!))
+  | _ => throwError "diagram [goal/unsupported]: not a free term:{indentExpr e}"
+
+/-- The two sides of a T0 relation constant. -/
+def relSides (n : Name) : MetaM (ITerm × ITerm) := do
+  let some v := (← getEnv).find? n |>.bind (·.value?)
+    | throwError "diagram [goal/unsupported]: `{n}` has no value"
+  let v ← instantiateMVars v
+  let args := v.getAppArgs
+  match v.getAppFn.constName? with
+  | some ``Diagram.Theory.Template.Free.Rel.of =>
+    pure (← homToITerm args[5]!, ← homToITerm args[6]!)
+  | some ``Diagram.Theory.Template.Free.Rel.mk =>
+    pure (← homToITerm args[3]!, ← homToITerm args[4]!)
+  | _ => throwError "diagram [goal/unsupported]: `{n}` is not a relation of free terms"
+
+elab_rules : command
+  | `(command| $[$doc?:docComment]? diagram_signature $n:ident from $t:ident) => do
+    let ns := (← getCurrNamespace) ++ n.getId
+    let env ← getEnv
+    let some T := Diagram.Tactic.Template.resolveTemplate? env (← getCurrNamespace)
+        (← getOpenDecls) t.getId
+      | throwErrorAt t "diagram [select/no-match]: `{t.getId}` is not a registered template"
+    unless T.mode == .internal do
+      throwErrorAt t "diagram [unsupported/conventional]: `{T.name}` is not an internal template"
+    let some (.inductInfo oi) := env.find? (T.name ++ `Obj)
+      | throwErrorAt t "diagram [goal/unsupported]: `{T.name}.Obj` is not an inductive type"
+    let objs := oi.ctors.map (·.getString!)
+    if objs.contains "star" then
+      throwErrorAt t "diagram [decode/duplicate-name]: `star` is reserved for the object of `{n.getId}`"
+    let specs ← liftTermElabM do
+      let mut out : Array SpecDecl := #[{ name := "star" }]
+      for o in objs do
+        out := out.push { name := o, bdry := some (.gen "star", .gen "star"), dim? := some 1 }
+      for g in T.generators do
+        let src ← g.src.toList.mapM (objName ·.obj)
+        let tgt ← g.tgt.toList.mapM (objName ·.obj)
+        out := out.push { name := g.name.toString, bdry := some (wordTerm src, wordTerm tgt) }
+      for l in T.laws do
+        if l.kind == .relation then
+          let (a, b) ← relSides l.decl
+          out := out.push { name := l.name.toString, kind := .relation, bdry := some (a, b) }
+      pure out.toList
+    let doc := match doc? with
+      | some d => d.getDocString
+      | none => s!"The K1 presentation of the internal template {T.name}."
+    declareSpec ns specs (specs.map (·.name, n.raw)) doc n #[T.name]
+
+/-! ## `diagram internal using P` -/
+
+/-- Boundary selectors `source`, `target.target`, … -/
+declare_syntax_cat diagBoundarySel
+/-- A boundary selector. -/
+syntax (name := diagBoundarySelector) ident : diagBoundarySel
+
+/-- Steps of an internal `diagram` block. -/
+declare_syntax_cat diagramInternalStep (behavior := symbol)
+/-- `start t`: the identity cell on `t`. -/
+syntax (name := internalStart) &"start " term : diagramInternalStep
+/-- `attach g at b [#k]`: attach generator `g` at boundary `b` (the `k`-th embedding). -/
+syntax (name := internalAttach) &"attach " ident " at " ident (" #" num)? : diagramInternalStep
+/-- `finish t`: close the goal; the current target must be `t`. -/
+syntax (name := internalFinish) &"finish " term : diagramInternalStep
+
+/-- Internal mode of the `diagram` block. -/
+syntax (name := diagramInternal) "diagram " &"internal" " using " ident
+  ppIndent(many1Indent(ppLine diagramInternalStep)) : tactic
+
+/-- Evaluate a closed term of type `CheckedPres`. -/
+unsafe def evalCheckedPresImpl (e : Expr) : MetaM CheckedPres :=
+  Meta.evalExpr CheckedPres (mkConst ``CheckedPres) e
+
+/-- Evaluate a closed term of type `CheckedPres` (compiled code of the declarations). -/
+@[implemented_by evalCheckedPresImpl]
+opaque evalCheckedPres (e : Expr) : MetaM CheckedPres
+
+/-- Evaluate a closed sigma-diagram. -/
+unsafe def evalSigmaImpl (e : Expr) : MetaM (Σ n, Diag n) :=
+  Meta.evalExpr (Σ n, Diag n) (toTypeExpr (Σ n, Diag n)) e
+
+/-- Evaluate a closed sigma-diagram. -/
+@[implemented_by evalSigmaImpl]
+opaque evalSigma (e : Expr) : MetaM (Σ n, Diag n)
+
+/-- Evaluate a closed `n`-diagram term. -/
+def evalDiag (n : Nat) (e : Expr) : MetaM (Diag n) := do
+  let s ← evalSigma (mkApp4 (mkConst ``Sigma.mk [Level.zero, Level.zero]) (mkConst ``Nat)
+    (mkConst ``Diag) (toExpr n) e)
+  match asDim n s with
+  | some d => pure d
+  | none => throwError "diagram [type/dimension]: expected a {n}-diagram"
+
+/-- Whisker a 2-cell by an arrow (a 1-diagram) along the 0-boundary. -/
+def whisker2 : {n : Nat} → Diag (n + 1) → (Σ m, Diag m) → Boundary → Option (Diag (n + 1))
+  | 1, c, ⟨1, w⟩, .target => some (Diag.whiskerRight0 w 1 c)
+  | 1, c, ⟨1, w⟩, .source => some (Diag.whiskerLeft0 w 1 c)
+  | _, _, _, _ => none
+
+/-- The term environment of a checked presentation. -/
+def _root_.Diagram.Internal.CheckedPres.env (P : CheckedPres) : String → Except TermError (Σ n, Diag n) :=
+  specEnv (P.pres.gens.map (·.name)) (P.pres.gens.map (·.kind)) P.cones
+
+/-- `diagram% P (t)`: the code of a boundary term over the checked presentation `P`, as a
+literal `Diag n` (evaluated at elaboration time; its validity is not asserted). -/
+syntax (name := diagramTerm) "diagram% " ident " (" dterm ")" : term
+
+/-- Translate a boundary term (term elaboration). -/
+partial def toITermT (stx : Syntax) : TermElabM ITerm := do
+  match stx.getKind with
+  | ``dtermIdent => pure (.gen stx[0].getId.toString)
+  | ``dtermParen => toITermT stx[1]
+  | ``dtermTensor => .tensor <$> toITermT stx[0] <*> toITermT stx[2]
+  | ``dtermComp => .comp <$> toITermT stx[0] <*> toITermT stx[2]
+  | ``dtermJux =>
+    -- `id t` is the identity on `t` (`id` is not a keyword, so it parses as juxtaposition)
+    if stx[0].getKind == ``dtermIdent && stx[0][0].getId == `id then .id <$> toITermT stx[1]
+    else .tensor <$> toITermT stx[0] <*> toITermT stx[1]
+  | _ => throwErrorAt stx "diagram [decode/version]: unsupported boundary term"
+
+elab_rules : term
+  | `(diagram% $p:ident ($t)) => do
+    let Pe ← elabTerm p (some (mkConst ``CheckedPres))
+    let Pe ← instantiateMVars Pe
+    let P ← evalCheckedPres Pe
+    let it ← toITermT t
+    match it.eval P.sig P.env with
+    | .ok d => mkExpectedTypeHint (toExpr d.2) (toTypeExpr (Diag d.1))
+    | .error e => throwErrorAt t "diagram [{SpecError.code (.term "diagram%" .source e)}]: {SpecError.message (.term "diagram%" .source e)}"
+
+/-- Parse a boundary selector `source`, `target`, `target.target`, `source.source`. -/
+def parseSel (stx : Syntax) : TacticM (List Boundary) := do
+  let parts := stx.getId.components.map (·.toString)
+  parts.mapM fun
+    | "source" => pure Boundary.source
+    | "target" => pure Boundary.target
+    | p => throwErrorAt stx "diagram [decode/version]: `{p}` is not a boundary selector (source/target)"
+
+elab_rules : tactic
+  | `(tactic| diagram internal using $tmpl:ident $steps*) => withMainContext do
+    let goal ← getMainGoal
+    let ty ← whnfR (← instantiateMVars (← goal.getType))
+    let_expr Diagram.Internal.Cell Pe ke se te := ty
+      | throwError "diagram [goal/unsupported]: the goal is not a `Cell P k s t`:{indentExpr ty}"
+    if ke.hasMVar || se.hasMVar || te.hasMVar || Pe.hasMVar then
+      throwError "diagram [goal/mvars]: the goal contains unassigned metavariables"
+    -- the template must be registered, internal, and the goal's presentation
+    let env ← getEnv
+    let some T := Diagram.Tactic.Template.resolveTemplate? env (← getCurrNamespace)
+        (← getOpenDecls) tmpl.getId
+      | throwErrorAt tmpl "diagram [select/no-match]: `{tmpl.getId}` is not a registered template"
+    unless T.mode == .internal do
+      throwErrorAt tmpl "diagram [unsupported/conventional]: `{T.name}` is not an internal template"
+    unless Pe.isConstOf T.name do
+      throwErrorAt tmpl "diagram [select/no-match]: the goal is a cell of{indentExpr Pe}\nnot of `{T.name}`"
+    let P ← evalCheckedPres Pe
+    let names := namesOf P.pres
+    let some k := (← whnf ke).rawNatLit? <|> (← instantiateMVars ke).nat?
+      | throwError "diagram [goal/unsupported]: the cell dimension{indentExpr ke}\nis not a numeral"
+    let n ← match k with
+      | 0 => throwError "diagram [unsupported/dimension]: 0-cells are points; use `Cell.mk` directly"
+      | n + 1 => pure n
+    let s ← evalDiag n se
+    let t ← evalDiag n te
+    let mut cur : Option (Diag (n + 1)) := none
+    let mut closed := false
+    for step in steps do
+      if closed then throwErrorAt step "diagram [edit/out-of-range]: steps after `finish`"
+      match step.raw.getKind with
+      | ``internalStart =>
+        if cur.isSome then throwErrorAt step "diagram [decode/version]: `start` must be the first step"
+        let e ← Term.elabTermEnsuringType step.raw[1] (toTypeExpr (Diag n))
+        let d ← evalDiag n (← instantiateMVars e)
+        unless isOk (d.check P.sig) do
+          throwErrorAt step "diagram [shape/commute]: the start diagram is not well formed: {repr (d.check P.sig)}"
+        cur := some (Diag.identity d)
+      | ``internalAttach =>
+        let some c := cur | throwErrorAt step "diagram [decode/version]: `attach` before `start`"
+        let gname := step.raw[1].getId.toString
+        let some (gi, decl) := P.pres.find? gname
+          | throwErrorAt step.raw[1] "diagram [select/no-match]: `{gname}` is not a generator of `{T.name}`"
+        if decl.kind == .relation then
+          throwErrorAt step.raw[1] "diagram [rule/unlicensed]: `{gname}` is a relation, not a cell"
+        let some (some gd) := P.cones[gi]?
+          | throwErrorAt step.raw[1] "diagram [select/no-match]: `{gname}` has no cone"
+        let sel ← parseSel step.raw[3]
+        let pick : Option Nat := if step.raw[4].getNumArgs == 2 then step.raw[4][1].isNatLit? else none
+        let next : Diag (n + 1) ← match sel, asDim (n + 1) gd with
+          | [b], some g => do
+            let embs ← match attachEmbeddings P.sig c g b with
+              | .ok es => pure es
+              | .error e => throwErrorAt step "diagram [shape/commute]: {repr e}"
+            let emb ← match embs, pick with
+              | [], _ =>
+                let bd := match b with | .source => (pure c.src : Except CoreError _) | .target => c.tgt P.sig
+                let actual := match bd with | .ok x => describe names n x | .error _ => "?"
+                throwErrorAt step "diagram [type/parallel]: the {bname (match b with | .target => .source | .source => .target)} of `{gname}` does not occur in boundary {bname b}, which is {actual}"
+              | [e], none => pure e
+              | es, none => throwErrorAt step "diagram [select/ambiguous]: `{gname}` attaches at {es.length} positions {es}; add #k to choose"
+              | es, some i => match es[i - 1]? with
+                | some e => if i == 0 then throwErrorAt step "diagram [select/out-of-range]: #k is 1-based" else pure e
+                | none => throwErrorAt step "diagram [select/out-of-range]: #{i}, but `{gname}` attaches at only {es.length} positions"
+            match attach P.sig c g b emb with
+            | .ok d => pure d
+            | .error e => throwErrorAt step "diagram [shape/commute]: {repr e}"
+          | [b₁, b₂], _ =>
+            -- whiskering a 2-cell by an arrow along the 0-boundary
+            if b₁ != b₂ then
+              throwErrorAt step.raw[3] "diagram [unsupported/selector]: use `source.source` or `target.target`"
+            match whisker2 c gd b₂ with
+            | some d => pure d
+            | none => throwErrorAt step "diagram [unsupported/whisker]: depth-2 attachment is supported for an arrow on a 2-cell"
+          | _, _ =>
+            throwErrorAt step "diagram [type/dimension]: `{gname}` has dimension {decl.dim}, expected {n + 1}"
+        match Diag.check P.sig next with
+        | .ok () => cur := some next
+        | .error e => throwErrorAt step "diagram [shape/commute]: the attachment does not check: {repr e}"
+      | ``internalFinish =>
+        let some c := cur | throwErrorAt step "diagram [decode/version]: `finish` before `start`"
+        let e ← Term.elabTermEnsuringType step.raw[1] (toTypeExpr (Diag n))
+        let want ← evalDiag n (← instantiateMVars e)
+        let tc ← match c.tgt P.sig with
+          | .ok x => pure x
+          | .error e => throwErrorAt step "diagram [shape/commute]: {repr e}"
+        unless tc = want do
+          throwErrorAt step "diagram [type/parallel]: boundary target is {describe names n tc}, expected {describe names n want}"
+        unless tc = t do
+          throwErrorAt step "diagram [type/parallel]: boundary target is {describe names n tc}, but the goal's target is {describe names n t}"
+        unless c.src = s do
+          throwErrorAt step "diagram [type/parallel]: boundary source is {describe names n c.src}, but the goal's source is {describe names n s}"
+        let rflB := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+        let term := mkAppN (mkConst ``Diagram.Internal.Cell.mk) #[Pe, ke, se, te, toExpr c, rflB, rflB]
+        goal.assign term
+        closed := true
+      | _ => throwErrorAt step "diagram [decode/version]: unknown step"
+    unless closed do throwError "diagram [decode/version]: the block must end with `finish`"
+    replaceMainGoal []
+
+end Diagram.Tactic.Internal

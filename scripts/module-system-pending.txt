@@ -53,5 +53,38 @@ Diagram.Theory.Normalize.Bundle        # [N1] imports Theory.Normalize.Interval 
 Diagram.Theory.Normalize.OracleBundle  # [N1] imports Theory.Normalize.Bundle/Oracle (pending)
 Diagram.Theory.Normalize.Tower         # [N1] imports Theory.Normalize.Bundle (pending)
 Diagram.Theory.Normalize               # [N1] imports the pending Normalize files above
-Diagram                           # [C0/K0/U0/T0] after the files above
+Diagram.Theory.Normalize.Relative.RegDual    # [N3] imports Theory.Shape.Level (pending); convert after it
+Diagram.Theory.Normalize.Relative.Lawful     # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Category   # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Ops        # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Spec       # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.DegZ       # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Factor     # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Restrict   # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Sound      # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Least      # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Correct    # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.Glob       # [N3] imports the pending Relative files above
+Diagram.Theory.Normalize.Relative.AgreeN2    # [N3] imports Theory.Normalize.Interval (pending)
+Diagram.Theory.Normalize.Relative.NfEq       # [N3] imports Relative.AgreeN2 (pending)
+Diagram.Theory.Normalize.Relative.Memo       # [N3] imports Relative.Least (pending)
+Diagram.Theory.Normalize.Relative            # [N3] imports the pending Relative files above
+Diagram.Internal                  # [K1] imports Diagram.Core (pending); convert after it
+Diagram.Internal.Build            # [K1] imports Diagram.Core (pending)
+Diagram.Internal.Cell             # [K1] imports Diagram.Core (pending)
+Diagram.Internal.Cod              # [K1] imports Diagram.Core (pending)
+Diagram.Internal.Dense            # [K1] imports Diagram.Core, Theory.Shape (pending)
+Diagram.Internal.Explode          # [K1] imports Diagram.Core (pending)
+Diagram.Internal.Lens             # [K1] imports Diagram.Core (pending)
+Diagram.Internal.Presentation     # [K1] imports Diagram.Core (pending)
+Diagram.Internal.Spec             # [K1] imports Diagram.Core (pending)
+Diagram.Internal.Walk             # [K1] imports Diagram.Core (pending)
+Diagram.Tactic.Internal           # [K1] imports Diagram.Internal, Template.Compile (pending)
+Diagram                           # [C0/K0/U0/T0/K1] after the files above
 FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
+DiagramTauCeti                       # [TC] imports the pending diagram tactic files below
+DiagramTauCeti.Presentation          # [TC] imports Diagram.Tactic.Template.Command (pending)
+DiagramTauCeti.Pivotal               # [TC] imports Diagram.Tactic.Template.Mathlib (pending)
+DiagramTauCeti.Examples.Frobenius    # [TC] imports Diagram.Tactic.Select (pending)
+DiagramTauCeti.Examples.BraidedRigid # [TC] imports Diagram.Tactic.Select (pending)
+DiagramTauCeti.Reproofs.PivotalTrace # [TC] imports Diagram.Tactic.Select (pending)
