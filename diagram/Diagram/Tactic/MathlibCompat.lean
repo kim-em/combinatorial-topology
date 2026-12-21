@@ -1,4 +1,5 @@
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Pin-specific calls into Mathlib's coherence machinery
@@ -80,6 +81,15 @@ def closeByMonoidal (mvarId : MVarId) : MetaM Unit := do
   let gs ← Mathlib.Tactic.Monoidal.monoidal mvarId
   unless gs.isEmpty do
     throwError "diagram: `monoidal` left structural goals:{indentD (MessageData.joinSep
+      (← gs.mapM fun g => do return m!"{← g.getType}") Format.line)}"
+
+/-- Close `mvarId` with Mathlib's `bicategory` tactic, failing unless no goals remain.
+Used as the coherence closer for left actions, through the collage bicategory
+(`Diagram.Conventional.Collage`). -/
+def closeByBicategory (mvarId : MVarId) : MetaM Unit := do
+  let gs ← Mathlib.Tactic.Bicategory.bicategory mvarId
+  unless gs.isEmpty do
+    throwError "diagram: `bicategory` left structural goals:{indentD (MessageData.joinSep
       (← gs.mapM fun g => do return m!"{← g.getType}") Format.line)}"
 
 end Diagram.Tactic.MathlibCompat
