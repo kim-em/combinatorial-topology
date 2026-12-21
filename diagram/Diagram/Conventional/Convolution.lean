@@ -1,4 +1,6 @@
-import Mathlib.CategoryTheory.Monoidal.Conv
+module
+
+public import Mathlib.CategoryTheory.Monoidal.Conv
 
 /-!
 # Convolution as a presentation wrapper
@@ -14,6 +16,8 @@ wrapper of `Mathlib/CategoryTheory/Monoidal/Conv.lean`
 
 None of these uses a Hopf structure.
 -/
+
+@[expose] public section
 
 namespace Diagram.Conventional
 

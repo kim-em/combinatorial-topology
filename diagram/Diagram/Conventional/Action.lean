@@ -1,4 +1,6 @@
-import Mathlib.CategoryTheory.Monoidal.Action.Basic
+module
+
+public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 
 /-!
 # Typed diagrams for morphisms over a left action `C ⥤ D ⥤ D`
@@ -19,6 +21,8 @@ all.  `Path.denote_congr_mid` is the one-hole-context congruence for paths, `Pat
 congruence for `c ⊴ₗ -`, and `Layer.exchange`/`Layer.exchange'` the interchange of a scalar with
 a layer acting on the `D`-strand (`action_exchange`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Conventional.Action
 

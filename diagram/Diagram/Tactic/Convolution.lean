@@ -1,4 +1,7 @@
-import Diagram.Conventional.Convolution
+module
+
+public meta import Diagram.Conventional.Convolution
+public import Diagram.Conventional.Convolution
 
 /-!
 # `diagram_convolution around a`
@@ -8,6 +11,8 @@ string-diagram goals `left : l ⋆ a = 1` and `right : a ⋆ r = 1` of the convo
 out as `Δ ≫ l ▷ M ≫ N ◁ a ≫ μ = ε ≫ η` and `Δ ≫ a ▷ M ≫ N ◁ r ≫ μ = ε ≫ η`
 ("left inverse equals right inverse", via `Diagram.Conventional.conv_eq_of_inverses`).
 -/
+
+public meta section
 
 /-- `diagram_convolution around a` turns `l = r` into the goals `left : l ⋆ a = 1` and
 `right : a ⋆ r = 1` in the convolution monoid, as string diagrams. -/

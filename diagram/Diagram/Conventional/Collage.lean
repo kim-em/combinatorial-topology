@@ -1,5 +1,7 @@
-import Mathlib.CategoryTheory.Monoidal.Action.Basic
-import Mathlib.CategoryTheory.Bicategory.Basic
+module
+
+public import Mathlib.CategoryTheory.Monoidal.Action.Basic
+public import Mathlib.CategoryTheory.Bicategory.Basic
 
 /-!
 # The collage bicategory of a left action
@@ -22,6 +24,8 @@ goal in `D` into the collage, where the translation is definitionally the identi
 Universe levels: all 1-cells live in `Type (max u₁ u₂)` and all 2-cells in `Type (max v₁ v₂)`;
 `C` and `D` are lifted with `ULift`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Conventional
 
@@ -227,7 +231,7 @@ def rightUnitor : ∀ {a b : Collage C D} (f : a ⟶ b), f ≫ 𝟙 b ≅ f
 
 open Lean Meta Elab Tactic in
 /-- Case-split every object, 1-cell and 2-cell variable of the collage (for the bicategory laws). -/
-partial def splitAll (g : MVarId) : MetaM (List MVarId) := g.withContext do
+meta partial def splitAll (g : MVarId) : MetaM (List MVarId) := g.withContext do
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty ← whnfD d.type

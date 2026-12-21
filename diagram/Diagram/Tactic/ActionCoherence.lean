@@ -1,5 +1,9 @@
-import Diagram.Conventional.Collage
-import Diagram.Tactic.MathlibCompat
+module
+
+public meta import Diagram.Conventional.Collage
+public import Diagram.Conventional.Collage
+public meta import Diagram.Tactic.MathlibCompat
+public import Diagram.Tactic.MathlibCompat
 
 /-!
 # Coherence for left actions, through the collage bicategory
@@ -22,6 +26,8 @@ It is the identity up to definitional unfolding: `downD (T e) ≡ e`.  So the pr
 `l = r` (checked by `isDefEq` here and by the kernel).  No evaluation lemma is re-proved: the
 collage is an honest `Bicategory` instance.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.ActionCoherence
 
