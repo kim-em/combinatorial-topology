@@ -264,7 +264,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
   const pickAt = (e) => {
     if (!h.onStrand) return false;
     const p = toSvg(e);
-    const cs = strandsNear(L, p);
+    const cs = strandsNear(L, p, 8 / zoom);
     if (cs.length === 0) return false;
     const keys = cs.map((c2) => `${c2.k}.${c2.pos}`).join(" ");
     const last = pickRef.current;
@@ -650,7 +650,7 @@ function ViewControls({ view, setView, extra }) {
       "%"
     ] }),
     /* @__PURE__ */ jsx("button", { "data-testid": "zoom-in", onClick: () => z(1.25), title: "zoom in", children: "+" }),
-    /* @__PURE__ */ jsx("button", { onClick: () => setView({ ...view, zoom: 1 }), title: "reset zoom", children: "1:1" }),
+    /* @__PURE__ */ jsx("button", { "data-testid": "zoom-reset", onClick: () => setView({ ...view, zoom: 1 }), title: "reset zoom", children: "1:1" }),
     extra
   ] });
 }
@@ -899,7 +899,7 @@ function DiagramEditor(props) {
     ] })
   ] });
 }
-function StepView({ st, view, uri, open }) {
+function StepView({ st, view, uri, open, onReplace }) {
   const ec = React.useContext(EditorContext);
   const goTo = () => {
     void ec.revealLocation({ uri, range: { start: st.range.start, end: st.range.start } });
@@ -921,7 +921,20 @@ function StepView({ st, view, uri, open }) {
             goTo();
           }, title: "go to this step", children: st.text }),
           st.structuralOnly && /* @__PURE__ */ jsx("span", { "data-testid": "structural-only", style: { marginLeft: 6, fontSize: 11, opacity: 0.75 }, children: "(structural only)" }),
-          st.error && /* @__PURE__ */ jsx("span", { style: { marginLeft: 6, fontSize: 11, color: "var(--vscode-errorForeground, #c00)" }, children: st.error })
+          st.error && /* @__PURE__ */ jsx("span", { style: { marginLeft: 6, fontSize: 11, color: "var(--vscode-errorForeground, #c00)" }, children: st.error }),
+          onReplace && !st.error && /* @__PURE__ */ jsx(
+            "button",
+            {
+              "data-testid": "replace-from",
+              style: { marginLeft: 6, fontSize: 11 },
+              title: "find a checked diagram-tactic script for this step and the rest of the block",
+              onClick: (e) => {
+                e.preventDefault();
+                onReplace();
+              },
+              children: "replace from here"
+            }
+          )
         ] }),
         st.relation && /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: 6, alignItems: "center" }, "data-testid": "calc-relation", children: st.relation.error ? /* @__PURE__ */ jsx("span", { children: st.relation.error }) : sides(st.relation) }),
         st.kind === "tactic" && !st.error && /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }, children: [
@@ -951,7 +964,28 @@ function ProofReader(props) {
   const [error, setError] = React.useState();
   const [view, setView] = React.useState({ structural: false, zoom: 1 });
   const [all, setAll] = React.useState(false);
+  const [repl, setRepl] = React.useState();
+  const ec = React.useContext(EditorContext);
   const pos = props.pos;
+  const replace = (section, fromStep) => {
+    const key = `${section}.${fromStep}`;
+    setRepl({ key });
+    rs.call(NS + "rpcReplaceBlock", {
+      protocol: PROTOCOL_VERSION,
+      position: { line: pos.line, character: pos.character },
+      section,
+      fromStep
+    }).then((r) => setRepl({ key, r }), (e) => setRepl({ key, error: errMsg(e) }));
+  };
+  const applyRepl = async () => {
+    if (!repl?.r?.edit) return;
+    try {
+      await ec.api.applyEdit({ documentChanges: [repl.r.edit] });
+      setRepl({ ...repl, applied: true });
+    } catch (e) {
+      setRepl({ ...repl, error: `refused: ${errMsg(e)}` });
+    }
+  };
   React.useEffect(() => {
     let cancelled = false;
     rs.call(NS + "rpcProofSteps", { protocol: PROTOCOL_VERSION, position: { line: pos.line, character: pos.character } }).then((v) => {
@@ -974,6 +1008,49 @@ function ProofReader(props) {
       cancelled = true;
     };
   }, [rs, pos.uri, pos.line, pos.character]);
+  const replView = (key) => repl && repl.key === key && /* @__PURE__ */ jsxs("div", { "data-testid": "replacement", style: { border: "1px solid rgba(128,128,128,0.35)", borderRadius: 4, padding: 4, margin: "4px 0" }, children: [
+    !repl.r && !repl.error && /* @__PURE__ */ jsx("div", { children: "Searching for diagram moves…" }),
+    repl.error && /* @__PURE__ */ jsx("div", { children: repl.error }),
+    repl.r && !repl.r.ok && /* @__PURE__ */ jsxs("div", { "data-testid": "replacement-error", children: [
+      "No replacement: ",
+      repl.r.error
+    ] }),
+    repl.r && repl.r.ok && /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsxs("div", { style: { fontSize: 11, opacity: 0.8 }, children: [
+        "checked diagram-tactic script (replaces lines ",
+        repl.r.range.start.line + 1,
+        "–",
+        repl.r.range.end.line + 1,
+        "):"
+      ] }),
+      /* @__PURE__ */ jsx("pre", { className: "font-code", "data-testid": "replacement-script", style: { margin: "2px 0" }, children: repl.r.script.join("\n") }),
+      /* @__PURE__ */ jsxs("details", { children: [
+        /* @__PURE__ */ jsx("summary", { className: "pointer", style: { fontSize: 11 }, children: "step by step" }),
+        /* @__PURE__ */ jsx("ul", { style: { fontSize: 11 }, children: repl.r.steps.map((st, i) => /* @__PURE__ */ jsxs("li", { children: [
+          /* @__PURE__ */ jsx("code", { children: st.original }),
+          " ↦ ",
+          st.lines.length ? /* @__PURE__ */ jsx("code", { children: st.lines.join("; ") }) : /* @__PURE__ */ jsx("i", { children: "structural only (dropped)" })
+        ] }, i)) })
+      ] }),
+      /* @__PURE__ */ jsx("button", { "data-testid": "replacement-copy", onClick: () => {
+        void ec.api.copyToClipboard(repl.r.newText);
+      }, children: "copy" }),
+      " ",
+      /* @__PURE__ */ jsx(
+        "button",
+        {
+          "data-testid": "replacement-apply",
+          disabled: repl.applied,
+          onClick: () => {
+            void applyRepl();
+          },
+          title: "replace the block in this document (use a copy of the original file)",
+          children: "apply to this file"
+        }
+      ),
+      repl.applied && /* @__PURE__ */ jsx("span", { style: { marginLeft: 6 }, children: "applied" })
+    ] })
+  ] });
   return /* @__PURE__ */ jsxs("details", { open: true, className: "diagram-reader", "data-testid": "diagram-reader", children: [
     /* @__PURE__ */ jsx("summary", { className: "mv2 pointer", children: "Diagram proof reader" }),
     /* @__PURE__ */ jsxs("div", { className: "ml1", children: [
@@ -992,9 +1069,31 @@ function ProofReader(props) {
           s.range.end.line + 1,
           " (",
           s.steps.length,
-          " steps)"
+          " steps)",
+          s.kind === "calc" && /* @__PURE__ */ jsx(
+            "button",
+            {
+              "data-testid": "replace-chain",
+              style: { marginLeft: 6, fontSize: 11 },
+              onClick: () => replace(k, 0),
+              children: "replace the chain"
+            }
+          )
         ] }),
-        /* @__PURE__ */ jsx(Pane, { view, setView, children: s.steps.map((st, j) => /* @__PURE__ */ jsx(StepView, { st, view, uri: pos.uri, open: all || st.current }, `${k}.${j}.${all}`)) })
+        s.kind === "calc" && replView(`${k}.0`),
+        /* @__PURE__ */ jsx(Pane, { view, setView, children: s.steps.map((st, j) => /* @__PURE__ */ jsxs(React.Fragment, { children: [
+          /* @__PURE__ */ jsx(
+            StepView,
+            {
+              st,
+              view,
+              uri: pos.uri,
+              open: all || st.current,
+              onReplace: s.kind === "tactics" ? () => replace(k, j) : void 0
+            }
+          ),
+          s.kind === "tactics" && replView(`${k}.${j}`)
+        ] }, `${k}.${j}.${all}`)) })
       ] }, k))
     ] })
   ] });
