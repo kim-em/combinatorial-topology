@@ -4,6 +4,8 @@ public meta import Diagram.Widget.Edit
 public import Diagram.Widget.Edit
 public meta import Diagram.Widget.Reader
 public import Diagram.Widget.Reader
+public meta import Diagram.Widget.Replace
+public import Diagram.Widget.Replace
 
 /-!
 # The diagram editor panel (U0 spike): RPC methods and widget module
@@ -22,6 +24,7 @@ RPC methods (all take the panel's `goals`, so they run in the goals' own `Contex
 | `Diagram.Widget.rpcPrepareEdit` | doc version, goal, fingerprint, marker, `EditAction` | `PlannedEdit` |
 | `Diagram.Widget.rpcPrepareUndo` | inserted range and text | versioned deleting `TextDocumentEdit` |
 | `Diagram.Widget.rpcProofSteps` | cursor position | `ProofView` (read-only, `Diagram.Widget.Reader`) |
+| `Diagram.Widget.rpcReplaceBlock` | cursor position, section, first step | `Replacement`: a checked diagram-tactic script and its versioned edit (`Diagram.Widget.Replace`) |
 
 Two widget modules share one bundle: `DiagramPanel` (the editor, shown by the `diagram?` marker)
 and `DiagramReader` (the proof reader, opt-in with
@@ -155,11 +158,13 @@ def rpcScene (p : SceneParams) : RequestM (RequestTask Scene) := RequestM.asTask
 @[server_rpc_method]
 def rpcSuggest (p : SuggestParams) : RequestM (RequestTask SuggestResponse) := RequestM.asTask do
   checkProtocol p.protocol
+  let doc ← RequestM.readDoc
   withGoal p.goals p.goalIndex p.marker fun g rules nMarker => do
     let fp ← goalFingerprint g
     if fp != p.fingerprint then
       return { candidates := #[], error? := some "the goal changed; refresh the scene" }
-    let cs ← suggestFor g rules nMarker p.selection
+    let key := s!"{doc.meta.uri}@{doc.meta.version}@{p.marker.start.line}:{p.marker.start.character}#{p.goalIndex}"
+    let cs ← suggestFor g rules nMarker p.selection (cacheKey? := some key)
     return { candidates := cs.map fun (a, r) => { action := a, result := r } }
 
 @[server_rpc_method]
@@ -204,6 +209,25 @@ def rpcProofSteps (p : ProofStepsParams) : RequestM (RequestTask ProofView) := d
   let pos := text.lspPosToUtf8Pos p.position
   RequestM.withWaitFindSnapAtPos p.position fun snap => do
     proofViewAt text snap.stx snap.infoTree pos
+
+/-- Parameters of `rpcReplaceBlock`: the block from step `fromStep` to the end of section
+`section` (innermost first, as in the `ProofView` at `position`). -/
+structure ReplaceParams where
+  protocol : Nat
+  position : Lsp.Position
+  «section» : Nat
+  fromStep : Nat := 0
+  deriving ToJson, FromJson
+
+@[server_rpc_method]
+def rpcReplaceBlock (p : ReplaceParams) : RequestM (RequestTask Replacement) := do
+  checkProtocol p.protocol
+  let doc ← RequestM.readDoc
+  let text := doc.meta.text
+  let pos := text.lspPosToUtf8Pos p.position
+  RequestM.withWaitFindSnapAtPos p.position fun snap => do
+    replacementAt doc.meta.uri doc.meta.version text snap.stx snap.infoTree pos p.«section»
+      p.fromStep
 
 /-- The panel. The bundle is built from `widget/src` and committed (see
 `docs-notes/U0-frontend.md`); no Node is needed to use it. -/

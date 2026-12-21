@@ -15,6 +15,7 @@ public import Diagram.Tactic.Template.Internal
 public import Diagram.Tactic.Template.Palette
 public import Diagram.Tactic.Template.Breadth
 public import Diagram.Tactic.Bicategory
+public import Diagram.Tactic.BicategorySet
 public import Diagram.Theory.Comparison
 public import Diagram.Theory.Reflection
 public import Diagram.Theory.Normalize.Relative

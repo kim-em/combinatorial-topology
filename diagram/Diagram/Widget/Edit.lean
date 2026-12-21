@@ -8,6 +8,8 @@ public meta import Diagram.Tactic.Braided
 public import Diagram.Tactic.Braided
 public meta import Diagram.Tactic.Bicategory
 public import Diagram.Tactic.Bicategory
+public meta import Diagram.Tactic.BicategorySet
+public import Diagram.Tactic.BicategorySet
 public meta import Diagram.Tactic.Template.Palette
 public import Diagram.Tactic.Template.Palette
 public meta import Diagram.Tactic.Template.Mathlib
@@ -76,6 +78,8 @@ structure EditAction where
   wire? : Option Nat := none
   /-- `pattern`: the occurrence. -/
   occ? : Option Nat := none
+  /-- `pattern`: C2's `including t`, naming the occurrence by one of its displayed layers. -/
+  including? : Option String := none
   deriving ToJson, FromJson, Inhabited, Repr, BEq
 
 /-- What the user selected on one side of one goal.
@@ -124,14 +128,17 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     range
     return s!"{pre}_rw {a.side} [{← rule}] at {a.i} {a.j}"
   | "rewriteSet" =>
-    unless mode == "monoidal" do throw "`diagram_rw … at {…}` is only available for monoidal goals"
+    monoidalOnly "diagram_rw … at {…}"
     let some ls := a.layers? | throw "no layers"
     unless 2 ≤ ls.size ∧ ls.all (1 ≤ ·) ∧ (List.range (ls.size - 1)).all (fun k => ls[k]! < ls[k+1]!) do
       throw "a layer set must be strictly increasing, with at least two layers"
     return s!"diagram_rw {a.side} [{← rule}] at {setText ls}"
   | "pattern" =>
     monoidalOnly "diagram_rw (by pattern)"
-    let occ := match a.occ? with | some n => s!" occ {n}" | none => ""
+    let occ := match a.including?, a.occ? with
+      | some t, _ => s!" including {t}"
+      | none, some n => s!" occ {n}"
+      | none, none => ""
     return s!"diagram_rw {a.side} [{← rule}]{occ}"
   | "slide" =>
     unless mode == "monoidal" do throw "`diagram_slide` is only available for monoidal goals"
@@ -169,13 +176,20 @@ structure CheckResult where
   after : Array GoalScene := #[]
   deriving ToJson, FromJson, Inhabited, Repr
 
+/-- Options for checking a step outside the elaboration of its declaration (an RPC request):
+C2's coherence steps as auxiliary lemmas (`diagram.auxCoherence`) are turned off, since the
+request's environment only accepts declarations under the enclosing declaration's prefix.  The
+proof is the same; the inserted step itself is elaborated normally in the document. -/
+def withCheckOptions {α} (k : TermElabM α) : TermElabM α :=
+  withOptions (·.setBool `diagram.auxCoherence false) k
+
 /-- Parse and run `text` as a tactic on `g` without changing the state.  Must be run in the
 goal's `ContextInfo`. -/
 def checkTactic (g : MVarId) (text : String) : TermElabM CheckResult := do
   let stx ← match Parser.runParserCategory (← getEnv) `tactic text "<diagram-widget>" with
     | .ok stx => pure stx
     | .error e => return { tactic := text, ok := false, error? := some s!"parse error: {e}" }
-  withoutModifyingState do
+  withoutModifyingState <| withCheckOptions do
     try
       let gs ← g.withContext do
         let gs ← Tactic.run g (Tactic.evalTactic stx)
@@ -249,6 +263,11 @@ def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
   match a.toTactic mode rules with
   | .error e => return .error e
   | .ok text =>
+    -- `including t` may only name a layer the side actually displays
+    if let some t := a.including? then
+      let s ← sceneOfGoal 0 g
+      let terms := (s.sides.find? (·.name == a.side)).map (·.layers.map (·.term)) |>.getD #[]
+      unless terms.contains t do return .error s!"`{t}` is not a layer of the {a.side}"
     let r ← checkTactic g text
     if a.kind == "close" && r.ok && !r.after.isEmpty then
       return .error s!"`{text}` leaves {r.after.size} goal(s)"
@@ -267,22 +286,36 @@ def elabRuleText (text : String) (symm : Bool) : TermElabM Expr := do
   let h := mkAppN h xs
   if symm then mkEqSymm h else return h
 
-/-- If the selected layers `sel` (1-based, increasing) of `side` are an occurrence of the left-hand
-side of the rule, the `occ` argument naming it (`some none` when it is the only occurrence). -/
-def patternOcc? (g : MVarId) (side : String) (text : String) (symm : Bool) (sel : Array Nat) :
-    TermElabM (Option (Option Nat)) :=
+/-- The occurrences of the left-hand side of rule `text` (reversed if `symm`) on `side` of `g`:
+for each, its layers (1-based) and, on monoidal sides, a layer naming it for C2's
+`including t` (the displayed layer of the occurrence that no other occurrence contains). -/
+def occurrencesOf (g : MVarId) (side : String) (text : String) (symm : Bool) :
+    TermElabM (Array (List Nat × Option String)) :=
   withoutModifyingState <| g.withContext do
     try
       let h ← elabRuleText text symm
       let (l, r) ← Diagram.Tactic.goalSides g
       let e := if side == "rhs" then r else l
-      let (_, occs) ← if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
-          Diagram.Conventional.Bicat.findOccurrences e h
-        else Diagram.Conventional.findOccurrences e h
-      match occs.findIdx? (·.sel.map (· + 1) == sel.toList) with
-      | none => return none
-      | some n => return some (if occs.size == 1 then none else some (n + 1))
-    catch _ => return none
+      if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
+        let (_, occs) ← Diagram.Conventional.Bicat.findOccurrences e h
+        return occs.map (·.sel.map (· + 1), none)
+      let (D, occs) ← Diagram.Conventional.findOccurrences e h
+      if occs.size ≤ 1 then return occs.map (·.sel.map (· + 1), none)
+      let terms ← occs.mapM fun o => o.sel.mapM fun k => do ppOneLine (← D.layers[k]!.toExpr)
+      return (occs.zip terms).zipIdx.map fun ((o, ts), n) =>
+        let others := (terms.eraseIdx! n).toList.flatten
+        (o.sel.map (· + 1), ts.find? (!others.contains ·))
+    catch _ => return #[]
+
+/-- If the selected layers `sel` (1-based, increasing) of `side` are an occurrence of the left-hand
+side of the rule, how to name it: `(occ, including)`, both `none` when it is the only
+occurrence; otherwise its number and, if one exists, a layer that only it contains. -/
+def patternOcc? (g : MVarId) (side : String) (text : String) (symm : Bool) (sel : Array Nat) :
+    TermElabM (Option (Option Nat × Option String)) := do
+  let occs ← occurrencesOf g side text symm
+  match occs.findIdx? (·.1 == sel.toList) with
+  | none => return none
+  | some n => return some (if occs.size == 1 then (none, none) else (some (n + 1), occs[n]!.2))
 
 /-- The atoms of the selected canonical layers of a side. -/
 def selectedAtoms (g : MVarId) (side : String) (sel : Array Nat) : MetaM (List Expr) :=
@@ -296,6 +329,35 @@ def selectedAtoms (g : MVarId) (side : String) (sel : Array Nat) : MetaM (List E
       return sel.toList.filterMap fun k => D.layers[k - 1]?.map (·.atom)
     catch _ => return []
 
+/-- Checked candidates already computed in this server process, keyed by the document version
+and goal (`suggestFor`'s cache key: the document's URI and version, the marker, and the
+pretty-printed goal with its context), and by the selection or the tactic line.  A line is
+checked once per goal: for example `diagram_close` is not rechecked for every selection. -/
+structure SuggestCache where
+  results : Std.HashMap (String × String) (Array (EditAction × CheckResult)) := {}
+  checks : Std.HashMap (String × String) (Except String CheckResult) := {}
+  deriving Inhabited
+
+initialize suggestCache : IO.Ref SuggestCache ← IO.mkRef {}
+
+/-- Run `f` on every element in parallel, each on its own copy of the current state (the
+states are discarded; only the results come back, in order).  `none` for an element whose run
+threw.  Used for the independent checks of a selection's candidates. -/
+def parMap {α β : Type} (xs : Array α) (f : α → TermElabM β) : TermElabM (Array (Option β)) := do
+  if xs.size ≤ 1 then
+    return ← xs.mapM fun x => observing? (f x)
+  let termCtx ← readThe Term.Context
+  let termSt ← getThe Term.State
+  let metaCtx ← readThe Meta.Context
+  let metaSt ← getThe Meta.State
+  let run ← Core.wrapAsync (cancelTk? := none) fun (x : α) =>
+    ((f x).run' termCtx termSt).run' metaCtx metaSt
+  let tasks ← xs.mapM fun x => (EIO.asTask (run x) : BaseIO _)
+  tasks.mapM fun t => do
+    match ← IO.wait t with
+    | .ok b => return some b
+    | .error _ => return none
+
 /-- Is `sel` a contiguous range `i..j`? -/
 def contiguous? (sel : Array Nat) : Option (Nat × Nat) := do
   let i ← sel[0]?
@@ -308,8 +370,13 @@ returned with their after-scene.  `rules` is the rule table (`ruleTable`) and `n
 number of marker rules at its front: marker rules are tried in both directions for every
 selection, registered laws only when the palette (or, outside its scope, the index keys of the
 selection) proposes them. -/
-def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection) :
-    TermElabM (Array (EditAction × CheckResult)) := do
+def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection)
+    (cacheKey? : Option String := none) : TermElabM (Array (EditAction × CheckResult)) := do
+  -- the cache key names the document version and the goal (see `suggestCache`)
+  let key? ← cacheKey?.mapM fun k => return s!"{k}\n{← g.withContext do ppGoal g}"
+  if let some key := key? then
+    if let some r := (← suggestCache.get).results[(key, (toJson sel).compress)]? then
+      return r
   let mode ← goalMode g
   let side := sel.side
   let base : EditAction := { kind := "", side, i := 0, j := 0, rule := 0, symm := false }
@@ -338,9 +405,14 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
     if (mode == "monoidal" || mode == "bicategory") && !ls.isEmpty then
       let patRs := markerRs ++ (← lawsForAtoms nMarker atoms (some ls.size)).filter
         (!markerRs.contains ·)
-      for (r, symm) in patRs do
-        let some text := rules[r]? | continue
-        if let some occ ← patternOcc? g side text symm ls then
+      let occs ← parMap patRs fun (r, symm) => do
+        let some text := rules[r]? | return none
+        patternOcc? g side text symm ls
+      for ((r, symm), occ?) in patRs.zip occs do
+        if let some (some (occ, incl)) := occ? then
+          -- C2's `including t` names the occurrence by a layer; `occ n` is the fallback
+          if let some t := incl then
+            cands := cands.push { base with kind := "pattern", rule := r, symm, including? := t }
           cands := cands.push { base with kind := "pattern", rule := r, symm, occ? := occ }
     match contiguous? ls with
     | some (i, j) =>
@@ -352,18 +424,46 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
       if mode == "action" && i < j then
         cands := cands.push { base with kind := "collect", i, j }
     | none =>
-      if mode == "monoidal" && ls.size ≥ 2 then
+      if (mode == "monoidal" || mode == "bicategory") && ls.size ≥ 2 then
         for (r, symm) in rs do
           cands := cands.push { base with kind := "rewriteSet", layers? := ls, rule := r, symm }
   cands := cands.push { base with kind := "close" }
-  let mut out := #[]
-  let mut seen : Array String := #[]
+  -- one check per distinct tactic line, all in parallel (each on its own copy of the state)
+  let mut uniq : Array EditAction := #[]
+  let mut seen : Std.HashSet String := {}
   for a in cands do
-    if let .ok r ← planAction g rules a then
-      unless seen.contains r.tactic do
-        seen := seen.push r.tactic
-        out := out.push (a, r)
-  return out
+    let .ok text := a.toTactic mode rules | continue
+    unless seen.contains text do
+      seen := seen.insert text
+      uniq := uniq.push a
+  let cached := fun (a : EditAction) => do
+    let some key := key? | return none
+    let .ok text := a.toTactic mode rules | return none
+    return (← suggestCache.get).checks[(key, text)]?
+  let known ← uniq.mapM cached
+  let todo := (uniq.zip known).filterMap fun (a, k) => if k.isNone then some a else none
+  let fresh ← parMap todo (planAction g rules)
+  let mut checks : Std.HashMap String (Except String CheckResult) := {}
+  for (a, r?) in todo.zip fresh do
+    if let (.ok text, some r) := (a.toTactic mode rules, r?) then checks := checks.insert text r
+  let res := (uniq.zip known).filterMap fun (a, k) =>
+    let r? := k <|> (match a.toTactic mode rules with
+      | .ok text => checks[text]?
+      | .error _ => none)
+    match r? with
+    | some (.ok r) => some (a, r)
+    | _ => none
+  -- an occurrence named by `including t` needs no `occ n` line as well
+  let named := res.filterMap fun (a, _) =>
+    if a.kind == "pattern" && a.including?.isSome then some (a.rule, a.symm) else none
+  let res := res.filter fun (a, _) =>
+    !(a.kind == "pattern" && a.occ?.isSome && a.including?.isNone && named.contains (a.rule, a.symm))
+  if let some key := key? then
+    suggestCache.modify fun c =>
+      let c := if c.results.size + c.checks.size > 4000 then {} else c
+      { results := c.results.insert (key, (toJson sel).compress) res,
+        checks := checks.fold (init := c.checks) fun m t r => m.insert (key, t) r }
+  return res
 
 /-- Candidate actions for a selection of layers `i..j` on `side` (the U0 entry point). -/
 def suggestActions (g : MVarId) (rules : Array String) (side : String) (i j : Nat) :
