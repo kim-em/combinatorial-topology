@@ -31,6 +31,12 @@ Thm. 2.37 of the normalisation chapter).
 * `Hom.isNormalising_iff_retFam_eq_closure`: **a labelled coarsening is normalising iff its
   retained family is `closure (nonTriv L)`** (Wei 2.36).
 * `Bundle.isNormal_iff`: `(p, L)` is normal iff every singular element lies in the closure.
+* `Bundle.pullback`, `Bundle.pullLabel`, `Bundle.Hom.pullback`: reindexing along a monotone
+  `G : B' →o B` (Wei 2.38).  `Hom.mem_retFam_pullback`, `mem_nonTriv_pullback`: retained and
+  nontrivial families pull back fibrewise; `mem_closure_pullback`: closures commute with pullback
+  when `G` is open (every `x ≤ G x'` is `G y'` with `y' ≤ x'`; `exists_le_of_isLowerSet` for an
+  embedding onto a lower set).  `Hom.IsNormalising.pullback`: **the pullback of a normal form along
+  an open map is a normal form** (Wei `isNormalising_reindex`, same openness hypothesis).
 
 ## Which arrows count for triviality
 
@@ -486,6 +492,133 @@ theorem isNormal_iff : p.IsNormal L ↔ ∀ x, p.closure (p.nonTriv L) x = {a | 
   have hid : (Hom.id p).IsLabelled L L := rfl
   rw [IsNormal, Hom.isNormalising_iff_retFam_eq_closure ⟨Hom.isCoarsening_id, hid⟩]
   simp only [Hom.retFam_id, eq_comm]
+
+/-! ### Reindexing along a base map (Wei 2.38) -/
+
+section Reindex
+
+variable {p L} {B' : Type u} [PartialOrder B'] (G : B' →o B)
+
+/-- The total poset of the pullback `G^* p`: pairs `(x', e)` with `G x' = p e`. -/
+abbrev PullTotal (p : Bundle B E) (G : B' →o B) : Type u := {z : B' × E // G z.1 = p.proj z.2}
+
+/-- The fibre of the pullback over `x'` is the fibre of `p` over `G x'`. -/
+def pullFibreIso (p : Bundle B E) (x' : B') :
+    {z : PullTotal p G // z.1.1 = x'} ≃o {e : E // p.proj e = G x'} where
+  toFun z := ⟨z.1.1.2, z.1.2.symm.trans (congrArg G z.2)⟩
+  invFun a := ⟨⟨(x', a.1), a.2.symm⟩, rfl⟩
+  left_inv := by rintro ⟨⟨⟨y, e⟩, h⟩, rfl⟩; rfl
+  right_inv _ := rfl
+  map_rel_iff' := by
+    rintro ⟨⟨⟨y, e⟩, h⟩, rfl⟩ ⟨⟨⟨y', e'⟩, h'⟩, hy⟩
+    obtain rfl : y' = y := hy
+    exact ⟨fun h => ⟨le_rfl, h⟩, fun h => h.2⟩
+
+variable (p) in
+/-- **The pullback** `G^* p` of a bundle along a monotone base map. -/
+def pullback : Bundle B' (PullTotal p G) where
+  proj := ⟨fun z => z.1.1, fun _ _ h => h.1⟩
+  fibre x' := (p.fibre (G x')).ofOrderIso (pullFibreIso G p x')
+  arrow {x' y'} h := by
+    refine ((p.arrow (G.monotone h)).comap (pullFibreIso G p x') (pullFibreIso G p y')).congr ?_
+    rintro ⟨⟨⟨_, a⟩, ha⟩, rfl⟩ ⟨⟨⟨_, b⟩, hb⟩, rfl⟩
+    exact ⟨fun r => ⟨h, r⟩, fun r => r.2⟩
+
+/-- The pulled-back labelling. -/
+def pullLabel (p : Bundle B E) (L : E ⥤ C) : PullTotal p G ⥤ C :=
+  (show Monotone (fun z : PullTotal p G => z.1.2) from fun _ _ h => h.2).functor ⋙ L
+
+namespace Hom
+
+variable {p' : Bundle B E'}
+
+/-- The pullback of a bundle map. -/
+def pullback (c : Hom p p') : Hom (p.pullback G) (p'.pullback G) where
+  toFun := ⟨fun z => ⟨(z.1.1, c.toFun z.1.2), z.2.trans (c.proj_toFun _).symm⟩,
+    fun _ _ h => ⟨h.1, c.toFun.monotone h.2⟩⟩
+  proj_toFun _ := rfl
+  frame_mono x' _ _ h := c.frame_mono (G x') h
+
+lemma pullFibreIso_pullback_fib (c : Hom p p') (x' : B')
+    (z : {z : PullTotal p G // z.1.1 = x'}) :
+    pullFibreIso G p' x' (((c.pullback G).fib x').toFun z) =
+      (c.fib (G x')).toFun (pullFibreIso G p x' z) := rfl
+
+/-- The retained family of a pullback is the pullback of the retained family. -/
+lemma mem_retFam_pullback (c : Hom p p') {x' : B'} (a : {z : PullTotal p G // z.1.1 = x'}) :
+    a ∈ (c.pullback G).retFam x' ↔ pullFibreIso G p x' a ∈ c.retFam (G x') := Iff.rfl
+
+/-- Pullbacks of coarsenings are coarsenings. -/
+theorem IsCoarsening.pullback {c : Hom p p'} (hc : c.IsCoarsening) :
+    (c.pullback G).IsCoarsening := by
+  intro x'
+  refine ⟨fun a ha => (hc (G x')).1 (pullFibreIso G p x' a) ha, fun β => ?_⟩
+  obtain ⟨a, ha⟩ := (hc (G x')).2 (pullFibreIso G p' x' β)
+  refine ⟨(pullFibreIso G p x').symm a, (pullFibreIso G p' x').injective ?_⟩
+  rw [pullFibreIso_pullback_fib, OrderIso.apply_symm_apply, ha]
+
+/-- Pullbacks of labelled maps are labelled. -/
+theorem IsLabelled.pullback {c : Hom p p'} {L : E ⥤ C} {L' : E' ⥤ C} (h : c.IsLabelled L L') :
+    (c.pullback G).IsLabelled (p.pullLabel G L) (p'.pullLabel G L') := by
+  have e : (c.pullback G).functor ⋙
+      (show Monotone (fun z : PullTotal p' G => z.1.2) from fun _ _ h => h.2).functor =
+      (show Monotone (fun z : PullTotal p G => z.1.2) from fun _ _ h => h.2).functor ⋙
+        c.functor :=
+    CategoryTheory.Functor.ext (fun _ => rfl) fun _ _ _ => Subsingleton.elim _ _
+  unfold IsLabelled pullLabel
+  rw [← Functor.assoc, e, Functor.assoc, h]
+
+end Hom
+
+/-- The nontrivially labelled family of a pullback is the pullback of the nontrivially labelled
+family: the fibres and their labels are those of `p`. -/
+lemma mem_nonTriv_pullback {x' : B'} (a : {z : PullTotal p G // z.1.1 = x'}) :
+    a ∈ (p.pullback G).nonTriv (p.pullLabel G L) x' ↔
+      pullFibreIso G p x' a ∈ p.nonTriv L (G x') := by
+  refine and_congr Iff.rfl (not_congr ⟨fun H r' hr => ?_, fun H r hr => ?_⟩)
+  · obtain ⟨r, rfl⟩ := (pullFibreIso G p x').surjective r'
+    exact H r ((pullFibreIso G p x').lt_iff_lt.1 hr)
+  · exact H (pullFibreIso G p x' r) ((pullFibreIso G p x').lt_iff_lt.2 hr)
+
+/-- An order embedding onto a lower set is open in the sense used below. -/
+lemma exists_le_of_isLowerSet {G : B' →o B} (hemb : ∀ a b, G a ≤ G b → a ≤ b)
+    (hlow : IsLowerSet (Set.range G)) (x' : B') (x : B) (h : x ≤ G x') :
+    ∃ y', y' ≤ x' ∧ G y' = x := by
+  obtain ⟨y', rfl⟩ := hlow h ⟨x', rfl⟩
+  exact ⟨y', hemb _ _ h, rfl⟩
+
+/-- **Closures commute with pullback along an open base map**: one for which every `x ≤ G x'` is
+`G y'` for some `y' ≤ x'` (for instance, an embedding onto a lower set). -/
+theorem mem_closure_pullback (hG : ∀ (x' : B') (x : B), x ≤ G x' → ∃ y', y' ≤ x' ∧ G y' = x)
+    (R : ∀ x, Set {e : E // p.proj e = x}) {x' : B'} (t : {z : PullTotal p G // z.1.1 = x'}) :
+    t ∈ (p.pullback G).closure (fun y' => pullFibreIso G p y' ⁻¹' R (G y')) x' ↔
+      pullFibreIso G p x' t ∈ p.closure R (G x') := by
+  obtain ⟨⟨⟨y, e⟩, h⟩, rfl⟩ := t
+  constructor
+  · rintro ⟨y', s, hs, hR, hst⟩
+    exact ⟨G y', pullFibreIso G p y' s, hs, hR, hst.2⟩
+  · rintro ⟨x, s, hs, hR, hst⟩
+    obtain ⟨y', hy', rfl⟩ := hG y x (p.proj_le_of_le hst)
+    exact ⟨y', (pullFibreIso G p y').symm s, hs, hR, hy', hst⟩
+
+/-- **Wei 2.38: open pullbacks preserve normalisation.**  If `q` is a normal form of `(p, L)` over
+`B` and `G : B' → B` is open (`hG`; e.g. an embedding onto a lower set), then `G^* q` is a normal
+form of `(G^* p, G^* L)` over `B'`. -/
+theorem Hom.IsNormalising.pullback (hG : ∀ (x' : B') (x : B), x ≤ G x' → ∃ y', y' ≤ x' ∧ G y' = x)
+    {p' : Bundle B E'} {q : Hom p p'} {L' : E' ⥤ C} (hq : q.IsNormalising L L') :
+    (q.pullback G).IsNormalising (p.pullLabel G L) (p'.pullLabel G L') := by
+  have hret := (Hom.isNormalising_iff_retFam_eq_closure hq.1).1 hq
+  refine (Hom.isNormalising_iff_retFam_eq_closure
+    ⟨hq.1.1.pullback G, hq.1.2.pullback G⟩).2 fun x' => ?_
+  have hN : (p.pullback G).nonTriv (p.pullLabel G L) =
+      fun y' => pullFibreIso G p y' ⁻¹' p.nonTriv L (G y') :=
+    funext fun y' => Set.ext fun a => mem_nonTriv_pullback G a
+  ext t
+  refine (Hom.mem_retFam_pullback G q t).trans ?_
+  rw [hret, hN]
+  exact (mem_closure_pullback G hG _ t).symm
+
+end Reindex
 
 end Bundle
 
