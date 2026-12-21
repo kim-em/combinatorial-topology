@@ -49,6 +49,8 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Tests/Typing/CheckExt.lean` | Axiom audit of the above. |
 | `Diagram/Typing/ConeApex.lean` | The apex of an atomic cone: the code shape along the centre (`CodeApex`, `coneOver_apex`), its decoding (`ApexShape`, `apex_dense`), the neighbourhood of the centre is the identity embedding (`nbhd_center`), and **`apex_typed`**; `mem_points_of_labelAt`; **`conesNondeg_of_lawful`**: atomic cones are not degenerate for every presentation with lawful labels. |
 | `Tests/Typing/ConeApex.lean` | `ConesNondeg` for the monoid from the general theorem; axiom audit. |
+| `Diagram/Typing/Lawful.lean` | The typing theorems with `ConesNondeg P` discharged by `conesNondeg_of_lawful`: `localTypedD_reg_lawful`, `localTyped_src_lawful`, `localTyped_tgt_lawful`, `localTypedD_iff_parts_lawful`, `localTyped_attach2_lawful`, `localTyped_tensor2_of_check_lawful`, `localTyped_attach'_lawful`, `localTyped_attachSource_lawful`, **`localTyped_attachAt_lawful`**, `reg1_typed_lawful`, `word1_lawful`, `slice_word_lawful`, `cone_atomic_lawful`, `cone_count_lawful`. |
+| `Tests/Typing/Lawful.lean` | Axiom audit of the above. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
 | `Diagram/Typing/ConesNormal.lean` | `ConesNormal P`: every atomic cone is checked and its decoding is its own normal form; the decision `conesNormal?` and `conesNormal?_sound`. |
@@ -377,7 +379,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach at the target** is done in
      every dimension from the checks alone (`localTyped_attach'`; §3). **Attach at the source**
      is done too (`localTyped_attachSource`, `localTyped_attachAt`; §3). Their `ConesNondeg P`
-     hypothesis holds whenever labels are lawful (`conesNondeg_of_lawful`).
+     hypothesis holds whenever labels are lawful (`conesNondeg_of_lawful`), so
+     `localTyped_attachAt_lawful` needs only the checks and `LabelLawful P.sig`.
 3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). Done in part. The kernel
    decides it for a concrete presentation (`conesTyped?_sound`). For the general theorem,
    compilation checks that the declared boundaries are well formed but not that they are typed,
