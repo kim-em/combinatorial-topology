@@ -32,6 +32,7 @@ public import FCT.Truss.NormalTower
 public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
 public import FCT.Truss.BundleMapMismatch
+public import FCT.Truss.CofunctorialBordism
 
 /-!
 # Fresh truss theory
@@ -64,7 +65,10 @@ normaliser of a labelled tower, Wei's Construction 2.41 and Lemmas 2.42–2.43
 (`FCT.Truss.TopNormalisation`); Prop. 2.44 and Thm. 2.45 as an instance of
 `Diagram.Theory.Reflection` (`FCT.Truss.TopReflection`); and normal forms of labelled towers,
 Construction 2.48 (`FCT.Truss.TowerNormalForm`), with normality and idempotence of the normal
-form (`FCT.Truss.NormalTower`).  Design
+form (`FCT.Truss.NormalTower`); concordances against DD's bundle maps: their mismatch on all
+maps (`FCT.Truss.BundleMapMismatch`) and their correspondence with regular, singular-bijective
+maps through cofunctorial bordisms, over a point and over a base
+(`FCT.Truss.CofunctorialBordism`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and the Mathlib-only

@@ -2,7 +2,7 @@
 
 // src/diagramPanel.tsx
 import * as React3 from "react";
-import { EditorContext, useRpcSession as useRpcSession2 } from "@leanprover/infoview";
+import { EditorContext as EditorContext2, useRpcSession as useRpcSession2 } from "@leanprover/infoview";
 
 // src/scene.ts
 var SCENE_SCHEMA = "diagram.scene";
@@ -242,7 +242,7 @@ function describeSelection(sel) {
 
 // src/viewer.tsx
 import * as React2 from "react";
-import { useRpcSession } from "@leanprover/infoview";
+import { EditorContext, useRpcSession } from "@leanprover/infoview";
 
 // src/nscene.ts
 var NSCENE_SCHEMA = "diagram.nscene";
@@ -706,7 +706,7 @@ function SliceSvg({ scene, settings, small, selected, onPick }) {
   const X = (i) => m + (b.pos[3 * i] - b.min[0]) * dx;
   const Y = (i) => s.dim < 2 ? m : m + (settings.flip ? b.max[1] - b.pos[3 * i + 1] : b.pos[3 * i + 1] - b.min[1]) * dy;
   const w = 2 * m + (b.max[0] - b.min[0]) * dx + (small ? 16 : 40);
-  const h = 2 * m + (s.dim < 2 ? 0 : H * dy);
+  const h = 2 * m + (s.dim < 2 ? 0 : Math.max(H * dy, 20 * z));
   const vertex = (i) => s.dim === 0 || b.codim[i] >= s.dim;
   const pick = (i) => onPick?.(pickedOf(scene, b, i));
   const segs = [];
@@ -745,6 +745,29 @@ function SliceSvg({ scene, settings, small, selected, onPick }) {
     ));
   }
   const axis1 = s.dim === 1 && /* @__PURE__ */ jsx2("line", { x1: m / 2, y1: m, x2: w - m / 2, y2: m, stroke: FG, strokeOpacity: 0.25, strokeWidth: 1 });
+  const touched = new Set(Array.from(b.lines));
+  if (s.dim === 2) s.points.forEach((p, i) => {
+    if (b.codim[i] !== 1 || touched.has(i)) return;
+    const sel = sameOcc(p.occ, selected);
+    segs.push(/* @__PURE__ */ jsxs2(
+      "g",
+      {
+        className: "nslice-wire",
+        "data-occ": p.occ.join("."),
+        "data-gen": genName(scene, p.gen),
+        onClick: onPick && ((e) => {
+          e.stopPropagation();
+          pick(i);
+        }),
+        style: { cursor: onPick ? "pointer" : void 0 },
+        children: [
+          /* @__PURE__ */ jsx2("line", { x1: X(i), y1: Y(i) - 10 * z, x2: X(i), y2: Y(i) + 10 * z, stroke: genColour(p.gen), strokeWidth: (sel ? 5 : 3) * Math.max(z, 0.6), strokeLinecap: "round" }),
+          /* @__PURE__ */ jsx2("rect", { x: X(i) - 5, y: Y(i) - 10 * z, width: 10, height: 20 * z, fill: "transparent" })
+        ]
+      },
+      `w${i}`
+    ));
+  });
   const nodes = [];
   s.points.forEach((p, i) => {
     if (!vertex(i) || s.dim > 0 && b.codim[i] === 0) return;
@@ -1007,9 +1030,9 @@ function View3D({ view, path, sliceDim, settings, picked, setPicked }) {
   const linked = picked && picked.occ.length === path.length + 3 && path.every((h, k) => picked.occ[k] === h) ? [...path, picked.occ[path.length]] : void 0;
   const linkedScene = useNScene(view, linked ?? path, 2);
   if (sliceDim !== 3) return /* @__PURE__ */ jsxs2("div", { children: [
-    "The 3D view shows a 3-dimensional slice: lock ",
-    sliceDim - 3,
-    " more outer coordinate(s)."
+    "The 3D view shows a 3-dimensional slice: ",
+    sliceDim > 3 ? `lock ${sliceDim - 3} more outer coordinate(s)` : "this slice has dimension " + sliceDim,
+    "."
   ] });
   if (error) return /* @__PURE__ */ jsx2("div", { children: error });
   if (!scene?.slice) return /* @__PURE__ */ jsx2("div", { children: "Loading…" });
@@ -1069,6 +1092,69 @@ function View3D({ view, path, sliceDim, settings, picked, setPicked }) {
 function describePicked(s, p) {
   const at = p.occ.map(heightName).join(" ");
   return `${genName(s, p.gen)} (dim ${p.dim}) at ${at}${p.ports.length ? ` · ${p.ports.join(", ")}` : ""}`;
+}
+function InternalMoves({ view, picked, closed }) {
+  const rs = useRpcSession();
+  const ec = React2.useContext(EditorContext);
+  const [st, setSt] = React2.useState({});
+  const key = picked?.occ.join(".");
+  React2.useEffect(() => {
+    if (!picked || closed) return;
+    let cancelled = false;
+    rs.call(
+      "Diagram.Widget.rpcInternalSuggest",
+      { protocol: PROTOCOL_VERSION, view, occ: picked.occ }
+    ).then((r) => {
+      if (!cancelled) setSt({ key, docVersion: r.docVersion, cs: r.candidates, note: r.note });
+    }).catch((e) => {
+      if (!cancelled) setSt({ key, error: errMsg(e) });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rs, view, key, closed]);
+  const apply = async (index) => {
+    try {
+      const te = await rs.call(
+        "Diagram.Widget.rpcInternalEdit",
+        { protocol: PROTOCOL_VERSION, docVersion: st.docVersion, view, occ: picked.occ, index }
+      );
+      await ec.api.applyEdit({ documentChanges: [te] });
+    } catch (e) {
+      setSt({ ...st, error: errMsg(e) });
+    }
+  };
+  return /* @__PURE__ */ jsxs2("div", { "data-testid": "internal-moves", style: { fontSize: 12, border: "1px solid rgba(128,128,128,0.35)", borderRadius: 4, padding: 4, margin: "4px 0" }, children: [
+    /* @__PURE__ */ jsxs2("div", { style: { fontSize: 11, opacity: 0.8 }, children: [
+      "internal editor: ",
+      closed ? "the block is finished" : picked ? `moves at ${picked.occ.map(heightName).join(" ")}` : "pick a point of the source or target slice"
+    ] }),
+    st.key === key && st.error && /* @__PURE__ */ jsx2("div", { "data-testid": "internal-error", children: st.error }),
+    st.key === key && st.note && /* @__PURE__ */ jsx2("div", { "data-testid": "internal-note", children: st.note }),
+    st.key === key && st.cs?.map((c, i) => /* @__PURE__ */ jsxs2("div", { style: { margin: "2px 0" }, children: [
+      /* @__PURE__ */ jsx2(
+        "button",
+        {
+          "data-testid": "imove",
+          "data-line": c.line,
+          disabled: !c.ok,
+          onClick: () => {
+            void apply(i);
+          },
+          title: c.ok ? "insert this step (checked)" : c.error,
+          children: /* @__PURE__ */ jsx2("code", { children: c.line })
+        }
+      ),
+      c.after && /* @__PURE__ */ jsxs2("span", { style: { fontSize: 11, opacity: 0.8 }, children: [
+        " → ",
+        c.after
+      ] }),
+      !c.ok && /* @__PURE__ */ jsxs2("span", { style: { fontSize: 11 }, children: [
+        " ✗ ",
+        c.error
+      ] })
+    ] }, i))
+  ] });
 }
 function DiagramViewer(props) {
   const [path, setPath] = React2.useState(() => Array(Math.max(0, props.dim - 3)).fill(0));
@@ -1210,6 +1296,7 @@ function DiagramViewer(props) {
           "Selected: ",
           /* @__PURE__ */ jsx2("span", { className: "font-code", children: describePicked(picked.scene, picked.p) })
         ] }),
+        props.edit && /* @__PURE__ */ jsx2(InternalMoves, { view: props.view, picked: picked?.p, closed: !!props.closed }),
         scene.slice && /* @__PURE__ */ jsxs2("details", { children: [
           /* @__PURE__ */ jsx2("summary", { className: "pointer", style: { fontSize: 11 }, children: "list view" }),
           /* @__PURE__ */ jsx2("ul", { "data-testid": "list-view", style: { fontSize: 11 }, children: listView(scene).map((l, i) => /* @__PURE__ */ jsx2("li", { className: "font-code", children: l }, i)) })
@@ -1671,7 +1758,7 @@ function Pane({ children, view, setView, testid }) {
 }
 function DiagramEditor(props) {
   const rs = useRpcSession2();
-  const ec = React3.useContext(EditorContext);
+  const ec = React3.useContext(EditorContext2);
   const [scene, setScene] = React3.useState();
   const [error, setError] = React3.useState();
   const [sel, setSel] = React3.useState();
@@ -1879,7 +1966,7 @@ function DiagramEditor(props) {
   ] });
 }
 function StepView({ st, view, uri, open, onReplace }) {
-  const ec = React3.useContext(EditorContext);
+  const ec = React3.useContext(EditorContext2);
   const goTo = () => {
     void ec.revealLocation({ uri, range: { start: st.range.start, end: st.range.start } });
   };
@@ -1944,7 +2031,7 @@ function ProofReader(props) {
   const [view, setView] = React3.useState({ structural: false, zoom: 1 });
   const [all, setAll] = React3.useState(false);
   const [repl, setRepl] = React3.useState();
-  const ec = React3.useContext(EditorContext);
+  const ec = React3.useContext(EditorContext2);
   const pos = props.pos;
   const replace = (section, fromStep) => {
     const key = `${section}.${fromStep}`;
@@ -2078,7 +2165,7 @@ function ProofReader(props) {
   ] });
 }
 function DiagramPanel(props) {
-  if (props.view !== void 0) return /* @__PURE__ */ jsx3(DiagramViewer, { ...props, view: props.view, title: props.title ?? "", dim: props.dim ?? 0 }, String(props.view));
+  if (props.view !== void 0) return /* @__PURE__ */ jsx3(DiagramViewer, { ...props, view: props.view, title: props.title ?? "", dim: props.dim ?? 0 }, `${props.pos?.uri}#${props.view}`);
   if (props.marker) return /* @__PURE__ */ jsx3(DiagramEditor, { ...props, marker: props.marker });
   return /* @__PURE__ */ jsx3(ProofReader, { ...props });
 }

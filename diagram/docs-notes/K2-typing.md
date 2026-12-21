@@ -14,6 +14,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/NbhdOrder.lean` | The poset of points `𝒢ⁿ(X)` of a dense diagram (`le`), the realisation relation `rel f` of a map, good embeddings, and their laws (`PtBnd`): `rel` is closed under the orders, functorial (`rel (f ≫ g) = rel f ∘ rel g`), and `le` is transitive. |
 | `Diagram/Typing/NbhdMin.lean` | `nbhd` is Dorn's minimal neighbourhood: `nbhd_spec`, `nbhd_minimal`, `nbhd_downClosed`. |
 | `Diagram/Typing/PointDec.lean` | Code points are Dorn's points: `labD` (the label at a dense point), `mem_points_iff`, `labelAt_eq_labD`, `localTyped_iff_dense`, `nbhd_points`. |
+| `Diagram/Typing/Degen.lean` | Degeneracy invariance: `nf_deg`, `nf_weakUnit`; the dense predicate `LocalTypedD` and `localTyped_iff_D`; `restrictZ_spec`, `pullback_id_iter`; local restrictions `resReg`/`resSing` (`nbRes_reg`, `nbRes_sing`); `TopDeg` (`TopDeg.degZ`) and `localTypedD_topDeg`, `localTyped_topDeg`. |
 | `Diagram/Typing/Sound.lean` | Decode soundness: `ObjSound`/`MorSound`, `decZ_sound` (one level), level zero, `decD_sound_one`. |
 | `Diagram/Typing/SoundMor.lean` | `MorSound` one level up (`morSound_succOps`), `DecId` one level up, the slices of a spliced diagram (`segsOK_slices`), position lemmas for segments and merged witnesses. |
 | `Diagram/Typing/DecComp.lean` | `mergeSegs_flat` (the singular witnesses of a merged composite, by position), `segsOK_wit`, `decComp_succOps`. |
@@ -21,6 +22,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/SoundAll.lean` | The bundle `Sound`, `compAssoc_of_dec`, `Sound.succ`, `sound0`, `compOK0`; `sound_ops`, `decD_sound`, `decR_sound`: every dimension. |
 | `Diagram/Typing/Typed.lean` | Boolean equality `eqOps` and `eqOps_sound`; `nf` (N3 normal form, empty sink); `idTo`; `sides`, `PointTyped`, `LocalTyped`, `pointOK`, `checkLocal`; `pointOK_iff`, `checkLocal_iff`. |
 | `Tests/Typing/Local.lean` | Kernel `decide` checks on K1's monoid. Typed: `x`, `f`, `m`, `e`, `(m f);m`, `f m`, `assoc`, plus `labelLawful?`. Rejected: `m`'s cone with the wrong generator, the wrong orientation, or a mislabelled port. |
+| `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
 | `Tests/Typing/Nbhd.lean` | On `m`: neighbourhoods of every dense point and of every code point, agreement of `labelAt` and `labD` on concrete points, and an axiom audit. |
 
 ## 2. The predicate
@@ -122,12 +124,41 @@ succeeds only when every slice decodes. So `LocalTyped` quantifies exactly over 
 minimal neighbourhood in `D`, the restriction to it exists, and its image is the down-set of the
 point (`nbhd_points`, from `decD_sound` and `nbhd_spec`).
 
+**Degeneracy invariance, top level** (`Degen`). The permitted degeneracies are N3's,
+`((labOps sig).iter n).Deg`. Over the rigid label level, units are identities, so these insert
+identity levels (weak units) at every depth. This is Dorn's notion. His collapses (`anc.tex:414`,
+`defn:singular_collapse_map` `anc.tex:4119`, `defn:family_collapse_map` `anc.tex:4205`) are
+label-preserving base changes along open surjections, injective on singular heights. Two cubes
+are geometrically equivalent when they have a common collapse (`defn:sum_geom_equiv`,
+`anc.tex:1256`). The comparison is by definitions, not a formal proof. Dorn states well-typedness
+only for normalised cubes (`anc.tex:7655`). Here the predicate is stated on any representative,
+and invariance is what makes that harmless.
+- `nf_deg`: `nf (tgt δ) = nf (src δ)` for every degeneracy, from N3's `norm_comp_deg_eq`
+  (correct operations, trivial units). `nf_weakUnit`: a weak unit has the identity's normal form.
+- `LocalTypedD` is the predicate on a dense diagram. `localTyped_iff_D`: a code is typed iff its
+  decoding is.
+- `pullback_id_iter`: pulling back along an identity gives the identity on the restriction, in
+  every dimension.
+- `localTypedD_topDeg`: if `δ` inserts identity levels at the top level (`TopDeg`, which is a
+  degeneracy by `TopDeg.degZ`), then `LocalTypedD δ.cod ↔ LocalTypedD δ.dom`. `localTyped_topDeg`
+  is the same for codes. The proof compares points one by one. A hit height has the same local
+  data on both sides (`nbRes_reg`, `nbRes_sing`). An inserted singular height has a weak unit as
+  its neighbourhood, with the normal form of the regular neighbourhood next to it.
+  - It assumes `NbhdValid`: restrictions of valid slices to their neighbourhoods are valid. This
+    is needed for `nf_weakUnit`.
+
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
 ## 4. Not yet done (K2 obligations still open)
 
-1. **Invariance under permitted degeneracies** (identity levels, weak units).
+1. **Invariance under permitted degeneracies**: done at the top level (`localTypedD_topDeg`),
+   assuming `NbhdValid`. Open:
+   - Dorn's `thm:restriction_of_collapse` (`anc.tex:1269`), the map-level pullback theory. For
+     a valid map and a good embedding, the restricted map is valid, its ends are the
+     restrictions, pullback is functorial, and it preserves degeneracies. This discharges
+     `NbhdValid` and gives invariance at every depth.
+   - The corollary `LocalTyped d ↔ LocalTyped (nf d)`.
 2. **Formation rules preserve `LocalTyped`** (composition, identity, whiskering, attach), and
    the derivations are interpreted soundly.
 3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
