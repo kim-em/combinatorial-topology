@@ -271,4 +271,74 @@ theorem agree_of_posF (hA : AtomBdry P) {p q : Nat} : ∀ {S T Pf Pb : Nat} {es 
 
 end Code
 
+/-! ## Sorted and sided heights from the checker -/
+
+section Splice
+
+variable {D R : Type} (o : LevelOps D R)
+
+/-- Cones on disjoint blocks, left to right, from `pos`. -/
+def SortedC : Nat → List (Cone R) → Prop
+  | _, [] => True
+  | pos, k :: ks => pos ≤ k.index ∧ SortedC (k.index + k.body.source.length) ks
+
+theorem spliceFwd_sorted : ∀ (ks : List (Cone R)) (pos : Nat) (cs out : List (Cospan R)),
+    spliceFwd o pos ks cs = .ok out → SortedC pos ks
+  | [], _, _, _, _ => trivial
+  | c :: ks, pos, cs, out, h => by
+    simp only [spliceFwd] at h
+    by_cases h1 : c.index < pos
+    · simp only [h1, ↓reduceIte, raise, reduceCtorEq] at h
+    simp only [h1, ↓reduceIte] at h
+    by_cases h2 : cs.length < c.index - pos + c.body.source.length
+    · simp only [h2, ↓reduceIte, raise, reduceCtorEq] at h
+    simp only [h2, ↓reduceIte] at h
+    by_cases h3 : (cs.drop (c.index - pos)).take c.body.source.length ≠ c.body.source
+    · simp only [h3, ne_eq, not_false_eq_true, ↓reduceIte, raise, reduceCtorEq] at h
+    simp only [h3, ↓reduceIte] at h
+    obtain ⟨tl, htl, -⟩ := bind_ok.mp h
+    exact ⟨by omega, spliceFwd_sorted ks _ _ _ htl⟩
+
+end Splice
+
+section Events
+
+variable {P : CheckedPres}
+
+theorem sortedE_of (hA : AtomBdry P) : ∀ {S T pos : Nat} {es : List Event} {F B : List (Cone Rew0)},
+    heightAux P S T es = some (F, B) → SortedC pos F → SortedE P pos es
+  | _, _, _, [], _, _, _, _ => trivial
+  | S, T, pos, e :: es, F, B, h, hF => by
+    obtain ⟨k, kb, F', B', rfl, rfl, hk, -, h'⟩ := heightAux_cons hA h
+    obtain ⟨h1, h2⟩ := hF
+    refine ⟨h1, sortedE_of hA h' ?_⟩
+    have : ({ k with index := e.1 } : Cone Rew0).body.source.length = lenS P e := hk
+    simpa [this] using h2
+
+theorem sideE_of (hA : AtomBdry P) {p : Nat} : ∀ {S T : Nat} {es : List Event}
+    {F B : List (Cone Rew0)}, heightAux P S T es = some (F, B) →
+    (∀ k ∈ F, k.index + k.body.source.length ≤ p ∨ p < k.index) → SideE P p es
+  | _, _, [], _, _, _, _ => fun _ h => absurd h (by simp)
+  | S, T, e :: es, F, B, h, hF => by
+    obtain ⟨k, kb, F', B', rfl, rfl, hk, -, h'⟩ := heightAux_cons hA h
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · have := hF _ List.mem_cons_self
+      simp only at this
+      rwa [hk] at this
+    · exact sideE_of hA h' (fun k hk => hF k (List.mem_cons_of_mem _ hk)) x hx
+
+theorem sideB_of (hA : AtomBdry P) {q : Nat} : ∀ {S T : Nat} {es : List Event}
+    {F B : List (Cone Rew0)}, heightAux P S T es = some (F, B) →
+    (∀ k ∈ B, k.index + k.body.source.length ≤ q ∨ q < k.index) → SideB P q S T es
+  | _, _, [], _, _, _, _ => trivial
+  | S, T, e :: es, F, B, h, hB => by
+    obtain ⟨k, kb, F', B', rfl, rfl, -, hkb, h'⟩ := heightAux_cons hA h
+    refine ⟨?_, sideB_of hA h' (fun k hk => hB k (List.mem_cons_of_mem _ hk))⟩
+    have := hB _ List.mem_cons_self
+    simp only at this
+    rwa [hkb] at this
+
+end Events
+
 end Diagram.Internal.Eval
