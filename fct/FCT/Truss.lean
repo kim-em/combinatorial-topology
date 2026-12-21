@@ -7,6 +7,7 @@ public import FCT.Truss.OpenBordism
 public import FCT.Truss.Determination
 public import FCT.Truss.Composition
 public import FCT.Truss.SingMap
+public import FCT.Truss.IsoBordism
 public import FCT.Truss.LabelledComposition
 public import FCT.Truss.Tower
 public import FCT.Truss.SnocTower
@@ -30,7 +31,8 @@ public import FCT.Truss.TowerNormalForm
 1-trusses (`FCT.Truss.Interval`, `FCT.Truss.IntervalClassification`); bordisms and labelled
 bordisms (`FCT.Truss.Bordism`, `FCT.Truss.OpenBordism`); singular determination, DD Lemma 2.51
 (`FCT.Truss.Determination`) and its existence half, packaged as
-`Bordism X Y ≃ SingMap X Y` (`FCT.Truss.SingMap`); composition, duality and the bordism category `TBord`
+`Bordism X Y ≃ SingMap X Y` (`FCT.Truss.SingMap`); invertible bordisms are unique isomorphisms
+of 1-trusses, DD Rmk 2.47 (`FCT.Truss.IsoBordism`); composition, duality and the bordism category `TBord`
 (`FCT.Truss.Composition`); composition of labelled bordisms and the category `LTBord C` of
 labelled 1-trusses (`FCT.Truss.LabelledComposition`), with change of labels along `C ⥤ D`
 (`FCT.Truss.Relabel`); 1-truss bundles and towers
