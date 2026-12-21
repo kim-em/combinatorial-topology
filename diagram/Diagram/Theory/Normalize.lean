@@ -9,6 +9,7 @@ import Diagram.Theory.Normalize.Orbit
 import Diagram.Theory.Normalize.Canonical
 import Diagram.Theory.Normalize.Dense
 import Diagram.Theory.Normalize.DenseNF
+import Diagram.Theory.Normalize.TowerReflection
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -77,9 +78,16 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   (`stage2_universal`, `stage2_ret_eq_false_iff`), `Dense.nfFull` is the full
   strict normal form, `Dense.nfFull_ok` its validity.
 
-## Not yet here (towers, N3)
+* `TowerReflection`: the Galois insertion `towerGI` (Transfer Prop. 2.44) in the
+  `Tower2` encoding.  Its content is the compatibility lemma
+  `triv_stage1_of_triv`.  From it, `towerC_isTop_iff` (Thm. 2.45) and
+  **`normalize2_isTop`**: the two-stage normaliser is terminal among all tower
+  coarsenings of height-2 towers.
 
-Terminality of the *composite* tower normaliser among all tower coarsenings
-(and recursion beyond height 2) needs the reflection/successor theorems of W2.2; HRV relative normalisation (N3) and canonical codes with residual
-symmetry (N4) are separate packets.
+## Not yet here (towers beyond height 2, N3, dense composite terminality)
+
+Recursion beyond height 2 (Construction 2.48) and HRV relative normalisation (N3)
+are not done.  For dense 2-diagrams each stage is terminal for its own class of
+coarsenings; terminality of the composite `Dense.nfFull` among all pin-respecting
+dense tower coarsenings (the dense analogue of `normalize2_isTop`) is not proved.
 -/

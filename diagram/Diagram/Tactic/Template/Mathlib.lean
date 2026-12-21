@@ -1,7 +1,13 @@
-import Diagram.Tactic.Template.Command
-import Mathlib.CategoryTheory.Monoidal.Hopf_
-import Mathlib.CategoryTheory.Monoidal.Mod
-import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+module
+
+public meta import Diagram.Tactic.Template.Command
+public import Diagram.Tactic.Template.Command
+public meta import Mathlib.CategoryTheory.Monoidal.Hopf_
+public import Mathlib.CategoryTheory.Monoidal.Hopf_
+public meta import Mathlib.CategoryTheory.Monoidal.Mod
+public import Mathlib.CategoryTheory.Monoidal.Mod
+public meta import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
 # Templates bound to Mathlib's classes (PLAN §8.1 T0, first part of T1)
@@ -13,6 +19,8 @@ anything by hand.  Extra laws that are lemmas rather than fields are added with 
 
 All laws are declared as theorems `Diagram.Templates.<Template>.<law>`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Templates
 
