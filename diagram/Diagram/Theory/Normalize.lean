@@ -22,6 +22,15 @@ public import Diagram.Theory.Normalize.DecideOK
 public import Diagram.Theory.Normalize.ZBundle
 public import Diagram.Theory.Normalize.ZDesc
 public import Diagram.Theory.Normalize.ZTotal
+public import Diagram.Theory.Normalize.ZPull
+public import Diagram.Theory.Normalize.ZPullNF
+public import Diagram.Theory.Normalize.ZComp
+public import Diagram.Theory.Normalize.ZFoldPath
+public import Diagram.Theory.Normalize.ZFoldResp
+public import Diagram.Theory.Normalize.ZCoarsePull
+public import Diagram.Theory.Normalize.ZTower
+public import Diagram.Theory.Normalize.ZDiagram
+public import Diagram.Theory.Normalize.ZDenseAgree
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -122,6 +131,35 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   `ZBundle.fold` reads it back.  **`ZBundle.reclass_ok`**: over a lawful level, the
   reclassification `reclass c = fold (nfOf c)` of every top coarsening of a valid bundle is
   valid in `Level.zz M`.  Coarse squares commute because fine squares do (`coarse_square`).
+* `ZPull`: maps of presented bases (`GMap`: elements to elements, arrows to paths), open
+  maps (`GMap.Open`), pullback of dense bundles (`ZBundle.pull`, `pull_ok`), and relations
+  between parallel paths respected by a bundle (`ZBundle.Resp`).
+* `ZPullNF`: over a lawful level, stage 1 commutes with pullback along open maps
+  (`ZBundle.nf_pull`; the closure pulls back, `closureFam_pull`), and coarse composites
+  along paths are descents of fine ones (`pathMap_nfOf`, `resp_nfOf`).
+* `ZComp`: normalising any coarsening of a dense bundle gives its normal form
+  (`ZBundle.nf_nfOf`, idempotence `nf_nf`).
+* `ZFoldPath`, `ZFoldResp`: composites along paths through `fold`/`unfold`
+  (`pathMap_fold`, `fold_unfold`), base change (`GMap.lift`, `lift_open`, `unfold_pull`,
+  `fold_pull`), and transport of validity and functoriality (`unfold_resp`, `fold_ok_resp`).
+* `ZCoarsePull`: **a coarsening `c` of the bottom bundle exhibits the fine upper bundle as
+  the pullback of the coarse one along an open map** of total posets
+  (`ZBundle.coarseQ`, `coarseQ_open`, `eq_pull_coarseQ`), and the refolded coarsening
+  `refoldC` (`nfOf_refoldC`).
+* `ZTower`: **dense towers of every height** (`E : ZBundle T (L.iter n)`), tower
+  coarsenings `TC n E` (a partial order by retained families, `TC.eq_of_fam`), the top-first
+  normaliser `TC.N` (Construction 2.48) and normal form `NF`.  Over a lawful level, for
+  valid `E`: targets are valid (`TC.target_ok`), `NF` commutes with pullback along open maps
+  (`NF_pull`), normalising a target gives the same normal form (`NF_target`), and
+  **`TC.isTop_N`**: the normaliser is terminal among all tower coarsenings, with no further
+  hypothesis; `TC.isTop_iff_eq_N`, `NF_ok`.
+* `ZDiagram`: dense `(n + 1)`-diagrams `Zigzag (L.iter n)` are dense towers over the point
+  (`ZBundle.ofZigzag`, `ZBundle.pointEquiv`, `ofZigzag_ok_iff`); their **top-first strict
+  normal form** `normalizeZ n X hX` is valid (`normalizeZ_ok`) and its normaliser is the
+  unique terminal tower coarsening (`isTop_normalizeZC`, `isTop_iff_eq_normalizeZC`);
+  normalising any tower coarsening gives it again (`normalizeZ_target`).
+* `ZDenseAgree`: at height 2 it is the lawful dense normal form,
+  `normalizeZ_one_eq_nfFullL : normalizeZ 1 D hD = Dense.nfFullL D _`.
 
 * `TowerReflection`: the Galois insertion `towerGI` (Transfer Prop. 2.44) in the
   `Tower2` encoding.  Its content is the compatibility lemma
@@ -149,13 +187,9 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   model `Compat` can fail, and terminal coarsenings need not exist
   (`not_exists_isTop_one`/`_two`; examples in `Tests.Normalize.TowerN`).
 
-## Not yet here (Lemma 2.42 for lawful towers of height at least 3, N3)
+## Not yet here
 
-For dense 2-diagrams over a lawful level the composite normal form `Dense.nfFullL` is
-terminal among all dense tower coarsenings, with no hypothesis (`DenseLawful`); the
-pinned `Dense.nfFull` is terminal only under `CompatTop`, which can fail
-(`DenseReflection`).  For `TowerN`, `Compat` is not proved for any class of towers of
-height at least 2 with cross labels: the per-position cross-label encoding fails it even
-for lawful labels, so lawful towers need bordism-style (`ZMap`) arrow labels, as in the
-dense case.
+Agreement of `normalizeZ` with HRV normalisation (N3) above height 2 is not proved.
+`TowerN` (per-position cross labels) fails `Compat` even for lawful labels
+(`Tests.Normalize.TowerNLawful`); lawful towers use the dense encoding of `ZTower`.
 -/

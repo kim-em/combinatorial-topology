@@ -5,13 +5,20 @@ public import Diagram.Typing.Label
 public import Diagram.Typing.Decode
 public import Diagram.Typing.DecodeFast
 public import Diagram.Typing.Nbhd
+public import Diagram.Typing.NbhdOrder
+public import Diagram.Typing.NbhdMin
 public import Diagram.Typing.Typed
 public import Diagram.Typing.Sound
 public import Diagram.Typing.SoundMor
+public import Diagram.Typing.DecComp
+public import Diagram.Typing.DecInj
+public import Diagram.Typing.SoundAll
+public import Diagram.Typing.PointDec
 
 /-! # K2: reference typing
 
 The label level of a signature with typed ports (`Label`), decoding of sparse codes to dense
-zigzags over it (`Decode`), minimal neighbourhoods of points (`Nbhd`), and the local
+zigzags over it (`Decode`), minimal neighbourhoods of points (`Nbhd`; the order on points and the proof that `nbhd` is the
+minimal neighbourhood in `NbhdOrder`, `NbhdMin`), and the local
 well-typedness predicate `LocalTyped` with its decision procedure `checkLocal` (`Typed`).
 See `docs-notes/K2-typing.md`. -/

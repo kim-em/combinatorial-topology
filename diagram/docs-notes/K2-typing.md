@@ -11,9 +11,17 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/Label.lean` | `labLevel sig`: the label level. Objects are `Cell0`; morphisms are `(a, label, b)`, and a step has to pass K0's `checkLabel`, which types each port by the generator recorded in `GenEntry.ports` (`sigPortGen`). `lawful_labLevel` proves it is an N3 `Lawful` (rigid) level whenever `LabelLawful` holds. `labelLawful?` decides that, and `labelLawful?_sound` proves the decision correct. |
 | `Diagram/Typing/Decode.lean` | `decD`/`decR`: sparse codes to dense `Zⁿ(labLevel)` (`sparseToDense` at each level). |
 | `Diagram/Typing/Nbhd.lean` | Embedding trees `Emb`, `restrict`, `pullback`, and the minimal neighbourhood `nbhd` of a point, defined at every level. |
+| `Diagram/Typing/NbhdOrder.lean` | The poset of points `𝒢ⁿ(X)` of a dense diagram (`le`), the realisation relation `rel f` of a map, good embeddings, and their laws (`PtBnd`): `rel` is closed under the orders, functorial (`rel (f ≫ g) = rel f ∘ rel g`), and `le` is transitive. |
+| `Diagram/Typing/NbhdMin.lean` | `nbhd` is Dorn's minimal neighbourhood: `nbhd_spec`, `nbhd_minimal`, `nbhd_downClosed`. |
+| `Diagram/Typing/PointDec.lean` | Code points are Dorn's points: `labD` (the label at a dense point), `mem_points_iff`, `labelAt_eq_labD`, `localTyped_iff_dense`, `nbhd_points`. |
 | `Diagram/Typing/Sound.lean` | Decode soundness: `ObjSound`/`MorSound`, `decZ_sound` (one level), level zero, `decD_sound_one`. |
+| `Diagram/Typing/SoundMor.lean` | `MorSound` one level up (`morSound_succOps`), `DecId` one level up, the slices of a spliced diagram (`segsOK_slices`), position lemmas for segments and merged witnesses. |
+| `Diagram/Typing/DecComp.lean` | `mergeSegs_flat` (the singular witnesses of a merged composite, by position), `segsOK_wit`, `decComp_succOps`. |
+| `Diagram/Typing/DecInj.lean` | `DecInjO`, `DecInjM`, `IdOK`; `segs_unique`; `decInjO_succOps`, `decInjM_succOps`; level zero. |
+| `Diagram/Typing/SoundAll.lean` | The bundle `Sound`, `compAssoc_of_dec`, `Sound.succ`, `sound0`, `compOK0`; `sound_ops`, `decD_sound`, `decR_sound`: every dimension. |
 | `Diagram/Typing/Typed.lean` | Boolean equality `eqOps` and `eqOps_sound`; `nf` (N3 normal form, empty sink); `idTo`; `sides`, `PointTyped`, `LocalTyped`, `pointOK`, `checkLocal`; `pointOK_iff`, `checkLocal_iff`. |
 | `Tests/Typing/Local.lean` | Kernel `decide` checks on K1's monoid. Typed: `x`, `f`, `m`, `e`, `(m f);m`, `f m`, `assoc`, plus `labelLawful?`. Rejected: `m`'s cone with the wrong generator, the wrong orientation, or a mislabelled port. |
+| `Tests/Typing/Nbhd.lean` | On `m`: neighbourhoods of every dense point and of every code point, agreement of `labelAt` and `labD` on concrete points, and an axiom audit. |
 
 ## 2. The predicate
 
@@ -39,45 +47,92 @@ with `checkLabel` gives the same ports.
 - `lawful_labLevel`, `labelLawful?_sound`;
 - `eqOps_sound`: Boolean equality decides equality of dense diagrams in every dimension;
 - `pointOK_iff`, `checkLocal_iff`: `checkLocal = true ↔ LocalTyped`, with `LocalTyped` stated
-  using propositional equality of normal forms.
+  using propositional equality of normal forms;
+- decode soundness (below).
+- neighbourhood minimality (below).
+
+**Decode soundness** holds in every dimension, for a lawful label table (`LabelLawful`,
+decided by `labelLawful?`). `decD_sound`: a checked `n`-diagram decodes to a valid object
+of `Zⁿ(labLevel sig)`. `decR_sound`: a checked `n`-rewrite decodes to a valid morphism
+between the decoded endpoints. The proof is a joint induction (`sound_ops`) on the bundle
+`Sound`:
+- `ObjSound`, `MorSound`: decode soundness for diagrams and rewrites
+  (`objSound_succOps` via `decZ_sound`; `morSound_succOps`).
+- `DecId`, `DecComp`: identities and composites decode to identities and composites
+  (`decId_succOps`; `decComp_succOps`).
+- `DecInjO`, `DecInjM`: decoding is injective on checked codes (`decInjO_succOps`,
+  `decInjM_succOps`).
+- `IdOK`, `CompOK`, `CompAssoc`: the codes have checked identities, checked composites
+  (K1's `compOK_succOps`) and associative composition (`compAssoc_of_dec`).
+- `Lawful`: the label level is lawful (`Lawful.zz` one level up).
+
+How the pieces fit:
+- `decComp_succOps`. `compOK_succOps` makes the composite checked, so `morSound_succOps`
+  decodes it. The singular maps compose (`compS_dense`), and so do the regular maps
+  (`regDual_comp`). The regular components are identities, which compose by `Lawful`.
+  The singular components come from `mergeSegs_flat`. Under a `keep` of `g`, the merged
+  witness is `f`'s. Under a cone of `g`, it is `g`'s witness over a `keep` of `f`, and the
+  lower composite of the two over a cone of `f`. That lower composite decodes through
+  `DecComp` one level down. Identity-body stripping does not change the witnesses.
+- `decInjM_succOps`. The two codomains decode to the same zigzag, so they are equal
+  (`decInjO_succOps`). The singular maps and witnesses agree, the witnesses by `DecInjM`
+  one level down. `segs_unique` then recovers the segments. A `keep` against a width-one
+  cone with an identity witness is ruled out because `checkCone` rejects identity cones.
+  Cone sources come from the domain and targets from the codomain. Regular witnesses are
+  recomputed from the cone equations (`chain_reg_unique`).
+- `compAssoc_of_dec`. Both bracketings decode to the same composite in the lawful level
+  (`Lawful.assoc`), so they are equal by `DecInjM`. Level zero has checked composites
+  under `LabelLawful.closed` (`compOK0`).
+
+**Neighbourhood minimality** holds in every dimension, over any level `L`. The points of a
+dense `n`-diagram `X` form Dorn's poset `𝒢ⁿ(X)` (`NbhdOrder`, `anc.tex:5780–5990`), stated
+without reference to the neighbourhood code:
+- `le X q p`: `q → p`. At the top level, the regular heights `rⱼ`, `rⱼ₊₁` lie below the singular
+  height `sⱼ`. Then `(rⱼ, q) → (sⱼ, p)` when the leg `fwd j` relates `q` to `p`, and points at the
+  same height compare in the slice.
+- `rel f q p`: the realisation of a map `f` (Dorn's `R(f)`, at every depth). A regular height in
+  the closure of a fibre has four two-step paths to the singular height. All of them are allowed,
+  and no composite morphism is formed.
+- `PtBnd`: `rel` is closed downwards and upwards, and `le` is transitive. The realisation is
+  **functorial**, `rel (f ≫ g) = rel f ∘ rel g` (Dorn's `lem:order_realisation_functorial`, in
+  every depth). The proof walks along empty fibres (`walk`, Dorn's edge induction).
+
+`nbhd_spec`: for a valid `X` and a point `p` (`le X p p`), `nbhd X p` succeeds, the restriction
+to it succeeds, and its image (`inImg`, read off the tree) is exactly `{q | le X q p}`.
+`nbhd_minimal`: it is contained in every embedding whose image is downward closed and contains
+`p`. `nbhd_downClosed`: its own image is such an embedding. These are Dorn's
+`claim:minimal_endpoints_delimit_neighbourhoods` and `claim:minimal_subfamily_is_minimal`.
+
+The proof is an induction on the level (`NbBnd.zz`) of three facts about good embeddings:
+- restriction succeeds;
+- pullback along a valid map succeeds, is good, and its image is the preimage `Pre (rel f)`;
+- the neighbourhood is good, and its image is the down-set.
+
+A good embedding is a window tree whose regular fibres are the leg-preimages of the adjacent
+singular fibres. `pullbackZ` pulls a regular height back along one chosen path: `regC` of the
+first regular height that hits it, or `fwd ≫ singC`. `contrib_rr`, `contrib_a` and `contrib_b`
+show that every other path gives the same preimage. They use the conditions of `ZMap.OK` (`left`,
+`right`, `inner`, `empty`), tightness, and functoriality one level down.
+
+**Code points are Dorn's points** (`PointDec`). If a code `d` decodes to `D`, then
+`p ∈ points d ↔ le D p p` (`mem_points_iff`), and the label of the code at `p` is the label of `D`
+at `p` (`labelAt_eq_labD`, with `labD` read off the zigzag). No checking is needed, since decoding
+succeeds only when every slice decodes. So `LocalTyped` quantifies exactly over the points of
+`𝒢ᵐ(D)` (`localTyped_iff_dense`). For a checked code under `LabelLawful`, every code point has its
+minimal neighbourhood in `D`, the restriction to it exists, and its image is the down-set of the
+point (`nbhd_points`, from `decD_sound` and `nbhd_spec`).
 
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
 ## 4. Not yet done (K2 obligations still open)
 
-1. **Decode soundness** (in progress, `Diagram/Typing/Sound.lean`): if the K0 check succeeds,
-   the decoded diagram is `ObjOK`.
-   - Done:
-     - `decZ_sound`: one level, for diagrams, given `ObjSound` and `MorSound` below.
-     - `objSound0` and `morSound0`: level zero, with no hypothesis on ports.
-     - `decD_sound_one`: 1-diagrams.
-     - `Signature.rulesTyped` / `comp_checkR` (K0, `Core/Rules.lean`): the level-0 gap.
-       A hand-written table must type each composite by its source generator. Under that,
-       level-0 composition is closed.
-     - `morSound_succOps` (`Diagram/Typing/SoundMor.lean`): `MorSound` one level up. The
-       dense map `decZM` of a checked sparse rewrite is `ZMap.OK` between the decoded
-       endpoints. The hypotheses at the level below are `ObjSound`, `MorSound`, `DecId`
-       (the identity decodes to the identity), `DecComp` (composites decode to composites)
-       and a `Lawful` label level. Each `keep` segment gives an identity body, discharged
-       by `Lawful`. Each cone's equations, decoded through `DecComp`, give `left`, `right`,
-       `inner` and `empty`.
-     - `segsOK_slices`: the slices of a spliced diagram. At segment boundaries the regular
-       slices are the domain's. At a `keep` the singular slice is the domain's; at a cone it
-       is the cone's target slice.
-     - `decId_succOps`: `DecId` one level up. `decId0`, `decComp0`: level zero.
-     - `morSound_one`, `decD_sound_two`: rewrites of 1-diagrams and 2-diagrams, for a lawful
-       label table (`LabelLawful`, decided by `labelLawful?`).
-   - Remaining: `DecComp` one level up, i.e. `decZM` of `compS f g` is `ZMap.comp` of the
-     decodings. K1's `compOK_succOps` and its segment lemmas (`Internal/CompCheck.lean`)
-     are the starting point. After that, induction on the dimension.
-2. **Neighbourhood correctness**: `nbhd` yields the minimal neighbourhood (Dorn's `A//p`).
-3. **Invariance under permitted degeneracies** (identity levels, weak units).
-4. **Formation rules preserve `LocalTyped`** (composition, identity, whiskering, attach), and
+1. **Invariance under permitted degeneracies** (identity levels, weak units).
+2. **Formation rules preserve `LocalTyped`** (composition, identity, whiskering, attach), and
    the derivations are interpreted soundly.
-5. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
+3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
    on examples so far.
-6. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.
+4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.
    This fragment rejects them.
-7. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
+5. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
    and it is out of scope.
