@@ -4,7 +4,7 @@ public import FCT.Geometry.ClosedBundle
 public import FCT.Geometry.LinearHomeo
 
 /-!
-# The realisation of a closed 1-truss layer by heights (work in progress)
+# Heights on a closed 1-truss layer
 
 For a 1-truss bundle `p : Bundle B E` with closed fibres and a height function `h : E → ℝ`, a
 point `x` of `|Δ E|` has a base point `map p.proj x` in `|Δ B|` and a height
@@ -13,9 +13,10 @@ point `x` of `|Δ E|` has a base point `map p.proj x` in `|Δ B|` and a height
 (`height_eq_sheetHeight`).  The comparison of heights with sheet heights is termwise
 (`height_sub_sheetHeight`).
 
-This file is the start of piece 3b of `ClosedCoarseningRealised` (Wei, `lift_affine`, statement
-only).  The plan for the image computation, injectivity, the cell analysis and the placement of
-heights is recorded in the G1 brief.
+Heights (`IsHeight`) are strictly frame-increasing on each fibre and `0` at the frame-first
+element; the **top height** at a base point weighs the heights of the frame-last elements.  These
+are used by the embedding by base point and height (`FCT.Geometry.ClosedEmbedding`) and the lift
+through a closed layer (`FCT.Geometry.ClosedLift`; Wei, `lift_affine`, statement only).
 -/
 
 @[expose] public section

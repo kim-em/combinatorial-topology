@@ -27,9 +27,10 @@ The geometric input remains, isolated as a statement with its consumer:
 * `ClosedCoarseningRealised`: every coarsening of fibrewise closed towers over a finite base is
   realised by a stratum-carrying bi-PL homeomorphism of order-complex realisations (Wei's
   `closed_tower`, whose single-layer step is `lift_pl`).  This is the geometric input.  It needs
-  common subdivisions of order complexes and PL lifting through one closed 1-truss layer, which
-  Tau Ceti does not yet provide.  Consumers: `realisation_invariance_of`,
-  `STower.realisation_invariance`.
+  common subdivisions of order complexes and PL lifting through one closed 1-truss layer.
+  Consumers: `realisation_invariance_of`,
+  `STower.realisation_invariance`.  It is proved downstream, in `FCT.Geometry.ClosedRealisation`
+  (`STower.closedCoarseningRealised`, `STower.exists_realisation_invariance`).
 
 ## Main declarations
 

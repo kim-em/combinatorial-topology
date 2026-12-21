@@ -28,5 +28,7 @@ from linear embeddings with one image (`FCT.Geometry.LinearHomeo`), all importin
 Tau Ceti; and the realisation of a completed tower with its strata, old part and marked images, and
 the geometric half of Prop 3.7 (`FCT.Geometry.Realisation`); and Wei's Lemma 3.10: completed coarsenings (`FCT.Geometry.CompletionCoarsening`), the transport
 half and the combinatorial input, with the geometric input isolated as a statement
-(`FCT.Geometry.Invariance`).
+(`FCT.Geometry.Invariance`); the geometric input, proved by lifting coarsenings through closed
+layers (`FCT.Geometry.ClosedBundle`, `ClosedLayer`, `ClosedEmbedding`, `ClosedLift`) and tower
+induction (`FCT.Geometry.ClosedRealisation`), which makes Lemma 3.10 unconditional.
 -/
