@@ -92,6 +92,11 @@ lemma coords_conePt_apply_of_ne {p : P} (hp : p ≠ z) :
   rw [coords_conePt]
   simp [coords_vertex_apply, hp]
 
+lemma conePt_mem_openStar_of_lt (ht1 : t < 1) : conePt hy t ht ∈ openStar z := by
+  change 0 < coords (conePt hy t ht) z
+  rw [coords_conePt_apply_self]
+  linarith
+
 lemma conePt_mem_spanned {M : Set P} (hzM : z ∈ M) (hyM : y ∈ spanned M) :
     conePt hy t ht ∈ spanned M := by
   intro p hp
