@@ -44,10 +44,11 @@ jobs:
           use-mathlib-cache: "true"
           use-github-cache: "true"
           lake-package-directory: diagram
-      - name: Build Diagram and Tests
+      - name: Build Diagram, DiagramWidget and Tests
         working-directory: diagram
-        # Builds every Tests module via the glob, including Tests.Reproofs.* and Tests.Fixtures.*.
-        run: lake build Diagram Tests
+        # Every Tests module via the glob (Tests.Reproofs.*, Tests.Fixtures.*, Tests.Widget.*) and
+        # the widget library (committed bundle; no Node needed).
+        run: lake build Diagram DiagramWidget Tests
       - name: Headless replay of re-proofs and fixtures (fresh lean process)
         working-directory: diagram
         run: ../scripts/replay.sh Tests/Reproofs/*.lean Tests/Fixtures/*.lean

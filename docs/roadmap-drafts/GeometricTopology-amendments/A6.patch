@@ -1,0 +1,31 @@
+diff --git a/TauCetiRoadmap/GeometricTopology/README.md b/TauCetiRoadmap/GeometricTopology/README.md
+index 9fa3fbb43..f02eef51b 100644
+--- a/TauCetiRoadmap/GeometricTopology/README.md
++++ b/TauCetiRoadmap/GeometricTopology/README.md
+@@ -1167,6 +1167,26 @@ theorem: a locally flat `Sⁿ⁻¹ ⊂ Sⁿ` bounds a ball on each side.
+ *Needs:* Tau Ceti `TauCeti.IsBicollar`, `TauCeti.BrownBicollaring`, `TauCeti.brownBicollaring`;
+ Mathlib `Homeomorph`.
+ 
++### 2.2a PL Schoenflies in dimensions two and three
++
++Prove the PL Schoenflies theorem in dimensions `2` and `3`: for `k ∈ {2, 3}`, a PL embedded
++`(k−1)`-sphere in a PL `k`-sphere separates it into two components whose closures are PL
++`k`-balls, each with the given sphere as boundary through the given parametrization. For `k = 2`
++argue through triangulations, by induction on the number of triangles inside the curve; for
++`k = 3` deduce it from Alexander's theorem of Layer 8.1, which bounds a ball on each side, together
++with the PL comparison of §2.1a. A PL embedded `2`-sphere in a PL `3`-manifold with a chart
++avoiding a point on one side bounds a PL ball on that side. The four-dimensional PL Schoenflies
++problem is open and is not a target.
++
++*Needs:* §§1.6, 2.1, 2.1a, 2.2, 8.1, 11.1a.
++
++**Checks.**
++
++- The boundary of a tetrahedron in `∂Δ⁴`, the PL `3`-sphere: both complementary closures are PL
++  `3`-balls.
++- A properly embedded PL disc cutting the `3`-ball: each side is a PL `3`-ball.
++- The Alexander horned sphere is not PL, so it is outside the theorem.
++
+ ### 2.3 The annulus theorem
+ 
+ The statement is the pinned `TauCeti.AnnulusConjecture n`: two locally flat embeddings `f, g`

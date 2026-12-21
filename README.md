@@ -15,7 +15,7 @@ Checks (all run in CI, `.github/workflows/ci.yml`):
 ```bash
 python3 scripts/check-imports.py      # package graph: diagram Mathlib-only, one Mathlib pin, no reference clones
 python3 scripts/check-fixtures.py     # fixture schema
-cd diagram && lake exe cache get && LAKE_RESTORE_ARTIFACTS=true lake build Diagram Tests
+cd diagram && lake exe cache get && LAKE_RESTORE_ARTIFACTS=true lake build Diagram DiagramWidget Tests
 ../scripts/replay.sh Tests/Reproofs/*.lean Tests/Fixtures/*.lean   # headless replay (`lake lean`)
 lake env lean --run ../scripts/Audit.lean --roots Diagram,Tests --modules Diagram \
   --pending ../scripts/module-system-pending.txt \

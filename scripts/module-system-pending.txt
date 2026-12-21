@@ -1,6 +1,6 @@
 # Library modules not yet converted to the Lean module system (docs/Conventions.md §2).
 # `scripts/Audit.lean --pending` allows exactly these. New library files must be modules;
-# C0 and K0 files merged before the M0 conventions were added by I0. Otherwise it only shrinks.
+# C0, K0 and U0 files merged before the M0 conventions were added by I0. Otherwise it only shrinks.
 # Owner of each conversion in brackets. Convert leaves first; `Diagram` (the root) last.
 Diagram.Conventional.Action       # [C0]
 Diagram.Conventional.Braided      # [C0]
@@ -27,5 +27,9 @@ Diagram.Tactic.Select             # [C0]
 Diagram.Theory.Shape              # [K0]
 Diagram.Theory.Shape.DenseSparse  # [K0]
 Diagram.Theory.Shape.Level        # [K0]
-Diagram                           # [C0/K0] after the files above
+Diagram.Widget                    # [U0]
+Diagram.Widget.Edit               # [U0]
+Diagram.Widget.Panel              # [U0]
+Diagram.Widget.Scene              # [U0]
+Diagram                           # [C0/K0/U0] after the files above
 FCT.DiagramSmoke                  # [I0] once `Diagram` is a module

@@ -23,8 +23,9 @@ spaces, and the simplicial set of entrance paths. The headline theorems are thes
   classifying stratification of its entrance poset.
 - *Entrance paths.* The stratified maps from the classifying stratifications of the simplices
   `[n]` form a simplicial set with a map to the nerve of the entrance poset. For finite regular
-  cell complexes and their open constructible subsets this map is a categorical equivalence, so
-  entrance paths up to homotopy form the entrance poset.
+  cell complexes and their open constructible subsets its homotopy category is equivalent to the
+  entrance poset: entrance paths up to homotopy form the poset. Moreover the map to the nerve is a
+  categorical equivalence of quasicategories.
 
 The roadmap builds on Mathlib's Alexandrov and upper/lower-set topologies, connectedness and
 quotient maps, compact-open mapping spaces, simplicial sets and nerves, and on Tau Ceti's finite
@@ -40,8 +41,10 @@ which `TauCeti.IsStratification` comes.
   coarsenings.
 - **Layer 2** constructs the classifying stratification of a finite poset, compares regular cell
   complexes with it, and builds stratified mapping spaces and stratumwise bundles.
-- **Layer 3** constructs the simplicial set of entrance paths and proves the comparison with the
-  nerve for regular cell complexes.
+- **Layer 3** constructs the simplicial set of entrance paths, identifies its homotopy category
+  for regular cell complexes with the entrance poset, and then proves the comparison with the
+  nerve as quasicategories. That last section, §3.3, is the hardest of the roadmap, at the level of
+  current work on exit paths; nothing else in the roadmap uses it.
 
 ## Conventions
 
@@ -169,7 +172,7 @@ For a finite poset `P`, the **classifying stratification** of `P` is
   §16.1a read through `OrderDual`.
 
 *Needs:* §§1.1–1.2; RegularCellComplexes §2.1; Tau Ceti `AbstractSimplicialComplex.orderComplex`,
-`orderComplexMap`, `openStarRealization`, the cone on a realization and the join laws of
+`orderComplexMap`, `openStarRealization`, the cone on a realization and the join laws;
 GeometricTopology §11.1.
 
 **Checks.**
@@ -246,28 +249,50 @@ monotone maps of §2.1. Prove:
   not a categorical equivalence: `Entr S¹` is the singular simplicial set of the circle, whose
   homotopy category is the fundamental groupoid, with automorphism group `ℤ` at each point.
 
-### 3.2 Regular cell complexes
+### 3.2 Regular cell complexes: the homotopy category
 
 Prove that for a finite regular CW complex `X`, stratified by its open cells, and for every open
-constructible subset `U` of it, `Entr U ⟶ nerve P_U` is a categorical equivalence
-(`TauCeti.IsCategoricalEquivalence`), where `P_U` is the entrance poset of `U`. Route: `Entr U` is a
-quasicategory, by filling inner horns through the conical charts of §2.2; for strata `s ≤ t` the
-mapping space from a point of `U_s` to a point of `U_t` in `Entr U` is contractible, by reduction to
-the open star of `t`, which is a cone; and for `s ≰ t` it is empty. Compare the mapping spaces used
-with Tau Ceti's model (`TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`) explicitly. Deduce
-that the homotopy category of `Entr U` is equivalent to `P_U` as a category, the classes of entrance
-paths from `s` to `t` forming a single element when `s ≤ t` and none otherwise.
+constructible subset `U` of it, the homotopy category of `Entr U` (Mathlib `SSet.hoFunctor`) is
+equivalent to the entrance poset `P_U` of `U` as a category, compatibly with the map to
+`nerve P_U`: for points `x ∈ U_s` and `y ∈ U_t` there is an entrance path from `x` to `y` iff
+`s ≤ t`, and any two are homotopic through the `2`-simplices of `Entr U`. Route: reduce to the open
+star of the stratum of `y`, which is the open cone of §2.1 and in which entrance paths contract
+radially; every stratum of `U` is an open cell, hence contractible, which gives uniqueness within
+a stratum.
 
-*Needs:* §3.1; RegularCellComplexes §2.1; Tau Ceti `TauCeti.IsCategoricalEquivalence`,
-`TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`, the homotopy category of a quasicategory;
-Mathlib `SSet.Quasicategory`, `CategoryTheory.nerve`.
+*Needs:* §3.1; RegularCellComplexes §2.1; Mathlib `SSet.hoFunctor`, `CategoryTheory.nerve`,
+`CategoryTheory.Equivalence`.
 
 **Checks.**
 
-- For the triangle the homotopy category of `Entr` is the dual of the poset of nonempty subsets of a
-  three-element set; for the bigon the two edges give two distinct objects with the same incidence.
+- For the triangle the homotopy category of `Entr` is equivalent to the dual of the poset of
+  nonempty subsets of a three-element set; for the bigon the two edges give two inequivalent
+  objects with the same incidences.
 - For the cut interval of §1.1, an open constructible subset of the closed interval with three
-  cells, the homotopy category is the cospan `a → p ← b`.
+  cells, the homotopy category is equivalent to the cospan `a → p ← b`.
+
+### 3.3 Regular cell complexes: the quasicategory comparison
+
+Prove that for `X` and `U` as in §3.2, `Entr U` is a quasicategory (Mathlib `SSet.Quasicategory`)
+and `Entr U ⟶ nerve P_U` is a categorical equivalence of quasicategories
+(`SSet.QCat.IsCategoricalEquivalence`). Route: fill inner horns through the conical charts of
+§2.2; for strata `s ≤ t` prove the mapping space from a point of `U_s` to a point of `U_t` in
+`Entr U` contractible, by reduction to the open star of `t`, which is a cone, and for `s ≰ t`
+empty; compare the mapping spaces used with Tau Ceti's model
+(`TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`) explicitly. The equivalence of homotopy
+categories of §3.2 does not imply this: the map from the singular simplicial set of the
+`2`-sphere, with one stratum, to `Δ[0]` induces an equivalence of homotopy categories and is not a
+categorical equivalence.
+
+*Needs:* §3.2; Tau Ceti `SSet.QCat.IsCategoricalEquivalence`,
+`TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`; Mathlib `SSet.Quasicategory`,
+`CategoryTheory.nerve`.
+
+**Checks.**
+
+- For the stratified simplex `[n]`, `Entr [n] ⟶ nerve [n]` is a categorical equivalence; this is
+  the case `X = |Δ([n])|` with its classifying stratification, a regular cell complex by
+  RegularCellComplexes §2.1 applied to the simplex.
 
 ## Worked examples
 
@@ -275,7 +300,7 @@ Mathlib `SSet.Quasicategory`, `CategoryTheory.nerve`.
   subset of it.
 - The closed triangle with its seven open faces, and its open star of a vertex as an open
   constructible subset.
-- The circle with one stratum, where §3.2's comparison fails.
+- The circle with one stratum, where the comparisons of §§3.2–3.3 fail.
 
 ## Scope and ownership
 
@@ -285,7 +310,7 @@ Mathlib `SSet.Quasicategory`, `CategoryTheory.nerve`.
   stratification of finite regular cell complexes, stratified maps and their mapping spaces,
   stratumwise locally trivial bundles, the entrance simplicial set, and the comparison of entrance
   paths with the entrance poset for finite regular cell complexes and their open constructible
-  subsets.
+  subsets, both through the homotopy category and as quasicategories.
 - AlgebraicTopologyPartII §§16.1a–16.1e own smooth stratifications, Whitney's condition (b), control
   data and Thom's isotopy lemma; ImplicitAtlases §6.1 owns cell-like stratifications. Neither is
   restated here.
@@ -304,7 +329,9 @@ Mathlib `SSet.Quasicategory`, `CategoryTheory.nerve`.
   Layer 1.
 - `ContinuousMap` with the compact-open topology, `ContinuousMap.curry`, `FiberBundle`,
   `Trivialization`: §2.2.
-- `SSet`, `CategoryTheory.nerve`, `SSet.Quasicategory`, `SimplexCategory`: Layer 3.
+- `SSet`, `CategoryTheory.nerve`, `SimplexCategory`, `SSet.hoFunctor`
+  (`Mathlib/AlgebraicTopology/SimplicialSet/HomotopyCat.lean`): §§3.1–3.2.
+- `SSet.Quasicategory` (`Mathlib/AlgebraicTopology/Quasicategory/Basic.lean`): §3.3.
 
 ### From Tau Ceti
 
@@ -312,12 +339,14 @@ Mathlib `SSet.Quasicategory`, `CategoryTheory.nerve`.
   `TauCeti.IsStratification`, `TauCeti.isStratification_iff_continuous`
   (`TauCeti/Topology/Stratification/CellLike.lean`): §1.1.
 - `AbstractSimplicialComplex.orderComplex`, `orderComplexMap`, `openStarRealization`: §2.1.
-- `TauCeti.IsCategoricalEquivalence`, `TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`: §3.2.
+- `SSet.QCat.IsCategoricalEquivalence`
+  (`TauCeti/AlgebraicTopology/Quasicategory/CategoricalEquivalence.lean`),
+  `TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`: §3.3.
 
 ### From TauCetiRoadmap.RegularCellComplexes
 
 - §2.1, the homeomorphism from the order complex of the face poset onto a finite regular CW complex
-  carrying closed cells to subcomplexes.
+  carrying closed cells to subcomplexes: §§2.1, 3.2.
 
 ### From TauCetiRoadmap.GeometricTopology
 
@@ -331,5 +360,3 @@ Mathlib `SSet.Quasicategory`, `CategoryTheory.nerve`.
 - J. Lurie, *Higher Algebra*, Appendix A.6 (exit paths of conical stratifications).
 - D. Treumann, *Exit paths and constructible stacks*, Compos. Math. 145 (2009).
 - A. Björner, *Posets, regular CW complexes and Bruhat order*, European J. Combin. 5 (1984).
-- A. Campbell, *A counterexample in quasi-category theory*, Proc. Amer. Math. Soc. 148 (2020), for
-  the criteria used to recognize categorical equivalences.
