@@ -94,4 +94,8 @@ theorem R_holds {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B] (M : Mo
   M.eq3 .relation 3 ctr idaa hR 0 0 [[(0, 2), (1, 2)]] [] hseq (by decide) (by decide)
     (by decide) (by decide) rfl
 
+/-- `Ctr` has no 3-generators and no 4-dimensional declarations. -/
+example : bd3ReadB Ctr = true := by decide +kernel
+example : sidesResolve4B Ctr = true := by decide +kernel
+
 end K1EvalSidesTest
