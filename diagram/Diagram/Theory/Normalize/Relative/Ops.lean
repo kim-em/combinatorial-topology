@@ -78,7 +78,7 @@ def singSink (S : List (ZMap L)) (n : ℕ) : List L.Mor :=
 
 /-- Restrict a zigzag to the singular heights in the image of a strictly monotone
 `σ` (deleting the others, which are identity cospans when this is used). -/
-def _root_.Diagram.Theory.Shape.Zigzag.restrict (P : Zigzag L) {m : ℕ} (σ : Fin m → Fin P.len) : Zigzag L where
+@[reducible] def _root_.Diagram.Theory.Shape.Zigzag.restrict (P : Zigzag L) {m : ℕ} (σ : Fin m → Fin P.len) : Zigzag L where
   len := m
   reg p := P.reg (rep σ p)
   sing k := P.sing (σ k)
@@ -86,7 +86,7 @@ def _root_.Diagram.Theory.Shape.Zigzag.restrict (P : Zigzag L) {m : ℕ} (σ : F
   bwd k := P.bwd (σ k)
 
 /-- The simple degeneracy re-inserting the deleted identity cospans. -/
-def insMap (P : Zigzag L) {m : ℕ} (σ : Fin m → Fin P.len) : ZMap L where
+@[reducible] def insMap (P : Zigzag L) {m : ℕ} (σ : Fin m → Fin P.len) : ZMap L where
   dom := P.restrict σ
   cod := P
   sing := σ
@@ -142,7 +142,7 @@ def sSink (h : Fin T.len) : List L.Mor := O.legA T S h :: O.legB T S h :: singSi
 def dS (h : Fin T.len) : L.Mor := O.norm (T.sing h) (O.sSink T S h)
 
 /-- Step 3: the zigzag `P`. -/
-def P : Zigzag L where
+@[reducible] def P : Zigzag L where
   len := T.len
   reg i := L.src (O.dR T S i)
   sing h := L.src (O.dS T S h)
@@ -150,7 +150,7 @@ def P : Zigzag L where
   bwd h := O.fac (O.dS T S h) (O.legB T S h)
 
 /-- Step 3: the parallel degeneracy `P → T`. -/
-def dPar : ZMap L where
+@[reducible] def dPar : ZMap L where
   dom := O.P T S
   cod := T
   sing j := j

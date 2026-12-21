@@ -252,7 +252,7 @@ theorem normZ_factors (f : ZMap L) (hf : f ∈ S) : Factors L.zz f (O.normZ T S)
         have := singC_ok_tgt g go gc t (O.σ T S k) hk.symm
         exact factors_id_target hL this.1 this.2
     obtain ⟨gN, gNo, gNc, gNe⟩ := h2
-    refine ⟨gN, gNo, by rw [gNc]; exact (ZMap.comp_dom _ _).symm, ?_⟩
+    refine ⟨gN, gNo, by rw [gNc]; exact (ZMap.comp_dom (insMap (O.P T S) (O.σ T S)) (O.dPar T S)).symm, ?_⟩
     change ZMap.comp gN (ZMap.comp (insMap (O.P T S) (O.σ T S)) (O.dPar T S)) = f
     change ZMap.comp gN (insMap (O.P T S) (O.σ T S)) = g at gNe
     rw [← zz_assoc hL _ _ _ gNo hins.ok (dPar_ok hL hO hT hS) gNc rfl, gNe, ge]
