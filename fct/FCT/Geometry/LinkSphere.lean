@@ -1,0 +1,345 @@
+module
+
+public import FCT.Geometry.CommonSubdivision
+public import FCT.Geometry.MarkedPair
+
+/-!
+# Links of interior vertices are PL spheres
+
+Let `z` be an element of a finite poset `P` and let `a : (P → ℝ) →L ℝᵈ` be a continuous linear map
+of ambient barycentric coordinates that is injective on the closed dual cell `spanned (Ici z)` and
+sends the vertex of `z` into the interior of the image of that cell.  Then the link
+`spanned (Ioi z)` is a PL sphere of dimension `d - 1`: there is a homeomorphism onto the boundary
+of the unit cube of `ℝᵈ`, PL in both directions (`spanned_Ioi_standardSphere`).
+
+The proof is a pseudo-radial projection from `c = a (vertex z)`.
+
+* Every ray from `c` meets the image of the link exactly once (`ray_eq`, `exists_ray`): the closed
+  cell is the cone from `vertex z` on the link, `a` is injective on it, and `c` is interior.
+* The link is subdivided so that the norm `‖a · - c‖` is affine on each simplex
+  (`exists_subdivision_isPLOn`, the subdivision of `RealisedBy.exists_subdivision` for a single PL
+  function).  Then each simplex lies in the cone over one face of the cube: a dual vector norming
+  an interior point norms all its vertices.
+* Sending each vertex `u` of the subdivision to `c + (u - c) / ‖u - c‖` and extending linearly
+  maps each simplex into one facet of the cube.  This map is a reparametrisation of the radial
+  projection within each simplex, hence a bijection onto the cube boundary, linear in barycentric
+  coordinates, with a PL inverse (Tau Ceti `isPiecewiseAffineOn_image_of_leftInvOn`).
+
+This is the PL core of the sphere clause of Wei's `distinguished` (Wei `sphere_of_projection`,
+`interior_link`, statements only).  Only `TauCeti` is imported (with the siblings
+`FCT.Geometry.CommonSubdivision` and `FCT.Geometry.MarkedPair`).
+-/
+
+@[expose] public section
+
+universe u
+
+open Set Topology TauCeti.AbstractSimplicialComplex
+
+namespace FCT.Geometry
+
+variable {P : Type*} [PartialOrder P]
+
+namespace OrdReal
+
+/-- The point of `|Δ P|` with prescribed nonnegative weights summing to one on a chain. -/
+noncomputable def ofWeights (w : P →₀ ℝ) (h0 : ∀ p, 0 ≤ w p) (h1 : w.sum (fun _ r => r) = 1)
+    (hch : IsChain (· ≤ ·) (w.support : Set P)) : OrdReal P :=
+  ⟨w, by
+    classical
+    have hne : w.support.Nonempty := by
+      by_contra hne
+      rw [Finset.not_nonempty_iff_eq_empty, Finsupp.support_eq_empty] at hne
+      rw [hne] at h1
+      simp at h1
+    refine AbstractSimplicialComplex.mem_realization_iff.2
+      ⟨w.support, mem_orderComplex_iff.2 ⟨hne, hch⟩, ?_⟩
+    rw [Finset.coe_image]
+    exact AbstractSimplicialComplex.mem_standardSimplex_iff.2 ⟨h0, h1, subset_rfl⟩⟩
+
+@[simp] lemma ofWeights_val (w : P →₀ ℝ) (h0) (h1) (hch) : (ofWeights w h0 h1 hch).val = w := rfl
+
+lemma coords_nonneg (x : OrdReal P) (p : P) : 0 ≤ coords x p :=
+  AbstractSimplicialComplex.Realization.nonneg _ x p
+
+lemma coords_le_one (x : OrdReal P) (p : P) : coords x p ≤ 1 :=
+  AbstractSimplicialComplex.Realization.le_one _ x p
+
+end OrdReal
+
+open OrdReal in
+/-- **Subdividing for one PL function.**  For a function `f` that is PL on the coordinate image of
+`|Δ B|`, `B` finite, there are a finite poset `R` and a bi-PL homeomorphism `A : |Δ R| ≅ |Δ B|`,
+linear in ambient barycentric coordinates, such that `f ∘ A` is linear in barycentric coordinates:
+its value at a point is the weighted sum of its values at the vertices of the support.  `R` is the
+face poset of a subdivision on whose simplices `f` is affine, as in
+`RealisedBy.exists_subdivision`. -/
+theorem exists_subdivision_isPLOn {B : Type u} [PartialOrder B] [Finite B] {F : Type*}
+    [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] {f : (B → ℝ) → F}
+    (hf : TauCeti.IsPLOn f (range (coords : OrdReal B → B → ℝ))) :
+    ∃ (R : Type u) (_ : PartialOrder R) (_ : Fintype R) (A : OrdReal R ≃ₜ OrdReal B)
+      (α : (R → ℝ) →L[ℝ] (B → ℝ)), IsPLHomeo A ∧ (∀ x, coords (A x) = α (coords x)) ∧
+        ∀ x : OrdReal R, f (coords (A x)) = ∑ σ ∈ x.val.support,
+          x.val σ • f (coords (A (AbstractSimplicialComplex.vertex (orderComplex R) σ))) := by
+  classical
+  let := Fintype.ofFinite B
+  rw [← space_coordComplex] at hf
+  obtain ⟨J, hJ, hJfin, haff⟩ := hf.exists_isSubdivision_eqOn (finite_faces_coordComplex B)
+  let Φ := hJ.coordinateRealizationHomeomorph hJfin
+  let β := AbstractSimplicialComplex.barycentricSubdivisionRealizationHomeomorph J.vertexScheme
+  let R := (TauCeti.SetLike.Face J.vertexScheme)ᵒᵈ
+  have : Finite J.vertices := by
+    rw [Geometry.SimplicialComplex.vertices_eq]
+    exact (hJfin.biUnion fun s _ => s.finite_toSet).to_subtype
+  let : Fintype R := Fintype.ofFinite _
+  let δ : OrdReal R ≃ₜ AbstractSimplicialComplex.Realization
+      (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
+        J.vertexScheme.toPreAbstractSimplicialComplex) := dualHomeomorph _
+  have hδval (x : OrdReal R) : (δ x).val = Finsupp.mapDomain OrderDual.ofDual x.val :=
+    dualHomeomorph_val x
+  have hδsupp (x : OrdReal R) : (δ x).val.support = x.val.support.image OrderDual.ofDual :=
+    support_dualHomeomorph x
+  let A : OrdReal R ≃ₜ OrdReal B := δ.trans (β.trans Φ)
+  let L : (R →₀ ℝ) →ₗ[ℝ] (B → ℝ) :=
+    Finsupp.linearCombination ℝ (Subtype.val : J.vertices → B → ℝ) ∘ₗ
+      AbstractSimplicialComplex.barycentricSubdivisionLinearMap J.vertexScheme ∘ₗ
+        Finsupp.lmapDomain ℝ ℝ OrderDual.ofDual
+  have hβval (y : AbstractSimplicialComplex.Realization
+      (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
+        J.vertexScheme.toPreAbstractSimplicialComplex)) :
+      (β y).val = AbstractSimplicialComplex.barycentricSubdivisionLinearMap J.vertexScheme y.val := by
+    rw [AbstractSimplicialComplex.barycentricSubdivisionRealizationHomeomorph_apply,
+      AbstractSimplicialComplex.barycentricSubdivisionRealizationMap_val]
+  have hβsupp (y : AbstractSimplicialComplex.Realization
+      (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
+        J.vertexScheme.toPreAbstractSimplicialComplex)) (v : J.vertices) :
+      v ∈ (β y).val.support ↔ ∃ τ ∈ y.val.support, v ∈ τ.val := by
+    rw [AbstractSimplicialComplex.barycentricSubdivisionRealizationHomeomorph_apply]
+    exact AbstractSimplicialComplex.mem_support_barycentricSubdivisionRealizationMap _ y
+  have hAL (x : OrdReal R) : coords (A x) = L x.val := by
+    change ⇑(Φ (β (δ x))).val = _
+    rw [Geometry.SimplicialComplex.IsSubdivision.coe_coordinateRealizationHomeomorph_apply,
+      Geometry.SimplicialComplex.realizationToAmbient_apply, hβval, hδval]
+    rfl
+  obtain ⟨α, hα⟩ := exists_clm_coords L
+  have hsupp (x : OrdReal R) :
+      (β (δ x)).val.support = (OrderDual.ofDual (leastVertex x)).val := by
+    ext v
+    rw [hβsupp, hδsupp]
+    constructor
+    · rintro ⟨τ, hτ, hv⟩
+      obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hτ
+      exact (leastVertex_le x hσ : _) hv
+    · intro hv
+      exact ⟨_, Finset.mem_image_of_mem _ (leastVertex_mem x), hv⟩
+  have hlv (σ : R) :
+      leastVertex (AbstractSimplicialComplex.vertex (orderComplex R) σ) = σ :=
+    vertex_mem_dualCell σ
+  have hvert (σ : R) : L (Finsupp.single σ 1) =
+      coords (A (AbstractSimplicialComplex.vertex (orderComplex R) σ)) := by
+    rw [hAL, AbstractSimplicialComplex.vertex_val]
+  have hmem {x y : OrdReal R} (hxy : OrderDual.ofDual (leastVertex y) ≤
+      OrderDual.ofDual (leastVertex x)) :
+      coords (A y) ∈ convexHull ℝ ((OrderDual.ofDual (leastVertex x)).val.map
+        (Function.Embedding.subtype (· ∈ J.vertices)) : Set (B → ℝ)) := by
+    obtain ⟨w, hw⟩ := (AbstractSimplicialComplex.mem_range_faceInclusion_iff _
+      (OrderDual.ofDual (leastVertex x)) (β (δ y))).2 (by rw [hsupp]; exact hxy)
+    change ⇑(Φ (β (δ y))).val ∈ _
+    rw [Geometry.SimplicialComplex.IsSubdivision.coe_coordinateRealizationHomeomorph_apply, ← hw]
+    exact Geometry.SimplicialComplex.realizationToAmbient_faceInclusion_mem_convexHull _ w
+  have hA : IsPLHomeo A := isPLHomeo_of_isPLOnCells A
+    ⟨α, TauCeti.isPLOn_continuousAffineMap α.toContinuousAffineMap _, fun x _ => by rw [hα, hAL]⟩
+  refine ⟨R, inferInstance, inferInstance, A, α, hA, fun x => by rw [hα, hAL], fun x => ?_⟩
+  obtain ⟨g, hg⟩ := haff _ (Geometry.SimplicialComplex.mem_vertexScheme_iff.1
+    (OrderDual.ofDual (leastVertex x)).property)
+  have hfg {y : OrdReal R} (hxy : OrderDual.ofDual (leastVertex y) ≤
+      OrderDual.ofDual (leastVertex x)) : f (coords (A y)) = g (coords (A y)) := hg (hmem hxy)
+  rw [hfg le_rfl, hAL, linearMap_eq_sum_support,
+    continuousAffineMap_map_sum_smul _ _ _ _
+      (AbstractSimplicialComplex.Realization.sum_eq_one_of_support_subset _ x subset_rfl)]
+  refine Finset.sum_congr rfl fun σ hσ => ?_
+  rw [hvert, ← hfg (by rw [hlv]; exact leastVertex_le x hσ)]
+
+/-! ### The cube norm is PL -/
+
+lemma exists_abs_eq_norm {d : ℕ} (v : Fin d → ℝ) (hv : v ≠ 0) : ∃ i, |v i| = ‖v‖ := by
+  have hd : (Finset.univ : Finset (Fin d)).Nonempty := by
+    by_contra h
+    rw [Finset.not_nonempty_iff_eq_empty, Finset.univ_eq_empty_iff] at h
+    exact hv (funext fun i => (h.false i).elim)
+  obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup _ hd fun b => ‖v b‖₊
+  refine ⟨i, ?_⟩
+  rw [Pi.norm_def, hi, coe_nnNorm, Real.norm_eq_abs]
+
+/-- The sup norm of `ℝᵈ` is PL: it is `± vᵢ` on the cone where that coordinate dominates. -/
+lemma isPLOn_norm {d : ℕ} (s : Set (Fin d → ℝ)) : TauCeti.IsPLOn (fun v : Fin d → ℝ => ‖v‖) s := by
+  classical
+  let sg : Bool → ℝ := fun b => if b then 1 else -1
+  let ℓ : Fin d × Bool → (Fin d → ℝ) →L[ℝ] ℝ := fun k => sg k.2 • ContinuousLinearMap.proj k.1
+  let lead : Option (Fin d × Bool) → (Fin d → ℝ) →L[ℝ] ℝ := fun o => o.elim 0 ℓ
+  let C : Option (Fin d × Bool) → Set (Fin d → ℝ) := fun o =>
+    {v | ∀ k : Fin d × Bool, ((ℓ k - lead o : (Fin d → ℝ) →L[ℝ] ℝ).toContinuousAffineMap) v ≤ 0}
+  have eC (o) (k) (v : Fin d → ℝ) :
+      ((ℓ k - lead o : (Fin d → ℝ) →L[ℝ] ℝ).toContinuousAffineMap) v = ℓ k v - lead o v := rfl
+  have eT (i : Fin d) (v : Fin d → ℝ) : ℓ (i, true) v = v i := by
+    change (if true then (1 : ℝ) else -1) * v i = v i
+    simp
+  have eF (i : Fin d) (v : Fin d → ℝ) : ℓ (i, false) v = - v i := by
+    change (if false then (1 : ℝ) else -1) * v i = - v i
+    simp
+  have e0 (v : Fin d → ℝ) : lead none v = 0 := rfl
+  have eS (k) (v : Fin d → ℝ) : lead (some k) v = ℓ k v := rfl
+  have hℓ (k) (v : Fin d → ℝ) : ℓ k v ≤ ‖v‖ := by
+    have := norm_le_pi_norm v k.1
+    rw [Real.norm_eq_abs] at this
+    rcases k with ⟨j, _ | _⟩
+    · rw [eF]; linarith [neg_abs_le (v j)]
+    · rw [eT]; linarith [le_abs_self (v j)]
+  have hle (o) (v : Fin d → ℝ) (hv : v ∈ C o) : ‖v‖ ≤ lead o v := by
+    have h (k) : ℓ k v ≤ lead o v := by
+      have := hv k
+      rw [eC, sub_nonpos] at this
+      exact this
+    have h0 : 0 ≤ lead o v := by
+      by_cases hd : IsEmpty (Fin d)
+      · rcases o with _ | k
+        · rw [e0]
+        · exact (hd.false k.1).elim
+      · obtain ⟨i⟩ := not_isEmpty_iff.1 hd
+        have h1 := h (i, true)
+        have h2 := h (i, false)
+        rw [eT] at h1
+        rw [eF] at h2
+        linarith
+    refine (pi_norm_le_iff_of_nonneg h0).2 fun i => ?_
+    have h1 := h (i, true)
+    have h2 := h (i, false)
+    rw [eT] at h1
+    rw [eF] at h2
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith
+  have hge (o) (v : Fin d → ℝ) : lead o v ≤ ‖v‖ := by
+    rcases o with _ | k
+    · rw [e0]; exact norm_nonneg _
+    · rw [eS]; exact hℓ k v
+  refine (TauCeti.isPiecewiseAffineOn_of_finite (C := C)
+    (A := fun o => (lead o).toContinuousAffineMap) (fun o => ?_) (fun v _ => ?_)
+    (fun o v hv => ?_)).isPLOn
+  · exact TauCeti.isConvexPolyhedron_setOf_forall _
+  · by_cases hv : v = 0
+    · refine mem_iUnion.2 ⟨none, fun k => ?_⟩
+      rw [eC, e0, hv, map_zero, sub_zero]
+    · obtain ⟨i, hi⟩ := exists_abs_eq_norm v hv
+      have hl : ∃ k, ℓ k v = ‖v‖ := by
+        by_cases h0 : 0 ≤ v i
+        · exact ⟨(i, true), by rw [eT, ← hi, abs_of_nonneg h0]⟩
+        · exact ⟨(i, false), by rw [eF, ← hi, abs_of_neg (not_le.1 h0)]⟩
+      obtain ⟨k₀, hk₀⟩ := hl
+      refine mem_iUnion.2 ⟨some k₀, fun k => ?_⟩
+      rw [eC, eS, hk₀, sub_nonpos]
+      exact hℓ k v
+  · exact le_antisymm (hle o v hv.2) (hge o v)
+
+/-! ### Rays from the apex of a cell -/
+
+section Rays
+
+open OrdReal
+
+variable [DecidableEq P] {z : P} {d : ℕ} {a : (P → ℝ) →L[ℝ] (Fin d → ℝ)}
+
+local notation "vz" => AbstractSimplicialComplex.vertex (orderComplex P) z
+
+lemma coords_vertex_apply (p : P) : coords vz p = if p = z then 1 else 0 := by
+  unfold coords
+  rw [AbstractSimplicialComplex.vertex_val, Finsupp.single_apply]
+
+omit [DecidableEq P] in
+lemma coords_apply_eq_zero_of_mem_spanned_Ioi {x : OrdReal P} (hx : x ∈ spanned (Ioi z)) :
+    coords x z = 0 :=
+  Finsupp.notMem_support_iff.1 fun hz => lt_irrefl z (hx hz)
+
+/-- The segment from the apex `vertex z` to a point of the link lies in the closed cell. -/
+lemma exists_cone {x : OrdReal P} (hx : x ∈ spanned (Ioi z)) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    ∃ w ∈ spanned (Ici z), coords w = (1 - t) • coords vz + t • coords x := by
+  have hvz : (vz).val.support ⊆ {z} := by
+    rw [AbstractSimplicialComplex.vertex_val]
+    exact Finsupp.support_single_subset
+  have hface : (vz).val.support ∪ x.val.support ∈ orderComplex P := by
+    rw [mem_orderComplex_iff]
+    refine ⟨⟨leastVertex x, Finset.mem_union_right _ (leastVertex_mem x)⟩, ?_⟩
+    refine IsChain.mono ?_ ((support_isChain x).insert fun q hq _ => Or.inl (hx hq).le)
+    rw [Finset.coe_union]
+    exact union_subset ((Finset.coe_subset.2 hvz).trans (by simp)) (subset_insert _ _)
+  refine ⟨⟨_, AbstractSimplicialComplex.lineMap_mem_realization hface ⟨t, ht0, ht1⟩⟩, ?_, ?_⟩
+  · intro p hp
+    have hp' : (AffineMap.lineMap (vz).val x.val t) p ≠ 0 := Finsupp.mem_support_iff.1 hp
+    rw [AffineMap.lineMap_apply_module] at hp'
+    simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hp'
+    by_cases hpz : p = z
+    · exact hpz ▸ le_refl z
+    · have : x.val p ≠ 0 := by
+        intro h0
+        apply hp'
+        rw [h0, show (vz).val p = 0 by simp [Ne.symm hpz]]
+        ring
+      exact (hx (Finsupp.mem_support_iff.2 this)).le
+  · change ⇑(AffineMap.lineMap (vz).val x.val t) = _
+    rw [AffineMap.lineMap_apply_module]
+    rfl
+
+variable (ha : InjOn a (coords '' spanned (Ici z)))
+include ha
+
+/-- The image of a link point is not the image of the apex. -/
+lemma sub_ne_zero_of_mem_spanned_Ioi {x : OrdReal P} (hx : x ∈ spanned (Ioi z)) :
+    a (coords x) - a (coords vz) ≠ 0 := by
+  intro h
+  have hvz : vz ∈ spanned (Ici z) := by
+    intro p hp
+    rw [AbstractSimplicialComplex.vertex_val] at hp
+    have := Finsupp.support_single_subset hp
+    rw [Finset.mem_singleton] at this
+    exact this ▸ le_refl z
+  have := ha ⟨x, spanned_mono (fun _ h => le_of_lt h) hx, rfl⟩ ⟨_, hvz, rfl⟩ (sub_eq_zero.1 h)
+  have h1 := congrFun this z
+  rw [coords_apply_eq_zero_of_mem_spanned_Ioi hx, coords_vertex_apply] at h1
+  simp at h1
+
+/-- **A ray from the apex meets the link at most once.** -/
+lemma eq_of_smul_sub_eq {x x' : OrdReal P} (hx : x ∈ spanned (Ioi z)) (hx' : x' ∈ spanned (Ioi z))
+    {s s' : ℝ} (hs : 0 < s) (hs' : 0 < s')
+    (h : s • (a (coords x) - a (coords vz)) = s' • (a (coords x') - a (coords vz))) : x = x' := by
+  -- reduce to `s ≤ s'`
+  suffices key : ∀ {x x' : OrdReal P}, x ∈ spanned (Ioi z) → x' ∈ spanned (Ioi z) →
+      ∀ {s s' : ℝ}, 0 < s → s ≤ s' →
+        s • (a (coords x) - a (coords vz)) = s' • (a (coords x') - a (coords vz)) → x = x' by
+    rcases le_total s s' with hss | hss
+    · exact key hx hx' hs hss h
+    · exact (key hx' hx hs' hss h.symm).symm
+  intro x x' hx hx' s s' hs hss h
+  have hs'0 : 0 < s' := hs.trans_le hss
+  set t := s / s' with ht
+  have ht0 : 0 ≤ t := (div_pos hs hs'0).le
+  have ht1 : t ≤ 1 := (div_le_one hs'0).2 hss
+  obtain ⟨w, hw, hwc⟩ := exists_cone hx ht0 ht1
+  have hIci : spanned (Ioi z) ⊆ spanned (Ici z) := spanned_mono fun _ h => le_of_lt h
+  have himg : a (coords x') = a (coords w) := by
+    have h2 : a (coords x') - a (coords vz) = t • (a (coords x) - a (coords vz)) := by
+      rw [ht, div_eq_inv_mul, mul_smul, h, smul_smul, inv_mul_cancel₀ hs'0.ne', one_smul]
+    rw [hwc, map_add, map_smul, map_smul]
+    rw [sub_eq_iff_eq_add] at h2
+    rw [h2, smul_sub, sub_smul, one_smul]
+    abel
+  have hcw := ha ⟨x', hIci hx', rfl⟩ ⟨w, hw, rfl⟩ himg
+  have hz := congrFun hcw z
+  rw [hwc, coords_apply_eq_zero_of_mem_spanned_Ioi hx'] at hz
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, coords_vertex_apply,
+    coords_apply_eq_zero_of_mem_spanned_Ioi hx] at hz
+  have ht' : t = 1 := by simp at hz; linarith
+  rw [ht', sub_self, zero_smul, one_smul, zero_add] at hwc
+  exact coords_injective (hcw.trans hwc).symm
+
+end Rays
+
+end FCT.Geometry
