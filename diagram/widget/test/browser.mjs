@@ -768,6 +768,58 @@ async function main() {
     assert.equal(ieBody(ie.text), ieBody(ieReplay), 'the clicked document equals ReplayInternalEdit.lean')
     log('✓ internal editor: 2D picks → attach m #2, attach m, finish; 3D pick → attach assoc, finish; equals the replay')
 
+    // ---- internal editor: contract / expand picks at both ends, with a bias ----
+    console.log('internal editor moves (contract / expand, at target and source, bias) in the real InfoView')
+    const im = await ed.open(join(here, 'fixtures', 'InternalMoves.lean'))
+    const doMoveIn = async (line) => {
+      await moveBtn(line).waitFor({ timeout: 120000 })
+      const v = im.version
+      await moveBtn(line).click()
+      await waitFor(() => im.version > v, `edit for ${line}`)
+      await ed.settle(im.uri)
+      log(`✓ clicked → ${line}`)
+    }
+    // a vertex lies under the hit area of its wires: send the click to the vertex itself
+    const vertexAt = occ => viewer.locator(`g.nslice-vertex[data-occ="${occ}"]`).first()
+    const finishAt = async (line) => {
+      const top = viewer.locator('[data-testid=frames] [data-testid=frame-4] g.nslice-vertex').first()
+      await top.waitFor({ state: 'attached', timeout: 180000 })
+      await top.dispatchEvent('click')
+      await doMoveIn(line)
+    }
+    // after `k` moves the cell has `k` cospans: wait for its top frame, so that a pick does not
+    // reach the previous view
+    const frameOf = k => viewer.locator(`[data-testid=frames] [data-testid=frame-${2 * k}]`)
+    const pick = async (occ, line, k) => {
+      await frameOf(k).waitFor({ state: 'attached', timeout: 180000 })
+      await vertexAt(occ).waitFor({ state: 'attached', timeout: 180000 })
+      await vertexAt(occ).dispatchEvent('click')
+      await doMoveIn(line)
+    }
+    await show(im, 'diagram? internal using Beads\n    start beads')
+    await waitForText(viewer.locator('summary').first(), 'current cell')
+    await vertexAt('0.1.1').waitFor({ state: 'attached', timeout: 180000 })
+    await vertexAt('0.1.1').dispatchEvent('click')
+    await waitForText(viewer.locator('[data-testid=internal-moves]'), 'contract at source s0 2')
+    await page.screenshot({ path: join(outDir, 'imoves-contract.png'), fullPage: true })
+    await doMoveIn('contract at target s0 2')
+    await pick('2.1.1', 'expand at target s0 s0 forward', 1)
+    await finishAt("finish beads'")
+    await show(im, 'diagram? internal using Sc\n    start phiPsi')
+    await waitForText(viewer.locator('summary').first(), 'current cell')
+    const phi = viewer.locator('g.nslice-vertex[data-occ="0.1.1"][data-gen="φ"]').first()
+    await phi.waitFor({ state: 'attached', timeout: 180000 })
+    await phi.dispatchEvent('click')
+    await waitForText(viewer.locator('[data-testid=internal-moves]'), 'contract at source s0 2 bias higher')
+    await page.screenshot({ path: join(outDir, 'imoves-bias.png'), fullPage: true })
+    await doMoveIn('contract at source s0 2 bias higher')
+    await pick('0.1.1', 'expand at source s0 s0 backward', 1)
+    await finishAt('finish phiPsi')
+    assert.deepEqual(lean.errors(im.uri), [], 'the edited moves fixture has no errors')
+    const imReplay = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayInternalMoves.lean'), 'utf8')
+    assert.equal(ieBody(im.text), ieBody(imReplay), 'the clicked document equals ReplayInternalMoves.lean')
+    log('✓ internal editor moves: contract, expand, finish at the target; biased contract, expand, finish at the source; equals the replay')
+
     const hookErrors = consoleErrors.filter(e => /hook|Invalid|Minified React/i.test(e))
     assert.deepEqual(hookErrors, [], 'no React hook errors (single React copy)')
     log(`✓ no React errors in the page console (${consoleErrors.length} other console errors)`)
