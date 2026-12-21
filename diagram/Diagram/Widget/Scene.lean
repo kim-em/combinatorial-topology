@@ -4,8 +4,6 @@ public meta import Diagram.Tactic.Conventional
 public import Diagram.Tactic.Conventional
 public meta import Diagram.Tactic.Action
 public import Diagram.Tactic.Action
-public meta import Diagram.Conventional.Bicategory
-public import Diagram.Conventional.Bicategory
 
 /-!
 # Versioned scene schema for the diagram editor
@@ -386,7 +384,7 @@ def literalSub (e : Expr) (canonical : SubDiagram)
   let note := "the literal and canonical views have different atoms; select in the canonical view"
   return { d with error? := some (d.error?.map (· ++ "; " ++ note) |>.getD note) }
 
-/-! ## Goals between 2-cells of a bicategory (T1 `Diagram.Conventional.Bicat`) -/
+/-! ## Goals between 2-cells of a bicategory (T1; the shared engine of `Diagram.Conventional`) -/
 
 /-- The wires of a 1-cell as written: `f ≫ g` gives the wires of `f` then `g`, and an identity
 `𝟙 a` is a unit wire (sort `"U"`). -/
@@ -415,7 +413,7 @@ partial def literalLayersBicat (e : Expr) : MetaM (List RawSceneLayer) := do
     let (Y', _) ← homEnds g
     let mid ← if ← withReducible (isDefEq Y Y') then pure [] else
       try
-        let c ← Bicat.coherenceHom Y Y'
+        let c ← coherenceHom Y Y'
         pure [{ atom := c, term := c, kind := "structural", left := [], right := [],
                 src := ← literalWires₁ Y, tgt := ← literalWires₁ Y' : RawSceneLayer }]
       catch _ => pure []
@@ -430,7 +428,7 @@ partial def literalLayersBicat (e : Expr) : MetaM (List RawSceneLayer) := do
   | _ =>
     let (X, Y) ← homEnds e
     let structural := match e.getAppFnArgs with
-      | (``Iso.hom, #[_, _, _, _, i]) | (``Iso.inv, #[_, _, _, _, i]) => Bicat.isStructuralIso i
+      | (``Iso.hom, #[_, _, _, _, i]) | (``Iso.inv, #[_, _, _, _, i]) => isStructuralIso i
       | _ => false
     return [{ atom := e, term := e, kind := if structural then "structural" else "atom",
               left := [], right := [], src := ← literalWires₁ X, tgt := ← literalWires₁ Y }]
@@ -439,16 +437,16 @@ partial def literalLayersBicat (e : Expr) : MetaM (List RawSceneLayer) := do
 of the regions between them), and its literal view.  The layer numbering is that of the
 bicategory `diagram_*` tactics (T1). -/
 def bicategorySide (name : String) (e : Expr) : MetaM Side := do
-  let D ← Bicat.reify e
+  let D ← reify e
   let tagC (ws : List Expr) := ws.map (·, "C")
   let ls ← D.layers.toList.mapM fun ℓ => do
-    let term ← Bicat.layerExpr ℓ
+    let term ← ℓ.toExpr
     return { atom := ℓ.atom, term, kind := "atom", left := tagC ℓ.left, src := tagC ℓ.src,
              tgt := tagC ℓ.tgt, right := tagC ℓ.right : RawSceneLayer }
-  let (a, _) ← Bicat.morEnds D.src
-  let regions := some (Bicat.morEnds, a)
-  let d ← numberSub (tagC (← Bicat.boundaryWires D 0)) ls regions
-  let lit ← try some <$> literalSub e d literalLayersBicat literalWires₁ Bicat.wrap regions
+  let (a, _) ← homEnds D.src
+  let regions := some (homEnds, a)
+  let d ← numberSub (tagC (← D.boundaryWires 0)) ls regions
+  let lit ← try some <$> literalSub e d literalLayersBicat literalWires₁ wrap regions
     catch ex => pure (some { error? := some (← ex.toMessageData.toString) })
   return { Side.ofSub name d with structural? := lit }
 
