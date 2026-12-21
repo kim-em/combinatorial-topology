@@ -876,7 +876,67 @@ theorem cone_atomic (hL : LabelLawful P.sig) (hN : ConesNondeg P) (hC : ConesNor
     (conesOf_getElem? 0 fsB q ⟨0 + segStart fsB t, b'⟩).mpr
       ⟨t, htB, hftB, rfl, by rw [← nCones_take_eq fsA fsB hlAB halign t]; exact hq⟩
   rw [conesOf_segsOf hfsB] at hkb
-  sorry
+  have hgA : fsA[t]? = some (Seg.cone k.body) := by rw [List.getElem?_eq_getElem htA, hftA]
+  have hgB : fsB[t]? = some (Seg.cone b') := by rw [List.getElem?_eq_getElem htB, hftB]
+  obtain ⟨ht', eA, eB, pA, pB, hpA, hpB, hcAB, a, ha, hda⟩ := pt t k.body (Or.inl hgA)
+  -- the atomic cone `a`
+  obtain ⟨hachk, -⟩ := hC _ _ _ ha
+  obtain ⟨sla, hsla, hka, hrega, hsinga, hfwda, hbwda⟩ := decZ_some (o := ops P.sig 1)
+    (L := LL P.sig 1) (dO := (dec P.sig 1).1) (dM := (dec P.sig 1).2)
+    (d := (show DiagN (Diag 1) (Rew 1) from a)) hda
+  obtain ⟨sla', hsla', hoka⟩ := checkD_slices (o := ops P.sig 1) (fwdSound_ops P.sig 1) hachk
+  rw [hsla] at hsla'
+  obtain rfl := Except.ok.inj hsla'
+  have ha1 : (DiagN.cospans (D := Diag 1) (R := Rew 1) a).length = 1 := hka.symm
+  have c0 : Diag.check (n := 1) P.sig (sla.getD 0 default) = .ok () := hoka.reg_ok 0 (by omega)
+  have c2 : Diag.check (n := 1) P.sig (sla.getD 2 default) = .ok () := hoka.reg_ok 1 (by omega)
+  have f0 : (ops P.sig 1).checkR (DiagN.cospans (D := Diag 1) (R := Rew 1) a)[0].fwd
+      (sla.getD 0 default) = .ok (sla.getD 1 default) := hoka.fwd_ok 0 (by omega)
+  have b0 : (ops P.sig 1).checkR (DiagN.cospans (D := Diag 1) (R := Rew 1) a)[0].bwd
+      (sla.getD 2 default) = .ok (sla.getD 1 default) := hoka.bwd_ok 0 (by omega)
+  have cy : Diag.check (n := 1) P.sig (sla.getD 1 default) = .ok () :=
+    codOK_ops P.sig 1 _ _ _ c0 f0
+  have dr0 : decD P.sig 1 (sla.getD 0 default) = some pA.dom := hrega ⟨0, Nat.zero_lt_succ _⟩
+  have dr2 : decD P.sig 1 (sla.getD 2 default) = some pB.dom := hrega ⟨1, by show 1 < 2; omega⟩
+  have dy : decD P.sig 1 (sla.getD 1 default) = some pA.cod := hsinga ⟨0, by show 0 < 1; omega⟩
+  have dyB : decD P.sig 1 (sla.getD 1 default) = some pB.cod := by rw [hcAB]; exact dy
+  have df0 : decR P.sig 1 (sla.getD 0 default)
+      (DiagN.cospans (D := Diag 1) (R := Rew 1) a)[0].fwd = some pA := hfwda ⟨0, by show 0 < 1; omega⟩
+  have db0 : decR P.sig 1 (sla.getD 2 default)
+      (DiagN.cospans (D := Diag 1) (R := Rew 1) a)[0].bwd = some pB := hbwda ⟨0, by show 0 < 1; omega⟩
+  obtain ⟨hacs, -, hcR0, hdR0⟩ := cone_win_code hL cA hfA dA hfsA hgA hpA c0 cy dr0 dy
+  obtain ⟨-, -, hcR1, hdR1⟩ := cone_win_code hL cB hfB dB hfsB hgB hpB c2 cy dr2 dyB
+  have eF := (sound_ops hL 1).injM _ _ _ _ _ _ c0 f0 hcR0 df0 hdR0
+  have eB := (sound_ops hL 1).injM _ _ _ _ _ _ c2 b0 hcR1 db0 hdR1
+  -- the target of `k`
+  have hE := ((segsOK_at hsegA t htA).2 k.body hftA).2.1
+  obtain ⟨hcc, -⟩ := cospan_check_dec cS hdSA (t := t) (by rw [hcodA]; exact ht') hE
+  have hfoA : (D.fwd ⟨j, hj⟩).OK := hDok.fwd_ok ⟨j, hj⟩
+  have hsrcA : (D.fwd ⟨j, hj⟩).dom = D.reg (Fin.castSucc ⟨j, hj⟩) := hDok.fwd_src ⟨j, hj⟩
+  rcases checkR0_cases hcc with ⟨-, hrs⟩ | ⟨l, hst, -⟩
+  · exfalso
+    have hdim := coneOf_dim ha
+    have e1 := (sing_cast hcodA ⟨t, by rw [hcodA]; exact ht'⟩).symm
+    have e2 := hfoA.regC_tgt ⟨t, by rw [hcodA]; omega⟩
+    have e3 := hfoA.regC_src ⟨t, by rw [hcodA]; omega⟩
+    rw [hrcA] at e2 e3
+    have e4 := reg_cast hsrcA ((D.fwd ⟨j, hj⟩).reg ⟨t, by rw [hcodA]; omega⟩)
+    have hreg0 := (reg1_typed hN (localTypedD_reg hN hT (Fin.castSucc ⟨j, hj⟩)) _
+      (Fin.cast (by rw [hsrcA]) ((D.fwd ⟨j, hj⟩).reg ⟨t, by rw [hcodA]; omega⟩)).isLt).2
+    have hcell : (D.sing ⟨j, hj⟩).sing ⟨t, ht'⟩ =
+        (D.reg (Fin.castSucc ⟨j, hj⟩)).reg (Fin.cast (by rw [hsrcA])
+          ((D.fwd ⟨j, hj⟩).reg ⟨t, by rw [hcodA]; omega⟩)) :=
+      e1.trans (hrs.trans (e2.symm.trans (e3.trans e4)))
+    rw [hcell, hreg0] at hdim
+    cases hdim
+  · refine ⟨_, _, l, a, ⟨0 + segStart fsB t, b'⟩, hst, ?_, hkb, ?_, ?_⟩
+    · exact (congrArg (fun z : Cell0 => coneOf P z.gen) (sing_cast hcodA _)).trans ha
+    · exact (congrArg (DiagN.cospans (D := Cell0) (R := Rew0)) (slicesAux_head hsla)).symm.trans hacs
+    · refine List.ext_getElem (ha1.trans rfl) (fun i h1 h2 => ?_)
+      obtain rfl : i = 0 := by simp at h2; omega
+      show (⟨(DiagN.cospans (D := Diag 1) (R := Rew 1) a)[0].fwd,
+        (DiagN.cospans (D := Diag 1) (R := Rew 1) a)[0].bwd⟩ : Cospan (Rew 1)) = _
+      exact congrArg₂ Cospan.mk eF eB
 
 end Main
 
