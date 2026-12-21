@@ -1,5 +1,9 @@
-import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
-import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
+module
+
+public meta import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+public meta import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
+public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Pin-specific calls into Mathlib's coherence machinery
@@ -16,6 +20,8 @@ We use three things from Mathlib:
   once `⊗ₘ` has been split) together with a proof of `e = NormalExpr.e`;
 * `Mathlib.Tactic.Monoidal.monoidal`, used as the closer for structural residuals.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.MathlibCompat
 

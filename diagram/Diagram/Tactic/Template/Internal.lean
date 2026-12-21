@@ -1,5 +1,9 @@
-import Diagram.Tactic.Template.Command
-import Diagram.Theory.Template.Free
+module
+
+public meta import Diagram.Tactic.Template.Command
+public import Diagram.Tactic.Template.Command
+public meta import Diagram.Theory.Template.Free
+public import Diagram.Theory.Template.Free
 
 /-!
 # Internal (free) templates (PLAN §8.1, internal mode)
@@ -24,6 +28,8 @@ and registers a template of mode `internal` with these generators and relations.
 in a monoidal category are `IMonoid.sig.Model C`, and a model satisfies a relation by a
 theorem (`Signature.Model.Holds`), never by a generated axiom.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.Template
 

@@ -1,7 +1,13 @@
-import Diagram.Conventional.Select
-import Diagram.Tactic.Conventional
-import Diagram.Tactic.Braided
-import Mathlib.CategoryTheory.Monoidal.Hopf_
+module
+
+public meta import Diagram.Conventional.Select
+public import Diagram.Conventional.Select
+public meta import Diagram.Tactic.Conventional
+public import Diagram.Tactic.Conventional
+public meta import Diagram.Tactic.Braided
+public import Diagram.Tactic.Braided
+public meta import Mathlib.CategoryTheory.Monoidal.Hopf_
+public import Mathlib.CategoryTheory.Monoidal.Hopf_
 
 /-!
 # Pattern-directed diagram moves (no numeric layer ranges)
@@ -15,6 +21,8 @@ import Mathlib.CategoryTheory.Monoidal.Hopf_
   `Δ ≫ X ◁ 𝒮 ≫ μ` (`HopfObj.antipode_left` / `antipode_right`) to `ε ≫ η`, wherever it can be
   exposed; it refuses an ambiguous selection.
 -/
+
+public meta section
 
 namespace Diagram.Tactic
 
