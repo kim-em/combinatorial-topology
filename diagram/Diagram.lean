@@ -18,6 +18,7 @@ public import Diagram.Tactic.Bicategory
 public import Diagram.Theory.Comparison
 public import Diagram.Theory.Reflection
 public import Diagram.Theory.Normalize.Relative
+public import Diagram.Theory.Decide
 public import Diagram.Internal
 public import Diagram.Tactic.Internal
 public import Diagram.Typing
