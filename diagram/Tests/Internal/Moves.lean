@@ -6,9 +6,20 @@ import Diagram.Tactic.Block
 
 * **Interchange of two beads** as a 3-cell: contract the two heights, then split them in the
   other order (`beads ⇛ beads'`), or in the same order (`beads ⇛ beads`).
+* **At the source**: the same moves on the source build the interchange backwards
+  (`beads' ⇛ beads`); moves at both ends combine; an iterated boundary is refused.
+* **Bias**: two scalars `φ ; ψ` have no unbiased contraction (proved); `bias higher` / `lower`
+  orders them, `same` merges them (unsupported: two labels of maximal dimension).  The biased
+  checker accepts exactly the contraction of its own bias.  Contracting and splitting the other
+  way round swaps the scalars.
+* **Smoothing** (`contract … smooth`), on the two examples cross-checked against homotopy-rs
+  (`DiagramN::contract`): two weak units contract and smooth to the identity (coarse), and a weak
+  point next to a bead is smoothed away (cone-wise).  Without `smooth` the contraction keeps them.
+* **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs) and is reported as
+  `unsupported/orientation`.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
-  range, `at source`.
+  range, at the target and at the source.
 * **Grammar**: the steps parse in `diagram internal` blocks only: they are not steps of the
   conventional block (`diagram conventional using T`) and not tactics.
 * **Editor**: `movesAt` and the widget's `candidatesAt` offer exactly the gated steps.
@@ -61,6 +72,38 @@ example : Cell Beads 3 beads beads' := by
     expand at target s0 s0 forward #1
     finish beads'
 
+/-! ## At the source -/
+
+/-- The interchange built from its target end: contract the source, then split it with `α`
+moved later.  The source of the cell is the split, `beads'`. -/
+def interchangeSrc : Cell Beads 3 beads' beads := by
+  diagram internal using Beads
+    start beads
+    contract at source s0 2
+    expand at source s0 s0 forward
+    finish beads
+
+/-- Moves at both ends: the cell runs `beads' ⇛ (contracted) ⇛ beads ⇛ (contracted) ⇛ beads'`. -/
+def bothEnds : Cell Beads 3 beads' beads' := by
+  diagram internal using Beads
+    start beads
+    contract at source s0 2
+    expand at source s0 s0 forward
+    contract at target s0 2
+    expand at target s0 s0 forward
+    finish beads'
+
+#guard (Diag.cospans interchangeSrc.code).length = 2
+#guard (Diag.cospans bothEnds.code).length = 4
+#guard Diagram.Typing.checkLocalF Beads 3 interchangeSrc.code
+#guard Diagram.Typing.checkLocalF Beads 3 bothEnds.code
+-- the source moves prepend the mirror images of the target moves: the cospans of
+-- `interchangeSrc` are those of `interchange`, swapped and in reverse order
+#guard (Diag.cospans interchangeSrc.code) =
+  ((Diag.cospans interchange.code).map fun x => (⟨x.bwd, x.fwd⟩ : Cospan (Rew 2))).reverse
+-- the target of `bothEnds` is untouched by the source moves
+#guard (Diag.cospans bothEnds.code).drop 2 = Diag.cospans interchange.code
+
 /-! ## Refusals -/
 
 def code {α : Type} : MM α → String
@@ -90,6 +133,9 @@ diagram_signature Endo where
 #guard code (contractStep Beads (Diag.identity beads) [] 1 2) = "select/out-of-range"
 #guard code (contractStep Beads (Diag.identity beads) [] 0 1) = "select/out-of-range"
 #guard code (contractStep Beads (Diag.identity beads) [.regular 9] 0 2) = "select/out-of-range"
+-- two distinct labels of maximal dimension (`a b`): unsupported, not "no colimit"
+-- (`Diagram.Theory.Contract.two_max_upper`: every upper bound lies strictly above)
+#guard code (contractStep Beads (Diag.identity (diagram% Beads (a b))) [] 0 2) = "unsupported/colimit"
 -- `f f` does not merge into one `f`: the ports disagree
 #guard code (contractStep Endo (Diag.identity (diagram% Endo (f f))) [] 0 2) = "move/no-colimit"
 
@@ -116,6 +162,21 @@ def bubble : Diag 2 :=
 #guard code (expandStep Endo (Diag.identity (diagram% Endo (f f))) [] (.singular 0, .singular 0) true none) =
   "move/no-expansion"
 
+-- the same refusals at the source
+#guard code (contractStep UC (Diag.identity (diagram% UC (e ; u))) [] 0 2 .source) = "move/no-colimit"
+#guard code (contractStep UC (Diag.identity (diagram% UC ((e g) ; (g u)))) [] 0 2 .source) = "ok"
+#guard code (contractStep Endo (Diag.identity (diagram% Endo (α ; α))) [] 0 2 .source) = "move/no-colimit"
+#guard code (contractStep Beads (Diag.identity beads) [] 1 2 .source) = "select/out-of-range"
+#guard code (contractStep Beads (Diag.identity beads) [.regular 9] 0 2 .source) = "select/out-of-range"
+#guard code (expandStep U1 (Diag.identity bubble) [] (.regular 0, .regular 0) true none .source) =
+  "type/untyped"
+#guard code (expandStep Beads (Diag.identity (diagram% Beads (α b))) [] (.singular 0, .singular 0) true none
+  .source) = "move/no-expansion"
+-- a move at one end reads that end only: after a contraction of the target the source is
+-- still `beads`, which has nothing to split
+#guard code (contractStep Beads (Diag.identity beads) [] 0 2 .target >>= fun c =>
+  expandStep Beads c [] (.singular 0, .singular 0) true none .source) = "move/no-expansion"
+
 /-- The contracted cell. -/
 def contracted : Diag 3 := match contractStep Beads (Diag.identity beads) [] 0 2 with
   | .ok d => d
@@ -124,13 +185,29 @@ def contracted : Diag 3 := match contractStep Beads (Diag.identity beads) [] 0 2
 -- `#1` and `#2` are exercised by the blocks above and below
 #guard code (expandStep Beads contracted [] (.singular 0, .singular 0) true (some 0)) = "select/out-of-range"
 
-/-- error: diagram [unsupported/boundary]: contraction and expansion act `at target` only -/
+/-- error: diagram [unsupported/boundary]: contraction and expansion act `at source` or `at target` of the cell -/
 #guard_msgs in
 example : Cell Beads 3 beads beads := by
   diagram internal using Beads
     start beads
-    contract at source s0 2
+    contract at source.source s0 2
     finish beads
+
+/-- error: diagram [decode/version]: `middle` is not a boundary selector (source/target) -/
+#guard_msgs in
+example : Cell Beads 3 beads beads := by
+  diagram internal using Beads
+    start beads
+    expand at middle s0 s0 forward
+    finish beads
+
+/-- error: diagram [move/no-colimit]: the singular heights have no colimit (proved: two separating cocones) -/
+#guard_msgs in
+example : Cell UC 3 (diagram% UC (e ; u)) (diagram% UC (e ; u)) := by
+  diagram internal using UC
+    start diagram% UC (e ; u)
+    contract at source s0 2
+    finish diagram% UC (e ; u)
 
 /-- error: diagram [select/out-of-range]: #2, but the expansion has only 1 checked candidates -/
 #guard_msgs in
@@ -157,6 +234,153 @@ example : Cell Beads 3 beads beads := by
     contract at target r0 2
     finish beads
 
+/-! ## Bias -/
+
+diagram_signature Sc where
+  object x
+  cell φ ψ : id x => id x
+
+def scalars : Diag 2 := diagram% Sc (φ ; ψ)
+
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2) = "move/no-colimit"
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2 .target (some .higher)) = "ok"
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2 .target (some .lower)) = "ok"
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2 .source (some .lower)) = "ok"
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2 .target (some .same)) = "unsupported/colimit"
+-- a bias is for two cospans only
+#guard code (contractStep Sc (Diag.identity (diagram% Sc (φ ; ψ ; φ))) [] 0 3 .target (some .higher)) =
+  "unsupported/bias"
+-- where the order is determined, the bias changes nothing
+#guard (contractStep Beads (Diag.identity beads) [] 0 2 .target (some .higher)).toOption ==
+  (contractStep Beads (Diag.identity beads) [] 0 2).toOption
+
+/-- The two biased contractions of the scalars. -/
+def wOf (b : Diagram.Theory.Contract.Bias) : Rew 2 :=
+  match Diagram.Internal.Contract.contractInB Sc.sig (some b) 1 scalars [] 0 2 with
+  | .ok w => w
+  | .error _ => default
+
+#guard wOf .higher != wOf .lower
+-- the biased checker accepts the contraction of its own bias only; the unbiased one neither
+#guard Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .higher) (some .higher)
+#guard Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .lower) (some .lower)
+#guard !Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .higher) (some .lower)
+#guard !Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .higher)
+#guard !Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .lower)
+
+/-- `φ` past `ψ`: contract with `φ` above, then split `ψ` off first. -/
+def swap : Cell Sc 3 (diagram% Sc (φ ; ψ)) (diagram% Sc (ψ ; φ)) := by
+  diagram internal using Sc
+    start diagram% Sc (φ ; ψ)
+    contract at target s0 2 bias higher
+    expand at target s0 s0 backward
+    finish diagram% Sc (ψ ; φ)
+
+#guard Diagram.Typing.checkLocalF Sc 3 swap.code
+
+/-- error: diagram [unsupported/bias]: a bias is supported for a contraction of two cospans only -/
+#guard_msgs in
+example : Cell Sc 3 (diagram% Sc (φ ; ψ ; φ)) (diagram% Sc (φ ; ψ ; φ)) := by
+  diagram internal using Sc
+    start diagram% Sc (φ ; ψ ; φ)
+    contract at target s0 3 bias lower
+    finish diagram% Sc (φ ; ψ ; φ)
+
+/-! ## Smoothing
+
+Both examples are homotopy-rs tests (`homotopy-core`, `DiagramN::contract` with its smoothing),
+built there with the same codes: `coarse_two_weak_units` gives a target of size 0, and
+`conewise_weak_point_next_to_bead` gives `a ⊗ β`. -/
+
+diagram_signature Sm where
+  object x
+  arrow a b : x -> x
+  cell β : b => b
+
+/-- Two weak units on the wire `a`. -/
+def units : Diag 2 := Diag.mk (diagram% Sm (a)) [⟨Rew.id 1, Rew.id 1⟩, ⟨Rew.id 1, Rew.id 1⟩]
+
+/-- Coarse: the contracted cospan `⟨id, id⟩` is redundant and is removed. -/
+def unitsSmooth : Cell Sm 3 units (Diag.identity (diagram% Sm (a))) := by
+  diagram internal using Sm
+    start units
+    contract at target s0 2 smooth
+    finish Diag.identity (diagram% Sm (a))
+
+/-- Without `smooth`, the target is the weak unit. -/
+def unitsPlain : Cell Sm 3 units (Diag.weakUnit (diagram% Sm (a))) := by
+  diagram internal using Sm
+    start units
+    contract at target s0 2
+    finish Diag.weakUnit (diagram% Sm (a))
+
+/-- A weak point inserted between `a` and `b`, then the bead `β` on `b`. -/
+def ins : Rew 1 := show List (Cone (Rew 0)) from
+  [⟨1, { source := [], target := ⟨Rew.id 0, Rew.id 0⟩, reg := [Rew.id 0], sing := [] }⟩]
+
+def aβ : Diag 2 := diagram% Sm (a β)
+
+def pointBead : Diag 2 := Diag.mk (diagram% Sm (a b)) ([⟨ins, ins⟩] ++ (Diag.cospans aβ).take 1)
+
+#guard isOk (Diag.check Sm.sig pointBead)
+
+/-- Cone-wise: the two insertion cones of the weak point are equal and redundant; they are removed
+and the target is `a ⊗ β`. -/
+def pointBeadSmooth : Cell Sm 3 pointBead aβ := by
+  diagram internal using Sm
+    start pointBead
+    contract at target s0 2 smooth
+    finish aβ
+
+-- without `smooth` the weak point stays: one cospan whose apex has three points
+#guard match contractStep Sm (Diag.identity pointBead) [] 0 2 with
+  | .ok d => match d.tgt Sm.sig with
+    | .ok t => (Diag.cospans t).length == 1 && t != aβ
+    | .error _ => false
+  | .error _ => false
+-- at the source, the mirror image
+#guard match contractStep Sm (Diag.identity pointBead) [] 0 2 .source none true with
+  | .ok d => Diag.src d == aβ && (Diag.cospans d).length == 1
+  | .error _ => false
+-- nothing to smooth: the same cell as without `smooth`
+#guard (contractStep Beads (Diag.identity beads) [] 0 2 .target none true).toOption ==
+  (contractStep Beads (Diag.identity beads) [] 0 2).toOption
+-- the cells are homotopies
+#guard Diagram.Typing.checkLocalF Sm 3 unitsSmooth.code
+#guard Diagram.Typing.checkLocalF Sm 3 pointBeadSmooth.code
+-- top level only
+#guard code (contractStep Beads (Diag.identity beads) [.regular 0] 0 2 .target none true) = "unsupported/smooth"
+
+/-! ## Orientations
+
+`α ; α⁻¹` (the second cospan is the first one reversed, with `α` negatively oriented): the
+two points of maximal dimension are `α⁺` and `α⁻`.  homotopy-rs counts them to orientation `zero`;
+the core has no arrow `α⁺ → α⁰`, so the contraction is reported as unsupported, with the count. -/
+
+diagram_signature Wk where
+  object A B
+  arrow f g : A -> B
+  cell α : f => g
+
+/-- Negate the orientation of the 2-dimensional points a 1-rewrite reaches. -/
+def negR (r : Rew 1) : Rew 1 :=
+  let n0 : Rew0 → Rew0
+    | .step a b l => .step a (if b.gen.dim > 1 then { b with ori := .neg } else b) l
+    | .id => .id
+  show List (Cone (Rew 0)) from (show List (Cone (Rew 0)) from r).map fun c =>
+    { c with body := { c.body with target := ⟨n0 c.body.target.fwd, n0 c.body.target.bwd⟩,
+                                   reg := c.body.reg.map n0, sing := c.body.sing.map n0 } }
+
+def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
+  | [c] => Diag.mk (Diag.src (diagram% Wk (α))) [c, ⟨negR c.bwd, negR c.fwd⟩]
+  | _ => default
+
+#guard isOk (Diag.check Wk.sig loop)
+#guard match Diagram.Internal.Contract.contractBase Wk.sig loop 0 2 with
+  | .error (.orientation _ (some .zero)) => true
+  | _ => false
+#guard code (contractStep Wk (Diag.identity loop) [] 0 2) = "unsupported/orientation"
+
 /-! ## Grammar: internal mode only -/
 
 /-- Does `s` parse in category `cat`? -/
@@ -167,6 +391,9 @@ run_cmd do
   -- the new steps are steps of the internal block, with every optional part
   for s in ["contract at target s0 2", "contract at target s1 3 in s0 r2",
             "expand at target s0 s1 forward", "expand at target r1 r0 backward in s0 #2",
+            "contract at source s0 2", "expand at source s0 s1 backward #1",
+            "contract at target s0 2 bias higher", "contract at source s1 2 bias same in s0 r2",
+            "contract at target s0 2 smooth", "contract at source s0 2 bias lower smooth",
             "attach α at target #1", "start beads", "finish beads"] do
     unless ← parses `diagramInternalStep s do throwError "not an internal step: {s}"
   unless ← parses `tactic "diagram internal using Beads\n  start beads\n  contract at target s0 2\n  expand at target s0 s0 forward #1\n  finish beads'" do
