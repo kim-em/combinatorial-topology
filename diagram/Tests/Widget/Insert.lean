@@ -17,6 +17,10 @@ selected cut or strand (`suggestFor`) and plans them (`planAction`).
   invertible family `X ≅ Xᘁᘁ` guarded by its class) is offered only when the class is present.
 * Units (`insert_unit`): `η ▷ M ≫ μ` on a strand `M` only for a monoid object, licensed by
   `MonoidObject.one_mul` read right to left.
+* Cup/cap pairs (the palette's `cupcap` entry): in a `[RigidCategory C]` the strand `X` pairs
+  with its duals `ᘁX` and `Xᘁ` (`dualPartners`); with a local `[ExactPairing X Y]`, with `Y`.  A
+  snake is inserted and then straightened by planned actions.  A strand with no dual is refused with
+  `rule/unlicensed`, and the goal is left as it was.
 -/
 
 open CategoryTheory MonoidalCategory
@@ -240,5 +244,90 @@ example (M : C) [MonObj M] : (𝟙 M : M ⟶ M) = 𝟙 M := by
   diagram_close
 
 end Units
+
+/-! ## Cup/cap pairs: the dual partner of a strand -/
+
+section CupCap
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+/-- The planned lines of the cup/cap entry on the strand at position `n` of cut `b`, for the
+first `k` pairs (an error for a pair that is refused). -/
+def cupCapLines (b n : Nat) (k : Nat := 4) : TacticM (Array (Except String String)) := do
+  let g ← getMainGoal
+  let t ← g.withContext (ruleTable #[])
+  (List.range k).toArray.mapM fun r => do
+    let a : EditAction := { kind := "cupcap", side := "lhs", i := b, j := b, rule := r,
+                            symm := false, wire? := some n }
+    return (← planAction g t a).map (·.tactic)
+
+/-- The candidates of kind `cupcap` on the strand at position `n` of cut `b`. -/
+def cupCapCandidates (b n : Nat) : TacticM (Array String) :=
+  return (← candidates #[] { side := "lhs", boundary? := some b, wire? := some n }).filterMap
+    fun (a, r) => if a.kind == "cupcap" then some r.tactic else none
+
+example [RigidCategory C] (X : C) (f : X ⟶ X) : f = f := by
+  run_tac do
+    -- `X` pairs with both of its duals: `ᘁX ⊣ X` (`snake_right`) and `X ⊣ Xᘁ` (`snake_left`)
+    let ls ← cupCapCandidates 0 0
+    check (ls.contains
+      "diagram_insert lhs [← @Templates.RigidPairing.snake_right C _ _ (ᘁX) X _] at 0 wire 0")
+      s!"ᘁX ⊣ X: {ls}"
+    check (ls.contains
+      "diagram_insert lhs [← @Templates.RigidPairing.snake_left C _ _ X (Xᘁ) _] at 0 wire 0")
+      s!"X ⊣ Xᘁ: {ls}"
+    -- the entry's pairs are planned from their index, in the same order
+    let planned ← cupCapLines 0 0
+    check (planned.toList.filterMap (·.toOption) == ls.toList) s!"planned: {planned.toList}"
+  rfl
+
+/-- Inserted on `X` in a rigid category, then straightened: two ordinary steps. -/
+example [RigidCategory C] (X : C) : (𝟙 X : X ⟶ X) = 𝟙 X := by
+  diagram_insert lhs [← @Diagram.Templates.RigidPairing.snake_right C _ _ (ᘁX) X _] at 0 wire 0
+  diagram_rw lhs [Diagram.Templates.RigidPairing.snake_right] at 1 2
+  diagram_close
+
+/-- The snake of `widget/test/fixtures/Rigid.lean` (a local pairing): the cup/cap entry on the
+top of `X` inserts a second snake, the palette straightens both, and the goal closes. -/
+example (X Y : C) [ExactPairing X Y] :
+    (λ_ X).inv ≫ η_ X Y ▷ X ≫ (α_ _ _ _).hom ≫ X ◁ ε_ X Y ≫ (ρ_ X).hom = 𝟙 X := by
+  run_tac do
+    let ins := "diagram_insert lhs [← @Templates.RigidPairing.snake_left C _ _ X Y _] at 0 wire 0"
+    check ((← cupCapCandidates 0 0).contains ins) "the snake on X is offered"
+    -- `Y` pairs with `X` on the other side: `snake_right` on the strand between cup and cap
+    check ((← cupCapCandidates 1 1).any (·.startsWith
+      "diagram_insert lhs [← @Templates.RigidPairing.snake_right C _ _ X Y _]")) "the snake on Y"
+    step #[] { kind := "cupcap", side := "lhs", i := 0, j := 0, rule := 0, symm := false,
+               wire? := some 0 } ins
+    let t ← (← getMainGoal).withContext (ruleTable #[])
+    let some k := t.findIdx? (·.endsWith "RigidPairing.snake_left")
+      | throwError "no snake_left in the registry"
+    for _ in [0:2] do
+      step #[] { kind := "rewrite", side := "lhs", i := 1, j := 2, rule := k, symm := false }
+        s!"diagram_rw lhs [{t[k]!}] at 1 2"
+    step #[] { kind := "close", side := "lhs", i := 0, j := 0, rule := 0, symm := false }
+      "diagram_close"
+
+/-- `rule/unlicensed`: in a braided category nothing provides a dual of `X`.  The refusal comes
+from `planAction`, before any edit is planned, and the goal is unchanged. -/
+example [BraidedCategory C] (X : C) :
+    ((β_ X (𝟙_ C)).hom ▷ 𝟙_ C) ≫ ((λ_ X).hom ▷ 𝟙_ C) = (ρ_ X).hom ▷ 𝟙_ C := by
+  run_tac do
+    let g ← getMainGoal
+    let before ← g.getType
+    check (← cupCapCandidates 1 0).isEmpty "no cup/cap pair without a dual"
+    match (← cupCapLines 1 0 1)[0]! with
+    | .ok l => throwError "a cup/cap pair without a dual was planned: {l}"
+    | .error e =>
+      check (e == "diagram [rule/unlicensed]: a cup/cap pair on `X` requires a dual of `X`, \
+        which `RigidPairing` does not provide here") s!"message: {e}"
+    check ((← getMainGoal) == g && (← instantiateMVars (← g.getType)) == before) "goal intact"
+  diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] at 1 wire 0
+  diagram_rw lhs [← Diagram.Templates.BraidedMonoidal.hexagon_forward]
+  diagram_rw lhs [← BraidedCategory.braiding_naturality_right X (λ_ (𝟙_ C)).hom]
+  diagram_rw lhs [Iso.hom_inv_id]
+  diagram_close
+
+end CupCap
 
 end Diagram.Tests.Widget.Insert

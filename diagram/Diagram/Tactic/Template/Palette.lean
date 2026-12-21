@@ -262,6 +262,77 @@ def assignInstances (ms : Array Expr) (bis : Array BinderInfo) : MetaM Unit := d
       if (← isDefEq (← inferType li.fvar) ty) && (← isDefEq ms[i]! li.fvar) then break
       s.restore
 
+/-- The dual partners that may complete a pairing `ExactPairing X ?Y` or `ExactPairing ?X Y` whose
+other side is known, as `(unknown side, candidate)`: for `X ⊣ ?Y`, the right dual `Xᘁ` (if
+`[HasRightDual X]`, e.g. from `[RigidCategory C]`) and `Z` if `X` is `ᘁZ`; for `?X ⊣ Y`, the left
+dual `ᘁY` and `Z` if `Y` is `Zᘁ`.  The candidates are not checked: the pairing instance is
+synthesised afterwards. -/
+def dualPartners (ty : Expr) : MetaM (Array (Expr × Expr)) := do
+  -- by name: Mathlib's rigid categories are not imported here
+  let ty := (← instantiateMVars ty).cleanupAnnotations
+  unless ty.isAppOfArity `CategoryTheory.ExactPairing 5 do return #[]
+  let as := ty.getAppArgs
+  let (C, cat, mon) := (as[0]!, as[1]!, as[2]!)
+  let X ← instantiateMVars as[3]!
+  let Y ← instantiateMVars as[4]!
+  let dual (cls : Name) (Z : Expr) : MetaM (Option Expr) :=
+    try some <$> mkAppOptM cls #[C, cat, mon, Z, none] catch _ => pure none
+  let arg? (fn : Name) (Z : Expr) : Option Expr :=
+    if Z.isAppOfArity fn 5 then some Z.getAppArgs[3]! else none
+  let mut out := #[]
+  if Y.isMVar && !X.hasMVar then
+    if let some d ← dual `CategoryTheory.HasRightDual.rightDual X then out := out.push (Y, d)
+    if let some Z := arg? `CategoryTheory.HasLeftDual.leftDual X then out := out.push (Y, Z)
+  else if X.isMVar && !Y.hasMVar then
+    if let some d ← dual `CategoryTheory.HasLeftDual.leftDual Y then out := out.push (X, d)
+    if let some Z := arg? `CategoryTheory.HasRightDual.rightDual Y then out := out.push (X, Z)
+  return out
+
+/-- Run `k` once for every way of assigning the still unassigned instance arguments among `ms`
+(from position `i` on), collecting its results; the state is restored after each.  An argument is
+assigned by synthesis if its type is known; otherwise from each local instance of the right type
+(so that `[ExactPairing X Y]` in the context fixes `Y`), and, for a pairing with one unknown side,
+from each dual partner (`dualPartners`, so that in a rigid category the strand `X` pairs with `Xᘁ`
+and with `ᘁX`).  An argument with no assignment is left alone (so `k` sees a metavariable). -/
+partial def eachInstanceChoice {α : Type} (ms : Array Expr) (bis : Array BinderInfo)
+    (k : MetaM (Option α)) (i : Nat := 0) : MetaM (Array α) := do
+  let next := eachInstanceChoice ms bis k (i + 1)
+  let some m := ms[i]? | return (match ← (try k catch _ => pure none) with
+    | some a => #[a] | none => #[])
+  unless bis[i]!.isInstImplicit do return ← next
+  if ← m.mvarId!.isAssigned then return ← next
+  let ty ← instantiateMVars (← inferType m)
+  if !ty.hasMVar then
+    if let some inst ← (try synthInstance? ty catch _ => pure none) then
+      let s ← saveState
+      if ← isDefEq m inst then
+        let r ← next
+        s.restore
+        return r
+      s.restore
+  let mut out := #[]
+  let mut found := false
+  for li in ← getLocalInstances do
+    let s ← saveState
+    if (← isDefEq (← inferType li.fvar) ty) && (← isDefEq m li.fvar) then
+      found := true
+      out := out ++ (← next)
+    s.restore
+  for (x, v) in ← dualPartners ty do
+    let s ← saveState
+    try
+      if ← isDefEq x v then
+        let ty' ← instantiateMVars ty
+        if !ty'.hasMVar then
+          if let some inst ← synthInstance? ty' then
+            if ← isDefEq m inst then
+              found := true
+              out := out ++ (← next)
+    catch _ => pure ()
+    s.restore
+  if found then return out
+  next
+
 /-- The rule text `@decl a₁ … aₙ` of a fully instantiated law: instance arguments as `_`, every
 other argument pretty-printed on one line. -/
 def lawText (decl : Name) (args : Array Expr) (bis : Array BinderInfo) : MetaM String := do
@@ -272,7 +343,7 @@ def lawText (decl : Name) (args : Array Expr) (bis : Array BinderInfo) : MetaM S
     else
       let t := ((← ppExpr a).pretty 100000).trimAscii.toString
       let atomic := !t.isEmpty && t.all fun c => c.isAlphanum || c == '.' || c == '_' ||
-        c == '\'' || (c.val ≥ 0x80 && c != '⟶' && c != '←')
+        c == '\'' || (c.val ≥ 0x80 && c != '⟶' && c != '←' && c != 'ᘁ')
       parts := parts.push (if atomic then t else s!"({t})")
   return " ".intercalate parts.toList
 
@@ -335,21 +406,20 @@ def insertionsAt (e : Expr) (cut : Nat) : MetaM (Array InsertionRule) := do
         for (s, m) in insertionWindows wires.length p do
           let window := (wires.drop s).take m
           for pad in unitPaddings p m do
-            let r? ← withoutModifyingState do
-              let some (ms, bis, _, other, ports) ← inst | return none
-              unless ← fitPorts ports window pad unit? do return none
-              try assignInstances ms bis catch _ => return none
-              let args ← ms.mapM instantiateMVars
-              if args.any (·.hasMVar) then return none
-              let other ← instantiateMVars other
-              if other.hasMVar then return none
-              try
+            -- one rule per assignment of the instances (a strand may have several dual partners)
+            let rs ← withoutModifyingState do
+              let some (ms, bis, _, other, ports) ← inst | return #[]
+              unless ← fitPorts ports window pad unit? do return #[]
+              eachInstanceChoice ms bis do
+                let args ← ms.mapM instantiateMVars
+                if args.any (·.hasMVar) then return none
+                let other ← instantiateMVars other
+                if other.hasMVar then return none
                 return some { template := t.name, name := l.name, kind := "law", decl := l.decl,
                               text := ← lawText l.decl args bis, symm := back,
                               display := ((← ppExpr other).pretty 100000).trimAscii.toString,
                               left := s, width := m : InsertionRule }
-              catch _ => return none
-            if let some r := r? then
+            for r in rs do
               unless out.any (fun o => o.text == r.text && o.symm == r.symm && o.left == r.left) do
                 out := out.push r
   -- inverse pairs of invertible generator families

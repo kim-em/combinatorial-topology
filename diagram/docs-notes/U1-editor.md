@@ -251,7 +251,30 @@ Tests: `Tests/Widget/Insert.lean` (R1 proposed, previewed and replayed by planne
 inverse for a lax `μ`, `μ_δ`/`δ_μ` for a strong one; a pivotal-style pair only with its class;
 units only for a monoid object; an out-of-table index and a misplaced pair refused).
 
-Not in this delivery: the cup/cap palette entry and its glyphs (after #128), the
-`rule/unlicensed` message, and the browser walk-throughs (R1 by gestures, a snake on `Rigid.lean`).
-Snakes are already insertion rules where the pairing is a local instance; for `[RigidCategory C]`
-the partner object is not yet enumerated.
+### Second delivery: cup/cap pairs, `rule/unlicensed`, walk-throughs
+
+| Feature | Where | Notes |
+|---|---|---|
+| Dual partners | `Palette.lean` `dualPartners`, `eachInstanceChoice` | A snake's pairing `ExactPairing X ?Y` (or `?X Y`) is completed by every partner: a local `[ExactPairing X Y]`, the right dual `Xᘁ` and the left dual `ᘁX` (from `[HasRightDual X]`/`[HasLeftDual X]`, so from `[RigidCategory C]`), and `Z` when the strand is `ᘁZ` or `Zᘁ`; the pairing instance is then synthesised. One insertion rule per partner, so a strand `X` of a rigid category gets `snake_right` with `ᘁX` and `snake_left` with `Xᘁ` (each in its two forms). Arguments with a dual are printed in parentheses (`(ᘁX)` is not an application argument otherwise). |
+| Cup/cap entry | `Edit.lean` kind `cupcap`, `cupCapRules`, `isCupCapTemplate` | On a strand of a monoidal goal, the insertions that are laws of a template with a `cup` and a `cap` glyph (`RigidPairing`). The candidates for a strand carry kind `cupcap` (rule = index among the strand's pairs); the server plans the matching `diagram_insert`, so the line is the same as the insertion's. Bicategory adjunctions are not offered here. |
+| `rule/unlicensed` | `Edit.lean` `cupCapUnlicensed`; panel `data-testid=unlicensed` | A cup/cap pair on a strand without a dual is refused by `planAction` before any edit is planned: ``diagram [rule/unlicensed]: a cup/cap pair on `X` requires a dual of `X`, which `RigidPairing` does not provide here``. The panel shows it under the palette entry and says the source is unchanged. |
+| Panel | `diagramPanel.tsx` | *Palette: cup/cap* on a selected strand of a monoidal goal (the first pairing), with the number of pairings found; the pairings are also in the candidate list, tagged *cup/cap*. After insertion the cup and cap use #128's glyphs. |
+
+Browser (`test/browser.mjs`):
+- **Snake on `fixtures/Rigid.lean`:** pick the top of `X`, then *cup/cap*. This inserts
+  `diagram_insert lhs [← @Templates.RigidPairing.snake_left C _ _ X Y _] at 0 wire 0`, and the four
+  layers are drawn cup, cap, cup, cap. Then straighten `1..2` twice with `snake_left` and close.
+  With the fixture's `exact h` removed, the file has no errors.
+- **R1 by gestures on `fixtures/InsertR1.lean`:** pick the strand below `β`. *cup/cap* is refused
+  with `rule/unlicensed`: the version and the text are unchanged. Then insert `β ≫ β⁻¹`, take the
+  hexagon pattern, then the naturality marker rule, cancel, and close: five lines, no errors.
+
+Lean: `Tests/Widget/Insert.lean` §Cup/cap (both duals in a rigid category, planned in the candidates'
+order; the `Rigid.lean` snake inserted and straightened by planned actions; the unlicensed message
+with the goal intact).
+
+Still open:
+- The cancellation `Iso.hom_inv_id` of an inserted pair is not offered from the registry, since it
+  is not a template law. The R1 fixture lists it in its marker.
+- The cup/cap entry inserts the first pairing. The others are separate candidates, not a chooser.
+- No rotation or pivotal move is offered: that needs a pivotal template in the `fct` package.
