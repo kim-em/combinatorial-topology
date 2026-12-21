@@ -27,6 +27,8 @@ public import FCT.Geometry.LinkSphere
 public import FCT.Geometry.ClosedCells
 public import FCT.Geometry.StarChart
 public import FCT.Geometry.LocalFlatness
+public import FCT.Geometry.StarTransport
+public import FCT.Geometry.TangleLinks
 
 /-!
 # Geometric FCT
@@ -58,5 +60,9 @@ transverse signatures and combinatorial manifold diagrams, invariant under label
 spheres (`FCT.Geometry.LinkSphere`, importing only Tau Ceti), and cells of fibrewise closed towers
 have linear frames (`FCT.Geometry.ClosedCells`); and the sufficiency half of Prop 3.12: open stars
 with standard links have flat join charts (`FCT.Geometry.StarChart`, importing only Tau Ceti), so
-standard lower links make realised marked sets flat (`FCT.Geometry.LocalFlatness`).
+standard lower links make realised marked sets flat (`FCT.Geometry.LocalFlatness`); and the
+sufficiency half of Prop 3.28: open stars with the same lower link and spherical upper links are
+equally flat, and standard pairs on spans of embeddings of one poset depend only on the poset
+(`FCT.Geometry.StarTransport`, importing only Tau Ceti), so standard normalised or reduced links
+make a CMD a tangle (`FCT.Geometry.TangleLinks`).
 -/
