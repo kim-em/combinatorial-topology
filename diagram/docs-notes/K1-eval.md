@@ -358,17 +358,38 @@ map encodes to a checked 1-rewrite with the encoded target as codomain (`checkR1
 2-diagram with globular legs encodes to a checked 2-code (`check_enc2`). In particular the encoded
 normal form of a checked 2-code is checked (`check_enc2_nf`).
 
+## 8f. Evaluation through the normal form
+
+`Eval/EvalNF.lean`. `nfCode d` is the encoded normal form of a 2-code. An `NFRes c` is the encoded
+normal form of the cell `c` as a resolved cell, and `evalNF` is its value.
+
+- *Existence* (`Cell.nfRes?_isSome`). Assume the presentation is `Resolvable`, the cell is locally
+  typed, and its encoded normal form has no weak unit in any slice (`nfUnitFree`, decided). Then
+  `Cell.nfRes?` finds one. The encoding is checked (§8e) and typed with the code (`enc2_nf_spec`),
+  so the resolution theorem applies.
+- *Agreement* (`evalNF_heq_evalCellH`). Assume a resolved cell over a tagged presentation with
+  `BdUnitFree`, `AtomBdry` and `AtomCone`. Then `evalNF` is the cell's value, as `HEq`. The two
+  boundaries differ by weak units, which evaluate to identities. Weak units are dropped from both
+  cells (`Cell.toUnitFree`). Unit-free resolved cells with equal normal forms have equal codes,
+  whatever their stated boundaries (`evalCellH_heq_of_nf_gen`). The normal form is idempotent
+  (`nf_nf2`).
+- *Invariance* (`evalNF_heq_of_equivalent`). N4-equivalent cells have the same encoded normal
+  form, and so the same `evalNF`. This holds over tagged presentations, with no condition on weak
+  units (`evalCellH_heq_of_code`).
+
+`Tests/Internal/EvalResolve.lean` covers a cone over a weak unit. `dUnit` does not resolve, but its
+encoded normal form is `m` and it has an `NFRes` (`dUnit_nfRes`). `nfUnitFree` is a hypothesis
+until "normal implies unit-free" is proved.
+
 ## 9. Not done (next deliveries)
 
-- **General diagrams**: evaluate through the normal form, and show the value is invariant under
-  the normalisation steps (this meets step 4).
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - Order independence for heights of more than two events (any linear order of the events of a
   height has the value of `flat`). The two-event case is `evalSeq_interchange`.
-- **Weak units under a cone** (§8c support boundary): such codes do not resolve. Evaluating them
-  through their normal form is open.
+- **Normal implies unit-free**: the normal form of a checked code has no weak unit in any slice.
+  This removes the `nfUnitFree` hypothesis of §8f.
 - **`n = 3`:** the Gray interchanger (step 5).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the

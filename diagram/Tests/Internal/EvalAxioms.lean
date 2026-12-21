@@ -209,3 +209,15 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.check_enc2_nf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.check_enc2_nf
+
+/-- info: 'Diagram.Internal.Eval.Cell.nfRes?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.nfRes?_isSome
+
+/-- info: 'Diagram.Internal.Eval.evalNF_heq_evalCellH' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalNF_heq_evalCellH
+
+/-- info: 'Diagram.Internal.Eval.evalNF_heq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalNF_heq_of_equivalent
