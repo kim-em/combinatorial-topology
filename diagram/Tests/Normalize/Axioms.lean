@@ -2,6 +2,7 @@ import Diagram.Theory.Normalize
 import Tests.Normalize.Bundle
 import Tests.Normalize.Canonical
 import Tests.Normalize.Dense
+import Tests.Normalize.DenseLawful
 
 /-!
 # Tests.Normalize.Axioms — axiom audit of the N1/N2 theorems
@@ -178,3 +179,39 @@ open Diagram.Theory.Normalize
 /-- info: 'Diagram.Theory.Normalize.Dense.Example.D_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Dense.Example.D_ok
+
+/-- info: 'Diagram.Theory.Normalize.regC_eq_of_triv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms regC_eq_of_triv
+
+/-- info: 'Diagram.Theory.Normalize.Dense.nfOf_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.nfOf_ok
+
+/-- info: 'Diagram.Theory.Normalize.Dense.triv_stage1_of_triv_lawful' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.triv_stage1_of_triv_lawful
+
+/-- info: 'Diagram.Theory.Normalize.Dense.nfFullLC_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.nfFullLC_isTop
+
+/-- info: 'Diagram.Theory.Normalize.Dense.denseLC_isTop_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.denseLC_isTop_iff
+
+/-- info: 'Diagram.Theory.Normalize.Dense.nfFullL_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.nfFullL_ok
+
+/-- info: 'Diagram.Theory.Normalize.Dense.top_eq_of_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.top_eq_of_isTop
+
+/-- info: 'Tests.Normalize.DenseLawful.isTop_example' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.DenseLawful.isTop_example
+
+/-- info: 'Tests.Normalize.DenseLawful.stage2L_example' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.DenseLawful.stage2L_example
