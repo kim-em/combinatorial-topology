@@ -6,9 +6,11 @@ import Diagram.Tactic.Block
 
 * **Interchange of two beads** as a 3-cell: contract the two heights, then split them in the
   other order (`beads ⇛ beads'`), or in the same order (`beads ⇛ beads`).
+* **At the source**: the same moves on the source build the interchange backwards
+  (`beads' ⇛ beads`); moves at both ends combine; an iterated boundary is refused.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
-  range, `at source`.
+  range, at the target and at the source.
 * **Grammar**: the steps parse in `diagram internal` blocks only: they are not steps of the
   conventional block (`diagram conventional using T`) and not tactics.
 * **Editor**: `movesAt` and the widget's `candidatesAt` offer exactly the gated steps.
@@ -60,6 +62,38 @@ example : Cell Beads 3 beads beads' := by
     contract at target s0 2
     expand at target s0 s0 forward #1
     finish beads'
+
+/-! ## At the source -/
+
+/-- The interchange built from its target end: contract the source, then split it with `α`
+moved later.  The source of the cell is the split, `beads'`. -/
+def interchangeSrc : Cell Beads 3 beads' beads := by
+  diagram internal using Beads
+    start beads
+    contract at source s0 2
+    expand at source s0 s0 forward
+    finish beads
+
+/-- Moves at both ends: the cell runs `beads' ⇛ (contracted) ⇛ beads ⇛ (contracted) ⇛ beads'`. -/
+def bothEnds : Cell Beads 3 beads' beads' := by
+  diagram internal using Beads
+    start beads
+    contract at source s0 2
+    expand at source s0 s0 forward
+    contract at target s0 2
+    expand at target s0 s0 forward
+    finish beads'
+
+#guard (Diag.cospans interchangeSrc.code).length = 2
+#guard (Diag.cospans bothEnds.code).length = 4
+#guard Diagram.Typing.checkLocalF Beads 3 interchangeSrc.code
+#guard Diagram.Typing.checkLocalF Beads 3 bothEnds.code
+-- the source moves prepend the mirror images of the target moves: the cospans of
+-- `interchangeSrc` are those of `interchange`, swapped and in reverse order
+#guard (Diag.cospans interchangeSrc.code) =
+  ((Diag.cospans interchange.code).map fun x => (⟨x.bwd, x.fwd⟩ : Cospan (Rew 2))).reverse
+-- the target of `bothEnds` is untouched by the source moves
+#guard (Diag.cospans bothEnds.code).drop 2 = Diag.cospans interchange.code
 
 /-! ## Refusals -/
 
@@ -116,6 +150,21 @@ def bubble : Diag 2 :=
 #guard code (expandStep Endo (Diag.identity (diagram% Endo (f f))) [] (.singular 0, .singular 0) true none) =
   "move/no-expansion"
 
+-- the same refusals at the source
+#guard code (contractStep UC (Diag.identity (diagram% UC (e ; u))) [] 0 2 .source) = "move/no-colimit"
+#guard code (contractStep UC (Diag.identity (diagram% UC ((e g) ; (g u)))) [] 0 2 .source) = "ok"
+#guard code (contractStep Endo (Diag.identity (diagram% Endo (α ; α))) [] 0 2 .source) = "move/no-colimit"
+#guard code (contractStep Beads (Diag.identity beads) [] 1 2 .source) = "select/out-of-range"
+#guard code (contractStep Beads (Diag.identity beads) [.regular 9] 0 2 .source) = "select/out-of-range"
+#guard code (expandStep U1 (Diag.identity bubble) [] (.regular 0, .regular 0) true none .source) =
+  "type/untyped"
+#guard code (expandStep Beads (Diag.identity (diagram% Beads (α b))) [] (.singular 0, .singular 0) true none
+  .source) = "move/no-expansion"
+-- a move at one end reads that end only: after a contraction of the target the source is
+-- still `beads`, which has nothing to split
+#guard code (contractStep Beads (Diag.identity beads) [] 0 2 .target >>= fun c =>
+  expandStep Beads c [] (.singular 0, .singular 0) true none .source) = "move/no-expansion"
+
 /-- The contracted cell. -/
 def contracted : Diag 3 := match contractStep Beads (Diag.identity beads) [] 0 2 with
   | .ok d => d
@@ -124,13 +173,29 @@ def contracted : Diag 3 := match contractStep Beads (Diag.identity beads) [] 0 2
 -- `#1` and `#2` are exercised by the blocks above and below
 #guard code (expandStep Beads contracted [] (.singular 0, .singular 0) true (some 0)) = "select/out-of-range"
 
-/-- error: diagram [unsupported/boundary]: contraction and expansion act `at target` only -/
+/-- error: diagram [unsupported/boundary]: contraction and expansion act `at source` or `at target` of the cell -/
 #guard_msgs in
 example : Cell Beads 3 beads beads := by
   diagram internal using Beads
     start beads
-    contract at source s0 2
+    contract at source.source s0 2
     finish beads
+
+/-- error: diagram [decode/version]: `middle` is not a boundary selector (source/target) -/
+#guard_msgs in
+example : Cell Beads 3 beads beads := by
+  diagram internal using Beads
+    start beads
+    expand at middle s0 s0 forward
+    finish beads
+
+/-- error: diagram [move/no-colimit]: the singular heights have no colimit (proved: two separating cocones) -/
+#guard_msgs in
+example : Cell UC 3 (diagram% UC (e ; u)) (diagram% UC (e ; u)) := by
+  diagram internal using UC
+    start diagram% UC (e ; u)
+    contract at source s0 2
+    finish diagram% UC (e ; u)
 
 /-- error: diagram [select/out-of-range]: #2, but the expansion has only 1 checked candidates -/
 #guard_msgs in
@@ -167,6 +232,7 @@ run_cmd do
   -- the new steps are steps of the internal block, with every optional part
   for s in ["contract at target s0 2", "contract at target s1 3 in s0 r2",
             "expand at target s0 s1 forward", "expand at target r1 r0 backward in s0 #2",
+            "contract at source s0 2", "expand at source s0 s1 backward #1",
             "attach α at target #1", "start beads", "finish beads"] do
     unless ← parses `diagramInternalStep s do throwError "not an internal step: {s}"
   unless ← parses `tactic "diagram internal using Beads\n  start beads\n  contract at target s0 2\n  expand at target s0 s0 forward #1\n  finish beads'" do

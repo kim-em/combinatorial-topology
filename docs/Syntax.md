@@ -24,8 +24,8 @@ command     ::= "select" selector
               | "slide" ident+ "at" selector
               | "start" term                     -- internal only, must be the first step
               | "attach" ident "at" boundary ("#" num)?  -- internal only; "#k": k-th occurrence, 1-based
-              | "contract" "at" "target" height num ("in" height+)?  -- internal only (K4)
-              | "expand" "at" "target" height height ("forward" | "backward") ("in" height+)? ("#" num)?
+              | "contract" "at" end height num ("in" height+)?  -- internal only (K4)
+              | "expand" "at" end height height ("forward" | "backward") ("in" height+)? ("#" num)?
                                                  -- internal only (K5); "#k": k-th checked candidate, 1-based
 terminal    ::= "close"                          -- conventional
               | "finish" term                    -- internal
@@ -35,6 +35,7 @@ selector    ::= layer | layer ".." layer         -- 1-based, inclusive
               | "(" term ")" ("#" num)?          -- named pattern; "#k": k-th match, 1-based
 layer       ::= num
 boundary    ::= ("source" | "target") ("." ("source" | "target"))*
+end         ::= "source" | "target"
 height      ::= "s" nat | "r" nat                -- singular / regular `Height`, 0-based (one identifier, e.g. s0, r2)
 ```
 
@@ -62,7 +63,9 @@ block and after each rewriting step. "Before" and "after" refer to the displayed
 | `attach g at b` | `Cell` | the boundary of generator `g` matches boundary `b` of the current cell | current cell := attachment |
 | `attach g at b #k` | `Cell` | as above; the boundary of `g` occurs at least `k` times in boundary `b` | current cell := attachment at the `k`-th occurrence |
 | `contract at target sI len [in p]` | `Cell` | cospans `I … I+len-1` (`len ≥ 2`) of the target's slice at path `p` have a checked contraction `w` that is a homotopy | current cell := cell followed by the cospan `⟨w, id⟩`; its target is contracted |
+| `contract at source sI len [in p]` | `Cell` | as above, for the source | current cell := the cospan `⟨id, w⟩` followed by the cell; its source is contracted |
 | `expand at target h₀ h₁ d [in p] [#k]` | `Cell` | the target's slice at `p` has exactly one (or, with `#k`, at least `k`) checked expansions at `(h₀, h₁)` in direction `d` | current cell := cell followed by the cospan `⟨id, w⟩`; its target is expanded |
+| `expand at source h₀ h₁ d [in p] [#k]` | `Cell` | as above, for the source | current cell := the cospan `⟨w, id⟩` followed by the cell; its source is expanded |
 | `finish t` | `Cell` | the current cell's target is `t` structurally (`StructEq`) | the requested `Cell` is constructed |
 
 `close` never constructs a cell and `finish` never proves an equation. A step's indices always
@@ -96,8 +99,10 @@ regular heights it removes a matching pair of equal cones. A path for `expand` l
 heights only, and the move is propagated outwards by factorisation.
 
 Heights are `Height` names, 0-based, as in `docs/Conventions.md` §4 (source at `r0`). They
-are not layers, so they do not follow the 1-based layer convention. Both moves act at the
-target only. `at source` is rejected with `unsupported/boundary`.
+are not layers, so they do not follow the 1-based layer convention. Both moves act at either
+end of the cell. `at target` appends a cospan and changes the target; `at source` prepends the
+mirror image of the same move cell and changes the source, so a cell can be built from both
+ends. An iterated boundary (`at source.target`) is rejected with `unsupported/boundary`.
 
 Each move passes, in order: its checker (`checkContract`, `checkContract0`, `Rew.check` below
 the top level; `checkExpand`), `Diag.check` of the move cell, the typing gate `checkLocal` of

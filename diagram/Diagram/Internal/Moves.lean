@@ -7,23 +7,30 @@ public import Diagram.Typing.Typed
 /-!
 # Diagram.Internal.Moves — contraction and expansion as internal-mode steps (K4, K5)
 
-The steps `contract at target …` and `expand at target …` of `diagram internal using P`
-(`docs/Syntax.md` §1, internal only) extend the current cell by one cospan on its target `t`:
+The steps `contract at b …` and `expand at b …` of `diagram internal using P`
+(`docs/Syntax.md` §1, internal only) extend the current cell by one cospan on its boundary
+`b`, the target `t` or the source `s`:
 
 * **contract** `s_i len [in path]`: `w : t → t'` is the contraction of cospans `i … i+len-1` of
-  the slice of `t` at `path` (`Contract.contractIn`).  The cell gets the cospan `⟨w, id⟩`; its
-  new target is `t'`.
+  the slice of `t` at `path` (`Contract.contractIn`).  The cell gets the last cospan
+  `⟨w, id⟩`; its new target is `t'`.  At the source, `w : s → s'` and the cell gets the first
+  cospan `⟨id, w⟩`; its new source is `s'`.
 * **expand** `h₀ h₁ fwd? [in path] [#k]`: `w : t' → t` is an expansion at `(h₀, h₁)` of the
-  slice at `path` (`Expand.expandCandidates`).  The cell gets the cospan `⟨id, w⟩`; its new
-  target is `t'`.  `#k` (1-based) picks among several checked expansions; without `#k`
-  several candidates are an error.
+  slice at `path` (`Expand.expandCandidates`).  The cell gets the last cospan `⟨id, w⟩`; its
+  new target is `t'`.  At the source, `w : s' → s` and the cell gets the first cospan
+  `⟨w, id⟩`; its new source is `s'`.  `#k` (1-based) picks among several checked expansions;
+  without `#k` several candidates are an error.
+
+A move at the source is the move at the target read backwards: its move cell is the mirror
+image of the target move cell on the same boundary, so both are gated the same way.
 
 **The gate.**  The proposers are not trusted.  Each move passes, in order:
 
 1. its checker: `checkContract` (an RV colimit of singular heights, for a contraction of a
    slice of dimension ≥ 2), `checkContract0` (a least upper bound of labels, dimension 1), or
    `Rew.check` (for a contraction below the top level); `checkExpand` for an expansion;
-2. `Diag.check` of the **move cell** `Diag.mk t [cospan]`;
+2. `Diag.check` of the **move cell** (`Diag.mk t [cospan]` at the target,
+   `Diag.mk s' [cospan]` at the source);
 3. the typing gate `checkLocalF P` of the move cell (K2, `Diagram.Typing.LocalTyped`; the fast
    evaluation of N5, equal to `checkLocal` by `checkLocalF_eq`, so no new trust): the move
    is a homotopy of `P`, not just a well-formed diagram;
@@ -105,13 +112,25 @@ def homotopyGate (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) (what : Strin
   unless checkLocalF P (n + 1) move do
     throw ⟨"type/untyped", s!"the {what} is not locally typed: it is not a homotopy of the presentation"⟩
 
-/-- Gate 4 and the result. -/
-def extendChecked (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (x : Cospan (Rew n)) :
-    MM (Diag (n + 1)) :=
-  let next := appendCospan c x
+/-- Extend a cell by one cospan at its source; `s'` is the new source. -/
+def prependCospan {n : Nat} (c : Diag (n + 1)) (s' : Diag n) (x : Cospan (Rew n)) : Diag (n + 1) :=
+  Diag.mk s' (x :: Diag.cospans c)
+
+/-- Gate 4 and the result, for a cell `next` extended by a move. -/
+def checkExtended (P : CheckedPres) {n : Nat} (next : Diag (n + 1)) : MM (Diag (n + 1)) :=
   match Diag.check P.sig next with
   | .ok () => pure next
   | .error e => throw ⟨"shape/commute", s!"the extended cell does not check: {repr e}"⟩
+
+/-- Gate 4 and the result, at the target. -/
+def extendChecked (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (x : Cospan (Rew n)) :
+    MM (Diag (n + 1)) :=
+  checkExtended P (appendCospan c x)
+
+/-- Gate 4 and the result, at the source; `s'` is the new source. -/
+def extendCheckedSrc (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (s' : Diag n)
+    (x : Cospan (Rew n)) : MM (Diag (n + 1)) :=
+  checkExtended P (prependCospan c s' x)
 
 /-! ## Contraction -/
 
@@ -146,13 +165,21 @@ def contractRew (sig : Signature) : (n : Nat) → Diag n → List Height → Nat
       if certifyContract sig (m + 1) t path i len w then pure w
       else throw ⟨"move/no-colimit", "the proposed contraction does not pass its checker"⟩
 
-/-- **The `contract` step** on the current cell `c`. -/
+/-- **The `contract` step** on the boundary `b` of the current cell `c`. -/
 def contractStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Height)
-    (i len : Nat) : MM (Diag (n + 1)) := do
-  let t ← liftCore "the current target" (c.tgt P.sig)
-  let w ← contractRew P.sig n t path i len
-  homotopyGate P (Diag.mk t [⟨w, Rew.id n⟩]) "contraction"
-  extendChecked P c ⟨w, Rew.id n⟩
+    (i len : Nat) (b : Boundary := .target) : MM (Diag (n + 1)) := do
+  match b with
+  | .target =>
+    let t ← liftCore "the current target" (c.tgt P.sig)
+    let w ← contractRew P.sig n t path i len
+    homotopyGate P (Diag.mk t [⟨w, Rew.id n⟩]) "contraction"
+    extendChecked P c ⟨w, Rew.id n⟩
+  | .source =>
+    let s := Diag.src c
+    let w ← contractRew P.sig n s path i len
+    let s' ← liftCore "the contracted source" (Rew.check P.sig w s)
+    homotopyGate P (Diag.mk s' [⟨Rew.id n, w⟩]) "contraction"
+    extendCheckedSrc P c s' ⟨Rew.id n, w⟩
 
 /-! ## Expansion -/
 
@@ -177,18 +204,39 @@ def expandErrMsg : Expand.EErr → String
   | .unsmoothable => "there is no matching pair of equal cones at that regular height"
   | .wrongLocation => "the two heights must both be singular (split) or both regular (matching pair)"
 
-/-- The **checked** expansions: they pass all gates (1–3), in search order.  `#k` indexes this
-list. -/
-def expandChecked (P : CheckedPres) {n : Nat} (t : Diag n) (path : List Height)
-    (pt : Height × Height) (forward : Bool) : List (Rew n) :=
-  (expandRews P.sig n t path pt forward).filter fun w => homotopyOk P (Diag.mk t [⟨Rew.id n, w⟩])
+/-- The source `t'` of an expansion `w : t' → t`, recovered from its target. -/
+def expandSource (sig : Signature) {n : Nat} (t : Diag n) (w : Rew n) : Option (Diag n) :=
+  match (ops sig n).bwd w t with
+  | .ok t' => some t'
+  | .error _ => none
 
-/-- **The `expand` step** on the current cell `c`, with the 1-based choice `pick`. -/
+/-- The move cell of an expansion `w : t' → t` of the boundary `b`: `Diag.mk t [⟨id, w⟩]` at the
+target, `Diag.mk t' [⟨w, id⟩]` at the source, with `t'` the source of `w`. -/
+def expandMoveCell (sig : Signature) {n : Nat} (b : Boundary) (t : Diag n) (w : Rew n) :
+    Option (Diag (n + 1)) :=
+  match b with
+  | .target => some (Diag.mk t [⟨Rew.id n, w⟩])
+  | .source => (expandSource sig t w).map fun t' => Diag.mk t' [⟨w, Rew.id n⟩]
+
+/-- The **checked** expansions of the boundary `t` (the `b` boundary of the cell): they pass all
+gates (1–3), in search order.  `#k` indexes this list. -/
+def expandChecked (P : CheckedPres) {n : Nat} (t : Diag n) (path : List Height)
+    (pt : Height × Height) (forward : Bool) (b : Boundary := .target) : List (Rew n) :=
+  (expandRews P.sig n t path pt forward).filter fun w =>
+    match expandMoveCell P.sig b t w with
+    | some m => homotopyOk P m
+    | none => false
+
+/-- **The `expand` step** on the boundary `b` of the current cell `c`, with the 1-based choice
+`pick`. -/
 def expandStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Height)
-    (pt : Height × Height) (forward : Bool) (pick : Option Nat) : MM (Diag (n + 1)) := do
-  let t ← liftCore "the current target" (c.tgt P.sig)
+    (pt : Height × Height) (forward : Bool) (pick : Option Nat) (b : Boundary := .target) :
+    MM (Diag (n + 1)) := do
+  let t ← match b with
+    | .target => liftCore "the current target" (c.tgt P.sig)
+    | .source => pure (Diag.src c)
   let raw := expandRews P.sig n t path pt forward
-  let ws := expandChecked P t path pt forward
+  let ws := expandChecked P t path pt forward b
   let w ← match ws, pick with
     | [], _ =>
       if !raw.isEmpty then
@@ -205,7 +253,11 @@ def expandStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Heigh
         | some w => pure w
         | none => throw ⟨"select/out-of-range", s!"#{k}, but the expansion has only {ws.length} checked candidates"⟩
   -- `w` passed gates 1–3 in `expandChecked`
-  extendChecked P c ⟨Rew.id n, w⟩
+  match b with
+  | .target => extendChecked P c ⟨Rew.id n, w⟩
+  | .source => match expandSource P.sig t w with
+    | some t' => extendCheckedSrc P c t' ⟨w, Rew.id n⟩
+    | none => throw ⟨"shape/commute", "the expansion has no source"⟩
 
 /-! ## Moves at a point (the editor) -/
 
