@@ -305,6 +305,33 @@ units of the source: **N4 equivalence implies equal evaluation for resolved cell
 in their slices** (`evalCellH_eq_of_equivalent_units`). `Tests/Internal/EvalResolve.lean` has a
 checked, resolved code with a unit strand beside a cone (`dBeside`).
 
+## 8e. Encoding dense diagrams as codes
+
+`Eval/Encode.lean`, `Eval/EncodeM.lean`. Normal forms are dense diagrams over the label level.
+To evaluate them they are encoded back as codes.
+
+*Dimension zero.* `enc0 (a, l, b)` is `Rew0.id` when `a = b` and `Rew0.step a b l` otherwise. On
+valid morphisms it inverts `dec0M` (`dec0M_enc0`).
+
+*Dimension one.* `enc1 X` has source the first regular point of `X` and one cospan
+`⟨enc0 fwdⱼ, enc0 bwdⱼ⟩` per singular height (`encCs`). Each encoded leg applies, so the slices
+are the points of `X` (`slicesAux_ilv`, `slices_enc1`). On valid zigzags decoding inverts the
+encoding (`decD_enc1`).
+
+*Maps.* A dense map `F` cuts its source at the Wraith dual of its singular map (`cut`): the
+fibre over target height `i` is the block between `cut F i` and `cut F (i + 1)`. The dense form
+`bodies F` has one cone body per target height. Its source is the encoded block and its target
+is the encoded target cospan. Its singular witnesses are the encoded singular components of the
+block. Its regular witnesses are `fwd ≫ singC` inside the block, with the target legs at the ends
+(`bodyReg`). `encM1 F` is `denseToSparse` of the bodies. The bodies cover the source
+(`bodies_source`), and an identity body has the canonical regular witnesses (`bodies_rep`), so
+dense to sparse to dense is lossless. Splicing the bodies gives their targets (`spliceFwd_dense`,
+`bodies_target`). The block widths are the fibre sizes of the singular map (`bodies_widths`), so
+the decoded singular map is the given one (`bodiesMap_eq_ofFn`). Decoded regular components are
+identities, so the round trip needs a globular map. On valid globular maps decoding inverts the
+encoding (`decR_encM1`). `Tests/Internal/EvalEncode.lean` checks the other round trip on a word
+and a leg (kernel `decide`).
+
 ## 9. Not done (next deliveries)
 
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
