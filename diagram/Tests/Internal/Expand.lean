@@ -16,6 +16,7 @@ import Diagram.Typing.Typed
 * **Bubble insertion**: when neither leg factors and both are homotopies, the cospan is replaced
   by a bubble; it replays only from its own branch, and a leg reaching a 3-cell is not a
   homotopy.
+* **Smoothing** (`expand … smooth`): a redundant new cospan is removed, as homotopy-core does.
 * **Typing in dimension 4**: the move cells of these expansions are homotopies, also
   through the tactic.
 * **Factorisation**: level-zero labels are solved from the composition table; an impossible
@@ -249,6 +250,42 @@ diagram_signature Beads3 where
 #guard match Diag.cospans (diagram% Beads3 (γ)) with
   | [c] => !isHomotopy 2 c.fwd && !isHomotopy 2 c.bwd && maxDims 2 c.fwd = (some 2, some 3)
   | _ => false
+
+/-! ## Smoothing (`expand … smooth`)
+
+The backward split inside `twice` propagates with `hf = hb = id`: a redundant new cospan.  Without
+`smooth` it is kept (`twice ⇛ Diag.weakUnit beads`, above); with `smooth` it is removed, as
+homotopy-core does (`expand_in_path(twice, [s0], [s0, s0], Backward)` gives a source with no
+cospans): `twice ⇛ beads`. -/
+
+def propS : List (Rew 3 × List Nat) :=
+  expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) false (smooth := true)
+
+#guard propS.map (fun (r, br) => (br, srcOf3 twice r)) == [([], .ok (Diag.identity beads))]
+#guard propS.all fun (r, br) =>
+  expandReplay Beads.sig twice [.singular 0] (.singular 0, .singular 0) false br (smooth := true) == some r
+#guard propS.all fun (r, _) => checkLocalF Beads 4 (cell4 twice r)
+-- where nothing is redundant, `smooth` changes nothing
+#guard expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) true (smooth := true) == bub
+#guard expandCandidates Beads.sig half [.singular 0] (.singular 0, .singular 0) false (smooth := true) ==
+  antiHalf
+
+/-- The smoothed split inside `twice`, through the tactic. -/
+def twiceSplitSmooth : Cell Beads 4 twice (Diag.identity beads) := by
+  diagram internal using Beads
+    start twice
+    expand at target s0 s0 backward smooth in s0
+    finish Diag.identity beads
+
+#guard checkLocalF Beads 4 twiceSplitSmooth.code
+
+/-- error: diagram [unsupported/smooth]: smoothing applies to an expansion propagated through a path (`in h …`) -/
+#guard_msgs in
+example : Cell Beads 3 beads beads := by
+  diagram internal using Beads
+    start beads
+    expand at target s0 s0 forward smooth
+    finish beads
 
 /-! ## Factorisation -/
 
