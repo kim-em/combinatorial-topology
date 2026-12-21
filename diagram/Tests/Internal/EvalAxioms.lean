@@ -6,6 +6,7 @@ import Tests.Internal.EvalResolve
 import Tests.Internal.EvalNormal
 import Tests.Internal.EvalRegMin
 import Tests.Internal.EvalMergeVal
+import Tests.Internal.EvalMergeSeg
 
 /-!
 # Axiom audit of K1-eval
@@ -387,6 +388,14 @@ open Diagram.Internal.Eval
 /-- info: 'K1EvalMergeValTest.okθ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1EvalMergeValTest.okθ
+
+/-- info: 'Diagram.Internal.Eval.Gens3.mstepVal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3.mstepVal
+
+/-- info: 'K1EvalMergeSegTest.okC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalMergeSegTest.okC
 
 /-- info: 'Diagram.Internal.Eval.Gens2G.blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

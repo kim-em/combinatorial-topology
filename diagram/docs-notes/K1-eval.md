@@ -763,10 +763,12 @@ position of its item. Sorting it puts the items right to left, and each 3-cell's
 height order, which is their declared order. `MergeG.Sorts` says the sort is valid and ends at
 `canon` (decidable).
 
-*Typed merge cospans* (`MCospOK`), a decidable condition. The two cones are at the same index,
-in the right legs. The source heights of `m` are the heights at that index. Both sorts are
+*Typed merge cospans* (`MCospOK`), a decidable structure. The forward cone is at its index; the
+index of the backward cone is not used (with several cones per leg it differs, §8p). The cones
+are in the right legs. The source heights of `m` are the heights at that index. Both sorts are
 valid. The 3-cells are typed on `canon m` over the word below the cone, and end at `canon m'`.
-The heights after the cospan (`mNext`) are typed.
+The heights after the cospan (`mNext`) are typed and end at the same word (`tgt`, so that the
+typing lemmas need no Gray model).
 
 *Value* (`Gens3.mergeVal`). The sort of `m`, the 3-cells (`evalSeq3`), and the inverse of the
 sort of `m'`, in the context of the heights below and above the cone (`inCtx`). The code is
@@ -780,6 +782,34 @@ With the associator on heights 0 and 2 and a passive `m` on height 1, the sort i
 for every cone of a checked, locally typed 3-diagram is part of the resolution theorem. A merge
 cospan is not yet a `Step3`. Reading it back from its code (needed for `decodeStep_code`, hence
 uniqueness) means recovering the items, and each 3-cell's heights, from the cone code.
+
+## 8p. Cospans with several cones per leg
+
+`Eval/MergeSeg.lean`.
+
+A cospan of a typed 3-diagram has a list of merge cones in each leg. The singular height of the
+`q`-th cone is its index less `n - 1` for each earlier cone with `n` source heights (`tgtHt`).
+Cones of the two legs at the same singular height form a *segment*. A cone with no partner is a
+pure contraction, and the other leg keeps its merged height: its partner is its *keep*
+(`MergeG.keep`), one source height carrying the cone's items as passive events at their offsets.
+
+* `pairCones F B dF dB` pairs the legs, bottom to top; `dF`, `dB` accumulate `Σ (n - 1)`. The
+  position of a forward keep in the slice below is its singular height plus `dF`. It is
+  structural (`pairGo` recurses on the backward leg, `pairCones` on the forward leg), so
+  `decide +kernel` evaluates it.
+* `MStep ⟨F, B⟩`: a cospan step, its legs as lists of merge cones; the pairing is computed, not
+  stored, so a reader only has to read each cone. `MStep.segs` lists the segments top to
+  bottom. Processing from the top down keeps each forward cone's index equal to its position:
+  the heights below it have not moved. `MStep.OK`: every segment is `MCospOK` on the heights
+  current at its turn (`SegsOK`, decidable). `MStep.code`: the codes of the cones.
+* `Gens3.segsVal`, `Gens3.mstepVal`: the value, the composite of the segments' `mergeVal`s. A
+  keep segment has no 3-cells, so its value is the sort of the cone, then the inverse of the
+  trivial sort of the keep.
+
+*Tests* (`Tests/Internal/EvalMergeSeg.lean`). θ beside a bead as a step. The Eckmann–Hilton
+contraction (a forward cone and a backward keep) and the expansion of the half braid (the
+mirror case), with codes `contract true`/`contract false` and the expected heights. Four beads:
+two forward cones, one paired with a backward expansion, the other kept at position 1 above.
 
 ## 9. Not done (next deliveries)
 
