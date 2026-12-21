@@ -31,6 +31,7 @@ public import FCT.Truss.TowerNormalForm
 public import FCT.Truss.NormalTower
 public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
+public import FCT.Truss.ZIterFaces
 public import FCT.Truss.BundleMapMismatch
 
 /-!
@@ -53,7 +54,8 @@ transformations (`FCT.Truss.Concordance`) and their composition over the prism
 classification equivalences `TrsConc_1(B) ≌ Fun(B, TBord)` and
 `TrsConc_1(B, C) ≌ Fun(B, TBord_{/C})` (`FCT.Truss.TrsConc`); and labelled bundles as functors
 into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`); iterated zigzags `ZIter n C` and the
-classification of open labelled towers `OLTowers n B C ≌ (B ⥤ ZIter n C)` (`FCT.Truss.ZIter`);
+classification of open labelled towers `OLTowers n B C ≌ (B ⥤ ZIter n C)` (`FCT.Truss.ZIter`),
+with its point specialisation, faces, slices and explosion (`FCT.Truss.ZIterFaces`);
 coarsenings, their retained-set classification and the one-level labelled normal form
 (`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); bundle coarsenings over a fixed base,
 their retained-family classification and the fixed-base labelled normal form
