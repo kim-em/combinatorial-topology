@@ -1,0 +1,418 @@
+module
+
+public import Diagram.Typing.Orient
+public import Diagram.Typing.ConeBdry
+public import Diagram.Typing.CheckCtx
+public import Diagram.Internal.Cod
+
+/-!
+# Diagram.Typing.OrientCone — the inverse of an atomic cone is typed
+
+`invConeTyped`: for a presentation with lawful labels and typed declared boundaries, the inverse
+(`invD`) of the atomic cone of an invertible generator is typed in the sense of `LocalTypedI`.
+It is the analogue of `conesTyped_of_boundaries` for the negative orientation.
+
+* **Relabelling.** An injective map `ρ` on labels that keeps generators acts on codes at every
+  level (`rlD`, `rlR`), and commutes with applying, checking and composing rewrites
+  (`ctxOK_rl`, a `CtxOK` operation). A checked code all of whose generators `ρ` fixes is fixed
+  (`fixes_rl`, `rl_check`).
+* **The inverse cone.** `flipG g` reverses the orientation of the labels of `g`. The legs of an
+  atomic cone are cones over its boundaries, which do not mention `g`, so negating them above
+  the cone's dimension is relabelling by `flipG g` (`oriAbove_coneOver`). So the inverse cone is
+  the target with the relabelled legs swapped, and it is checked (`invD_check`), with target the
+  source of the cone (`invD_tgt`) and apex the generator negatively oriented (`invD_apex`).
+* **Typing.** The apex is typed: its neighbourhood is the whole diagram and its reference code is
+  the inverse cone itself. Every other point lies in the part over an iterated boundary of the
+  source or target, which is typed (`pointTypedD_end`), and is positively oriented.
+
+The bubble of an invertible generator is not covered: K0's check rejects its directed identities,
+so its decoding is not known to be valid.
+-/
+
+@[expose] public section
+
+namespace Diagram.Typing
+
+open Diagram.Theory.Shape Diagram.Core Diagram.Internal
+
+/-! ## Relabelling codes -/
+
+section Relabel
+
+variable (ρ : Cell0 → Cell0)
+
+/-- A relabelling on `0`-rewrites. -/
+def r0map : Rew0 → Rew0
+  | .id => .id
+  | .step a b l => .step (ρ a) (ρ b) l
+
+mutual
+/-- A relabelling on `n`-rewrites. -/
+def rlR : (n : Nat) → Rew n → Rew n
+  | 0, r => (r0map ρ (show Rew0 from r) : Rew0)
+  | n + 1, r => (liftR (rlR n) (show List (Cone (Rew n)) from r) : List (Cone (Rew n)))
+
+/-- A relabelling on `n`-diagrams. -/
+def rlD : (n : Nat) → Diag n → Diag n
+  | 0, c => (ρ (show Cell0 from c) : Cell0)
+  | n + 1, d => (phiZ (rlD n) (rlR n) (show DiagN (Diag n) (Rew n) from d) :
+      DiagN (Diag n) (Rew n))
+end
+
+theorem rlR_zero (r : Rew 0) : rlR ρ 0 r = r0map ρ r := rfl
+theorem rlR_succ (n : Nat) (r : Rew (n + 1)) : rlR ρ (n + 1) r = liftR (rlR ρ n) r := rfl
+theorem rlD_zero (c : Diag 0) : rlD ρ 0 c = ρ c := rfl
+theorem rlD_succ (n : Nat) (d : Diag (n + 1)) : rlD ρ (n + 1) d = phiZ (rlD ρ n) (rlR ρ n) d :=
+  rfl
+
+variable {ρ}
+
+/-- **Relabelling at level zero** is a context operation, for an injective relabelling that keeps
+generators. -/
+theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ) :
+    CtxOK (ops0 sig) ρ (r0map ρ) (fun _ => True) where
+  fwd r x y h := by
+    cases r with
+    | id => simp only [ops0, Except.ok.injEq] at h; subst h; rfl
+    | step a b l =>
+      simp only [ops0] at h
+      by_cases hx : a = x
+      · subst hx; simp only [ite_true, Except.ok.injEq] at h; subst h
+        simp [r0map, ops0]
+      · simp [hx, raise] at h
+  bwd r x y h := by
+    cases r with
+    | id => simp only [ops0, Except.ok.injEq] at h; subst h; rfl
+    | step a b l =>
+      simp only [ops0] at h
+      by_cases hx : b = x
+      · subst hx; simp only [ite_true, Except.ok.injEq] at h; subst h
+        simp [r0map, ops0]
+      · simp [hx, raise] at h
+  checkR r x y _ _ h := by
+    cases r with
+    | id => simp only [ops0, Except.ok.injEq] at h; subst h; rfl
+    | step a b l =>
+      simp only [ops0] at h ⊢
+      by_cases hx : a = x
+      · subst hx
+        simp only [ne_eq, not_true_eq_false, ite_false, r0map, hg] at h ⊢
+        rcases h1 : findGen sig a.gen with _ | _ <;> simp only [h1, bind, Except.bind] at h ⊢
+        · cases h
+        rcases h2 : findGen sig b.gen with _ | _ <;> simp only [h2] at h ⊢
+        · cases h
+        by_cases h3 : a.gen.dim < b.gen.dim
+        · simp only [h3, ite_true] at h ⊢
+          rcases h4 : checkLabel sig a.gen b.gen l with _ | _ <;>
+            simp only [h4] at h ⊢
+          · cases h
+          · obtain rfl := Except.ok.inj h; rfl
+        · simp [h3, raise] at h
+      · simp [hx, raise, bind, Except.bind] at h
+  checkD x _ _ := by
+    simp only [ops0] at *
+    rwa [hg]
+  qR _ _ _ _ _ := Iff.rfl
+  comp x f g h _ _ hc := by
+    cases f with
+    | id =>
+      cases g <;> (simp only [ops0, Except.ok.injEq] at hc; subst hc; rfl)
+    | step a b l₁ =>
+      cases g with
+      | id => simp only [ops0, Except.ok.injEq] at hc; subst hc; rfl
+      | step b' c l₂ =>
+        simp only [ops0] at hc ⊢
+        by_cases hb : b = b'
+        · subst hb
+          rcases hl : sig.compose? l₁ b.gen l₂ c.gen with _ | l <;> simp [hl, raise] at hc
+          subst hc; simp [hl, r0map, hg]
+        · simp [hb, raise] at hc
+  injR r s h := by
+    cases r <;> cases s <;> simp only [r0map, Rew0.step.injEq, reduceCtorEq] at h ⊢
+    obtain ⟨h1, h2, h3⟩ := h
+    exact ⟨hi h1, hi h2, h3⟩
+  idR := rfl
+
+/-- **Relabelling at every level** is a context operation. -/
+theorem ctxOK_rl (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ) :
+    ∀ n, CtxOK (ops sig n) (rlD ρ n) (rlR ρ n) (fun _ => True)
+  | 0 => ctxOK_r0 sig hg hi
+  | n + 1 => (ctxOK_rl sig hg hi n).succ (fwdSound_ops sig n) (codOK_ops sig n)
+
+end Relabel
+
+/-! ## Fixed codes -/
+
+section Fix
+
+variable {D R : Type}
+
+/-- `φ` and `ρ` fix every checked object, and every rewrite checked out of a fixed object. -/
+structure Fixes (o : LevelOps D R) (φ : D → D) (ρ : R → R) : Prop where
+  checkD : ∀ x, o.checkD x = .ok () → φ x = x
+  checkR : ∀ r x y, o.checkD x = .ok () → o.checkR r x = .ok y → φ x = x → ρ r = r
+
+theorem map_fix {α : Type} {f : α → α} : ∀ {l : List α}, (∀ x ∈ l, f x = x) → l.map f = l
+  | [], _ => rfl
+  | a :: l, h => by
+    rw [List.map_cons, h a (List.mem_cons_self ..), map_fix fun x hx => h x (List.mem_cons_of_mem _ hx)]
+
+theorem fix_of_map {α : Type} {f : α → α} : ∀ {l : List α}, l.map f = l → ∀ x ∈ l, f x = x
+  | [], _, _, hx => by simp at hx
+  | a :: l, h, x, hx => by
+    simp only [List.map_cons, List.cons.injEq] at h
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact h.1
+    · exact fix_of_map h.2 x hx
+
+variable {o : LevelOps D R} {φ : D → D} {ρ : R → R}
+
+/-- The source blocks of spliced cones are blocks of the spliced cospans. -/
+theorem spliceFwd_src : ∀ (cones : List (Cone R)) (pos : Nat) (cs cs' : List (Cospan R)),
+    spliceFwd o pos cones cs = .ok cs' → ∀ c ∈ cones, ∀ x ∈ c.body.source, x ∈ cs
+  | [], _, _, _, _, c, hc, _, _ => by simp at hc
+  | c :: cones, pos, cs, cs', h, c', hc', x, hx => by
+    simp only [spliceFwd] at h
+    by_cases h1 : c.index < pos
+    · simp [h1, raise] at h
+    simp only [h1, ↓reduceIte] at h
+    by_cases h2 : cs.length < c.index - pos + c.body.source.length
+    · simp [h2, raise] at h
+    simp only [h2, ↓reduceIte] at h
+    by_cases h3 : (cs.drop (c.index - pos)).take c.body.source.length ≠ c.body.source
+    · simp [h3, raise] at h
+    simp only [h3, ↓reduceIte] at h
+    have h3e : (cs.drop (c.index - pos)).take c.body.source.length = c.body.source := by
+      simpa using h3
+    obtain ⟨tl, htl, -⟩ := bind_ok.mp h
+    rcases List.mem_cons.mp hc' with rfl | hc'
+    · rw [← h3e] at hx
+      exact List.mem_of_mem_drop (List.mem_of_mem_take hx)
+    · exact List.mem_of_mem_drop (List.mem_of_mem_drop
+        (spliceFwd_src cones _ _ _ htl c' hc' x hx))
+
+theorem walkCheck_fix (F : Fixes o φ ρ) :
+    ∀ (i : Nat) (r : D) (cs : List (Cospan R)), o.checkD r = .ok () → φ r = r →
+      walkCheck o i r cs = .ok () → cs.map (cmap ρ) = cs
+  | _, _, [], _, _, _ => rfl
+  | i, r, c :: cs, hr, hfr, h => by
+    simp only [walkCheck] at h
+    obtain ⟨s, h1, h⟩ := bind_ok.mp h
+    obtain ⟨r', h2, h⟩ := bind_ok.mp h
+    obtain ⟨⟨⟩, h3, h⟩ := bind_ok.mp h
+    obtain ⟨s', h4, h⟩ := bind_ok.mp h
+    rw [withCtx_ok] at h1 h2 h3 h4
+    have hs : ¬ (s' ≠ s) := by
+      intro hne; rw [ite_eq_left hne] at h; simp [raise, bind, Except.bind] at h
+    rw [ite_eq_right hs] at h
+    have hfr' := F.checkD _ h3
+    rw [List.map_cons, walkCheck_fix F _ r' cs h3 hfr' h]
+    simp only [cmap, F.checkR _ _ _ hr h1 hfr, F.checkR _ _ _ h3 h4 hfr']
+
+theorem chain_fix [Inhabited D] (F : Fixes o φ ρ) {sl : List D} (hg : GoodSl o (fun _ => True) sl)
+    (hsl : ∀ x ∈ sl, φ x = x) {ts : D} :
+    ∀ {q : Nat} {cs : List (Cospan R)} {ss rs : List R}, Chain o sl ts q cs ss rs →
+      (∀ s ∈ ss, ρ s = s) ∧ ∀ r ∈ rs, ρ r = r := by
+  intro q cs ss rs h
+  induction h with
+  | nil q r h1 h2 =>
+    have hm := getD_mem_of_lt h1
+    refine ⟨by simp, fun x hx => ?_⟩
+    rw [List.mem_singleton.mp hx]
+    exact F.checkR _ _ _ (hg _ hm).1 h2 (hsl _ hm)
+  | cons q c cs s ss r r' rest h1 h2 h3 _ _ _ ih =>
+    have hm := getD_mem_of_lt (l := sl) (i := 2 * q) (by omega)
+    have hm' := getD_mem_of_lt (l := sl) (i := 2 * q + 1) (by omega)
+    refine ⟨fun x hx => ?_, fun x hx => ?_⟩
+    · rcases List.mem_cons.mp hx with rfl | hx
+      · exact F.checkR _ _ _ (hg _ hm').1 h3 (hsl _ hm')
+      · exact ih.1 x hx
+    · rcases List.mem_cons.mp hx with rfl | hx
+      · exact F.checkR _ _ _ (hg _ hm).1 h2 (hsl _ hm)
+      · exact ih.2 x hx
+
+theorem checkCone_fix [Inhabited D] (F : Fixes o φ ρ) {sl : List D}
+    (hg : GoodSl o (fun _ => True) sl) (hsl : ∀ x ∈ sl, φ x = x) {c : Cone R}
+    (h : checkCone o sl c = .ok ()) (hsrc : ∀ x ∈ c.body.source, cmap ρ x = x) :
+    (⟨c.index, bmap ρ c.body⟩ : Cone R) = c := by
+  obtain ⟨-, ts, h1, h2, -, -, h5⟩ := checkCone_iff.mp h
+  obtain ⟨-, -, l3, l4⟩ := h5.lengths
+  have hm := getD_mem_of_lt l4
+  have hm' := getD_mem_of_lt l3
+  obtain ⟨hs, hr⟩ := chain_fix F hg hsl h5
+  obtain ⟨i, ⟨src, ⟨tf, tb⟩, reg, sing⟩⟩ := c
+  simp only [bmap, cmap, map_fix hsrc, map_fix hs, map_fix hr,
+    F.checkR _ _ _ (hg _ hm).1 h1 (hsl _ hm), F.checkR _ _ _ (hg _ hm').1 h2 (hsl _ hm')]
+
+/-- **Fixed codes one level up.** -/
+theorem Fixes.succ (F : Fixes o φ ρ) (H : CtxOK o φ ρ (fun _ => True)) (hf : FwdSound o)
+    (hc : CodOK o) : Fixes (succOps o) (phiZ φ ρ) (liftR ρ) where
+  checkD x h := by
+    change (do o.checkD x.source; walkCheck o 0 x.source x.cospans) = _ at h
+    obtain ⟨⟨⟩, h1, h2⟩ := bind_ok.mp h
+    have e := walkCheck_fix F 0 _ _ h1 (F.checkD _ h1) h2
+    obtain ⟨src, cs⟩ := x
+    simp only [phiZ, F.checkD _ h1] at e ⊢
+    rw [e]
+  checkR r x y hx h hfx := by
+    let _ : Inhabited D := ⟨x.source⟩
+    obtain ⟨sl, hsl, hcs, hcc, -⟩ := checkR_parts h
+    have hg := goodSl_of_check H hf hc hx trivial hsl
+    have hfs : x.source = φ x.source := by
+      conv_lhs => rw [← hfx]
+      rfl
+    have hcsf : x.cospans.map (cmap ρ) = x.cospans := by
+      conv_rhs => rw [← hfx]
+      rfl
+    have hsl' : sl.map φ = sl := by
+      have := slicesAux_mapC H _ _ _ hsl
+      rw [← hfs, hcsf, hsl] at this
+      exact (Except.ok.inj this).symm
+    refine map_fix fun c hc' => checkCone_fix F hg (fix_of_map hsl') (checkCones_mem hcc c hc')
+      fun z hz => fix_of_map hcsf z (spliceFwd_src r 0 _ _ hcs c hc' z hz)
+
+end Fix
+
+/-! ## Fixed relabellings -/
+
+section FixRel
+
+variable {ρ : Cell0 → Cell0} {sig : Signature}
+
+theorem findGen_some {g : Gen} {e : GenEntry} (h : findGen sig g = .ok e) : sig.find? g = some e := by
+  unfold findGen at h
+  split at h
+  · rename_i e' he; obtain rfl := Except.ok.inj h; exact he
+  · cases h
+
+/-- At level zero, a relabelling fixing the generators of the signature fixes checked codes. -/
+theorem fixes_r0 (hfix : ∀ c e, sig.find? c.gen = some e → ρ c = c) :
+    Fixes (ops0 sig) ρ (r0map ρ) where
+  checkD c h := by
+    change (do let _ ← findGen sig c.gen; pure ()) = _ at h
+    obtain ⟨e, he, -⟩ := bind_ok.mp h
+    exact hfix c e (findGen_some he)
+  checkR r x y _ h _ := by
+    cases r with
+    | id => rfl
+    | step a b l =>
+      simp only [ops0] at h
+      by_cases hx : a ≠ x
+      · simp [hx, raise, bind, Except.bind] at h
+      simp only [hx, ↓reduceIte] at h
+      obtain ⟨e₁, h1, h⟩ := bind_ok.mp h
+      obtain ⟨e₂, h2, -⟩ := bind_ok.mp h
+      simp only [r0map, hfix a e₁ (findGen_some h1), hfix b e₂ (findGen_some h2)]
+
+theorem fixes_rl (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ)
+    (hfix : ∀ c e, sig.find? c.gen = some e → ρ c = c) :
+    ∀ n, Fixes (ops sig n) (rlD ρ n) (rlR ρ n)
+  | 0 => fixes_r0 hfix
+  | n + 1 => (fixes_rl hg hi hfix n).succ (ctxOK_rl sig hg hi n) (fwdSound_ops sig n)
+      (codOK_ops sig n)
+
+/-- **A checked code is fixed** by a relabelling that fixes the generators of the signature. -/
+theorem rl_check (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ)
+    (hfix : ∀ c e, sig.find? c.gen = some e → ρ c = c) {n : Nat} {d : Diag n}
+    (h : d.check sig = .ok ()) : rlD ρ n d = d :=
+  (fixes_rl hg hi hfix n).checkD d h
+
+end FixRel
+
+/-! ## Flipping a generator -/
+
+/-- Reverse the orientation of the labels of `g`. -/
+def flipG (g : Gen) (c : Cell0) : Cell0 := if c.gen = g then ⟨g, c.ori * .neg⟩ else c
+
+theorem flipG_gen (g : Gen) (c : Cell0) : (flipG g c).gen = c.gen := by
+  unfold flipG; split <;> simp_all
+
+theorem flipG_inj (g : Gen) : Function.Injective (flipG g) := by
+  intro a b h
+  obtain ⟨ga, oa⟩ := a; obtain ⟨gb, ob⟩ := b
+  unfold flipG at h
+  by_cases ha : ga = g <;> by_cases hb : gb = g <;> simp only [ha, hb, ↓reduceIte] at h
+  · subst ha hb
+    simp only [Cell0.mk.injEq, true_and] at h
+    cases oa <;> cases ob <;> first | rfl | cases h
+  · subst ha; simp only [Cell0.mk.injEq] at h; exact absurd h.1.symm hb
+  · subst hb; simp only [Cell0.mk.injEq] at h; exact absurd h.1 ha
+  · exact h
+
+theorem coneSlices_eq {D R : Type} {co : D → List Height → Except CoreError R} {A B : R → R} :
+    ∀ (xs : List D) (pre : List Height) (p : Nat) (reg : Bool) (rs : List R),
+      coneSlices co xs pre p reg = .ok rs →
+      (∀ x ∈ xs, ∀ pre r, co x pre = .ok r → A r = B r) → rs.map A = rs.map B
+  | [], _, _, _, rs, h, _ => by
+    simp only [coneSlices, pure, Except.pure, Except.ok.injEq] at h; subst h; rfl
+  | x :: xs, pre, p, reg, rs, h, hc => by
+    simp only [coneSlices] at h
+    obtain ⟨rest, hrest, h⟩ := bind_ok.mp h
+    have ih := coneSlices_eq xs pre (p + 1) reg rest hrest
+      fun y hy => hc y (List.mem_cons_of_mem _ hy)
+    split at h
+    · obtain ⟨r, hr, h⟩ := bind_ok.mp h
+      simp only [pure, Except.pure, Except.ok.injEq] at h
+      subst h
+      simp only [List.map_cons, hc x (List.mem_cons_self ..) _ _ hr, ih]
+    · simp only [pure, Except.pure, Except.ok.injEq] at h
+      subst h; exact ih
+
+/-- **Negating a cone over a diagram without `g`** above its dimension is relabelling by
+`flipG g`: its only labels above that dimension are `g`'s. -/
+theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) (d : Nat) (hd : d < g.dim) :
+    ∀ (k : Nat) (x : Diag k) (lab : List Height → Except CoreError FrameLabel) (pre : List Height)
+      (r : Rew k), rlD (flipG g) k x = x → coneOver g lab sig₀ k x pre = .ok r →
+      oriAbove .neg d k r = rlR (flipG g) k r
+  | 0, x, lab, pre, r, hx, h => by
+    simp only [coneOver] at h
+    obtain ⟨l, -, h⟩ := bind_ok.mp h
+    obtain rfl := Except.ok.inj h
+    have hx' : flipG g x = x := hx
+    show (Rew0.step x (if d < g.dim then ⟨g, Orientation.pos * .neg⟩ else ⟨g, .pos⟩) (some l) :
+      Rew0) = Rew0.step (flipG g x) (flipG g ⟨g, .pos⟩) (some l)
+    rw [hx']
+    simp [hd, flipG]
+  | k + 1, x, lab, pre, r, hx, h => by
+    have H := ctxOK_rl sig₀ (flipG_gen g) (flipG_inj g) k
+    simp only [coneOver] at h
+    obtain ⟨sl, hsl, h⟩ := bind_ok.mp h
+    split at h
+    swap
+    · simp [raise, bind, Except.bind] at h
+    rename_i last hlast
+    obtain ⟨last', hl', h⟩ := bind_ok.mp h
+    obtain rfl : last = last' := Except.ok.inj hl'
+    obtain ⟨tf, htf, h⟩ := bind_ok.mp h
+    obtain ⟨tb, htb, h⟩ := bind_ok.mp h
+    obtain ⟨regs, hregs, h⟩ := bind_ok.mp h
+    obtain ⟨sings, hsings, h⟩ := bind_ok.mp h
+    obtain rfl := Except.ok.inj h
+    have hx' : phiZ (rlD (flipG g) k) (rlR (flipG g) k) (show DiagN (Diag k) (Rew k) from x) =
+        x := hx
+    have hsrc : rlD (flipG g) k (show DiagN (Diag k) (Rew k) from x).source =
+        (show DiagN (Diag k) (Rew k) from x).source := by
+      conv_rhs => rw [← hx']
+      rfl
+    have hcs : (show DiagN (Diag k) (Rew k) from x).cospans.map (cmap (rlR (flipG g) k)) =
+        (show DiagN (Diag k) (Rew k) from x).cospans := by
+      conv_rhs => rw [← hx']
+      rfl
+    have hsl' : sl.map (rlD (flipG g) k) = sl := by
+      have := slicesAux_mapC H _ _ _ hsl
+      rw [hsrc, hcs, hsl] at this
+      exact (Except.ok.inj this).symm
+    have hslf := fix_of_map hsl'
+    have hco : ∀ y ∈ sl, ∀ pre r, coneOver g lab sig₀ k y pre = .ok r →
+        oriAbove .neg d k r = rlR (flipG g) k r :=
+      fun y hy pre r hr => oriAbove_coneOver sig₀ g d hd k y lab pre r (hslf y hy) hr
+    have e1 := oriAbove_coneOver sig₀ g d hd k _ lab _ tf hsrc htf
+    have e2 := oriAbove_coneOver sig₀ g d hd k _ lab _ tb
+      (hslf last (List.mem_of_getLast? hlast)) htb
+    have e3 := coneSlices_eq _ _ _ _ _ hregs hco
+    have e4 := coneSlices_eq _ _ _ _ _ hsings hco
+    show ([_] : List (Cone (Rew k))) = liftR (rlR (flipG g) k) [_]
+    simp only [liftR, List.map_cons, List.map_nil, bmap, cmap, e1, e2, e3, e4, hcs]
+
+
+end Diagram.Typing
