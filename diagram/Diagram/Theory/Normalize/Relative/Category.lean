@@ -1,4 +1,5 @@
 import Diagram.Theory.Normalize.Relative.Lawful
+import Diagram.Theory.Normalize.Relative.Iso
 
 /-!
 # `L.zz` is lawful when `L` is
@@ -452,15 +453,16 @@ theorem eq_id_of_comps (hL : Lawful L) (f : ZMap L) (hf : f.OK) (hlen : f.dom.le
   · funext j; exact hFs j
   · funext i; rw [hFrc i, hFr']
 
-/-- Rigidity relative to a class `R` of components: if mutually inverse valid maps
-with components in `R` are identities in `L`, the same holds in `L.zz`. -/
-theorem zz_rigid_of (hL : Lawful L) (R : L.Mor → Prop)
-    (hR : ∀ f g, R f → R g → L.MorOK f → L.MorOK g → L.tgt f = L.src g → L.tgt g = L.src f →
-      L.comp f g = L.id (L.src f) → L.comp g f = L.id (L.src g) → f = L.id (L.src f))
+/-- Mutually inverse maps in `L.zz`: the singular map is the identity and the
+components are mutually inverse; a property `Q` of mutually inverse components
+(with components in a class `R`) therefore holds for every component. -/
+theorem zz_inv_of (hL : Lawful L) (R Q : L.Mor → Prop)
+    (hR : ∀ f g, R f → R g → InvPair L f g → Q f)
     (f g : ZMap L) (hf : f.OK) (hg : g.OK) (hRf : (∀ j, R (f.singC j)) ∧ ∀ i, R (f.regC i))
     (hRg : (∀ j, R (g.singC j)) ∧ ∀ i, R (g.regC i)) (h1 : f.cod = g.dom)
     (h2 : g.cod = f.dom) (e1 : ZMap.comp f g = ZMap.id f.dom) (e2 : ZMap.comp g f = ZMap.id g.dom) :
-    f = ZMap.id f.dom := by
+    f.dom.len = f.cod.len ∧ (∀ j, (f.sing j).val = j.val) ∧ (∀ j, Q (f.singC j)) ∧
+      ∀ i, Q (f.regC i) := by
   obtain ⟨X, Y, F, Fr, Fs, Frc⟩ := f
   obtain ⟨Y', X', G, Gr, Gs, Grc⟩ := g
   simp only at h1 h2; subst h1
@@ -491,24 +493,23 @@ theorem zz_rigid_of (hL : Lawful L) (R : L.Mor → Prop)
       · omega
       · have a1 := le_of_strictMono hG ⟨Y.len - 1, by omega⟩
         have := (G ⟨Y.len - 1, by omega⟩).isLt; simp at *; omega
-  apply eq_id_of_comps hL _ hf hlen hs
+  refine ⟨hlen, hs, ?_, ?_⟩
   · intro j
     have c1 := congrFun esc1 j
     have c2 := congrFun esc2 (F j)
     rw [hGF] at c2
-    have := hR (Fs j) (Gs (F j)) (hRf.1 j) (hRg.1 _) (hf.singC_ok j) (hg.singC_ok _)
-      (by rw [hf.singC_tgt, hg.singC_src])
-      (by rw [hg.singC_tgt, hf.singC_src]; change X.sing (G (F j)) = X.sing j; rw [hGF])
-      (by rw [c1, hf.singC_src]) (by rw [c2, hg.singC_src])
-    exact this
+    exact hR (Fs j) (Gs (F j)) (hRf.1 j) (hRg.1 _) ⟨hf.singC_ok j, hg.singC_ok _,
+      (by rw [hf.singC_tgt, hg.singC_src]),
+      (by rw [hg.singC_tgt, hf.singC_src]; change X.sing (G (F j)) = X.sing j; rw [hGF]),
+      (by rw [c1, hf.singC_src]), (by rw [c2, hg.singC_src])⟩
   · intro y
     have c1 := congrFun erc1 (Fr y)
     have c2 := congrFun erc2 y
     rw [hGrFr] at c1
-    exact hR (Frc y) (Grc (Fr y)) (hRf.2 y) (hRg.2 _) (hf.regC_ok y) (hg.regC_ok _)
-      (by rw [hf.regC_tgt, hg.regC_src]; change Y.reg y = Y.reg (Gr (Fr y)); rw [hGrFr])
-      (by rw [hg.regC_tgt, hf.regC_src])
-      (by rw [c1, hf.regC_src]) (by rw [c2, hg.regC_src]; change _ = L.id (Y.reg (Gr (Fr y))); rw [hGrFr])
+    exact hR (Frc y) (Grc (Fr y)) (hRf.2 y) (hRg.2 _) ⟨hf.regC_ok y, hg.regC_ok _,
+      (by rw [hf.regC_tgt, hg.regC_src]; change Y.reg y = Y.reg (Gr (Fr y)); rw [hGrFr]),
+      (by rw [hg.regC_tgt, hf.regC_src]),
+      (by rw [c1, hf.regC_src]), (by rw [c2, hg.regC_src]; change _ = L.id (Y.reg (Gr (Fr y))); rw [hGrFr])⟩
 
 /-- **`L.zz` is lawful when `L` is.** -/
 theorem Lawful.zz (hL : Lawful L) : Lawful L.zz where

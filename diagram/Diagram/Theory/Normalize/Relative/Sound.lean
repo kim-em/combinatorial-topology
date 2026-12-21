@@ -168,14 +168,11 @@ theorem dPar_deg : NormOps.DegZ O.Deg (O.dPar T S) where
   unhit h hh := absurd rfl (hh h)
 
 theorem keep_false (h : Fin T.len) (hk : O.keep T S h = false) :
-    (O.P T S).fwd h = L.id ((O.P T S).reg h.castSucc) ∧
-      (O.P T S).bwd h = L.id ((O.P T S).reg h.succ) ∧ hitBy S h.val = false := by
+    O.IsUnit ((O.P T S).fwd h) ∧ O.IsUnit ((O.P T S).bwd h) ∧ hitBy S h.val = false := by
   simp only [NormOps.keep, Bool.or_eq_false_iff, Bool.not_eq_false', Bool.and_eq_true] at hk
   obtain ⟨⟨h1, h2⟩, h3⟩ := hk
   have hP := P_ok hL hO hT hS
-  rw [hO.isId_iff _ (hP.fwd_ok h), pfwd_src hL hO hT hS] at h1
-  rw [hO.isId_iff _ (hP.bwd_ok h), pbwd_src hL hO hT hS] at h2
-  exact ⟨h1, h2, h3⟩
+  exact ⟨⟨hP.fwd_ok h, h1⟩, ⟨hP.bwd_ok h, h2⟩, h3⟩
 
 omit hL hO hT hS in
 theorem σ_strictMono : StrictMono (O.σ T S) := by
@@ -193,7 +190,7 @@ theorem mem_range_σ (h : Fin T.len) : (∃ k, O.σ T S k = h) ↔ O.keep T S h 
     exact ⟨k, hk⟩
 
 theorem ins_hid : ∀ h : Fin (O.P T S).len, (∀ k, O.σ T S k ≠ h) →
-    (O.P T S).fwd h = L.id ((O.P T S).reg h.castSucc) ∧ (O.P T S).bwd h = L.id ((O.P T S).reg h.succ) := by
+    O.IsUnit ((O.P T S).fwd h) ∧ O.IsUnit ((O.P T S).bwd h) := by
   intro h hh
   have hk : O.keep T S h = false := by
     by_contra hc
@@ -202,7 +199,7 @@ theorem ins_hid : ∀ h : Fin (O.P T S).len, (∀ k, O.σ T S k ≠ h) →
   obtain ⟨a, b, -⟩ := keep_false hL hO hT hS h hk
   exact ⟨a, b⟩
 
-theorem ins_deg : NormOps.DegZ O.Deg (insMap (O.P T S) (O.σ T S)) :=
+theorem ins_deg : NormOps.DegZ O.Deg (insMap (O.P T S) (O.σ T S) O.inv) :=
   insMap_deg hL hO (P_ok hL hO hT hS) σ_strictMono (ins_hid hL hO hT hS)
 
 theorem normZ_deg : NormOps.DegZ O.Deg (O.normZ T S) :=
@@ -232,7 +229,7 @@ theorem normZ_factors (f : ZMap L) (hf : f ∈ S) : Factors L.zz f (O.normZ T S)
   have key : ∀ g : ZMap L, g.OK → g.cod = O.P T S → ZMap.comp g (O.dPar T S) = f →
       Factors L.zz f (O.normZ T S) := by
     intro g go gc ge
-    have h2 : Factors L.zz g (insMap (O.P T S) (O.σ T S)) := by
+    have h2 : Factors L.zz g (insMap (O.P T S) (O.σ T S) O.inv) := by
       apply zz_factors_of hL hO _ g hins go gc
       · intro t
         have hkeep : O.keep T S ⟨(g.sing t).val, by
@@ -247,14 +244,15 @@ theorem normZ_factors (f : ZMap L) (hf : f ∈ S) : Factors L.zz f (O.normZ T S)
         exact ⟨k, by change (O.σ T S k).val = _; rw [hk]⟩
       · intro i
         have := regCN_ok g go gc i
-        exact factors_id_target hL this.1 this.2
+        have cs := chain_spec hL hO hP σ_strictMono (ins_hid hL hO hT hS) i
+        exact factors_unit hL hO cs.1 this.1 (this.2.trans cs.2.2.symm)
       · intro t k hk
         have := singC_ok_tgt g go gc t (O.σ T S k) hk.symm
         exact factors_id_target hL this.1 this.2
     obtain ⟨gN, gNo, gNc, gNe⟩ := h2
-    refine ⟨gN, gNo, by rw [gNc]; exact (ZMap.comp_dom (insMap (O.P T S) (O.σ T S)) (O.dPar T S)).symm, ?_⟩
-    change ZMap.comp gN (ZMap.comp (insMap (O.P T S) (O.σ T S)) (O.dPar T S)) = f
-    change ZMap.comp gN (insMap (O.P T S) (O.σ T S)) = g at gNe
+    refine ⟨gN, gNo, by rw [gNc]; exact (ZMap.comp_dom (insMap (O.P T S) (O.σ T S) O.inv) (O.dPar T S)).symm, ?_⟩
+    change ZMap.comp gN (ZMap.comp (insMap (O.P T S) (O.σ T S) O.inv) (O.dPar T S)) = f
+    change ZMap.comp gN (insMap (O.P T S) (O.σ T S) O.inv) = g at gNe
     rw [← zz_assoc hL _ _ _ gNo hins.ok (dPar_ok hL hO hT hS) gNc rfl, gNe, ge]
   obtain ⟨gP, gPo, gPc, gPe⟩ := factors_dPar hL hO hT hS f hf
   exact key gP gPo gPc gPe

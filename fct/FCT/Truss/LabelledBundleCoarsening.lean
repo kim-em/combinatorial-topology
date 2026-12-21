@@ -248,7 +248,7 @@ theorem labelEqv_col {x y : B} {a₁ a₂ : {e : E // p.proj e = x}} {b : {e : E
     have hmk' := (p.fibre x).fLE_of_fLT ((p.fibre x).fLT_of_fCov hmk)
     have ek : c.toFun k.1 = c.toFun m.1 := congrArg Subtype.val
       (OneTrussStr.Hom.map_eq_of_fLE_of_fLE (F := c.fib x) (Subtype.ext e) hmk' hka)
-    have rk : k.1 ≤ b.1 := (p.arrow (p.proj_le_of_le r₁)).rel_of_fLE_of_fLE hmk' hka r₁ r₂
+    have rk : k.1 ≤ b.1 := (p.arrow (p.proj_le_of_le r₁)).rel_of_fLE_of_fLE' r₁ r₂ hmk' hka
     refine LabelEqv.trans ?_ (ih (ek.trans e) rk r₂)
     rcases ((p.fibre x).lt_or_gt_iff_fAdj m k).2 (Or.inl hmk) with hlt | hlt
     · have hle : m.1 ≤ k.1 := hlt.le

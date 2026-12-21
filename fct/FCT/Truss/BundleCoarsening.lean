@@ -2,6 +2,7 @@ module
 
 public import FCT.Truss.Coarsening
 public import FCT.Truss.BundleFunctor
+public import FCT.Truss.LabelledComposition
 
 /-!
 # Coarsenings of 1-truss bundles over a fixed base
@@ -78,20 +79,6 @@ variable {T : Type u} [PartialOrder T] {S : Type v} [PartialOrder S] {T' : Type 
   [PartialOrder T'] {S' : Type v'} [PartialOrder S'] {X : OneTrussStr T} {Y : OneTrussStr S}
   {X' : OneTrussStr T'} {Y' : OneTrussStr S'} {R : T → S → Prop}
 
-/-- **Columns are frame-convex.**  The elements related to `b` form a frame interval. -/
-theorem rel_of_fLE_of_fLE (h : IsBordism X Y R) {a₁ a a₂ : T} {b : S} (h₁ : X.FLE a₁ a)
-    (h₂ : X.FLE a a₂) (r₁ : R a₁ b) (r₂ : R a₂ b) : R a b := by
-  obtain ⟨b', hb'⟩ := h.exists_rel_right a
-  by_cases e : b' = b
-  · exact e ▸ hb'
-  rcases Y.fLT_or_fLT_of_ne e with hlt | hlt
-  · by_cases e₁ : a₁ = a
-    · exact e₁ ▸ r₁
-    exact (h.bimono (X.fLT_of_fLE_of_ne h₁ e₁) hlt r₁ hb').elim
-  · by_cases e₂ : a = a₂
-    · exact e₂ ▸ r₂
-    exact (h.bimono (X.fLT_of_fLE_of_ne h₂ e₂) hlt hb' r₂).elim
-
 variable {F : Hom X X'} {G : Hom Y Y'}
 
 /-- If `F` retains no more than `G` sees along `R`, then the column of an element `b` that `G`
@@ -101,7 +88,7 @@ theorem map_eq_of_rel_of_rel (h : IsBordism X Y R) (hF : F.IsRegular)
     (r₁ : R a₁ b) (r₂ : R a₂ b) : F.toFun a₁ = F.toFun a₂ := by
   have key : ∀ {a₁ a₂ : T}, X.FLE a₁ a₂ → R a₁ b → R a₂ b → F.toFun a₁ = F.toFun a₂ :=
     fun hle r₁ r₂ => Hom.map_eq_of_forall_notMem_ret hF hle fun s hs h₁ h₂ =>
-      hb (hFS s b hs (h.rel_of_fLE_of_fLE h₁ h₂ r₁ r₂))
+      hb (hFS s b hs (h.rel_of_fLE_of_fLE' r₁ r₂ h₁ h₂))
   rcases le_total (α := X.Fr) a₁ a₂ with hle | hle
   · exact key hle r₁ r₂
   · exact (key hle r₂ r₁).symm

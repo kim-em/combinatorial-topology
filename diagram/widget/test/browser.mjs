@@ -13,7 +13,7 @@ import { homedir } from 'node:os'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { LeanServer, applyEdits, positionOf } from './lsp.mjs'
-import { readingCopy, READ_R1 } from './reading.mjs'
+import { readingCopy, READ_R1, READ_R3 } from './reading.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const pkg = join(here, '..', '..')
@@ -359,6 +359,59 @@ async function main() {
     await waitForText(panel, 'Selected lhs layers 1..1')
     await panel.locator('[data-testid=structural]').uncheck()
 
+    // clicking a structural layer of the literal view selects the cut of the canonical diagram
+    // it sits in (where `diagram_insert` acts)
+    await panel.locator('[data-testid=structural]').check()
+    const cutNode = lit.locator('g.diagram-node[data-kind=structural]:not([data-cut=""])').first()
+    await cutNode.click()
+    await waitForText(panel, 'Selected lhs strand')
+    log(`✓ structural layer (cut ${await cutNode.getAttribute('data-cut')}) selects a cut: ${(await panel.locator('.diagram-selection').textContent()).split(' (')[0]}`)
+    await panel.locator('[data-testid=structural]').uncheck()
+
+    // ---- bicategories: regions, structure, non-contiguous selection, strand picker ----
+    console.log('Bicategory goal')
+    const bc = await startDoc(join(here, 'fixtures', 'Bicat.lean'))
+    await node('lhs', 4).waitFor({ timeout: 180000 })
+    const regions = await panel.locator('svg[data-side=lhs] text.diagram-region').allTextContents()
+    assert.ok(regions.includes('a') && regions.includes('b'), `region labels ${regions}`)
+    await page.screenshot({ path: join(outDir, 'bicat.png'), fullPage: true })
+    log(`✓ objects drawn between the wires: ${regions.length} region labels (${[...new Set(regions)].join(', ')})`)
+    // the strand picker: zoomed out, the two input strands of layer 2 (`c`) meet just above it;
+    // repeated clicks at one spot cycle through the strands there
+    for (let k = 0; k < 4; k++) await panel.locator('[data-testid=zoom-out]').click()
+    await waitForText(panel.locator('[data-testid=zoom]'), '41%')
+    const bcBox = await panel.locator("svg[data-side=lhs]").boundingBox()
+    const zoom = 0.41
+    const r2 = await node('lhs', 2).locator('rect').evaluate(r => ({
+      x: +r.getAttribute('x') + +r.getAttribute('width') / 2, y: +r.getAttribute('y') }))
+    const at = { x: bcBox.x + r2.x * zoom, y: bcBox.y + r2.y * zoom - 2 }
+    await page.mouse.click(at.x, at.y)
+    await waitForText(panel, 'of 2 here')
+    const pick1 = await panel.locator('[data-testid=status]').textContent()
+    const sel1 = await panel.locator('.diagram-selection').textContent()
+    await page.mouse.click(at.x, at.y)
+    await waitForText(panel, '2 of 2 here')
+    const sel2 = await panel.locator('.diagram-selection').textContent()
+    assert.notEqual(sel1, sel2, 'the second click picks the other strand')
+    log(`✓ strand picker: ${pick1}; then ${(await panel.locator('[data-testid=status]').textContent())}`)
+    await page.screenshot({ path: join(outDir, 'bicat-picker.png'), fullPage: true })
+    await panel.locator('[data-testid=zoom-reset]').click()
+    await panel.locator('[data-testid=structural]').check()
+    await panel.locator('svg[data-side=lhs-structural]').waitFor({ timeout: 60000 })
+    const litRegions = await panel.locator('svg[data-side=lhs-structural] text.diagram-region').count()
+    assert.ok(litRegions > 0, 'regions in the structure view')
+    await page.screenshot({ path: join(outDir, 'bicat-structure.png'), fullPage: true })
+    log(`✓ bicategory structure view (${litRegions} region labels)`)
+    await panel.locator('[data-testid=structural]').uncheck()
+    await selectSet('lhs', [1, 4])
+    await accept(bc, 'diagram_rw lhs [h] at {1, 4}')
+    await select('lhs', 1, 1)
+    await accept(bc, 'diagram_close')
+    assert.deepEqual(lean.errors(bc.uri), [])
+    log('✓ bicategory proof finished by clicking: non-contiguous selection, set rewrite, close')
+
+    // ---- the reader's replacement of a block by a checked diagram-tactic script ----
+
     // ---- several goals: parallel panes ----
     console.log('Multiple goals')
     const mg = await startDoc(join(here, 'fixtures', 'Multi.lean'))
@@ -392,6 +445,25 @@ async function main() {
     const nStruct = await reader.locator('[data-testid=section-calc] [data-testid=structural-only]').count()
     await page.screenshot({ path: join(outDir, 'reader-r1.png'), fullPage: true })
     log(`✓ reader: ${nSteps} calc steps, ${nSvg} diagrams, ${nStruct} marked structural-only`)
+
+    // replace a block: the R3 branch of the verbatim Mathlib proof, in a downstream reading copy
+    const rd3 = await ed.open(readingCopy(...READ_R3).file)
+    await ed.settle(rd3.uri)
+    await ed.setCursor(rd3.uri, positionOf(rd3.text, 'rw [antipode_left]'))
+    const branch = reader.locator('[data-testid=section-tactics]').filter({ hasText: '(6 steps)' })
+    await branch.locator('[data-testid=replace-from]').first().waitFor({ timeout: 180000 })
+    await branch.locator('[data-testid=replace-from]').first().click()
+    const script = branch.locator('[data-testid=replacement-script]')
+    await script.waitFor({ timeout: 180000 })
+    const expected = readFileSync(join(here, 'fixtures', 'ReplaceR3.txt'), 'utf8').split('\n').map(l => l.trim()).filter(l => l)
+    assert.deepEqual((await script.textContent()).split('\n'), expected, 'the script shown is fixtures/ReplaceR3.txt')
+    const v3 = rd3.version
+    await branch.locator('[data-testid=replacement-apply]').click()
+    await waitFor(() => rd3.version > v3, 'the replacement edit')
+    await ed.settle(rd3.uri)
+    assert.deepEqual(lean.errors(rd3.uri), [], 'the reading copy elaborates with the replacement')
+    await page.screenshot({ path: join(outDir, 'reader-replace.png'), fullPage: true })
+    log(`✓ reader: "replace from here" → ${expected.length}-line checked script, applied to the reading copy, no errors`)
 
     const hookErrors = consoleErrors.filter(e => /hook|Invalid|Minified React/i.test(e))
     assert.deepEqual(hookErrors, [], 'no React hook errors (single React copy)')
