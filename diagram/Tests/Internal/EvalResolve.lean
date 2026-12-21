@@ -80,6 +80,7 @@ example : resolve Mon 0 0 fuf.cospans dUnit.cospans = none := by decide +kernel
 
 example : bdTypedB Mon = true := by decide +kernel
 example : atomBdryB Mon = true := by decide +kernel
+example : atom1LetterB Mon = true := by decide +kernel
 
 theorem hB : BdTyped Mon := bdTyped_of_bdTypedB Mon (by decide +kernel)
 

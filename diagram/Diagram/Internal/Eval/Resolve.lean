@@ -12,7 +12,8 @@ facts that come from local typing are hypotheses here.
 * `BdTyped`, decided by `bdTypedB`: the declared boundaries of every 2-generator are typed
   words between the same points. `AtomBdry`, decided by `atomBdryB`: the atomic cone of every
   2-generator is one forward and one backward cone at offset `0` over its declared source and
-  target. Both are checks on the presentation, like `taggedB`.
+  target. `Atom1Letter`, decided by `atom1LetterB`: the atomic cone of every 1-generator is the
+  letter of its declared boundary. These are checks on the presentation, like `taggedB`.
 * `Split a b w es`: the events `es` of a height sit left to right in `w` on disjoint blocks,
   each on its generator's declared source, at a point where that source starts, with typed
   words between the blocks. `Split.seqOK`: the height is then typed when it is applied right
@@ -108,6 +109,45 @@ theorem atomBdry_of_atomBdryB (h : atomBdryB P = true) : AtomBdry P := by
     simp only [hc] at this
     exact atomBdry1_sound P this
   · rw [atom2_none P (Nat.le_of_not_lt hi)] at hc
+    exact absurd hc (by simp)
+
+/-- The single cospan of the atomic cone of the 1-generator `i`. -/
+def atom1 (i : Nat) : Option (Cospan (Rew 0)) :=
+  match P.cones[i]? with
+  | some (some d) =>
+    match asDim 1 d with
+    | some (d : Diag 1) =>
+      match (show DiagN (Diag 0) (Rew 0) from d).cospans with
+      | [c] => some c
+      | _ => none
+    | none => none
+  | _ => none
+
+/-- The atomic cone of every 1-generator is the letter of its declared boundary: a word slice
+whose cospans are atomic 1-cones is a word of letters. -/
+def Atom1Letter : Prop :=
+  ∀ i c, atom1 P i = some c → ∃ a b, bd1 P .cell i = some (a, b) ∧ letter? P a c = some (.gen i b)
+
+/-- Decide `Atom1Letter` (atomic cones beyond the list are absent). -/
+def atom1LetterB : Bool :=
+  (List.range P.cones.length).all fun i =>
+    match atom1 P i, bd1 P .cell i with
+    | some c, some (a, b) => decide (letter? P a c = some (.gen i b))
+    | some _, none => false
+    | none, _ => true
+
+theorem atom1_none {i : Nat} (h : P.cones.length ≤ i) : atom1 P i = none := by
+  simp [atom1, List.getElem?_eq_none h]
+
+theorem atom1Letter_of_atom1LetterB (h : atom1LetterB P = true) : Atom1Letter P := by
+  intro i c hc
+  by_cases hi : i < P.cones.length
+  · have := List.all_eq_true.mp h i (List.mem_range.mpr hi)
+    rcases hb : bd1 P .cell i with _ | ⟨a, b⟩
+    · simp [hc, hb] at this
+    · simp only [hc, hb, decide_eq_true_eq] at this
+      exact ⟨a, b, rfl, this⟩
+  · rw [atom1_none P (Nat.le_of_not_lt hi)] at hc
     exact absurd hc (by simp)
 
 /-! ## A height in its slice -/
