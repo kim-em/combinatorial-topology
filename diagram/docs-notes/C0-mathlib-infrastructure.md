@@ -152,6 +152,8 @@ Files under `diagram/`:
   - `rewriteBlock` (a selected rewrite under whiskers) and `exchangeLayers`.
 - `Diagram/Tactic/Conventional.lean`: `diagram_show`, `diagram_rw [←] rule at i j`,
   `diagram_exchange at i`, `diagram_close`.
+- `Diagram/Conventional/PermBraid.lean` and `diagram_braid` (in `Diagram/Tactic/Braided.lean`):
+  equality of permutation braids by braid moves (`docs-notes/C2-performance.md`, last section).
 - `Diagram/Conventional/Action.lean` is the object-level typed DSL for actions:
   - `Layer` (atom | scalar `φ ⊵ₗ d` | under `c ⊴ₗ -`), `Path` and `Term`.
   - **`Term.denote_toPath`** (the reification theorem).

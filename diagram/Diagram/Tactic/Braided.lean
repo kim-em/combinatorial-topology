@@ -4,6 +4,8 @@ public meta import Diagram.Tactic.Conventional
 public import Diagram.Tactic.Conventional
 public meta import Diagram.Conventional.Braided
 public import Diagram.Conventional.Braided
+public meta import Diagram.Conventional.PermBraid
+public import Diagram.Conventional.PermBraid
 
 /-!
 # Tactics for crossings, insertions and non-contiguous selections
@@ -22,6 +24,10 @@ layered form, so that layer `k` is the `k`-th displayed `≫`-factor.
   top).  `diagram_insert lhs [rule] at k wire n` places it with `n` wires on its left.
 * `diagram_rw lhs [rule] at {i, j, …}`: rewrite a selection of layers that need not be adjacent;
   the unselected layers in between are first moved out of the way by proved exchanges.
+
+* `diagram_braid`: close an equation between two permutation braids (all crossings positive, or
+  all inverse, no two strands crossing twice) of the same permutation, by braid moves
+  (`Diagram.Conventional.PermBraid`).
 
 `diagram_close` (in `Diagram.Tactic.Conventional`) also accepts sides that differ by interchange of
 independent layers.
@@ -107,5 +113,15 @@ elab_rules : tactic
     let (new, p₂) ← rewriteBlock e₁ i j h
     Term.synthesizeSyntheticMVarsNoPostponing
     replaceSide rhs new (← mkEqTrans p₁ p₂)
+
+/-- `diagram_braid` closes `lhs = rhs` when both sides are permutation braids of the same
+permutation: composites of crossings (all `(β_ _ _).hom`, or all `(β_ _ _).inv`) and structural
+isomorphisms in which no two strands cross twice. Crossings of compound strands are expanded first.
+The proof is a chain of Yang–Baxter moves and exchanges of independent crossings. -/
+elab "diagram_braid" : tactic => withMainContext do
+  let g ← getMainGoal
+  let (l, r) ← goalSides g
+  g.assign (← provePermBraid l r)
+  replaceMainGoal []
 
 end Diagram.Tactic

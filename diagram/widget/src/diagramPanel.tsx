@@ -3,7 +3,9 @@
  *
  * Loaded by the Lean InfoView as the widget modules `Diagram.Widget.DiagramPanel` (the editor,
  * shown by a `diagram?` marker, whose props carry the marker range) and
- * `Diagram.Widget.DiagramReader` (the read-only proof reader, opt-in with `show_panel_widgets`).
+ * `Diagram.Widget.DiagramReader` (the read-only proof reader, opt-in with `show_panel_widgets`),
+ * and `Diagram.Widget.DiagramView` (the n-dimensional viewer of `#diagram_view`, `./viewer`,
+ * whose props carry a server-side `view` reference).
  * `react`, `react/jsx-runtime` and `@leanprover/infoview` are *external*: the InfoView supplies
  * its own copies through its import map, so there is exactly one React in the page (a bundled
  * second copy would break hooks).
@@ -20,6 +22,7 @@ import {
   validateScene, validateGoals, layoutSide, sliceSub, segmentPath, wireColour, clickLayer,
   clickStrand, layersInRect, describeSelection, nodeLabel, rangeOf, SideLayout, strandsNear,
 } from './scene'
+import { DiagramViewer } from './viewer'
 
 interface LspPosition { line: number; character: number }
 interface LspRange { start: LspPosition; end: LspPosition }
@@ -628,7 +631,8 @@ function ProofReader(props: Props) {
     </details>)
 }
 
-export default function DiagramPanel(props: Props) {
+export default function DiagramPanel(props: Props & { view?: any; title?: string; dim?: number }) {
+  if (props.view !== undefined) return <DiagramViewer key={String(props.view)} {...props} view={props.view} title={props.title ?? ''} dim={props.dim ?? 0} />
   if (props.marker) return <DiagramEditor {...props} marker={props.marker} />
   return <ProofReader {...props} />
 }

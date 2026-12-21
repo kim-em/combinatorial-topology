@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path'
 import assert from 'node:assert/strict'
 import { LeanServer, applyEdits, positionOf } from './lsp.mjs'
 import { readingCopy, READ_R1, READ_R3 } from './reading.mjs'
+import { buildBuffers, pickPoint, idToRgba, rgbaToId } from '../src/geom.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const pkg = join(here, '..', '..')
@@ -307,12 +308,99 @@ async function r1(lean) {
   }
 }
 
+/** The shared adapter (scene → indexed buffers, PLAN §9.2 backend gate) on a real slice: pick
+ * ids round-trip to points (and through an RGBA id buffer), the left-to-right order of every row
+ * is kept, heights run from source to target, and drawn segments join positive strata. */
+function checkBuffers(s, what) {
+  const sl = s.slice, b = buildBuffers(sl)
+  assert.equal(b.n, sl.points.length, what)
+  for (let i = 0; i < b.n; i++) {
+    assert.equal(pickPoint(b, b.ids[i]), i, `${what}: pick id ${b.ids[i]}`)
+    const [r, g, bl] = idToRgba(b.ids[i]); assert.equal(rgbaToId(r, g, bl), b.ids[i])
+  }
+  assert.equal(pickPoint(b, 0), undefined); assert.equal(pickPoint(b, b.n + 1), undefined)
+  const d = sl.dim
+  for (let i = 0; i < b.n; i++) for (let j = 0; j < b.n; j++) {
+    const p = sl.points[i].coord, q = sl.points[j].coord
+    if (d >= 1 && p.slice(0, -1).join() === q.slice(0, -1).join() && p[d - 1] < q[d - 1])
+      assert.ok(b.pos[3 * i] < b.pos[3 * j], `${what}: row order of ${p} and ${q}`)
+  }
+  if (d >= 2) for (let i = 0; i < b.n; i++) assert.equal(b.pos[3 * i + 1], sl.points[i].coord[0], `${what}: height`)
+  for (let k = 0; k < b.lines.length; k++) assert.ok(b.codim[b.lines[k]] >= 1, `${what}: segment end in a region`)
+  return b
+}
+
+/** The n-dimensional viewer: `#diagram_view` props hold a server reference; `rpcSlice` returns
+ * actual slices, whose boundary slices equal the checked source and target (shown on their own). */
+async function view(lean) {
+  console.log('n-dimensional viewer (#diagram_view, rpcSlice)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'View.lean'))
+  await doc.open()
+  assert.deepEqual(lean.errors(doc.uri), [], 'the viewer fixture elaborates')
+  const viewAt = async needle => {
+    const pos = positionOf(doc.text, needle)
+    pos.character += 1
+    const ws = await doc.call(pos, 'Lean.Widget.getWidgets', pos)
+    const w = ws.widgets.find(w => w.id === NS + 'DiagramView')
+    assert.ok(w, `no DiagramView widget at ${needle}`)
+    return { pos, props: w.props }
+  }
+  const slice = async (v, path, extra = {}) => {
+    const s = await doc.call(v.pos, NS + 'rpcSlice', { protocol: P, view: v.props.view, path, ...extra })
+    assert.equal(s.schema, 'diagram.nscene'); assert.equal(s.version, 1)
+    assert.ok(!s.error, `slice ${path}: ${s.error}`)
+    return s
+  }
+  // geometry without occurrences: equal slices have equal explosions
+  const geom = s => JSON.stringify({ dim: s.slice.dim, pts: s.slice.points.map(p => [p.coord, p.gen, p.ori]), es: s.slice.edges })
+  const hb = await viewAt('#diagram_view halfBraidCell')
+  assert.equal(hb.props.dim, 3)
+  const s0 = await slice(hb, [])
+  assert.deepEqual(s0.axes.map(a => [a.dim, a.heights, a.events]), [[3, 5, [1, 3]]])
+  assert.equal(s0.slice.dim, 3)
+  const ab = await slice(await viewAt('#diagram_view ab'), [])
+  const ba = await slice(await viewAt('#diagram_view ba'), [])
+  assert.equal(geom(await slice(hb, [0])), geom(ab), 'the bottom slice of the half braid is a ; b')
+  assert.equal(geom(await slice(hb, [4])), geom(ba), 'the top slice of the half braid is b ; a')
+  const mid = await slice(hb, [2])
+  assert.deepEqual(mid.slice.points.filter(p => p.dim === 2).map(p => [p.coord, p.gen]), [[[1, 1], 1], [[1, 3], 2]],
+    'R1 has both scalars at one height')
+  for (const p of mid.slice.points) assert.deepEqual(p.occ, [2, ...p.coord])
+  log('✓ half braid: R0 = a ; b, R2 = b ; a (as shown on their own), R1 = a | b side by side')
+  const bm = checkBuffers(mid, 'R1 of the half braid')
+  const va = mid.slice.points.findIndex(p => p.gen === 1), vb = mid.slice.points.findIndex(p => p.gen === 2)
+  assert.ok(bm.pos[3 * va] < bm.pos[3 * vb], 'a is drawn left of b')
+  for (const h of [0, 1, 3, 4]) checkBuffers(await slice(hb, [h]), `half braid ${h}`)
+  log('✓ shared adapter: pick ids, RGBA ids, row order, heights and segments on the half-braid frames')
+  const w = await viewAt('#diagram_view wCell')
+  const w0 = await slice(w, [])
+  assert.equal(w0.dim, 4); assert.ok(!w0.slice, 'no geometry for a 4-diagram')
+  assert.deepEqual(w0.axes.map(a => [a.dim, a.heights, a.events, a.eventLabels]), [[4, 3, [1], ['w']]])
+  for (const sc of [s0, w0, await slice(w, [0]), await slice(w, [0, 1])])
+    for (const a of sc.axes) assert.deepEqual(a.eventsChecked, a.events.map(() => true), 'every event checks against its neighbouring frames')
+  assert.equal(geom(await slice(w, [0])), geom(await slice(await viewAt('#diagram_view hk'), [])), 'bottom of w is h ; k')
+  assert.equal(geom(await slice(w, [2])), geom(await slice(await viewAt('#diagram_view idab'), [])), 'top of w is id (a ; b)')
+  const w1 = await slice(w, [1, 1], { maxDim: 2 })
+  assert.deepEqual(w1.axes.map(a => a.locked), [1, 1, undefined])
+  assert.ok(w1.slice.points.some(p => p.gen === 5), 'the singular frame meets w')
+  for (const h of [0, 1, 2, 3, 4]) checkBuffers(await slice(w, [0, h]), `frame ${h} of h ; k`)
+  checkBuffers(w1, 'S0 S0 of w')
+  log('✓ 4-cell w: R0 = h ; k, R1 = id (a ; b), S0 meets w; nested path [S0, S0]; adapter on its frames')
+  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: 99, view: w.props.view, path: [] }), 'protocol 99')
+  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: w.props.view, path: [0, 0, 0, 0, 0] }), 'a path longer than the dimension')
+  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: w.props.view, path: [], maxDim: 4 }), 'maxDim 4')
+  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: 123456, path: [] }), 'an unknown view token')
+  const bad = await doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: w.props.view, path: [3] })
+  assert.ok(bad.error && /out of range/.test(bad.error), 'an out-of-range height is reported')
+  log('✓ refusals: protocol, path length, maxDim; out-of-range height reported')
+}
+
 const lean = new LeanServer(pkg, { log: process.env.LSP_LOG === '1' })
 try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
-  const parts = { r3, r4, r1, r3p, reader, replace }
+  const parts = { r3, r4, r1, r3p, reader, replace, view }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {

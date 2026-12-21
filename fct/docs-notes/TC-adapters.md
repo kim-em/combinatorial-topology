@@ -143,8 +143,9 @@ their interpretations, with an opaque goal atom interpreted by its original Lean
   covers objects only. So reflection moves a goal but does not decide it. Such theorems belong to
   R/DiagrammaticCoherence §§2–3, not to the tactic layer. What reflection buys is a category whose
   only equations are the braided axioms. Invariants of it, such as `FreeBraided.exponentSum`,
-  therefore refute an equation soundly (§6). Automatic proof of permutation-braid goals is
-  planned on the `diagram/` side.
+  therefore refute an equation soundly (§6). Permutation-braid goals are proved on the `diagram/`
+  side, without reflection, by `diagram_braid` (`diagram/Diagram/Conventional/PermBraid.lean`; see
+  the last section of `diagram/docs-notes/C2-performance.md`).
 
 ## 6. Refutation by exponent sums (`diagram_refute`)
 
