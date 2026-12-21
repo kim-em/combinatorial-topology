@@ -21,7 +21,7 @@ diagram_signature Mon where
 set_option maxRecDepth 100000
 
 /-- The label level of `Mon` with typed ports is lawful (associative, closed under composition). -/
-example : labelLawful? Mon.sig Mon.pg = true := by decide +kernel
+example : labelLawful? Mon.sig = true := by decide +kernel
 
 example : LocalTyped Mon 0 Mon.x := by decide
 example : LocalTyped Mon 1 Mon.f := by decide

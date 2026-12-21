@@ -39,7 +39,7 @@ namespace Diagram.Coherence.Bicat
 
 open Lean Meta
 open Diagram.Coherence (Cat Piece Chain M single concat group compareWith bComp bRefl bTrans
-  bSymm bEq ends node)
+  bSymm bEq ends node RawLayer)
 
 /-! ## Names -/
 
@@ -504,5 +504,35 @@ def prove? (lhs rhs : Expr) : MetaM (Option Expr) := do
   try proveCore lhs rhs catch ex =>
     trace[Diagram.coherence] "bicategory coherence: {ex.toMessageData}"
     return none
+
+/-! ## Reading layers -/
+
+/-- The atomic 1-cells of `f`: composites are flattened and identities dropped. -/
+partial def flat1 (x : BCtx) (f : Expr) : List Expr :=
+  if isComp1 x f then flat1 x (f.getArg! 5) ++ flat1 x (f.getArg! 6)
+  else if isId1 x f then [] else [f]
+
+/-- The whiskers and atom of a canonical layer `f₁ ◁ ⋯ ◁ (η ▷ g₁ ▷ ⋯)`. -/
+partial def layerParts (x : BCtx) (p : Expr) : List Expr × Expr × List Expr :=
+  if p.isAppOfArity nmWL 9 && isB x p then
+    let (l, a, r) := layerParts x (p.getArg! 8)
+    (flat1 x (p.getArg! 5) ++ l, a, r)
+  else if p.isAppOfArity nmWR 9 && isB x p then
+    let (l, a, r) := layerParts x (p.getArg! 7)
+    (l, a, r ++ flat1 x (p.getArg! 8))
+  else ([], p, [])
+
+/-- The layers of a 2-cell of a bicategory, or `none` if it cannot be read. -/
+def layers? (e : Expr) : MetaM (Option (List RawLayer)) := do
+  try
+    let (x, a, b) ← bctxOf e
+    let e ← canonInsts x e
+    let A ← (norm x a b e).run' {}
+    let ls ← (A.pieces.filter (!·.str)).mapM fun p => do
+      let (left, atom, right) := layerParts x p.e
+      let (X, Y) ← ends atom
+      return { left, atom, src := flat1 x X, tgt := flat1 x Y, right : RawLayer }
+    return some ls
+  catch _ => return none
 
 end Diagram.Coherence.Bicat

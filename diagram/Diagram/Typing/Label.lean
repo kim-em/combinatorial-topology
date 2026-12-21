@@ -9,7 +9,7 @@ public import Batteries.Data.Except
 
 K2's reference predicate is stated on dense diagrams labelled in a *level*: one dimension
 of labels as a typed graph (`Diagram.Theory.Shape.Level`).  For a signature `sig` the label
-level `labLevel sig pg` keeps everything K0 checks at level zero:
+level `labLevel sig` keeps everything K0 checks at level zero:
 
 * objects are points `Cell0` (generator **and orientation**); valid when the generator is
   in the signature;
@@ -22,11 +22,11 @@ Frame labels are therefore part of the morphisms, so normalisation over this lev
 (N3, `Diagram.Theory.Normalize.Relative`) and comparison of normal forms see frames and
 orientations, not only generator names.
 
-`labLevel sig pg` is rigid for every signature (`labLevel_rigid`: incidences strictly raise
+`labLevel sig` is rigid for every signature (`labLevel_rigid`: incidences strictly raise
 dimension); N3 no longer needs rigidity, but it makes iso tests identity tests.  The
 remaining category laws hold when the label table is *closed* on valid incidences and
-*associative* (`LabelLawful sig pg`).  This is a property of the finite table: `labelLawful?`
-decides it (`labelLawful?_sound`), and `lawful_labLevel` gives `Lawful (labLevel sig pg)`, the
+*associative* (`LabelLawful sig`).  This is a property of the finite table: `labelLawful?`
+decides it (`labelLawful?_sound`), and `lawful_labLevel` gives `Lawful (labLevel sig)`, the
 hypothesis under which N3's normaliser is correct.
 -/
 
@@ -36,7 +36,7 @@ namespace Diagram.Typing
 
 open Diagram.Core Diagram.Theory.Shape Diagram.Theory.Normalize.Relative
 
-variable (sig : Signature) (pg : Gen → FrameLabel → Option Gen)
+variable (sig : Signature)
 
 /-- A morphism of the label level: source point, frame label, target point. -/
 abbrev LMor := Cell0 × Option FrameLabel × Cell0
@@ -44,23 +44,27 @@ abbrev LMor := Cell0 × Option FrameLabel × Cell0
 /-- A point is valid when its generator is in the signature. -/
 def ptOK (a : Cell0) : Prop := (ops0 sig).checkD a = .ok ()
 
-/-- The port `l` of `b` is typed by `a`'s generator (`pg`: the generator at each port,
-e.g. `portGen` of the atomic cones). -/
+/-- The port typing of the signature itself: the generator recorded at port `fl` of `b`
+(K0's typed `GenEntry.ports`, the one source of truth). -/
+def sigPortGen (b : Gen) (fl : FrameLabel) : Option Gen :=
+  (sig.find? b).bind fun e => (e.ports.find? (·.1 == fl)).map (·.2)
+
+/-- The port `l` of `b` is typed by `a`'s generator. -/
 def portOK (a : Cell0) (l : Option FrameLabel) (b : Cell0) : Prop :=
   match l with
-  | some fl => pg b.gen fl = some a.gen
+  | some fl => sigPortGen sig b.gen fl = some a.gen
   | none => True
 
-instance (a : Cell0) (l : Option FrameLabel) (b : Cell0) : Decidable (portOK pg a l b) := by
+instance (a : Cell0) (l : Option FrameLabel) (b : Cell0) : Decidable (portOK sig a l b) := by
   unfold portOK; cases l <;> infer_instance
 
 /-- A typed incidence `a → b` labelled `l` is valid when K0's level-zero check accepts it
 and the port is typed by `a`. -/
 def stepOK (a : Cell0) (l : Option FrameLabel) (b : Cell0) : Prop :=
-  (ops0 sig).checkR (.step a b l) a = .ok b ∧ portOK pg a l b
+  (ops0 sig).checkR (.step a b l) a = .ok b ∧ portOK sig a l b
 
 instance (a : Cell0) : Decidable (ptOK sig a) := by unfold ptOK; infer_instance
-instance (a : Cell0) (l : Option FrameLabel) (b : Cell0) : Decidable (stepOK sig pg a l b) := by
+instance (a : Cell0) (l : Option FrameLabel) (b : Cell0) : Decidable (stepOK sig a l b) := by
   unfold stepOK; infer_instance
 
 /-- The composite frame label of `a → b → c` (`none` if the table has no row; such
@@ -86,14 +90,14 @@ abbrev labLevel : Level where
   id a := (a, none, a)
   comp := lcomp sig
   ObjOK := ptOK sig
-  MorOK m := if m.1 = m.2.2 then m.2.1 = none ∧ ptOK sig m.1 else stepOK sig pg m.1 m.2.1 m.2.2
+  MorOK m := if m.1 = m.2.2 then m.2.1 = none ∧ ptOK sig m.1 else stepOK sig m.1 m.2.1 m.2.2
 
 /-! ## Unpacking the level-zero check -/
 
 set_option linter.unusedSimpArgs false in
 theorem stepOK_iff {a b : Cell0} {l : Option FrameLabel} :
-    stepOK sig pg a l b ↔ ptOK sig a ∧ ptOK sig b ∧ a.gen.dim < b.gen.dim ∧
-      checkLabel sig a.gen b.gen l = .ok () ∧ portOK pg a l b := by
+    stepOK sig a l b ↔ ptOK sig a ∧ ptOK sig b ∧ a.gen.dim < b.gen.dim ∧
+      checkLabel sig a.gen b.gen l = .ok () ∧ portOK sig a l b := by
   unfold stepOK ptOK
   rw [← and_assoc, ← and_assoc, ← and_assoc, and_congr_left_iff]
   intro _
@@ -105,40 +109,40 @@ theorem stepOK_iff {a b : Cell0} {l : Option FrameLabel} :
     rcases h4 : checkLabel sig a.gen b.gen l with e'' | _ <;>
     simp [h1, h2, h3, h4, bind, Except.bind, raise, pure, Except.pure]
 
-theorem stepOK_dim {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig pg a l b) :
-    a.gen.dim < b.gen.dim := ((stepOK_iff sig pg).mp h).2.2.1
+theorem stepOK_dim {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig a l b) :
+    a.gen.dim < b.gen.dim := ((stepOK_iff sig).mp h).2.2.1
 
-theorem stepOK_ne {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig pg a l b) : a ≠ b := by
-  intro e; subst e; exact absurd (stepOK_dim sig pg h) (lt_irrefl _)
+theorem stepOK_ne {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig a l b) : a ≠ b := by
+  intro e; subst e; exact absurd (stepOK_dim sig h) (lt_irrefl _)
 
 /-! ## Lawfulness -/
 
 /-- The label table is closed on valid incidences (every composite of valid incidences has
 a row, and the composite label is valid) and associative. -/
 structure LabelLawful : Prop where
-  closed : ∀ a l₁ b l₂ c, stepOK sig pg a l₁ b → stepOK sig pg b l₂ c →
+  closed : ∀ a l₁ b l₂ c, stepOK sig a l₁ b → stepOK sig b l₂ c →
     ∃ l, sig.compose? l₁ b.gen l₂ c.gen = some l ∧ checkLabel sig a.gen c.gen l = .ok () ∧
-      portOK pg a l c
-  assoc : ∀ a l₁ b l₂ c l₃ d, stepOK sig pg a l₁ b → stepOK sig pg b l₂ c → stepOK sig pg c l₃ d →
+      portOK sig a l c
+  assoc : ∀ a l₁ b l₂ c l₃ d, stepOK sig a l₁ b → stepOK sig b l₂ c → stepOK sig c l₃ d →
     labComp sig (labComp sig l₁ b l₂ c) c l₃ d = labComp sig l₁ b (labComp sig l₂ c l₃ d) d
 
-variable {sig pg}
+variable {sig}
 
-theorem labComp_ok (hL : LabelLawful sig pg) {a b c : Cell0} {l₁ l₂ : Option FrameLabel}
-    (h₁ : stepOK sig pg a l₁ b) (h₂ : stepOK sig pg b l₂ c) : stepOK sig pg a (labComp sig l₁ b l₂ c) c := by
+theorem labComp_ok (hL : LabelLawful sig) {a b c : Cell0} {l₁ l₂ : Option FrameLabel}
+    (h₁ : stepOK sig a l₁ b) (h₂ : stepOK sig b l₂ c) : stepOK sig a (labComp sig l₁ b l₂ c) c := by
   obtain ⟨l, hl, hc, hp⟩ := hL.closed a l₁ b l₂ c h₁ h₂
   have e : labComp sig l₁ b l₂ c = l := by simp [labComp, hl]
   rw [e, stepOK_iff]
-  have := (stepOK_iff sig pg).mp h₁
-  have := (stepOK_iff sig pg).mp h₂
+  have := (stepOK_iff sig).mp h₁
+  have := (stepOK_iff sig).mp h₂
   exact ⟨by tauto, by tauto, by omega, hc, hp⟩
 
 theorem morOK_step {f : LMor} (hne : f.1 ≠ f.2.2) :
-    (labLevel sig pg).MorOK f ↔ stepOK sig pg f.1 f.2.1 f.2.2 := by
+    (labLevel sig).MorOK f ↔ stepOK sig f.1 f.2.1 f.2.2 := by
   simp [hne]
 
 theorem morOK_id {f : LMor} (he : f.1 = f.2.2) :
-    (labLevel sig pg).MorOK f ↔ f.2.1 = none ∧ ptOK sig f.1 := by
+    (labLevel sig).MorOK f ↔ f.2.1 = none ∧ ptOK sig f.1 := by
   simp [he]
 
 theorem lcomp_idl (a : Cell0) (l : Option FrameLabel) (g : LMor) : lcomp sig (a, l, a) g = g := by
@@ -153,18 +157,18 @@ theorem lcomp_steps {a b d : Cell0} (h1 : a ≠ b) (h2 : b ≠ d) (l l' : Option
   simp [lcomp, h1, h2]
 
 /-- **The label level is lawful** when the label table is. -/
-theorem lawful_labLevel (hL : LabelLawful sig pg) : Lawful (labLevel sig pg) where
+theorem lawful_labLevel (hL : LabelLawful sig) : Lawful (labLevel sig) where
   src_id _ := rfl
   tgt_id _ := rfl
   id_ok a ha := by simpa using ha
   src_ok f hf := by
     by_cases he : f.1 = f.2.2
     · exact ((morOK_id he).mp hf).2
-    · exact ((stepOK_iff sig pg).mp ((morOK_step he).mp hf)).1
+    · exact ((stepOK_iff sig).mp ((morOK_step he).mp hf)).1
   tgt_ok f hf := by
     by_cases he : f.1 = f.2.2
     · show ptOK sig f.2.2; rw [← he]; exact ((morOK_id he).mp hf).2
-    · exact ((stepOK_iff sig pg).mp ((morOK_step he).mp hf)).2.1
+    · exact ((stepOK_iff sig).mp ((morOK_step he).mp hf)).2.1
   src_comp f g h := by
     obtain ⟨a, l, b⟩ := f; obtain ⟨c, l', d⟩ := g
     change b = c at h; subst h
@@ -186,7 +190,7 @@ theorem lawful_labLevel (hL : LabelLawful sig pg) : Lawful (labLevel sig pg) whe
   comp_ok f g hf hg h := by
     obtain ⟨a, l, b⟩ := f; obtain ⟨c, l', d⟩ := g
     change b = c at h; subst h
-    show (labLevel sig pg).MorOK (lcomp sig (a, l, b) (b, l', d))
+    show (labLevel sig).MorOK (lcomp sig (a, l, b) (b, l', d))
     by_cases h1 : a = b
     · subst h1; rw [lcomp_idl]; exact hg
     by_cases h2 : b = d
@@ -195,7 +199,7 @@ theorem lawful_labLevel (hL : LabelLawful sig pg) : Lawful (labLevel sig pg) whe
     have sf := (morOK_step (f := (a, l, b)) h1).mp hf
     have sg := (morOK_step (f := (b, l', d)) h2).mp hg
     have hc := labComp_ok hL sf sg
-    exact (morOK_step (f := (a, labComp sig l b l' d, d)) (stepOK_ne sig pg hc)).mpr hc
+    exact (morOK_step (f := (a, labComp sig l b l' d, d)) (stepOK_ne sig hc)).mpr hc
   id_comp f _ := by
     obtain ⟨a, l, b⟩ := f
     exact lcomp_idl a none _
@@ -225,22 +229,22 @@ theorem lawful_labLevel (hL : LabelLawful sig pg) : Lawful (labLevel sig pg) whe
       simp only at this; subst this
       have sf := (morOK_step (f := (a, l₁, b)) ha).mp hf
       have sg := (morOK_step (f := (b, l₂, c)) hb).mp hg
-      have hne := stepOK_ne sig pg (labComp_ok hL sf sg)
+      have hne := stepOK_ne sig (labComp_ok hL sf sg)
       rw [lcomp_idr hb, lcomp_steps ha hb, lcomp_idr hne]
     have sf := (morOK_step (f := (a, l₁, b)) ha).mp hf
     have sg := (morOK_step (f := (b, l₂, c)) hb).mp hg
     have sk := (morOK_step (f := (c, l₃, d)) hc).mp hk
-    have hac := stepOK_ne sig pg (labComp_ok hL sf sg)
-    have hbd := stepOK_ne sig pg (labComp_ok hL sg sk)
+    have hac := stepOK_ne sig (labComp_ok hL sf sg)
+    have hbd := stepOK_ne sig (labComp_ok hL sg sk)
     rw [lcomp_steps ha hb, lcomp_steps hac hc, lcomp_steps hb hc,
       lcomp_steps ha hbd, hL.assoc _ _ _ _ _ _ _ sf sg sk]
 
 /-- **The label level is rigid** (for every signature): mutually inverse valid morphisms are
 identities, since a step strictly raises dimension. -/
-theorem labLevel_rigid (f g : (labLevel sig pg).Mor) (hf : (labLevel sig pg).MorOK f)
-    (hg : (labLevel sig pg).MorOK g) (h₁ : (labLevel sig pg).tgt f = (labLevel sig pg).src g)
-    (h₂ : (labLevel sig pg).tgt g = (labLevel sig pg).src f) :
-    f = (labLevel sig pg).id ((labLevel sig pg).src f) := by
+theorem labLevel_rigid (f g : (labLevel sig).Mor) (hf : (labLevel sig).MorOK f)
+    (hg : (labLevel sig).MorOK g) (h₁ : (labLevel sig).tgt f = (labLevel sig).src g)
+    (h₂ : (labLevel sig).tgt g = (labLevel sig).src f) :
+    f = (labLevel sig).id ((labLevel sig).src f) := by
     obtain ⟨a, l, b⟩ := f; obtain ⟨b', l', a'⟩ := g
     change b = b' at h₁; change a' = a at h₂; subst h₁ h₂
     show (a', l, b) = (a', none, a')
@@ -249,16 +253,16 @@ theorem labLevel_rigid (f g : (labLevel sig pg).Mor) (hf : (labLevel sig pg).Mor
       have := ((morOK_id (f := (a', l, a')) rfl).mp hf).1
       simp only at this; subst this; rfl
     · exfalso
-      have df := stepOK_dim sig pg ((morOK_step (f := (a', l, b)) h1).mp hf)
+      have df := stepOK_dim sig ((morOK_step (f := (a', l, b)) h1).mp hf)
       by_cases h2 : b = a'
       · exact h1 h2.symm
-      · have dg := stepOK_dim sig pg ((morOK_step (f := (b, l', a')) h2).mp hg)
+      · have dg := stepOK_dim sig ((morOK_step (f := (b, l', a')) h2).mp hg)
         simp only at df dg
         omega
 
 /-! ## Deciding lawfulness of a finite table -/
 
-variable (sig pg)
+variable (sig)
 
 /-- Every point that can be valid: each generator of the signature in each orientation. -/
 def cells : List Cell0 :=
@@ -271,9 +275,9 @@ def labelsInto (b : Cell0) : List (Option FrameLabel) :=
 /-- All valid incidences. -/
 def steps : List LMor :=
   ((cells sig).flatMap fun a => (cells sig).flatMap fun b =>
-    (labelsInto sig b).map fun l => (a, l, b)).filter fun m => decide (stepOK sig pg m.1 m.2.1 m.2.2)
+    (labelsInto sig b).map fun l => (a, l, b)).filter fun m => decide (stepOK sig m.1 m.2.1 m.2.2)
 
-variable {sig pg}
+variable {sig}
 
 theorem find?_eq_some {g : Gen} {e : GenEntry} (h : sig.find? g = some e) : e ∈ sig.gens ∧ e.gen = g := by
   unfold Signature.find? at h
@@ -346,31 +350,31 @@ theorem mem_labelsInto {a b : Cell0} {l : Option FrameLabel}
       List.mem_map, Option.some.injEq, false_or]
     exact ⟨_, hm, rfl⟩
 
-theorem mem_steps {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig pg a l b) : (a, l, b) ∈ steps sig pg := by
-  have := (stepOK_iff sig pg).mp h
+theorem mem_steps {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig a l b) : (a, l, b) ∈ steps sig := by
+  have := (stepOK_iff sig).mp h
   simp only [steps, List.mem_filter, List.mem_flatMap, List.mem_map, decide_eq_true_eq]
   exact ⟨⟨a, mem_cells this.1, b, mem_cells this.2.1, l, mem_labelsInto this.2.2.2.1, rfl⟩, h⟩
 
-variable (sig pg)
+variable (sig)
 
 /-- Decide `LabelLawful` by checking all pairs and triples of valid incidences. -/
 def labelLawful? : Bool :=
-  (steps sig pg).all (fun f => (steps sig pg).all fun g =>
+  (steps sig).all (fun f => (steps sig).all fun g =>
     if f.2.2 = g.1 then
       (match sig.compose? f.2.1 f.2.2.gen g.2.1 g.2.2.gen with
         | some l => decide (checkLabel sig f.1.gen g.2.2.gen l = .ok ()) &&
-            decide (portOK pg f.1 l g.2.2)
+            decide (portOK sig f.1 l g.2.2)
         | none => false) &&
-      (steps sig pg).all fun k =>
+      (steps sig).all fun k =>
         if g.2.2 = k.1 then
           decide (labComp sig (labComp sig f.2.1 f.2.2 g.2.1 g.2.2) g.2.2 k.2.1 k.2.2 =
             labComp sig f.2.1 f.2.2 (labComp sig g.2.1 g.2.2 k.2.1 k.2.2) k.2.2)
         else true
     else true)
 
-variable {sig pg}
+variable {sig}
 
-theorem labelLawful?_sound (h : labelLawful? sig pg = true) : LabelLawful sig pg := by
+theorem labelLawful?_sound (h : labelLawful? sig = true) : LabelLawful sig := by
   unfold labelLawful? at h
   rw [List.all_eq_true] at h
   constructor

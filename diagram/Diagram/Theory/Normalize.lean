@@ -18,6 +18,10 @@ public import Diagram.Theory.Normalize.TowerReflection
 public import Diagram.Theory.Normalize.LBundle
 public import Diagram.Theory.Normalize.Total
 public import Diagram.Theory.Normalize.TowerN
+public import Diagram.Theory.Normalize.DecideOK
+public import Diagram.Theory.Normalize.ZBundle
+public import Diagram.Theory.Normalize.ZDesc
+public import Diagram.Theory.Normalize.ZTotal
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -104,6 +108,20 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   **`Dense.nfFullLC_isTop`**: the lawful normal form `nfFullL` (stage 1 without pins,
   then stage 2) is terminal among all dense tower coarsenings, and valid
   (`nfFullL_ok`).
+* `ZBundle`: **dense bundles over any presented base** (`ZBundle G M`: a zigzag over every
+  element, a dense zigzag map over every arrow).  Stage 1 over the fixed base has no pins:
+  over a lawful level every top coarsening of a valid dense bundle is valid
+  (`ZBundle.nfOf_ok`, `ZBundle.nf_ok`).  Dense 2-diagrams are the instance over the base
+  interval (`Dense.toZB`, `Dense.nfOf_eq_zb`).
+* `DecideOK`: validity of zigzags and dense zigzag maps is decidable by kernel evaluation.
+* `ZDesc`: descended zigzag maps (`descMap`, a coarse map of a top coarsening is one).
+  Over a lawful level descending commutes with composition (`descMap_comp`).
+* `ZTotal`: the **total poset** of a dense bundle as the next base (`OBundle.total`), with
+  fibre legs, singular-cross arrows and contravariant regular-cross arrows.  `ZBundle.unfold`
+  reads a bundle labelled in `Level.zz M` as one labelled in `M` over the total poset;
+  `ZBundle.fold` reads it back.  **`ZBundle.reclass_ok`**: over a lawful level, the
+  reclassification `reclass c = fold (nfOf c)` of every top coarsening of a valid bundle is
+  valid in `Level.zz M`.  Coarse squares commute because fine squares do (`coarse_square`).
 
 * `TowerReflection`: the Galois insertion `towerGI` (Transfer Prop. 2.44) in the
   `Tower2` encoding.  Its content is the compatibility lemma

@@ -279,3 +279,65 @@ The widget's literal reader for 2-cells (`literalLayersBicat`) stays separate. I
 composites as wires, which the monoidal reader cannot do safely, because there objects can
 themselves be 1-cells. The T1 timings are unchanged (`conjugateEquiv_comp` 0.31 s,
 `conjugateEquiv_id` 0.055 s, T1BicatAdjunction 0.10–0.14 s).
+
+## Follow-up: the remaining slow re-proofs
+
+The full bench after #53 had six re-proofs above 1.5×, all of them in R1, R2, R4 and R5. Profiling
+them showed three costs, all outside the coherence prover:
+
+1. **Unification in the action engine (R4).** `ActionCoherence` and `Action` built every term
+   with `mkAppM`. They now use explicit-argument builders, cached per `(C, D)`.
+   `diagram.actionCoherence.check` re-checks each built proof with `isDefEq`.
+2. **Mathlib's `normalLayers` (R5, R2).** `reify` used Mathlib's `normalLayers`, which runs
+   `BicategoryLike.eval` in the interpreter and took up to 39 ms per call. The compiled prover's
+   normal form is also a reading as layers, so `layers?` (in `DiagramCoherence`, for monoidal
+   categories and bicategories) now supplies them. `diagram.compiledReader` (default on) selects
+   it, and `diagram.compiledReader.check` compares it with Mathlib on every call.
+3. **`MonoidalCoherence` search (R5).** Each `⊗≫` gap in a display synthesised an instance.
+   That took 2–6 ms each and about half of R5's elaboration time. `monCohInst?` in `Layered`
+   finds the same instance by a depth-first search over Mathlib's eleven instances. It tries them
+   in the order `synthInstance` does (`getInstancesLazy`, last first), and matches them
+   structurally. For goals without metavariables, tabled resolution returns the same first
+   answer. If it meets a local or unknown instance, a non-canonical tensor or a metavariable, it
+   falls back to `synthInstance`. `diagram.compiledCoherenceInst.check` compares the two.
+
+The compiled reader recognises structure only over the canonical instance path. Tau Ceti's
+presented categories reach their tensor product through `Quotient.monoidalCategoryStruct`, which
+is defeq but not syntactically equal. There the reader returned associators as atoms, and broke
+two DiagramTauCeti examples. `readLayers` now defers to Mathlib whenever an atom it read is a
+structural morphism, or a wire is still a tensor product or unit.
+
+Both check modes were run over every Tests file, and over the DiagramTauCeti examples and
+re-proofs. There were no mismatches.
+
+| theorem | before | after | baseline | ratio |
+|---|---:|---:|---:|---:|
+| R5 `tensorHom_mul_hom_explicit` | 0.325 | 0.170 | 0.016 | 10.4 |
+| R5 `Mon_tensor_mul_assoc` | 0.363 | 0.210 | 0.054 | 3.9 |
+| R5 `tensor_associativity` | 0.221 | 0.124 | 0.226 | 0.55 |
+| R2 `compatibility` | 0.057 | 0.032 | 0.006 | 5.7 |
+| R1 `braiding_leftUnitor` | 0.018 | 0.017 | 0.006 | 2.9 |
+| R4 `mul_smul` | 0.245 | 0.048 | 0.044 | 1.1 |
+| R4 `one_smul` | 0.083 | 0.026 | 0.006 | 4.7 |
+| R6 `mul_antipode₂` | 0.357 | 0.218 | 0.414 | 0.53 |
+| R7 `antipode_comul` | 0.190 | 0.140 | 0.326 | 0.43 |
+| T1Mates `conjugateEquiv_comp` | 0.342 | 0.297 | — | — |
+
+Times are in seconds, the minimum of 3 runs. In the "before" column, the R4 rows are from before
+the builder change, and the other rows are from just after it.
+
+The rows still above 1.5× have Mathlib baselines of 6–54 ms. Those proofs are one `simp`, or a
+few `rw`s with `monoidal`. Each `diagram_rw` reifies, matches, rewrites a window and proves two
+coherence side goals. After these changes, `tensorHom_mul_hom_explicit` spends its time as
+follows:
+
+| step | time |
+|---|---:|
+| `rewriteSplit` | 108 ms, of which `proveCoherent` 63 ms and `replaceWindow` 37 ms |
+| exchanges in `gatherLayers` | 52 ms |
+| failed `monoidal` attempt in `diagram_close` | 13 ms |
+
+The `monoidal` attempt fails before the exchange-normalised retry succeeds. No single step
+dominates any more, so these ratios measure the cost of four diagrammatic steps against one Mathlib
+tactic call. They are not a hotspot. Kernel checking of the auxiliary lemmas runs asynchronously
+and is not in these numbers.
