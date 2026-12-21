@@ -14,6 +14,8 @@ Builds on `docs/DiagrammaticCoherence-notes.md` §2.
 | `Pivotal.lean` | Templates `RigidDuals C` (`[RigidCategory C]`) and `Pivotal C` (`[TauCeti.PivotalCategory C]`, `extends RigidDuals C`) with rotation moves. |
 | `Examples/Frobenius.lean` | End-to-end: Frobenius presentation (Tau Ceti data) → template → snakes and spider fusion proved diagrammatically in `FrobSig.Presented FrobRel` → the same equations for every `I : Interpretation FrobSig D` satisfying the relations, in every monoidal `D`. Palette, negative and rejection tests. |
 | `Examples/BraidedRigid.lean` | A commutative monoid in the free *braided* category (`PresentedBraided`), evaluated in any braided `D`; an involution in the free *rigid* category (`PresentedRigid`) whose mate is an involution, evaluated in any rigid `D`. |
+| `Reflect.lean` (`module`) | `diagram_reflect`: a goal of a braided `C` as the same equation in `(sig C Set.univ).FreeBraided`, with a checked transport (§5). |
+| `Examples/Reflect.lean` (`module`) | Hexagons, naturality with an opaque arrow, unitors under `monoidal`, `⊗≫` and `tensorμ`, all reflected and closed in the free category; a rejection test. |
 | `Reproofs/PivotalTrace.lean` | Re-proofs of `TauCeti.leftTrace_comm` and `TauCeti.leftTrace_rightAdjointMate` by rotation moves; `#assert_same_statement` identical, `#audit_forbidden` clean, standard axioms; negative tests. |
 
 ## 2. `diagram_presentation`
@@ -109,3 +111,36 @@ re-prove the definitional evaluation, design decision 3).
 3. Already listed in DiagrammaticCoherence-notes §3: `comap` and the rigid-row `map`/`comap`
    (needed to move a rigid template along a substitution), and a free pivotal category
    (DC §4) for an internal-mode pivotal template.
+
+## 5. Reflection into the free braided category (`diagram_reflect`)
+
+PLAN §8.2 C2 asks that, for T integration, the conventional syntax map to tensor signatures and
+their interpretations, with an opaque goal atom interpreted by its original Lean term.
+`diagram_reflect` does this for braided goals.
+
+* **Signature.** `Reflect.sig C A` is the *tautological* signature of `C`. Its generating objects
+  are the objects of `C`, and its coupons are a set `A` of arrows of `C` between formal tensor words
+  (`Reflect.Arrow C`). One signature and one functor (`interp C A`, which is
+  `FreeBraided.lift id _`) serve every goal, so no signature is generated per goal.
+  `A = Set.univ` for reflection. A finite `A`, such as the goal's own arrows, is for invariants
+  that need every coupon to satisfy a condition (`exponentSum`).
+* **Reading.** `≫`, `𝟙`, `◁`, `▷`, `⊗ₘ`, `α_`, `λ_`, `ρ_` and `β_` (both directions) are read as
+  the same operations of the free category. `⊗≫` and `tensorμ` are unfolded. `⊗𝟙` and the
+  isomorphism builders (`≪≫`, `.symm`, `Iso.refl`, `whiskerLeftIso`, `whiskerRightIso`, `⊗ᵢ`) are
+  rewritten by their `@[simps]`/`_hom`/`_inv` lemmas, because Mathlib does not expose the bodies of
+  the `MonoidalCoherence` instances. Every other arrow becomes a coupon `univHom P Q f`,
+  interpreted by `f`.
+* **Transport.** A composite of the congruence lemmas `Reflect.map_*`, built alongside the reading.
+  It works inside a Lean `module` and does not need the body of `FreeBraided.liftMap`, so the
+  pending Tau Ceti `@[expose]` change is not a prerequisite. Once it lands, the transport could be
+  `rfl`, which is cheaper, as a follow-up.
+* **What it does not do.** There is no coherence theorem on the free side. Neither Tau Ceti nor
+  Mathlib proves that the free braided category is the braid groupoid (Joyal–Street). Neither has
+  a free symmetric category, and nothing decides morphisms of `FreeRigid`: `RigidObject.normalize`
+  covers objects only. So reflection moves a goal but does not decide it. Such theorems belong to
+  R/DiagrammaticCoherence §§2–3, not to the tactic layer. What reflection buys is a category whose
+  only equations are the braided axioms. Invariants of it, such as `FreeBraided.exponentSum`,
+  therefore refute an equation soundly. That is the planned next step: a kernel-checked "not
+  derivable from the braided axioms" for invalid edits such as an unlicensed double crossing.
+  Automatic proof of permutation-braid goals is planned on the `diagram/` side.
+

@@ -4,6 +4,8 @@ import DiagramTauCeti.Pivotal
 import DiagramTauCeti.Examples.Frobenius
 import DiagramTauCeti.Examples.BraidedRigid
 import DiagramTauCeti.Reproofs.PivotalTrace
+import DiagramTauCeti.Reflect
+import DiagramTauCeti.Examples.Reflect
 
 /-!
 # `Diagram.TauCeti`: Tau Ceti presentations and pivotal structures as diagram templates
@@ -19,6 +21,8 @@ Lean namespace is `Diagram.TauCeti` (and `Diagram.Templates` for the templates).
   `presentation_transport` to evaluate diagram proofs in any interpretation.
 * `DiagramTauCeti.Pivotal`: templates `RigidDuals` and `Pivotal` (Tau Ceti's
   `PivotalCategory`) with rotation moves.
+* `DiagramTauCeti.Reflect`: `diagram_reflect`, which moves a goal of a braided category `C` to Tau
+  Ceti's free braided category on the tautological signature of `C` (PLAN §8.2 C2).
 * `DiagramTauCeti.Examples.*`, `DiagramTauCeti.Reproofs.*`: the Frobenius presentation end to
   end, braided and rigid presentations, and re-proofs of two pivotal trace lemmas.
 
