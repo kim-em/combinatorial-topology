@@ -51,6 +51,8 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Tests/Typing/ConeApex.lean` | `ConesNondeg` for the monoid from the general theorem; axiom audit. |
 | `Diagram/Typing/Lawful.lean` | The typing theorems with `ConesNondeg P` discharged by `conesNondeg_of_lawful`: `localTypedD_reg_lawful`, `localTyped_src_lawful`, `localTyped_tgt_lawful`, `localTypedD_iff_parts_lawful`, `localTyped_attach2_lawful`, `localTyped_tensor2_of_check_lawful`, `localTyped_attach'_lawful`, `localTyped_attachSource_lawful`, **`localTyped_attachAt_lawful`**, `reg1_typed_lawful`, `word1_lawful`, `slice_word_lawful`, `cone_atomic_lawful`, `cone_count_lawful`. |
 | `Tests/Typing/Lawful.lean` | Axiom audit of the above. |
+| `Diagram/Typing/RegMinTyped.lean` | Typed 2-diagrams satisfy `RegMin`: the restricted neighbourhood of a point regular in both directions is the twice iterated identity on its label (`nbRes_reg2`); **`regMin_of_localTyped`**. |
+| `Tests/Typing/RegMinTyped.lean` | `regMin_of_localTyped` on the atomic cone of a multiplication, with the hypotheses decided in the kernel. Axiom audit. |
 | `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`; the reference code `refCodeI`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
 | `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
@@ -383,6 +385,14 @@ must be positive. The constructions follow homotopy-rs (Provenance K2-O1 to K2-O
 
 K0's check rejects the bubble, whose directed identities are incidences between equal
 generators. Invertibility is not yet recorded in K1 declarations.
+
+**Typed 2-diagrams satisfy `RegMin`** (`RegMinTyped`). `regMin_of_localTyped`: over a
+presentation with lawful labels, every regular point of every regular slice of a typed 2-diagram
+is labelled by a 0-cell. The restricted neighbourhood of such a point is the twice iterated
+identity on its label, which normalises to an identity (`nbRes_reg2`, `nf_identity`). For a
+generator of dimension `k`, the reference side is the `(2 - k)`-fold identity on its atomic cone.
+For `k = 1` and `k = 2`, the cone does not normalise to an identity (`conesNondeg_of_lawful`).
+For `k > 2` there is no reference side. So `k = 0`.
 
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
