@@ -4,6 +4,7 @@ import Tests.Internal.EvalHeight
 import Tests.Internal.EvalGComp
 import Tests.Internal.EvalResolve
 import Tests.Internal.EvalNormal
+import Tests.Internal.EvalRegMin
 
 /-!
 # Axiom audit of K1-eval
@@ -221,3 +222,11 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.evalNF_heq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.evalNF_heq_of_equivalent
+
+/-- info: 'Diagram.Typing.UnitDel.unitIns_deg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.unitIns_deg
+
+/-- info: 'Diagram.Typing.UnitDel.unitDel_uf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.unitDel_uf

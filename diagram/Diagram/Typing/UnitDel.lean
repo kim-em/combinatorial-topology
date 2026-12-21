@@ -13,12 +13,12 @@ units have equal end points, so the regular points of `A` are constant across a 
 
 The map `unitIns A : unitDel A → A` re-inserts the units. It has identity components and the
 kept heights as singular map. It is an HRV degeneracy (`unitIns_deg`): a height it misses is a
-weak unit, so the missed slice is an identity.
+weak unit, so the missed slice is an identity. `unitDel A` has no weak unit (`unitDel_uf`).
 -/
 
 @[expose] public section
 
-namespace Diagram.Typing
+namespace Diagram.Typing.UnitDel
 
 open Diagram.Core Diagram.Theory.Shape Diagram.Theory.Normalize.Relative
 
@@ -314,18 +314,6 @@ theorem unit_of_unhit {A : Zigzag (labLevel sig)} (h : Fin A.len) (hh : ∀ k, i
   obtain ⟨m, hm', e⟩ := List.getElem_of_mem hm
   exact hh ⟨m, hm'⟩ (Fin.ext e)
 
-/-- A height with an empty fibre is missed by the kept heights. -/
-theorem unhit_of_regDual_eq (A : Zigzag (labLevel sig)) (i : Fin A.len)
-    (he : regDual (idx A) i.castSucc = regDual (idx A) i.succ) : ∀ k, idx A k ≠ i := by
-  intro k e
-  have hk : (keep A)[k.val] = i.val := congrArg Fin.val e
-  have c1 : (i.castSucc : Fin (A.len + 1)).val = i.val := rfl
-  have c2 : (i.succ : Fin (A.len + 1)).val = i.val + 1 := rfl
-  have a := (lt_regDual_idx A i.castSucc k k.isLt).not.mp (by omega)
-  have b := (lt_regDual_idx A i.succ k k.isLt).mp (by omega)
-  have := congrArg Fin.val he
-  omega
-
 /-! ## Composites with identities in the label level -/
 
 theorem lc_idl (a : Cell0) (g : LMor) : lcomp sig ((labLevel sig).id a) g = g := lcomp_idl a none g
@@ -377,8 +365,40 @@ theorem unitIns_ok {A : Zigzag (labLevel sig)} (hA : A.OK) : (unitIns A).OK wher
     have := (idx_strictMono A).injective e
     subst this; omega
   empty i he := by
-    obtain ⟨hf, hb⟩ := unit_of_unhit (A := A) i (unhit_of_regDual_eq A i he)
+    obtain ⟨hf, hb⟩ := unit_of_unhit (A := A) i (unhit_of_regDual_eq (idx_strictMono A) i he)
     show lcomp sig ((labLevel sig).id _) (A.fwd i) = lcomp sig ((labLevel sig).id _) (A.bwd i)
     rw [lc_idl, lc_idl, hf, hb, unit_reg_eq hA ⟨hf, hb⟩]
 
-end Diagram.Typing
+theorem unitIns_unhit {A : Zigzag (labLevel sig)} (hA : A.OK) (h : Fin A.len)
+    (hh : ∀ k, idx A k ≠ h) :
+    (labOps sig).Deg (lcomp sig ((labLevel sig).id (A.reg h.castSucc)) (A.fwd h)) := by
+  obtain ⟨hf, -⟩ := unit_of_unhit h hh
+  rw [lc_idl, hf]
+  exact ⟨id_ok' (hA.reg_ok _), rfl⟩
+
+/-- **Re-inserting the weak units is a degeneracy.** -/
+theorem unitIns_deg {A : Zigzag (labLevel sig)} (hA : A.OK) :
+    NormOps.DegZ (labOps sig).Deg (unitIns A) where
+  ok := unitIns_ok hA
+  strict := idx_strictMono A
+  singC _ := ⟨id_ok' (hA.sing_ok _), rfl⟩
+  regC _ := ⟨id_ok' (hA.reg_ok _), rfl⟩
+  unhit h hh := unitIns_unhit hA h hh
+
+/-- Height `k` of `unitDel A` is a weak unit exactly when the `k`-th kept height of `A` is. -/
+theorem unitDel_isUnit_iff {A : Zigzag (labLevel sig)} (hA : A.OK) (k : Fin (unitDel A).len) :
+    IsUnitH (unitDel A) k ↔ IsUnitH A (idx A k) := by
+  have e1 : (unitDel A).reg k.castSucc = A.reg (idx A k).castSucc :=
+    (unitDel_reg_lt A k.castSucc k.isLt).trans (regAt_fin A (idx A k).castSucc)
+  have e2 : (unitDel A).reg k.succ = A.reg (idx A k).succ :=
+    (unitDel_reg_succ hA k).trans (regAt_fin A (idx A k).succ)
+  unfold IsUnitH
+  rw [e1, e2]; rfl
+
+/-- **`unitDel A` has no weak unit.** -/
+theorem unitDel_uf {A : Zigzag (labLevel sig)} (hA : A.OK) :
+    UF (labLevel sig) 1 (unitDel A) :=
+  ⟨fun _ => trivial, fun _ => trivial, fun k hk =>
+    idx_not_unit A k ((unitDel_isUnit_iff hA k).mp hk)⟩
+
+end Diagram.Typing.UnitDel

@@ -1,5 +1,6 @@
 import Diagram.Internal.Eval
 import Diagram.Typing.RegMin
+import Diagram.Typing.UnitDel
 import Diagram.Tactic.Internal
 
 /-!
