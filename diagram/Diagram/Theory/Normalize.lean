@@ -9,6 +9,8 @@ import Diagram.Theory.Normalize.Orbit
 import Diagram.Theory.Normalize.Canonical
 import Diagram.Theory.Normalize.Dense
 import Diagram.Theory.Normalize.TowerReflection
+import Diagram.Theory.Normalize.LBundle
+import Diagram.Theory.Normalize.Total
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -76,6 +78,18 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   `triv_stage1_of_triv`.  From it, `towerC_isTop_iff` (Thm. 2.45) and
   **`normalize2_isTop`**: the two-stage normaliser is terminal among all tower
   coarsenings of height-2 towers.
+
+* `LBundle`: bundles with **cross labels** (one per base arrow and source position),
+  coarsened with strict pullback of fibre labels, singular functions and cross labels
+  (`LBCoarsening`).  Exact law-free **pins** (`OBundle.pin`, `LBCoarsening.exists_ofB_iff`):
+  a source singular may be deleted only if the cross labels at `r_j`, `s_j`, `r_{j+1}` of
+  every outgoing arrow agree.  `normalizeLB` retains the forward closure of
+  `nonTriv ∪ pin`; `normalizeLB_universal`, `isTerminalLB_iff`.
+* `Total`: the total poset of a bundle as the next base (`GBundle.total`: fibre legs and
+  cross incidences, numbered by kernel-reducible offsets), the classifying level with
+  cross labels `BX M`, and **reclassification** `reclassX`/`reclassCr` of a coarsened
+  bundle with cross labels as `BX M`-labels on the bundle below; `reclassX_triv_iff`,
+  `pin_reclass_eq_false_iff`.
 
 ## Not yet here (towers beyond height 2, N3, dense validity)
 

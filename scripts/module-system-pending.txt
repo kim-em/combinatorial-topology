@@ -38,6 +38,8 @@ Diagram.Theory.Normalize.Tower         # [N1] imports Theory.Normalize.Bundle (p
 Diagram.Theory.Normalize.Canonical     # [N4] imports Theory.Normalize.Bundle (pending)
 Diagram.Theory.Normalize.Dense         # [N4] imports Theory.Normalize.Tower/Canonical (pending)
 Diagram.Theory.Normalize.TowerReflection # [N2] imports Theory.Normalize.Tower/Canonical (pending)
+Diagram.Theory.Normalize.LBundle       # [N2] imports Theory.Normalize.Canonical (pending)
+Diagram.Theory.Normalize.Total         # [N2] imports Theory.Normalize.LBundle/Tower (pending)
 Diagram.Theory.Normalize               # [N1] imports the pending Normalize files above
 Diagram.Theory.Normalize.Relative.RegDual    # [N3] imports Theory.Shape.Level (pending); convert after it
 Diagram.Theory.Normalize.Relative.Lawful     # [N3] imports the pending Relative files above
