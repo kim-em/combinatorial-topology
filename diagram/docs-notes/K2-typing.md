@@ -425,22 +425,6 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    (`boundariesTyped?_sound`), and `ConesTyped` directly (`conesTyped?_sound`). The converse
    direction for dimension 2 is done: cones of typed 2-diagrams without weak units are atomic
    (`cone_atomic`, `slice_word`; §3).
-4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.
-   This fragment rejects them.
-3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). Done in part. The kernel
-   decides it for a concrete presentation (`conesTyped?_sound`). For the general theorem,
-   compilation checks that the declared boundaries are well formed but not that they are typed,
-   so the statement assumes typed boundaries (`BoundariesTyped`), as Dorn's does. The kernel
-   decides that hypothesis for a concrete presentation (`boundariesTyped?_sound`). The points at
-   regular heights of a cone are typed by `localTypedD_of_parts`: the regular slices are the
-   source and target. The apex is typed (`apex_typed`): its neighbourhood is the whole cone.
-   `ConesNondeg P` (no atomic cone normalises to an identity, assumed by
-   `localTyped_src`/`localTyped_tgt`) holds for every presentation with lawful labels
-   (`conesNondeg_of_lawful`). Still open are the points whose first regular height is at depth
-   `j ≥ 2`. For these, Dorn's argument restricts the cone to the constant part over `∂ʲ` of the
-   source or target, which collapses to `Id^j` of that boundary. The converse direction for
-   dimension 2 is done: cones of typed 2-diagrams without weak units are atomic (`cone_atomic`,
-   `slice_word`; §3).
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3). Still open: recording invertibility in K1 declarations and the block grammar, and
    admitting the bubble's directed identities in K0's check.
