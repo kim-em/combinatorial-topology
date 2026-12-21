@@ -58,7 +58,7 @@ ambiguous attachment without `#k` is an error, never a silent choice; `target.ta
 structurally), and the homotopy moves on the target (`Diagram.Internal.Moves`):
 `contract at target sI len [in path]` (K4) and
 `expand at target h₀ h₁ forward|backward [in path] [#k]` (K5), each gated by its checker,
-`Diag.check` and the typing gate `checkLocal`.  The resulting term is a literal code whose
+`Diag.check` and the typing gate `checkLocalF` (`= checkLocal`).  The resulting term is a literal code whose
 validity and boundaries the kernel rechecks.
 -/
 

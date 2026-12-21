@@ -35,7 +35,7 @@ rechecks the whole block.
   are offered (`Diagram.Internal.Moves.movesAt`): every prefix of the point's coordinates in
   the target is a path, contractions of the intervals whose singular heights contain the next
   coordinate, and expansions at the next two coordinates. Only moves that pass the gate the
-  tactic runs (checker, `Diag.check`, typing gate `checkLocal`) are listed, each with its `#k`
+  tactic runs (checker, `Diag.check`, typing gate `checkLocalF`) are listed, each with its `#k`
   when an expansion has several checked candidates.
 -/
 
