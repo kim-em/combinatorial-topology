@@ -28,17 +28,13 @@ mixed and closed trusses it does not: the closed point `s` coarsens natively to 
   endpoint-preserving.  So `endNFMap` is the terminal object of DD's label preserving truss
   coarsenings out of a labelled 1-truss, open, mixed or closed.
 
-## Not proved: towers of height `> 1`
+## Towers of height `> 1`
 
-The native tower theory (CN6) has no endpoint condition.  The obvious reduction marks every top
-element with the set of levels at which it projects to a singular endpoint, and makes the mark
-part of the label.  A native coarsening of the marked tower then cannot merge a singular
-endpoint with its regular neighbour, because the elements above the two carry different marks.
-It can still send a *point fibre* `{s}` to `{r}`, since nothing lies beside `s` to conflict
-with: `Tests.point_not_isNormal` is the base case, and marks do not change it.  The mixed and
-closed cases for general towers therefore need either a separate argument at point fibres, or a
-version of CN6 (`LSTower.exists_isTop'`) relative to endpoint-preserving coarsenings.  Neither is
-done.
+These are in `FCT.Truss.StratifiedEndPres`.  Marking every top element with the levels at which it
+projects to a singular endpoint prevents a native coarsening of the marked tower from merging a
+singular endpoint with its regular neighbour, but not from sending a *point fibre* `{s}` to `{r}`
+(`Tests.mark_not_isEP`).  The repair flips such point fibres back (`Bundle.flip`), which gives the
+terminal endpoint-preserving coarsening at every height (`LSTower.exists_isEPTop`).
 -/
 
 @[expose] public section

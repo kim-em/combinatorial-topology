@@ -28,7 +28,8 @@ closed towers are covered by `LSTower.exists_isTop'` as it stands, *for native c
 Native coarsenings need not preserve endpoint types, while DD's do (Term. `term:1-truss-surj`).
 So for closed and half-open towers the native normal form is not DD's: the closed point `s`
 coarsens to `r` (`Tests.point_not_isNormal`, `FCT.Truss.StratifiedNormalForm`).  The
-endpoint-preserving normal form is in `FCT.Truss.StratifiedClosed` (one level).
+endpoint-preserving normal form is in `FCT.Truss.StratifiedClosed` (one level) and
+`FCT.Truss.StratifiedEndPres` (every height, `LSTower.exists_isEPTop`).
 
 ## Comparison with Wei's `towerNormalise`
 
