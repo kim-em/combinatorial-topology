@@ -48,6 +48,11 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/ConeNbhd.lean`, `ConeCode.lean` | Windows `winZ`; restrictions and pullbacks along `.pt` windows (`restrictZ_base`, `pullbackZ_base`); the neighbourhood of a singular point of a 2-diagram (`nbRes2_sing`); codes decoding to windows (`code1_win`); the shape of decoded 1-rewrites (`decR1_facts`). |
 | `Diagram/Typing/ConeAtomic.lean` | Cones by index (`conesOf_getElem?`, `nCones_take_eq`), cone checks against a window of slices (`checkCone_down`); the pullback at a cone is not an identity (`cone_win_ne_id`) and is decoded by the one-cone rewrite (`cone_win_code`); the cone at a unit-free point (`cone_point`); `cone_atomic`, `cone_count`. |
 | `Tests/Typing/ConeAtomic.lean` | `conesNormal?` on the monoid presentation (kernel `decide`); axiom audit of the above. |
+| `Diagram/Typing/ShiftComp.lean` | Shifts compose by adding offsets (`addOff`, `shift_shift`); `shift_cons` splits an embedding `e :: es` into the top-level shift after the shift into the slice. |
+| `Diagram/Typing/AttachUp.lean` | The code operation `sh j e R N` (replace the `j`-dimensional source by `R`, shift the rewrites above by `e`), `SrcIs`; embeddings in every dimension (`mem_embeddings`, `split_of_embeddings`); `sh_cons` (an embedding `i :: es` is whiskering by `Pre` and `Post` after `sh` along `es`); `WhiskChecks`; `localTyped_sh`, `localTyped_attach`. |
+| `Diagram/Typing/CheckCtx.lean` | Context operations `CtxOK` (φ on objects, ρ on rewrites, side condition `Q`: commute with applying, checking and composing) and their lift one level up (`CtxOK.succ`, via `chain_map`, `checkCone_map`, `mergeSegs_map`, `compS_map`); merges in a wider context (`mergeSegs_reindex`, `mergeSegs_keeps`, `mergeSegs_append_keeps`) and `compS_prepend`, `compS_append`; composing with `w` is a context operation (`ctxOK_left`, `ctxOK_right`). |
+| `Diagram/Typing/WhiskChecks.lean` | Whiskering along the `m`-boundary is a context operation at every level (`ctxOK_LA`, `ctxOK_RA`), so it preserves checks (`whiskChecks`); `localTyped_attach'`. |
+| `Diagram/Typing/AttachSource.lean` | Walks commute with context operations (`walkEnd_ctx`, `sh_fwd`, `sh_bwd`); attaching at the source is composing with the whiskered one-cospan diagram (`attachSource_eq`, `source_ctx`); `localTyped_attachSource`, and `localTyped_attachAt` for either boundary. |
 | `Tests/Typing/Attach.lean` | Kernel checks of an attached diagram and of the embeddings of `f f` in `f f f`; axiom audit of the above. |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
@@ -314,6 +319,42 @@ the style of `NbBnd`) proves, for good embeddings:
   So both legs have the same number of cones (`cone_count`).
   The weak-unit hypothesis is needed: a cone `[] → ⟨id, id⟩` beside another cone breaks the
   index matching.
+**Attaching in every dimension** (`AttachUp`).
+- The one-cospan diagram that `attachTarget d g emb` composes with is `sh n emb T (n + 1) g`
+  (`attachCospan_sh`): `g` with its source replaced by `T = tgt d` and its cospan shifted by
+  `emb`.
+- An embedding `i :: es` of `p` into `t` (`mem_embeddings`) splits `t` as `Pre · p' · Post`,
+  where `p'` is `p` with its source embedded along `es` in the slice `R` of `t` at `i`
+  (`split_of_embeddings`). Then `sh` along `i :: es` into `t` is `sh` along `es` into `R`,
+  whiskered by `Post` and then by `Pre` along the `(j-1)`-boundary (`sh_cons`). The shifts
+  compose because offsets add (`shift_shift`, with `innerOffset k n = 0ⁿ ++ [k]`).
+- `localTyped_sh`: by induction on `j`, with `localTyped_whiskerLA`/`localTyped_whiskerRA` at
+  each step, `sh j emb t (N + 1) d` is checked and, for typed `t`, typed iff `d` is. `Pre`,
+  `Post` and `R` are checked and typed because `t` is (`three_parts`, `localTyped_tgt`).
+- `localTyped_attach`: in every dimension, attaching a checked one-cospan `g` at the target of a
+  checked `d` along any `emb ∈ embeddings (src g) (tgt d)` gives a typed diagram iff `d` and `g`
+  are, given `ConesNondeg P` and `WhiskChecks P`, the statement that whiskering along the
+  `m`-boundary preserves checks.
+- `localTyped_attachSource`: attaching a checked one-cospan `g` at the source of a checked `d`
+  along any `emb ∈ embeddings (tgt g) (src d)` gives a typed diagram iff `d` and `g` are. The
+  embedding splits `src d` as `Pre · G' · Post`, with `G'` the target of `g` embedded along
+  `es` in the slice `R`. The diagram `X = sh n' es R g` is checked, and its target is `G'`,
+  because `sh` commutes with applying rewrites (`sh_fwd`, `sh_bwd`, `walkEnd_ctx`). By
+  globularity the source of `X` ends where `Post` starts, so `X` whiskered by `Post` and `Pre`
+  is checked, its target is `src d`, and its source is the one `attachSource` computes, since
+  checked legs can be applied in both directions. So the attached diagram is that whiskered
+  diagram composed with `d` (`attachSource_eq`, `source_ctx`). `localTyped_attachAt` covers
+  both boundaries, for every embedding that `attachEmbeddings` offers.
+- `whiskChecks`: `WhiskChecks P` holds for every presentation, so `localTyped_attach'` needs only
+  the checks and `ConesNondeg P`. A context operation (`CtxOK`) is a map `φ` on objects and `ρ`
+  on rewrites of one level that commutes with applying, checking and composing rewrites, for
+  checked objects satisfying a side condition `Q`, with `ρ` injective and fixing the identity.
+  It lifts one level up to `phiZ φ ρ` and `liftR ρ` (`CtxOK.succ`): cone checks are chains of
+  slices, legs and lower composites (`chain_map`, `checkCone_map`), and composites are merges of
+  segments built from the same data (`mergeSegs_map`, `compS_map`). At dimension `m + 1`,
+  whiskering is composing with `w` (`ctxOK_left`, `ctxOK_right`): a merge only reads the
+  slices and cospans it reaches, so it is unchanged in a wider context with the positions moved
+  up (`mergeSegs_reindex`), and kept segments pass through (`compS_prepend`, `compS_append`).
 
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
@@ -325,27 +366,10 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    boundary are done (`localTyped_cellIdentity`, `localTyped_cellComp`; §3). The derivations
    are interpreted soundly by decode soundness (§3). Still open:
    - Right and left whiskering and `tensor2` are done (`localTyped_whiskerRight0`,
-     `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach** is reduced to the
-     one-cospan diagram in context in every dimension, and done in dimension 2
-     (`localTyped_attachTarget`, `localTyped_attachTarget2`). Still open: attach in dimension
-     ≥ 3. Whiskering along the `m`-boundary is done in every dimension
-     (`localTyped_whiskerLA`, `localTyped_whiskerRA`; §3). What remains is the decomposition:
-     `Rew.shift n (i :: es)` splits level by level, and an embedding `i :: es` presents the
-     target as `Pre · (src g in context es) · Post` at each level, so the attached one-cospan
-     diagram is `g` whiskered at every level. In dimension 2 the side hypotheses are discharged
-     (`localTyped_attach2`, `localTyped_tensor2_of_check`), except `ConesNondeg P` (atomic
-     cones do not normalise to identities), which belongs with item 3. Also open: deriving the
-     checks of the whiskered codes from the check of the attached code (in dimension ≥ 3 they
-     need `compS` to commute with whiskering, since cone checks one level up compose
-     rewrites), and `attachSource`.
-     `attachTarget d g emb` is `Diag.comp d W`, where `W` is the one-cospan diagram that whiskers
-     `g` into the context `tgt d`. So attach reduces to composition plus whiskering in a
-     context. Dorn's argument (`anc.tex:9392`): a neighbourhood lies in the image of `g` or in
-     the context. In the context, the whiskered legs are identities, so the restriction is an
-     iterated identity or weak unit on a neighbourhood of the context. Its normal form is that of
-     `Id^k`, by `nf_identity` and `nf_weakUnit`. The missing pieces are a dense description of
-     whiskering at every depth, decoding of shifted rewrites against it (comparable to
-     `DecComp`), and the nbhd, restrict and pullback computations on whiskered diagrams.
+     `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach at the target** is done in
+     every dimension from the checks alone (`localTyped_attach'`; §3), with `ConesNondeg P`,
+     which belongs with item 3. **Attach at the source** is done too
+     (`localTyped_attachSource`, `localTyped_attachAt`; §3).
 3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
    on examples so far. The converse direction for dimension 2 is done: cones of typed
    2-diagrams without weak units are atomic (`cone_atomic`, `slice_word`; §3).
