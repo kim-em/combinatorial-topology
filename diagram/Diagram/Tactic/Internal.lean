@@ -240,6 +240,21 @@ def portsOf (ns : Name) (P : Presentation) (b : Option (Σ n, Diag n)) : Array T
       | .id => none).toArray
   | _ => #[]
 
+/-- The generators of dimension `k` occurring in a boundary term, left to right (with
+repetition).  These are the ports of a cell of dimension `k + 2 ≥ 3` in the template record:
+the `k`-cells its source consumes and its target produces (a cusp `(eta f) ; (f eps) ⇛ id f`
+has ports `[eta, eps] → []`).  Lower cells keep `portsOf`. -/
+def cellPortsOf (ns : Name) (P : Presentation) (k : Nat) : ITerm → Array Theory.Template.Port
+  | .gen s =>
+    match P.find? s with
+    | some (_, d) =>
+      if d.kind == .cell && d.dim == k then
+        #[{ obj := mkConst (ns ++ Name.mkSimple s), sort := .internal, label := s }]
+      else #[]
+    | none => #[]
+  | .id t => cellPortsOf ns P k t
+  | .comp t u | .tensor t u => cellPortsOf ns P k t ++ cellPortsOf ns P k u
+
 /-- Elaborate a spec into declarations under `ns` and register its template.  `refs` maps
 declaration names to syntax for error locations. -/
 def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Syntax)) (doc : String)
@@ -284,9 +299,13 @@ def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Synt
       let bd : Option (Σ n, Diag n) × Option (Σ n, Diag n) := match d.bdry with
         | some ⟨m, s, t⟩ => (some ⟨m, s⟩, some ⟨m, t⟩)
         | none => (none, none)
+      let spec := specs.find? (·.name == d.name)
+      let (src, tgt) := match spec.bind (·.bdry), k with
+        | some (s, t), k' + 3 => (cellPortsOf ns P (k' + 2) s, cellPortsOf ns P (k' + 2) t)
+        | _, _ => (portsOf ns P bd.1, portsOf ns P bd.2)
       gens := gens.push {
         name := Name.mkSimple d.name, head := some n, term := mkConst n, familyArity := 0,
-        src := portsOf ns P bd.1, tgt := portsOf ns P bd.2, dim := k, origin := .internal }
+        src, tgt, dim := k, origin := .internal }
     | .relation, _ =>
       match d.bdry with
       | some b =>

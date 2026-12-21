@@ -142,11 +142,13 @@ structure Generator where
   doc : String := ""
   deriving Inhabited
 
-/-- Generic rendering by arity (PLAN §8.1 item 5). -/
+/-- Generic rendering by arity and dimension (PLAN §8.1 item 5). -/
 def Generator.defaultShape (g : Generator) : String :=
   match g.glyph.shape with
   | some s => s
   | none =>
+    -- a cell of dimension ≥ 3 is drawn as an event of a movie of its boundary diagrams
+    if g.dim ≥ 3 then "movie" else
     match g.src.size, g.tgt.size with
     | 2, 1 => "merge"
     | 1, 2 => "split"
