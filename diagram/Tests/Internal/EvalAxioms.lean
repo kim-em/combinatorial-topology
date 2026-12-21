@@ -17,6 +17,7 @@ import Diagram.Internal.Eval.Window
 import Diagram.Internal.Eval.Resolve3Checked
 import Diagram.Internal.Eval.Resolve3Typed
 import Diagram.Internal.Eval.TreeCheck
+import Diagram.Internal.Eval.Sides
 
 /-!
 # Axiom audit of K1-eval
@@ -562,3 +563,23 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.localTyped_whiskerLeft0'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.localTyped_whiskerLeft0'
+
+/-- info: 'Diagram.Internal.Eval.heightsCode_singletons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.heightsCode_singletons
+
+/-- info: 'Diagram.Internal.Eval.sidesResolve_of_sidesResolveB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.sidesResolve_of_sidesResolveB
+
+/-- info: 'Diagram.Internal.Eval.Model2.eq3_of_sides' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model2.eq3_of_sides
+
+/-- info: 'Diagram.Internal.Eval.Model2.eq3_nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model2.eq3_nonvacuous
+
+/-- info: 'Diagram.Internal.Eval.Model3.rel3_of_sides' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model3.rel3_of_sides

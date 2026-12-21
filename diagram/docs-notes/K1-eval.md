@@ -59,6 +59,7 @@ exactly (§8).
 | `Tests/Internal/EvalCtr.lean` | Contraction codes: the hand-written `EH` contractions, and K4's `contractBase` on beads and on a generator with a two-letter source. A typed contraction of `a ; b` and its merged height; the wrong order is rejected. The contraction values of the `EH` scalars in any Gray category. |
 | `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
 | `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
+| `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -75,7 +76,10 @@ not typecheck (`Tests/Internal/Eval.lean`, `Fields missing: eq3`).
   word. `evalW_append` is the unbiased associativity law.
 - `Model2 P B`: a strict 2-category (`Bicategory` + `Bicategory.Strict`). A monoidal category is
   the one-object case (`MonoidalSingleObj`). The test proves that `C ⥤ C` is strict as a
-  one-object 2-category.
+  one-object 2-category. A 3-dimensional declaration `s ⇒ t` is the equation `eq3` between the
+  values of every pair of resolutions of `s` and `t` into heights (several events per height,
+  each height applied right to left, `flat`; the codes of heights are `heightsCode`). One event
+  per height is the case `es.map ([·])` (`heightsCode_singletons`, `flat_singletons`).
 
 Generators are assigned on their **declared** boundaries (`bd1`, `bd2`), so the interpretation
 of a 2-generator is a 2-cell between the values of its declared boundary words.
@@ -507,7 +511,8 @@ list of 3-events is the vertical composite (`evalSeq3`).
 
 *Models.* `Model3` holds the relations in dimensions 1–3 as equations, and every 4-dimensional
 declaration as an equation between the values of two lists of 3-events that form its sides.
-A 2-dimensional model in a strict 2-category gives a 3-dimensional model in its Gray category
+Its 3-relations (`rel3`) are stated on resolutions into heights, as `eq3`. A 2-dimensional
+model in a strict 2-category gives a 3-dimensional model in its Gray category
 (`Model2.toModel3`). There the 3-generators are the equations `eq3`, and the 4-dimensional
 declarations hold because 3-cells are equalities.
 
@@ -1070,12 +1075,33 @@ Whiskering along the 0-boundary keeps codes checked in every dimension (`whisker
 and `localTyped_whiskerLeft0` hold with no hypothesis on the check of the whiskered code
 (`localTyped_whiskerRight0'`, `localTyped_whiskerLeft0'`).
 
+## 8zc. The obligations of 3-dimensional declarations
+
+`Eval/Model.lean` (`eq3`), `Eval/Model3.lean` (`rel3`), `Eval/Sides.lean`.
+
+`eq3` and `rel3` quantify over the resolutions of the two sides of a declaration into heights.
+An earlier form quantified over event lists with one event per height (`seqCode`). That form
+imposed nothing on a declaration with a side that holds a height of several events: no event
+list has its code. For example (`Tests/Internal/EvalSides.lean`), let `α : a ⇒ a` and declare
+`R : α ⊗ α = id`, where `α ⊗ α` is one height holding both beads, as contraction produces. No
+event list codes it (`no_events`), so every interpretation of `α` satisfied the old obligation.
+Now every model makes the height `[α, α]` the identity (`R_holds`).
+
+A declaration whose sides do not resolve into heights still imposes nothing. `SidesResolve P`
+(decided by `sidesResolveB`) says that the sides of every 3-dimensional declaration resolve, on
+the source word of the source, with the same final word (`SidesRes`). Under it, each
+declaration's obligation is an equation (`Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`,
+`Model3.rel3_of_sides`).
+
+3-generators are still read with one event per height (`bd3Ev?`). A 3-generator whose boundary
+has a height of several events has no reading. K2's `hB3` (`(atom3 P g).isSome →
+(bd3Ev? P g).isSome`) excludes it.
+
 ## 9. Not done (next deliveries)
 
 - **`n = 3`:** the classification of the cones of a checked, typed 3-cell (`ConeClassified`,
   K2's `cone3_classify`, conditional on `MergeCover`); given it, the resolution theorem is done
   (§8za).
-- A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
-  (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
-  obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height
-  event lists).
+- 4-dimensional declarations (`Model3.eq4`) and 3-generators (`bd3Ev?`) are stated on one event
+  per height. Their sides with several events per height, or with interchanger steps, impose
+  nothing or cannot be interpreted (§8zc).

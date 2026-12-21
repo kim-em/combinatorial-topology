@@ -395,6 +395,86 @@ def seqCode (es : List Event) : Option (List (Cospan (Rew 1))) :=
 
 end Events
 
+/-! ## Codes of heights
+
+A cospan of a 2-diagram may hold several cones: disjoint events at one singular height. A
+*height* is the list of its events, left to right, each at its offset in the source word of the
+height (`Eval.Height`). Their codes are defined here, so that the 3-dimensional declarations of
+`Model2` can be stated on heights. -/
+
+section Code
+
+variable (P : CheckedPres)
+
+/-- The cones of a height whose events start after source length `S` and target length `T` of
+the events to their left. -/
+def heightAux : Nat → Nat → List Event → Option (List (Cone Rew0) × List (Cone Rew0))
+  | _, _, [] => some ([], [])
+  | S, T, e :: es =>
+    match atom2 P e.2, bd2 P .cell e.2 with
+    | some c, some (s, t) =>
+      (heightAux (S + s.cospans.length) (T + t.cospans.length) es).map fun r =>
+        ((show List (Cone Rew0) from Rew.shift 1 [e.1] c.fwd) ++ r.1,
+          (show List (Cone Rew0) from Rew.shift 1 [e.1 + T - S] c.bwd) ++ r.2)
+    | _, _ => none
+
+/-- The code of a height: its events merged into one cospan. -/
+def heightCode (es : List Event) : Option (Cospan (Rew 1)) :=
+  (heightAux P 0 0 es).map fun r => ⟨Rew.mk r.1, Rew.mk r.2⟩
+
+/-- The codes of a list of heights. -/
+def heightsCode (hs : List (List Event)) : Option (List (Cospan (Rew 1))) :=
+  hs.mapM (heightCode P)
+
+/-- A one-event height has the code of its event. -/
+theorem heightCode_single {e : Event} {s t : Diag 1} (hst : bd2 P .cell e.2 = some (s, t)) :
+    heightCode P [e] = evCode P e := by
+  rcases e with ⟨k, i⟩
+  simp only [heightCode, heightAux, evCode]
+  rcases ha : atom2 P i with _ | c
+  · simp
+  · simp only [hst, Option.map_some, Nat.add_zero, Nat.sub_zero]
+    rcases c with ⟨f, g⟩
+    simp only [Cospan.shift, Rew.mk, Option.some.injEq]
+    exact congr (congrArg Cospan.mk (List.append_nil _)) (List.append_nil _)
+
+end Code
+
+/-- The events of a height in the order they are applied: right to left. -/
+def flat (hs : List (List Event)) : List Event := (hs.map List.reverse).flatten
+
+@[simp] theorem flat_nil : flat [] = [] := rfl
+@[simp] theorem flat_cons (es : List Event) (hs : List (List Event)) :
+    flat (es :: hs) = es.reverse ++ flat hs := rfl
+
+/-- One event per height, as heights. -/
+theorem flat_singletons (es : List Event) : flat (es.map ([·])) = es := by
+  induction es with
+  | nil => rfl
+  | cons e es ih => simp [ih]
+
+/-- Every event of a typed event list is declared. -/
+theorem seqOK.bd2 (P : CheckedPres) {a b : Nat} : ∀ {w : Word} {es : List Event},
+    seqOK P a b w es → ∀ e ∈ es, ∃ s t, bd2 P .cell e.2 = some (s, t)
+  | _, [], _, _, he => absurd he List.not_mem_nil
+  | _, e' :: es, h, e, he => by
+    rcases List.mem_cons.mp he with rfl | he
+    · obtain ⟨s, t, -, -, hst, -⟩ := h.1
+      exact ⟨s, t, hst⟩
+    · exact seqOK.bd2 P h.2 e he
+
+/-- **The code of one-event heights** is the code of the event list (each event declared). -/
+theorem heightsCode_singletons (P : CheckedPres) :
+    ∀ {es : List Event}, (∀ e ∈ es, ∃ s t, bd2 P .cell e.2 = some (s, t)) →
+      heightsCode P (es.map ([·])) = seqCode P es
+  | [], _ => rfl
+  | e :: es, h => by
+    obtain ⟨s, t, hst⟩ := h e List.mem_cons_self
+    have ih := heightsCode_singletons P (es := es) fun e' he' => h e' (List.mem_cons_of_mem _ he')
+    simp only [heightsCode, seqCode, List.map_cons, List.mapM_cons] at ih ⊢
+    rw [heightCode_single P hst, ih]
+
+
 /-! ## Generators in dimension 2 -/
 
 /-- Points, 1- and 2-generators in a bicategory: each 2-generator `i : s ⇒ t` (as declared)
@@ -526,11 +606,13 @@ structure Model2 (P : CheckedPres) (B : Type u) [Bicategory.{w, v} B] [Bicategor
   rel2 : ∀ i (s t : Diag 1), bd2 P .relation i = some (s, t) → ∀ a b
     (hs : wEnd P a s.cospans = some b) (ht : wEnd P a t.cospans = some b), s.src.gen.id = a →
     toGens1.evalW a s.cospans b hs = toGens1.evalW a t.cospans b ht
-  /-- 3-cells and 3-relations are equalities of 2-cells. -/
-  eq3 : ∀ k i (s t : Diag 2), bd3 P k i = some (s, t) → ∀ a b (es es' : List Event)
-    (h : seqOK P a b s.src.cospans es) (h' : seqOK P a b s.src.cospans es'),
-    s.src.src.gen.id = a → seqCode P es = some s.cospans → seqCode P es' = some t.cospans →
-    (hw : seqApply P s.src.cospans es = seqApply P s.src.cospans es') →
-    toGens2.evalSeq a b _ es h ≫ eqToHom (toGens1.evalW_congr hw _ _) = toGens2.evalSeq a b _ es' h'
+  /-- 3-cells and 3-relations are equalities of 2-cells: for every resolution of the two sides
+  into heights (several events per height, each height applied right to left, `flat`). -/
+  eq3 : ∀ k i (s t : Diag 2), bd3 P k i = some (s, t) → ∀ a b (hs hs' : List (List Event))
+    (h : seqOK P a b s.src.cospans (flat hs)) (h' : seqOK P a b s.src.cospans (flat hs')),
+    s.src.src.gen.id = a → heightsCode P hs = some s.cospans → heightsCode P hs' = some t.cospans →
+    (hw : seqApply P s.src.cospans (flat hs) = seqApply P s.src.cospans (flat hs')) →
+    toGens2.evalSeq a b _ (flat hs) h ≫ eqToHom (toGens1.evalW_congr hw _ _) =
+      toGens2.evalSeq a b _ (flat hs') h'
 
 end Diagram.Internal.Eval
