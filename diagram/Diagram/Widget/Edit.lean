@@ -12,6 +12,8 @@ public meta import Diagram.Tactic.Template.Palette
 public import Diagram.Tactic.Template.Palette
 public meta import Diagram.Tactic.Template.Mathlib
 public import Diagram.Tactic.Template.Mathlib
+public meta import Diagram.Tactic.Block
+public import Diagram.Tactic.Block
 
 /-!
 # Typed one-step edits for the diagram editor
@@ -47,6 +49,14 @@ index keys occur in the selection.  Every candidate is still elaborated here bef
 | `scalarRewrite` | layers `i..j` inside scalar `k`, rule | `action_scalar_rw s [r] at k i j` |
 | `scalarExchange` | layer `i` inside scalar `k` | `action_scalar_exchange s at k i` |
 | `close` | — | `diagram_close` / `action_close` |
+
+**Alternative output: the conventional block.**  The default output is the tactic line above.
+`EditAction.toBlockStep` renders the same action as a step of a conventional `diagram` block
+(`Diagram.Tactic.Block`, `docs/Syntax.md`): `side exchange at i..i+1`, `side apply ←? r at i..j`,
+`side apply ←? r` (pattern, first occurrence only) and `close`; `blockScript` assembles a whole
+block `diagram conventional using T …`.  Kinds outside the block grammar (`rewriteSet`, `slide`
+through a crossing, `insert`, `pattern` with `occ`/`including`, the action fragment) are refused, so
+a script that needs them keeps the tactic-line form.
 
 Everything in this file is independent of the RPC layer so it can be tested headlessly.
 -/
@@ -162,6 +172,45 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     return s!"action_scalar_exchange {a.side} at {k} {a.i}"
   | "close" => return s!"{pre}_close"
   | k => throw s!"unknown action kind '{k}'"
+
+/-- A rule text as a rule of the block grammar: an identifier as is, anything else in
+parentheses. -/
+def blockRuleText (r : String) : String :=
+  let identLike := !r.isEmpty && r.all fun c => c.isAlphanum || c == '.' || c == '_' || c == '\'' ||
+    (c.val ≥ 0x80 && c != '←' && c != '⟶')
+  if identLike then r else "(" ++ r ++ ")"
+
+/-- Render an action as one step of a conventional `diagram` block (the alternative output to
+`toTactic`; see the module docstring). -/
+def EditAction.toBlockStep (a : EditAction) (mode : String) (rules : Array String) :
+    Except String String := do
+  unless a.side == "lhs" || a.side == "rhs" do throw s!"unknown side '{a.side}'"
+  unless mode == "monoidal" || mode == "bicategory" do
+    throw s!"the conventional block covers monoidal and bicategory goals, not '{mode}' goals"
+  let rule : Except String String := do
+    let some r := rules[a.rule]? | throw s!"no rule number {a.rule} in the palette"
+    return (if a.symm then "← " else "") ++ blockRuleText r
+  let sel (i j : Nat) : String := if i == j then s!"{i}" else s!"{i}..{j}"
+  match a.kind with
+  | "exchange" =>
+    unless 1 ≤ a.i do throw "layer indices start at 1"
+    return s!"{a.side} exchange at {a.i}..{a.i + 1}"
+  | "rewrite" =>
+    unless 1 ≤ a.i ∧ a.i ≤ a.j do throw s!"bad layer range {a.i}..{a.j}"
+    return s!"{a.side} apply {← rule} at {sel a.i a.j}"
+  | "pattern" =>
+    if a.including?.isSome || a.occ?.isSome then
+      throw "a chosen occurrence has no step in the block grammar; use the tactic line"
+    return s!"{a.side} apply {← rule}"
+  | "close" => return "close"
+  | k => throw s!"`{k}` has no step in the conventional block grammar; use the tactic line"
+
+/-- A conventional block `diagram conventional using T` with the given steps, the steps indented
+by two more spaces than `indent` (the indentation of the block's first line, which is not
+included). -/
+def blockScript (template : String) (steps : Array String) (indent : String := "") : String :=
+  "\n".intercalate (s!"diagram conventional using {template}" ::
+    steps.toList.map (indent ++ "  " ++ ·))
 
 /-! ## Checking a tactic line against a goal -/
 
