@@ -173,3 +173,19 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.bdUnitFree_of_bdUnitFreeB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.bdUnitFree_of_bdUnitFreeB
+
+/-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_unit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2.evalSeq_unit
+
+/-- info: 'Diagram.Internal.Eval.heights_erase2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.heights_erase2
+
+/-- info: 'Diagram.Internal.Eval.Cell.dropUnit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.dropUnit
+
+/-- info: 'Diagram.Internal.Eval.evalCellH_eq_of_equivalent_units' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCellH_eq_of_equivalent_units
