@@ -72,6 +72,158 @@ theorem heq_whisk {a x y b : B} {X X' : a ⟶ x} {Y Y' : y ⟶ b} {S T : x ⟶ y
 
 end Whisk
 
+/-! ## One event on a word with a weak unit -/
+
+section Event
+
+variable (P : CheckedPres)
+
+/-- `X₀` is `X`, or `X` with one weak unit deleted. -/
+def Del (X X₀ : Word) : Prop := X = X₀ ∨ ∃ p q, X = p ++ u0 :: q ∧ X₀ = p ++ q
+
+theorem wEnd_del {X X₀ : Word} (h : Del X X₀) (a : Nat) : wEnd P a X = wEnd P a X₀ := by
+  rcases h with rfl | ⟨p, q, rfl, rfl⟩
+  · rfl
+  · exact wEnd_unit P a p q
+
+/-- The event `e` on a word with a weak unit at `p`, with the unit deleted: to the right of the
+unit, its offset moves one place left. -/
+def erE (p : Nat) (e : Event) : Event := (if p < e.1 then e.1 - 1 else e.1, e.2)
+
+/-- The position of the weak unit after the event. -/
+def erP (p : Nat) (e : Event) : Nat :=
+  if p < e.1 then p else
+    match bd2 P .cell e.2 with
+    | some (s, t) => p + t.cospans.length - s.cospans.length
+    | none => p
+
+variable {P}
+
+/-- **An event on a word with a weak unit**, when no declared source contains the unit: it lies
+on one side of the unit, and with the unit deleted it is typed between the same parts. -/
+theorem evOK_unit (hU : BdUnitFree P) {a b : Nat} {u v : Word} {e : Event}
+    (h : evOK P a b (u ++ u0 :: v) e) :
+    ∃ s t A R A₀ R₀ x y, bd2 P .cell e.2 = some (s, t) ∧ s.src.gen.id = x ∧
+      wEnd P x t.cospans = some y ∧ u ++ u0 :: v = A ++ s.cospans ++ R ∧ u ++ v = A₀ ++ s.cospans ++ R₀ ∧
+      e.1 = A.length ∧ (erE u.length e).1 = A₀.length ∧ Del A A₀ ∧ Del R R₀ ∧
+      wEnd P a A = some x ∧ wEnd P x s.cospans = some y ∧ wEnd P y R = some b ∧
+      ∃ u' v', A ++ t.cospans ++ R = u' ++ u0 :: v' ∧ A₀ ++ t.cospans ++ R₀ = u' ++ v' ∧
+        u'.length = erP P u.length e := by
+  have h0 := h
+  obtain ⟨s, t, x, y, hst, hx, hsx, hy, ht, hblk, hv, hk⟩ := h
+  have hw := evOK.split P hst h0
+  set k := e.1 with hkdef
+  set p := u.length with hp
+  have hlen : (u ++ u0 :: v).length = p + 1 + v.length := by simp [hp]; omega
+  have hside : k + s.cospans.length ≤ p ∨ p < k := by
+    by_contra hc
+    push_neg at hc
+    have hm : s.cospans[p - k]? = some u0 := by
+      rw [← hblk, List.getElem?_take_of_lt (by omega), List.getElem?_drop,
+        show k + (p - k) = p by omega, hp, List.getElem?_append_right (le_refl _)]
+      simp
+    exact (hU _ _ _ hst).1 (List.mem_of_getElem? hm)
+  rcases hside with hL | hR
+  · -- left of the unit
+    have e1 : (u ++ u0 :: v).take k = u.take k := List.take_append_of_le_length (by omega)
+    have e2 : (u ++ u0 :: v).drop (k + s.cospans.length) =
+        u.drop (k + s.cospans.length) ++ u0 :: v := List.drop_append_of_le_length (by omega)
+    rw [e1, e2] at hw
+    have hu : u = u.take k ++ s.cospans ++ u.drop (k + s.cospans.length) := by
+      have := hw
+      rw [show u.take k ++ s.cospans ++ (u.drop (k + s.cospans.length) ++ u0 :: v) =
+        (u.take k ++ s.cospans ++ u.drop (k + s.cospans.length)) ++ u0 :: v by simp] at this
+      exact List.append_cancel_right this
+    refine ⟨s, t, u.take k, u.drop (k + s.cospans.length) ++ u0 :: v, u.take k,
+      u.drop (k + s.cospans.length) ++ v, x, y, hst, hsx, ht, hw, ?_, ?_, ?_, Or.inl rfl,
+      Or.inr ⟨_, _, rfl, rfl⟩, ?_, hy, ?_, u.take k ++ t.cospans ++ u.drop (k + s.cospans.length),
+      v, by simp, by simp, ?_⟩
+    · conv_lhs => rw [hu]
+      simp
+    · simp; omega
+    · simp only [erE, hkdef]; rw [if_neg (by omega)]; simp; omega
+    · rw [← e1]; exact hx
+    · rw [← e2]; exact hv
+    · simp only [erP, ← hkdef, ← hp, hst]
+      rw [if_neg (by omega)]
+      simp; omega
+  · -- right of the unit
+    set m := k - p - 1 with hm
+    have e1 : (u ++ u0 :: v).take k = u ++ u0 :: v.take m := by
+      rw [show k = u.length + (m + 1) by omega, List.take_append]; simp
+    have e2 : (u ++ u0 :: v).drop (k + s.cospans.length) = v.drop (m + s.cospans.length) := by
+      rw [show k + s.cospans.length = u.length + (m + s.cospans.length + 1) by omega,
+        List.drop_append]
+      simp
+    rw [e1, e2] at hw
+    have hv' : v = v.take m ++ s.cospans ++ v.drop (m + s.cospans.length) := by
+      have := hw
+      simp only [List.append_assoc, List.cons_append] at this
+      have := List.append_cancel_left this
+      simpa using this
+    refine ⟨s, t, u ++ u0 :: v.take m, v.drop (m + s.cospans.length), u ++ v.take m,
+      v.drop (m + s.cospans.length), x, y, hst, hsx, ht, hw, ?_, ?_, ?_,
+      Or.inr ⟨_, _, rfl, rfl⟩, Or.inl rfl, ?_, hy, ?_, u, v.take m ++ t.cospans ++
+        v.drop (m + s.cospans.length), by simp, by simp, ?_⟩
+    · conv_lhs => rw [hv']
+      simp
+    · simp; omega
+    · simp only [erE, hkdef]; rw [if_pos hR]; simp; omega
+    · rw [← e1]; exact hx
+    · rw [← e2]; exact hv
+    · simp only [erP, ← hkdef, ← hp]; rw [if_pos hR]
+
+variable (P)
+
+/-- An event list on a word with a weak unit at `p`, with the unit deleted. -/
+def erEv : Nat → List Event → List Event
+  | _, [] => []
+  | p, e :: es => erE p e :: erEv (erP P p e) es
+
+/-- The position of the weak unit after an event list. -/
+def erPos : Nat → List Event → Nat
+  | p, [] => p
+  | p, e :: es => erPos (erP P p e) es
+
+variable {P}
+
+theorem erE_eq {p : Nat} {e : Event} {A₀ : Word} (h : (erE p e).1 = A₀.length) :
+    erE p e = (A₀.length, e.2) := Prod.ext h rfl
+
+/-- **An event list on a word with a weak unit**, with the unit deleted, is typed, and its result
+is the result of the original list with the unit deleted. -/
+theorem seqOK_unit (hU : BdUnitFree P) {a b : Nat} : ∀ (es : List Event) {u v : Word},
+    seqOK P a b (u ++ u0 :: v) es →
+    seqOK P a b (u ++ v) (erEv P u.length es) ∧ ∃ u' v', seqApply P (u ++ u0 :: v) es =
+      u' ++ u0 :: v' ∧ seqApply P (u ++ v) (erEv P u.length es) = u' ++ v' ∧
+      u'.length = erPos P u.length es
+  | [], u, v, h => ⟨by show wEnd P a (u ++ v) = some b; rw [← wEnd_unit]; exact h,
+      u, v, rfl, rfl, rfl⟩
+  | e :: es, u, v, h => by
+    obtain ⟨s, t, A, R, A₀, R₀, x, y, hst, hsx, ht, hw, hw₀, hk, hk₀, dA, dR, hA, hy, hR, u', v',
+      e1, e2, hl⟩ := evOK_unit hU h.1
+    have he : e = (A.length, e.2) := Prod.ext hk rfl
+    have h2 := h.2
+    rw [hw, he, evApply_split P hst, e1] at h2
+    obtain ⟨ih1, u'', v'', f1, f2, fl⟩ := seqOK_unit hU es h2
+    have hA₀ : wEnd P a A₀ = some x := by rw [← wEnd_del P dA]; exact hA
+    have hR₀ : wEnd P y R₀ = some b := by rw [← wEnd_del P dR]; exact hR
+    have ok₀ : evOK P a b (u ++ v) (erE u.length e) := by
+      rw [hw₀, erE_eq hk₀]; exact evOK_of_split P hst hA₀ hsx hy ht hR₀
+    have ap₀ : evApply P (u ++ v) (erE u.length e) = u' ++ v' := by
+      rw [hw₀, erE_eq hk₀, evApply_split P hst, e2]
+    refine ⟨⟨ok₀, ?_⟩, u'', v'', ?_, ?_, ?_⟩
+    · show seqOK P a b (evApply P (u ++ v) (erE u.length e)) (erEv P (erP P u.length e) es)
+      rw [ap₀, ← hl]; exact ih1
+    · show seqApply P (evApply P (u ++ u0 :: v) e) es = _
+      rw [hw, he, evApply_split P hst, e1]; exact f1
+    · show seqApply P (evApply P (u ++ v) (erE u.length e)) (erEv P (erP P u.length e) es) = _
+      rw [ap₀, ← hl]; exact f2
+    · show u''.length = erPos P (erP P u.length e) es
+      rw [← hl]; exact fl
+
+end Event
+
 namespace Gens2
 
 open Bicategory
