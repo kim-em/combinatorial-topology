@@ -15,9 +15,9 @@ public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
 public import FCT.Geometry.MarkedPair
-public import FCT.Geometry.FlatMarking
 public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
+public import FCT.Geometry.FlatMarking
 public import FCT.Geometry.Tangle
 
 /-!

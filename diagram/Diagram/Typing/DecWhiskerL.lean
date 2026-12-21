@@ -229,17 +229,18 @@ section DecMap
 variable {D : Type} [Inhabited D] (o : LevelOps D R) {L : Level}
   {dO : D → Option L.Obj} {dM : D → R → Option L.Mor}
 
-/-- **A rewrite of `x` acts on `x` whiskered on the left by `ws`** as the extension of its
+/-- **A rewrite of `x` acts on `x` whiskered on the left by `ws`** (identities decoded only on
+the slices of `ws`) as the extension of its
 decoding by the identity below. -/
-theorem decZM_prepend {x : DiagN D R} {cones : List (Cone R)} {f : ZMap L}
+theorem decZM_prepend' {x : DiagN D R} {cones : List (Cone R)} {f : ZMap L}
     (hf : decZM o L dO dM x cones = some f) {w0 : D} {ws : List (Cospan R)} {W : Zigzag L}
     (hX' : decZ o L dO dM ⟨w0, ws ++ x.cospans⟩ = some (zappend W f.dom))
     (hY' : ∀ cs', spliceFwd o 0 cones x.cospans = .ok cs' →
       decZ o L dO dM ⟨w0, ws ++ cs'⟩ = some (zappend W f.cod))
     (hsl' : ∀ sl, slicesAux o x.source x.cospans = .ok sl → ∃ slw,
       slicesAux o w0 (ws ++ x.cospans) = .ok (slw ++ sl.tail) ∧ slw.length = 2 * W.len + 1 ∧
-      ∀ j : Fin W.len, dO (slw.getD (2 * j.val + 1) default) = some (W.sing j))
-    (hid : ∀ s A, dO s = some A → dM s o.idR = some (L.id A))
+      (∀ j : Fin W.len, dO (slw.getD (2 * j.val + 1) default) = some (W.sing j)) ∧
+      ∀ j : Fin W.len, dM (slw.getD (2 * j.val + 1) default) o.idR = some (L.id (W.sing j)))
     (hbl : ∀ bs, sparseToDense o.idR x.cospans cones = some bs →
       (bs.flatMap ConeBody.sing).length = (bs.flatMap ConeBody.source).length) :
     decZM o L dO dM ⟨w0, ws ++ x.cospans⟩ (shiftC ws.length cones) = some (zmapL f W) := by
@@ -253,7 +254,7 @@ theorem decZM_prepend {x : DiagN D R} {cones : List (Cone R)} {f : ZMap L}
     split at hf
     · assumption
     · cases hf
-  obtain ⟨slw, hslw, hslwl, hW⟩ := hsl' sl hsl
+  obtain ⟨slw, hslw, hslwl, -, hWid⟩ := hsl' sl hsl
   have hslen : sl.length = 2 * f.dom.len + 1 := by
     obtain ⟨-, -, hk, -⟩ := decZ_some hX
     rw [(slicesAux_spec hsl).1, hk]
@@ -311,7 +312,7 @@ theorem decZM_prepend {x : DiagN D R} {cones : List (Cone R)} {f : ZMap L}
     by_cases h : j < W.len
     · rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by simp; omega),
         List.getElem?_replicate, ite_eq_left_of_eq_true _ _ (eq_true (by omega))]
-      have e1 := hid _ _ (hW ⟨j, h⟩)
+      have e1 := hWid ⟨j, h⟩
       simp only [List.getD_eq_getElem?_getD] at e1
       simp only [Option.getD_some]
       rw [e1]
@@ -326,6 +327,25 @@ theorem decZM_prepend {x : DiagN D R} {cones : List (Cone R)} {f : ZMap L}
   simp only [optFn_eq_some.mpr hsC, bind, Option.bind, pure]
   rw [hsm]
   rfl
+
+
+/-- **A rewrite of `x` acts on `x` whiskered on the left by `ws`** as the extension of its
+decoding by the identity below. -/
+theorem decZM_prepend {x : DiagN D R} {cones : List (Cone R)} {f : ZMap L}
+    (hf : decZM o L dO dM x cones = some f) {w0 : D} {ws : List (Cospan R)} {W : Zigzag L}
+    (hX' : decZ o L dO dM ⟨w0, ws ++ x.cospans⟩ = some (zappend W f.dom))
+    (hY' : ∀ cs', spliceFwd o 0 cones x.cospans = .ok cs' →
+      decZ o L dO dM ⟨w0, ws ++ cs'⟩ = some (zappend W f.cod))
+    (hsl' : ∀ sl, slicesAux o x.source x.cospans = .ok sl → ∃ slw,
+      slicesAux o w0 (ws ++ x.cospans) = .ok (slw ++ sl.tail) ∧ slw.length = 2 * W.len + 1 ∧
+      ∀ j : Fin W.len, dO (slw.getD (2 * j.val + 1) default) = some (W.sing j))
+    (hid : ∀ s A, dO s = some A → dM s o.idR = some (L.id A))
+    (hbl : ∀ bs, sparseToDense o.idR x.cospans cones = some bs →
+      (bs.flatMap ConeBody.sing).length = (bs.flatMap ConeBody.source).length) :
+    decZM o L dO dM ⟨w0, ws ++ x.cospans⟩ (shiftC ws.length cones) = some (zmapL f W) :=
+  decZM_prepend' o hf hX' hY' (fun sl hsl => by
+    obtain ⟨slw, h1, h2, h3⟩ := hsl' sl hsl
+    exact ⟨slw, h1, h2, h3, fun j => hid _ _ (h3 j)⟩) hbl
 
 end DecMap
 
