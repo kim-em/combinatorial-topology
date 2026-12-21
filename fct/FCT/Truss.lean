@@ -15,6 +15,7 @@ public import FCT.Truss.Coarsening
 public import FCT.Truss.LabelledCoarsening
 public import FCT.Truss.BundleCoarsening
 public import FCT.Truss.LabelledBundleCoarsening
+public import FCT.Truss.BaseChange
 
 /-!
 # Fresh truss theory
@@ -29,7 +30,8 @@ bundles as functors into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`);
 coarsenings, their retained-set classification and the one-level labelled normal form
 (`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); and bundle coarsenings over a fixed
 base, their retained-family classification and the fixed-base labelled normal form
-(`FCT.Truss.BundleCoarsening`, `FCT.Truss.LabelledBundleCoarsening`).  Design decisions (universes, variance, label
+(`FCT.Truss.BundleCoarsening`, `FCT.Truss.LabelledBundleCoarsening`), with base change of normal
+forms along arbitrary base maps (`FCT.Truss.BaseChange`).  Design decisions (universes, variance, label
 strictness, boundary data, stored singular maps) are recorded in the module docstrings and in
 `docs/ReferenceResults.md` §4.  This is an independent development: it imports only Mathlib and
 cites Wei's Lean development and Dorn–Douglas as references.
