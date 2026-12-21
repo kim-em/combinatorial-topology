@@ -1,0 +1,15 @@
+name = "fct"
+defaultTargets = ["FCT"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[require]]
+name = "diagram"
+path = "../diagram"
+
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti"
+rev = "234714a1a489a8e5fb9e014c0882eb7973da31ee"
+
+[[lean_lib]]
+name = "FCT"
