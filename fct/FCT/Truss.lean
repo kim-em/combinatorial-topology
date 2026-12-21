@@ -27,6 +27,7 @@ public import FCT.Truss.TowerCoarsening
 public import FCT.Truss.TopNormalisation
 public import FCT.Truss.TopReflection
 public import FCT.Truss.TowerNormalForm
+public import FCT.Truss.ZIter
 
 /-!
 # Fresh truss theory
@@ -46,7 +47,8 @@ transformations (`FCT.Truss.Concordance`) and their composition over the prism
 `B × [2]` (`FCT.Truss.ConcordanceComp`); the categories of (labelled) concordances and the
 classification equivalences `TrsConc_1(B) ≌ Fun(B, TBord)` and
 `TrsConc_1(B, C) ≌ Fun(B, TBord_{/C})` (`FCT.Truss.TrsConc`); and labelled bundles as functors
-into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`);
+into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`); iterated zigzags `ZIter n C` and the
+classification of open labelled towers `OLTowers n B C ≌ (B ⥤ ZIter n C)` (`FCT.Truss.ZIter`);
 coarsenings, their retained-set classification and the one-level labelled normal form
 (`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); bundle coarsenings over a fixed base,
 their retained-family classification and the fixed-base labelled normal form
