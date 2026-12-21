@@ -14,6 +14,7 @@ public import FCT.Geometry.ClosedRealisation
 public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
+public import FCT.Geometry.MarkedPair
 
 /-!
 # Geometric FCT
@@ -30,5 +31,8 @@ the geometric half of Prop 3.7 (`FCT.Geometry.Realisation`); and Wei's Lemma 3.1
 half and the combinatorial input, with the geometric input isolated as a statement
 (`FCT.Geometry.Invariance`); the geometric input, proved by lifting coarsenings through closed
 layers (`FCT.Geometry.ClosedBundle`, `ClosedLayer`, `ClosedEmbedding`, `ClosedLift`) and tower
-induction (`FCT.Geometry.ClosedRealisation`), which makes Lemma 3.10 unconditional.
+induction (`FCT.Geometry.ClosedRealisation`), which makes Lemma 3.10 unconditional; and the PL
+vocabulary of marked pairs of Wei's Definition 3.11 (standard pairs, flat charts, proper flat
+charts) with its invariance under PL homeomorphisms (`FCT.Geometry.MarkedPair`, importing only
+Tau Ceti).
 -/
