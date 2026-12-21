@@ -20,6 +20,7 @@ Diagram.Core.Examples             # [K0]
 Diagram.Tactic.Action             # [C0]
 Diagram.Tactic.ActionCoherence    # [C0]
 Diagram.Tactic.Braided            # [C0]
+Diagram.Tactic.BicategorySet      # [U2] (imports Diagram.Tactic.Bicategory)
 Diagram.Tactic.Conventional       # [C0]
 Diagram.Tactic.Convolution        # [C0]
 Diagram.Tactic.MathlibCompat      # [C0]
