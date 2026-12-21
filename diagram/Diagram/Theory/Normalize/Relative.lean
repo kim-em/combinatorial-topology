@@ -7,6 +7,7 @@ public import Diagram.Theory.Normalize.Relative.NfEq
 public import Diagram.Theory.Normalize.Relative.Memo
 public import Diagram.Theory.Normalize.Relative.IsoNormal
 public import Diagram.Theory.Normalize.Relative.Direction
+public import Diagram.Theory.Normalize.Relative.DenseCmp
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -38,7 +39,11 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   retained sets with arrows reversed (`direction`, `deg_eq_degR`), the coarsening is
   the Wraith dual of the degeneracy (`transport_rPos`, `transport_sPos`), and
   relative normalisation is N2 with the hit heights as retention constraints
-  (`normZ_eq_terminalRel`, `relNorm_one_eq`).
+  (`normZ_eq_terminalRel`, `relNorm_one_eq`);
+* `Relative/DenseCmp.lean` (B4) — in dimension 2, HRV's parallel stage is N2's dense
+  stage 1 without pins (`hrv_reg_keep`, `hrv_sing_keep`): N2 retains at least as much
+  (`hrv_reg_le_normalizeD`), the same when no pin fires (`hrv_reg_eq_normalizeD`), and
+  strictly more on the kernel-checked witness `sepD` (`hrv_ne_normalizeD`).
 
 ## Deviations from HRV
 

@@ -366,3 +366,28 @@ example : ((isoOps WI (fun _ => true) (fun f => (f.2, f.1)) 1).norm (isoCospan (
   decide +kernel
 
 end Tests.Normalize.Relative
+
+namespace Tests.Normalize.Relative
+
+/-! ### HRV's parallel stage versus N2's dense stage 1 (`Relative/DenseCmp.lean`) -/
+
+open Diagram.Theory.Normalize Diagram.Theory.Normalize.Dense
+
+/-- On the separating witness, the singular slice agrees: HRV keeps its singular
+relative to the leg composites, exactly as N2's unpinned closure does … -/
+example : (thinOps ℕ).keep (singZ sepD ⟨0, by decide⟩) (sSinkZ (fun f : L0.Mor => decide (f.1 = f.2)) sepD ⟨0, by decide⟩)
+      ⟨0, by decide⟩ =
+    (toTower2 sepD (Typed.of_ok sepD_ok)).bundle.closureFam (toTower2 sepD (Typed.of_ok sepD_ok)).X
+      (sPos (⟨0, by decide⟩ : Fin sepD.len)) ⟨0, by decide⟩ :=
+  hrv_sing_keep (Lawful.ofPartialOrder ℕ) _ (thin_isId_iff ℕ) sepD_ok ⟨0, by decide⟩ _ _ rfl
+
+/-- … and both retain it. -/
+example : (thinOps ℕ).keep (singZ sepD ⟨0, by decide⟩) (sSinkZ (fun f : L0.Mor => decide (f.1 = f.2)) sepD ⟨0, by decide⟩)
+    ⟨0, by decide⟩ = true := by decide +kernel
+
+/-- The regular slice separates: HRV deletes, N2 keeps (a pin). -/
+example : (thinOps ℕ).keep (regZ sepD ⟨0, by decide⟩) [] ⟨0, by decide⟩ = false ∧
+    (normalizeD sepD (Typed.of_ok sepD_ok)).ret (rPos 0) ⟨0, by decide⟩ = true :=
+  ⟨hrv_ne_normalizeD.1, hrv_ne_normalizeD.2.2⟩
+
+end Tests.Normalize.Relative
