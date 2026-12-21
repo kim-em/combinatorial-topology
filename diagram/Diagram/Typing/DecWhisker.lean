@@ -188,4 +188,108 @@ theorem flatMap_sing_idBody (idR : R) (ws : List (Cospan R)) :
 
 end Segs
 
+/-! ## Decoding a rewrite of a right-whiskered 1-diagram -/
+
+section DecMap
+
+variable {D R : Type} [Inhabited D] (o : LevelOps D R) {L : Level}
+  {dO : D → Option L.Obj} {dM : D → R → Option L.Mor}
+
+/-- **A rewrite of `x` acts on `x` whiskered by `wc`** as the extension of its decoding by the
+identity on the whiskering. -/
+theorem decZM_append {x : DiagN D R} {cones : List (Cone R)} {f : ZMap L}
+    (hf : decZM o L dO dM x cones = some f) {wc : List (Cospan R)} {W : Zigzag L}
+    (hX' : decZ o L dO dM ⟨x.source, x.cospans ++ wc⟩ = some (zappend f.dom W))
+    (hY' : ∀ cs', spliceFwd o 0 cones x.cospans = .ok cs' →
+      decZ o L dO dM ⟨x.source, cs' ++ wc⟩ = some (zappend f.cod W))
+    (hsl' : ∀ sl, slicesAux o x.source x.cospans = .ok sl → ∃ sl2,
+      slicesAux o x.source (x.cospans ++ wc) = .ok (sl ++ sl2) ∧
+      ∀ j : Fin W.len, dO (sl2.getD (2 * j.val) default) = some (W.sing j))
+    (hid : ∀ s A, dO s = some A → dM s o.idR = some (L.id A))
+    (hbl : ∀ bs, sparseToDense o.idR x.cospans cones = some bs →
+      (bs.flatMap ConeBody.sing).length = (bs.flatMap ConeBody.source).length) :
+    decZM o L dO dM ⟨x.source, x.cospans ++ wc⟩ cones = some (zmapR f W) := by
+  obtain ⟨sl, cs', bs, hsl, hcs, hbs, hX, hY, hsing, -, hsingC, -⟩ := decZM_some hf
+  have hlen : (bs.flatMap ConeBody.source).length = f.dom.len ∧ bs.length = f.cod.len := by
+    unfold decZM at hf
+    rw [hX, hcs, hsl, hbs] at hf
+    dsimp only at hf
+    rw [hY] at hf
+    dsimp only at hf
+    split at hf
+    · assumption
+    · cases hf
+  obtain ⟨sl2, hsl2, hW⟩ := hsl' sl hsl
+  have hslen : sl.length = 2 * f.dom.len + 1 := by
+    obtain ⟨-, -, hk, -⟩ := decZ_some hX
+    rw [(slicesAux_spec hsl).1, hk]
+  have hwl : wc.length = W.len := by
+    obtain ⟨-, -, hk, -⟩ := decZ_some hX
+    obtain ⟨-, -, hk', -⟩ := decZ_some hX'
+    simp only [zappend, List.length_append] at hk'
+    omega
+  have hbl' := hbl bs hbs
+  unfold decZM
+  rw [hX', spliceFwd_append o cones 0 _ wc cs' hcs, hsl2, sparseToDense_append o.idR hbs]
+  dsimp only
+  rw [hY' cs' hcs]
+  dsimp only
+  have c1 : ((bs ++ wc.map (idBody o.idR)).flatMap ConeBody.source).length =
+      (zappend f.dom W).len := by
+    simp only [List.flatMap_append, flatMap_source_idBody, List.length_append, hlen.1, hwl]; rfl
+  have c2 : (bs ++ wc.map (idBody o.idR)).length = (zappend f.cod W).len := by
+    simp only [List.length_append, List.length_map, hlen.2, hwl]; rfl
+  rw [dite_eq_left_of_eq_true (eq_true ⟨c1, c2⟩)]
+  have hbm : bodiesMap 0 (bs ++ wc.map (idBody o.idR)) =
+      bodiesMap 0 bs ++ List.range' bs.length wc.length := by
+    rw [bodiesMap_append, bodiesMap_idBody, Nat.zero_add]
+  have hbml : (bodiesMap 0 bs).length = f.dom.len := by rw [length_bodiesMap, hlen.1]
+  have hsm : (fun j : Fin (zappend f.dom W).len => Fin.cast c2
+      (denseMap (bs ++ wc.map (idBody o.idR)) (Fin.cast c1.symm j))) = extSing f W.len := by
+    funext ⟨j, hj⟩
+    apply Fin.ext
+    simp only [Fin.val_cast, denseMap]
+    simp only [hbm]
+    unfold extSing
+    split
+    · rename_i h
+      dsimp only at h ⊢
+      rw [List.getElem_append_left (by omega)]
+      have := hsing ⟨j, h⟩
+      rw [List.getElem?_eq_getElem (by omega), Option.some.injEq] at this
+      exact this
+    · rename_i h
+      dsimp only at h ⊢
+      rw [List.getElem_append_right (by omega), List.getElem_range', hbml, hlen.2]
+      simp only [zappend] at hj
+      omega
+  have hsC : ∀ j : Fin (zappend f.dom W).len,
+      dM ((sl ++ sl2).getD (2 * j.val + 1) default)
+        (((bs ++ wc.map (idBody o.idR)).flatMap ConeBody.sing).getD j.val o.idR) =
+        some ((zmapR f W).singC j) := by
+    intro ⟨j, hj⟩
+    simp only [List.flatMap_append, flatMap_sing_idBody, List.getD_eq_getElem?_getD]
+    by_cases h : j < f.dom.len
+    · rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
+      have := hsingC ⟨j, h⟩
+      simp only [List.getD_eq_getElem?_getD] at this
+      rw [this]
+      simp only [zmapR, h, ↓reduceDIte]
+    · rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
+      rw [List.getElem?_replicate]
+      simp only [zappend] at hj
+      rw [ite_eq_left_of_eq_true _ _ (eq_true (by rw [hbl', hlen.1]; omega))]
+      have hk : j - f.dom.len < W.len := by omega
+      have e1 := hid _ _ (hW ⟨j - f.dom.len, hk⟩)
+      simp only [List.getD_eq_getElem?_getD] at e1
+      rw [show 2 * j + 1 - sl.length = 2 * (j - f.dom.len) by omega]
+      simp only [Option.getD_some]
+      rw [e1]
+      simp only [zmapR, h, ↓reduceDIte]
+  simp only [optFn_eq_some.mpr hsC, bind, Option.bind, pure]
+  rw [hsm]
+  rfl
+
+end DecMap
+
 end Diagram.Typing
