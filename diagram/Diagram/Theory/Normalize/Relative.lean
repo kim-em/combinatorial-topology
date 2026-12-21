@@ -2,6 +2,7 @@ import Diagram.Theory.Normalize.Relative.Correct
 import Diagram.Theory.Normalize.Relative.Glob
 import Diagram.Theory.Normalize.Relative.AgreeN2
 import Diagram.Theory.Normalize.Relative.NfEq
+import Diagram.Theory.Normalize.Relative.Memo
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -18,6 +19,8 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
 * `Relative/AgreeN2.lean`, `Relative/NfEq.lean` — agreement with N2 for the empty sink:
   the same singulars are retained (`keep_rigid_eq_nonTriv`) and the normal forms are
   equal (`normZ_rigid_eq_nf`, `absNorm_eq_nf`);
+* `Relative/Memo.lean` — memoised `relNormFast`, proved equal to `relNorm`
+  (`relNormFast_eq`); benchmark in `Tests/Normalize/RelativeBench.lean`;
 * `Relative/Glob.lean` — HRV Lemma `normalisation-invariant` and Proposition
   `normalisation-globular` (`relNorm_globular`, `absNorm_globular`).
 
@@ -36,7 +39,7 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   induction over unhit heights (`RegDual.block_induction`), not by HRV's pullback of
   degeneracies; uniqueness follows from rigidity of degeneracies (`deg_rigid`,
   `deg_antisymm`), which holds because dimension-0 degeneracies are identities.
-* Sinks are lists; no memoisation.
+* Sinks are lists.  Memoisation is per call (`relNormFast`); nothing is cached across calls.
 
 ## Errata in `2205.08952` noted along the way
 
