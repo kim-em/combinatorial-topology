@@ -14,6 +14,7 @@ right gives `erase2`.
 * `erase2 P cs`: the cospans with the strand starting at position `P` deleted; `pos2 P cs` lists
   its position in every slice.
 * `walk_erase2`, `slices_erase2`: the check of a 2-code and its slices survive the deletion.
+* `BdUnitFree`/`bdUnitFreeB`: no declared boundary of a 2-generator contains the weak unit.
 -/
 
 @[expose] public section
@@ -226,5 +227,34 @@ theorem erase2_get : ∀ (cs : List (Cospan (Rew 1))) (P j : Nat) (hj : j < cs.l
       show 2 * j + 1 + 1 + 1 = 2 * j + 1 + 1 + 1 by omega]
     simp only [List.getD_cons_succ]
     exact ih
+
+/-! ## The presentation check -/
+
+section Check
+
+variable (P : CheckedPres)
+
+/-- No declared source or target of a 2-generator contains the weak unit. Then the cones of a
+resolved 2-code, which are shifted atomic cones, never cover a weak unit. -/
+def BdUnitFree : Prop :=
+  ∀ i s t, bd2 P .cell i = some (s, t) → u0 ∉ s.cospans ∧ u0 ∉ t.cospans
+
+/-- Decide `BdUnitFree` (declarations beyond the list have no boundary). -/
+def bdUnitFreeB : Bool :=
+  (List.range P.pres.gens.length).all fun i =>
+    match bd2 P .cell i with
+    | some (s, t) => decide (u0 ∉ s.cospans) && decide (u0 ∉ t.cospans)
+    | none => true
+
+theorem bdUnitFree_of_bdUnitFreeB (h : bdUnitFreeB P = true) : BdUnitFree P := by
+  intro i s t hst
+  by_cases hi : i < P.pres.gens.length
+  · have := List.all_eq_true.mp h i (List.mem_range.mpr hi)
+    simp only [hst, Bool.and_eq_true, decide_eq_true_eq] at this
+    exact this
+  · rw [bd2_none P (Nat.le_of_not_lt hi)] at hst
+    exact absurd hst (by simp)
+
+end Check
 
 end Diagram.Internal.Eval
