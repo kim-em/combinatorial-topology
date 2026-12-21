@@ -39,5 +39,8 @@ Diagram.Tactic.Template.Palette   # [T0]
 Diagram.Tactic.Template.Registry  # [T0]
 Diagram.Theory.Template.Basic     # [T0]
 Diagram.Theory.Template.Free      # [T0]
+Diagram.Conventional.Bicategory   # [T1] imports Conventional.Select (pending); convert after it
+Diagram.Tactic.Bicategory         # [T1] imports Tactic.Select/Braided (pending)
+Diagram.Tactic.Template.Breadth   # [T1] imports Template.Mathlib (pending)
 Diagram                           # [C0/K0/U0/T0] after the files above
 FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
