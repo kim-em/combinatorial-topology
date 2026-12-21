@@ -5,7 +5,8 @@ import Diagram.Tactic.Block
 
 /-! Fixture of the internal editor's `smooth` offers (K4, K5): the editor offers `contract …
 smooth` and `expand … smooth in …` only where smoothing changes the result.  Two weak units
-contract and smooth to the identity, and a backward split inside a 3-diagram is smoothed. -/
+contract and smooth to the identity, a backward split inside a 3-diagram is smoothed, and two
+weak units inside a singular slice contract and smooth through the path (`contract … smooth in s0`). -/
 
 open Diagram.Core Diagram.Internal
 
@@ -27,6 +28,25 @@ def unitsSmooth : Cell Sm 3 units idA := by
     start units
     contract at target s0 2 smooth
     finish idA
+
+/-- Two weak units inserted into `a`. -/
+def ins2 : Rew 2 := show List (Cone (Rew 1)) from
+  [⟨0, { source := [], target := ⟨Rew.id 1, Rew.id 1⟩, reg := [Rew.id 1], sing := [] }⟩,
+   ⟨0, { source := [], target := ⟨Rew.id 1, Rew.id 1⟩, reg := [Rew.id 1], sing := [] }⟩]
+
+/-- `idA → units ← idA`: the units are a singular slice. -/
+def unitsIn : Diag 3 := Diag.mk idA [⟨ins2, ins2⟩]
+
+/-- The identity on `idA`. -/
+def idIdA : Diag 3 := Diag.identity idA
+
+/-- The units contract inside the slice `s0`, and the smoothing propagates out: the redundant
+cospan is removed, and the target is the identity. -/
+def unitsInSmooth : Cell Sm 4 unitsIn idIdA := by
+  diagram internal using Sm
+    start unitsIn
+    contract at target s0 2 smooth in s0
+    finish idIdA
 
 diagram_signature Beads where
   object x

@@ -12,9 +12,11 @@ import Diagram.Tactic.Block
   orders them, `same` merges them (unsupported: two labels of maximal dimension).  The biased
   checker accepts exactly the contraction of its own bias.  Contracting and splitting the other
   way round swaps the scalars.
-* **Smoothing** (`contract … smooth`), on the two examples cross-checked against homotopy-rs
+* **Smoothing** (`contract … smooth`), on examples cross-checked against homotopy-rs
   (`DiagramN::contract`): two weak units contract and smooth to the identity (coarse), and a weak
   point next to a bead is smoothed away (cone-wise).  Without `smooth` the contraction keeps them.
+  Through a path (`smoothIn`): weak units in a singular slice smooth to the identity, and through a
+  regular height the smoothing is a bubble.
 * **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs); the cancelling
   contraction is always smoothed, so it contracts to `id f` (homotopy-rs) at both ends, with or
   without `smooth`; the move cell is `LocalTypedP`.
@@ -352,8 +354,64 @@ def pointBeadSmooth : Cell Sm 3 pointBead aβ := by
 -- the cells are homotopies
 #guard Diagram.Typing.checkLocalF Sm 3 unitsSmooth.code
 #guard Diagram.Typing.checkLocalF Sm 3 pointBeadSmooth.code
--- top level only
-#guard code (contractStep Beads (Diag.identity beads) [.regular 0] 0 2 .target none true) = "unsupported/smooth"
+
+/-! ### Smoothing through a path
+
+homotopy-rs `contract_in_path`: the contracted cospan at the end of the path is smoothed
+coarsely, and the smoothing is propagated out by `expand_propagate` (normalising at a singular
+height, not at a regular one).  Cross-checked against homotopy-core (`DiagramN::contract` with the
+same interior path, scratch build): the smoothed boundaries below have the same slices, labels and
+orientations at every level, and homotopy-core typechecks each move cell.
+
+* `unitsIn = id a → units ← id a`, contracted in `s0`: the propagation normalises the redundant
+  cospan away, and the target is `id (id a)`.
+* `id units`, contracted in `r0`: the smoothing is a bubble `units → w ← id a → w ← units`
+  (`w` the weak unit); it is not redundant, so the target has two cospans.
+* `id loop` (`α ; α⁻¹`), contracted in `r0`: the same bubble through the cancellation, below. -/
+
+/-- Two weak units inserted into `a`. -/
+def ins2 : Rew 2 := show List (Cone (Rew 1)) from
+  [⟨0, { source := [], target := ⟨Rew.id 1, Rew.id 1⟩, reg := [Rew.id 1], sing := [] }⟩,
+   ⟨0, { source := [], target := ⟨Rew.id 1, Rew.id 1⟩, reg := [Rew.id 1], sing := [] }⟩]
+
+def idA : Diag 2 := Diag.identity (diagram% Sm (a))
+
+/-- `id a → units ← id a`. -/
+def unitsIn : Diag 3 := Diag.mk idA [⟨ins2, ins2⟩]
+
+#guard isOk (Diag.check Sm.sig unitsIn)
+#guard (Diag.slices Sm.sig unitsIn).toOption.map (·.getD 1 default) == some units
+
+/-- The units contract inside `s0`, and the smoothing propagates out to the identity. -/
+def unitsInSmooth : Cell Sm 4 unitsIn (Diag.identity idA) := by
+  diagram internal using Sm
+    start unitsIn
+    contract at target s0 2 smooth in s0
+    finish Diag.identity idA
+
+#guard Diagram.Typing.checkLocalF Sm 4 unitsInSmooth.code
+-- without `smooth` the contracted weak unit stays: one cospan
+#guard match contractStep Sm (Diag.identity unitsIn) [.singular 0] 0 2 with
+  | .ok d => ((d.tgt Sm.sig).toOption.map (Diag.cospans · |>.length)) == some 1
+  | .error _ => false
+-- at the source, the mirror image
+#guard match contractStep Sm (Diag.identity unitsIn) [.singular 0] 0 2 .source none true with
+  | .ok d => Diag.src d == Diag.identity idA && (Diag.cospans d).length == 1
+  | .error _ => false
+-- through a regular height: the smoothing is a bubble, two cospans
+#guard match contractStep Sm (Diag.identity (Diag.identity units)) [.regular 0] 0 2 .target none true with
+  | .ok d => ((d.tgt Sm.sig).toOption.map (Diag.cospans · |>.length)) == some 2
+  | .error _ => false
+-- the smoothing proposer: coarse at the end of the path, `none` out of bounds
+#guard (smoothIn Sm.sig none 2 unitsIn [.singular 0] 0 2).isSome
+#guard (smoothIn Sm.sig none 2 unitsIn [.singular 3] 0 2).isNone
+-- nothing to smooth through a path: the same cell as without `smooth`
+#guard (contractStep Beads (Diag.identity (Diag.identity beads)) [.regular 0] 0 2 .target none true).toOption ==
+  (contractStep Beads (Diag.identity (Diag.identity beads)) [.regular 0] 0 2).toOption
+#guard (contractStep Beads (Diag.identity (Diag.identity beads)) [.regular 0] 0 2).toOption.isSome
+-- the editor offers the smoothed contraction through the path
+#guard ((movesAt Sm (Diag.identity unitsIn) [1, 0, 1]).map (·.1)).filter (·.startsWith "contract") ==
+  ["contract at target s0 2 in s0", "contract at target s0 2 smooth in s0"]
 
 /-! ## Orientations
 
@@ -405,8 +463,17 @@ def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
 #guard match contractStep Wk (Diag.identity loop) [] 0 2 .source with
   | .ok m => Diagram.Typing.checkLocalP Wk 3 m && Diag.src m == Diag.identity Wk.f
   | .error _ => false
--- through a path a cancelling contraction is not smoothed yet
-#guard code (contractStep Wk (Diag.identity (Diag.identity loop)) [.regular 0] 0 2) = "unsupported/smooth"
+-- through a path the cancelling contraction is smoothed by `smoothIn`: the smoothed boundary is
+-- the bubble `loop → Z ← id f → Z ← loop` through the zero cone `Z = f → α⁰ ← f` (homotopy-core
+-- gives the same, and typechecks it).  The move itself is refused (`type/untyped`): the 4-cell
+-- move cell is not `LocalTypedP` (K2's zero-point references do not cover it), and the check
+-- takes about 6 minutes, so it is not run here.
+#guard match Diagram.Internal.Contract.contractIn Wk.sig 2 (Diag.identity loop) [.regular 0] 0 2 with
+  | .ok w => Diagram.Internal.Contract.cancels 3 w &&
+      match smoothRew Wk.sig none 0 2 3 (Diag.identity loop) w [.regular 0] with
+      | .ok (_, t'') => (Diag.cospans t'').length == 2
+      | .error _ => false
+  | .error _ => false
 -- the editor offers it once (plain and smoothed are the same cell)
 #guard ((movesAt Wk (Diag.identity loop) [0, 1]).map (·.1)).filter (·.startsWith "contract") ==
   ["contract at target s0 2"]
@@ -499,7 +566,14 @@ def contractedId : Diag 3 := match contracted.tgt Beads.sig with
 #guard (movesAt Sm (Diag.identity units) [1, 1] .source).map (·.1) =
   ["contract at source s0 2", "contract at source s0 2 smooth"]
 #guard (movesAt Sm (Diag.identity pointBead) [1, 1]).map (·.1) =
-  ["contract at target s0 2", "contract at target s0 2 smooth", "contract at target s0 2 in s0"]
+  ["contract at target s0 2", "contract at target s0 2 smooth", "contract at target s0 2 in s0",
+   "contract at target s0 2 smooth in s0"]
+-- through the path `s0`: the contraction merges the weak point into `a`, the cospan becomes an
+-- identity and the normalising propagation removes it, so the target is `a ⊗ β`, as at the top
+-- level (homotopy-core gives `a ⊗ β` too)
+#guard match contractStep Sm (Diag.identity pointBead) [.singular 0] 0 2 .target none true with
+  | .ok d => d.tgt Sm.sig == .ok aβ
+  | .error _ => false
 #guard (movesAt Sm (Diag.identity units) [1, 1]).all fun (line, d) =>
   [false, true].any fun sm =>
     line == contractLine [] 0 2 none sm && (contractStep Sm (Diag.identity units) [] 0 2 .target none sm).toOption == some d
@@ -525,7 +599,8 @@ def twice : Diag 3 := match Diag.cospans contracted with
 #guard (movesAt Beads (Diag.identity beads) [0, 1]).map (·.1) = ["contract at target s0 2"]
 #guard (movesAt Beads (Diag.identity beads) [4, 1]).map (·.1) = ["contract at target s0 2"]
 #guard (movesAt Sm (Diag.identity pointBead) [1, 0]).map (·.1) =
-  ["contract at target s0 2", "contract at target s0 2 smooth", "contract at target s0 2 in s0"]
+  ["contract at target s0 2", "contract at target s0 2 smooth", "contract at target s0 2 in s0",
+   "contract at target s0 2 smooth in s0"]
 -- a path through a regular height: the contraction inside the regular slice `beads` of `twice`
 #guard match movesAt Beads (Diag.identity twice) [0, 1, 1] with
   | [(line, d)] => line == contractLine [.regular 0] 0 2 &&

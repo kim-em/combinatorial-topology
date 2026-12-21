@@ -546,7 +546,7 @@ async function imoves(lean) {
 }
 
 /** The editor's `smooth` offers (K4, K5): offered only where smoothing changes the result, next to
- * the plain move; the result is the replay `Tests/Widget/ReplayInternalSmooth.lean`. */
+ * the plain move, at the top level and through a path; the result is the replay `Tests/Widget/ReplayInternalSmooth.lean`. */
 async function ismooth(lean) {
   console.log('internal editor smoothing (contract … smooth, expand … smooth in …)')
   const doc = new Doc(lean, join(here, 'fixtures', 'InternalSmooth.lean'))
@@ -560,6 +560,14 @@ async function ismooth(lean) {
     ['contract at source s0 2', 'source'], ['contract at source s0 2 smooth', 'source']])
   await take(U, [0, 1, 1], 'contract at target s0 2 smooth')
   await take(U, [2, 0, 1], 'finish idA')
+  // two weak units inside the singular slice `s0`: the contraction through the path, and its
+  // smoothing (to the identity)
+  const I = 'diagram? internal using Sm\n    start unitsIn'
+  const { r: i0 } = await moves(I, [0, 1, 0, 1])
+  assert.deepEqual(homotopy(i0).filter(c => c.boundary === 'target').map(c => c.line), [
+    'contract at target s0 2 in s0', 'contract at target s0 2 smooth in s0'])
+  await take(I, [0, 1, 0, 1], 'contract at target s0 2 smooth in s0')
+  await take(I, [2, 0, 0, 1], 'finish idIdA')
   // the backward split inside `twice`: smoothing removes the redundant propagated cospan; the
   // forward split has nothing to smooth and is offered once
   const T = 'diagram? internal using Beads\n    start twice'
