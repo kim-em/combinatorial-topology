@@ -112,4 +112,72 @@ theorem erEv_height {p : Nat} : ∀ {pos : Nat} {es : List Event}, SortedE P pos
 
 end Arith
 
+/-! ## Codes of heights with the unit deleted -/
+
+section Code
+
+variable {P : CheckedPres}
+
+theorem shift_single (k : Cone Rew0) (hk : k.index = 0) (n : Nat) :
+    (show List (Cone Rew0) from Rew.shift 1 [n] (Rew.mk [k] : Rew 1)) = [{ k with index := n }] := by
+  have e : k = { k with index := 0 } := by cases k; simp only at hk; subst hk; rfl
+  rw [e]
+  exact shift_atomCone _ n
+
+theorem shift_single' (k : Cone Rew0) (hk : k.index = 0) (n : Nat) :
+    Rew.shift 1 [n] (([k] : List (Cone Rew0)) : Rew 1) =
+      (([{ k with index := n }] : List (Cone Rew0)) : Rew 1) :=
+  shift_single k hk n
+
+theorem dropC_single (P n : Nat) (k : Cone Rew0) :
+    dropC P [{ k with index := n }] = [{ k with index := if P < n then n - 1 else n }] := by
+  simp only [dropC, List.map_cons, List.map_nil, Cone.dec]
+  split <;> rfl
+
+/-- The backward cones agree with the forward cones about the side of the unit. -/
+def AgreeB (P : CheckedPres) (p q : Nat) : Nat → Nat → List Event → Prop
+  | _, _, [] => True
+  | S, T, e :: es => (q < e.1 + T - S ↔ p < e.1) ∧ AgreeB P p q (S + lenS P e) (T + lenT P e) es
+
+/-- **The code of a height with the unit deleted**: its cones are the cones of the height with
+the indices right of the unit lowered by one. -/
+theorem heightAux_drop (hA : AtomBdry P) {p q : Nat} : ∀ {S T : Nat} {es : List Event}
+    {F B : List (Cone Rew0)}, heightAux P S T es = some (F, B) → AgreeB P p q S T es →
+    heightAux P S T (es.map (erE p)) = some (dropC p F, dropC q B)
+  | S, T, [], F, B, h, _ => by
+    simp only [heightAux, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    rfl
+  | S, T, e :: es, F, B, h, ⟨hag, hrest⟩ => by
+    simp only [heightAux] at h
+    rcases ha : atom2 P e.2 with _ | c
+    · simp [ha] at h
+    rcases hb : bd2 P .cell e.2 with _ | ⟨s, t⟩
+    · simp [ha, hb] at h
+    simp only [ha, hb] at h
+    obtain ⟨⟨F', B'⟩, h', hFB⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at hFB
+    obtain ⟨rfl, rfl⟩ := hFB
+    have hlS : lenS P e = s.cospans.length := by simp [lenS, hb]
+    have hlT : lenT P e = t.cospans.length := by simp [lenT, hb]
+    rw [hlS, hlT] at hrest
+    have ih := heightAux_drop hA h' hrest
+    obtain ⟨s', t', k, kb, hst, hf, hbw, hk, hkb, -, -⟩ := hA _ _ ha
+    rcases c with ⟨cf', cb'⟩
+    change List (Cone Rew0) at cf' cb'
+    simp only at hf hbw
+    subst hf hbw
+    simp only [List.map_cons, heightAux, erE, ha, hb, ih, Option.map_some]
+    rw [shift_single' k hk, shift_single' kb hkb, shift_single' k hk, shift_single' kb hkb]
+    simp only [dropC, List.map_cons, List.map_nil, List.cons_append,
+      List.nil_append, Option.some.injEq, Prod.mk.injEq, List.cons.injEq, and_true]
+    by_cases hp : p < e.1
+    · have hq := hag.mpr hp
+      simp only [hp, hq, ↓reduceIte, Cone.dec, Cone.mk.injEq, and_true]
+      exact ⟨trivial, by omega⟩
+    · have hq : ¬ q < e.1 + T - S := fun h => hp (hag.mp h)
+      simp only [hp, hq, ↓reduceIte, and_self]
+
+end Code
+
 end Diagram.Internal.Eval
