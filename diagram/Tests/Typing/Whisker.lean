@@ -1,6 +1,7 @@
 import Diagram.Typing.WhiskerDec
 import Diagram.Typing.WhiskerDecL
 import Diagram.Typing.Tensor
+import Diagram.Typing.Attach
 import Diagram.Tactic.Internal
 
 /-! # K2 whiskering: examples and axiom audit
@@ -82,5 +83,11 @@ example : ∃ t, Diag.tensor2 Mon.sig Mon.m Mon.m = .ok t ∧ LocalTyped Mon 2 t
 /-- info: 'Diagram.Typing.localTyped_tensor2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms localTyped_tensor2
+/-- info: 'Diagram.Typing.localTyped_attachTarget' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_attachTarget
+/-- info: 'Diagram.Typing.localTyped_attachTarget2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_attachTarget2
 
 end K2WhiskerTest

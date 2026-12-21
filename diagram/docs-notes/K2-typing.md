@@ -33,6 +33,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/WhiskerOpL.lean`, `WhiskerL.lean` | Dense left whiskering: `zmapL`, `opL`, the parts `partL_X`/`partL_W` and `coverL`; the tower `opLUp`, side conditions `VLUp`; `localTypedD_whiskerL`. |
 | `Diagram/Typing/DecWhiskerL.lean`, `WhiskerDecL.lean` | Decoding commutes with left whiskering: cones moved up by `shiftC` (`spliceFwd_prepend`, `sparseToDense_prepend`), `decZM_prepend` (first level), `shift1_eq` (`Rew.shift` at the first level), `hypL`, `decD_whiskerLeft0`, `decR_whiskerLeft0`; the junction `pl_iff`, the side conditions `vl_of_pl`; for codes `localTyped_whiskerLeft0`. |
 | `Diagram/Typing/Tensor.lean` | Boundaries of codes (`decD_tgt`, `check_tgt`, `check_src`, `tgt_whiskerRight0_one`); the horizontal composite `localTyped_tensor2`. |
+| `Diagram/Typing/Attach.lean` | Attaching at the target is composing with the one-cospan diagram over `tgt d` (`attachTarget_eq`, `localTyped_attachTarget`, every dimension); in dimension 2 that diagram is `g` whiskered on both sides (`attachCospan_whisker`, `localTyped_attachTarget2`). |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
 | `Tests/Typing/DegInv.lean` | Axiom audit of the pullback theory and of invariance at every depth. |
@@ -239,6 +240,11 @@ the style of `NbBnd`) proves, for good embeddings:
   `w.tgt = (Diag.src1 n d).src`, the whiskered code is typed iff `d` is (given `w` typed).
 - `localTyped_tensor2`: for checked `d`, `e` with `tgt (src d) = src (src e)`, typed `src e`
   and `tgt d`, and checked whiskered codes, `tensor2 d e` is typed iff `d` and `e` are.
+- `localTyped_attachTarget` (every dimension): `attachTarget d g emb` is typed iff `d` and the
+  one-cospan diagram `Diag.mk (tgt d) [c shifted by emb]` are. `localTyped_attachTarget2`: in
+  dimension 2, with `tgt d = A · src g · B` and `emb = [|A|]`, that diagram is
+  `A ◁ (g ▷ B)`, so the attached diagram is typed iff `d` and `g` are (given `A`, `B` typed
+  and the whiskered codes checked).
 
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
@@ -250,7 +256,15 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    boundary are done (`localTyped_cellIdentity`, `localTyped_cellComp`; §3). The derivations
    are interpreted soundly by decode soundness (§3). Still open:
    - Right and left whiskering and `tensor2` are done (`localTyped_whiskerRight0`,
-     `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). Still open: **attach**.
+     `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach** is reduced to the
+     one-cospan diagram in context in every dimension, and done in dimension 2
+     (`localTyped_attachTarget`, `localTyped_attachTarget2`). Still open: attach in dimension
+     ≥ 3, which needs whiskering along the k-boundary for every k (by k-diagrams, over the base
+     `LL k`): `opL`/`opR` and the parts already work over any base level, but `partL_X` etc.
+     are stated over `NbOps.base B`, whereas the tower at base `m` needs `NbOps.iter _ m`;
+     the decode side needs `hypL0`/`hypR0` over base `m` (`decD_comp`, `decZM_append` and
+     `decZM_prepend` are already generic). Also open: deriving the checks of the whiskered
+     codes from the check of the attached code, and `attachSource`.
      `attachTarget d g emb` is `Diag.comp d W`, where `W` is the one-cospan diagram that whiskers
      `g` into the context `tgt d`. So attach reduces to composition plus whiskering in a
      context. Dorn's argument (`anc.tex:9392`): a neighbourhood lies in the image of `g` or in

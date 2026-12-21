@@ -22,6 +22,7 @@ public import Diagram.Typing.Formation
 public import Diagram.Typing.WhiskerDec
 public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
+public import Diagram.Typing.Attach
 
 /-! # K2: reference typing
 
@@ -31,5 +32,5 @@ minimal neighbourhood in `NbhdOrder`, `NbhdMin`), and the local
 well-typedness predicate `LocalTyped` with its decision procedure `checkLocal` (`Typed`), the
 map-level pullback theory (`Pullback`) and invariance of local typing under degeneracies
 (`Degen`, `DegInv`), and formation rules that preserve it (`Formation`; right whiskering in
-`Whisker`, `WhiskerDec`; left whiskering in `WhiskerL`, `WhiskerDecL`; the horizontal composite in `Tensor`).
+`Whisker`, `WhiskerDec`; left whiskering in `WhiskerL`, `WhiskerDecL`; the horizontal composite in `Tensor`; attaching at the target in `Attach`).
 See `docs-notes/K2-typing.md`. -/
