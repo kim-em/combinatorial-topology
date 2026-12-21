@@ -22,7 +22,10 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/SoundAll.lean` | The bundle `Sound`, `compAssoc_of_dec`, `Sound.succ`, `sound0`, `compOK0`; `sound_ops`, `decD_sound`, `decR_sound`: every dimension. |
 | `Diagram/Typing/Typed.lean` | Boolean equality `eqOps` and `eqOps_sound`; `nf` (N3 normal form, empty sink); `idTo`; `sides`, `PointTyped`, `LocalTyped`, `pointOK`, `checkLocal`; `pointOK_iff`, `checkLocal_iff`. |
 | `Tests/Typing/Local.lean` | Kernel `decide` checks on K1's monoid. Typed: `x`, `f`, `m`, `e`, `(m f);m`, `f m`, `assoc`, plus `labelLawful?`. Rejected: `m`'s cone with the wrong generator, the wrong orientation, or a mislabelled port. |
+| `Diagram/Typing/Pullback.lean` | Map-level pullback theory (Dorn's `thm:restriction_of_collapse`): `goodZ_uniq` (a good embedding is determined by its image), `restrictZ_ok`, `pullbackZ_ok`, `pullbackZ_comp`, the bundle `PbBnd` with `PbBnd.iter`; `nbhd_restrict_ok`, `nbhdValid`, `localTypedD_topDeg'`. |
+| `Diagram/Typing/DegInv.lean` | Invariance at every depth: `PbDeg`/`pbDeg_iter` (pullback preserves degeneracies), `DegImg`/`degImg` (points of the two ends of a degeneracy correspond), `nbRes_deg`, `localTypedD_deg`, `localTypedD_nf`; for codes `localTyped_deg`, `localTyped_nf`, `localTyped_iff_nf`. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
+| `Tests/Typing/DegInv.lean` | Axiom audit of the pullback theory and of invariance at every depth. |
 | `Tests/Typing/Nbhd.lean` | On `m`: neighbourhoods of every dense point and of every code point, agreement of `labelAt` and `labD` on concrete points, and an axiom audit. |
 
 ## 2. The predicate
@@ -51,7 +54,9 @@ with `checkLabel` gives the same ports.
 - `pointOK_iff`, `checkLocal_iff`: `checkLocal = true ↔ LocalTyped`, with `LocalTyped` stated
   using propositional equality of normal forms;
 - decode soundness (below).
-- neighbourhood minimality (below).
+- neighbourhood minimality (below);
+- the map-level pullback theory, and invariance of local typing under every degeneracy
+  (below).
 
 **Decode soundness** holds in every dimension, for a lawful label table (`LabelLawful`,
 decided by `labelLawful?`). `decD_sound`: a checked `n`-diagram decodes to a valid object
@@ -145,20 +150,49 @@ and invariance is what makes that harmless.
   data on both sides (`nbRes_reg`, `nbRes_sing`). An inserted singular height has a weak unit as
   its neighbourhood, with the normal form of the regular neighbourhood next to it.
   - It assumes `NbhdValid`: restrictions of valid slices to their neighbourhoods are valid. This
-    is needed for `nf_weakUnit`.
+    is needed for `nf_weakUnit`. `nbhdValid` (below) discharges it: `localTypedD_topDeg'`.
+
+**Map-level pullback theory** (`Pullback`; Dorn's `thm:restriction_of_collapse`,
+`anc.tex:1269`), over any lawful level, in every dimension. A joint induction (`PbBnd.zz`, in
+the style of `NbBnd`) proves, for good embeddings:
+- they have non-empty image and are **determined by their image** (`goodZ_uniq`). This is what
+  lets the other facts ignore which path `pullbackZ` took: any two good embeddings of one slice
+  with the same preimage are equal;
+- the restriction of a valid diagram is valid (`restrictZ_ok`). The restricted legs are the
+  pullbacks of the legs, along the singular fibre, to the adjacent regular fibres
+  (`restrictZ_sem`);
+- the pullback of a valid map `f` along a good `e` is a valid map
+  `restrict (src f) e' → restrict (tgt f) e`, where `e'` is the pulled-back embedding
+  (`pullbackZ_ok`). Its commuting squares are the pullbacks of `f`'s squares, by functoriality one
+  level down (`PbBnd.sq`). `pullbackZ_inv` and `pullbackZ_sem` read off what a pullback records;
+- pullback is **functorial**, `pullback (A ≫ B) e = (pullback A ∘ pullback B) e` with the composite
+  restricted map (`pullbackZ_comp`).
+
+`nbhd_restrict_ok`/`nbhdValid`: restrictions of a valid diagram to its neighbourhoods are valid.
+
+**Degeneracy invariance, every depth** (`DegInv`).
+- `pbDeg_iter`: the pullback of a degeneracy is a degeneracy. Strictness and the components come
+  from the window; an unhit height of the restriction is unhit in `f`, and its composite is the
+  pullback of `f`'s (functoriality).
+- `degImg`: for a degeneracy `δ : X → Y`, every point `c` of `Y` has a point `a` of `X` with the
+  same label and `rel δ · c = ↓a`, that is `Pre (rel δ) (↓c) = ↓a`; every point of `X` arises
+  so. Three cases one level up (`relZ_reg_iff`, `relZ_hit_iff`, `relZ_unhit_iff`): a regular
+  height goes along `regC`, a hit singular height along `singC`, an unhit one along the
+  degeneracy `regC ≫ fwd`.
+- `nbRes_deg`: at corresponding points the neighbourhood of `a` is the pullback of the
+  neighbourhood of `c` (both are good with image `↓a`), so the restricted neighbourhoods are the
+  two ends of a degeneracy and have the same normal form (`nf_deg`).
+- `localTypedD_deg`: `LocalTypedD (tgt δ) ↔ LocalTypedD (src δ)` for every degeneracy.
+  `localTypedD_nf`: a valid `D` is typed iff `nf D` is. For codes: `localTyped_deg`,
+  `localTyped_nf`, and `localTyped_iff_nf` (a checked code and any code of its normal form are
+  typed together).
 
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
 ## 4. Not yet done (K2 obligations still open)
 
-1. **Invariance under permitted degeneracies**: done at the top level (`localTypedD_topDeg`),
-   assuming `NbhdValid`. Open:
-   - Dorn's `thm:restriction_of_collapse` (`anc.tex:1269`), the map-level pullback theory. For
-     a valid map and a good embedding, the restricted map is valid, its ends are the
-     restrictions, pullback is functorial, and it preserves degeneracies. This discharges
-     `NbhdValid` and gives invariance at every depth.
-   - The corollary `LocalTyped d ↔ LocalTyped (nf d)`.
+1. ~~Invariance under permitted degeneracies~~: done (`localTypedD_deg`, `localTyped_nf`; §3).
 2. **Formation rules preserve `LocalTyped`** (composition, identity, whiskering, attach), and
    the derivations are interpreted soundly.
 3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only

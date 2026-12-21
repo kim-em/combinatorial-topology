@@ -16,6 +16,11 @@ dimension) equals `NormOps.iter` (`iterM_eq`), and `relNormFast = relNorm`.  All
 correctness theorems therefore apply to the fast version.  The kernel-checked tests
 use `relNorm`, because `Vector.ofFn` does not reduce well in the kernel.
 
+`NormOps.normZL` is the same memoisation through lists (`tab`), which the kernel reduces
+well: every index reaches the same stored value, so each recursive normalisation is computed
+once per call.  `normZL_eq`, `iterL_eq` and `relNormL_eq` relate it to the specification.
+`Diagram.Typing.nfF` uses it for the kernel-checked benchmarks (`decide +kernel`).
+
 The memo is per call, keyed by the target and the entire sink (PLAN §7.2 N3 step 4).
 Nothing is cached across calls.
 -/
@@ -87,6 +92,56 @@ theorem iterM_eq : ∀ n, O.iterM n = O.iter n
   | 0 => rfl
   | n + 1 => by
     rw [iterM, iter, zzM_eq, iterM_eq n]
+
+/-! ## Memoisation through lists (kernel-friendly) -/
+
+/-- Tabulate a function on `Fin n` through the list of its values, in index order.  In the
+kernel, every index (whatever its proof term) reaches the same stored value. -/
+def tab {α : Type} (n : ℕ) (f : Fin n → α) : Fin n → α :=
+  let l := List.ofFn f
+  fun i => l.get (Fin.cast List.length_ofFn.symm i)
+
+theorem tab_eq {α : Type} (n : ℕ) (f : Fin n → α) : tab n f = f := by
+  funext i
+  simp [tab]
+
+/-- The memoised construction, through lists. -/
+def normZL : ZMap L :=
+  let dR' := tab (T.len + 1) (O.dR T S)
+  let lA : Fin T.len → L.Mor := fun h => L.comp (dR' h.castSucc) (T.fwd h)
+  let lB : Fin T.len → L.Mor := fun h => L.comp (dR' h.succ) (T.bwd h)
+  let dS' := tab T.len fun h => O.norm (T.sing h) (lA h :: lB h :: singSink S h.val)
+  O.assemble T S dR' dS' (tab T.len fun h => O.fac (dS' h) (lA h))
+    (tab T.len fun h => O.fac (dS' h) (lB h))
+
+theorem normZL_eq : O.normZL T S = O.normZ T S := by
+  rw [normZ_eq_assemble]
+  simp only [normZL, tab_eq]
+  rfl
+
+/-- The list-memoised lift to `L.zz`. -/
+def zzL : NormOps L.zz where
+  isUnit := O.isUnitZ
+  inv := O.invZ
+  norm := O.normZL
+  fac := O.facZ
+  Deg := NormOps.DegZ O.Deg
+
+theorem zzL_eq : O.zzL = O.zz := by
+  unfold zzL NormOps.zz
+  congr 1
+  funext T S
+  exact O.normZL_eq T S
+
+/-- List-memoised operations in every dimension. -/
+def iterL : (n : ℕ) → NormOps (L.iter n)
+  | 0 => O
+  | n + 1 => (iterL n).zzL
+
+theorem iterL_eq : ∀ n, O.iterL n = O.iter n
+  | 0 => rfl
+  | n + 1 => by
+    rw [iterL, iter, zzL_eq, iterL_eq n]
 
 end NormOps
 

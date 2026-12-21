@@ -2,6 +2,7 @@ module
 
 public import Diagram.Typing.Nbhd
 public import Diagram.Internal.Cell
+public import Diagram.Typing.DecodeFast
 
 /-!
 # Diagram.Typing.Typed — the reference local typing predicate (Dorn Ch. 8)
@@ -225,7 +226,105 @@ theorem checkLocal_iff (P : CheckedPres) (m : Nat) (d : Diag m) :
     checkLocal P m d = true ↔ LocalTyped P m d := by
   simp [checkLocal, LocalTyped, List.all_eq_true, pointOK_iff]
 
+/-! ## Fast evaluation in the kernel
+
+`decide +kernel` evaluates the checker lazily and memoises only syntactically equal terms.
+The versions below compute the same values with every intermediate result shared: the
+decoder `decDF` (`decDF_eq`), the list-memoised normaliser `NormOps.iterL` (`iterL_eq`),
+neighbourhood operations and Boolean equality that take their arguments apart first
+(`NbOps.iterC_eq`, `eqOpsF_eq`).  `checkLocalF = checkLocal` (`checkLocalF_eq`), and the
+`Decidable (LocalTyped P m d)` instance uses `checkLocalF`. -/
+
+/-- `eqZ`, taking the arguments apart first. -/
+def eqZC (E : EqOps L) (X Y : Zigzag L) : Bool :=
+  match X, Y with
+  | ⟨a, b, c, d, e⟩, ⟨a', b', c', d', e'⟩ => eqZ E ⟨a, b, c, d, e⟩ ⟨a', b', c', d', e'⟩
+
+/-- `eqZM`, taking the arguments apart first (also when comparing domains and codomains). -/
+def eqZMC (E : EqOps L) (f g : ZMap L) : Bool :=
+  match f, g with
+  | ⟨X, Y, s, r, sc, rc⟩, ⟨X', Y', s', r', sc', rc'⟩ =>
+    eqZC E X X' && eqZC E Y Y' &&
+    if h : X.len = X'.len ∧ Y.len = Y'.len then
+      (List.finRange X.len).all (fun j =>
+        (s j).val == (s' (Fin.cast h.1 j)).val && E.eqM (sc j) (sc' (Fin.cast h.1 j))) &&
+      (List.finRange (Y.len + 1)).all (fun i =>
+        (r i).val == (r' (Fin.cast (by omega) i)).val &&
+        E.eqM (rc i) (rc' (Fin.cast (by omega) i)))
+    else false
+
+theorem eqZC_eq (E : EqOps L) : eqZC E = eqZ E := by
+  funext X Y; cases X; cases Y; rfl
+
+theorem eqZMC_eq (E : EqOps L) : eqZMC E = eqZM E := by
+  funext f g; cases f; cases g
+  simp only [eqZMC, eqZM, eqZC_eq]
+
+/-- `EqOps.zz` through `eqZC`, `eqZMC`. -/
+def EqOps.zzC (E : EqOps L) : EqOps L.zz := ⟨eqZC E, eqZMC E⟩
+
+theorem EqOps.zzC_eq (E : EqOps L) : E.zzC = E.zz := by
+  simp only [EqOps.zzC, EqOps.zz, eqZC_eq, eqZMC_eq]
+
+/-- `eqOps` through `EqOps.zzC`. -/
+def eqOpsF : (n : Nat) → EqOps (LL sig n)
+  | 0 => eqOps sig 0
+  | n + 1 => (eqOpsF n).zzC
+
+theorem eqOpsF_eq : ∀ n, eqOpsF sig n = eqOps sig n
+  | 0 => rfl
+  | n + 1 => by rw [eqOpsF, EqOps.zzC_eq, eqOpsF_eq n]; rfl
+
+/-- The absolute normal form, through the list-memoised normaliser. -/
+def nfF (n : Nat) (X : (LL sig n).Obj) : (LL sig n).Obj :=
+  (LL sig n).src (((labOps sig).iterL n).norm X [])
+
+theorem nfF_eq (n : Nat) : nfF sig n = nf sig n := by
+  funext X
+  simp only [nfF, nf, NormOps.iterL_eq]
+
+/-- `sides` through the fast decoder and neighbourhood operations. -/
+def sidesF (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) :
+    Option ((LL P.sig m).Obj × (LL P.sig m).Obj) := do
+  let c ← labelAt P.sig m d p
+  let D ← decDF P.sig m d
+  let ⟨k, cg⟩ ← coneOf P c.gen
+  let G ← decDF P.sig k cg
+  let G' ← idTo P.sig k m G
+  let e ← (NbOps.iterC (labLevel P.sig) m).nbhd D p
+  let N ← (NbOps.iterC (labLevel P.sig) m).restrict D e
+  pure (N, G')
+
+theorem sidesF_eq (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) :
+    sidesF P m d p = sides P m d p := by
+  simp only [sidesF, sides, decDF_eq, NbOps.iterC_eq]
+
+/-- `pointOK`, evaluated fast. -/
+def pointOKF (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) : Bool :=
+  (match labelAt P.sig m d p with
+   | some c => c.ori == .pos
+   | none => false) &&
+  match sidesF P m d p with
+  | some (N, G) => (eqOpsF P.sig m).eqO (nfF P.sig m N) (nfF P.sig m G)
+  | none => false
+
+theorem pointOKF_eq (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) :
+    pointOKF P m d p = pointOK P m d p := by
+  simp only [pointOKF, pointOK, sidesF_eq, eqOpsF_eq, nfF_eq]
+
+/-- The checker, evaluated fast. -/
+def checkLocalF (P : CheckedPres) (m : Nat) (d : Diag m) : Bool :=
+  (points P.sig m d).all (pointOKF P m d)
+
+theorem checkLocalF_eq (P : CheckedPres) (m : Nat) (d : Diag m) :
+    checkLocalF P m d = checkLocal P m d := by
+  unfold checkLocalF checkLocal
+  congr 1
+  funext p
+  exact pointOKF_eq P m d p
+
+/-- Decided by the fast checker (`checkLocalF_eq`, `checkLocal_iff`). -/
 instance (P : CheckedPres) (m : Nat) (d : Diag m) : Decidable (LocalTyped P m d) :=
-  decidable_of_iff _ (checkLocal_iff P m d)
+  decidable_of_iff _ ((checkLocalF_eq P m d).symm ▸ checkLocal_iff P m d)
 
 end Diagram.Typing

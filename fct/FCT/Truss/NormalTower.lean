@@ -24,7 +24,11 @@ None of this uses openness of fibres.  The construction (`TowerNormalForm.lean`,
 ingredients in `TopNormalisation.lean`, `TopReflection.lean`, `LabelledBundleCoarsening.lean`)
 is stated for all 1-trusses, open, closed or half-open.  Its only openness hypotheses concern
 *base maps* (`IsNormal.pullback`, `IsNormal.of_pullback`), never fibres, so normal forms of
-closed towers are covered by `LSTower.exists_isTop'` as it stands.
+closed towers are covered by `LSTower.exists_isTop'` as it stands, *for native coarsenings*.
+Native coarsenings need not preserve endpoint types, while DD's do (Term. `term:1-truss-surj`).
+So for closed and half-open towers the native normal form is not DD's: the closed point `s`
+coarsens to `r` (`Tests.point_not_isNormal`, `FCT.Truss.StratifiedNormalForm`).  The
+endpoint-preserving normal form is in `FCT.Truss.StratifiedClosed` (one level).
 
 ## Comparison with Wei's `towerNormalise`
 

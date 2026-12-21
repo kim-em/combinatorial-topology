@@ -3,6 +3,7 @@ module
 public import Diagram.Core
 public import Diagram.Core.Normalize
 public import Diagram.Theory.Shape
+public import Diagram.Theory.Contract
 public import Diagram.Theory.Normalize
 public import Diagram.Tactic.Conventional
 public import Diagram.Tactic.Action
@@ -21,5 +22,6 @@ public import Diagram.Theory.Normalize.Relative
 public import Diagram.Internal
 public import Diagram.Tactic.Internal
 public import Diagram.Typing
+public import Diagram.Collapse
 
 /-! Mathlib-only diagram calculus, tactics and InfoView editor. -/
