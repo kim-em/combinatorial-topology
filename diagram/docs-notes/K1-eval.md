@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; the target structure for `n = 3` (Gray categories, §8h) is defined. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, and the reading of 3-diagrams whose heights are such 3-events are defined (§8h, §8i, §8j). Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -24,6 +24,9 @@ exactly (§8).
 | `Diagram/Internal/Eval/Schedule.lean` | `Steps` (`refl`, `trans`, `cons`, `swap`). `srcLen`, `tgtLen`, `blkLen`, `off`, `sched`, `off_le`, `off_congr`, `off_update_ge`, `off_update_lt`. `steps_insert`, `steps_sort`. `evOf`, `gapOf`, `baseOf`, `Sep`, `off_none`, `sched_desc`, `sched_rtl`, `steps_sched`. |
 | `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
 | `Diagram/Internal/Eval/Gray.lean` | `GrayCategory` (mixin on a `Category`), notation `⊲ ⊳ ⊲₃ ⊳₃`, `whiskerLeft_of_eq_id`, `whiskerRight_of_eq_id`, `interchange_congr_left/right`, `interchange_id_left`, `interchange_id_right`. `thinHom`, `thinIso`, `thinBicategory`, `thinBicategory_strict`, `StrictGray` and its instance, `StrictGray.interchange_hom`. |
+| `Diagram/Internal/Eval/GrayEval.lean` | `gray_whiskerLeft_eqToHom`, `gray_eqToHom_whiskerRight`, `grayWhiskerWhisker`. `Gens2G`, `evalEv`, `evalEv_eq`, `evalSeq`, `evalSeq_append`, `evalEv_split`, `evalSeq_congrW`, `evalSeq_whisker`. `Gens2.toGray`, `Gens2.evalSeq_toGray`. |
+| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. `Model3`. `Model2.toModel3`. |
+| `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
@@ -46,6 +49,8 @@ exactly (§8).
 | `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. The presentation checks, a `Split` height, and `(f m) ; m` resolved through an `HChain` built by hand and by the resolution theorem (`fmm_resolves`). |
 | `Tests/Internal/EvalNormal.lean` | The interchanger on `f f f f`: both sides unit-free and level-free, and not `Equivalent` (`interchange_not_equivalent`). A code with an identity level is `Equivalent` to the code without it, and cells with these codes have equal values (`leftI_eval`). |
 | `Tests/Internal/EvalGray.lean` | `StrictGray` of a strict 2-category, its identity interchanger, the unit laws in any Gray category, and a Gray structure missing an axiom (negative test). |
+| `Tests/Internal/EvalModel3.lean` | The 3-generators of `Mon` as event lists; `assoc` as a 3-event in context and two 3-events in sequence (kernel `decide`); `Mon` in `StrictGray` via `Model2.toModel3`; the negative test `Fields missing: eq4`. |
+| `Tests/Internal/EvalResolve3.lean` | `Mon` is tagged in dimension 3; the associator cell resolves to one 3-event; its cone shifted by one letter resolves on `f f f f`; unshifted and identity cospans are rejected (kernel `decide`); the cell's value in the Gray model and its independence of the resolution. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -463,13 +468,79 @@ category `StrictGray B` (a type synonym). Its 3-cells are equalities of 2-cells
 (`StrictGray.interchange_hom`). Every Gray axiom holds because 3-cells are proofs of equalities.
 So models in strict 2-categories (§2, `Model2`) are the special case with identity interchangers.
 
+## 8i. Models in dimension 3
+
+`Eval/GrayEval.lean`, `Eval/Model3.lean`.
+
+*2-diagrams.* `Gens2G` assigns the 2-generators to 2-cells of a Gray category on their declared
+boundaries, as `Gens2` does in a strict 2-category. An event is its generator whiskered by the
+values of its prefix and suffix (`⊲`, `⊳`), and an event list is the vertical composite
+(`Gens2G.evalSeq`). No interchange law is used, so the value depends on the order of the events.
+The composition law (`evalSeq_append`) and the whiskering coherence law (`evalSeq_whisker`) hold
+as in a strict 2-category; their proofs use only the strict whiskering laws. In `StrictGray B`
+the values are those of `Gens2` in `B` (`Gens2.evalSeq_toGray`).
+
+*3-generators.* `bd3Ev?` reads the declared boundary of a 3-generator as two event lists on its
+declared source word, with `resolve` (one event per height). A 3-generator whose boundary has a
+height of several events has no reading and cannot be interpreted. `Gens3` assigns each
+3-generator a 3-cell between the values of its two event lists, both ending at the same word
+(`evalSeqTo`).
+
+*3-events.* A 3-event `(j, k, i)` on an event list `E` replaces the events of `E` from position
+`j` that are the source events of `i` shifted by `k`, with the target events shifted by `k`
+(`ev3OK`, `ev3Apply`). The word they act on has the declared source word at offset `k`. Its code
+is the atomic cospan of `i` shifted by `[j, k]` (`ev3Code`). Its value is the generator in
+context (`evalEv3`). It is whiskered by the values of the words left and right of the block
+(`⊲₃`, `⊳₃`), then composed in the hom 2-category with the values of the events before and after
+(`◁`, `▷`; `ctx₃`). `evalSeqTo_ctx` makes this a 3-cell between the values of `E` and of the
+new list. It states that the events before, the shifted events, and the events after have the
+value of the shifted events in context. Its proof is `evalSeq_append` and `evalSeq_whisker`. A
+list of 3-events is the vertical composite (`evalSeq3`).
+
+*Models.* `Model3` holds the relations in dimensions 1–3 as equations, and every 4-dimensional
+declaration as an equation between the values of two lists of 3-events that form its sides.
+A 2-dimensional model in a strict 2-category gives a 3-dimensional model in its Gray category
+(`Model2.toModel3`). There the 3-generators are the equations `eq3`, and the 4-dimensional
+declarations hold because 3-cells are equalities.
+
+**Support boundary.** Only 3-generators are 3-events. A homotopy.io 3-diagram also has
+interchanger steps, singular heights whose cone swaps two events. Reading those as `ι` is the
+next step.
+
+## 8j. Reading 3-diagrams
+
+`Eval/Resolve3.lean`.
+
+A cospan of a 3-diagram is read as a 3-event by `readEv3`: its single forward cone gives the
+event position `j`, and the event read off that cone's target cospan gives the letter offset
+`k` and the generator. `decodeEv3` keeps the reading only if its code (`ev3Code`) is exactly the
+cospan. `resolve3` decodes the cospans in order, starting from the event list of the source
+2-diagram, and checks each 3-event against the current list (`ev3OK`) before applying it. It is
+sound: the 3-events are typed and form the code (`resolve3_sound`).
+
+A presentation is tagged in dimension 3 (`Tagged3`, decided by `tagged3B`) when every atomic
+3-cone reads as its own generator at `(0, 0)`. Then the code of a 3-event determines it
+(`readEv3_ev3Code`, since reading commutes with shifting, `readEv3_shift`), codes determine
+lists of 3-events (`seq3Code_inj`), and resolution is complete: every typed list of 3-events is
+found from its code (`resolve3_complete`).
+
+A resolution of a checked 3-cell `s ⇛ t` (`Resolution3`, found by `Cell.resolve3?`) is the
+event list of `s`, a typed list of 3-events forming the cell's code, and the requirement that
+the resulting event list is a code of `t`. On a presentation tagged in dimensions 2 and 3 there
+is at most one (`Resolution3.ext_tagged`). Its value in a `Gens3` is `evalSeq3` (`evalCell3`),
+and it does not depend on the resolution (`evalCell3_unique`).
+
+**Support boundary.** A cospan is read only as a 3-generator applied in context. Interchanger
+steps, and 3-generators whose boundary has a height of several events, do not resolve.
+
 ## 9. Not done (next deliveries)
 
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
-- **`n = 3`:** evaluation of 2-diagrams and 3-diagrams in a Gray category (step 5). The target
-  structure is defined (§8h).
+- **`n = 3`:** recognising interchanger steps as `ι` and evaluating them (step 5). Gray
+  categories, 2-diagram evaluation in them, 3-events that are generators, and reading 3-diagrams
+  made of them are done (§8h, §8i, §8j).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
   obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height

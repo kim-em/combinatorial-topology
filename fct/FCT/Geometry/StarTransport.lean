@@ -37,17 +37,17 @@ section Transfer
 
 variable {P Q : Type*} [PartialOrder P] [PartialOrder Q]
 
-/-- **Local flatness is carried by PL homeomorphisms of open sets.**  A homeomorphism `h : X ≃ₜ X'`
+/-- **Charts are carried by PL homeomorphisms of open sets.**  A homeomorphism `h : X ≃ₜ X'`
 of open subsets of two realisations, PL both ways in ambient coordinates and carrying `A ∩ X` onto
-`A' ∩ X'`, carries flat charts of `(X, A)` at `p` to flat charts of `(X', A')` at `h p`. -/
-theorem LocallyFlatAt.of_homeomorph {X A : Set (OrdReal P)} {X' A' : Set (OrdReal Q)}
+`A' ∩ X'`, carries charts of `(X, A)` at `p` onto a model `Z` to charts of `(X', A')` at `h p`. -/
+theorem ChartAt.of_homeomorph {X A : Set (OrdReal P)} {X' A' : Set (OrdReal Q)}
     (hX' : IsOpen X') (h : X ≃ₜ X')
     (hh : ∃ f : (P → ℝ) → (Q → ℝ), TauCeti.IsPLOn f (coords '' X) ∧
       ∀ x : X, f (coords (x : OrdReal P)) = coords (h x : OrdReal Q))
     (hh' : ∃ g : (Q → ℝ) → (P → ℝ), TauCeti.IsPLOn g (coords '' X') ∧
       ∀ y : X', g (coords (y : OrdReal Q)) = coords (h.symm y : OrdReal P))
     (hA : ∀ x : X, (x : OrdReal P) ∈ A ↔ (h x : OrdReal Q) ∈ A') {p : X} {r s : ℕ}
-    (hp : LocallyFlatAt X A p r s) : LocallyFlatAt X' A' (h p) r s := by
+    {Z : Set (Fin r → ℝ)} (hp : ChartAt X A p Z s) : ChartAt X' A' (h p) Z s := by
   obtain ⟨fh, hfh, hfhe⟩ := hh
   obtain ⟨gh, hgh, hghe⟩ := hh'
   obtain ⟨U, hU, hpXU, φ, ⟨⟨f, hf, hfφ⟩, ⟨g, hg, hgφ⟩⟩, h0, hm⟩ := hp
@@ -114,6 +114,18 @@ theorem LocallyFlatAt.of_homeomorph {X A : Set (OrdReal P)} {X' A' : Set (OrdRea
     have := hA (h.symm ⟨y, y.2.1⟩)
     rw [h.apply_symm_apply] at this
     exact this.symm
+
+/-- **Local flatness is carried by PL homeomorphisms of open sets** (`ChartAt.of_homeomorph` for
+the open cube). -/
+theorem LocallyFlatAt.of_homeomorph {X A : Set (OrdReal P)} {X' A' : Set (OrdReal Q)}
+    (hX' : IsOpen X') (h : X ≃ₜ X')
+    (hh : ∃ f : (P → ℝ) → (Q → ℝ), TauCeti.IsPLOn f (coords '' X) ∧
+      ∀ x : X, f (coords (x : OrdReal P)) = coords (h x : OrdReal Q))
+    (hh' : ∃ g : (Q → ℝ) → (P → ℝ), TauCeti.IsPLOn g (coords '' X') ∧
+      ∀ y : X', g (coords (y : OrdReal Q)) = coords (h.symm y : OrdReal P))
+    (hA : ∀ x : X, (x : OrdReal P) ∈ A ↔ (h x : OrdReal Q) ∈ A') {p : X} {r s : ℕ}
+    (hp : LocallyFlatAt X A p r s) : LocallyFlatAt X' A' (h p) r s :=
+  ChartAt.of_homeomorph hX' h hh hh' hA hp
 
 end Transfer
 
