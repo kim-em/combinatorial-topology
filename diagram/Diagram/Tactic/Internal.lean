@@ -483,8 +483,11 @@ syntax (name := diagBoundarySelector) ident : diagBoundarySel
 declare_syntax_cat diagramInternalStep (behavior := symbol)
 /-- `start t`: the identity cell on `t`. -/
 syntax (name := internalStart) &"start " term : diagramInternalStep
-/-- `attach g at b [#k]`: attach generator `g` at boundary `b` (the `k`-th embedding). -/
-syntax (name := internalAttach) &"attach " ident " at " ident (" #" num)? : diagramInternalStep
+/-- `attach g at b [#k]`: attach generator `g` at boundary `b` (the `k`-th embedding).  For an
+invertible generator, `attach g⁻¹ at b` attaches its inverse and `attach bubble g at b` its
+cancellation bubble `id ⇛ g ; g⁻¹` (decision 13). -/
+syntax (name := internalAttach) &"attach " (&"bubble ")? ident ("⁻¹")? " at " ident (" #" num)? :
+  diagramInternalStep
 /-- `finish t`: close the goal; the current target must be `t`. -/
 syntax (name := internalFinish) &"finish " term : diagramInternalStep
 /-- `contract at target|source sI len [bias higher|lower|same] [smooth] [in h …]`: contract cospans
@@ -657,15 +660,23 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
         cur := some (Diag.identity d)
       | ``internalAttach =>
         let some c := cur | throwErrorAt step "diagram [decode/version]: `attach` before `start`"
-        let gname := step.raw[1].getId.toString
+        let gname := step.raw[2].getId.toString
         let some (gi, decl) := P.pres.find? gname
-          | throwErrorAt step.raw[1] "diagram [select/no-match]: `{gname}` is not a generator of `{T.name}`"
+          | throwErrorAt step.raw[2] "diagram [select/no-match]: `{gname}` is not a generator of `{T.name}`"
         if decl.kind == .relation then
-          throwErrorAt step.raw[1] "diagram [rule/unlicensed]: `{gname}` is a relation, not a cell"
-        let some (some gd) := P.cones[gi]?
-          | throwErrorAt step.raw[1] "diagram [select/no-match]: `{gname}` has no cone"
-        let sel ← parseSel step.raw[3]
-        let pick : Option Nat := if step.raw[4].getNumArgs == 2 then step.raw[4][1].isNatLit? else none
+          throwErrorAt step.raw[2] "diagram [rule/unlicensed]: `{gname}` is a relation, not a cell"
+        let some (some gd₀) := P.cones[gi]?
+          | throwErrorAt step.raw[2] "diagram [select/no-match]: `{gname}` has no cone"
+        let form : Moves.GenForm :=
+          if !step.raw[1].isNone then .bubble else if !step.raw[3].isNone then .inv else .gen
+        if form != .gen && !decl.invertible then
+          throwErrorAt step.raw[2] "diagram [rule/unlicensed]: `{form.text gname}` needs `{gname}` to be declared invertible"
+        let gd ← match Moves.formDiag P.sig form gd₀ with
+          | .ok d => pure d
+          | .error e => throwErrorAt step "diagram [shape/commute]: `{form.text gname}`: {repr e}"
+        let gname := form.text gname
+        let sel ← parseSel step.raw[5]
+        let pick : Option Nat := if step.raw[6].getNumArgs == 2 then step.raw[6][1].isNatLit? else none
         let next : Diag (n + 1) ← match sel, asDim (n + 1) gd with
           | [b], some g => do
             let embs ← match attachEmbeddings P.sig c g b with
@@ -687,12 +698,12 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
           | [b₁, b₂], _ =>
             -- whiskering a 2-cell by an arrow along the 0-boundary
             if b₁ != b₂ then
-              throwErrorAt step.raw[3] "diagram [unsupported/selector]: use `source.source` or `target.target`"
+              throwErrorAt step.raw[5] "diagram [unsupported/selector]: use `source.source` or `target.target`"
             match whisker2 c gd b₂ with
             | some d => pure d
             | none => throwErrorAt step "diagram [unsupported/whisker]: depth-2 attachment is supported for an arrow on a 2-cell"
           | _, _ =>
-            throwErrorAt step "diagram [type/dimension]: `{gname}` has dimension {decl.dim}, expected {n + 1}"
+            throwErrorAt step "diagram [type/dimension]: `{gname}` has dimension {gd.1}, expected {n + 1}"
         match Diag.check P.sig next with
         | .ok () => cur := some next
         | .error e => throwErrorAt step "diagram [shape/commute]: the attachment does not check: {repr e}"

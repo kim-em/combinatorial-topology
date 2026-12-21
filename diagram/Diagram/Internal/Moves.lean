@@ -3,6 +3,7 @@ module
 public import Diagram.Internal.Contract
 public import Diagram.Internal.Expand
 public import Diagram.Typing.Typed
+public import Diagram.Typing.Orient
 
 /-!
 # Diagram.Internal.Moves — contraction and expansion as internal-mode steps (K4, K5)
@@ -33,9 +34,11 @@ image of the target move cell on the same boundary, so both are gated the same w
    `Rew.check` (for a contraction below the top level); `checkExpand` for an expansion;
 2. `Diag.check` of the **move cell** (`Diag.mk t [cospan]` at the target,
    `Diag.mk s' [cospan]` at the source);
-3. the typing gate `checkLocalF P` of the move cell (K2, `Diagram.Typing.LocalTyped`; the fast
-   evaluation of N5, equal to `checkLocal` by `checkLocalF_eq`, so no new trust): the move
-   is a homotopy of `P`, not just a well-formed diagram;
+3. the typing gate `typingGate P` of the move cell (K2): `checkLocalF P` for a directed
+   presentation (`Diagram.Typing.LocalTyped`; the fast evaluation of N5, equal to `checkLocal`
+   by `checkLocalF_eq`, so no new trust), and `checkLocalP P` when some generator is invertible
+   (`LocalTypedP`, which also types negative and zero points; decision 13). The move is a
+   homotopy of `P`, not just a well-formed diagram;
 4. `Diag.check` of the extended cell.
 
 The elaborated term is a literal code: the kernel rechecks `Diag.check` and the boundaries
@@ -111,21 +114,43 @@ def liftCore {α : Type} (what : String) : Except CoreError α → MM α
 def appendCospan {n : Nat} (c : Diag (n + 1)) (x : Cospan (Rew n)) : Diag (n + 1) :=
   Diag.mk (Diag.src c) (Diag.cospans c ++ [x])
 
+/-- The typing gate: `checkLocalF` (fast, positive points only) for a directed presentation;
+with invertible generators (decision 13) `checkLocalP`, which also types their negative and zero
+points. -/
+def typingGate (P : CheckedPres) (m : Nat) (d : Diag m) : Bool :=
+  if directed P.sig then checkLocalF P m d else checkLocalP P m d
+
+/-- The typing gate means `LocalTypedP`: typed with the presentation's invertible generators. -/
+theorem typingGate_iff (P : CheckedPres) (m : Nat) (d : Diag m) :
+    typingGate P m d = true ↔ LocalTypedP P m d := by
+  unfold typingGate
+  split
+  · rename_i hd
+    rw [checkLocalF_eq, checkLocal_iff, localTypedP_directed hd]
+  · exact checkLocalP_iff P m d
+
 /-- Gates 2 and 3: the move cell is well formed and locally typed. -/
 def homotopyOk (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) : Bool :=
-  isOk (Diag.check P.sig move) && checkLocalF P (n + 1) move
+  isOk (Diag.check P.sig move) && typingGate P (n + 1) move
 
-/-- Gates 2 and 3 mean: well formed and locally typed. -/
+/-- Gates 2 and 3 mean: well formed and locally typed (with the presentation's invertible
+generators). -/
 theorem homotopyOk_iff (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) :
+    homotopyOk P move = true ↔ isOk (Diag.check P.sig move) = true ∧ LocalTypedP P (n + 1) move := by
+  simp only [homotopyOk, Bool.and_eq_true, typingGate_iff]
+
+/-- For a directed presentation the gates mean: well formed and `LocalTyped`. -/
+theorem homotopyOk_iff_directed (P : CheckedPres) (hd : directed P.sig = true) {n : Nat}
+    (move : Diag (n + 1)) :
     homotopyOk P move = true ↔ isOk (Diag.check P.sig move) = true ∧ LocalTyped P (n + 1) move := by
-  simp only [homotopyOk, Bool.and_eq_true, checkLocalF_eq, checkLocal_iff]
+  rw [homotopyOk_iff, localTypedP_directed hd]
 
 /-- Gates 2 and 3, with the reason. -/
 def homotopyGate (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) (what : String) : MM Unit := do
   match Diag.check P.sig move with
   | .ok () => pure ()
   | .error e => throw ⟨"shape/commute", s!"the {what} cell does not check: {repr e}"⟩
-  unless checkLocalF P (n + 1) move do
+  unless typingGate P (n + 1) move do
     throw ⟨"type/untyped", s!"the {what} is not locally typed: it is not a homotopy of the presentation"⟩
 
 /-- Extend a cell by one cospan at its source; `s'` is the new source. -/
@@ -405,5 +430,39 @@ def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat)
             if let .ok d := res then
               out := out ++ [(expandLine path pt fw (pick j) b smooth, d)]
   return out
+
+/-! ## Forms of an invertible generator (decision 13)
+
+The diagrams `attach` can insert for a generator `α`: its atomic cone, and for an invertible `α`
+also its inverse `α⁻¹` (`invD`, homotopy-rs `DiagramN::inverse`) and its bubble
+`id (∂⁻α) ⇛ α ; α⁻¹` (`bubble`, homotopy-rs `DiagramN::bubble`). -/
+
+/-- An attachable form of a generator. -/
+inductive GenForm where
+  | gen
+  | inv
+  | bubble
+  deriving DecidableEq, Repr, Inhabited
+
+/-- How the form is written after `attach`. -/
+def GenForm.text (f : GenForm) (name : String) : String :=
+  match f with
+  | .gen => name
+  | .inv => name ++ "⁻¹"
+  | .bubble => "bubble " ++ name
+
+/-- The forms of a generator: only itself when it is directed. -/
+def genForms (invertible : Bool) : List GenForm :=
+  if invertible then [.gen, .inv, .bubble] else [.gen]
+
+/-- The diagram of a form of the generator with atomic cone `cg`. -/
+def formDiag (sig : Signature) (f : GenForm) : (Σ n, Diag n) → Except CoreError (Σ n, Diag n)
+  | ⟨n + 1, cg⟩ => match f with
+    | .gen => pure ⟨n + 1, cg⟩
+    | .inv => do pure ⟨n + 1, ← invD sig cg⟩
+    | .bubble => do pure ⟨n + 2, ← bubble sig cg⟩
+  | ⟨0, c⟩ => match f with
+    | .gen => pure ⟨0, c⟩
+    | _ => raise 0 .decode
 
 end Diagram.Internal.Moves

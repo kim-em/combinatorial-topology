@@ -15,8 +15,8 @@ import Diagram.Tactic.Block
 * **Smoothing** (`contract … smooth`), on the two examples cross-checked against homotopy-rs
   (`DiagramN::contract`): two weak units contract and smooth to the identity (coarse), and a weak
   point next to a bead is smoothed away (cone-wise).  Without `smooth` the contraction keeps them.
-* **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs) and is reported as
-  `unsupported/orientation`.
+* **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs) and contracts to the zero
+  cone `f → α⁰ ← f`; the move cell is `LocalTypedP`.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
   range, at the target and at the source.
@@ -358,8 +358,10 @@ def pointBeadSmooth : Cell Sm 3 pointBead aβ := by
 
 `α ; α⁻¹` for an invertible `α` (the second cospan is the first one reversed, with `α`
 negatively oriented; `Diag.check` accepts it only because `α` is invertible): the
-two points of maximal dimension are `α⁺` and `α⁻`.  homotopy-rs counts them to orientation `zero`;
-the core has no arrow `α⁺ → α⁰`, so the contraction is reported as unsupported, with the count. -/
+two points of maximal dimension are `α⁺` and `α⁻`.  homotopy-rs counts them to orientation `zero`,
+and so does the core: the apex is `α⁰`, reached from `α⁺` and `α⁻` by cancellation steps.  The
+contraction `α ; α⁻¹ ⇛ α⁰` passes the typing gate (`LocalTypedP`, the zero point against a half of
+the bubble, `zeroRefs`). -/
 
 diagram_signature Wk where
   object A B
@@ -381,9 +383,16 @@ def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
 
 #guard isOk (Diag.check Wk.sig loop)
 #guard match Diagram.Internal.Contract.contractBase Wk.sig loop 0 2 with
-  | .error (.orientation _ (some .zero)) => true
-  | _ => false
-#guard code (contractStep Wk (Diag.identity loop) [] 0 2) = "unsupported/orientation"
+  | .ok _ => true
+  | .error _ => false
+-- the move cell is a homotopy (`LocalTypedP`: the zero point is typed against the half
+-- `α ; α⁻¹ ⇛ α⁰` of the bubble), and its target is the zero cone `f → α⁰ ← f`
+#guard match contractStep Wk (Diag.identity loop) [] 0 2 with
+  | .ok m => Diagram.Typing.checkLocalP Wk 3 m &&
+      (match m.tgt Wk.sig with | .ok t => t.cospans.length == 1 && isOk (Diag.check Wk.sig t) | _ => false)
+  | .error _ => false
+-- and with `smooth`
+#guard code (contractStep Wk (Diag.identity loop) [] 0 2 .target none true) = "ok"
 
 /-! ## Grammar: internal mode only -/
 
@@ -398,7 +407,8 @@ run_cmd do
             "contract at source s0 2", "expand at source s0 s1 backward #1",
             "contract at target s0 2 bias higher", "contract at source s1 2 bias same in s0 r2",
             "contract at target s0 2 smooth", "contract at source s0 2 bias lower smooth",
-            "attach α at target #1", "start beads", "finish beads"] do
+            "attach α at target #1", "attach α⁻¹ at target", "attach bubble α at source #2",
+            "start beads", "finish beads"] do
     unless ← parses `diagramInternalStep s do throwError "not an internal step: {s}"
   unless ← parses `tactic "diagram internal using Beads\n  start beads\n  contract at target s0 2\n  expand at target s0 s0 forward #1\n  finish beads'" do
     throwError "the internal block does not parse"
