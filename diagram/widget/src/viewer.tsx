@@ -123,12 +123,17 @@ export function SliceSvg({ scene, settings, small, selected, onPick }: {
     if (!vertex(i) || (s.dim > 0 && b.codim[i] === 0)) return
     const sel = sameOcc(p.occ, selected)
     const name = genName(scene, p.gen)
+    const r = (sel ? 8 : 6) * Math.max(z, 0.6), tx = small ? 6 : 9, hr = Math.max(r, tx + 1)
     nodes.push(<g key={`p${i}`} className="nslice-vertex" data-occ={p.occ.join('.')} data-gen={name}
       onClick={onPick && (e => { e.stopPropagation(); pick(i) })} style={{ cursor: onPick ? 'pointer' : undefined }}>
       <title>{`${name} (dim ${p.dim}) at ${p.occ.map(heightName).join(' ')}`}</title>
-      <circle cx={X(i)} cy={Y(i)} r={(sel ? 8 : 6) * Math.max(z, 0.6)} fill={genColour(p.gen)}
+      {/* hit area: at least as wide as a wire's (10px) and reaching the label, so that the
+          vertices (drawn above the wires) own every point between the dot and its name */}
+      {onPick && <rect className="nslice-hit" x={X(i) - hr} y={Y(i) - hr} width={2 * hr} height={2 * hr} rx={hr / 2}
+        fill="transparent" />}
+      <circle cx={X(i)} cy={Y(i)} r={r} fill={genColour(p.gen)}
         stroke={sel ? FG : 'none'} strokeWidth={2} />
-      <text x={X(i) + (small ? 6 : 9)} y={Y(i) + 4} fontSize={small ? 9 : 12} fill={FG}>{name}</text>
+      <text x={X(i) + tx} y={Y(i) + 4} fontSize={small ? 9 : 12} fill={FG}>{name}</text>
     </g>)
   })
   return (
