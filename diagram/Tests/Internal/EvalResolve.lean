@@ -20,8 +20,9 @@ a unit show where the two differ:
 So the resolution theorem holds only for diagrams without weak units under their cones. The
 weak-unit theorems have the same support boundary: `Mon` passes `bdUnitFreeB`, and the cone
 of `dUnit` still covers a weak unit. Diagrams with such units are evaluated through their
-normal forms. The encoded normal form of `dUnit` is `m` (kernel `decide`), it passes
-`nfUnitFree`, and so `dUnit` has a resolved encoded normal form (`dUnit_nfRes`).
+normal forms. The encoded normal form of `dUnit` is `m` (kernel `decide`), and it passes
+`nfUnitFree`. `dUnit` satisfies `RegMin`, so it has a resolved encoded normal form
+(`dUnit_nfRes`).
 
 The presentation checks of `Eval.Resolve` (`bdTypedB`, `atomBdryB`) hold for this presentation.
 A `Split` height, `m` on the last two letters of `f f f`, is typed (`Split.seqOK`), and the cell
@@ -155,6 +156,8 @@ namespace K1EvalResolveTest
 example : nfCode Mon.sig dUnit = some Mon.m := by decide +kernel
 
 example : nfUnitFree Mon.sig dUnit = true := by decide +kernel
+
+example : RegMin Mon.sig dUnit := by decide +kernel
 
 /-- `dUnit` as a cell `f · u · f ⇒ f`. -/
 def dUnitC : Cell Mon 2 fuf Mon.f := ⟨dUnit, by decide +kernel, by decide +kernel⟩

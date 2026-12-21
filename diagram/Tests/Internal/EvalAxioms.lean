@@ -238,3 +238,11 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Typing.UnitDel.unitDelM_nat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Typing.UnitDel.unitDelM_nat
+
+/-- info: 'Diagram.Typing.UnitDel.slices_uf_of_normal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.slices_uf_of_normal
+
+/-- info: 'Diagram.Internal.Eval.unitFree_enc2_nf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.unitFree_enc2_nf

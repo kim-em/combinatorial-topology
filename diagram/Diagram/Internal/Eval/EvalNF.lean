@@ -2,6 +2,7 @@ module
 
 public import Diagram.Internal.Eval.EncodeCheck
 public import Diagram.Internal.Eval.Unit5
+public import Diagram.Typing.UnitDel2
 
 /-!
 # Diagram.Internal.Eval.EvalNF — evaluation through the normal form (PLAN §7.1 K1, §7.2 N4)
@@ -10,8 +11,10 @@ The encoded normal form of a checked 2-code (`nfCode`) is a checked code (`check
 is locally typed with the code (`enc2_nf_spec`). An `NFRes c` is the encoded normal form of the
 cell `c` as a resolved cell. `evalNF` is its value, `evalCellH` of the encoded normal form.
 
-* **Existence** (`Cell.nfRes?_isSome`): over a resolvable presentation, a locally typed cell whose
-  encoded normal form has no weak unit in any slice (`nfUnitFree`, decided) has one.
+* **Existence** (`Cell.nfRes?_isSome`): over a resolvable presentation, a locally typed cell
+  satisfying `RegMin` (the regular points of its regular slices are 0-cells) has one. Its
+  encoded normal form has no weak unit in any slice (`unitFree_enc2_nf`, from
+  `UnitDel.slices_uf_of_normal`). `nfUnitFree` decides that property directly.
 * **Agreement** (`evalNF_heq_evalCellH`): on a resolved cell, over a tagged presentation whose
   declared 2-boundaries contain no weak unit, `evalNF` is the value of the cell. The boundaries
   differ by weak units, which evaluate to identities. Weak units are dropped from both cells
@@ -77,10 +80,82 @@ def Cell.nfRes? {s t : Diag 1} (c : Cell P 2 s t) : Option (NFRes c) :=
       | .error _ => none
     else none
 
-/-- **Existence.** A locally typed cell over a resolvable presentation whose encoded normal form
-has no weak unit in any slice has a resolved encoded normal form. -/
+/-- The normal form is idempotent on valid 2-diagrams. -/
+theorem nf_nf2 {sig : Signature} (hL : LabelLawful sig) {X : Zigzag (LL sig 1)} (hX : X.OK) :
+    nf sig 2 (nf sig 2 X) = nf sig 2 X := by
+  have hLL := lawful_labLevel hL
+  have e := Step.nfZ_eq hLL (step_nf hLL ⟨X, hX⟩)
+  rw [nfZ_eq_nf hL, nfZ_eq_nf hL] at e
+  have e' : (nfV hLL ⟨X, hX⟩).1 = nf sig 2 X := by
+    show nfZ ⟨X, hX⟩ = _
+    exact nfZ_eq_nf hL _
+  rw [e'] at e
+  exact e
+
+/-! ## Normal forms have no weak unit -/
+
+theorem mem_ilv {D : Type} {x : D} : ∀ (r s : ℕ → D) (k : ℕ), x ∈ ilv r s k →
+    (∃ i, x = r i) ∨ ∃ j, x = s j
+  | r, s, 0, h => by simp [ilv] at h; exact .inl ⟨0, h⟩
+  | r, s, k + 1, h => by
+    simp only [ilv, List.mem_cons] at h
+    rcases h with h | h | h
+    · exact .inl ⟨0, h⟩
+    · exact .inr ⟨0, h⟩
+    · rcases mem_ilv _ _ k h with ⟨i, hi⟩ | ⟨j, hj⟩
+      · exact .inl ⟨i + 1, hi⟩
+      · exact .inr ⟨j + 1, hj⟩
+
+/-- A 1-diagram without weak units encodes to a code without the cospan `⟨id, id⟩`. -/
+theorem enc1_noUnit {sig : Signature} {X : Zigzag (labLevel sig)} (hX : X.OK)
+    (hu : UF (labLevel sig) 1 X) :
+    ∀ x ∈ (show DiagN Cell0 Rew0 from enc1 X).cospans, x ≠ ⟨.id, .id⟩ := by
+  intro x hx e
+  obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hx
+  have e1 : enc0 (X.fwd j) = .id := congrArg Cospan.fwd e
+  have e2 : enc0 (X.bwd j) = .id := congrArg Cospan.bwd e
+  have isId : ∀ {m : LMor}, (labLevel sig).MorOK m → enc0 m = .id → m = (labLevel sig).id m.1 :=
+    fun {m} hm h => by
+      unfold enc0 at h
+      split at h
+      · rename_i he
+        obtain ⟨a, l, b⟩ := m
+        simp only at he; subst he
+        have : l = none := ((morOK_id (sig := sig) (f := (a, l, a)) rfl).mp hm).1
+        subst this; rfl
+      · cases h
+  refine hu.2.2 j ⟨?_, ?_⟩
+  · rw [isId (hX.fwd_ok j) e1]; exact congrArg _ (hX.fwd_src j)
+  · rw [isId (hX.bwd_ok j) e2]; exact congrArg _ (hX.bwd_src j)
+
+/-- **The encoded normal form has no weak unit in any slice**, when the regular points of the
+regular slices are 0-cells. -/
+theorem unitFree_enc2_nf {sig : Signature} (hL : LabelLawful sig) {d : Diag 2}
+    {X : Zigzag (LL sig 1)} (h : decD sig 2 d = some X) (hX : X.OK) (hR : RegMinD X) :
+    unitFree sig (enc2 (nf sig 2 X)) = true := by
+  have hN : (nf sig 2 X).OK := nf_objOK hL (n := 2) hX
+  have hG := nf_legsGlobular hL h hX
+  obtain ⟨hUr, hUs⟩ := UnitDel.slices_uf_of_normal hL hN hG (UnitDel.regMinD_nf hL hX hR)
+    (nf_nf2 hL hX)
+  have hsl : (enc2 (nf sig 2 X)).slices sig =
+      .ok (ilv (reg2N (nf sig 2 X)) (sing2N (nf sig 2 X)) (nf sig 2 X).len) :=
+    slices_enc2 hN hG
+  unfold unitFree
+  rw [hsl]
+  simp only [List.all_eq_true, decide_eq_true_eq]
+  intro r hr
+  rcases mem_ilv _ _ _ hr with ⟨i, rfl⟩ | ⟨j, rfl⟩
+  · unfold reg2N; split
+    · exact enc1_noUnit (hN.reg_ok _) (hUr _)
+    · exact enc1_noUnit (hN.reg_ok _) (hUr _)
+  · unfold sing2N; split
+    · exact enc1_noUnit (hN.sing_ok _) (hUs _)
+    · exact enc1_noUnit (hN.reg_ok _) (hUr _)
+
+/-- **Existence.** A locally typed cell over a resolvable presentation whose regular slices have
+0-cells as regular points has a resolved encoded normal form. -/
 theorem Cell.nfRes?_isSome (hR : Resolvable P) {s t : Diag 1} (c : Cell P 2 s t)
-    (ht : LocalTyped P 2 c.code) (hU : nfUnitFree P.sig c.code = true) :
+    (ht : LocalTyped P 2 c.code) (hM : RegMin P.sig c.code) :
     (Cell.nfRes? c).isSome := by
   have hd : c.code.check P.sig = .ok () := (isOk_unit_iff _).mp c.ok
   obtain ⟨X, hX, he, hT⟩ := enc2_nf_spec hR.lawful hd
@@ -92,8 +167,8 @@ theorem Cell.nfRes?_isSome (hR : Resolvable P) {s t : Diag 1} (c : Cell P 2 s t)
   have hc := check_enc2_nf hR.lawful hX hok'
   have hc' : isOk ((enc2 (nf P.sig 2 X)).check P.sig) = true := (isOk_unit_iff _).mpr hc
   obtain ⟨t₀, ht₀⟩ := tgt_ok_of_check hc
-  have hUe : unitFree P.sig (enc2 (nf P.sig 2 X)) = true := by
-    simpa [nfUnitFree, hn] using hU
+  have hUe : unitFree P.sig (enc2 (nf P.sig 2 X)) = true :=
+    unitFree_enc2_nf hR.lawful hX hok' (hM X hX)
   unfold Cell.nfRes?
   split
   · rename_i h; rw [hn] at h; cases h
@@ -224,18 +299,6 @@ theorem evalCellH_heq_of_nf_gen (hT : Tagged P) (hL : LabelLawful P.sig) (hU : B
   refine he.trans ((evalCellH_heq_of_nf_unitFree_gen G hT hL r₀ r₀' hU₀ hU₀'
     fun D₀ D₀' hD₀ hD₀' => ?_).trans he'.symm)
   exact (hn D D₀ hD hD₀).symm.trans ((hN D D' hD hD').trans (hn' D' D₀' hD' hD₀'))
-
-/-- The normal form is idempotent on valid 2-diagrams. -/
-theorem nf_nf2 (hL : LabelLawful P.sig) {X : Zigzag (LL P.sig 1)} (hX : X.OK) :
-    nf P.sig 2 (nf P.sig 2 X) = nf P.sig 2 X := by
-  have hLL := lawful_labLevel hL
-  have e := Step.nfZ_eq hLL (step_nf hLL ⟨X, hX⟩)
-  rw [nfZ_eq_nf hL, nfZ_eq_nf hL] at e
-  have e' : (nfV hLL ⟨X, hX⟩).1 = nf P.sig 2 X := by
-    show nfZ ⟨X, hX⟩ = _
-    exact nfZ_eq_nf hL _
-  rw [e'] at e
-  exact e
 
 /-- **Agreement.** On a resolved cell, evaluation through the normal form is the value of the
 cell. -/

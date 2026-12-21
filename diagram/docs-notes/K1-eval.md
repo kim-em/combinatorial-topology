@@ -364,9 +364,10 @@ normal form of a checked 2-code is checked (`check_enc2_nf`).
 normal form of the cell `c` as a resolved cell, and `evalNF` is its value.
 
 - *Existence* (`Cell.nfRes?_isSome`). Assume the presentation is `Resolvable`, the cell is locally
-  typed, and its encoded normal form has no weak unit in any slice (`nfUnitFree`, decided). Then
-  `Cell.nfRes?` finds one. The encoding is checked (§8e) and typed with the code (`enc2_nf_spec`),
-  so the resolution theorem applies.
+  typed, and it satisfies `RegMin`: the regular points of its regular slices are 0-cells
+  (`regMinB`, decided). Then `Cell.nfRes?` finds one. The encoding is checked (§8e), typed with
+  the code (`enc2_nf_spec`), and has no weak unit in any slice (`unitFree_enc2_nf`, §8g), so the
+  resolution theorem applies.
 - *Agreement* (`evalNF_heq_evalCellH`). Assume a resolved cell over a tagged presentation with
   `BdUnitFree`, `AtomBdry` and `AtomCone`. Then `evalNF` is the cell's value, as `HEq`. The two
   boundaries differ by weak units, which evaluate to identities. Weak units are dropped from both
@@ -378,8 +379,32 @@ normal form of the cell `c` as a resolved cell, and `evalNF` is its value.
   units (`evalCellH_heq_of_code`).
 
 `Tests/Internal/EvalResolve.lean` covers a cone over a weak unit. `dUnit` does not resolve, but its
-encoded normal form is `m` and it has an `NFRes` (`dUnit_nfRes`). `nfUnitFree` is a hypothesis
-until "normal implies unit-free" is proved.
+encoded normal form is `m` and it has an `NFRes` (`dUnit_nfRes`).
+
+## 8g. Normal forms have no weak unit
+
+`Typing/RegMin.lean`, `Typing/UnitDel.lean`, `Typing/UnitDelM.lean`, `Typing/UnitDel2.lean`.
+
+- *The hypothesis.* `RegMinD N`: every regular point of every regular slice of `N` is a 0-cell.
+  `RegMin d` asks it of the decoding of `d`. It is needed: the 2-code of
+  `Tests/Internal/EvalRegMin.lean` is checked and is its own normal form, but has a weak unit in a
+  slice. Its slice `f → f ← x → f ← f` has the 1-cell `f` as a regular point, and maps onto the
+  weak unit on `f`.
+- *Slices.* `unitDel A` deletes the weak units of a 1-diagram. Regular points are constant
+  across a run of units (`reg_run`). `unitIns A : unitDel A → A` re-inserts them and is a
+  degeneracy (`unitIns_deg`).
+- *Legs.* Let `F : A → B` be a valid globular map whose target has 0-cells as regular points.
+  Over a weak unit of `B` lie only weak units of `A`, since a morphism into a 0-cell is an
+  identity (`fibre_unit`). So `F` restricts to `unitDelM F : unitDel A → unitDel B`
+  (`unitDelM_ok`). Its HRV conditions chain those of `F` through the deleted units. An empty
+  fibre of `unitDelM F` over a nonempty fibre of units is an absorbed strand: the two legs of the
+  target agree (`absorbed`). Re-inserting commutes with deleting (`unitDelM_nat`).
+- *2-diagrams.* For `N` valid with globular legs and `RegMinD`, `unitIns2 N : unitDel2 N → N` is
+  a degeneracy (`unitIns2_deg`), so `nf N = nf (unitDel2 N)`. If `N` is normal, the
+  normalisation of `unitDel2 N` is a degeneracy `N → unitDel2 N` into slices without units.
+  Its components are identities (`rigid_iter`), so the slices of `N` have no weak unit
+  (`slices_uf_of_normal`). The normal form keeps `RegMinD` (`regMinD_nf`), and its legs are
+  globular, so the encoded normal form passes `unitFree` (`unitFree_enc2_nf`).
 
 ## 9. Not done (next deliveries)
 
@@ -388,8 +413,8 @@ until "normal implies unit-free" is proved.
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - Order independence for heights of more than two events (any linear order of the events of a
   height has the value of `flat`). The two-event case is `evalSeq_interchange`.
-- **Normal implies unit-free**: the normal form of a checked code has no weak unit in any slice.
-  This removes the `nfUnitFree` hypothesis of §8f.
+- `Cell.nfRes?_isSome` with `LocalTyped` alone: `RegMin` follows from local typing
+  (`regMin_of_localTyped`, K2).
 - **`n = 3`:** the Gray interchanger (step 5).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
