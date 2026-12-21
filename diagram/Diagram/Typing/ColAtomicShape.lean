@@ -14,6 +14,10 @@ For a checked 3-diagram without weak units in its slices (`UF3`), the restricted
 So the components of `ColAtomic`'s degeneracy are `TopDeg`s (`colAtomic_shape_uf3`). They insert
 weak-unit cospans and are identities elsewhere. `topDeg_square` reads a naturality square of
 legs `α ≫ f = f' ≫ β` between two `TopDeg`s off at the hit heights.
+
+At a height `δ` misses, both leg composites `δ.regC ≫ leg` are `TopDeg`s (`unhit_topDeg`).
+`colAtomic_full` collects everything, with the identity case split by the label: a 2-cell whose
+decoded cone is the identity's object, or an identity one level further down.
 -/
 
 @[expose] public section
@@ -190,5 +194,80 @@ theorem topDeg_square (hL : Lawful L) {α β f f' : ZMap L} (hα : TopDeg α) (h
   exact s2
 
 end Square
+
+/-! ## The identity case -/
+
+/-- **Unhit heights of a degeneracy into a 3-diagram with unit-free 1-slices.** At a height `t`
+that `δ` misses, both composites `δ.regC ≫ leg` into the singular slice at `t` are `TopDeg`s
+(they agree, by `ZMap.OK.empty`). -/
+theorem unhit_topDeg (hL : LabelLawful sig) {δ : (LL sig 3).Mor}
+    (hδ : ((labOps sig).iter 3).Deg δ) (hN : Slices1UF ((LL sig 3).tgt δ))
+    (t : Fin (ZMap.cod (L := LL sig 2) δ).len) (ht : ∀ k, ZMap.sing (L := LL sig 2) δ k ≠ t) :
+    TopDeg ((LL sig 2).comp (ZMap.regC (L := LL sig 2) δ t.castSucc)
+        (Zigzag.fwd (L := LL sig 2) (ZMap.cod (L := LL sig 2) δ) t)) ∧
+      TopDeg ((LL sig 2).comp (ZMap.regC (L := LL sig 2) δ t.succ)
+        (Zigzag.bwd (L := LL sig 2) (ZMap.cod (L := LL sig 2) δ) t)) := by
+  change NormOps.DegZ ((labOps sig).iter 2).Deg δ at hδ
+  have hR := rigid_iter (lawful_labLevel hL) (fun f => decide ((f : LMor).1 = (f : LMor).2.2)) 1
+  have hL1 := (lawful_labLevel hL).iter 1
+  have hL2 := (lawful_labLevel hL).iter 2
+  have hX := hδ.ok.cod_ok
+  have hem := hδ.ok.empty t (by rw [hδ.ok.reg_eq]; exact regDual_unhit _ t ht)
+  have hd := hδ.unhit t ht
+  have htg : (LL sig 2).tgt ((LL sig 2).comp (δ.regC t.castSucc) (δ.cod.fwd t)) =
+      δ.cod.sing t := by
+    rw [hL2.tgt_comp _ _ (by rw [hδ.ok.regC_tgt, hX.fwd_src]), hX.fwd_tgt t]
+  have h := hN _ (Or.inr ⟨t, rfl⟩)
+  change (∀ k, UF _ 1 (Zigzag.reg (L := LL sig 1) (δ.cod.sing t) k)) ∧
+    ∀ k, UF _ 1 (Zigzag.sing (L := LL sig 1) (δ.cod.sing t) k) at h
+  rw [← htg] at h
+  have T1 := topDeg_of_rigid hL1 hR hd h.1 h.2
+  exact ⟨T1, hem ▸ T1⟩
+
+/-- **Per-column atomicity with the full shape, under `UF3`.** As `colAtomic_shape_uf3`, with
+the identity case refined: the point's label is a 2-cell whose decoded cone is `A`, or `A` is
+itself an identity. And at every height that `δ` misses, both leg composites are `TopDeg`s. -/
+theorem colAtomic_full (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU : ConesUF P)
+    {d : Diag 3} (hd : d.check P.sig = .ok ()) (ht : LocalTyped P 3 d) (hU : UF3 P d)
+    {D : (LL P.sig 3).Obj} (hD : decD P.sig 3 d = some D) {j t v : Nat}
+    (hp : (PtOps.iter (labLevel P.sig) 3).le D [.singular j, .singular t, .singular v]
+      [.singular j, .singular t, .singular v]) :
+    ∃ (N : (LL P.sig 3).Obj) (δ : (LL P.sig 3).Mor),
+      nbRes P 3 D [.singular j, .singular t, .singular v] = some N ∧
+      ((labOps P.sig).iter 3).Deg δ ∧ (LL P.sig 3).tgt δ = N ∧
+      (LL P.sig 3).src δ = nf P.sig 3 N ∧
+      UF (labLevel P.sig) 3 ((LL P.sig 3).src δ) ∧
+      ((∃ c a, labD P.sig 3 D [.singular j, .singular t, .singular v] = some c ∧
+          coneOf P c.gen = some ⟨3, a⟩ ∧ decD P.sig 3 a = some ((LL P.sig 3).src δ)) ∨
+        ∃ A : (LL P.sig 2).Obj, (LL P.sig 3).src δ = (Zigzag.identity A : (LL P.sig 3).Obj) ∧
+          ((∃ c a2, labD P.sig 3 D [.singular j, .singular t, .singular v] = some c ∧
+              c.gen.dim = 2 ∧ coneOf P c.gen = some ⟨2, a2⟩ ∧ decD P.sig 2 a2 = some A) ∨
+            ∃ B : (LL P.sig 1).Obj, A = (Zigzag.identity B : (LL P.sig 2).Obj))) ∧
+      (∀ i, TopDeg (ZMap.regC (L := LL P.sig 2) δ i)) ∧
+      (∀ j, TopDeg (ZMap.singC (L := LL P.sig 2) δ j)) ∧
+      ∀ t' : Fin (ZMap.cod (L := LL P.sig 2) δ).len,
+        (∀ k, ZMap.sing (L := LL P.sig 2) δ k ≠ t') →
+        TopDeg ((LL P.sig 2).comp (ZMap.regC (L := LL P.sig 2) δ t'.castSucc)
+            (Zigzag.fwd (L := LL P.sig 2) (ZMap.cod (L := LL P.sig 2) δ) t')) ∧
+          TopDeg ((LL P.sig 2).comp (ZMap.regC (L := LL P.sig 2) δ t'.succ)
+            (Zigzag.bwd (L := LL P.sig 2) (ZMap.cod (L := LL P.sig 2) δ) t')) := by
+  obtain ⟨X, hX, hDok⟩ := decD_sound hL 3 hd
+  rw [hD] at hX
+  obtain rfl := Option.some.inj hX
+  obtain ⟨c, G, N, hc, -, hG, hN, hNok, hnf, hGu⟩ :=
+    point_nf hL hC hCU hDok ((localTyped_iff_D P 3 hD).mp ht _ hp)
+  obtain ⟨hdeg, htgt, hsrc⟩ := norm_nf hL 3 hNok
+  have hS : Slices1UF ((LL P.sig 3).tgt (((labOps P.sig).iter 3).norm N [])) := by
+    rw [htgt]; exact nbRes_slices1UF hL hd hU hD hN
+  obtain ⟨hR, hSg⟩ := deg3_topDeg hL hdeg hS
+  refine ⟨N, _, hN, hdeg, htgt, hsrc, by rw [hsrc, hnf]; exact hGu, ?_, hR, hSg,
+    unhit_topDeg hL hdeg hS⟩
+  rw [hsrc, hnf]
+  rcases refSide_succ_inv (m := 2) hG with ⟨G₁, hG₁, rfl⟩ | ⟨cg, hcg, hdc⟩
+  · refine Or.inr ⟨G₁, rfl, ?_⟩
+    rcases refSide_succ_inv (m := 1) hG₁ with ⟨G₀, -, rfl⟩ | ⟨cg, hcg, hdc⟩
+    · exact Or.inr ⟨G₀, rfl⟩
+    · exact Or.inl ⟨c, cg, hc, coneOf_dim hcg, hcg, hdc⟩
+  · exact Or.inl ⟨c, cg, hc, hcg, hdc⟩
 
 end Diagram.Typing
