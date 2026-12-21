@@ -56,6 +56,14 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/ConeBdry.lean` | Atomic cones are typed in general: decoded diagrams are globular (`Glob`, `glob_dec`); the end regular height as a part (`endH`, `endE`, `partEnd`); the iterated boundary `bdE` and the lifted side conditions (`vEnd`, `vEnd_glob`); points of the lifted part are typed (`pointTypedD_end`); the points of the apex shape (`apex_points`, `inImg_end`); `coneOf_bdry`, `coneOf_zero`; **`conesTyped_of_boundaries`**. Tested in `Tests/Typing/ConeBdry.lean`: `BoundariesTyped` on the shipped signatures, and `ConesTyped` from it on all but the monoid and the adjunction, whose `LabelLawful` is too costly to decide in the kernel. |
 | `Diagram/Typing/PointKind.lean` | The two kinds of typed point, in every dimension: the label has the top dimension and the neighbourhood normalises to its decoded atomic cone, or the label has lower dimension and the neighbourhood normalises to an identity (`point_dichotomy`, `refSide_dim`). A unit-free neighbourhood that is not an identity is the decoded atomic cone (`cone_pointN`, the dimension-free `cone_point`). |
 | `Tests/Typing/PointKind.lean` | Axiom audit of the above. |
+| `Diagram/Typing/ConeNbhd3.lean` | Neighbourhoods of singular points in every dimension: at `sⱼ :: q` the restricted neighbourhood is the one-cospan diagram `legsN pA pB` of the pullbacks of the two legs (`nbRes_sing_legs`); the embedding of `[sₜ, sᵤ]` in a 2-diagram (`nbhd2_sing`); restrictions of 2-diagrams cut slices to windows and legs to pullbacks (`restrictZ_one`). |
+| `Diagram/Typing/CodeWin.lean` | Windows of checked codes at every level: target windows of checked rewrites are checked rewrites out of the source window (`checkR_win`); windows of checked codes are checked (`checkD_win`) and decode to windows (`decZ_win`). |
+| `Diagram/Typing/ConeWin1.lean` | The pullback of a decoded checked 1-rewrite along a target window is the decoding of the window rewrite (`decR1_win`). |
+| `Diagram/Typing/CodeWin2.lean` | Checked 2-codes decoding to a restriction of a decoded checked 2-code are its windows (`code2_win`); segments that are `keep` outside a window give its cones moved up (`KeepOut`, `conesOf_keepOut`). |
+| `Diagram/Typing/ConeWin2.lean` | `decR1_facts` in every dimension (`decRS_facts`); windows of 1-rewrites that are `keep` outside them (`KeepOutR`, `win1_shift`); coverage of a 2-level cone body by a column (`Cov3`); the parts of the pullback of a decoded 2-rewrite at a point of a covered cone (`pb2_parts`), which is not an identity (`cone_win_ne_id2`). |
+| `Diagram/Typing/ConeCode3.lean` | Composites commute with whiskering a 1-diagram on both sides (`comp_whisk`); a checked 2-rewrite decoding to that pullback moves up to the cone (`cone3_code`). |
+| `Diagram/Typing/ConeAtomic3.lean` | `UF3`; unit-free pullbacks (`uf_pb2`, `uf3_legs`); **`cone_atomic3`**, atomic cones of typed 3-diagrams in window form. |
+| `Tests/Typing/ConeAtomic3.lean` | Axiom audit of the dimension-3 window results above. |
 | `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`; the reference code `refCodeI`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
 | `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
 | `Diagram/Typing/OrientCone.lean` | The inverse of an atomic cone is typed. Relabelling codes by an injective map on labels that keeps generators (`rlD`, `rlR`) is a context operation (`ctxOK_rl`), and fixes checked codes whose generators it fixes (`Fixes`, `rl_check`); negating a cone over a diagram without `g` is relabelling by `flipG g` (`oriAbove_coneOver`); cone boundaries are checked over a signature without the generator (`coneOf_fresh`); the inverse cone is checked, from the target to the source, with apex `g` negatively oriented (`invD_spec`, `CodeApexC`, `apex_denseC`); **`invConeTyped`**. |
@@ -338,6 +346,23 @@ the style of `NbBnd`) proves, for good embeddings:
   So both legs have the same number of cones (`cone_count`).
   The weak-unit hypothesis is needed: a cone `[] → ⟨id, id⟩` beside another cone breaks the
   index matching.
+- `cone_atomic3` (dimension 3, window form): in a checked, locally typed 3-diagram without
+  weak units in its slices or their 1-dimensional slices (`UF3`), let both legs of cospan `j`
+  have cones `b`, `b'` at the same target height `t`, covered by a column `u` of the singular
+  1-slice (`Cov3 u`: the target legs and singular witnesses are `keep` outside `[u, u+1]`, and
+  each source cospan's legs are `keep` outside the source window of the witness at its height).
+  Then the point `[sⱼ, sₜ, sᵤ]` is labelled by a positive generator whose atomic 3-cone has one
+  cospan `⟨fa, ba⟩`, and `Rew.shift 2 [p, u] fa = [⟨p, b⟩]`, `Rew.shift 2 [p', u] ba = [⟨p', b'⟩]`
+  at the cones' positions. This is K1-eval's `MItem.cell u g` piece. The proof: the
+  neighbourhood is `legsN pA pB` (`nbRes_sing_legs`, `nbhd2_sing`). Each leg, source cospan and
+  singular component of the pullbacks is the decoding of a checked window rewrite out of a
+  window code (`decR1_win`, `win1_shift`), which moves up by `u` by coverage (`pb2_parts`). The
+  forward pullback is not an identity, since otherwise `b` would be an identity body
+  (`cone_win_ne_id2`). A cospan with identity legs in either end would give a weak unit in `d`,
+  so the neighbourhood is unit-free (`uf_pb2`, `uf3_legs`) and is the decoded atomic cone
+  (`cone_pointN`). Injectivity of decoding identifies the cone's source, target and singular
+  witnesses. Its regular witnesses are composites, and composites commute with whiskering
+  (`comp_whisk`, from `compS_prepend`/`compS_append`), which gives `cone3_code`.
 **Attaching in every dimension** (`AttachUp`).
 - The one-cospan diagram that `attachTarget d g emb` composes with is `sh n emb T (n + 1) g`
   (`attachCospan_sh`): `g` with its source replaced by `T = tgt d` and its cospan shifted by
@@ -453,7 +478,10 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    `BoundariesTyped`, as Dorn's does. The kernel decides it for a concrete presentation
    (`boundariesTyped?_sound`), and `ConesTyped` directly (`conesTyped?_sound`). The converse
    direction for dimension 2 is done: cones of typed 2-diagrams without weak units are atomic
-   (`cone_atomic`, `slice_word`; §3).
+   (`cone_atomic`, `slice_word`; §3). In dimension 3 the atomic case is done in window form
+   (`cone_atomic3`; §3). Still open there: deriving the partner cone at the same height and the
+   coverage from typing (the dimension-3 `cone_count`), typing of singular slices, and the
+   classification of every cone as a merge (`cone3_classify` against K1-eval's `MergeG`).
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3), and inverse cones are typed in general (`invConeTyped`). Still open: recording
    invertibility in K1 declarations and the block grammar, admitting the bubble's directed
