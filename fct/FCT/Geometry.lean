@@ -19,6 +19,7 @@ public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
 public import FCT.Geometry.FlatMarking
 public import FCT.Geometry.Tangle
+public import FCT.Geometry.UnitTower
 
 /-!
 # Geometric FCT
@@ -42,5 +43,6 @@ Tau Ceti); and the invariance of flat realised marked sets under coarsening, the
 of Prop 3.29 (`FCT.Geometry.FlatMarking`); local braces of towers (`FCT.Geometry.LocalBrace`) and Wei's
 transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
 (`FCT.Geometry.CMD`); and Wei's tangles with their invariance under coarsening, Prop 3.29
-(`FCT.Geometry.Tangle`).
+(`FCT.Geometry.Tangle`); and the unit tower and the normal form at unmarked cells
+(`FCT.Geometry.UnitTower`).
 -/
