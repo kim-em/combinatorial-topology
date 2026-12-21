@@ -130,7 +130,7 @@ variable {L : Level} (O : NbOps L)
 
 theorem restrictZ_spec {X : Zigzag L} {lo hi : Nat} {ss : List Emb} {N : Zigzag L}
     (h : restrictZ O X (.win lo hi ss) = some N) :
-    lo ≤ hi ∧ hi ≤ X.len ∧ ss.length = 2 * (hi - lo) + 1 ∧ ∃ hN : N.len = hi - lo,
+    lo ≤ hi ∧ hi ≤ X.len ∧ ss.length = 2 * (hi - lo) + 1 ∧ ∃ _ : N.len = hi - lo,
       (∀ i (hi' : i < N.len + 1), ∃ (hx : lo + i < X.len + 1) (e : Emb), ss[2 * i]? = some e ∧
         O.restrict (X.reg ⟨lo + i, hx⟩) e = some (N.reg ⟨i, hi'⟩)) ∧
       (∀ j (hj : j < N.len), ∃ (hx : lo + j < X.len) (e : Emb), ss[2 * j + 1]? = some e ∧
@@ -140,8 +140,8 @@ theorem restrictZ_spec {X : Zigzag L} {lo hi : Nat} {ss : List Emb} {N : Zigzag 
   unfold restrictZ at h
   dsimp only at h
   by_cases hg : hi < lo ∨ X.len < hi ∨ ss.length ≠ 2 * (hi - lo) + 1
-  · rw [if_pos hg] at h; cases h
-  rw [if_neg hg] at h
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true hg)] at h; cases h
+  rw [ite_eq_right_of_eq_false _ _ (eq_false hg)] at h
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h
   obtain ⟨regs, hregs, sings, hsings, fwds, hfwds, bwds, hbwds, h⟩ := h
   split at h
@@ -157,7 +157,7 @@ theorem restrictZ_spec {X : Zigzag L} {lo hi : Nat} {ss : List Emb} {N : Zigzag 
       have e := gr i (by omega)
       split at e
       · rename_i hx
-        simp only [Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff, nthO] at e
+        simp only [Option.bind_some, Option.bind_eq_some_iff, nthO] at e
         obtain ⟨e', he', hr⟩ := e
         exact ⟨hx, e', he', hr⟩
       · simp at e
@@ -167,8 +167,7 @@ theorem restrictZ_spec {X : Zigzag L} {lo hi : Nat} {ss : List Emb} {N : Zigzag 
       have e3 := gb j (by omega)
       split at e1
       · rename_i hx
-        simp only [hx, dite_true, Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff,
-          nthO] at e1 e2 e3
+        simp only [hx, dite_true, Option.bind_some, Option.bind_eq_some_iff, nthO] at e1 e2 e3
         obtain ⟨x1, hx1, hr⟩ := e1
         obtain ⟨x2, hx2, r2, hr2, hr2'⟩ := e2
         obtain ⟨x3, hx3, r3, hr3, hr3'⟩ := e3
@@ -269,7 +268,7 @@ theorem pullbackZ_id
     intro j
     obtain ⟨e, hj, he, hy⟩ := hSP j.val j.isLt
     simp [List.get_eq_getElem, hy]
-  rw [dite_cond_eq_true (eq_true ⟨hN, hN, by omega, by omega, fun x hx => by
+  rw [dite_eq_left_of_eq_true (eq_true ⟨hN, hN, by omega, by omega, fun x hx => by
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
     have := hfst ⟨j, hj⟩
     simp only [List.get_eq_getElem] at this
@@ -367,9 +366,8 @@ theorem nbRes_sing (Z : Zigzag L) (j : Nat) (h : j < Z.len) (q : List Height) :
   · simp
   rcases O.restrict (Z.reg ⟨j + 1, by omega⟩) eB with _ | RB
   · simp
-  simp only [Option.bind_some, Option.map_some, List.length_append, List.length_singleton,
-    List.length_nil, ↓reduceDIte, Option.some.injEq]
-  rw [dite_cond_eq_true (eq_true (by simp))]
+  simp only [Option.bind_some, Option.map_some, List.length_append, List.length_singleton]
+  rw [dite_eq_left_of_eq_true (eq_true (by simp))]
   congr 1
   refine zigzag_ext (by simp) (fun i => ?_) (fun i => ?_) (fun i => ?_) (fun i => ?_)
   · obtain ⟨i, hi⟩ := i
@@ -446,9 +444,11 @@ include hL hδ
 theorem TopDeg.reg_eq (i : Fin (δ.cod.len + 1)) : δ.cod.reg i = δ.dom.reg (δ.reg i) := by
   rw [← hδ.ok.regC_tgt i, hδ.regC i, hL.tgt_id]
 
+omit hL in
 theorem TopDeg.reg_castSucc (k : Fin δ.dom.len) : δ.reg (δ.sing k).castSucc = k.castSucc := by
   rw [hδ.ok.reg_eq]; exact regDual_castSucc_hit hδ.strict k
 
+omit hL in
 theorem TopDeg.reg_succ (k : Fin δ.dom.len) : δ.reg (δ.sing k).succ = k.succ := by
   rw [hδ.ok.reg_eq]; exact regDual_succ_hit hδ.strict k
 
@@ -456,21 +456,21 @@ theorem TopDeg.sing_eq (k : Fin δ.dom.len) : δ.cod.sing (δ.sing k) = δ.dom.s
   rw [← hδ.ok.singC_tgt k, hδ.singC k, hL.tgt_id]
 
 theorem TopDeg.fwd_eq (k : Fin δ.dom.len) : δ.cod.fwd (δ.sing k) = δ.dom.fwd k := by
-  have e := hδ.ok.left _ k (hδ.reg_castSucc hL k) rfl
-  rw [hδ.singC k, hδ.regC, hδ.reg_castSucc hL k] at e
+  have e := hδ.ok.left _ k (hδ.reg_castSucc k) rfl
+  rw [hδ.singC k, hδ.regC, hδ.reg_castSucc k] at e
   have h1 := hL.comp_id _ (hδ.ok.dom_ok.fwd_ok k)
   rw [hδ.ok.dom_ok.fwd_tgt] at h1
   have h2 := hL.id_comp _ (hδ.ok.cod_ok.fwd_ok (δ.sing k))
-  rw [hδ.ok.cod_ok.fwd_src, hδ.reg_eq hL, hδ.reg_castSucc hL k] at h2
+  rw [hδ.ok.cod_ok.fwd_src, hδ.reg_eq hL, hδ.reg_castSucc k] at h2
   rw [← h1, e, h2]
 
 theorem TopDeg.bwd_eq (k : Fin δ.dom.len) : δ.cod.bwd (δ.sing k) = δ.dom.bwd k := by
-  have e := hδ.ok.right _ k (hδ.reg_succ hL k) rfl
-  rw [hδ.singC k, hδ.regC, hδ.reg_succ hL k] at e
+  have e := hδ.ok.right _ k (hδ.reg_succ k) rfl
+  rw [hδ.singC k, hδ.regC, hδ.reg_succ k] at e
   have h1 := hL.comp_id _ (hδ.ok.dom_ok.bwd_ok k)
   rw [hδ.ok.dom_ok.bwd_tgt] at h1
   have h2 := hL.id_comp _ (hδ.ok.cod_ok.bwd_ok (δ.sing k))
-  rw [hδ.ok.cod_ok.bwd_src, hδ.reg_eq hL, hδ.reg_succ hL k] at h2
+  rw [hδ.ok.cod_ok.bwd_src, hδ.reg_eq hL, hδ.reg_succ k] at h2
   rw [← h1, e, h2]
 
 theorem TopDeg.unhit_sing (t : Fin δ.cod.len) (ht : ∀ k, δ.sing k ≠ t) :
@@ -482,6 +482,20 @@ theorem TopDeg.unhit_sing (t : Fin δ.cod.len) (ht : ∀ k, δ.sing k ≠ t) :
   exact ⟨a.symm, b.trans a.symm⟩
 
 end TopDeg
+
+/-- A top-level degeneracy is one of N3's degeneracies. -/
+theorem TopDeg.degZ {L : Level} (hL : Lawful L) {O : NormOps L} (hO : O.Correct) {δ : ZMap L}
+    (hδ : TopDeg δ) : NormOps.DegZ O.Deg δ where
+  ok := hδ.ok
+  strict := hδ.strict
+  singC j := by rw [hδ.singC j]; exact hO.deg_id _ (hδ.ok.dom_ok.sing_ok j)
+  regC i := by rw [hδ.regC i]; exact hO.deg_id _ (hδ.ok.dom_ok.reg_ok _)
+  unhit t ht := by
+    rw [hδ.regC, hδ.unhitF t ht, ← hδ.reg_eq hL]
+    have := hL.id_comp _ (hL.id_ok _ (hδ.ok.cod_ok.reg_ok t.castSucc))
+    rw [hL.src_id] at this
+    rw [this]
+    exact hO.deg_id _ (hδ.ok.cod_ok.reg_ok _)
 
 /-- `resSing` on an identity level is the weak unit on the restriction. -/
 theorem resSing_id (L : Level) (n : Nat) (A : (L.iter n).Obj) (q : List Height) :
@@ -554,5 +568,135 @@ theorem pointTypedD_eq {m : Nat} {D D' : (LL P.sig m).Obj} {p p' : List Height}
     (hl : labD P.sig m D p = labD P.sig m D' p') (hn : nbRes P m D p = nbRes P m D' p') :
     PointTypedD P m D p ↔ PointTypedD P m D' p' :=
   pointTypedD_congr P hl (fun _ => by rw [hn])
+
+/-! ### The theorem -/
+
+/-- Restrictions of a valid diagram to its minimal neighbourhoods are valid (at one level).
+This is the one input the top-level theorem takes about the slices; it is a consequence of
+the map-level pullback theory, which is not yet proved here. -/
+def NbhdValid (n : Nat) : Prop :=
+  ∀ (A : (LL P.sig n).Obj) q e N, (LL P.sig n).ObjOK A →
+    (NbOps.iter (labLevel P.sig) n).nbhd A q = some e →
+      (NbOps.iter (labLevel P.sig) n).restrict A e = some N → (LL P.sig n).ObjOK N
+
+variable {P}
+
+theorem le_reg_iff {n : Nat} (Z : Zigzag (LL P.sig n)) (i : Nat) (q : List Height) :
+    (PtOps.iter (labLevel P.sig) (n + 1)).le Z (.regular i :: q) (.regular i :: q) ↔
+      ∃ h : i < Z.len + 1, (PtOps.iter (labLevel P.sig) n).le (Z.reg ⟨i, h⟩) q q := by
+  simp [PtOps.iter, PtOps.zz, leZ]
+
+theorem le_sing_iff {n : Nat} (Z : Zigzag (LL P.sig n)) (j : Nat) (q : List Height) :
+    (PtOps.iter (labLevel P.sig) (n + 1)).le Z (.singular j :: q) (.singular j :: q) ↔
+      ∃ h : j < Z.len, (PtOps.iter (labLevel P.sig) n).le (Z.sing ⟨j, h⟩) q q := by
+  simp [PtOps.iter, PtOps.zz, leZ]
+
+theorem nbRes_reg' {n : Nat} (Z : Zigzag (LL P.sig n)) (i : Fin (Z.len + 1)) (q : List Height) :
+    nbRes P (n + 1) Z (.regular i.val :: q) =
+      resReg (NbOps.iter (labLevel P.sig) n) (Z.reg i) q :=
+  nbRes_reg _ Z i.val i.isLt q
+
+theorem nbRes_sing' {n : Nat} (Z : Zigzag (LL P.sig n)) (j : Fin Z.len) (q : List Height) :
+    nbRes P (n + 1) Z (.singular j.val :: q) =
+      resSing (NbOps.iter (labLevel P.sig) n) (Z.reg j.castSucc) (Z.sing j) (Z.reg j.succ)
+        (Z.fwd j) (Z.bwd j) q :=
+  nbRes_sing _ Z j.val j.isLt q
+
+theorem labD_reg' {n : Nat} (Z : Zigzag (LL P.sig n)) (i : Fin (Z.len + 1)) (q : List Height) :
+    labD P.sig (n + 1) Z (.regular i.val :: q) = labD P.sig n (Z.reg i) q := by
+  simp [labD]
+
+theorem labD_sing' {n : Nat} (Z : Zigzag (LL P.sig n)) (j : Fin Z.len) (q : List Height) :
+    labD P.sig (n + 1) Z (.singular j.val :: q) = labD P.sig n (Z.sing j) q := by
+  simp [labD]
+
+/-- **Local typing is invariant under inserting identity levels at the top level.** -/
+theorem localTypedD_topDeg (hL : LabelLawful P.sig) (n : Nat) (hV : NbhdValid P n)
+    {δ : ZMap (LL P.sig n)} (hδ : TopDeg δ) :
+    LocalTypedD P (n + 1) δ.cod ↔ LocalTypedD P (n + 1) δ.dom := by
+  have hLw := (lawful_labLevel hL).iter n
+  -- regular heights
+  have hreg : ∀ (i : Fin (δ.cod.len + 1)) q,
+      PointTypedD P (n + 1) δ.cod (.regular i.val :: q) ↔
+        PointTypedD P (n + 1) δ.dom (.regular (δ.reg i).val :: q) := fun i q =>
+    pointTypedD_eq P (by rw [labD_reg', labD_reg', hδ.reg_eq hLw])
+      (by rw [nbRes_reg', nbRes_reg', hδ.reg_eq hLw])
+  -- hit singular heights
+  have hsing : ∀ (k : Fin δ.dom.len) q,
+      PointTypedD P (n + 1) δ.cod (.singular (δ.sing k).val :: q) ↔
+        PointTypedD P (n + 1) δ.dom (.singular k.val :: q) := fun k q =>
+    pointTypedD_eq P (by rw [labD_sing', labD_sing', hδ.sing_eq hLw])
+      (by rw [nbRes_sing', nbRes_sing', hδ.reg_eq hLw, hδ.reg_eq hLw, hδ.reg_castSucc,
+        hδ.reg_succ, hδ.sing_eq hLw, hδ.fwd_eq hLw, hδ.bwd_eq hLw])
+  -- unhit singular heights are identity levels
+  have hun : ∀ (t : Fin δ.cod.len), (∀ k, δ.sing k ≠ t) → ∀ q,
+      PointTypedD P (n + 1) δ.cod (.singular t.val :: q) ↔
+        PointTypedD P (n + 1) δ.cod (.regular t.castSucc.val :: q) := by
+    intro t ht q
+    obtain ⟨hs, hr⟩ := hδ.unhit_sing hLw t ht
+    have hR := hδ.ok.cod_ok.reg_ok t.castSucc
+    refine pointTypedD_congr P (by rw [labD_sing', labD_reg', hs]) (fun G => ?_)
+    rw [nbRes_sing', nbRes_reg', hδ.unhitF t ht, hδ.unhitB t ht, hs, hr, resSing_id]
+    unfold resReg
+    rcases he : (NbOps.iter (labLevel P.sig) n).nbhd (δ.cod.reg t.castSucc) q with _ | e
+    · simp
+    rcases hN : (NbOps.iter (labLevel P.sig) n).restrict (δ.cod.reg t.castSucc) e with _ | N
+    · simp [hN]
+    simp only [hN, Option.bind_some, Option.map_some]
+    have hw := nf_weakUnit hL n (hV _ q e N hR he hN)
+    constructor
+    · rintro ⟨N', hN', rfl⟩; cases hN'; exact ⟨_, rfl, hw.symm⟩
+    · rintro ⟨N', hN', rfl⟩; cases hN'; exact ⟨_, rfl, hw⟩
+  constructor
+  · intro hY p hp
+    match p, hp with
+    | .regular k :: q, hp =>
+      obtain ⟨hk, hq⟩ := (le_reg_iff _ _ _).mp hp
+      obtain ⟨i, hi⟩ := regDual_surj hδ.strict ⟨k, hk⟩
+      rw [← hδ.ok.reg_eq] at hi
+      have h1 := hreg i q
+      rw [hi] at h1
+      refine h1.mp (hY _ ((le_reg_iff _ _ _).mpr ⟨i.isLt, ?_⟩))
+      rw [show (⟨i.val, i.isLt⟩ : Fin _) = i from rfl, hδ.reg_eq hLw, hi]
+      exact hq
+    | .singular k :: q, hp =>
+      obtain ⟨hk, hq⟩ := (le_sing_iff _ _ _).mp hp
+      refine (hsing ⟨k, hk⟩ q).mp (hY _ ((le_sing_iff _ _ _).mpr ⟨(δ.sing _).isLt, ?_⟩))
+      rw [show (⟨(δ.sing ⟨k, hk⟩).val, (δ.sing _).isLt⟩ : Fin _) = δ.sing ⟨k, hk⟩ from rfl,
+        hδ.sing_eq hLw]
+      exact hq
+  · intro hX p hp
+    match p, hp with
+    | .regular i :: q, hp =>
+      obtain ⟨hi, hq⟩ := (le_reg_iff _ _ _).mp hp
+      refine (hreg ⟨i, hi⟩ q).mpr (hX _ ((le_reg_iff _ _ _).mpr ⟨(δ.reg _).isLt, ?_⟩))
+      rw [show (⟨(δ.reg ⟨i, hi⟩).val, (δ.reg _).isLt⟩ : Fin _) = δ.reg ⟨i, hi⟩ from rfl,
+        ← hδ.reg_eq hLw]
+      exact hq
+    | .singular t :: q, hp =>
+      obtain ⟨ht, hq⟩ := (le_sing_iff _ _ _).mp hp
+      by_cases hhit : ∃ k, δ.sing k = ⟨t, ht⟩
+      · obtain ⟨k, hk⟩ := hhit
+        have h1 := hsing k q
+        rw [hk] at h1
+        refine h1.mpr (hX _ ((le_sing_iff _ _ _).mpr ⟨k.isLt, ?_⟩))
+        rw [show (⟨k.val, k.isLt⟩ : Fin _) = k from rfl, ← hδ.sing_eq hLw, hk]
+        exact hq
+      · push Not at hhit
+        obtain ⟨hs, -⟩ := hδ.unhit_sing hLw ⟨t, ht⟩ hhit
+        refine (hun ⟨t, ht⟩ hhit q).mpr ((hreg _ q).mpr (hX _ ((le_reg_iff _ _ _).mpr
+          ⟨(δ.reg _).isLt, ?_⟩)))
+        rw [show (⟨(δ.reg (Fin.castSucc ⟨t, ht⟩)).val, (δ.reg _).isLt⟩ : Fin _) =
+          δ.reg (Fin.castSucc ⟨t, ht⟩) from rfl, ← hδ.reg_eq hLw, ← hs]
+        exact hq
+
+/-- **For codes**: if `d` and `d'` decode to the two ends of a top-level degeneracy, they are
+typed together. -/
+theorem localTyped_topDeg (hL : LabelLawful P.sig) (n : Nat) (hV : NbhdValid P n)
+    {δ : ZMap (LL P.sig n)} (hδ : TopDeg δ) {d d' : Diag (n + 1)}
+    (hd : decD P.sig (n + 1) d = some δ.cod) (hd' : decD P.sig (n + 1) d' = some δ.dom) :
+    LocalTyped P (n + 1) d ↔ LocalTyped P (n + 1) d' := by
+  rw [localTyped_iff_D P _ hd, localTyped_iff_D P _ hd']
+  exact localTypedD_topDeg hL n hV hδ
 
 end Diagram.Typing
