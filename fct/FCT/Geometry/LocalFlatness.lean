@@ -1,7 +1,7 @@
 module
 
 public import FCT.Geometry.ClosedCells
-public import FCT.Geometry.Desuspension
+public import FCT.Geometry.DualCellFlat
 public import FCT.Geometry.StarChart
 public import FCT.Geometry.Tangle
 
@@ -26,7 +26,11 @@ completion, with the lower links taken in the completion (where `Iio (i x)` is t
 
 Conversely, flatness at the vertex of `i x` forces `d ≤ m` and a standard lower link pair
 (`STower.link_of_locallyFlatAt_stratumImage`), by the link of a flat vertex and desuspension
-(`FCT.Geometry.links_of_locallyFlatAt`).  So Prop 3.12 holds as an equivalence, stratum by stratum
+(`FCT.Geometry.links_of_locallyFlatAt`).  Flatness at any one point of the stratum image already
+does (`STower.link_of_locallyFlatAt_mem_stratumImage`), since the push map of the open star moves
+that point to the vertex (`FCT.Geometry.links_of_locallyFlatAt_mem_dualCell`); so flatness at one
+point of a stratum is flatness along it (`STower.locallyFlatAt_stratumImage_of_mem`).  So
+Prop 3.12 holds as an equivalence, stratum by stratum
 (`STower.locallyFlatAt_stratumImage_iff_link`), for the whole marked set
 (`STower.isFlatMarked_iff_links`) and for tangles (`LSTower.isTangle_iff_links`).
 -/
@@ -104,6 +108,42 @@ theorem link_of_locallyFlatAt_stratumImage (T : STower B n F) (hT : T.IsFibOpen)
   exact links_of_locallyFlatAt (openStar_subset_cellsOf hL (mem_range_self x)) (fun _ _ => Iff.rfl)
     (mem_image_of_mem _ hx) hK (completion_standardSpherePair T (c.incl x))
     (h _ (vertex_mem_dualCell _))
+
+/-- **Flatness at one point of a stratum gives a standard lower link.**  As
+`link_of_locallyFlatAt_stratumImage`, from flatness at a single point of the stratum image of `x`:
+the upper link of `i x` is a PL sphere, so flatness at one point of its dual cell is flatness at
+its vertex (`FCT.Geometry.links_of_locallyFlatAt_mem_dualCell`). -/
+theorem link_of_locallyFlatAt_mem_stratumImage (T : STower B n F) (hT : T.IsFibOpen) {Q : Set F}
+    (hQ : IsUpperSet Q) {x : F} (hx : x ∈ Q) {m : ℕ} {p : T.completion.space}
+    (hp : p ∈ T.completion.stratumImage x)
+    (h : LocallyFlatAt T.completion.oldPart (T.completion.markedImage Q) p n m) :
+    totalDim (T.completion.tower.dimSig (T.completion.incl x)) ≤ m ∧
+      StandardSpherePair (spanned (Iio (T.completion.incl x)))
+        (spanned (T.completion.incl '' Q ∩ Iio (T.completion.incl x)))
+        (n - totalDim (T.completion.tower.dimSig (T.completion.incl x)))
+        (m - totalDim (T.completion.tower.dimSig (T.completion.incl x))) := by
+  classical
+  have := T.completion.tower.finite_top
+  let := Fintype.ofFinite T.completion.top
+  set c := T.completion
+  have hL := T.isLowerSet_range_completion_incl hT
+  have hK : ∀ y y', y ≤ y' → y' < c.incl x → y ∈ c.incl '' Q → y' ∈ c.incl '' Q := by
+    rintro _ y' hyy' hy'z ⟨v, hv, rfl⟩
+    obtain ⟨w, rfl⟩ := hL hy'z.le (mem_range_self x)
+    exact ⟨w, hQ (c.incl_le_iff.1 hyy') hv, rfl⟩
+  exact links_of_locallyFlatAt_mem_dualCell (openStar_subset_cellsOf hL (mem_range_self x))
+    (fun _ _ => Iff.rfl) (mem_image_of_mem _ hx) hK (completion_standardSpherePair T (c.incl x))
+    hp h
+
+/-- **Flatness at one point of a stratum is flatness along it.** -/
+theorem locallyFlatAt_stratumImage_of_mem (T : STower B n F) (hT : T.IsFibOpen) {Q : Set F}
+    (hQ : IsUpperSet Q) {x : F} (hx : x ∈ Q) {m : ℕ} {p : T.completion.space}
+    (hp : p ∈ T.completion.stratumImage x)
+    (h : LocallyFlatAt T.completion.oldPart (T.completion.markedImage Q) p n m) :
+    ∀ p' ∈ T.completion.stratumImage x,
+      LocallyFlatAt T.completion.oldPart (T.completion.markedImage Q) p' n m := by
+  obtain ⟨hd, hl⟩ := link_of_locallyFlatAt_mem_stratumImage T hT hQ hx hp h
+  exact fun p' hp' => locallyFlatAt_stratumImage_of_link T hT hQ hx hd hl hp'
 
 /-- **Wei Prop 3.12, one stratum at a time**: the marked image of `Q` is locally flat in
 dimensions `(n, m)` along the stratum image of `x ∈ Q` exactly when `d ≤ m` and the lower link pair

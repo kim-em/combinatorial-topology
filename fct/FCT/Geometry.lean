@@ -32,6 +32,11 @@ public import FCT.Geometry.TangleLinks
 public import FCT.Geometry.FlatLink
 public import FCT.Geometry.SphereLink
 public import FCT.Geometry.Desuspension
+public import FCT.Geometry.DualCellFlat
+public import FCT.Geometry.Singularity
+public import FCT.Geometry.ClosedCone
+public import FCT.Geometry.AmbientDisk
+public import FCT.Geometry.ProperTangle
 
 /-!
 # Geometric FCT
@@ -72,5 +77,14 @@ the link of a vertex at which a pair is locally flat is a standard sphere pair, 
 conical germ of the chart (`FCT.Geometry.FlatLink`, importing only Tau Ceti); standard sphere pairs
 are locally flat at their marked points, so links of marked vertices of standard pairs are
 standard (`FCT.Geometry.SphereLink`, importing only Tau Ceti); and a standard pair on a join with a
-PL sphere desuspends to a standard pair (`FCT.Geometry.Desuspension`, importing only Tau Ceti).
+PL sphere desuspends to a standard pair (`FCT.Geometry.Desuspension`, importing only Tau Ceti); and
+flatness at one point of a dual cell with a spherical upper link is flatness at its vertex, by a PL
+push map of the open star (`FCT.Geometry.DualCellFlat`, importing only Tau Ceti), which gives the
+necessity half of Prop 3.28 (`FCT.Geometry.TangleLinks`); and the singularity clause of Prop 3.33:
+the reduced brace of a tangle is a singularity (`FCT.Geometry.Singularity`); and the first step of
+Prop 3.34: a closed cell with a spherical upper link is a closed PL cube
+(`FCT.Geometry.ClosedCone`, importing only Tau Ceti), so the realisation of the completion of a
+fibrewise open tower over a point is a closed PL cube with interior its old part
+(`FCT.Geometry.AmbientDisk`), whose new part is the complement of the old part and meets the
+realised marked set in its boundary (`FCT.Geometry.ProperTangle`).
 -/

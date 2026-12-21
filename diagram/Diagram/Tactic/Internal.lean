@@ -459,14 +459,14 @@ first) to one height (K4; internal only).  A bias (two cospans only) orders the 
 singular heights leave them unordered.  With `smooth` the contracted boundary is also smoothed
 (homotopy-rs: redundant cospans and redundant cone pairs are removed; top level only). -/
 syntax (name := internalContract) &"contract " " at " ident ident num
-  (ppSpace &"bias" ppSpace (&"higher" <|> &"lower" <|> &"same"))? (ppSpace &"smooth")? (" in " ident+)? :
+  (ppSpace &"bias" ppSpace (&"higher" <|> &"lower" <|> &"same"))? (ppSpace &"smooth")? (" in " (colGt ident)+)? :
   diagramInternalStep
 /-- `expand at target|source h₀ h₁ forward|backward [in h …] [#k]`: expand the target or the
 source at `(h₀, h₁)`
 (split a singular height, or remove a matching pair; K5; internal only).  `#k` picks the
 `k`-th checked candidate, 1-based. -/
 syntax (name := internalExpand) &"expand " " at " ident ident ident (&"forward" <|> &"backward")
-  (" in " ident+)? (" #" num)? : diagramInternalStep
+  (" in " (colGt ident)+)? (" #" num)? : diagramInternalStep
 
 /-- Internal mode of the `diagram` block. -/
 syntax (name := diagramInternal) "diagram " &"internal" " using " ident
