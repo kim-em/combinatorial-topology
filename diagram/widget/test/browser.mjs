@@ -187,6 +187,19 @@ async function main() {
       while (Date.now() - t0 < 60000 && (await fps().catch(() => '')) === fp0) await new Promise(r => setTimeout(r, 100))
       log(`✓ clicked → ${tactic}`)
     }
+    /** Accept the candidate whose line satisfies `pred` (the first one, once candidates are shown). */
+    const acceptWhere = async (d, pred, what) => {
+      await panel.locator('ul.diagram-candidates button[data-tactic]').first().waitFor({ timeout: 120000 })
+      const ts = await panel.locator('ul.diagram-candidates button[data-tactic]').evaluateAll(bs => bs.map(b => b.dataset.tactic))
+      const t = ts.find(pred)
+      assert.ok(t, `${what}: no such candidate among ${JSON.stringify(ts)}`)
+      await accept(d, t)
+      return t
+    }
+    const pickStrand = async (side, k, pos) => {
+      await panel.locator(`svg[data-side=${side}] circle.diagram-point[data-boundary="${k}"][data-pos="${pos}"]`).click()
+      await waitForText(panel, `Selected ${side} strand ${pos} below layer ${k}`)
+    }
     const selectSet = async (side, ks) => {
       await node(side, ks[0]).waitFor({ timeout: 120000 })
       await node(side, ks[0]).click()
@@ -412,7 +425,7 @@ async function main() {
 
     // ---- template glyphs: cups and caps are turning strands, not boxes (M4) ----
     console.log('Cups and caps')
-    await startDoc(join(here, 'fixtures', 'Rigid.lean'))
+    const rig = await startDoc(join(here, 'fixtures', 'Rigid.lean'))
     await node('lhs', 2).waitFor({ timeout: 180000 })
     for (const [k, glyph] of [[1, 'cup'], [2, 'cap']]) {
       const n = node('lhs', k)
@@ -421,6 +434,69 @@ async function main() {
     }
     await page.screenshot({ path: join(outDir, 'rigid.png'), fullPage: true })
     log('✓ the cup and the cap of a snake are drawn as turning strands (data-glyph, no box)')
+
+    // ---- the cup/cap palette entry: a snake inserted on a strand, then straightened (U4) ----
+    console.log('Cup/cap palette entry: insert a snake, straighten it')
+    await pickStrand('lhs', 0, 0)
+    // the entry's pairings are among the checked candidates, tagged cup/cap
+    await panel.locator('button[data-kind=cupcap]').first().waitFor({ timeout: 120000 })
+    const snake = await panel.locator('button[data-kind=cupcap]').first().getAttribute('data-tactic')
+    assert.ok(snake.startsWith('diagram_insert lhs [← @') && snake.includes('RigidPairing.snake_left') &&
+      snake.endsWith('X Y _] at 0 wire 0'), `the cup/cap pair pairs X with Y: ${snake}`)
+    await waitForText(panel.locator('.diagram-palette-entries'), 'pairings below')
+    {
+      const v = rig.version
+      await panel.locator('[data-testid=palette-cupcap]').click()
+      await waitFor(() => rig.version > v, 'the cup/cap edit')
+      await ed.settle(rig.uri)
+    }
+    assert.ok(rig.text.includes(`  ${snake}\n  diagram?`), 'the palette entry inserted the first pairing')
+    await node('lhs', 4).waitFor({ timeout: 120000 })
+    for (const [k, glyph] of [[1, 'cup'], [2, 'cap'], [3, 'cup'], [4, 'cap']])
+      assert.equal(await node('lhs', k).getAttribute('data-glyph'), glyph, `after the insertion, layer ${k} glyph`)
+    await page.screenshot({ path: join(outDir, 'rigid-cupcap.png'), fullPage: true })
+    log(`✓ palette cup/cap on X → ${snake}: two snakes, drawn with the cup and cap glyphs`)
+    for (let n = 0; n < 2; n++) {
+      await select('lhs', 1, 2)
+      await acceptWhere(rig, t => /^diagram_rw lhs \[[\w.]*RigidPairing\.snake_left\] at 1 2$/.test(t), 'straighten')
+    }
+    await pickStrand('lhs', 0, 0)
+    await acceptWhere(rig, t => t === 'diagram_close', 'close')
+    // the fixture's own `exact h` is now redundant: drop it, and the proof by clicking stands alone
+    await ed.setText(rig.uri, rig.text.replace(/\n  exact h\n/, '\n'))
+    assert.deepEqual(lean.errors(rig.uri), [], 'the snake proof by clicking has errors')
+    log('✓ snake inserted from the palette, both snakes straightened, closed: no errors')
+
+    // ---- R1 rebuilt by gestures: an inverse pair inserted on a strand (U4) ----
+    console.log('R1 by gestures (insertion of an inverse pair)')
+    const ir1 = await startDoc(join(here, 'fixtures', 'InsertR1.lean'))
+    await node('lhs', 1).waitFor({ timeout: 180000 })
+    await pickStrand('lhs', 1, 0)
+    // no dual in a braided category: the cup/cap entry is refused and the source is untouched
+    {
+      const v = ir1.version, t = ir1.text
+      await panel.locator('[data-testid=palette-cupcap]').click()
+      await waitForText(panel.locator('[data-testid=unlicensed]'), 'diagram [rule/unlicensed]: a cup/cap pair on `X` requires a dual of `X`, which `RigidPairing` does not provide here')
+      assert.equal(ir1.version, v, 'no edit for an unlicensed cup/cap pair')
+      assert.equal(ir1.text, t, 'the source is intact')
+      await page.screenshot({ path: join(outDir, 'insert-r1-unlicensed.png'), fullPage: true })
+      log(`✓ unlicensed: ${(await panel.locator('[data-testid=unlicensed]').textContent()).slice(0, 120)}…`)
+    }
+    await accept(ir1, 'diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] at 1 wire 0')
+    await node('lhs', 3).waitFor({ timeout: 120000 })
+    await page.screenshot({ path: join(outDir, 'insert-r1-pair.png'), fullPage: true })
+    await select('lhs', 1, 2)
+    await acceptWhere(ir1, t => /^diagram_rw lhs \[← [\w.]*BraidedMonoidal\.hexagon_forward\]$/.test(t), 'hexagon pattern')
+    await select('lhs', 1, 1)
+    await accept(ir1, 'diagram_rw lhs [← BraidedCategory.braiding_naturality_right X (λ_ (𝟙_ C)).hom]')
+    await select('lhs', 1, 2)
+    await acceptWhere(ir1, t => t.startsWith('diagram_rw lhs [Iso.hom_inv_id]'), 'cancel')
+    await pickStrand('lhs', 0, 0)
+    await acceptWhere(ir1, t => t === 'diagram_close', 'close')
+    assert.deepEqual(lean.errors(ir1.uri), [], 'R1 by gestures has errors')
+    const ir1Lines = ir1.text.split('\n').filter(l => /^  diagram_/.test(l)).map(l => l.trim())
+    log(`✓ R1 rebuilt by gestures, no errors: ${ir1Lines.join(' · ')}`)
+    assert.equal(ir1Lines.length, 5, 'insert, hexagon, naturality, cancel, close')
 
     // ---- the reader's replacement of a block by a checked diagram-tactic script ----
 
