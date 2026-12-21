@@ -653,6 +653,67 @@ theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some
     have := codeApex_rl P.sig (flipG_gen g) (flipG_inj g) g n s₁ hc3
     rwa [flipG_apex] at this
 
+
+/-- **The inverse of the atomic cone of an invertible generator is typed**, for every
+presentation with lawful labels whose declared boundaries are typed. The apex is the generator
+negatively oriented; its neighbourhood is the whole diagram and its reference code is the
+inverse cone itself. Every other point lies in the part over an iterated boundary of the
+cone's target or source, which is typed (`pointTypedD_end`), and is positively oriented. -/
+theorem invConeTyped (hL : LabelLawful P.sig) (hB : BoundariesTyped P) {inv : Gen → Bool}
+    {g : Gen} {n : Nat} {cg : Diag (n + 1)} (hc : coneOf P g = some ⟨n + 1, cg⟩)
+    (hi : inv g = true) {ic : Diag (n + 1)} (h : invD P.sig cg = .ok ic) :
+    LocalTypedI P inv (n + 1) ic := by
+  obtain ⟨s, t, ic', hs, ht, hic, hck, hsrc, htgt, hA⟩ := invD_spec hc
+  rw [h] at hic
+  obtain rfl := Except.ok.inj hic
+  obtain ⟨D, hD, hok⟩ := decD_sound hL (n + 1) hck
+  obtain ⟨decl, hdecl, s', t', hb, hs', ht'⟩ := coneOf_bdry hc
+  obtain rfl : s' = s := hs'.symm.trans hs
+  obtain rfl : t' = t := Except.ok.inj (ht'.symm.trans ht)
+  obtain ⟨hst, htt⟩ := hB decl hdecl _ hb
+  have hS0 : LocalTypedD P n ((show Zigzag (LL P.sig n) from D).reg 0) := by
+    have := decD_src hD
+    rw [hsrc] at this
+    exact (localTyped_iff_D P n this).mp htt
+  have hT0 : LocalTypedD P n ((show Zigzag (LL P.sig n) from D).reg (Fin.last _)) :=
+    (localTyped_iff_D P n (decD_tgt hD htgt)).mp hst
+  obtain ⟨hS, hlab⟩ := apex_denseC P.sig ⟨g, .neg⟩ (n + 1) _ D hA hD
+  have hglob := (glob_dec P.sig (n + 1)).1 _ _ hD
+  intro p hp
+  have hp' := (mem_points_iff (n + 1) hD p).mp hp
+  rcases apex_points (n + 1) D hS p hp' with rfl | ⟨k, i, q, hk, rfl⟩
+  · -- the apex
+    have hI := idOK_iter (lawful_labLevel hL) (n + 1)
+    refine ⟨D, D, ?_, rfl⟩
+    have hr : refCodeI P inv ⟨g, .neg⟩ = some ⟨n + 1, ic⟩ := by
+      simp [refCodeI, hc, refOf, hi, h, Except.toOption]
+    unfold sidesI
+    simp only [hlab, hr, hD, nbhd_center hL (n + 1) D hok hS, hI.res D hok, idTo,
+      Option.bind_eq_bind, Option.bind_some, ↓reduceDIte]
+    rfl
+  -- every other point is typed and positively oriented
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + k := ⟨n - k, by omega⟩
+  have hX := (vEnd_glob P.sig m (i == 1) hL k).1 D hok hglob
+  have hpt : PointTypedD P (m + k + 1) D _ := pointTypedD_end hL m (bdE_ok m _ k D hok) ?_
+    (i == 1) (m + k + 1) (by omega) hX (inImg_end hL m k D hok hS i q hp')
+  · obtain ⟨⟨c, hc', hpos⟩, N, G, hsd, hnf⟩ := hpt
+    refine ⟨N, G, ?_, hnf⟩
+    rw [sidesI_pos P inv _ _ _ ((labelAt_eq_labD _ hD _).trans hc') hpos,
+      sides_eq_sidesD P _ hD]
+    exact hsd
+  -- the boundary is typed
+  cases k with
+  | zero =>
+    show LocalTypedD P m ((show Zigzag (LL P.sig m) from D).reg (endF (i == 1) _))
+    by_cases hi1 : i = 1
+    · have e1 : endF (i == 1) (show Zigzag (LL P.sig m) from D) = Fin.last _ :=
+        Fin.ext (by simp [endF, endH, hi1])
+      rw [e1]; exact hT0
+    · have e1 : endF (i == 1) (show Zigzag (LL P.sig m) from D) = 0 :=
+        Fin.ext (by simp [endF, endH, hi1])
+      rw [e1]; exact hS0
+  | succ k => exact bdE_typed hL m _ k _ hS0
+
 end Inverse
 
 end Diagram.Typing
