@@ -155,7 +155,8 @@ structure Fixes (o : LevelOps D R) (φ : D → D) (ρ : R → R) : Prop where
 theorem map_fix {α : Type} {f : α → α} : ∀ {l : List α}, (∀ x ∈ l, f x = x) → l.map f = l
   | [], _ => rfl
   | a :: l, h => by
-    rw [List.map_cons, h a (List.mem_cons_self ..), map_fix fun x hx => h x (List.mem_cons_of_mem _ hx)]
+    rw [List.map_cons, h a (List.mem_cons_self ..),
+      map_fix fun x hx => h x (List.mem_cons_of_mem _ hx)]
 
 theorem fix_of_map {α : Type} {f : α → α} : ∀ {l : List α}, l.map f = l → ∀ x ∈ l, f x = x
   | [], _, _, hx => by simp at hx
@@ -279,7 +280,8 @@ section FixRel
 
 variable {ρ : Cell0 → Cell0} {sig : Signature}
 
-theorem findGen_some {g : Gen} {e : GenEntry} (h : findGen sig g = .ok e) : sig.find? g = some e := by
+theorem findGen_some {g : Gen} {e : GenEntry} (h : findGen sig g = .ok e) :
+    sig.find? g = some e := by
   unfold findGen at h
   split at h
   · rename_i e' he; obtain rfl := Except.ok.inj h; exact he
@@ -639,8 +641,9 @@ theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some
     rw [htg]
     simp only [Diag.mk, List.reverse_cons, List.reverse_nil, List.nil_append, List.map_cons,
       List.map_nil, cospanInv, eF, eB, bind, Except.bind, pure, Except.pure]
-  · change (do (ops P.sig n).checkD t'; walkCheck (ops P.sig n) 0 t' [⟨rlR (flipG g) n Bw, rlR (flipG g) n F⟩]) = .ok ()
-    simp only [walkCheck, withCtx, k1, k2, hcs, k3, h3, bind, Except.bind, ne_eq,
+  · let c' : Cospan (Rew n) := ⟨rlR (flipG g) n Bw, rlR (flipG g) n F⟩
+    change (do (ops P.sig n).checkD t'; walkCheck (ops P.sig n) 0 t' [c']) = .ok ()
+    simp only [c', walkCheck, withCtx, k1, k2, hcs, k3, h3, bind, Except.bind, ne_eq,
       not_true_eq_false, ↓reduceIte]
   · unfold Diag.tgt Diag.slices
     simp only [Diag.mk, slicesAux, g1, k2, bind, Except.bind, pure, Except.pure,

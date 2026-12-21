@@ -26,6 +26,7 @@ public import Diagram.Typing.ConeApex
 public import Diagram.Typing.Lawful
 public import Diagram.Typing.ConeBdry
 public import Diagram.Typing.Orient
+public import Diagram.Typing.OrientCone
 public import Diagram.Typing.WhiskerDec
 public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
@@ -59,7 +60,8 @@ atomic cones in `ConesTyped`; what compilation records about atomic cones in `Co
 over extended signatures in `CheckExt`; the apex of atomic cones and non-degeneracy in
 `ConeApex`, and the theorems without the non-degeneracy hypothesis in `Lawful`; atomic cones
 typed from typed boundaries in `ConeBdry`; negative and zero orientations of invertible
-generators in `Orient`; attach and tensor from checks alone in `AttachTyped`; composing shifts in
+generators in `Orient`, and the inverse of an atomic cone typed in `OrientCone`; attach and
+tensor from checks alone in `AttachTyped`; composing shifts in
 `ShiftComp`); unit-free diagrams are normal (`Rigid`), normal atomic cones (`ConesNormal`),
 cospans of typed 1-diagrams are words (`Words`), and cones of typed 2-diagrams are atomic
 (`ConeNbhd`, `ConeCode`, `ConeAtomic`).
