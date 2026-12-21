@@ -1,4 +1,5 @@
 import Diagram.Internal.Eval.Resolve3H
+import Diagram.Internal.Eval.Window
 import Tests.Internal.EvalCtr
 import Tests.Internal.EvalResolve3
 
@@ -97,6 +98,10 @@ example : (Cell.resolve3H? genThenCtrCell).map (fun r => r.L) =
 /-- The backward cones of the atomic 3-cones read as their generators (`Tagged3Bwd`). -/
 example : tagged3BwdB Bead3 = true := by decide +kernel
 example : tagged3BwdB K1EvalMonTest.Mon = true := by decide +kernel
+
+/-- The apex check (`Apex3`, `Eval.Window`) holds on both presentations. -/
+example : apex3B Bead3 = true := by decide +kernel
+example : apex3B K1EvalMonTest.Mon = true := by decide +kernel
 
 /-- The reader recovers `θ`'s cone, with its source height, from its code. -/
 example : ((ev3Code Bead3 (0, 0, 4)).bind fun c =>
