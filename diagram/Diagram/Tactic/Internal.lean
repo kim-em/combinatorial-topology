@@ -452,11 +452,17 @@ syntax (name := internalStart) &"start " term : diagramInternalStep
 syntax (name := internalAttach) &"attach " ident " at " ident (" #" num)? : diagramInternalStep
 /-- `finish t`: close the goal; the current target must be `t`. -/
 syntax (name := internalFinish) &"finish " term : diagramInternalStep
-/-- `contract at target sI len [in h …]`: contract cospans `I … I+len-1` of the target (or of
-its slice at the path, outermost height first) to one height (K4; internal only). -/
-syntax (name := internalContract) &"contract " " at " ident ident num (" in " ident+)? :
+/-- `contract at target|source sI len [bias higher|lower|same] [smooth] [in h …]`: contract cospans
+`I … I+len-1` of the target or the source (or of its slice at the path, outermost height
+first) to one height (K4; internal only).  A bias (two cospans only) orders the components of
+`s_I` above (`higher`), below (`lower`) or level with (`same`) those of `s_{I+1}` where the
+singular heights leave them unordered.  With `smooth` the contracted boundary is also smoothed
+(homotopy-rs: redundant cospans and redundant cone pairs are removed; top level only). -/
+syntax (name := internalContract) &"contract " " at " ident ident num
+  (ppSpace &"bias" ppSpace (&"higher" <|> &"lower" <|> &"same"))? (ppSpace &"smooth")? (" in " ident+)? :
   diagramInternalStep
-/-- `expand at target h₀ h₁ forward|backward [in h …] [#k]`: expand the target at `(h₀, h₁)`
+/-- `expand at target|source h₀ h₁ forward|backward [in h …] [#k]`: expand the target or the
+source at `(h₀, h₁)`
 (split a singular height, or remove a matching pair; K5; internal only).  `#k` picks the
 `k`-th checked candidate, 1-based. -/
 syntax (name := internalExpand) &"expand " " at " ident ident ident (&"forward" <|> &"backward")
@@ -545,10 +551,11 @@ def parseHeightStx (stx : Syntax) : TacticM Height := do
 def parsePathStx (stx : Syntax) : TacticM (List Height) :=
   if stx.getNumArgs == 2 then stx[1].getArgs.toList.mapM parseHeightStx else pure []
 
-/-- Moves act on the target only. -/
-def requireTarget (stx : Syntax) : TacticM Unit := do
-  unless stx.getId == `target do
-    throwErrorAt stx "diagram [unsupported/boundary]: contraction and expansion act `at target` only"
+/-- The boundary of a move: `source` or `target` (not an iterated boundary). -/
+def parseMoveBoundary (stx : Syntax) : TacticM Boundary := do
+  match ← parseSel stx with
+  | [b] => pure b
+  | _ => throwErrorAt stx "diagram [unsupported/boundary]: contraction and expansion act `at source` or `at target` of the cell"
 
 /-- The text of an atom (or of the first atom of a choice node). -/
 partial def atomText : Syntax → String
@@ -672,24 +679,32 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
         closed := true
       | ``internalContract =>
         let some c := cur | throwErrorAt step "diagram [decode/version]: `contract` before `start`"
-        requireTarget step.raw[2]
+        let b ← parseMoveBoundary step.raw[2]
         let i ← match ← parseHeightStx step.raw[3] with
           | .singular i => pure i
           | .regular _ => throwErrorAt step.raw[3] "diagram [select/no-match]: `contract` starts at the singular height of its first cospan (`sN`)"
         let len := step.raw[4].isNatLit?.getD 0
-        let path ← parsePathStx step.raw[5]
-        match Moves.contractStep P c path i len with
+        let bias : Option Diagram.Theory.Contract.Bias :=
+          if step.raw[5].getNumArgs == 2 then
+            match atomText step.raw[5][1] with
+            | "higher" => some .higher
+            | "lower" => some .lower
+            | _ => some .same
+          else none
+        let smooth := step.raw[6].getNumArgs > 0
+        let path ← parsePathStx step.raw[7]
+        match Moves.contractStep P c path i len b bias smooth with
         | .ok d => cur := some d
         | .error e => throwErrorAt step "diagram [{e.code}]: {e.msg}"
       | ``internalExpand =>
         let some c := cur | throwErrorAt step "diagram [decode/version]: `expand` before `start`"
-        requireTarget step.raw[2]
+        let b ← parseMoveBoundary step.raw[2]
         let h₀ ← parseHeightStx step.raw[3]
         let h₁ ← parseHeightStx step.raw[4]
         let forward := atomText step.raw[5] == "forward"
         let path ← parsePathStx step.raw[6]
         let pick : Option Nat := if step.raw[7].getNumArgs == 2 then step.raw[7][1].isNatLit? else none
-        match Moves.expandStep P c path (h₀, h₁) forward pick with
+        match Moves.expandStep P c path (h₀, h₁) forward pick b with
         | .ok d => cur := some d
         | .error e => throwErrorAt step "diagram [{e.code}]: {e.msg}"
       | _ => throwErrorAt step "diagram [decode/version]: unknown step"
