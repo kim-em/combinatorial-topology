@@ -20,6 +20,7 @@ public import Diagram.Internal.Eval.Unit5
 public import Diagram.Internal.Eval.Encode
 public import Diagram.Internal.Eval.EncodeM
 public import Diagram.Internal.Eval.Encode2
+public import Diagram.Internal.Eval.NfGlob
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
@@ -32,5 +33,5 @@ unit-free 2-diagrams (`Eval.Resolve`, `Eval.Place`, `Eval.Chain`, `Eval.ResolveT
 equivalence on normal codes (`Eval.Normal`) and on codes with identity levels (`Eval.IdLevel`), and deleting a weak-unit strand from a
 2-code (`Eval.Unit1`, `Eval.Unit2`, `Eval.UnitDec`) and from a resolved cell, and N4 equivalence
 on resolved cells with weak units (`Eval.Unit3`, `Eval.Unit4`, `Eval.Unit5`), and the encoding of
-dense diagrams and globular maps as codes (`Eval.Encode`, `Eval.EncodeM`, `Eval.Encode2`).  See `docs-notes/K1-eval.md`.
+dense diagrams and globular maps as codes (`Eval.Encode`, `Eval.EncodeM`, `Eval.Encode2`), with globular normal forms (`Eval.NfGlob`).  See `docs-notes/K1-eval.md`.
 -/
