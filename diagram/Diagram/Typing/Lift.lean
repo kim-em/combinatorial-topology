@@ -151,6 +151,24 @@ def VMz (F : LOp L) (VO : L.Obj → Prop) (VM : L.Mor → Prop) (f : ZMap L) : P
   f.OK ∧ (liftZM F f).OK ∧ VOz F VO VM f.dom ∧ VOz F VO VM f.cod ∧ (∀ j, VM (f.singC j)) ∧
     (∀ i, VM (f.regC i))
 
+/-- Parts covering every point at one level cover every point one level up. -/
+theorem cover_zz {ι : Type} {F : LOp L} {pe : ι → L.Obj → Emb} {VO : L.Obj → Prop}
+    {VM : L.Mor → Prop}
+    (hc : ∀ X, VO X → ∀ p, P.le (F.o X) p p → ∃ k, inImg p (pe k X))
+    {X : Zigzag L} (hX : VOz F VO VM X) (p : List Height) (hp : leZ P (liftZ F X) p p) :
+    ∃ k, inImg p (peZ (pe k) X) := by
+  obtain ⟨-, -, hR, hS, -, -⟩ := hX
+  match p, hp with
+  | .regular i :: q, hp =>
+    obtain ⟨-, hi, hq⟩ := hp
+    obtain ⟨k, hk⟩ := hc _ (hR _) q hq
+    exact ⟨k, (inImg_peZ_reg _ X i q).2 ⟨hi, hk⟩⟩
+  | .singular j :: q, hp =>
+    obtain ⟨-, hj, hq⟩ := hp
+    obtain ⟨k, hk⟩ := hc _ (hS _) q hq
+    exact ⟨k, (inImg_peZ_sing _ X j q).2 ⟨hj, hk⟩⟩
+  | [], hp => exact hp.elim
+
 section Zz
 
 variable {F R : LOp L} {pe : L.Obj → Emb} {VO : L.Obj → Prop} {VM : L.Mor → Prop}
@@ -424,5 +442,50 @@ theorem PartOK.zz : PartOK O.zz P.zz F.zz R.zz (peZ pe) (VOz F VO VM) (VMz F VO 
   down _ hX c p hpi hle := hp.down_zz hN hX c p hpi hle
 
 end Zz
+
+
+/-! ## The tower: lifting through every level above a base level -/
+
+section Tower
+
+variable {B : Level} {m : Nat}
+
+/-- `F` lifted `k` levels up. -/
+def LOp.up (F : LOp (B.iter m)) : (k : Nat) → LOp (B.iter (m + k))
+  | 0 => F
+  | k + 1 => (F.up k).zz
+
+/-- A part lifted `k` levels up. -/
+def peUp (pe : (B.iter m).Obj → Emb) : (k : Nat) → (B.iter (m + k)).Obj → Emb
+  | 0 => pe
+  | k + 1 => peZ (peUp pe k)
+
+/-- The side conditions lifted `k` levels up. -/
+def VUp (F : LOp (B.iter m)) (VO : (B.iter m).Obj → Prop) (VM : (B.iter m).Mor → Prop) :
+    (k : Nat) → ((B.iter (m + k)).Obj → Prop) × ((B.iter (m + k)).Mor → Prop)
+  | 0 => (VO, VM)
+  | k + 1 => (VOz (F.up k) (VUp F VO VM k).1 (VUp F VO VM k).2,
+      VMz (F.up k) (VUp F VO VM k).1 (VUp F VO VM k).2)
+
+/-- Parts lift to every level above. -/
+theorem PartOK.up (hL : Lawful B) {F R : LOp (B.iter m)} {pe : (B.iter m).Obj → Emb}
+    {VO : (B.iter m).Obj → Prop} {VM : (B.iter m).Mor → Prop}
+    (hp : PartOK (NbOps.iter B m) (PtOps.iter B m) F R pe VO VM) :
+    ∀ k, PartOK (NbOps.iter B (m + k)) (PtOps.iter B (m + k)) (F.up k) (R.up k) (peUp pe k)
+      (VUp F VO VM k).1 (VUp F VO VM k).2
+  | 0 => hp
+  | k + 1 => (hp.up hL k).zz (PtBnd.iter B (m + k)) (NbBnd.iter B (m + k))
+      (PbBnd.iter hL (m + k))
+
+/-- Covering parts cover at every level above. -/
+theorem cover_up {ι : Type} {F : LOp (B.iter m)} {pe : ι → (B.iter m).Obj → Emb}
+    {VO : (B.iter m).Obj → Prop} {VM : (B.iter m).Mor → Prop}
+    (hc : ∀ X, VO X → ∀ p, (PtOps.iter B m).le (F.o X) p p → ∃ i, inImg p (pe i X)) :
+    ∀ k X, (VUp F VO VM k).1 X → ∀ p, (PtOps.iter B (m + k)).le ((F.up k).o X) p p →
+      ∃ i, inImg p (peUp (pe i) k X)
+  | 0 => hc
+  | k + 1 => fun _ hX p hp => cover_zz (pe := fun i => peUp (pe i) k) (cover_up hc k) hX p hp
+
+end Tower
 
 end Diagram.Typing
