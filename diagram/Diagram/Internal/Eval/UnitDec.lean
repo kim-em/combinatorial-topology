@@ -330,6 +330,202 @@ theorem bodiesMap_succ : ∀ (t : Nat) (B : List (ConeBody R)),
   | t, b :: B => by
     simp only [bodiesMap, bodiesMap_succ (t + 1) B, List.map_append, List.map_replicate]
 
+theorem lt_of_mem_bodiesMap {t v : Nat} {A : List (ConeBody R)} (h : v ∈ bodiesMap t A) :
+    t ≤ v ∧ v < t + A.length := by
+  rw [bodiesMap_eq_sizesMap] at h
+  have := mem_sizesMap h
+  simpa using this
+
+/-- The dense singular map of bodies with an identity body inserted, at the inserted height
+skipped. -/
+theorem bodiesMap_skip (A B : List (ConeBody R)) (x : ConeBody R) (hx : x.source.length = 1)
+    (j : Nat) :
+    (bodiesMap 0 (A ++ x :: B))[if j < (A.flatMap ConeBody.source).length then j else j + 1]? =
+      ((bodiesMap 0 (A ++ B))[j]?).map (fun v => if v < A.length then v else v + 1) := by
+  rw [bodiesMap_append, bodiesMap_append, Nat.zero_add]
+  have hlA : (bodiesMap 0 A).length = (A.flatMap ConeBody.source).length := length_bodiesMap A
+  simp only [bodiesMap, hx, List.replicate_one, List.singleton_append]
+  split
+  · rename_i hj
+    rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
+    rcases hv : (bodiesMap 0 A)[j]? with _ | v
+    · rfl
+    · have hm := lt_of_mem_bodiesMap (List.mem_of_getElem? hv)
+      simp only [Option.map_some, if_pos (show v < A.length by omega)]
+  · rename_i hj
+    rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega),
+      show j + 1 - (bodiesMap 0 A).length = (j - (bodiesMap 0 A).length) + 1 by omega,
+      List.getElem?_cons_succ, bodiesMap_succ, List.getElem?_map]
+    rcases hv : (bodiesMap A.length B)[j - (bodiesMap 0 A).length]? with _ | v
+    · rfl
+    · have hm := lt_of_mem_bodiesMap (List.mem_of_getElem? hv)
+      simp only [Option.map_some, if_neg (show ¬ v < A.length by omega)]
+
 end Segs
+
+/-! ## The square for decoded rewrites -/
+
+section DecSquare
+
+theorem checkCones_arity {D R : Type} {o : LevelOps D R} {sl : List D} :
+    ∀ (ks : List (Cone R)) (i : Nat), checkCones o sl i ks = .ok () →
+      ∀ k ∈ ks, k.body.sing.length = k.body.source.length
+  | [], _, _ => by simp
+  | k :: ks, i, h => by
+    simp only [checkCones] at h
+    obtain ⟨u, hk, h⟩ := bind_ok.mp h
+    rw [withCtx_ok] at hk
+    have ih := checkCones_arity ks (i + 1) h
+    intro k' hk'
+    rcases List.mem_cons.mp hk' with rfl | hk'
+    · unfold checkCone at hk
+      simp only at hk
+      split at hk
+      · simp [raise, bind, Except.bind] at hk
+      · rename_i hh; simp only [not_or, ne_eq, not_not] at hh; exact hh.1
+    · exact ih k' hk'
+
+theorem getD_skip {α : Type} (l₁ l₂ : List α) (x d : α) (j : Nat) :
+    (l₁ ++ x :: l₂).getD (if j < l₁.length then j else j + 1) d = (l₁ ++ l₂).getD j d := by
+  simp only [List.getD_eq_getElem?_getD]
+  split
+  · rename_i h; rw [List.getElem?_append_left h, List.getElem?_append_left h]
+  · rename_i h
+    rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega),
+      show j + 1 - l₁.length = (j - l₁.length) + 1 by omega, List.getElem?_cons_succ]
+
+variable {sig : Signature}
+
+/-- **A checked rewrite that carries the unit commutes with inserting it**, through decoding. -/
+theorem dec_square (hL : LabelLawful sig) {src : Cell0} {a b o₁ o₂ : List (Cospan (Rew 0))}
+    {ks : List (Cone Rew0)} (hA : ∀ k ∈ ks, AvoidC u0 k)
+    (hr : (ops sig 1).checkD (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) = .ok ())
+    (hks : (ops sig 1).checkR ks (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) =
+      .ok (⟨src, o₁ ++ u0 :: o₂⟩ : DiagN Cell0 Rew0))
+    (hq : o₁.length = posF 0 a.length ks) {F F₀ : ZMap (labLevel sig)}
+    (hF : decR sig 1 (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) ks = some F)
+    (hF₀ : decR sig 1 (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (dropC a.length ks) = some F₀) :
+    ∃ (hmR : F.dom.len = F₀.dom.len + 1) (hmS : F.cod.len = F₀.cod.len + 1),
+      TopDeg (insDeg _ F₀.dom F.dom hmR a.length) ∧
+      TopDeg (insDeg _ F₀.cod F.cod hmS o₁.length) ∧
+      ZMap.comp F₀ (insDeg _ F₀.cod F.cod hmS o₁.length) =
+        ZMap.comp (insDeg _ F₀.dom F.dom hmR a.length) F := by
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  have hLL := lawful_labLevel hL
+  -- the forward splice and the erased rewrite
+  have hfw := fwdSound_ops sig 1 _ _ _ hks
+  change (spliceFwd (ops sig 0) 0 ks (a ++ u0 :: b) >>= fun cs =>
+    pure (⟨src, cs⟩ : DiagN Cell0 Rew0)) = _ at hfw
+  obtain ⟨cs1, hcs1, hfw⟩ := bind_ok.mp hfw
+  simp only [pure, Except.pure, Except.ok.injEq] at hfw
+  obtain rfl := (DiagN.mk.inj hfw).2
+  have hside := spliceFwd_side (ops sig 0) u0 ks 0 a b _ hA hcs1
+  simp only [Nat.zero_add] at hside
+  obtain ⟨o₁', o₂', he, hq', hks₀⟩ := checkR_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hA hks
+  have hl : o₁.length = o₁'.length := hq.trans hq'.symm
+  obtain ⟨rfl, he2⟩ := List.append_inj (DiagN.mk.inj he).2 hl
+  obtain rfl := (List.cons.inj he2).2
+  have hr₀ := checkD_drop (o := ops sig 0) fwd0_u0 bwd0_u0 (fwdSound_ops sig 0) hr
+  have hs := codOK_ops sig 1 _ _ _ hr hks
+  -- the decodings
+  change decZM (ops sig 0) (labLevel sig) (dec sig 0).1 (dec sig 0).2 _ _ = some F at hF
+  change decZM (ops sig 0) (labLevel sig) (dec sig 0).1 (dec sig 0).2 _ _ = some F₀ at hF₀
+  obtain ⟨sl, cs', bs, hsl, hcs, hbs, hX, hY, hsing, -, hsc, hrc⟩ := decZM_some hF
+  obtain ⟨sl₀, cs₀', bs₀, hsl₀, hcs₀, hbs₀, hX₀, hY₀, hsing₀, -, hsc₀, hrc₀⟩ := decZM_some hF₀
+  rw [hcs1] at hcs; obtain rfl := Except.ok.inj hcs
+  have hfw₀ := fwdSound_ops sig 1 _ _ _ hks₀
+  change (spliceFwd (ops sig 0) 0 (dropC a.length ks) (a ++ b) >>= fun cs =>
+    pure (⟨src, cs⟩ : DiagN Cell0 Rew0)) = _ at hfw₀
+  obtain ⟨cs2, hcs2, hfw₀⟩ := bind_ok.mp hfw₀
+  obtain rfl := (DiagN.mk.inj (Except.ok.inj hfw₀ : (⟨src, cs2⟩ : DiagN Cell0 Rew0) = _)).2
+  rw [hcs2] at hcs₀; obtain rfl := Except.ok.inj hcs₀
+  obtain ⟨hmR, -, hTR⟩ := marked_topDeg hL ⟨src, a, b, rfl, rfl, rfl⟩ hr hX hX₀
+  obtain ⟨hmS, -, hTS⟩ := marked_topDeg hL ⟨src, o₁, o₂, rfl, rfl, rfl⟩ hs hY hY₀
+  refine ⟨hmR, hmS, hTR, hTS, ?_⟩
+  -- validity of the two maps
+  obtain ⟨G, hG, hGok, -⟩ := (sound_ops hL 1).mor _ _ _ hr hks
+  obtain ⟨G₀, hG₀, hG₀ok, -⟩ := (sound_ops hL 1).mor _ _ _ hr₀ hks₀
+  have eG : G = F := Option.some.inj (hG.symm.trans hF)
+  have eG₀ : G₀ = F₀ := Option.some.inj (hG₀.symm.trans hF₀)
+  rw [eG] at hGok
+  rw [eG₀] at hG₀ok
+  -- the bodies
+  unfold sparseToDense at hbs hbs₀
+  obtain ⟨S, hS, rfl⟩ := Option.map_eq_some_iff.mp hbs
+  obtain ⟨S', hS', rfl⟩ := Option.map_eq_some_iff.mp hbs₀
+  change segsOf 0 (a ++ u0 :: b).length ks = some S at hS
+  change segsOf 0 (a ++ b).length (dropC a.length ks) = some S' at hS'
+  obtain ⟨S₁, S₂, rfl, hw₁, hS₀, hlen₁⟩ := segs_drop ks 0 _ S a.length (Nat.zero_le _)
+    (by simp) hside hS
+  rw [show (a ++ u0 :: b).length - 1 = (a ++ b).length by simp] at hS₀
+  rw [hS₀] at hS'; obtain rfl := Option.some.inj hS'
+  have hcc : checkCones (ops sig 0) sl 0 ks = .ok () := by
+    have h' := hks
+    change (slicesAux (ops sig 0) src (a ++ u0 :: b) >>= fun sl =>
+      spliceFwd (ops sig 0) 0 ks (a ++ u0 :: b) >>= fun cs =>
+      checkCones (ops sig 0) sl 0 ks >>= fun _ =>
+      pure (⟨src, cs⟩ : DiagN Cell0 Rew0)) = _ at h'
+    obtain ⟨sl', hsl', h'⟩ := bind_ok.mp h'
+    rw [hsl] at hsl'; obtain rfl := Except.ok.inj hsl'
+    obtain ⟨_, -, h'⟩ := bind_ok.mp h'
+    obtain ⟨u, hu, -⟩ := bind_ok.mp h'
+    cases u; exact hu
+  have har := checkCones_arity ks 0 hcc
+  have hw₁' : segsWidth S₁ = a.length := by omega
+  have esplit : expandSegs Rew0.id (a ++ u0 :: b) (S₁ ++ .keep :: S₂) =
+      expandSegs Rew0.id a S₁ ++ idBody Rew0.id u0 :: expandSegs Rew0.id b S₂ :=
+    expandSegs_split Rew0.id S₁ (.keep :: S₂) a (u0 :: b) hw₁'
+  have esplit₀ : expandSegs Rew0.id (a ++ b) (S₁ ++ S₂) =
+      expandSegs Rew0.id a S₁ ++ expandSegs Rew0.id b S₂ :=
+    expandSegs_split Rew0.id S₁ S₂ a b hw₁'
+  obtain ⟨hA1, hA2, hA3⟩ := expandSegs_lens Rew0.id S₁ a hw₁'
+  have hA3' := hA3 (fun b' hb' => by
+    obtain ⟨c, hc, rfl⟩ := segs_cone_mem hS b' (List.mem_append_left _ hb')
+    exact har c hc)
+  -- the slices
+  obtain ⟨sl₁, hsl₁⟩ := slicesAux_mark_inv (D := Diag 0) (o := ops sig 0) u0 fwd0_u0 bwd0_u0 a b src sl hsl
+  rw [hsl₀] at hsl₁; obtain rfl := Except.ok.inj hsl₁
+  have e := slicesAux_mark (D := Diag 0) (o := ops sig 0) u0 fwd0_u0 bwd0_u0 a b src sl₀ hsl₀
+  rw [hsl] at e
+  obtain rfl := Except.ok.inj e
+  have hl₀ := (slicesAux_spec hsl₀).1
+  have hp : 2 * a.length + 1 ≤ sl₀.length := by simp at hl₀; omega
+  refine comp_ins_square hLL hG₀ok hGok hrc₀ hrc hmR hmS hTR hTS (fun j => ?_) (fun j => ?_)
+  · apply Fin.ext
+    have h1 := hsing (skipAt F₀.dom.len a.length F.dom.len hmR j)
+    have h2 := hsing₀ j
+    change (bodiesMap 0 (expandSegs Rew0.id (a ++ u0 :: b) (S₁ ++ .keep :: S₂)))[_]? = _ at h1
+    change (bodiesMap 0 (expandSegs Rew0.id (a ++ b) (S₁ ++ S₂)))[_]? = _ at h2
+    rw [esplit] at h1
+    rw [esplit₀] at h2
+    have h3 := bodiesMap_skip (expandSegs Rew0.id a S₁) (expandSegs Rew0.id b S₂)
+      (idBody Rew0.id u0) rfl j.val
+    rw [hA2, hw₁', h2] at h3
+    simp only [skipAt] at h1 ⊢
+    rw [h3] at h1
+    simp only [Option.map_some, Option.some.injEq] at h1
+    rw [← h1, hA1, hlen₁, Nat.sub_zero, ← hq]
+  · have h1 := hsc (skipAt F₀.dom.len a.length F.dom.len hmR j)
+    have h2 := hsc₀ j
+    change dec0M _ (((expandSegs Rew0.id (a ++ u0 :: b) (S₁ ++ .keep :: S₂)).flatMap
+      ConeBody.sing).getD _ Rew0.id) = _ at h1
+    change dec0M _ (((expandSegs Rew0.id (a ++ b) (S₁ ++ S₂)).flatMap
+      ConeBody.sing).getD _ Rew0.id) = _ at h2
+    rw [esplit] at h1
+    rw [esplit₀] at h2
+    refine some_congr2 h1 h2 ?_ ?_
+    · simp only [skipAt]
+      exact ins2_sing sl₀ a.length hp j.val
+    · simp only [skipAt, List.flatMap_append, List.flatMap_cons, idBody]
+      rw [show (expandSegs Rew0.id a S₁).flatMap ConeBody.sing ++ ([Rew0.id] ++
+          (expandSegs Rew0.id b S₂).flatMap ConeBody.sing) =
+          (expandSegs Rew0.id a S₁).flatMap ConeBody.sing ++ Rew0.id ::
+          (expandSegs Rew0.id b S₂).flatMap ConeBody.sing from rfl]
+      have := getD_skip ((expandSegs Rew0.id a S₁).flatMap ConeBody.sing)
+        ((expandSegs Rew0.id b S₂).flatMap ConeBody.sing) Rew0.id Rew0.id j.val
+      rw [hA3', hw₁'] at this
+      exact this
+
+end DecSquare
 
 end Diagram.Internal.Eval
