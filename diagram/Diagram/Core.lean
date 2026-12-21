@@ -1,10 +1,12 @@
-import Diagram.Core.Basic
-import Diagram.Core.Code
-import Diagram.Core.Error
-import Diagram.Core.Check
-import Diagram.Core.Address
-import Diagram.Core.Codec
-import Diagram.Core.Examples
+module
+
+public import Diagram.Core.Basic
+public import Diagram.Core.Code
+public import Diagram.Core.Error
+public import Diagram.Core.Check
+public import Diagram.Core.Address
+public import Diagram.Core.Codec
+public import Diagram.Core.Examples
 
 /-!
 # Diagram.Core
@@ -15,3 +17,5 @@ checks with typed errors, composition, wire trees, and the K0 examples.  The
 mathematical specification and the proofs relating it to these codes live in
 `Diagram.Theory.Shape`.
 -/
+
+@[expose] public section
