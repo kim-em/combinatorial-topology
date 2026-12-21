@@ -116,7 +116,7 @@ theorem evOK_unit (hU : BdUnitFree P) {a b : Nat} {u v : Word} {e : Event}
       e.1 = A.length ∧ (erE u.length e).1 = A₀.length ∧ Del A A₀ ∧ Del R R₀ ∧
       wEnd P a A = some x ∧ wEnd P x s.cospans = some y ∧ wEnd P y R = some b ∧
       ∃ u' v', A ++ t.cospans ++ R = u' ++ u0 :: v' ∧ A₀ ++ t.cospans ++ R₀ = u' ++ v' ∧
-        u'.length = erP P u.length e := by
+        u'.length = erP P u.length e ∧ (u0 ∉ u → u0 ∉ u') := by
   have h0 := h
   obtain ⟨s, t, x, y, hst, hx, hsx, hy, ht, hblk, hv, hk⟩ := h
   have hw := evOK.split P hst h0
@@ -145,7 +145,7 @@ theorem evOK_unit (hU : BdUnitFree P) {a b : Nat} {u v : Word} {e : Event}
     refine ⟨s, t, u.take k, u.drop (k + s.cospans.length) ++ u0 :: v, u.take k,
       u.drop (k + s.cospans.length) ++ v, x, y, hst, hsx, ht, hw, ?_, ?_, ?_, Or.inl rfl,
       Or.inr ⟨_, _, rfl, rfl⟩, ?_, hy, ?_, u.take k ++ t.cospans ++ u.drop (k + s.cospans.length),
-      v, by simp, by simp, ?_⟩
+      v, by simp, by simp, ?_, ?_⟩
     · conv_lhs => rw [hu]
       simp
     · simp; omega
@@ -155,6 +155,12 @@ theorem evOK_unit (hU : BdUnitFree P) {a b : Nat} {u v : Word} {e : Event}
     · simp only [erP, ← hkdef, ← hp, hst]
       rw [if_neg (by omega)]
       simp; omega
+    · intro hu hm
+      simp only [List.mem_append] at hm
+      rcases hm with (hm | hm) | hm
+      · exact hu (List.mem_of_mem_take hm)
+      · exact (hU _ _ _ hst).2 hm
+      · exact hu (List.mem_of_mem_drop hm)
   · -- right of the unit
     set m := k - p - 1 with hm
     have e1 : (u ++ u0 :: v).take k = u ++ u0 :: v.take m := by
@@ -172,7 +178,7 @@ theorem evOK_unit (hU : BdUnitFree P) {a b : Nat} {u v : Word} {e : Event}
     refine ⟨s, t, u ++ u0 :: v.take m, v.drop (m + s.cospans.length), u ++ v.take m,
       v.drop (m + s.cospans.length), x, y, hst, hsx, ht, hw, ?_, ?_, ?_,
       Or.inr ⟨_, _, rfl, rfl⟩, Or.inl rfl, ?_, hy, ?_, u, v.take m ++ t.cospans ++
-        v.drop (m + s.cospans.length), by simp, by simp, ?_⟩
+        v.drop (m + s.cospans.length), by simp, by simp, ?_, ?_⟩
     · conv_lhs => rw [hv']
       simp
     · simp; omega
@@ -180,6 +186,7 @@ theorem evOK_unit (hU : BdUnitFree P) {a b : Nat} {u v : Word} {e : Event}
     · rw [← e1]; exact hx
     · rw [← e2]; exact hv
     · simp only [erP, ← hkdef, ← hp]; rw [if_pos hR]
+    · exact id
 
 variable (P)
 
@@ -204,23 +211,23 @@ theorem seqOK_unit (hU : BdUnitFree P) {a b : Nat} : ∀ (es : List Event) {u v 
     seqOK P a b (u ++ u0 :: v) es →
     seqOK P a b (u ++ v) (erEv P u.length es) ∧ ∃ u' v', seqApply P (u ++ u0 :: v) es =
       u' ++ u0 :: v' ∧ seqApply P (u ++ v) (erEv P u.length es) = u' ++ v' ∧
-      u'.length = erPos P u.length es
+      u'.length = erPos P u.length es ∧ (u0 ∉ u → u0 ∉ u')
   | [], u, v, h => ⟨by show wEnd P a (u ++ v) = some b; rw [← wEnd_unit]; exact h,
-      u, v, rfl, rfl, rfl⟩
+      u, v, rfl, rfl, rfl, id⟩
   | e :: es, u, v, h => by
     obtain ⟨s, t, A, R, A₀, R₀, x, y, hst, hsx, ht, hw, hw₀, hk, hk₀, dA, dR, hA, hy, hR, u', v',
-      e1, e2, hl⟩ := evOK_unit hU h.1
+      e1, e2, hl, hnu⟩ := evOK_unit hU h.1
     have he : e = (A.length, e.2) := Prod.ext hk rfl
     have h2 := h.2
     rw [hw, he, evApply_split P hst, e1] at h2
-    obtain ⟨ih1, u'', v'', f1, f2, fl⟩ := seqOK_unit hU es h2
+    obtain ⟨ih1, u'', v'', f1, f2, fl, fnu⟩ := seqOK_unit hU es h2
     have hA₀ : wEnd P a A₀ = some x := by rw [← wEnd_del P dA]; exact hA
     have hR₀ : wEnd P y R₀ = some b := by rw [← wEnd_del P dR]; exact hR
     have ok₀ : evOK P a b (u ++ v) (erE u.length e) := by
       rw [hw₀, erE_eq hk₀]; exact evOK_of_split P hst hA₀ hsx hy ht hR₀
     have ap₀ : evApply P (u ++ v) (erE u.length e) = u' ++ v' := by
       rw [hw₀, erE_eq hk₀, evApply_split P hst, e2]
-    refine ⟨⟨ok₀, ?_⟩, u'', v'', ?_, ?_, ?_⟩
+    refine ⟨⟨ok₀, ?_⟩, u'', v'', ?_, ?_, ?_, fun hu => fnu (hnu hu)⟩
     · show seqOK P a b (evApply P (u ++ v) (erE u.length e)) (erEv P (erP P u.length e) es)
       rw [ap₀, ← hl]; exact ih1
     · show seqApply P (evApply P (u ++ u0 :: v) e) es = _
@@ -303,7 +310,7 @@ theorem evalSeq_unit (hU : BdUnitFree P) {a b : Nat} : ∀ (es : List Event) {u 
     rw [G.evalW_unit u v _ (seqOK.src_end P h₀)]
   | e :: es, u, v, h, h₀ => by
     obtain ⟨s, t, A, R, A₀, R₀, x, y, hst, hsx, ht, hw, hw₀, hk, hk₀, dA, dR, hA, hy, hR, u', v',
-      e1, e2, hl⟩ := evOK_unit hU h.1
+      e1, e2, hl, -⟩ := evOK_unit hU h.1
     have he : e = (A.length, e.2) := Prod.ext hk rfl
     have hA₀ : wEnd P a A₀ = some x := by rw [← wEnd_del P dA]; exact hA
     have hR₀ : wEnd P y R₀ = some b := by rw [← wEnd_del P dR]; exact hR
@@ -311,7 +318,7 @@ theorem evalSeq_unit (hU : BdUnitFree P) {a b : Nat} : ∀ (es : List Event) {u 
       rw [hw, he, evApply_split P hst, e1]
     have ap₀ : evApply P (u ++ v) (erE u.length e) = u' ++ v' := by
       rw [hw₀, erE_eq hk₀, evApply_split P hst, e2]
-    obtain ⟨-, U, V, f1, f2, -⟩ := seqOK_unit hU (e :: es) h
+    obtain ⟨-, U, V, f1, f2, -, -⟩ := seqOK_unit hU (e :: es) h
     have k1 : seqOK P a b (u' ++ u0 :: v') es := by rw [← ap]; exact h.2
     have k2 : seqOK P a b (u' ++ v') (erEv P u'.length es) := by rw [← ap₀, hl]; exact h₀.2
     show HEq (G.evalEv a b _ e h.1 ≫ G.evalSeq a b _ es h.2)
