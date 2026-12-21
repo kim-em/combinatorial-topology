@@ -1,6 +1,6 @@
 module
 
-public import Diagram.Typing.DecWhisker
+public import Diagram.Typing.RewMap
 
 /-!
 # Diagram.Typing.DecLift — decoding commutes with an operation, one level up
@@ -92,24 +92,25 @@ end Checked
 
 section Map
 
-variable {D R : Type} {o : LevelOps D R} {φ : D → D}
+variable {D R : Type} {o : LevelOps D R} {φ : D → D} {ρ : R → R}
 
-theorem slicesAux_map (hf : ∀ r x y, o.fwd r x = .ok y → o.fwd r (φ x) = .ok (φ y))
-    (hb : ∀ r x y, o.bwd r x = .ok y → o.bwd r (φ x) = .ok (φ y)) :
+theorem slicesAux_map (hf : ∀ r x y, o.fwd r x = .ok y → o.fwd (ρ r) (φ x) = .ok (φ y))
+    (hb : ∀ r x y, o.bwd r x = .ok y → o.bwd (ρ r) (φ x) = .ok (φ y)) :
     ∀ (cs : List (Cospan R)) (r : D) (sl : List D), slicesAux o r cs = .ok sl →
-      slicesAux o (φ r) cs = .ok (sl.map φ)
+      slicesAux o (φ r) (cs.map (cmap ρ)) = .ok (sl.map φ)
   | [], r, sl, h => by
     simp only [slicesAux, Except.ok.injEq] at h ⊢; subst h; rfl
   | c :: cs, r, sl, h => by
-    simp only [slicesAux] at h ⊢
+    simp only [slicesAux] at h
+    simp only [List.map_cons, slicesAux]
     obtain ⟨s, hs, h⟩ := bind_ok.mp h
     obtain ⟨r', hr', h⟩ := bind_ok.mp h
     obtain ⟨tl, htl, h⟩ := bind_ok.mp h
     simp only [pure, Except.pure, Except.ok.injEq] at h
     subst h
-    rw [hf _ _ _ hs]
+    rw [show (cmap ρ c).fwd = ρ c.fwd from rfl, hf _ _ _ hs]
     simp only [bind, Except.bind]
-    rw [hb _ _ _ hr']
+    rw [show (cmap ρ c).bwd = ρ c.bwd from rfl, hb _ _ _ hr']
     simp only
     rw [slicesAux_map hf hb cs r' tl htl]
     rfl
@@ -131,17 +132,27 @@ variable (o L dO dM) in
 /-- What one level of an operation satisfies: it commutes with the walks, decodes to `F` on
 checked codes under the side condition `PO`, the side condition is invariant along checked
 rewrites, and decoded rewrites out of codes satisfying it satisfy `PM`. -/
-structure LiftHyp (φ : D → D) (F : LOp L) (PO : L.Obj → Prop) (PM : L.Mor → Prop) : Prop where
-  fwd : ∀ r x y, o.fwd r x = .ok y → o.fwd r (φ x) = .ok (φ y)
-  bwd : ∀ r x y, o.bwd r x = .ok y → o.bwd r (φ x) = .ok (φ y)
+structure LiftHyp (φ : D → D) (ρ : R → R) (F : LOp L) (PO : L.Obj → Prop) (PM : L.Mor → Prop) :
+    Prop where
+  fwd : ∀ r x y, o.fwd r x = .ok y → o.fwd (ρ r) (φ x) = .ok (φ y)
+  bwd : ∀ r x y, o.bwd r x = .ok y → o.bwd (ρ r) (φ x) = .ok (φ y)
+  idR : ρ o.idR = o.idR
   obj : ∀ x X, o.checkD x = .ok () → dO x = some X → PO X → dO (φ x) = some (F.o X)
   mor : ∀ x r y f, o.checkD x = .ok () → o.checkR r x = .ok y → dM x r = some f →
-    PO (L.src f) → dM (φ x) r = some (F.m f)
+    PO (L.src f) → dM (φ x) (ρ r) = some (F.m f)
   glob : ∀ x r y f, o.checkD x = .ok () → o.checkR r x = .ok y → dM x r = some f →
     (PO (L.src f) ↔ PO (L.tgt f))
   pm : ∀ x r y f, o.checkD x = .ok () → o.checkR r x = .ok y → dM x r = some f →
     PO (L.src f) → PM f
   id : ∀ A, F.m (L.id A) = L.id (F.o A)
+
+omit [Inhabited D] in
+theorem LiftHyp.congr {φ φ' : D → D} {ρ ρ' : R → R} {F : LOp L} {PO : L.Obj → Prop}
+    {PM : L.Mor → Prop} (H : LiftHyp o L dO dM φ ρ F PO PM) (hφ : ∀ x, φ x = φ' x)
+    (hρ : ∀ r, ρ r = ρ' r) : LiftHyp o L dO dM φ' ρ' F PO PM := by
+  obtain rfl : φ = φ' := funext hφ
+  obtain rfl : ρ = ρ' := funext hρ
+  exact H
 
 /-- The side condition one level up, on zigzags. -/
 def POz (PO : L.Obj → Prop) (PM : L.Mor → Prop) (X : Zigzag L) : Prop :=
@@ -152,10 +163,11 @@ def PMz (PO : L.Obj → Prop) (PM : L.Mor → Prop) (f : ZMap L) : Prop :=
   POz PO PM f.dom ∧ POz PO PM f.cod ∧ (∀ j, PM (f.singC j)) ∧
     ∀ i, f.regC i = L.id (f.dom.reg (f.reg i))
 
-/-- The operation one level up: applied to the source. -/
-def phiZ (φ : D → D) (d : DiagN D R) : DiagN D R := ⟨φ d.source, d.cospans⟩
+/-- The operation one level up: applied to the source, and to the legs. -/
+def phiZ (φ : D → D) (ρ : R → R) (d : DiagN D R) : DiagN D R :=
+  ⟨φ d.source, d.cospans.map (cmap ρ)⟩
 
-variable {φ : D → D} {F : LOp L} {PO : L.Obj → Prop} {PM : L.Mor → Prop}
+variable {φ : D → D} {ρ : R → R} {F : LOp L} {PO : L.Obj → Prop} {PM : L.Mor → Prop}
 
 /-- The legs of a checked code decode to rewrites between its decoded slices. -/
 theorem decZ_legs (hS : Sound o L dO dM) (hf : FwdSound o) {d : DiagN D R}
@@ -186,7 +198,7 @@ theorem decZ_legs (hS : Sound o L dO dM) (hf : FwdSound o) {d : DiagN D R}
     exact ⟨some_inj_eq hs (hreg j.succ), some_inj_eq ht (hsing j)⟩
 
 /-- **The side condition of a checked code is read off its first slice.** -/
-theorem LiftHyp.walk (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
+theorem LiftHyp.walk (H : LiftHyp o L dO dM φ ρ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
     {d : DiagN D R} (hd : (succOps o).checkD d = .ok ()) {X : Zigzag L}
     (hX : decZ o L dO dM d = some X) : POz PO PM X ↔ PO (X.reg 0) := by
   obtain ⟨sl, -, hok, hk, hreg, hsing, hfwd, hbwd, hF, hB⟩ := decZ_legs hS hf hd hX
@@ -221,16 +233,16 @@ theorem LiftHyp.walk (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (
       rw [(hB j).1]; exact hR _
 
 /-- **Objects, one level up.** -/
-theorem LiftHyp.objZ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
+theorem LiftHyp.objZ (H : LiftHyp o L dO dM φ ρ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
     (hcod : CodOK o) {d : DiagN D R} (hd : (succOps o).checkD d = .ok ()) {X : Zigzag L}
     (hX : decZ o L dO dM d = some X) (hP : POz PO PM X) :
-    decZ o L dO dM (phiZ φ d) = some (liftZ F X) := by
+    decZ o L dO dM (phiZ φ ρ d) = some (liftZ F X) := by
   obtain ⟨sl, hsl, hok, hk, hreg, hsing, hfwd, hbwd, hF, hB⟩ := decZ_legs hS hf hd hX
   have hl := (slicesAux_spec hsl).1
   have hsl' := slicesAux_map H.fwd H.bwd d.cospans d.source sl hsl
   have hb : ∀ k, k ≤ 2 * X.len → k < sl.length := by intro k hk'; omega
-  refine decZ_eq o (d := phiZ φ d) hsl' (liftZ F X) hk (fun i => ?_) (fun j => ?_)
-    (fun j => ?_) (fun j => ?_)
+  refine decZ_eq o (d := phiZ φ ρ d) hsl' (liftZ F X) (by simp [phiZ, liftZ, hk]) (fun i => ?_)
+    (fun j => ?_) (fun j => ?_) (fun j => ?_)
   · obtain ⟨i, hi⟩ := i
     change i < X.len + 1 at hi
     dsimp only
@@ -245,12 +257,14 @@ theorem LiftHyp.objZ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (
     change j < X.len at hj
     dsimp only
     rw [getD_map_lt _ _ _ (hb _ (by omega))]
+    simp only [phiZ, List.getElem_map]
     refine H.mor _ _ _ _ (hok.reg_ok j (by omega)) (hok.fwd_ok j (by omega)) (hfwd ⟨j, hj⟩) ?_
     erw [(hF ⟨j, hj⟩).1]; exact hP.1 _
   · obtain ⟨j, hj⟩ := j
     change j < X.len at hj
     dsimp only
     rw [getD_map_lt _ _ _ (hb _ (by omega))]
+    simp only [phiZ, List.getElem_map]
     refine H.mor _ _ _ _ (hok.reg_ok (j + 1) (by omega)) (hok.bwd_ok j (by omega))
       (hbwd ⟨j, hj⟩) ?_
     erw [(hB ⟨j, hj⟩).1]; exact hP.1 _
@@ -266,7 +280,7 @@ theorem codZ (hf : FwdSound o) (hb : BwdComplete o) {d d' : DiagN D R} {cones : 
   exact codOK_succOps hf hb _ _ _ hd hc
 
 /-- The side condition is invariant along checked rewrites, one level up. -/
-theorem LiftHyp.globZ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
+theorem LiftHyp.globZ (H : LiftHyp o L dO dM φ ρ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
     (hb : BwdComplete o) {d d' : DiagN D R} {cones : List (Cone R)}
     (hd : (succOps o).checkD d = .ok ()) (hc : (succOps o).checkR cones d = .ok d') {f : ZMap L}
     (hfz : decZM o L dO dM d cones = some f) : POz PO PM f.dom ↔ POz PO PM f.cod := by
@@ -283,13 +297,13 @@ theorem LiftHyp.globZ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) 
   rw [some_inj_eq a b]
 
 /-- The witnesses of a decoded checked rewrite, operated on. -/
-theorem LiftHyp.wit (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
+theorem LiftHyp.wit (H : LiftHyp o L dO dM φ ρ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
     (hcod : CodOK o) {d d' : DiagN D R} {cones : List (Cone R)}
     (hd : (succOps o).checkD d = .ok ()) (hc : (succOps o).checkR cones d = .ok d') {f : ZMap L}
     (hfz : decZM o L dO dM d cones = some f) (hP : POz PO PM f.dom) :
     ∃ sl bs, slicesAux o d.source d.cospans = .ok sl ∧
       sparseToDense o.idR d.cospans cones = some bs ∧ ∀ j : Fin f.dom.len,
-      dM ((sl.map φ).getD (2 * j.val + 1) default) ((bs.flatMap ConeBody.sing).getD j.val o.idR) =
+      dM ((sl.map φ).getD (2 * j.val + 1) default) (ρ ((bs.flatMap ConeBody.sing).getD j.val o.idR)) =
         some (F.m (f.singC j)) ∧ PM (f.singC j) := by
   obtain ⟨sl, cs', bs, hsl, hcs, hbs, hX, hY, -, -, hsingC, -⟩ := decZM_some hfz
   obtain ⟨-, hwit⟩ := checkR_wit hf hcod hS.idOK hd hc hsl hbs
@@ -308,11 +322,11 @@ theorem LiftHyp.wit (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (h
   exact ⟨H.mor _ _ _ _ hck hy (hsingC ⟨j, hj⟩) hps, H.pm _ _ _ _ hck hy (hsingC ⟨j, hj⟩) hps⟩
 
 /-- **Rewrites, one level up.** -/
-theorem LiftHyp.morZ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
+theorem LiftHyp.morZ (H : LiftHyp o L dO dM φ ρ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
     (hb : BwdComplete o) (hcod : CodOK o) {d d' : DiagN D R} {cones : List (Cone R)}
     (hd : (succOps o).checkD d = .ok ()) (hc : (succOps o).checkR cones d = .ok d') {f : ZMap L}
     (hfz : decZM o L dO dM d cones = some f) (hP : POz PO PM f.dom) :
-    decZM o L dO dM (phiZ φ d) cones = some (liftZM F f) := by
+    decZM o L dO dM (phiZ φ ρ d) (liftR ρ cones) = some (liftZM F f) := by
   have hPc := (H.globZ hS hf hb hd hc hfz).mp hP
   obtain ⟨sl, cs', bs, hsl, hcs, hbs, hX, hY, -, -, hsingC, -⟩ := decZM_some hfz
   obtain ⟨sl₁, bs₁, hsl₁, hbs₁, hsC⟩ := H.wit hS hf hcod hd hc hfz hP
@@ -343,28 +357,35 @@ theorem LiftHyp.morZ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (
     rw [dite_eq_left_of_eq_true (eq_true hlen)] at hfz
     simp only [optFn_eq_some.mpr hsingC, bind, Option.bind, pure, Option.some.injEq] at hfz
     exact hfz
-  have hsl2 : slicesAux o (phiZ φ d).source (phiZ φ d).cospans = .ok (sl.map φ) :=
+  have hsl2 : slicesAux o (phiZ φ ρ d).source (phiZ φ ρ d).cospans = .ok (sl.map φ) :=
     slicesAux_map H.fwd H.bwd d.cospans d.source sl hsl
-  have hcs2 : spliceFwd o 0 cones (phiZ φ d).cospans = .ok cs' := hcs
-  have hbs2 : sparseToDense o.idR (phiZ φ d).cospans cones = some bs := hbs
-  have hY2 : decZ o L dO dM ⟨(phiZ φ d).source, cs'⟩ = some (liftZ F f.cod) := hY'
+  have hcs2 : spliceFwd o 0 (liftR ρ cones) (phiZ φ ρ d).cospans = .ok (cs'.map (cmap ρ)) :=
+    spliceFwd_map o ρ cones 0 _ _ hcs
+  have hbs2 : sparseToDense o.idR (phiZ φ ρ d).cospans (liftR ρ cones) = some (bs.map (bmap ρ)) :=
+    sparseToDense_map ρ o.idR H.idR hbs
+  have hY2 : decZ o L dO dM ⟨(phiZ φ ρ d).source, cs'.map (cmap ρ)⟩ = some (liftZ F f.cod) := hY'
+  have hlen' : ((bs.map (bmap ρ)).flatMap ConeBody.source).length = (liftZ F f.dom).len ∧
+      (bs.map (bmap ρ)).length = (liftZ F f.cod).len := by
+    rw [flatMap_source_map, List.length_map]; exact hlen
   unfold decZM
   rw [hX', hcs2, hsl2, hbs2]
   dsimp only
   rw [hY2]
   dsimp only
-  rw [dite_eq_left_of_eq_true (eq_true (show (bs.flatMap ConeBody.source).length = (liftZ F f.dom).len ∧
-    bs.length = (liftZ F f.cod).len from hlen))]
+  rw [dite_eq_left_of_eq_true (eq_true hlen')]
   have hsC' : optFn (fun j : Fin (liftZ F f.dom).len => dM ((sl.map φ).getD (2 * j.val + 1) default)
-      ((bs.flatMap ConeBody.sing).getD j.val o.idR)) = some (fun j => F.m (f.singC j)) :=
-    optFn_eq_some.mpr (fun j => (hsC j).1)
+      (((bs.map (bmap ρ)).flatMap ConeBody.sing).getD j.val o.idR)) =
+      some (fun j => F.m (f.singC j)) := by
+    refine optFn_eq_some.mpr (fun j => ?_)
+    rw [flatMap_sing_map, getD_map_def ρ _ _ _ H.idR]
+    exact (hsC j).1
   rw [hsC']
-  simp only [bind, Option.bind, pure]
+  simp only [bind, Option.bind, pure, denseMap_map, Fin.cast_cast]
   conv_rhs => rw [← hfeq]
   simp only [liftZM, H.id]
   rfl
 
-theorem LiftHyp.pmZ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
+theorem LiftHyp.pmZ (H : LiftHyp o L dO dM φ ρ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
     (hb : BwdComplete o) (hcod : CodOK o) {d d' : DiagN D R} {cones : List (Cone R)}
     (hd : (succOps o).checkD d = .ok ()) (hc : (succOps o).checkR cones d = .ok d') {f : ZMap L}
     (hfz : decZM o L dO dM d cones = some f) (hP : POz PO PM f.dom) : PMz PO PM f := by
@@ -373,22 +394,23 @@ theorem LiftHyp.pmZ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (h
   exact ⟨hP, (H.globZ hS hf hb hd hc hfz).mp hP, fun j => (hsC j).2, hregC⟩
 
 /-- **The hypotheses lift one level up.** -/
-theorem LiftHyp.succ (H : LiftHyp o L dO dM φ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
+theorem LiftHyp.succ (H : LiftHyp o L dO dM φ ρ F PO PM) (hS : Sound o L dO dM) (hf : FwdSound o)
     (hb : BwdComplete o) (hcod : CodOK o) :
-    LiftHyp (succOps o) L.zz (decZ o L dO dM) (decZM o L dO dM) (phiZ φ) F.zz (POz PO PM)
-      (PMz PO PM) where
+    LiftHyp (succOps o) L.zz (decZ o L dO dM) (decZM o L dO dM) (phiZ φ ρ) (liftR ρ) F.zz
+      (POz PO PM) (PMz PO PM) where
   fwd r x y h := by
     simp only [succOps] at h ⊢
     obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
     simp only [pure, Except.pure, Except.ok.injEq] at h
     subst h
-    simp only [phiZ, hcs]; rfl
+    simp only [phiZ, spliceFwd_map o ρ r 0 _ _ hcs]; rfl
   bwd r x y h := by
     simp only [succOps] at h ⊢
     obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
     simp only [pure, Except.pure, Except.ok.injEq] at h
     subst h
-    simp only [phiZ, hcs]; rfl
+    simp only [phiZ, spliceBwd_map o ρ r 0 _ _ hcs]; rfl
+  idR := rfl
   obj x X hx hX hP := H.objZ hS hf hcod hx hX hP
   mor x r y f hx hr hfz hP := H.morZ hS hf hb hcod hx hr hfz hP
   glob x r y f hx hr hfz := H.globZ hS hf hb hx hr hfz

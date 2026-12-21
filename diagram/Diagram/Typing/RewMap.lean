@@ -36,11 +36,13 @@ theorem cmap_id (c : Cospan R) : cmap (fun r => r) c = c := rfl
 theorem liftR_cons (ρ : R → R) (c : Cone R) (cones : List (Cone R)) :
     liftR ρ (c :: cones) = ⟨c.index, bmap ρ c.body⟩ :: liftR ρ cones := rfl
 
+theorem map_cmap_id (l : List (Cospan R)) : l.map (cmap fun r => r) = l := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => simp only [List.map_cons, ih]; rfl
+
 theorem liftR_id (cones : List (Cone R)) : liftR (fun r : R => r) cones = cones := by
-  have hc : ∀ l : List (Cospan R), l.map (cmap fun r => r) = l := fun l => by
-    induction l with
-    | nil => rfl
-    | cons x l ih => simp only [List.map_cons, ih]; rfl
+  have hc := @map_cmap_id R
   induction cones with
   | nil => rfl
   | cons c cs ih =>
@@ -189,6 +191,19 @@ theorem bodiesMap_map : ∀ (t : Nat) (bs : List (ConeBody R)),
 theorem flatMap_source_map (bs : List (ConeBody R)) :
     ((bs.map (bmap ρ)).flatMap ConeBody.source).length = (bs.flatMap ConeBody.source).length := by
   rw [← length_bodiesMap, bodiesMap_map, length_bodiesMap]
+
+theorem denseMap_map (bs : List (ConeBody R)) :
+    denseMap (bs.map (bmap ρ)) = fun j => Fin.cast (List.length_map _).symm
+      (denseMap bs (Fin.cast (flatMap_source_map ρ bs) j)) := by
+  funext j
+  apply Fin.ext
+  simp only [denseMap, Fin.val_cast]
+  exact List.getElem_of_eq (bodiesMap_map ρ 0 bs) _
+
+theorem getD_map_def {α : Type} (f : α → α) (l : List α) (j : Nat) (a : α) (ha : f a = a) :
+    (l.map f).getD j a = f (l.getD j a) := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
+  cases l[j]? <;> simp [ha]
 
 theorem flatMap_sing_map (bs : List (ConeBody R)) :
     (bs.map (bmap ρ)).flatMap ConeBody.sing = (bs.flatMap ConeBody.sing).map ρ := by
