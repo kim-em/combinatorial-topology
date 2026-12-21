@@ -244,23 +244,33 @@ def smoothRew (sig : Signature) : (n : Nat) → Diag n → Rew n → List Height
     | _ => throw ⟨"move/no-colimit", "the contraction is not one cone"⟩
 
 /-- **The `contract` step** on the boundary `b` of the current cell `c`; with `smooth`, the
-contracted boundary is also smoothed (`smoothRew`). -/
+contracted boundary is also smoothed (`smoothRew`).  A contraction that cancels
+(`Contract.cancels`: its apex reaches a zero-oriented point, as `α ; α⁻¹ ⇛ α⁰`) is smoothed even
+without `smooth`, as homotopy-rs does: `α ; α⁻¹` contracts to `id f`. -/
 def contractStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Height)
     (i len : Nat) (b : Boundary := .target) (bias : Option Bias := none) (smooth : Bool := false) :
     MM (Diag (n + 1)) := do
   if smooth && !path.isEmpty then
     throw ⟨"unsupported/smooth", "smoothing is supported for a contraction at the top level only (no `in` path)"⟩
+  -- a cancelling contraction is always smoothed
+  let smoothW (w : Rew n) : MM Bool := do
+    if smooth then return true
+    unless Contract.cancels n w do return false
+    unless path.isEmpty do
+      throw ⟨"unsupported/smooth", "the contraction cancels (its apex is zero-oriented), and a \
+        cancelling contraction is smoothed; smoothing is supported at the top level only (no `in` path)"⟩
+    return true
   match b with
   | .target =>
     let t ← liftCore "the current target" (c.tgt P.sig)
     let w ← contractRew P.sig bias n t path i len
-    let sm ← if smooth then (·.1) <$> smoothRew P.sig n t w path else pure (Rew.id n)
+    let sm ← if ← smoothW w then (·.1) <$> smoothRew P.sig n t w path else pure (Rew.id n)
     homotopyGate P (Diag.mk t [⟨w, sm⟩]) "contraction"
     extendChecked P c ⟨w, sm⟩
   | .source =>
     let s := Diag.src c
     let w ← contractRew P.sig bias n s path i len
-    let (sm, s') ← if smooth then smoothRew P.sig n s w path
+    let (sm, s') ← if ← smoothW w then smoothRew P.sig n s w path
       else do pure (Rew.id n, ← liftCore "the contracted source" (Rew.check P.sig w s))
     homotopyGate P (Diag.mk s' [⟨sm, w⟩]) "contraction"
     extendCheckedSrc P c s' ⟨sm, w⟩

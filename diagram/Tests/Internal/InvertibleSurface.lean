@@ -4,7 +4,8 @@ import Diagram.Widget
 /-! # Invertible generators in the tactic and the editor (decision 13)
 
 For an invertible `α`, `attach α⁻¹` attaches its inverse (`invD`) and `attach bubble α` its
-cancellation bubble `id ⇛ α ; α⁻¹` (`bubble`); the editor offers both.  For a directed generator
+cancellation bubble `id ⇛ α ; α⁻¹` (`bubble`); the editor offers both.  `contract` cancels
+`α ; α⁻¹` back to `id` (the inverse bubble).  For a directed generator
 both are refused (`rule/unlicensed`) and not offered. -/
 
 open Lean Diagram.Core Diagram.Internal Diagram.Internal.Moves Diagram.Widget
@@ -54,6 +55,18 @@ def bub : Cell WalkI 3 (Diag.identity WalkI.f) loop.code := by
   | _ => false
 #guard Diagram.Typing.checkLocalP WalkI 3 bub.code
 #guard Diagram.Typing.checkLocalP WalkI 2 inv.code
+
+/-- The cancellation `α ; α⁻¹ ⇛ id f`: the contraction cancels (apex `α⁰`) and is smoothed, as
+homotopy-rs contracts it; its target is not the zero cone. -/
+def cancel : Cell WalkI 3 loop.code (Diag.identity WalkI.f) := by
+  diagram internal using WalkI
+    start loop.code
+    contract at target s0 2
+    finish Diag.identity WalkI.f
+
+-- it is typed, and it is the inverse of the bubble
+#guard Diagram.Typing.checkLocalP WalkI 3 cancel.code
+#guard (Diagram.Typing.invD WalkI.sig bub.code).toOption == some cancel.code
 
 /-! ## Refused for a directed generator -/
 
