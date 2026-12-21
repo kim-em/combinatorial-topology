@@ -17,7 +17,9 @@ a unit show where the two differ:
   does not resolve, because its cospan is not the atomic cone of `m` shifted. Its value in a
   model is still the value of `m`.
 
-So the resolution theorem holds only for diagrams without weak units under their cones. Diagrams
+So the resolution theorem holds only for diagrams without weak units under their cones. The
+weak-unit theorems have the same support boundary: `Mon` passes `bdUnitFreeB`, and the cone
+of `dUnit` still covers a weak unit. Diagrams
 with such units have to be evaluated through their normal forms.
 
 The presentation checks of `Eval.Resolve` (`bdTypedB`, `atomBdryB`) hold for this presentation.
@@ -76,11 +78,16 @@ example : LocalTyped Mon 2 dUnit := (checkLocal_iff Mon 2 dUnit).mp (by decide +
 example : resolveH Mon 0 0 fuf.cospans dUnit.cospans = none := by decide +kernel
 example : resolve Mon 0 0 fuf.cospans dUnit.cospans = none := by decide +kernel
 
+/-- The cone of `dUnit` covers the weak unit, so `dUnit` is outside `AvoidD` and outside the
+weak-unit theorems of `Eval.UnitDec`. This holds even though `Mon` passes `bdUnitFreeB`. -/
+example : u0 ∈ (show Word from mConeU.body.source) := by decide +kernel
+
 /-! ## Presentation checks and the assembly -/
 
 example : bdTypedB Mon = true := by decide +kernel
 example : atomBdryB Mon = true := by decide +kernel
 example : atom1LetterB Mon = true := by decide +kernel
+example : bdUnitFreeB Mon = true := by decide +kernel
 
 theorem hB : BdTyped Mon := bdTyped_of_bdTypedB Mon (by decide +kernel)
 
