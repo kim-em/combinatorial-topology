@@ -256,6 +256,173 @@ theorem PartOK.down_zz {X : Zigzag L} (hX : VOz F VO VM X) (c p : List Height)
   | .singular _ :: _, [], hle => exact hle.elim
   | .singular _ :: _, .regular _ :: _, hle => exact hle.elim
 
+include hN hp in
+theorem PartOK.back {m : L.Mor} (hm : VM m) {a c : List Height} (hc : inImg c (pe (L.tgt m)))
+    (hr : P.rel (F.m m) a c) : inImg a (pe (L.src m)) :=
+  (hp.pre hN hm a).1 ⟨c, hc, hr⟩
+
+include hN hp in
+theorem PartOK.forth {m : L.Mor} (hm : VM m) {a : List Height} (ha : inImg a (pe (L.src m))) :
+    ∃ c, inImg c (pe (L.tgt m)) ∧ P.rel (F.m m) a c :=
+  (hp.pre hN hm a).2 ha
+
+include hN hp in
+/-- The preimage of the part of the codomain under a lifted map is the part of the domain. -/
+theorem PartOK.img_zz {f : ZMap L} (hf : VMz F VO VM f) (a : List Height) :
+    Pre (relZ P (liftZM F f)) (inImg · (peZ pe f.cod)) a ↔ inImg a (peZ pe f.dom) := by
+  obtain ⟨hfo, -, ⟨hdo, -, hdR, hdS, hdF, hdB⟩, ⟨hco, -, hcR, hcS, hcF, hcB⟩, hSC, hRC⟩ := hf
+  match a with
+  | [] =>
+    refine ⟨fun ⟨c, _, hr⟩ => ?_, fun h => (inImg_peZ_nil pe _ h).elim⟩
+    exact hr.elim
+  | .singular j :: a₀ =>
+    rw [inImg_peZ_sing]
+    constructor
+    · rintro ⟨c, hc0, hr0⟩
+      match c, hc0, hr0 with
+      | .singular t :: c₀, hc', hr' =>
+        obtain ⟨hj, rfl, hr⟩ := hr'
+        obtain ⟨ht, hc⟩ := (inImg_peZ_sing pe _ _ _).1 hc'
+        refine ⟨hj, ?_⟩
+        have := hp.back hN (hSC ⟨j, hj⟩) (by rw [hfo.singC_tgt]; exact hc) hr
+        rwa [hfo.singC_src] at this
+      | .regular _ :: _, _, hr => exact hr.elim
+      | [], _, hr => exact hr.elim
+    · rintro ⟨hj, ha⟩
+      obtain ⟨c₀, hc, hr⟩ := hp.forth hN (hSC ⟨j, hj⟩) (by rw [hfo.singC_src]; exact ha)
+      rw [hfo.singC_tgt] at hc
+      exact ⟨.singular (f.sing ⟨j, hj⟩).val :: c₀,
+        (inImg_peZ_sing pe _ _ _).2 ⟨(f.sing _).isLt, hc⟩, ⟨hj, rfl, hr⟩⟩
+  | .regular i :: a₀ =>
+    rw [inImg_peZ_reg]
+    constructor
+    · rintro ⟨c, hc0, hr0⟩
+      match c, hc0, hr0 with
+      | .regular k :: c₀, hc', hr' =>
+        obtain ⟨hk, rfl, hr⟩ := hr'
+        obtain ⟨hk', hc⟩ := (inImg_peZ_reg pe _ _ _).1 hc'
+        refine ⟨(f.reg _).isLt, ?_⟩
+        have := hp.back hN (hRC ⟨k, hk⟩) (by rw [hfo.regC_tgt]; exact hc) hr
+        rwa [hfo.regC_src] at this
+      | .singular t :: c₀, hc', hr' =>
+        obtain ⟨ht, hc⟩ := (inImg_peZ_sing pe _ _ _).1 hc'
+        obtain ⟨ht2, hr⟩ := hr'
+        rcases hr with ⟨hi, rfl, b, h1, h2⟩ | ⟨j, hj, rfl, rfl, b, h1, h2⟩ |
+          ⟨hr, b, h1, h2⟩ | ⟨hr, b, h1, h2⟩
+        · have hb := hp.back hN (hSC ⟨i, hi⟩) (by rw [hfo.singC_tgt]; exact hc) h2
+          rw [hfo.singC_src, ← hdo.fwd_tgt] at hb
+          have := hp.back hN (hdF ⟨i, hi⟩) hb h1
+          rw [hdo.fwd_src] at this
+          exact ⟨Nat.lt_succ_of_lt hi, this⟩
+        · have hb := hp.back hN (hSC ⟨j, hj⟩) (by rw [hfo.singC_tgt]; exact hc) h2
+          rw [hfo.singC_src, ← hdo.bwd_tgt] at hb
+          have := hp.back hN (hdB ⟨j, hj⟩) hb h1
+          rw [hdo.bwd_src] at this
+          exact ⟨Nat.succ_lt_succ hj, this⟩
+        · have hb := hp.back hN (hcF ⟨t, ht⟩) (by rw [hco.fwd_tgt]; exact hc) h2
+          rw [hco.fwd_src, ← hfo.regC_tgt] at hb
+          have := hp.back hN (hRC _) hb h1
+          rw [hfo.regC_src] at this
+          subst hr
+          exact ⟨(f.reg _).isLt, this⟩
+        · have hb := hp.back hN (hcB ⟨t, ht⟩) (by rw [hco.bwd_tgt]; exact hc) h2
+          rw [hco.bwd_src, ← hfo.regC_tgt] at hb
+          have := hp.back hN (hRC _) hb h1
+          rw [hfo.regC_src] at this
+          subst hr
+          exact ⟨(f.reg _).isLt, this⟩
+      | [], _, hr => exact hr.elim
+    · rintro ⟨hi, ha⟩
+      by_cases hlt : i < f.dom.len
+      · have ha' : inImg a₀ (pe (L.src (f.dom.fwd ⟨i, hlt⟩))) := by
+          rw [hdo.fwd_src]; exact ha
+        obtain ⟨b, hb, h1⟩ := hp.forth hN (hdF ⟨i, hlt⟩) ha'
+        rw [hdo.fwd_tgt, ← hfo.singC_src] at hb
+        obtain ⟨c₀, hc, h2⟩ := hp.forth hN (hSC ⟨i, hlt⟩) hb
+        rw [hfo.singC_tgt] at hc
+        exact ⟨.singular (f.sing ⟨i, hlt⟩).val :: c₀,
+          (inImg_peZ_sing pe _ _ _).2 ⟨(f.sing _).isLt, hc⟩,
+          ⟨(f.sing _).isLt, Or.inl ⟨hlt, rfl, b, h1, h2⟩⟩⟩
+      · have hi' : i = f.dom.len := by omega
+        subst hi'
+        have hl : f.reg (Fin.last f.cod.len) = Fin.last f.dom.len := by
+          rw [hfo.reg_eq, regDual_last]
+        have ha' : inImg a₀ (pe (L.src (f.regC (Fin.last f.cod.len)))) := by
+          rw [hfo.regC_src, hl]; exact ha
+        obtain ⟨c₀, hc, h2⟩ := hp.forth hN (hRC _) ha'
+        rw [hfo.regC_tgt] at hc
+        exact ⟨.regular f.cod.len :: c₀, (inImg_peZ_reg pe _ _ _).2 ⟨Nat.lt_succ_self _, hc⟩,
+          ⟨Nat.lt_succ_self _, congrArg Fin.val hl, h2⟩⟩
+
+include hP hN hB hp in
+/-- A part pulls back along a lifted map to the part of the source, with the lifted restricted
+map. -/
+theorem PartOK.pb_zz {f : ZMap L} (hf : VMz F VO VM f) :
+    pullbackZ O (liftZM F f) (peZ pe f.cod) = some (peZ pe f.dom, liftZM R f) := by
+  have hg : goodZ P (liftZM F f).cod (.win 0 f.cod.len (ilv pe f.cod)) := hp.good_zz hN hf.2.2.2.1
+  have hgd := hp.good_zz hN hf.2.2.1
+  have hlf := hf.2.1
+  obtain ⟨⟨E', g⟩, hr, hgE, himg⟩ := pullbackZ_spec hP hN hlf hg
+  have hE : E' = peZ pe f.dom :=
+    goodZ_uniq hB.ne hB.uniq hgE hgd fun a => (himg a).trans (hp.img_zz hN hf a)
+  subst hE
+  refine hr.trans (congrArg some (Prod.ext rfl ?_))
+  dsimp only
+  obtain ⟨hlo, hhi, D, -, -, -, hX', hY', -, -, hreg, -, hS, hR⟩ :=
+    pullbackZ_sem hP hN hB.uniq hlf hg hr
+  obtain ⟨hfo, -, hdV, hcV, hSC, hRC⟩ := hf
+  have hd : g.dom = liftZ R f.dom := by
+    have := hp.res_zz hN hB hdV
+    rw [show (liftZM F f).dom = liftZ F f.dom from rfl, this, Option.some.injEq] at hX'
+    exact hX'.symm
+  have hc : g.cod = liftZ R f.cod := by
+    have := hp.res_zz hN hB hcV
+    rw [show (liftZM F f).cod = liftZ F f.cod from rfl] at hY'
+    rw [show (Emb.win 0 f.cod.len (ilv pe f.cod)) = peZ pe f.cod from rfl, this,
+      Option.some.injEq] at hY'
+    exact hY'.symm
+  have h0 : ((liftZM F f).reg ⟨0, hlo⟩).val = 0 := by
+    show (f.reg 0).val = 0
+    rw [hfo.reg_eq, regDual_zero]; rfl
+  have hs : ∀ j : Fin g.dom.len, ∃ hj : j.val < f.dom.len, (g.sing j).val = (f.sing ⟨j, hj⟩).val ∧
+      g.singC j = R.m (f.singC ⟨j, hj⟩) := by
+    intro j
+    obtain ⟨hp', e₀, e₁, hsing, he₀, -, hpb⟩ := hS j
+    simp only [h0, Nat.zero_add] at hp' hsing hpb
+    refine ⟨hp', hsing.symm, ?_⟩
+    have hgs : (g.sing j).val < f.cod.len := by rw [← hsing]; exact (f.sing _).isLt
+    rw [ilv_sing' pe f.cod _ hgs he₀] at hpb
+    have := hp.pb _ (hSC ⟨j, hp'⟩)
+    rw [hfo.singC_tgt, hfo.singC_src] at this
+    have e1 : (⟨(g.sing j).val, hgs⟩ : Fin f.cod.len) = f.sing ⟨j, hp'⟩ := Fin.ext hsing.symm
+    rw [e1] at hpb
+    change O.pullback (F.m (f.singC ⟨j, hp'⟩)) _ = _ at hpb
+    rw [hpb, Option.some.injEq, Prod.mk.injEq] at this
+    exact this.2
+  refine zmap_ext_dual hd hc (fun j => (hs j).2.1 ▸ rfl) (fun j => (hs j).2.2) hreg hfo.reg_eq
+    (fun k => ?_)
+  obtain ⟨hk, e₀, e₁, -, he₀, -, hpb⟩ := hR k
+  simp only [Nat.zero_add] at hk hpb
+  rw [ilv_reg' pe f.cod _ hk he₀] at hpb
+  change O.pullback (F.m (f.regC ⟨k, hk⟩)) _ = _ at hpb
+  have := hp.pb _ (hRC ⟨k, hk⟩)
+  rw [hfo.regC_tgt, hpb, Option.some.injEq, Prod.mk.injEq] at this
+  exact this.2
+
+include hP hN hB hp in
+/-- Parts lift one level up. -/
+theorem PartOK.zz : PartOK O.zz P.zz F.zz R.zz (peZ pe) (VOz F VO VM) (VMz F VO VM) where
+  okO _ hX := hX.2.1
+  okM _ hf := hf.2.1
+  vsrc _ hf := hf.2.2.1
+  vtgt _ hf := hf.2.2.2.1
+  src _ _ := rfl
+  tgt _ _ := rfl
+  good _ hX := hp.good_zz hN hX
+  res _ hX := hp.res_zz hN hB hX
+  pb _ hf := hp.pb_zz hP hN hB hf
+  down _ hX c p hpi hle := hp.down_zz hN hX c p hpi hle
+
 end Zz
 
 end Diagram.Typing
