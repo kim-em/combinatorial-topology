@@ -260,7 +260,7 @@ section Lift
 universe u
 
 variable {B B' E E' : Type u} [PartialOrder B] [PartialOrder B'] [PartialOrder E]
-  [PartialOrder E'] [DecidableEq B] [DecidableEq B'] {p : Bundle B E} {q : Bundle B' E'}
+  [PartialOrder E'] {p : Bundle B E} {q : Bundle B' E'}
   {α : B →o B'}
 
 /-- `d` and `d'` are the frame neighbours of `g`, read in heights. -/
@@ -269,7 +269,6 @@ def IsNbrs (q : Bundle B' E') (k : E' → ℝ) (g d d' : E') : Prop :=
     k g < k d' ∧ (∀ s, q.proj s = q.proj g → k s < k g → k s ≤ k d) ∧
       ∀ s, q.proj s = q.proj g → k g < k s → k d' ≤ k s
 
-omit [DecidableEq B'] in
 lemma exists_isNbrs (hc : ∀ y, (q.fibre y).IsClosed) {k : E' → ℝ} (hk : IsHeight q k) {g : E'}
     (hg : q.dim g = 1) : ∃ dd : E' × E', IsNbrs q k g dd.1 dd.2 := by
   obtain ⟨c, c', hcov, hcov', -, -, hcd, hc'd⟩ := exists_neighbours (hc (q.proj g)) (a := ⟨g, rfl⟩) hg
@@ -284,7 +283,6 @@ open Classical in
 noncomputable def nbrs (q : Bundle B' E') (k : E' → ℝ) (g : E') : E' × E' :=
   if h : ∃ dd : E' × E', IsNbrs q k g dd.1 dd.2 then h.choose else (g, g)
 
-omit [DecidableEq B'] in
 lemma nbrs_spec (hc : ∀ y, (q.fibre y).IsClosed) {k : E' → ℝ} (hk : IsHeight q k) {g : E'}
     (hg : q.dim g = 1) : IsNbrs q k g (nbrs q k g).1 (nbrs q k g).2 := by
   have h := exists_isNbrs hc hk hg
@@ -297,10 +295,8 @@ variable [Fintype E]
 `(0, 1)`. -/
 noncomputable def theta (p : Bundle B E) (e : E) : ℝ := (p.rk e + 1 : ℝ) / (Fintype.card E + 1)
 
-omit [DecidableEq B] in
 lemma theta_pos (e : E) : 0 < theta p e := by unfold theta; positivity
 
-omit [DecidableEq B] in
 lemma theta_lt_one (e : E) : theta p e < 1 := by
   classical
   unfold theta
@@ -312,7 +308,6 @@ lemma theta_lt_one (e : E) : theta p e < 1 := by
     rw [rk]; exact_mod_cast (h1.trans_le h2)
   linarith
 
-omit [DecidableEq B] in
 lemma theta_lt_theta {y : B} {s t : {e : E // p.proj e = y}} (h : (p.fibre y).FLT s t) :
     theta p s.1 < theta p t.1 := by
   unfold theta
@@ -335,12 +330,12 @@ noncomputable def place (c : HomOver p q α) (A : OrdReal B → OrdReal B') (k :
 
 variable {A : OrdReal B ≃ₜ OrdReal B'} {c : HomOver p q α} {k : E' → ℝ}
 
-omit [Fintype E] [DecidableEq B] [DecidableEq B'] in
+omit [Fintype E] in
 lemma support_A_vertex (hA : CarriesCells α A) (b : B) :
     OrdReal.leastVertex (A (AbstractSimplicialComplex.vertex (orderComplex B) b)) = α b := by
   rw [hA, leastVertex_vertex]
 
-omit [Fintype E] [DecidableEq B] [DecidableEq B'] in
+omit [Fintype E] in
 lemma le_of_mem_A_vertex (hA : CarriesCells α A) {b : B} {b' : B'}
     (hb' : b' ∈ (A (AbstractSimplicialComplex.vertex (orderComplex B) b)).val.support) : α b ≤ b' :=
   support_A_vertex hA b ▸ OrdReal.leastVertex_le _ hb'
@@ -393,7 +388,7 @@ theorem isPositioned_place (hcq : ∀ y, (q.fibre y).IsClosed) (hk : IsHeight q 
     exact ⟨fun h => (hbelow h).le, fun h => hbelow h.le, fun h => (habove h).le,
       fun h => habove h.le⟩
 
-omit [DecidableEq B] [DecidableEq B'] [Fintype E] in
+omit [Fintype E] in
 /-- The fibre of a coarsening at a regular element is regular. -/
 lemma HomOver.dim_toFun_eq_one (hcc : c.IsCoarsening) {e : E} (he : p.dim e = 1) :
     q.dim (c.toFun e) = 1 := by
@@ -401,7 +396,7 @@ lemma HomOver.dim_toFun_eq_one (hcc : c.IsCoarsening) {e : E} (he : p.dim e = 1)
   rw [← dim_mk] at this
   exact this
 
-omit [DecidableEq B] [DecidableEq B'] [Fintype E] in
+omit [Fintype E] in
 /-- Over a singular element, the block of a coarsening is a single element. -/
 lemma HomOver.eq_of_toFun_eq (hcc : c.IsCoarsening) {y : B} {s t : {e : E // p.proj e = y}}
     (hst : (p.fibre y).FLT s t) (heq : c.toFun s.1 = c.toFun t.1)
@@ -428,7 +423,7 @@ lemma HomOver.eq_of_toFun_eq (hcc : c.IsCoarsening) {y : B} {s t : {e : E // p.p
     rw [hds] at this
     exact absurd this (by decide)
 
-omit [DecidableEq B] [DecidableEq B'] [Fintype E] in
+omit [Fintype E] in
 lemma HomOver.toFun_fmin (hcc : c.IsCoarsening) (y : B) :
     c.toFun ((p.fibre y).fmin).1 = ((q.fibre (α y)).fmin).1 := by
   have : (c.fib y).toFun (p.fibre y).fmin = (q.fibre (α y)).fmin :=
@@ -437,7 +432,7 @@ lemma HomOver.toFun_fmin (hcc : c.IsCoarsening) (y : B) :
       exact (c.fib y).frame_mono ((p.fibre y).fmin_fLE b)
   exact congrArg Subtype.val this
 
-omit [DecidableEq B] [DecidableEq B'] [Fintype E] in
+omit [Fintype E] in
 lemma HomOver.toFun_fmax (hcc : c.IsCoarsening) (y : B) :
     c.toFun ((p.fibre y).fmax).1 = ((q.fibre (α y)).fmax).1 := by
   have : (c.fib y).toFun (p.fibre y).fmax = (q.fibre (α y)).fmax :=
@@ -519,7 +514,7 @@ theorem topHeight_place (hcq : ∀ y, (q.fibre y).IsClosed) (hA : CarriesCells �
 
 /-- **The height of a point is positioned like the image of its least vertex**, at the image base
 point: the vertex placements sum up. -/
-theorem isPositioned_height_place
+theorem isPositioned_height_place [DecidableEq B]
     (hcq : ∀ y, (q.fibre y).IsClosed) (hk : IsHeight q k) (hA : CarriesCells α A)
     {a : (B → ℝ) →L[ℝ] (B' → ℝ)} (ha : ∀ y, coords (A y) = a (coords y)) (x : OrdReal E) :
     q.IsPositioned k (A (OrdReal.map p.proj x)) (height (place c A k) x)
@@ -582,6 +577,80 @@ theorem isPositioned_height_place
       rw [heq]
       exact (isPositioned_place hcq hk hA e s₂ hs₂ hd₂).2.2.1 (hu h.le)
     · exact (isPositioned_place hcq hk hA f s hs hsd).2.2.2 h
+
+omit [Fintype E] [Fintype B'] in
+/-- Frame ranks are heights. -/
+lemma isHeight_rk (q : Bundle B' E') : IsHeight q (fun e => (q.rk e : ℝ)) := by
+  refine ⟨fun y s t hst => ?_, fun y => ?_⟩
+  · change (q.rk s.1 : ℝ) < q.rk t.1
+    rw [rk_eq s.2, rk_eq t.2]
+    exact_mod_cast (q.fibre y).rank_lt_rank hst
+  · change (q.rk ((q.fibre y).fmin).1 : ℝ) = 0
+    rw [rk_eq ((q.fibre y).fmin).2]
+    have : {b | (q.fibre y).FLT b (q.fibre y).fmin} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun b hb =>
+        (q.fibre y).not_fLT_of_fLE ((q.fibre y).fmin_fLE b) hb
+    simp [OneTrussStr.rank, this]
+
+/-- **Lifting through a closed layer** (Wei, `lift_affine`).  Let `p` and `q` have closed fibres,
+`c : HomOver p q α` be a fibrewise coarsening, and `A : |Δ B| ≅ |Δ B'|` carry cells along `α` and
+be linear in barycentric coordinates.  Then a bi-PL homeomorphism `K : |Δ E| ≅ |Δ E'|` over `A`
+realises `c`. -/
+theorem exists_lift [DecidableEq B] [DecidableEq B'] [Fintype E']
+    (hcp : ∀ y, (p.fibre y).IsClosed) (hcq : ∀ y, (q.fibre y).IsClosed) (hA : CarriesCells α A)
+    {a : (B → ℝ) →L[ℝ] (B' → ℝ)} (ha : ∀ y, coords (A y) = a (coords y))
+    (hcc : c.IsCoarsening) :
+    ∃ K : OrdReal E ≃ₜ OrdReal E', RealisedBy c.toFun K ∧
+      ∀ x, OrdReal.map q.proj (K x) = A (OrdReal.map p.proj x) := by
+  set k : E' → ℝ := fun e => (q.rk e : ℝ)
+  have hk : IsHeight q k := isHeight_rk q
+  have hh : IsHeight p (place c A k) := isHeight_place hcq hk hA hcc
+  set φ : (E → ℝ) →L[ℝ] (B' → ℝ) × ℝ :=
+    (a.prodMap (ContinuousLinearMap.id ℝ ℝ)).comp (p.embed (place c A k))
+  set ψ := q.embed k
+  have hφx (x : OrdReal E) :
+      φ (coords x) = (coords (A (OrdReal.map p.proj x)), height (place c A k) x) := by
+    simp only [φ, ContinuousLinearMap.comp_apply, embed_coords]
+    rw [ha]
+    rfl
+  have hψx (z : OrdReal E') : ψ (coords z) = (coords (OrdReal.map q.proj z), height k z) :=
+    embed_coords z
+  have hφ : Function.Injective (φ ∘ coords) := by
+    intro x x' hxx'
+    simp only [Function.comp_apply, hφx, Prod.mk.injEq] at hxx'
+    exact eq_of_map_eq_of_height_eq hh (A.injective (coords_injective hxx'.1)) hxx'.2
+  have hψ : Function.Injective (ψ ∘ coords) := injective_embed hk
+  have him : range (φ ∘ coords) = range (ψ ∘ coords) := by
+    rw [range_embed hcq hk]
+    ext ⟨w, t⟩
+    constructor
+    · rintro ⟨x, hx⟩
+      simp only [Function.comp_apply, hφx, Prod.mk.injEq] at hx
+      obtain ⟨rfl, rfl⟩ := hx
+      refine ⟨_, rfl, (height_mem_Icc hh x).1, ?_⟩
+      rw [← topHeight_place hcq hA ha hcc]
+      exact (height_mem_Icc hh x).2
+    · rintro ⟨y', rfl, ht0, ht1⟩
+      obtain ⟨x, hx, hxt⟩ := exists_height_eq hcp hh (A.symm y') ht0
+        (by rw [topHeight_place hcq hA ha hcc, A.apply_symm_apply]; exact ht1)
+      exact ⟨x, by simp only [Function.comp_apply, hφx, hx, hxt, A.apply_symm_apply]⟩
+  refine ⟨OrdReal.linearHomeo hφ hψ him, ⟨OrdReal.isPLHomeo_linearHomeo hφ hψ him,
+    OrdReal.carriesCells_linearHomeo hφ hψ him fun x z hz => ?_⟩, fun x => ?_⟩
+  · rw [hψx, hφx, Prod.mk.injEq] at hz
+    have hy : OrdReal.map q.proj z = A (OrdReal.map p.proj x) := coords_injective hz.1
+    have h1 := isPositioned_leastVertex hcq hk z
+    rw [hy, hz.2] at h1
+    have h2 := isPositioned_height_place (c := c) hcq hk hA ha x
+    refine eq_of_isPositioned hcq hk h1 h2 ?_
+    calc q.proj (OrdReal.leastVertex z) = OrdReal.leastVertex (OrdReal.map q.proj z) :=
+          (OrdReal.leastVertex_map _ _).symm
+      _ = OrdReal.leastVertex (A (OrdReal.map p.proj x)) := by rw [hy]
+      _ = α (OrdReal.leastVertex (OrdReal.map p.proj x)) := hA _
+      _ = α (p.proj (OrdReal.leastVertex x)) := by rw [OrdReal.leastVertex_map]
+      _ = q.proj (c.toFun (OrdReal.leastVertex x)) := (c.proj_toFun _).symm
+  · have := OrdReal.linearHomeo_spec hφ hψ him x
+    rw [hψx, hφx, Prod.mk.injEq] at this
+    exact coords_injective this.1
 
 end Lift
 
