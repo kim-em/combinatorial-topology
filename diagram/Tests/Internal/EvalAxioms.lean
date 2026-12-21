@@ -1,6 +1,7 @@
 import Tests.Internal.Eval
 import Tests.Internal.EvalInterchange
 import Tests.Internal.EvalHeight
+import Tests.Internal.EvalGComp
 
 /-!
 # Axiom audit of K1-eval
@@ -78,3 +79,15 @@ open Diagram.Internal.Eval
 /-- info: 'K1EvalHeightTest.contract_value' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1EvalHeightTest.contract_value
+
+/-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_whisker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Gens2.evalSeq_whisker
+
+/-- info: 'Diagram.Internal.Eval.FTree.OK.seqOK' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms FTree.OK.seqOK
+
+/-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_gen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Gens2.evalSeq_gen
