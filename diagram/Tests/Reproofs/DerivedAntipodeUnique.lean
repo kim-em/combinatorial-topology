@@ -31,9 +31,9 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory.{v₁} C] [Braide
 theorem antipode_unique {A : C} [BimonObj A] (S T : A ⟶ A)
     (hS : Δ[A] ≫ S ▷ A ≫ μ[A] = ε[A] ≫ η[A]) (hT : Δ[A] ≫ A ◁ T ≫ μ[A] = ε[A] ≫ η[A]) :
     S = T := by
-  diagram_insert lhs [← ComonObj.comul_counit A] at 0 wire 0  -- Δ ≫ A ◁ ε ≫ S
-  diagram_insert lhs [← MonObj.mul_one A] at 3 wire 0         -- … ≫ A ◁ η ≫ μ
-  diagram_rw lhs [← hT]                                  -- ε ≫ η = 1 ⋆ T
+  diagram_insert lhs [← ComonObj.comul_counit A] above S  -- Δ ≫ A ◁ ε ≫ S
+  diagram_insert lhs [← MonObj.mul_one A] below S         -- … ≫ A ◁ η ≫ μ
+  diagram_rw lhs [← hT]                                   -- ε ≫ η = 1 ⋆ T
   diagram_rw lhs [ComonObj.comul_assoc A]
   diagram_rw lhs [MonObj.mul_assoc_flip A]
   diagram_rw lhs [hS]                                    -- S ⋆ 1 = ε ≫ η
@@ -77,8 +77,8 @@ cannot be moved out of the way (it consumes an output of the outer `Δ` and feed
 example {A : C} [BimonObj A] (S T : A ⟶ A)
     (hS : Δ[A] ≫ S ▷ A ≫ μ[A] = ε[A] ≫ η[A]) (hT : Δ[A] ≫ A ◁ T ≫ μ[A] = ε[A] ≫ η[A]) :
     S = T := by
-  diagram_insert lhs [← ComonObj.comul_counit A] at 0 wire 0
-  diagram_insert lhs [← MonObj.mul_one A] at 3 wire 0
+  diagram_insert lhs [← ComonObj.comul_counit A] above S
+  diagram_insert lhs [← MonObj.mul_one A] below S
   diagram_rw lhs [← hT]
   fail_if_success diagram_rw lhs [hS]
   diagram_rw lhs [ComonObj.comul_assoc A]
