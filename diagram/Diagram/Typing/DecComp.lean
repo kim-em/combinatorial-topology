@@ -196,7 +196,8 @@ theorem mergeSegs_flat {sl : List D} {cospans : List (Cospan R)} :
       have hst : segStart (fs.take gb.source.length) n = segStart fs n := segStart_take fs hu'.le
       have hlt : segStart fs n + u < sing.length := by
         rw [hsl, ← hst]; exact segStart_lt _ hi (by rw [hbe]; exact hu)
-      have hx : (flatSing o.idR (seg :: rest))[segStart fs n + u]? = some sing[segStart fs n + u] := by
+      have hx : (flatSing o.idR (seg :: rest))[segStart fs n + u]? =
+          some sing[segStart fs n + u] := by
         rw [flatSing, hseg, List.getElem?_append_left hlt, List.getElem?_eq_getElem hlt]
       refine ⟨_, hx, fun hk => by simp at hk, fun gb' hgb => ?_⟩
       simp only [Seg.cone.injEq] at hgb

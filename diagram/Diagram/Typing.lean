@@ -8,6 +8,8 @@ public import Diagram.Typing.Typed
 public import Diagram.Typing.Sound
 public import Diagram.Typing.SoundMor
 public import Diagram.Typing.DecComp
+public import Diagram.Typing.DecInj
+public import Diagram.Typing.SoundAll
 
 /-! # K2: reference typing
 

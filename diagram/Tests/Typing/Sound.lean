@@ -1,6 +1,7 @@
 import Diagram.Typing.Sound
 import Diagram.Typing.SoundMor
 import Diagram.Typing.DecComp
+import Diagram.Typing.SoundAll
 import Diagram.Typing.Typed
 import Diagram.Tactic.Internal
 
@@ -71,5 +72,22 @@ example : ∀ b ∈ Mon.sig.gens, ∀ p ∈ b.ports,
 /-- info: 'Diagram.Typing.decComp_succOps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms decComp_succOps
+
+/-- The same, from the theorem for every dimension. -/
+example : ∃ X, decD Mon.sig 2 Mon.m = some X ∧ (LL Mon.sig 2).ObjOK X :=
+  decD_sound (labelLawful?_sound (by decide +kernel)) 2 (by decide +kernel)
+
+/-- info: 'Diagram.Typing.decInjM_succOps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms decInjM_succOps
+/-- info: 'Diagram.Typing.sound_ops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sound_ops
+/-- info: 'Diagram.Typing.decD_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms decD_sound
+/-- info: 'Diagram.Typing.decR_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms decR_sound
 
 end K2SoundTest
