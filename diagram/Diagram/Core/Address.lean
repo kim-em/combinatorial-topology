@@ -1,4 +1,6 @@
-import Diagram.Core.Check
+module
+
+public import Diagram.Core.Check
 
 /-!
 # Diagram.Core.Address — locations in a diagram and their codecs
@@ -16,6 +18,8 @@ Codecs:
   a bijection onto non-empty lists (`ofNats?_toNats`, `toNats_of_ofNats?`);
 * the composite `Address.ofNats?` / `Address.toNats` with both round trips.
 -/
+
+@[expose] public section
 
 namespace Diagram.Core
 

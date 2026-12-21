@@ -12,14 +12,16 @@ error messages with exactly this meaning.
 
 | Package | Requires | Holds |
 |---|---|---|
-| `diagram/` | Mathlib only | `Diagram.Core`, `Theory`, `Conventional`, `Tactic`, `Widget`; `Tests/` |
-| `fct/` | `diagram` (path), Tau Ceti (git) | `FCT.*`, `Diagram.Comparison`, `Diagram.TauCeti` |
+| `diagram/` | Mathlib only | `Diagram.Core`, `Theory` (incl. `Theory.Comparison`), `Conventional`, `Tactic`, `Widget`; `Tests/` |
+| `fct/` | `diagram` (path), Tau Ceti (git) | `FCT.*`, `DiagramTauCeti.*` |
 
 - **One-pin gate.** Both packages pin Lean `v4.38.0-rc2` and Mathlib
   `3b556f815b813d7d43e156c4ffc2c07abb413ce0`, the revision Tau Ceti `main` requires at the pinned
   Tau Ceti commit (`fct/lakefile.toml`). Every package shared by the two manifests has the same
   revision. A pin move follows Tau Ceti and updates both manifests in one PR.
 - `diagram` never depends on, or imports, `TauCeti`, `FCT` or Tau Ceti's `DocRoles`.
+- The Tau Ceti adapter library in `fct/` is `DiagramTauCeti` (`fct/DiagramTauCeti/`), not
+  `Diagram.TauCeti`: Lake resolves every `Diagram.*` module to the `diagram` package.
 - No build depends on the reference clones: Wei's truss-transfer-thesis (`Truss`),
   qinz1yang/differential-geometry (`DifferentialGeometry`), homotopy.io / homotopy-rs /
   homotopy-core, or anything under `../repos/`.
@@ -50,8 +52,8 @@ error messages with exactly this meaning.
 **Decision: `diagram` and `fct` library code uses the Lean module system**, as Mathlib and Tau
 Ceti do.
 
-- Every file under `diagram/Diagram/` and `fct/FCT/` (and the library roots `Diagram.lean`,
-  `FCT.lean`, and later `fct/Diagram/Comparison`, `fct/Diagram/TauCeti`) starts with `module`.
+- Every file under `diagram/Diagram/` and `fct/FCT/` and `fct/DiagramTauCeti/` (and the
+  library roots `Diagram.lean`, `FCT.lean`, `DiagramTauCeti.lean`) starts with `module`.
   CI rejects a non-module library file (`Audit.lean --modules`), except the files listed in
   `scripts/module-system-pending.txt`. That list holds the files that predate this decision
   (C0's spike and the `Diagram` root); it may only shrink, and CI fails if a listed file has

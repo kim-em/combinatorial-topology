@@ -1,4 +1,6 @@
-import Diagram.Core.Code
+module
+
+public import Diagram.Core.Code
 
 /-!
 # Diagram.Core.Normalize.Interval — strict normal form of the top level of a code
@@ -15,6 +17,8 @@ with an identity body is not an identity in the *sparse* representation (the
 canonical sparse form has none; see `Diagram.Core.Code.isIdBody`), so this
 function is meant for canonical codes.
 -/
+
+@[expose] public section
 
 namespace Diagram.Core.Normalize
 

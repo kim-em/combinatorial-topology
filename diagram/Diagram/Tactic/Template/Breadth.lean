@@ -1,6 +1,11 @@
-import Diagram.Tactic.Template.Mathlib
-import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
-import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+module
+
+public meta import Diagram.Tactic.Template.Mathlib
+public import Diagram.Tactic.Template.Mathlib
+public meta import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public meta import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # T1 breadth: templates for monoidal functors, symmetry, duals and adjunctions
@@ -20,6 +25,8 @@ restated with the composite spelled out (`show … from`), so that their left-ha
 patterns.  The strong monoidal functor inherits the lax and oplax laws from the class parents; a
 merely lax functor has no `δ`, so no inverse handle is available (`Tests/Breadth/Functor.lean`).
 -/
+
+@[expose] public section
 
 universe w v u v₁ v₂ u₁ u₂
 

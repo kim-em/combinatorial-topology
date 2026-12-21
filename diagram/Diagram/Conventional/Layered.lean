@@ -1,7 +1,11 @@
-import Diagram.Tactic.MathlibCompat
-import Diagram.Conventional.Lemmas
-import Diagram.Conventional.CoherenceLemmas
-import DiagramCoherence
+module
+
+public meta import Diagram.Tactic.MathlibCompat
+public import Diagram.Tactic.MathlibCompat
+public meta import Diagram.Conventional.Lemmas
+public import Diagram.Conventional.Lemmas
+public import Diagram.Conventional.CoherenceLemmas
+public meta import DiagramCoherence
 
 /-!
 # Layered (generic-position) string diagrams for morphisms in a monoidal category
@@ -23,6 +27,8 @@ The denotation is *proof producing*: `reifyWithProof e` also returns a proof of
 Layers are numbered from `1`, so that in a displayed goal produced by these tactics, layer `k` is
 the `k`-th `≫`-factor (as with `slice_lhs`).
 -/
+
+public meta section
 
 namespace Diagram.Conventional
 

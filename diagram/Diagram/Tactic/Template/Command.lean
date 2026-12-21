@@ -1,4 +1,7 @@
-import Diagram.Tactic.Template.Compile
+module
+
+public meta import Diagram.Tactic.Template.Compile
+public import Diagram.Tactic.Template.Compile
 
 /-!
 # `diagram_template`, `@[diagram_law]` and `#diagram_template` (PLAN §8.1, T0)
@@ -30,6 +33,8 @@ attribute [diagram_law ModuleObject] my_downstream_lemma
 * Every law is declared as a theorem `T.n` over the telescope (`T` the qualified template name),
   so it can be used by name with `diagram_rw [T.n]`.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.Template
 
