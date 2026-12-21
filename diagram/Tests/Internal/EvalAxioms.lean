@@ -265,3 +265,35 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.evalCell3_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.evalCell3_unique
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.pair₁' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.pair₁
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.pair₂' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.pair₂
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.ichg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.ichg
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.ichgIn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.ichgIn
+
+/-- info: 'Diagram.Internal.Eval.Ctr.OK.apply_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Ctr.OK.apply_ok
+
+/-- info: 'Diagram.Internal.Eval.Ctr.OK.apply_tgt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Ctr.OK.apply_tgt
+
+/-- info: 'Diagram.Internal.Eval.Ctr.OK.five' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Ctr.OK.five
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.ctrIso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.ctrIso
