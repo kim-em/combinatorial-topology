@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""Published proof comparison (PLAN §10.2 M2, §11.1 item 6): docs/ProofComparison.md.
+
+Usage (from diagram/):
+  python3 -I Tests/MathlibProofs/tools/compare_metrics.py            # regenerate the document
+  python3 -I Tests/MathlibProofs/tools/compare_metrics.py --check    # fail if it is stale (CI)
+  python3 -I Tests/MathlibProofs/tools/compare_metrics.py --measure [RUNS]
+      # re-measure elaboration times and baseline citations into tools/comparison_inputs.json
+      # (needs a built package: run with LAKE_RESTORE_ARTIFACTS=true after `lake build` of the
+      # files below), then regenerate the document
+
+`--check` and plain generation read only files in the repository: the baseline metrics are those
+of `manifest.json` (R0, `baseline_metrics.py`), the re-proof and demo metrics are recomputed from
+the Lean sources with the same counting (`baseline_metrics.metrics`), and measured quantities
+(times, baseline lemma citations) come from `tools/comparison_inputs.json`.
+
+Counting, per proof body (statement, attributes and docstring excluded; a re-proof body runs from
+the `:=` that ends its statement to the next command at column 0):
+* code lines and tokens: `baseline_metrics.metrics` (nonblank, not comment-only; trailing `--`
+  comments dropped before tokenizing);
+* positional: `slice_lhs`/`slice_rhs`, plus every numeric layer position (`at i j`, `at i..j`,
+  `select i`) of a diagram or action step; tie-breaks (`occ n`, `#k`, `including t`) are counted
+  separately;
+* law moves: steps that cite a law or hypothesis (each rule of a `diagram_rw`/`action_rw`/
+  `action_scalar_rw` list, `diagram_insert`, `diagram_slide`, `diagram_contract_antipode`,
+  `diagram_exact`, a block `apply` or `slide`, an ordinary `rw` rule or `exact`, a term proof);
+* structural steps: `diagram_exchange`/`action_exchange`/`action_scalar_exchange`/block
+  `exchange`, `diagram_expand`, `action_collect`, `diagram_convolution`, and the closes;
+* baseline citations: the lemma names in the baseline's `rw`/`simp`/`simp_rw`/`simp only` lists
+  and `exact`/`apply` heads (most are structural bookkeeping: associativity, whiskering);
+* time: `elaborating proof of <decl>` of `lake env lean -Dtrace.profiler=true`, minimum over the
+  runs, baseline and re-proof measured in the same session.
+"""
+import json, os, re, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PKG = os.path.normpath(os.path.join(HERE, '..', '..', '..'))       # diagram/
+ROOT = os.path.dirname(PKG)
+sys.path.insert(0, HERE)
+import baseline_metrics as bm                                       # noqa: E402
+
+OUT = os.path.join(ROOT, 'docs', 'ProofComparison.md')
+INPUTS = os.path.join(HERE, 'comparison_inputs.json')
+MANIFEST = os.path.join(HERE, '..', 'manifest.json')
+
+RP, DM = 'Tests/Reproofs/', 'Tests/Demos/'
+# Per baseline region (manifest `baseline.declaration` without `DiagramTests.MathlibProofs.`):
+# the re-proof (file, declaration) and its target-specific helpers.
+REPROOFS = {
+    'R1.braiding_leftUnitor_aux₂': [(RP + 'R1BraidingLeftUnitor', 'braiding_leftUnitor_aux₂')],
+    'R1.braiding_leftUnitor': [(RP + 'R1BraidingLeftUnitor', 'braiding_leftUnitor')],
+    'R2.one_comul': [(RP + 'R2BimonCompatibility', 'one_comul')],
+    'R2.mul_counit': [(RP + 'R2BimonCompatibility', 'mul_counit')],
+    'R2.compatibility': [(RP + 'R2BimonCompatibility', 'compatibility')],
+    'R3.hom_antipode': [(RP + 'R3HomAntipode', 'hom_antipode')],
+    'R4.one_smul': [(RP + 'R4ScalarRestriction', 'one_smul')],
+    'R4.mul_smul': [(RP + 'R4ScalarRestriction', 'mul_smul'),
+                    (RP + 'R4ScalarRestriction', 'scalarRestriction')],
+    'R4.scalarRestriction_hom': [(RP + 'R4ScalarRestriction', 'scalarRestriction_hom')],
+    'R5.tensor_associativity': [(RP + 'R5TensorAssociativity', 'tensor_associativity')],
+    'R5.Mon_tensor_mul_assoc': [(RP + 'R5TensorAssociativity', 'Mon_tensor_mul_assoc')],
+    'R5.tensorHom_one_hom': [(RP + 'R5TensorAssociativity', 'tensorHom_one_hom')],
+    'R5.tensorHom_mul_hom': [(RP + 'R5TensorAssociativity', 'tensorHom_mul_hom_explicit'),
+                             (RP + 'R5TensorAssociativity', 'tensorHom_mul_hom'),
+                             (RP + 'R5TensorAssociativity', 'isMonHom_tensorHom')],
+    'R6.mul_antipode₁': [(RP + 'R6MulAntipode', 'mul_antipode₁')],
+    'R6.mul_antipode₂': [(RP + 'R6MulAntipode', 'mul_antipode₂')],
+    'R6.mul_antipode': [(RP + 'R6MulAntipode', 'mul_antipode')],
+    'R7.antipode_comul₁': [(RP + 'R7AntipodeComul', 'antipode_comul₁')],
+    'R7.antipode_comul₂': [(RP + 'R7AntipodeComul', 'antipode_comul₂')],
+    'R7.antipode_comul': [(RP + 'R7AntipodeComul', 'antipode_comul')],
+    'R8.antipode_antipode': [(RP + 'R8AntipodeAntipode', 'antipode_antipode')],
+}
+# Derived tests (no Mathlib declaration): baseline = the local R0 file.
+DERIVED = {
+    'DerivedBraidedModule': (
+        [('Tests/MathlibProofs/DerivedBraidedModule', 'mul_smul'),
+         ('Tests/MathlibProofs/DerivedBraidedModule', 'one_smul')],
+        [(RP + 'DerivedBraidedModule', 'tensorHom_mul_hom'),
+         (RP + 'DerivedBraidedModule', 'tensorHom_one_hom'),
+         (RP + 'DerivedBraidedModule', 'isMonHom_tensorHom'),
+         (RP + 'DerivedBraidedModule', 'mul_smul'),
+         (RP + 'DerivedBraidedModule', 'one_smul'),
+         (RP + 'DerivedBraidedModule', 'braidedModule')]),
+    'DerivedAntipodeUnique': (
+        [('Tests/MathlibProofs/DerivedAntipodeUnique', 'antipode_unique_conv'),
+         ('Tests/MathlibProofs/DerivedAntipodeUnique', 'antipode_unique')],
+        [(RP + 'DerivedAntipodeUnique', 'antipode_unique'),
+         (RP + 'DerivedAntipodeUnique', 'antipode_unique_conv')]),
+}
+# Readable scripts (`diagram conventional` blocks, Tests/Demos/).
+DEMOS = {
+    'R3.hom_antipode': [(DM + 'R3', 'hom_antipode')],
+}
+# The two long helpers of §11.1 item 6.
+LONG = ['R6.mul_antipode₂', 'R7.antipode_comul₂']
+# Shared template cost: declarations used by several targets (counted whole, statement included).
+SHARED = [
+    # (file, text that starts the declaration, label, used by)
+    ('Diagram/Conventional/Convolution', 'theorem conv_mul_eq_one_iff', 'conv_mul_eq_one_iff',
+     'R3, R6, R7, R8, uniqueness'),
+    ('Diagram/Conventional/Convolution', 'theorem conv_eq_of_inverses', 'conv_eq_of_inverses',
+     'R3, R6, R7, R8'),
+    ('Diagram/Tactic/Convolution', 'macro "diagram_convolution"', 'diagram_convolution (macro)',
+     'R3, R6, R7, R8'),
+    ('Diagram/Conventional/Braided', 'theorem tensorμ_unfold', 'tensorμ_unfold',
+     'R2, R5, R6, R7'),
+    ('Diagram/Tactic/Select', 'syntax (name := diagramContractAntipode)',
+     'diagram_contract_antipode (syntax)', 'R3, R6, R7, R8'),
+    ('Diagram/Tactic/Select', 'elab_rules : tactic\n  | `(tactic| diagram_contract_antipode',
+     'diagram_contract_antipode (elaborator)', 'R3, R6, R7, R8'),
+    ('Diagram/Tactic/Template/Mathlib', 'diagram_template HopfMonoid', 'HopfMonoid (template)',
+     'R3 script'),
+    ('Diagram/Tactic/Template/Mathlib', 'diagram_template ModuleObject', 'ModuleObject (template)',
+     'R4 script'),
+    ('Diagram/Tactic/Template/Mathlib', 'diagram_template MonoidObject', 'MonoidObject (template)',
+     'R4, R6 scripts'),
+]
+
+# Why the regressions of §1.2 occur (checked against the table by hand when it changes).
+REGRESSION_NOTE = (
+    'R2: the baselines are one-word `simp` calls over the `@[simp]` bimonoid lemmas, which the '
+    're-proofs spell out as the two or three laws used; `compatibility` folds the middle '
+    'crossing into `tensorμ` at a numeric layer (`at 3 3`). R4: the action fragment has no '
+    'pattern-directed steps yet, so the re-proof still uses numeric layer positions '
+    '(`action_* … at i j`); the readable script waits on the action-mode block commands '
+    '(interface request R4). R5: the re-proofs unfold `tensorμ` and track the crossings '
+    'explicitly (`tensor_associativity` exchanges its two disjoint crossings `at 1`), and the coherence factorisation of each step costs more than Mathlib\'s '
+    '`simp`/`monoidal` there; the line count is about even.')
+
+# ---------------------------------------------------------------- source extraction
+
+def read(rel):
+    with open(os.path.join(PKG, rel + '.lean'), encoding='utf-8') as fh:
+        return fh.read().split('\n')
+
+DECL = r'^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable)\s+)*' \
+       r'(?:theorem|lemma|def|abbrev|instance)\s+{}(?=[\s:({{\[]|$)'
+
+def find_decl(ls, name, rel):
+    pat = re.compile(DECL.format(re.escape(name)))
+    hits = [i for i, l in enumerate(ls) if pat.match(l)]
+    if len(hits) != 1:
+        raise SystemExit(f'compare_metrics: {rel}: {len(hits)} declarations named {name}')
+    return hits[0]
+
+def decl_end(ls, i):
+    """First line after declaration i (next nonblank line at column 0)."""
+    j = i + 1
+    while j < len(ls) and not (ls[j] and not ls[j][0].isspace()):
+        j += 1
+    while j > i + 1 and not ls[j - 1].strip():
+        j -= 1
+    return j
+
+def strip_comment(l):
+    return re.sub(r'(^|\s)--.*$', '', l)
+
+def body(rel, name):
+    """Proof body lines of `name` in `rel`: after the `:=` (or `where`) ending its statement."""
+    ls = read(rel)
+    i = find_decl(ls, name, rel)
+    end = decl_end(ls, i)
+    depth = 0
+    for j in range(i, end):
+        s = strip_comment(ls[j])
+        for m in re.finditer(r'[()\[\]{}]|:=|\bwhere\b', s):
+            t = m.group(0)
+            if t in '([{': depth += 1
+            elif t in ')]}': depth -= 1
+            elif depth == 0:
+                rest = s[m.end():]
+                mode = 'where' if t == 'where' else \
+                    'by' if re.match(r'\s*by\b', rest) else 'term'
+                rest = re.sub(r'^\s*by\b', '', rest)
+                return ([rest] if rest.strip() else []) + ls[j + 1:end], j + 1, mode
+    raise SystemExit(f'compare_metrics: {rel}: no `:=` ends the statement of {name}')
+
+def whole(rel, start):
+    ls = read(rel)
+    text = '\n'.join(ls)
+    k = text.find(start)
+    if k < 0:
+        raise SystemExit(f'compare_metrics: {rel}: `{start}` not found')
+    i = text[:k].count('\n')
+    return ls[i:decl_end(ls, i)]
+
+def code_text(ls):
+    """The code of `ls` as baseline_metrics counts it, trailing comments dropped."""
+    out, depth = [], 0
+    for l in ls:
+        s = l.strip()
+        if depth:
+            depth += s.count('/-') - s.count('-/'); continue
+        if s.startswith('/-'):
+            depth = s.count('/-') - s.count('-/'); continue
+        if not s or s.startswith('--'): continue
+        out.append(strip_comment(l))
+    return out
+
+def top_level_items(s):
+    """Number of comma-separated items of a bracketed list body."""
+    depth, n = 0, 1
+    for c in s:
+        if c in '([{': depth += 1
+        elif c in ')]}': depth -= 1
+        elif c == ',' and depth == 0: n += 1
+    return n if s.strip() else 0
+
+def bracket_list(line, at):
+    """The contents of the `[...]` list starting at index `at` of `line`."""
+    depth = 0
+    for k in range(at, len(line)):
+        if line[k] == '[': depth += 1
+        elif line[k] == ']':
+            depth -= 1
+            if depth == 0: return line[at + 1:k]
+    return line[at + 1:]
+
+STRUCT = re.compile(r'\b(diagram_exchange|action_exchange|action_scalar_exchange|diagram_expand|'
+                    r'action_collect|diagram_convolution|diagram_close|action_close)\b|'
+                    r'^\s*(?:(?:lhs|rhs)\s+)?(?:exchange|close)\b')
+
+def moves(ls, mode):
+    """(law moves, structural steps, numeric positions, tie-breaks) of a body."""
+    law = struct = pos = tie = 0
+    code = code_text(ls)
+    term = mode == 'term' and not any(re.search(r'\bby\b', l) for l in code)
+    for l in code:
+        pos += len(re.findall(r'\bslice_(?:lhs|rhs)\b', l))
+        diag = re.search(r'\b(diagram_\w+|action_\w+)\b', l)
+        block = re.match(r'\s*(?:(?:lhs|rhs)\s+)?(apply|slide|select|exchange)\b', l)
+        if diag or block:
+            pos += len(re.findall(r'\bat\s+\d+(?:\s*\.\.\s*\d+|\s+\d+)*', l))
+            pos += len(re.findall(r'^\s*(?:(?:lhs|rhs)\s+)?select\s+\d', l))
+            tie += len(re.findall(r'\bocc\s+\d|#\d|\bincluding\b', l))
+        struct += len(STRUCT.findall(l))
+        for m in re.finditer(r'\b(diagram_rw|action_rw|action_scalar_rw|rw)\b[^\[]*\[', l):
+            law += top_level_items(bracket_list(l, m.end() - 1))
+        law += len(re.findall(r'\b(diagram_insert|diagram_slide|diagram_contract_antipode|'
+                              r'diagram_exact)\b', l))
+        if re.match(r'\s*(?:(?:lhs|rhs)\s+)?(apply|slide)\b', l): law += 1
+        if re.match(r'\s*exact\b', l): law += 1
+    if term: law += 1
+    return dict(law=law, struct=struct, pos=pos, tie=tie)
+
+def measure_part(rel, name):
+    b, line, mode = body(rel, name)
+    m = bm.metrics(b)
+    mv = moves(b, mode)
+    return dict(file=rel + '.lean', decl=name, line=line, mode=mode, code=m['code_lines'],
+                tokens=m['tokens'], **mv)
+
+# ---------------------------------------------------------------- measurement (--measure)
+
+def lean_ns(rel):
+    for l in read(rel):
+        m = re.match(r'namespace\s+(\S+)', l)
+        if m: return m.group(1)
+    return ''
+
+def timings(rel, runs):
+    """`elaborating proof of` times (seconds, minimum over runs) for every declaration of rel."""
+    best = {}
+    for _ in range(runs):
+        tmp = tempfile.mkdtemp(prefix='compare.', dir='/var/tmp')
+        try:
+            out = subprocess.run(['lake', 'env', 'lean', '-Dtrace.profiler=true',
+                                  '-Dtrace.profiler.threshold=0', rel + '.lean'], cwd=PKG,
+                                 capture_output=True, text=True, env=dict(os.environ, TMPDIR=tmp))
+        finally:
+            for f in os.listdir(tmp):
+                os.remove(os.path.join(tmp, f))
+            os.rmdir(tmp)
+        for l in (out.stdout + out.stderr).split('\n'):
+            m = re.search(r'\[([0-9.]+)\] ✅️ elaborating proof of (\S+)', l)
+            if m:
+                k, v = m.group(2), float(m.group(1))
+                best[k] = min(v, best.get(k, v))
+    return best
+
+def citations(text):
+    n = 0
+    for m in re.finditer(r'\b(?:rw|simp_rw|simp only|simp|simpa only|simpa)\s*\[', text):
+        n += top_level_items(bracket_list(text, m.end() - 1))
+    n += len(re.findall(r'\b(?:exact|apply)\s+[A-Za-z_]', text))
+    return n
+
+def measure(runs):
+    man = json.load(open(MANIFEST, encoding='utf-8'))
+    mathlib = os.path.join(PKG, '.lake', 'packages', 'mathlib')
+    rev = subprocess.run(['git', '-C', mathlib, 'rev-parse', 'HEAD'], capture_output=True,
+                         text=True, check=True).stdout.strip()
+    if rev != man['mathlib_revision']:
+        raise SystemExit(f'compare_metrics: Mathlib package at {rev}, manifest at '
+                         f'{man["mathlib_revision"]}')
+    cit = {}
+    for e in man['entries']:
+        ls = open(os.path.join(mathlib, e['source']['file']), encoding='utf-8').read().split('\n')
+        a, b = e['source']['proof_body_lines']
+        cit[e['baseline']['declaration']] = citations('\n'.join(code_text(ls[a - 1:b])))
+    files = {e['baseline']['file'][len('diagram/'):-len('.lean')] for e in man['entries']}
+    for parts in REPROOFS.values(): files |= {r for r, _ in parts}
+    for base, parts in DERIVED.values(): files |= {r for r, _ in base + parts}
+    for parts in DEMOS.values(): files |= {r for r, _ in parts}
+    for b, _ in DERIVED.values():
+        for r, n in b:
+            cit[lean_ns(r) + '.' + n] = citations('\n'.join(code_text(body(r, n)[0])))
+    time = {}
+    for rel in sorted(files):
+        print(f'compare_metrics: timing {rel} ({runs} runs)', file=sys.stderr)
+        time.update({k: round(v * 1000) for k, v in timings(rel, runs).items()})
+    data = dict(runs=runs, note='elaboration ms, minimum over the runs; baseline citations',
+                elab_ms=dict(sorted(time.items())), baseline_citations=dict(sorted(cit.items())))
+    with open(INPUTS, 'w', encoding='utf-8') as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=1)
+        fh.write('\n')
+
+# ---------------------------------------------------------------- the document
+
+def fmt_ms(v):
+    return '—' if v is None else str(v)
+
+def render():
+    man = json.load(open(MANIFEST, encoding='utf-8'))
+    inp = json.load(open(INPUTS, encoding='utf-8'))
+    T, CIT = inp['elab_ms'], inp['baseline_citations']
+    missing = []
+
+    def part_row(p):
+        # A structure-instance body (`where`) has no `elaborating proof of` node: its fields
+        # are the separately timed laws.
+        k = lean_ns(p['file'][:-5]) + '.' + p['decl']
+        if k not in T and p['mode'] != 'where': missing.append(k)
+        p['ms'] = T.get(k)
+        return p
+
+    def total(ps):
+        r = {k: sum(p[k] for p in ps) for k in ('code', 'tokens', 'pos', 'tie', 'law', 'struct')}
+        r['ms'] = sum(p['ms'] or 0 for p in ps)
+        return r
+
+    base = {}
+    for e in man['entries']:
+        key = e['baseline']['declaration'][len('DiagramTests.MathlibProofs.'):]
+        m = e['metrics']
+        base[key] = dict(id=e['id'], decl=e['mathlib_declaration'][len('CategoryTheory.'):],
+                         src=f"{e['source']['file'].split('Monoidal/')[1]}:"
+                             f"{e['source']['proof_body_lines'][0]}–"
+                             f"{e['source']['proof_body_lines'][1]}",
+                         code=m['code_lines'], tokens=m['tokens'],
+                         slices=m['slice_lhs'] + m['slice_rhs'],
+                         cit=CIT.get(e['baseline']['declaration']),
+                         ms=T.get(e['baseline']['declaration']))
+        if e['baseline']['declaration'] not in T: missing.append(e['baseline']['declaration'])
+    for k in REPROOFS:
+        if k not in base: raise SystemExit(f'compare_metrics: {k} is not a manifest region')
+
+    L = []
+    w = L.append
+    w('# Proof comparison: Mathlib baselines, diagram re-proofs and readable scripts')
+    w('')
+    w('Generated by `diagram/Tests/MathlibProofs/tools/compare_metrics.py` (do not edit; CI runs '
+      '`--check`). PLAN §11.1 item 6 and §10.2 M2.')
+    w('')
+    w(f"- Mathlib `{man['mathlib_revision']}`, Lean `{man['lean']}`. Baseline counts are R0's "
+      '(`Tests/MathlibProofs/manifest.json`, `baseline_metrics.py`); the re-proofs are counted '
+      'from their Lean sources with the same function.')
+    w('- **Lines**: nonblank code lines of the proof body (statement, docstring and comments '
+      'excluded). **Tok**: tokens, trailing comments dropped. **Pos**: positional selectors, '
+      'i.e. `slice_lhs`/`slice_rhs` plus every numeric layer position (`at i j`, `at i..j`) of '
+      'a diagram step; **tie**: occurrence tie-breaks (`occ n`, `#k`, `including t`). '
+      '**Moves**: steps that cite a law or hypothesis; **str**: structural steps (exchange, '
+      'expand, collect, convolution reduction, close). **Cit**: lemma names cited by the '
+      "baseline's `rw`/`simp` lists and `exact`/`apply` (mostly structural bookkeeping).")
+    w(f"- **ms**: `elaborating proof of <decl>` (`lake env lean -Dtrace.profiler=true`), minimum "
+      f"of {inp['runs']} runs, baseline and re-proof measured in the same session on "
+      f"{man['machine'].split(';')[0]}; it excludes statement elaboration, kernel checking and "
+      'the file header.')
+    w('- Re-proof files: `diagram/Tests/Reproofs/`; readable scripts: `diagram/Tests/Demos/`. '
+      'Target-specific helpers are listed under their target and included in its totals; '
+      'shared template cost is in §1.3.')
+    w('')
+    w('## 1. Like proof regions')
+    w('')
+    w('### 1.1 Baseline and re-proof')
+    w('')
+    w('| ID | Mathlib declaration (body) | Lines | Tok | Slices | Cit | ms | Re-proof (helpers indented) '
+      '| Lines | Tok | Pos / tie | Moves / str | ms |')
+    w('|---|---|---:|---:|---:|---:|---:|---|---:|---:|---|---|---:|')
+    per_id, rows_by_key = {}, {}
+    for key, parts in REPROOFS.items():
+        b = base[key]
+        ps = [part_row(measure_part(r, n)) for r, n in parts]
+        rows_by_key[key] = (b, ps)
+        per_id.setdefault(b['id'], []).append((b, ps))
+        for i, p in enumerate(ps):
+            left = (f"| {b['id']} | `{b['decl']}` ({b['src']}) | {b['code']} | {b['tokens']} | "
+                    f"{b['slices']} | {fmt_ms(b['cit'])} | {fmt_ms(b['ms'])} ") if i == 0 \
+                else '| | | | | | | '
+            name = ('`' if i == 0 else '&nbsp;&nbsp;↳ `') + p['decl'] + '`'
+            w(left + f"| {name} ({p['file'].split('/')[-1]}:{p['line']}) | {p['code']} | "
+                     f"{p['tokens']} | {p['pos']} / {p['tie']} | {p['law']} / {p['struct']} | "
+                     f"{fmt_ms(p['ms'])} |")
+    w('')
+    w('### 1.2 Totals per target, and the two long helpers')
+    w('')
+    w('| Target | Baseline lines | Tok | Slices | ms | Re-proof lines (incl. helpers) | Tok | Pos | '
+      'Moves | ms | Lines saved |')
+    w('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|')
+
+    def total_row(label, pairs):
+        bl = sum(b['code'] for b, _ in pairs); bt = sum(b['tokens'] for b, _ in pairs)
+        bs = sum(b['slices'] for b, _ in pairs)
+        bms = [b['ms'] for b, _ in pairs]
+        bms = None if None in bms else sum(bms)
+        r = total([p for _, ps in pairs for p in ps])
+        saved = f"{round(100 * (bl - r['code']) / bl)}%" if bl else '—'
+        w(f"| {label} | {bl} | {bt} | {bs} | {fmt_ms(bms)} | {r['code']} | {r['tokens']} | "
+          f"{r['pos']} | {r['law']} | {fmt_ms(r['ms'])} | {saved} |")
+        return bl, r, bms
+
+    allpairs, regress = [], []
+    for i, pairs in per_id.items():
+        bl, r, bms = total_row(i, pairs); allpairs += pairs
+        why = []
+        if r['code'] > bl: why.append(f"{r['code']} lines against {bl}")
+        if r['pos']: why.append(f"{r['pos']} numeric layer position(s)")
+        if bms is not None and r['ms'] > bms: why.append(f"{r['ms']} ms against {bms}")
+        if why: regress.append(f"{i} ({', '.join(why)})")
+    total_row('**R1–R8**', allpairs)
+    lb, lr, _ = total_row('**`mul_antipode₂` + `antipode_comul₂`**', [rows_by_key[k] for k in LONG])
+    w('')
+    ok = lr['code'] <= lb / 2
+    w(f"**The 50% target (§11.1 item 6).** The two long helper bodies take {lb} code lines and "
+      f"{sum(rows_by_key[k][0]['slices'] for k in LONG)} positional slices in Mathlib and "
+      f"{lr['code']} lines with {lr['pos']} positional selectors as re-proofs: "
+      f"{round(100 * (lb - lr['code']) / lb)}% fewer lines, so the target "
+      f"{'is met' if ok else 'is **not** met'}. "
+      'The saving is not hidden in an opaque tactic: each remaining line is one named law in '
+      'the direction of its Lean theorem (`diagram_contract_antipode` is the one Hopf-specific '
+      'shortcut and cites `antipode_left`/`antipode_right`), and the structural bookkeeping '
+      'that the baseline spells out (`slice_lhs` ranges, `Category.assoc`, `whisker_exchange`, '
+      '`tensorHom_def`) is done by the checked coherence factorisation of every step. The '
+      'shared cost of that machinery is in §1.3; it is not counted against any one proof.')
+    w('')
+    w('**Regressions (§11.1 item 6).** ' + ('; '.join(regress) if regress else 'none') + '. '
+      + REGRESSION_NOTE)
+    w('')
+    w('### 1.3 Shared template cost (not in any target total)')
+    w('')
+    w('| Declaration | File | Code lines | Tokens | Used by |')
+    w('|---|---|---:|---:|---|')
+    sl = st = 0
+    for rel, start, label, used in SHARED:
+        ls = whole(rel, start)
+        m = bm.metrics(ls)
+        sl += m['code_lines']; st += m['tokens']
+        w(f"| `{label}` | `diagram/{rel}.lean` | {m['code_lines']} | {m['tokens']} | {used} |")
+    w(f'| **total** | | {sl} | {st} | |')
+    w('')
+    w('The layer engine itself (reification, coherence factorisation, `rewriteAuto`, the block '
+      'elaborator) is general infrastructure (`Diagram/Conventional/*`, `Diagram/Tactic/*`) used '
+      'by every template, and is not counted here.')
+    w('')
+    w('### 1.4 Derived tests (no Mathlib declaration)')
+    w('')
+    w('| Test | Baseline (R0, local) lines | Tok | ms | Re-proof parts | Lines | Tok | Pos | Moves | ms |')
+    w('|---|---:|---:|---:|---|---:|---:|---:|---:|---:|')
+    for k, (bparts, rparts) in DERIVED.items():
+        bb = [part_row(measure_part(r, n)) for r, n in bparts]
+        rr = [part_row(measure_part(r, n)) for r, n in rparts]
+        B, R = total(bb), total(rr)
+        w(f"| {k} | {B['code']} | {B['tokens']} | {fmt_ms(B['ms'])} | "
+          f"{', '.join('`' + p['decl'] + '`' for p in rr)} | {R['code']} | {R['tokens']} | "
+          f"{R['pos']} | {R['law']} | {fmt_ms(R['ms'])} |")
+    w('')
+    w('The derived baselines are one-line term proofs that call the R0 copies of R4 and of '
+      '`left_inv_eq_right_inv`; the re-proofs instead rebuild the morphism law (braided module) '
+      'and the inverse argument (uniqueness) as diagram moves, so they are longer by design.')
+    w('')
+    w('### 1.5 Readable scripts (`diagram conventional` blocks)')
+    w('')
+    w('| ID | Declaration | Baseline lines / slices | Re-proof lines / pos | Script | Lines | Tok '
+      '| Pos / tie | Moves / str | ms |')
+    w('|---|---|---|---|---|---:|---:|---|---|---:|')
+    for key, parts in DEMOS.items():
+        b, rps = rows_by_key[key]
+        R = total(rps)
+        for p in [part_row(measure_part(r, n)) for r, n in parts]:
+            w(f"| {b['id']} | `{b['decl']}` | {b['code']} / {b['slices']} | {R['code']} / "
+              f"{R['pos']} | `{p['file'].split('/')[-1]}`:{p['line']} | {p['code']} | "
+              f"{p['tokens']} | {p['pos']} / {p['tie']} | {p['law']} / {p['struct']} | "
+              f"{fmt_ms(p['ms'])} |")
+    w('')
+    w('A script counts its `diagram conventional using …` header lines and one line per step, '
+      'including `close`; it replaces the layer tactics of the re-proof by the frozen grammar of '
+      '`docs/Syntax.md`, with no numeric layer range.')
+    w('')
+    if missing:
+        raise SystemExit('compare_metrics: no timing for ' + ', '.join(sorted(set(missing))) +
+                         '; run with --measure')
+    return '\n'.join(L) + '\n'
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ['--measure']:
+        measure(int(args[1]) if len(args) > 1 else 3)
+    doc = render()
+    if args[:1] == ['--check']:
+        cur = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else ''
+        if cur != doc:
+            sys.exit('compare_metrics: docs/ProofComparison.md is stale; regenerate with '
+                     '`python3 -I Tests/MathlibProofs/tools/compare_metrics.py` (from diagram/)')
+        print('compare_metrics: docs/ProofComparison.md is up to date')
+        return
+    with open(OUT, 'w', encoding='utf-8') as fh:
+        fh.write(doc)
+
+if __name__ == '__main__':
+    main()
