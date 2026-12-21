@@ -42,7 +42,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/ConesNormal.lean` | `ConesNormal P`: every atomic cone is checked and its decoding is its own normal form; the decision `conesNormal?` and `conesNormal?_sound`. |
 | `Diagram/Typing/Words.lean` | Cospans of checked typed 1-diagrams are words: a weak unit or the unique cospan of the atomic 1-cone of a positive generator (`word1D`, `word1`); for the regular slices of a typed 2-diagram, `slice_word`. |
 | `Diagram/Typing/ConeNbhd.lean`, `ConeCode.lean` | Windows `winZ`; restrictions and pullbacks along `.pt` windows (`restrictZ_base`, `pullbackZ_base`); the neighbourhood of a singular point of a 2-diagram (`nbRes2_sing`); codes decoding to windows (`code1_win`); the shape of decoded 1-rewrites (`decR1_facts`). |
-| `Diagram/Typing/ConeAtomic.lean` | Cones by index (`conesOf_getElem?`, `nCones_take_eq`), cone checks against a window of slices (`checkCone_down`); the pullback at a cone is not an identity (`cone_win_ne_id`) and is decoded by the one-cone rewrite (`cone_win_code`); the cone at a unit-free point (`cone_point`); `cone_atomic`. |
+| `Diagram/Typing/ConeAtomic.lean` | Cones by index (`conesOf_getElem?`, `nCones_take_eq`), cone checks against a window of slices (`checkCone_down`); the pullback at a cone is not an identity (`cone_win_ne_id`) and is decoded by the one-cone rewrite (`cone_win_code`); the cone at a unit-free point (`cone_point`); `cone_atomic`, `cone_count`. |
 | `Tests/Typing/ConeAtomic.lean` | `conesNormal?` on the monoid presentation (kernel `decide`); axiom audit of the above. |
 | `Tests/Typing/Attach.lean` | Kernel checks of an attached diagram and of the embeddings of `f f` in `f f f`; axiom audit of the above. |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
@@ -287,6 +287,7 @@ the style of `NbBnd`) proves, for good embeddings:
   `[⟨0, k.body⟩]` decode to the same pullbacks (`cone_win_code`), so injectivity gives `a`'s
   legs. Forward and backward legs have their cones at the same positions: a kept cospan
   beside a cone would put a 1-dimensional generator at a point whose reference is a 2-cone.
+  So both legs have the same number of cones (`cone_count`).
   The weak-unit hypothesis is needed: a cone `[] → ⟨id, id⟩` beside another cone breaks the
   index matching.
 

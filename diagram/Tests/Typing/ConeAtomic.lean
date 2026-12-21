@@ -31,6 +31,9 @@ example : ConesNormal Mon := conesNormal?_sound (by decide +kernel)
 /-- info: 'Diagram.Typing.cone_atomic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms cone_atomic
+/-- info: 'Diagram.Typing.cone_count' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_count
 /-- info: 'Diagram.Typing.slice_word' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms slice_word
