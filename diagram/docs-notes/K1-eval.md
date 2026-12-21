@@ -6,8 +6,9 @@ events, and the binary interchanger.
 
 **Release label.** The internal mode is still the *free-presentation release*: evaluation is
 established for stated models of dimension `n ≤ 2` and for checked 2-cells that resolve into
-heights (`resolveH`). That every checked, locally typed 2-cell resolves, soundness of N4
-normalisation for evaluation, and `n = 3` are not established.
+heights (`resolveH`). That every checked, locally typed 2-cell without weak units under its
+cones resolves, soundness of N4 normalisation for evaluation, and `n = 3` are not established.
+Diagrams with weak units under their cones do not resolve exactly (§8).
 
 ## 1. Files
 
@@ -23,6 +24,7 @@ normalisation for evaluation, and `n = 3` are not established.
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
 | `Tests/Internal/EvalHeight.lean` | The contracted beads (RV Example 1): one height, read back by `resolveH`, with the value of the uncontracted diagram. |
 | `Tests/Internal/EvalGComp.lean` | The trees `(m ▷ f) ; m` and `f ◁ m`, their events and codes; the whiskering law on `f ◁ m ▷ f`. |
+| `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -143,13 +145,35 @@ source is empty could sit past the end, and whiskering would move it into `v`.
   `𝟙` commute in any bicategory).
 - Resolution of `m ; m`, `(f m) ; m` and a rejected code, by kernel `decide`.
 
-## 8. Not done (next deliveries)
+## 8. Degeneracies and the resolution theorem
 
-- **Resolution theorem.** That every checked, locally typed (K2 `LocalTyped`) 2-diagram with one
-  event per singular height passes `resolve`. `resolve` is a decided check; the theorem
-  needs two facts: that K2's local typing at a 1-generator point gives the declared boundary,
-  and that a shifted atomic cospan applied to a word gives the spliced word (K2's whiskering
-  lemmas, `wt/k2-whisker`, not yet on main).
+Local typing is invariant under the permitted degeneracies (identity levels and weak units).
+Resolution reads codes exactly. `Tests/Internal/EvalResolve.lean` checks two examples by kernel
+`decide`:
+
+- `m` followed by an identity cospan `⟨[], []⟩` is checked and locally typed. `resolve` (one
+  event per height) rejects it. `resolveH` reads the identity cospan as the empty height and
+  accepts it.
+- `m` on the word `f · u · f`, where `u = ⟨.id, .id⟩` is a weak unit and the cone of `m` covers
+  all three cospans, is checked and locally typed, but neither `resolve` nor `resolveH` accepts
+  it. Its cospan is not a shifted atomic cone.
+
+So "every checked, locally typed 2-diagram resolves" is false for exact resolution. The
+resolution theorem is stated for `resolveH`, for diagrams with no weak unit under a cone. A
+diagram with weak units under its cones has to be evaluated through its normal form. In the test
+presentations the atomic cones have no weak units (`id x` is the empty word).
+
+The route for unit-free diagrams: at the singular point of each forward cone, local typing gives
+`NF(d//p) = NF(Id ⟦g⟧)`. For a cone with a unit-free source, the neighbourhood should be the one-cone
+diagram over that source, and both sides should be their own normal forms. Decoding is injective on
+checked codes (`DecInj`), so the cone is the atomic cone of `g`, moved to its offset. The
+neighbourhood and normal-form steps are K2 lemmas (interface request).
+
+## 9. Not done (next deliveries)
+
+- **Resolution theorem** for unit-free diagrams, by the route of §8. Two facts are needed from
+  K2: the recognition of a cone as its generator's atomic cone, and that the regular slices of a
+  checked, locally typed 2-diagram are words of letters (`letter?`).
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
