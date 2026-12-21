@@ -25,6 +25,7 @@ values `aᵢ` for its explicit parameters, in order (on the same line as `using`
 | `side? select s` | records the layer range of `s`; the goal is unchanged |
 | `side? apply ←? r at s` | `rewriteBlock` on the range of `s` (as `diagram_rw side [←? r] at i j`) |
 | `side? apply ←? r` | the selection if there is one on that side, otherwise the pattern-directed rewrite of `diagram_rw side [←? r]` |
+| `side? apply ←? r #k` | the pattern-directed rewrite at the `k`-th exposable occurrence (as `diagram_rw side [←? r] occ k`) |
 | `side? exchange at s` | `exchangeLayers` (as `diagram_exchange side at i`); `s` is `i..i+1`, or `i` |
 | `side? slide f… at s` | the pattern-directed rewrite by a naturality law of `T` for the atom selected by `s`, whose instance mentions `f…`, at an occurrence that includes the atom |
 | `close` | `proveCoherentModExchange` (as `diagram_close`) |
@@ -73,9 +74,10 @@ syntax (name := convRuleTerm) "(" term ")" : diagConvRule
 declare_syntax_cat diagramConvStep (behavior := symbol)
 /-- `side? select s`: set the selection. -/
 syntax (name := convSelect) (diagSide)? &"select " diagConvSel : diagramConvStep
-/-- `side? apply ←? r (at s)?`: rewrite by `r`. -/
-syntax (name := convApply) (diagSide)? "apply " ("← ")? diagConvRule (" at " diagConvSel)? :
-  diagramConvStep
+/-- `side? apply ←? r (#k)? (at s)?`: rewrite by `r`; `#k` picks the `k`-th occurrence of a
+pattern-directed rewrite. -/
+syntax (name := convApply) (diagSide)? "apply " ("← ")? diagConvRule (" #" num)?
+  (" at " diagConvSel)? : diagramConvStep
 /-- `side? exchange (at s)?`: exchange two adjacent independent layers. -/
 syntax (name := convExchange) (diagSide)? &"exchange" (" at " diagConvSel)? : diagramConvStep
 /-- `side? slide f… at s`: slide the named morphisms through the selected atom. -/
@@ -228,25 +230,60 @@ def withCode {α} (code : String) (what : MessageData) (k : TacticM α) : Tactic
 /-- The selection: a side and a layer range. -/
 abbrev Selection := Option (Bool × Nat × Nat)
 
+/-- Display an occurrence (0-based selected layers) as `i..j` when consecutive, else `{i, j, …}`. -/
+def showOcc (sel : List Nat) : String :=
+  let ls := sel.map (· + 1)
+  match ls.head?, ls.getLast? with
+  | some a, some b =>
+    if ls == List.range' a ls.length then (if a == b then s!"{a}" else s!"{a}..{b}")
+    else "{" ++ ", ".intercalate (ls.map toString) ++ "}"
+  | _, _ => "{}"
+
 /-- `apply`. -/
 def runApply (cx : Ctx) (sel : Selection) (rhs symm : Bool) (r : TSyntax `diagConvRule)
-    (s? : Option (TSyntax `diagConvSel)) : TacticM Unit := withMainContext do
+    (k? : Option (TSyntax `num)) (s? : Option (TSyntax `diagConvSel)) : TacticM Unit :=
+    withMainContext do
   let range? ← match s? with
     | some s => some <$> resolveSel cx rhs s
     | none => pure <| match sel with
       | some (side, i, j) => if side == rhs then some (i, j) else none
       | none => none
+  if let (some k, some _) := (k?, range?) then
+    throwErrorAt k "diagram [unsupported/occurrence]: `apply r #k` with a selection is not \
+      supported in conventional mode yet; the selection already fixes the occurrence"
   let h ← elabBlockRule cx r symm
   Term.synthesizeSyntheticMVars (postpone := .yes)
   let e ← sideExpr rhs
+  let what := if symm then "target" else "source"
   let (new, pf) ← match range? with
     | some (i, j) =>
-      withCode "select/no-match" m!"layers {i}..{j} do not match the \
-          {if symm then "target" else "source"} of {r}" (rewriteBlock e i j h)
+      withCode "select/no-match" m!"layers {i}..{j} do not match the {what} of {r}"
+        (rewriteBlock e i j h)
     | none =>
-      withCode "select/no-match" m!"no occurrence of the {if symm then "target" else "source"} \
-          of {r} on {sideName rhs}" do
-        let (new, pf, _) ← rewriteAuto e h
+      -- Count the occurrences first (state restored), so that ambiguity and `#k` get their codes.
+      let occs ← do
+        let st ← saveState
+        try
+          let (_, os) ← findOccurrences e h
+          st.restore; pure (some (os.map (·.sel)))
+        catch _ => st.restore; pure none
+      let l ← do
+        let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq? | pure e
+        pure l
+      let occ? ← match occs, k? with
+        | some os, none =>
+          if os.size > 1 then
+            fail "select/ambiguous" m!"pattern {l} matches {os.size} times (layers \
+              {", ".intercalate (os.toList.map showOcc)}); add #k to choose"
+          pure none
+        | some os, some k =>
+          unless 1 ≤ k.getNat ∧ k.getNat ≤ os.size do
+            throwErrorAt k "diagram [select/out-of-range]: {r} has no occurrence #{k.getNat} \
+              ({os.size} occurrences on {sideName rhs})"
+          pure (some k.getNat)
+        | none, k => pure (k.map (·.getNat))
+      withCode "select/no-match" m!"no occurrence of the {what} of {r} on {sideName rhs}" do
+        let (new, pf, _) ← rewriteAuto e h occ?
         pure (new, pf)
   Term.synthesizeSyntheticMVarsNoPostponing
   replaceSide rhs new pf
@@ -366,8 +403,8 @@ def sideOf (s : Option (TSyntax ``diagSide)) : Bool := isRhs s
           let rhs := sideOf side
           let (i, j) ← withMainContext (resolveSel cx rhs s)
           pure (some (rhs, i, j))
-        | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[at $s]?) =>
-          runApply cx sel (sideOf side) rev.isSome r s
+        | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[#$k]? $[at $s]?) =>
+          runApply cx sel (sideOf side) rev.isSome r k s
           pure none
         | `(diagramConvStep| $[$side]? exchange $[at $s]?) =>
           runExchange cx sel (sideOf side) s
