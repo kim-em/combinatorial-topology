@@ -142,6 +142,11 @@ partial def split (e : Expr) : MetaM (Expr × Option Expr) := do
       some (← mkAppM ``split_monoidalComp #[← refl? f pf, ← refl? g pg]))
   | _ => return (e, none)
 
+register_option diagram.auxCoherence : Bool := {
+  defValue := true
+  descr := "diagram tactics: prove each coherence step as an auxiliary lemma"
+}
+
 /-- Prove `lhs = rhs` where both sides have the same layered diagram, i.e. they differ only by
 structural isomorphisms and by the splitting of `⊗ₘ`. -/
 def proveCoherent (lhs rhs : Expr) : MetaM Expr := perfNode "proveCoherent" do
@@ -155,6 +160,10 @@ def proveCoherent (lhs rhs : Expr) : MetaM Expr := perfNode "proveCoherent" do
   let mut p ← instantiateMVars m
   if let some pl := pl then p ← mkEqTrans pl p
   if let some pr := pr then p ← mkEqTrans p (← mkEqSymm pr)
+  -- Coherence proofs are large; checking each as its own auxiliary lemma keeps the proof term of
+  -- the theorem small (and identical coherence steps are shared).
+  if diagram.auxCoherence.get (← getOptions) then
+    p ← perfNode "auxLemma" <| mkAuxTheorem (← mkEq lhs rhs) p
   return p
 
 /-! ## Canonical displays as chains of factors
@@ -865,6 +874,42 @@ def insertAt (e : Expr) (k : Nat) (h : Expr) (left : Option Nat := none) :
   rewriteSplit e D (ls.take k) [] (ls.drop k) srcW srcW.length srcW.length h left
     (what := m!"the wires below layer {k}")
 
+/-- Exchange a single layer with an adjacent block of layers in one move, when the layer lies
+entirely to one side of the block (so that the block, as one morphism `g`, and the layer are on
+disjoint wires).  With `up = true` the layer is `hi` and the block `lo..hi-1` (the layer moves
+up); otherwise the layer is `lo` and the block `lo+1..hi` (it moves down).  This is one
+`whisker_exchange` of the composite `g`, so it costs two windowed coherence proofs instead of two
+per layer of the block.  Returns `none` if the layer is not on one side of the block. -/
+def exchangeBlock? (e : Expr) (lo hi : Nat) (up : Bool) : MetaM (Option (Expr × Expr)) :=
+    perfNode "exchangeBlock" do
+  let D ← reify e
+  let (_, sel, _) ← splitBlock D lo hi
+  let (u, block) := if up then (sel.getLast!, sel.dropLast) else (sel.head!, sel.tail)
+  if block.length < 2 then return none
+  let s := (block.map (·.left.length)).min?.getD 0
+  let r := (block.map (·.right.length)).min?.getD 0
+  -- The boundary shared by the layer and the block, and the layer's wires there.
+  let (w, uPos, uLen) := if up then (u.srcWires.length, u.pos, u.src.length)
+    else (u.tgtWires.length, u.pos, u.tgt.length)
+  let right := uPos ≥ w - r && w ≥ r
+  let left := uPos + uLen ≤ s
+  unless right || left do return none
+  -- The block as one morphism on its own wires.
+  let inner ← block.mapM fun ℓ => wrap (ℓ.left.drop s) ℓ.atom (ℓ.right.take (ℓ.right.length - r))
+  let (gX, _) ← homEnds inner.head!
+  let (_, gY) ← homEnds inner.getLast!
+  let g ← glue gX gY inner
+  -- The layer's atom, whiskered by the wires between it and the block.
+  let mid := if right then u.left.drop (w - r)
+    else ((if up then u.srcWires else u.tgtWires).drop (uPos + uLen)).take (s - uPos - uLen)
+  let h ← if right then wrap mid u.atom [] else wrap [] u.atom mid
+  let rule ← match up, right with
+    | true, true => mkAppM ``exchange_right #[g, h]    -- g ▷ _ ≫ _ ◁ h = _ ◁ h ≫ g ▷ _
+    | true, false => mkAppM ``exchange_left #[h, g]    -- _ ◁ g ≫ h ▷ _ = h ▷ _ ≫ _ ◁ g
+    | false, true => mkEqSymm (← mkAppM ``exchange_right #[g, h])   -- _ ◁ h ≫ g ▷ _ = …
+    | false, false => mkEqSymm (← mkAppM ``exchange_left #[h, g])   -- h ▷ _ ≫ _ ◁ g = …
+  return some (← rewriteBlock e lo hi rule)
+
 /-! ## Selections modulo interchange -/
 
 /-- Swap entries `j` and `j + 1` of an array. -/
@@ -893,6 +938,11 @@ def gatherLayers (e : Expr) (sel : List Nat) : MetaM (Expr × Expr × Nat × Nat
     -- Try to move layer `u` above the selected layers `first..u-1`.
     let up : MetaM (Expr × Expr × Array Bool) := do
       let mut c := cur; let mut p := pf; let mut t := tags
+      if let some (c', p') ← exchangeBlock? cur (first + 1) (u + 1) true then
+        let mut j := u
+        while j > first do
+          j := j - 1; t := swapAdj t j
+        return (c', ← mkEqTrans p p', t)
       let mut j := u
       while j > first do
         j := j - 1
@@ -901,6 +951,9 @@ def gatherLayers (e : Expr) (sel : List Nat) : MetaM (Expr × Expr × Nat × Nat
       return (c, p, t)
     let down : MetaM (Expr × Expr × Array Bool) := do
       let mut c := cur; let mut p := pf; let mut t := tags
+      if let some (c', p') ← exchangeBlock? cur (u + 1) (last + 1) false then
+        for j in [u:last] do t := swapAdj t j
+        return (c', ← mkEqTrans p p', t)
       for j in [u:last] do
         let (c', p') ← exchangeLayers c (j + 1)
         c := c'; p ← mkEqTrans p p'; t := swapAdj t j
