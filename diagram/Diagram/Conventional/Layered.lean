@@ -199,6 +199,22 @@ def splitBlock (D : LDiagram) (i j : Nat) : MetaM (List Layer × List Layer × L
   let ls := D.layers.toList
   return (ls.take (i - 1), (ls.drop (i - 1)).take (j - i + 1), ls.drop j)
 
+/-- Synthesise the instance metavariables of a rule that matching did not determine (e.g. the
+`[BimonObj N]` of `Δ[N]` on the side that was not matched, or a hypothesis such as
+`[IsCommMonObj A]` that occurs in neither side).  Fails if such an instance cannot be
+synthesised. -/
+def synthRemainingInstances (h : Expr) : MetaM Unit := do
+  for m in (← getMVars (← inferType h)) ++ (← getMVars h) do
+    if ← m.isAssigned then continue
+    let ty ← instantiateMVars (← m.getType)
+    if ty.hasExprMVar then continue
+    if (← isClass? ty).isNone then continue
+    let some inst ← synthInstance? ty
+      | throwError "diagram: the rule needs an instance of{indentExpr ty}\nwhich cannot be \
+          synthesized here"
+    unless ← isDefEq (.mvar m) inst do
+      throwError "diagram: instance mismatch for{indentExpr ty}"
+
 /-- `X₁ ⊗ (X₂ ⊗ … )` for a nonempty list of wires. -/
 private def tensorWires : List Expr → MetaM (Option Expr)
   | [] => return none
@@ -399,9 +415,11 @@ def rewriteSplit (e : Expr) (D : LDiagram) (before block after : List Layer) (sr
     let window := (srcW.drop k).take ruleW.length
     let ok ← (window.zip ruleW).allM fun (a, b) => sameObj a b
     unless ok do s.restore; continue
+    try synthRemainingInstances h
+    catch ex => errs := errs.push m!"with {k} wire(s) on the left: {ex.toMessageData}"; s.restore; continue
     let h ← instantiateMVars h
     let some (_, l, r) := (← whnfR (← inferType h)).eq? | unreachable!
-    if l.hasExprMVar || r.hasExprMVar then
+    if l.hasExprMVar || r.hasExprMVar || h.hasExprMVar then
       errs := errs.push m!"with {k} wire(s) on the left: the rule has uninstantiated \
         metavariables{indentExpr (← inferType h)}\n(supply its arguments explicitly)"
       s.restore; continue

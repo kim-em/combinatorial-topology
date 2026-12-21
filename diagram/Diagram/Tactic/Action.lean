@@ -248,7 +248,10 @@ def rwA (C e : Expr) (i j : Nat) (h : Expr) : MetaM (Expr × Expr) := do
   let blockE ← mkDisplay (← midObj R before) block
   unless ← isDefEq l blockE do
     throwError "action: layers {i}..{j}{indentExpr blockE}\ndo not match{indentExpr l}"
+  synthRemainingInstances h
   let h ← instantiateMVars h
+  if h.hasExprMVar then
+    throwError "action: rule has uninstantiated metavariables{indentExpr (← inferType h)}"
   let l ← instantiateMVars l
   let r ← instantiateMVars r
   let Rl ← reifyA C l
