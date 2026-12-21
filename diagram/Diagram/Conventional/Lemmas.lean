@@ -1,0 +1,54 @@
+import Mathlib.Tactic.CategoryTheory.MonoidalComp
+
+/-!
+# Object-level lemmas for the conventional (Mathlib) adapter
+
+These are the congruence lemmas used by the proof-producing reifier in
+`Diagram.Conventional.Layered`.  The reifier first *splits* every `f ⊗ₘ g` occurring in the
+structural skeleton of a morphism (composition, whiskering, `⊗≫`) into `f ▷ _ ≫ _ ◁ g`, without
+touching the inside of atoms.  The result has one non-structural atom per layer, which is the
+"generic position" string diagram that selections and exchanges index into.
+-/
+
+namespace Diagram.Conventional
+
+open CategoryTheory MonoidalCategory
+
+universe v u
+
+variable {C : Type u} [Category.{v} C]
+
+theorem split_comp {X Y Z : C} {f f' : X ⟶ Y} {g g' : Y ⟶ Z} (hf : f = f') (hg : g = g') :
+    f ≫ g = f' ≫ g' := by
+  subst hf hg; rfl
+
+theorem split_monoidalComp {W X Y Z : C} [MonoidalCoherence X Y] {f f' : W ⟶ X} {g g' : Y ⟶ Z}
+    (hf : f = f') (hg : g = g') : f ⊗≫ g = f' ⊗≫ g' := by
+  subst hf hg; rfl
+
+variable [MonoidalCategory C]
+
+theorem split_whiskerLeft (W : C) {X Y : C} {f f' : X ⟶ Y} (hf : f = f') :
+    W ◁ f = W ◁ f' := by
+  subst hf; rfl
+
+theorem split_whiskerRight {X Y : C} {f f' : X ⟶ Y} (hf : f = f') (W : C) :
+    f ▷ W = f' ▷ W := by
+  subst hf; rfl
+
+theorem split_tensorHom {X Y X' Y' : C} {f f' : X ⟶ Y} {g g' : X' ⟶ Y'}
+    (hf : f = f') (hg : g = g') : f ⊗ₘ g = f' ▷ X' ≫ Y ◁ g' := by
+  subst hf hg; exact tensorHom_def _ _
+
+/-- Exchange of two layers when the second atom lies to the right of the first one
+(`whisker_exchange`, read right to left). -/
+theorem exchange_right {W X Y Z : C} (f : W ⟶ X) (g : Y ⟶ Z) :
+    f ▷ Y ≫ X ◁ g = W ◁ g ≫ f ▷ Z :=
+  (whisker_exchange f g).symm
+
+/-- Exchange of two layers when the second atom lies to the left of the first one. -/
+theorem exchange_left {W X Y Z : C} (f : W ⟶ X) (g : Y ⟶ Z) :
+    W ◁ g ≫ f ▷ Z = f ▷ Y ≫ X ◁ g :=
+  whisker_exchange f g
+
+end Diagram.Conventional
