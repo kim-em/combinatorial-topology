@@ -92,3 +92,13 @@ Ideas and algorithm structure from H (`homotopy-core/src/expansion.rs`, `factori
 |---|---|---|---|---|
 | K5-1 | `Diagram.Internal.Expand.expandCospan`, `expandBaseSingular`, `expandBaseRegular`, `regularPreimage` | H `expansion.rs` `expand_cospan`, `expand_base_singular`, `expand_base_regular`; `rewrite.rs` `regular_preimage`, `targets` | The index arithmetic of splitting a component into its own cospan, and of removing a matching pair. | Ported index for index on sparse cone lists. The `is_homotopy` authorisation is replaced by cone equality plus the K2 typing gate. |
 | K5-2 | `Diagram.Internal.Expand.factorize`, `expandPropagate` | H `factorization.rs` `factorize`; `expansion.rs` `expand_propagate` | Factorise cone by cone, enumerating monotone maps between cone sources and solving slice equations recursively. Propagate by factorising both legs. | Dense bodies replace H's `Either` cones. Level-zero labels are solved from the composition table (H leaves them unlabelled). Every candidate is checked by `Rew.comp`/`Rew.check`. Choices go through a branch-logging strategy, so replay takes recorded indices. Failed slice constraints are memoised per cone pair. Anticontraction and bubbles are not ported. |
+
+## `diagram/`: orientations in typing (K2)
+
+Definitions from H (`homotopy-core/src/rewrite.rs`, `diagram.rs`, `bubble.rs`, rev `c51f0cd7`). No code was copied.
+
+| ID | Native location | Origin | What was used | Modifications |
+|---|---|---|---|---|
+| K2-O1 | `Diagram.Typing.oriAbove`, `oriT`, `cospanInv`, `invD` | H `rewrite.rs` `orientation_transform_above`, `Cospan::inverse`; `diagram.rs` `DiagramN::inverse` | Inverting a cospan transforms the orientation of the target labels above the rewrite's dimension by `neg` and swaps the legs. The inverse diagram starts at the target and lists the inverse cospans in reverse. | Stated on K0 codes. The target comes from `Diag.tgt`. |
+| K2-O2 | `Diagram.Typing.dirId`, `bubble` | H `bubble.rs` `Diagram::directed_identity`, `DiagramN::bubble` | The bubble of an atomic diagram: a unit cone expands the identity on its source to the zero-oriented cospan, and a contraction of `g ; g⁻¹` lands on it, with directed identities of the singular slices as witnesses. | Stated on K0 codes. Fails with `.decode` when the input is not atomic. |
+| K2-O3 | `Diagram.Typing.refCodeI`, `LocalTypedI` | H `typecheck.rs` (`Directed`: a directed generator must be positive) | Non-positive points are allowed only for invertible generators. | The comparison is K2's: the normal form of the minimal neighbourhood against the iterated identity on the inverse cone (`neg`) or the bubble (`zero`), not H's collapsed simplices. |
