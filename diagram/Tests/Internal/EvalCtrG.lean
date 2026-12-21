@@ -125,4 +125,21 @@ example : ¬ MergeG.Disjoint Beads ⟨0, 2, false, [.ev 0 3 0, .ev 0 4 1]⟩ := 
 /-- A source height with no event. -/
 example : ¬ MergeG.Disjoint Beads ⟨0, 3, false, [.ev 0 3 0, .ev 1 4 2]⟩ := by decide +kernel
 
+/-! ## Canonical orders -/
+
+/-- `θ` beside a bead: the bead (right) comes first, then `θ`'s source event. -/
+example : (⟨0, 2, false, [.cell 0 4 [0], .ev 1 2 1]⟩ : MergeG).canon Bead3 = [(1, 2), (0, 2)] := by
+  decide +kernel
+example : (⟨0, 2, false, [.cell 0 4 [0], .ev 1 2 1]⟩ : MergeG).cells Bead3 = [(1, 0, 4)] := by
+  decide +kernel
+
+/-- The 3-cells are typed on the canonical order and end at `canon'`. -/
+example : seq3OK Bead3 0 0 (diagram% Bead3 (a a)).cospans [(1, 2), (0, 2)] [(1, 0, 4)] ∧
+    seq3Apply Bead3 [(1, 2), (0, 2)] [(1, 0, 4)] =
+      (⟨0, 2, false, [.cell 0 4 [0], .ev 1 2 1]⟩ : MergeG).canon' Bead3 := by decide +kernel
+
+/-- The associator beside a passive `m`: two 3-cells' worth of events, contiguous. -/
+example : (⟨0, 3, false, [.cell 0 4 [0, 2], .ev 3 2 1]⟩ : MergeG).canon K1EvalMonTest.Mon =
+    [(3, 2), (0, 2), (0, 2)] := by decide +kernel
+
 end K1EvalCtrGTest

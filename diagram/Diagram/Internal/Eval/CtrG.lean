@@ -249,6 +249,57 @@ def Ctr.toMergeG (c : Ctr) : MergeG :=
 
 end Code
 
+/-! ## The canonical order of a merged height
+
+The value of a cospan of merge cones goes through two event lists on `W₀`. In `canon`, the
+items are applied right to left, so each is at its offset in `W₀`, and each 3-cell's declared
+source events are contiguous and in their declared order. In `canon'`, each 3-cell's target
+events take the place of its source events. The 3-cells, as 3-events (`cells`), take `canon` to
+`canon'`; they are applied right to left. In a cospan of two merge cones with equal targets,
+`canon'` of the forward cone is `canon` of the backward cone. -/
+
+section Canon
+
+variable (P : CheckedPres)
+
+/-- The events of items listed right to left, at their offsets in `W₀`. A 3-cell contributes its
+declared source events (or, if `tgt`, its declared target events). -/
+def canonAux (tgt : Bool) : List MItem → List Event
+  | [] => []
+  | .ev o i _ :: r => (o, i) :: canonAux tgt r
+  | .cell o g _ :: r =>
+    match bd3Ev? P g with
+    | some d => shiftEvs o (if tgt then d.es' else d.es) ++ canonAux tgt r
+    | none => canonAux tgt r
+
+/-- The 3-cells of items listed right to left, as 3-events. `k` events, already past their
+3-cells, come before. -/
+def cellsAux : Nat → List MItem → List Ev3
+  | _, [] => []
+  | k, .ev .. :: r => cellsAux (k + 1) r
+  | k, .cell o g _ :: r =>
+    match bd3Ev? P g with
+    | some d => (k, o, g) :: cellsAux (k + d.es'.length) r
+    | none => cellsAux k r
+
+namespace MergeG
+
+variable (m : MergeG)
+
+/-- The canonical order of a merged height: the items right to left, each 3-cell's source events
+contiguous. In a backward cone the 3-cells' events are their declared target events. -/
+def canon : List Event := canonAux P m.back m.items.reverse
+
+/-- The canonical order after the 3-cells. -/
+def canon' : List Event := canonAux P true m.items.reverse
+
+/-- The 3-cells of a forward merge cone as 3-events, right to left, from `canon` to `canon'`. -/
+def cells : List Ev3 := cellsAux P 0 m.items.reverse
+
+end MergeG
+
+end Canon
+
 /-! ## Contractions of two events -/
 
 /-- An event at offset `0` on its own source word gives its target word. -/
