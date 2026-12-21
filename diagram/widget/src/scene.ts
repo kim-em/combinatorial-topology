@@ -17,8 +17,15 @@ export interface Layer {
   /** braiding: number of inputs in the first block */
   braid?: number
   braidOver?: 'first' | 'second' | string
+  /** structural layers of literal views: the cut of the canonical diagram the layer sits in
+   * (after canonical layer `cut`, with `cutWire` non-unit wires on its left) */
+  cut?: number; cutWire?: number
 }
-export interface SubDiagram { wires: Wire[]; boundaries: number[][]; layers: Layer[]; error?: string }
+export interface SubDiagram {
+  wires: Wire[]; boundaries: number[][]; layers: Layer[]; error?: string
+  /** bicategories: the objects between the wires of each boundary (`length + 1` per boundary) */
+  regions?: string[][]
+}
 export interface ScalarView { layer: number; diagram: SubDiagram; structural?: SubDiagram }
 export interface Side extends SubDiagram {
   name: 'lhs' | 'rhs' | string
@@ -52,6 +59,9 @@ export function validateSub(d: SubDiagram, name: string): string | undefined {
     if (out.some((w, k) => w !== l.outputs[k]))
       return `${name}: layer ${l.index} outputs do not match its boundary`
   }
+  if (d.regions && (d.regions.length !== d.boundaries.length ||
+      d.regions.some((r, k) => r.length !== d.boundaries[k].length + 1)))
+    return `${name}: regions do not match the boundaries`
   return undefined
 }
 
@@ -88,6 +98,8 @@ export interface Segment {
   over?: boolean
   /** the boundary point at the upper end, if any: boundary `k`, position `pos` */
   fromB?: { k: number; pos: number }
+  /** the boundary point at the lower end, if any */
+  toB?: { k: number; pos: number }
 }
 export interface BoundaryPoint { k: number; pos: number; wire: number; x: number; y: number }
 export interface SideLayout {
@@ -95,6 +107,8 @@ export interface SideLayout {
   points: BoundaryPoint[]
   sourceLabels: { wire: number; x: number; y: number }[]
   targetLabels: { wire: number; x: number; y: number }[]
+  /** bicategories: object labels in the regions between wires */
+  regionLabels: { k: number; pos: number; label: string; x: number; y: number }[]
 }
 
 export interface LayoutOptions { dx: number; dy: number; margin: number; charWidth: number }
@@ -171,22 +185,32 @@ export function layoutSide(side: SubDiagram, opt: LayoutOptions = defaultLayout)
         segments.push({ wire, row: k, fromB, from: { x: xAt(before, i), y: ys }, to: { x: nx, y: ym } })
       } else {
         const j = after.indexOf(wire)
-        if (j >= 0) segments.push({ wire, row: k, fromB, over: front.has(wire) || undefined,
+        if (j >= 0) segments.push({ wire, row: k, fromB, toB: { k, pos: j }, over: front.has(wire) || undefined,
           from: { x: xAt(before, i), y: ys }, to: { x: xAt(after, j), y: ye } })
       }
     })
     after.forEach((wire, j) => {
       if (produced.has(wire) && !consumed.has(wire))
-        segments.push({ wire, row: k, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye } })
+        segments.push({ wire, row: k, toB: { k, pos: j }, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye } })
     })
   })
   const b0 = bs[0] ?? [], bn = bs[bs.length - 1] ?? []
   const n = side.layers.length
   const y0 = yAt(0), yn = yAt(n)
-  b0.forEach((wire, i) => segments.push({ wire, row: 0, from: { x: xAt(b0, i), y: y0 - opt.dy * 0.3 }, to: { x: xAt(b0, i), y: y0 } }))
+  b0.forEach((wire, i) => segments.push({ wire, row: 0, toB: { k: 0, pos: i }, from: { x: xAt(b0, i), y: y0 - opt.dy * 0.3 }, to: { x: xAt(b0, i), y: y0 } }))
   bn.forEach((wire, i) => segments.push({ wire, row: n + 1, fromB: { k: n, pos: i }, from: { x: xAt(bn, i), y: yn }, to: { x: xAt(bn, i), y: yn + opt.dy * 0.3 } }))
+  // region labels: at every boundary whose regions differ from the previous one
+  const regionLabels: SideLayout['regionLabels'] = []
+  const rs = side.regions
+  if (rs && rs.length === bs.length) bs.forEach((b, k) => {
+    const r = rs[k]
+    if (r.length !== b.length + 1) return
+    if (k > 0 && rs[k - 1].join('\u0000') === r.join('\u0000') && bs[k - 1].length === b.length) return
+    r.forEach((label, pos) => regionLabels.push({ k, pos, label,
+      x: b.length === 0 ? cx : xAt(b, pos) - opt.dx / 2, y: yAt(k) }))
+  })
   return {
-    width, height, nodes, segments, points,
+    width, height, nodes, segments, points, regionLabels,
     sourceLabels: b0.map((wire, i) => ({ wire, x: xAt(b0, i), y: y0 - opt.dy * 0.3 })),
     targetLabels: bn.map((wire, i) => ({ wire, x: xAt(bn, i), y: yn + opt.dy * 0.3 })),
   }
@@ -197,7 +221,47 @@ export function layoutSide(side: SubDiagram, opt: LayoutOptions = defaultLayout)
 export function sliceSub(d: SubDiagram, i: number, j: number): SubDiagram {
   const lo = Math.max(1, i), hi = Math.min(d.layers.length, j)
   if (lo > hi) return d
-  return { ...d, layers: d.layers.slice(lo - 1, hi), boundaries: d.boundaries.slice(lo - 1, hi + 1) }
+  return { ...d, layers: d.layers.slice(lo - 1, hi), boundaries: d.boundaries.slice(lo - 1, hi + 1),
+    regions: d.regions?.slice(lo - 1, hi + 1) }
+}
+
+/** The point at parameter `t` of a segment's cubic (see `segmentPath`). */
+export function segmentAt(s: Segment, t: number): Point {
+  const my = (s.from.y + s.to.y) / 2
+  const u = 1 - t
+  const b = (p0: number, p1: number, p2: number, p3: number) =>
+    u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3
+  return { x: b(s.from.x, s.from.x, s.to.x, s.to.x), y: b(s.from.y, my, my, s.to.y) }
+}
+
+/** A selectable strand: position `pos` of boundary `k`. */
+export interface StrandTarget { k: number; pos: number; wire: number; dist: number }
+
+/**
+ * The strands within `r` of a point, nearest first, each once.  A segment names the boundary
+ * point at its upper end (or, for a strand that starts at a node, its lower end).  Used to pick
+ * between overlapping strands: repeated clicks at one spot cycle through this list.
+ */
+export function strandsNear(L: SideLayout, p: Point, r = 6): StrandTarget[] {
+  const best = new Map<string, StrandTarget>()
+  const offer = (k: number, pos: number, wire: number, dist: number) => {
+    if (dist > r) return
+    const key = `${k}.${pos}`
+    const old = best.get(key)
+    if (!old || dist < old.dist) best.set(key, { k, pos, wire, dist })
+  }
+  for (const q of L.points) offer(q.k, q.pos, q.wire, Math.hypot(q.x - p.x, q.y - p.y))
+  for (const s of L.segments) {
+    const b = s.fromB ?? s.toB
+    if (!b) continue
+    let d = Infinity
+    for (let i = 0; i <= 24; i++) {
+      const q = segmentAt(s, i / 24)
+      d = Math.min(d, Math.hypot(q.x - p.x, q.y - p.y))
+    }
+    offer(b.k, b.pos, s.wire, d)
+  }
+  return [...best.values()].sort((a, b) => a.dist - b.dist || a.k - b.k || a.pos - b.pos)
 }
 
 /** SVG path for a strand segment: a vertical-tangent cubic. */

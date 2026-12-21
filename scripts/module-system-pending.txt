@@ -7,6 +7,7 @@ Diagram.Widget.Edit               # [U0]
 Diagram.Widget.Panel              # [U0]
 Diagram.Widget.Scene              # [U0]
 Diagram.Widget.Reader             # [U1] (imports Diagram.Widget.Scene)
+Diagram.Widget.Replace            # [U2] (imports Diagram.Widget.Reader; the Widget files convert together)
 Diagram.Theory.Normalize.Interval      # [N1] imports Theory.Shape.Level (pending); convert after it
 Diagram.Theory.Normalize.Oracle        # [N1] imports Theory.Normalize.Interval (pending)
 Diagram.Theory.Normalize.Bundle        # [N1] imports Theory.Normalize.Interval (pending)
