@@ -1,5 +1,7 @@
 import Diagram.Core
+import Diagram.Core.Normalize
 import Diagram.Theory.Shape
+import Diagram.Theory.Normalize
 import Diagram.Tactic.Conventional
 import Diagram.Tactic.Action
 import Diagram.Tactic.Braided
@@ -12,6 +14,7 @@ import Diagram.Tactic.Template.Palette
 import Diagram.Tactic.Template.Breadth
 import Diagram.Tactic.Bicategory
 import Diagram.Theory.Comparison
+import Diagram.Theory.Normalize.Relative
 import Diagram.Internal
 import Diagram.Tactic.Internal
 
