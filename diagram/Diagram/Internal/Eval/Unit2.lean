@@ -111,4 +111,80 @@ theorem walk_erase2 : ∀ (cs : List (Cospan (Rew 1))) (i : Nat) (src : Cell0)
     · contradiction
     exact ih
 
+/-- **The slices of a 2-code survive deleting a unit strand**: each is the old slice with the
+unit deleted at the strand's position. -/
+theorem slices_erase2 [Inhabited (Diag 1)] : ∀ (cs : List (Cospan (Rew 1))) (src : Cell0)
+    (a b : List (Cospan (Rew 0))) (sl : List (Diag 1)), AvoidD cs →
+    slicesAux (ops sig 1) (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs = .ok sl →
+    ∃ sl₀, slicesAux (ops sig 1) (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (erase2 a.length cs) = .ok sl₀ ∧
+      sl₀.length = sl.length ∧ (pos2 a.length cs).length = sl.length ∧
+      ∀ i, i < sl.length → Marked (sl.getD i default) (sl₀.getD i default)
+        ((pos2 a.length cs).getD i 0)
+  | [], src, a, b, sl, _, h => by
+    obtain rfl := (Except.ok.inj h).symm
+    refine ⟨[⟨src, a ++ b⟩], rfl, rfl, rfl, fun i hi => ?_⟩
+    obtain rfl : i = 0 := by have : i < 1 := hi; omega
+    exact ⟨src, a, b, rfl, rfl, rfl⟩
+  | c :: cs, src, a, b, sl, hA, h => by
+    obtain ⟨⟨hAf, hAb⟩, hA⟩ := avoidD_cons hA
+    simp only [slicesAux] at h
+    obtain ⟨s, hs, h1⟩ := bind_ok.mp h
+    obtain ⟨r', hr', h2⟩ := bind_ok.mp h1
+    obtain ⟨tl, htl, h3⟩ := bind_ok.mp h2
+    simp only [pure, Except.pure, Except.ok.injEq] at h3
+    subst h3
+    obtain ⟨o₁, o₂, rfl, hq, hs₀⟩ := fwd_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hAf hs
+    obtain ⟨a', b', rfl, hP', -, hr₀⟩ := bwd_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hAb hr'
+    obtain ⟨tl₀, htl₀, hlen, hplen, hm⟩ := slices_erase2 cs src a' b' tl hA htl
+    have eP : posB 0 (posF 0 a.length (cf c)) (cb c) = a'.length := by rw [hP', hq]; rfl
+    refine ⟨⟨src, a ++ b⟩ :: ⟨src, o₁ ++ o₂⟩ :: tl₀, ?_,
+      by show tl₀.length + 1 + 1 = tl.length + 1 + 1; rw [hlen], ?_, fun i hi => ?_⟩
+    · simp only [erase2, eP, slicesAux]
+      exact bind_ok.mpr ⟨_, hs₀, bind_ok.mpr ⟨_, hr₀, bind_ok.mpr ⟨_, htl₀, rfl⟩⟩⟩
+    · simp only [pos2, eP, List.length_cons, hplen]
+      rfl
+    · simp only [pos2, eP]
+      match i, hi with
+      | 0, _ => exact ⟨src, a, b, rfl, rfl, rfl⟩
+      | 1, _ => exact ⟨src, o₁, o₂, rfl, rfl, by rw [hq]; rfl⟩
+      | i + 2, hi =>
+        simp only [List.getD_cons_succ]
+        exact hm i (by have : i + 2 < tl.length + 2 := hi; omega)
+
+/-- **The target of a 2-code survives deleting a unit strand.** -/
+theorem walkEnd_erase2 : ∀ (cs : List (Cospan (Rew 1))) (src : Cell0)
+    (a b : List (Cospan (Rew 0))) (t : Diag 1), AvoidD cs →
+    walkEnd (ops sig 1) (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs = .ok t →
+    ∃ t₀, walkEnd (ops sig 1) (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (erase2 a.length cs) = .ok t₀ ∧
+      Marked t t₀ (posEnd a.length cs)
+  | [], src, a, b, t, _, h => by
+    obtain rfl := (Except.ok.inj h).symm
+    exact ⟨_, rfl, src, a, b, rfl, rfl, rfl⟩
+  | c :: cs, src, a, b, t, hA, h => by
+    obtain ⟨⟨hAf, hAb⟩, hA⟩ := avoidD_cons hA
+    simp only [walkEnd] at h
+    obtain ⟨s, hs, h1⟩ := bind_ok.mp h
+    obtain ⟨r', hr', h2⟩ := bind_ok.mp h1
+    obtain ⟨o₁, o₂, rfl, hq, hs₀⟩ := fwd_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hAf hs
+    obtain ⟨a', b', rfl, hP', -, hr₀⟩ := bwd_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hAb hr'
+    obtain ⟨t₀, ht₀, hm⟩ := walkEnd_erase2 cs src a' b' t hA h2
+    have eP : posB 0 (posF 0 a.length (cf c)) (cb c) = a'.length := by rw [hP', hq]; rfl
+    refine ⟨t₀, ?_, by simp only [posEnd, eP]; exact hm⟩
+    simp only [erase2, eP, walkEnd]
+    exact bind_ok.mpr ⟨_, hs₀, bind_ok.mpr ⟨_, hr₀, ht₀⟩⟩
+
+/-- **A checked 2-code stays checked when a unit strand is deleted.** -/
+theorem check_erase2 {src : Cell0} {a b : List (Cospan (Rew 0))} {cs : List (Cospan (Rew 1))}
+    (hA : AvoidD cs)
+    (h : (Diag.mk (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs : Diag 2).check sig = .ok ()) :
+    (Diag.mk (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (erase2 a.length cs) : Diag 2).check sig = .ok () := by
+  change ((ops sig 1).checkD (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) >>= fun _ =>
+    walkCheck (ops sig 1) 0 (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs) = Except.ok () at h
+  obtain ⟨w, hsrc, hw⟩ := bind_ok.mp h
+  cases w
+  change ((ops sig 1).checkD (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) >>= fun _ =>
+    walkCheck (ops sig 1) 0 (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (erase2 a.length cs)) = Except.ok ()
+  exact bind_ok.mpr ⟨(), checkD_drop (o := ops sig 0) fwd0_u0 bwd0_u0
+    (Diagram.Internal.fwdSound_ops0 sig) hsrc, walk_erase2 cs 0 src a b hA hw⟩
+
 end Diagram.Internal.Eval
