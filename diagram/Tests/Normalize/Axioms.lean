@@ -103,6 +103,22 @@ open Diagram.Theory.Normalize
 #guard_msgs in
 #print axioms Dense.singC_nfD
 
+/-- info: 'Diagram.Theory.Normalize.triv_stage1_of_triv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms triv_stage1_of_triv
+
+/-- info: 'Diagram.Theory.Normalize.towerC_isTop_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms towerC_isTop_iff
+
+/-- info: 'Diagram.Theory.Normalize.normalize2_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms normalize2_isTop
+
+/-- info: 'Diagram.Theory.Normalize.eq_stage1_of_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms eq_stage1_of_isTop
+
 /-- info: 'Tests.Normalize.agree_thin_3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Normalize.agree_thin_3
