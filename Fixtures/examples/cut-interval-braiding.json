@@ -1,0 +1,135 @@
+{
+  "schema": "diagram-fixture/1",
+  "id": "cut-interval-braiding",
+  "title": "Cut interval, two equal input ports and one braiding",
+  "conventions": "docs/Conventions.md@M0",
+  "origin": {
+    "kind": "original",
+    "author": "I0 integration",
+    "source": "PLAN §10.1 First integration review",
+    "reuse": "repository licence"
+  },
+  "signature": {
+    "name": "BraidedMonoid",
+    "template": "MonObj in a BraidedCategory",
+    "generators": [
+      { "name": "star", "dim": 0 },
+      { "name": "A", "dim": 1, "source": ["star"], "target": ["star"] },
+      {
+        "name": "beta", "dim": 2, "source": ["A", "A"], "target": ["A", "A"],
+        "lean": "(β_ A A).hom",
+        "invertible": true,
+        "strands": [["in 1", "out 2"], ["in 2", "out 1"]],
+        "crossing": "positive"
+      },
+      {
+        "name": "mu", "dim": 2, "source": ["A", "A"], "target": ["A"],
+        "lean": "μ",
+        "strands": null
+      }
+    ]
+  },
+  "dimension": 2,
+  "display": { "time": "down", "axes": ["tensor (axis 0, left to right)", "composition (axis 1, source first)"] },
+  "views": {
+    "interval": {
+      "kind": "zigzag/1",
+      "comment": "The cut interval: the slice A, a length-1 open zigzag.",
+      "length": 1,
+      "regular": ["star", "star"],
+      "singular": [{ "label": "A", "orientation": 1 }],
+      "entrance": {
+        "elements": ["r0", "s0", "r1"],
+        "le": [["r0", "s0"], ["r1", "s0"]],
+        "closure": { "r0": ["r0", "s0"], "s0": ["s0"], "r1": ["r1", "s0"] },
+        "openStar": { "s0": ["r0", "s0", "r1"], "r0": ["r0"], "r1": ["r1"] },
+        "exitViaOrderDual": { "le": [["s0", "r0"], ["s0", "r1"]] }
+      },
+      "degenerate": {
+        "length0": { "regular": ["star"], "singular": [] },
+        "closedPoint": "distinct object; not a zigzag of any length"
+      }
+    },
+    "dense": {
+      "kind": "dense/1",
+      "comment": "Every slice of the 2-diagram along axis 1 as a 1-dimensional zigzag (its singular labels), and each leg of each cospan as the monotone map on singular heights plus the port each source point lands on.",
+      "length": 2,
+      "regular": [
+        { "singular": ["A", "A"] },
+        { "singular": ["A", "A"] },
+        { "singular": ["A"] }
+      ],
+      "singular": [
+        { "singular": ["beta"] },
+        { "singular": ["mu"] }
+      ],
+      "legs": [
+        { "from": "r0", "to": "s0", "map": [0, 0], "ports": ["beta.in 1", "beta.in 2"] },
+        { "from": "r1", "to": "s0", "map": [0, 0], "ports": ["beta.out 1", "beta.out 2"] },
+        { "from": "r1", "to": "s1", "map": [0, 0], "ports": ["mu.in 1", "mu.in 2"] },
+        { "from": "r2", "to": "s1", "map": [0], "ports": ["mu.out 1"] }
+      ],
+      "wires": [
+        { "id": "w1", "path": ["source 1", "beta.in 1", "beta.out 2", "mu.in 2"] },
+        { "id": "w2", "path": ["source 2", "beta.in 2", "beta.out 1", "mu.in 1"] },
+        { "id": "w3", "path": ["mu.out 1", "target 1"] }
+      ]
+    },
+    "layered": {
+      "kind": "layered/1",
+      "comment": "Conventional mode: layer k is the k-th displayed ≫ factor (1-based).",
+      "source": ["A", "A"],
+      "target": ["A"],
+      "layers": [
+        { "index": 1, "left": [], "atom": "beta", "in": ["A", "A"], "out": ["A", "A"], "right": [] },
+        { "index": 2, "left": [], "atom": "mu", "in": ["A", "A"], "out": ["A"], "right": [] }
+      ]
+    }
+  },
+  "denotation": {
+    "lean": "(β_ A A).hom ≫ μ",
+    "declaration": "Diagram.Fixtures.CutIntervalBraiding.denotation",
+    "file": "diagram/Tests/Fixtures/CutIntervalBraiding.lean"
+  },
+  "expected": [
+    { "judgment": "WellFormed", "outcome": "witness" },
+    { "judgment": "WellTyped", "signature": "BraidedMonoid", "outcome": "witness" },
+    { "judgment": "StructEq", "against": "self", "outcome": "witness" },
+    {
+      "judgment": "InterpEq", "target": "Mathlib", "template": "CommMonoid",
+      "rhs": "μ", "outcome": "witness",
+      "script": ["lhs apply IsCommMonObj.mul_comm at 1..2", "close"],
+      "declaration": "Diagram.Fixtures.CutIntervalBraiding.comm_close"
+    }
+  ],
+  "expectedFailures": [
+    {
+      "gesture": "close against rhs μ without IsCommMonObj",
+      "script": ["close"],
+      "error": "coherence/failed",
+      "note": "an error, not a refutation: β ≫ μ = μ is neither proved nor refuted"
+    },
+    {
+      "gesture": "declare that source wire 1 feeds mu.in 1 (swapped equal-labelled ports)",
+      "error": "type/port"
+    },
+    {
+      "gesture": "exchange beta and mu",
+      "script": ["lhs exchange at 1..2"],
+      "error": "select/no-match",
+      "note": "the two atoms share wires, so whisker_exchange does not apply"
+    },
+    {
+      "gesture": "erase the braiding (replace beta by the identity)",
+      "error": "rule/unlicensed",
+      "note": "BraidedMonoid is not symmetric and has no rule removing beta"
+    },
+    {
+      "gesture": "apply at a range past the end",
+      "script": ["lhs apply IsCommMonObj.mul_comm at 2..3"],
+      "error": "select/out-of-range"
+    }
+  ],
+  "proofFile": "diagram/Tests/Fixtures/CutIntervalBraiding.lean",
+  "screenshots": []
+}

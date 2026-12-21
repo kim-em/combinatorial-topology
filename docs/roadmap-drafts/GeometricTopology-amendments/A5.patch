@@ -1,0 +1,41 @@
+diff --git a/TauCetiRoadmap/GeometricTopology/README.md b/TauCetiRoadmap/GeometricTopology/README.md
+index 9fa3fbb43..8c6c59bcf 100644
+--- a/TauCetiRoadmap/GeometricTopology/README.md
++++ b/TauCetiRoadmap/GeometricTopology/README.md
+@@ -10458,6 +10458,36 @@ For the additions: Tau Ceti `PreAbstractSimplicialComplex.link`, `isCombinatoria
+ `IsManifold`, `ContMDiff`, `Manifold.IsImmersion`; Layer 11.1 (the CW structure of a polyhedron
+ and finite CW type).
+ 
++### 11.3a Smoothings of compact PL manifolds in dimension four
++
++A *smoothing* of a PL manifold `M` is a smooth structure on its underlying topological manifold
++with a smooth triangulation, in the sense of §11.3, that is a PL homeomorphism onto `M`. Prove
++that every compact PL `4`-manifold, possibly with boundary, has a smoothing, and that any two
++smoothings are diffeomorphic by a diffeomorphism isotopic to the identity. Dimensions at most
++three are §11.2.1 and Poincare3D §14.2. Route through the obstruction theory of Hirsch and Mazur
++(*Smoothings of piecewise linear manifolds*, Ann. of Math. Studies 80, 1974):
++
++1. **Obstruction theory.** For a compact PL manifold `M` and a smoothing of a neighbourhood of a
++   subcomplex, the obstructions to extending the smoothing over the next skeleton of a
++   triangulation lie in `H^(i+1)(M; Γ_i)` and the obstructions to uniqueness in `H^i(M; Γ_i)`,
++   where `Γ_i` is the group of isotopy classes of orientation-preserving diffeomorphisms of
++   `S^(i−1)` modulo those extending over `D^i`; in particular a smoothing extends, uniquely up to
++   isotopy, when `Γ_i = 0` for every `i ≤ dim M`.
++2. **Vanishing.** `Γ_i = 0` for `i ≤ 4`: `Γ_1 = Γ_2 = 0` (Munkres), `Γ_3 = 0` from Smale's theorem
++   on `Diff(S²)` and `Γ_4 = 0` from Cerf's theorem, both of §3.4.
++3. Deduce the theorem from items 1 and 2 by induction over the skeleta of a triangulation.
++
++Equality of smooth atlases is not a target, and neither is any statement about the framed
++smoothings of the framed combinatorial theory.
++
++*Needs:* §§3.4, 11.2.1, 11.3.
++
++**Checks.**
++
++- *Dimension four is special topologically, not PL.* The `E₈` manifold is a closed topological
++  `4`-manifold with no PL structure (Freedman); the theorem says nothing about it.
++- For `M = Δ⁴` with its simplicial PL structure, the smoothing is the standard disc.
++
+ ### 11.4 Manolescu's theorem
+ 
+ The triangulation conjecture in dimension `n` is the pinned `TauCeti.TriangulationConjecture n`:
