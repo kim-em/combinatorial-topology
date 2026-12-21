@@ -788,4 +788,88 @@ theorem standardSpherePair_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z))
 
 end Sphere
 
+/-! ### Cell frames -/
+
+section Frame
+
+variable [DecidableEq P]
+
+/-- A **cell frame** of dimension `d` at `z`: a continuous linear map of ambient coordinates to
+`ℝᵈ`, injective on the closed dual cell of `z`, with `vertex z` interior to the image. -/
+def HasCellFrame (z : P) (d : ℕ) : Prop :=
+  ∃ a : (P → ℝ) →L[ℝ] (Fin d → ℝ), InjOn a (coords '' spanned (Ici z)) ∧
+    a (coords (AbstractSimplicialComplex.vertex (orderComplex P) z)) ∈
+      interior (a '' (coords '' spanned (Ici z)))
+
+/-- A frame into any real space of dimension `d` is a cell frame of dimension `d`. -/
+lemma hasCellFrame_of_clm {z : P} {d : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] (hV : Module.finrank ℝ V = d) (a : (P → ℝ) →L[ℝ] V)
+    (ha : InjOn a (coords '' spanned (Ici z)))
+    (hint : a (coords (AbstractSimplicialComplex.vertex (orderComplex P) z)) ∈
+      interior (a '' (coords '' spanned (Ici z)))) : HasCellFrame z d := by
+  let e : V ≃L[ℝ] (Fin d → ℝ) := ContinuousLinearEquiv.ofFinrankEq (by simp [hV])
+  refine ⟨(e : V →L[ℝ] (Fin d → ℝ)).comp a, e.injective.comp_injOn ha, ?_⟩
+  have himg : ((e : V →L[ℝ] (Fin d → ℝ)).comp a) '' (coords '' spanned (Ici z)) =
+      e.toHomeomorph '' (a '' (coords '' spanned (Ici z))) := by
+    simp only [image_image]; rfl
+  rw [himg, ← e.toHomeomorph.image_interior]
+  exact mem_image_of_mem _ hint
+
+/-- On a poset with one element, the vertex has a cell frame of dimension `0`. -/
+lemma hasCellFrame_of_subsingleton [Subsingleton P] (z : P) : HasCellFrame z 0 := by
+  have hall (x : OrdReal P) : coords x = coords (AbstractSimplicialComplex.vertex (orderComplex P) z) := by
+    funext p
+    obtain rfl := Subsingleton.elim p z
+    rw [coords_vertex_apply, if_pos rfl]
+    have h1 := AbstractSimplicialComplex.Realization.sum_eq_one_of_support_subset _ x
+      (s := {p}) fun q _ => Finset.mem_singleton.2 (Subsingleton.elim q p)
+    rwa [Finset.sum_singleton] at h1
+  refine ⟨0, ?_, ?_⟩
+  · rintro _ ⟨x, -, rfl⟩ _ ⟨y, -, rfl⟩ -
+    rw [hall x, hall y]
+  · have : (0 : (P → ℝ) →L[ℝ] (Fin 0 → ℝ)) '' (coords '' spanned (Ici z)) = univ :=
+      eq_univ_of_forall fun v => ⟨_, ⟨AbstractSimplicialComplex.vertex (orderComplex P) z,
+        fun q _ => (Subsingleton.elim q z).symm ▸ le_refl z, rfl⟩, Subsingleton.elim _ _⟩
+    rw [this, interior_univ]
+    exact mem_univ _
+
+/-- **A cell frame makes the link a PL sphere.** -/
+theorem HasCellFrame.standardSpherePair [Fintype P] {z : P} {d : ℕ} (h : HasCellFrame z d) :
+    StandardSpherePair (spanned (Ioi z)) ∅ d 0 := by
+  obtain ⟨a, ha, hint⟩ := h
+  exact standardSpherePair_spanned_Ioi ha hint
+
+/-- Continuous functions on a compact set with a coordinate-linear injection factor continuously
+through the image. -/
+lemma exists_continuousOn_comp {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (a : (P → ℝ) →L[ℝ] V) {S : Set (OrdReal P)} (hS : IsCompact S) (ha : InjOn a (coords '' S))
+    (F : OrdReal P → ℝ) (hF : Continuous F) :
+    ∃ G : V → ℝ, ContinuousOn G (a '' (coords '' S)) ∧ ∀ y ∈ S, G (a (coords y)) = F y := by
+  classical
+  have : CompactSpace S := isCompact_iff_compactSpace.1 hS
+  let g : S → V := fun y => a (coords (y : OrdReal P))
+  have hgc : Continuous g := a.continuous.comp (OrdReal.continuous_coords.comp continuous_subtype_val)
+  have hginj : Function.Injective g := fun y y' h =>
+    Subtype.ext (coords_injective (ha ⟨_, y.2, rfl⟩ ⟨_, y'.2, rfl⟩ h))
+  let H := (hgc.isClosedEmbedding hginj).isEmbedding.toHomeomorph
+  have hrange : range g = a '' (coords '' S) := by
+    ext v
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact ⟨_, ⟨y, y.2, rfl⟩, rfl⟩
+    · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
+      exact ⟨⟨y, hy⟩, rfl⟩
+  refine ⟨fun v => if h : v ∈ range g then F (H.symm ⟨v, h⟩ : OrdReal P) else 0, ?_, fun y hy => ?_⟩
+  · rw [← hrange, continuousOn_iff_continuous_restrict]
+    refine (hF.comp (continuous_subtype_val.comp H.symm.continuous)).congr fun v => ?_
+    change F (H.symm v : OrdReal P) = if h : (v : V) ∈ range g then F (H.symm ⟨v, h⟩) else 0
+    rw [dif_pos v.2]
+  · have hmem : a (coords y) ∈ range g := ⟨⟨y, hy⟩, rfl⟩
+    simp only [dif_pos hmem]
+    congr 1
+    exact congrArg Subtype.val
+      ((hgc.isClosedEmbedding hginj).isEmbedding.toHomeomorph_symm_apply ⟨y, hy⟩)
+
+end Frame
+
 end FCT.Geometry
