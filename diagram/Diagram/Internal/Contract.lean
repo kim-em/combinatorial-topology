@@ -25,9 +25,13 @@ the dimension:
   `e ≫ leg q` (labels composed by the signature's table), and all candidates must agree
   (`labelInconsistency` otherwise).  When the points of maximal dimension are one generator
   with several orientations, the homotopy-rs orientation count (`orientationCount`, per
-  coordinate prefix; node coordinates are carried in `CGraph.coords`) is reported in
-  `CErr.orientation`: unsupported, since the legs would be arrows between orientations of one
-  generator, which the core rejects.
+  coordinate prefix; node coordinates are carried in `CGraph.coords`) decides the apex. When
+  the orientations cancel (count `zero`) and the generator is invertible (decision 13), the apex
+  is its zero-oriented point and every top point reaches it by a cancellation step (the
+  level-zero directed identity, the only incidence between equal generators the core admits).
+  Otherwise (count `pos`/`neg` with mixed orientations, no count, or a directed generator) it is
+  reported in `CErr.orientation`: unsupported, since the core has no other arrow between
+  orientations of one generator.
 * **successor level** (`colimitSucc`): (1) the singular ordinal constraints of all nodes and
   edges form a `DDiag`, solved by SCC and reachability (`DDiag.solve`); an incomparable pair
   of components is reported with its proof certificate (`noDeltaColimit`); (2) for each
@@ -167,37 +171,52 @@ def colimit0 (G : CGraph Cell0 Rew0) : CM (Cell0 × Array Rew0) := do
   if G.nodes.isEmpty then throw (.invalid "empty colimit diagram")
   let dmax := G.nodes.foldl (fun m c => max m c.gen.dim) 0
   let tops := G.nodes.filter (·.gen.dim == dmax)
-  let some apex := tops[0]? | throw (.invalid "no point of maximal dimension")
-  unless tops.all (·.gen == apex.gen) do throw .nonUniqueMax
-  unless tops.all (· == apex) do throw (.orientation apex.gen (orientationCount G dmax))
+  let some top := tops[0]? | throw (.invalid "no point of maximal dimension")
+  unless tops.all (·.gen == top.gen) do throw .nonUniqueMax
+  -- several orientations of one generator: the homotopy-rs count (decision 13).  When they cancel
+  -- (count `zero`) and the generator is invertible, the apex is its zero-oriented point and the
+  -- other top points reach it by cancellation steps; otherwise there is no arrow between them.
+  let apex : Cell0 ← if tops.all (· == top) then pure top else
+    match orientationCount G dmax with
+    | some .zero =>
+      if isInvertible sig top.gen then pure ⟨top.gen, .zero⟩
+      else throw (.orientation top.gen (some .zero))
+    | o => throw (.orientation top.gen o)
+  let isTop (c : Cell0) : Bool := c.gen == apex.gen
   let N := G.nodes.size
-  -- collapse: identify the endpoints of identity edges, and all apex points
-  let some a₀ := (List.range N).find? (fun i => G.nodes[i]? == some apex)
+  -- collapse: identify the endpoints of identity edges, and all top points
+  let some a₀ := (List.range N).find? (fun i => (G.nodes[i]?.map isTop) == some true)
     | throw (.invalid "no apex")
   let links : Array (Nat × Nat) :=
     (G.edges.filterMap fun (s, t, r) => if r == .id then some (s, t) else none) ++
-    ((Array.range N).filterMap fun i => if G.nodes[i]? == some apex then some (i, a₀) else none)
+    ((Array.range N).filterMap fun i => if (G.nodes[i]?.map isTop) == some true then some (i, a₀) else none)
   let mut rep : Array Nat := Array.range N
   for _ in [0:N + 1] do
     for (s, t) in links do
       let r := min (rep.getD s s) (rep.getD t t)
       rep := (rep.set! s r).set! t r
   let ra := rep.getD a₀ a₀
+  -- the leg of a node of the apex class: the identity, or a cancellation step onto the apex
+  let apexLeg (i : Nat) : Rew0 := match G.nodes[i]? with
+    | some c => if c == apex then .id else .step c apex none
+    | none => .id
   -- legs of classes, propagated against the edges between classes
   let mut legs : Array (Option Rew0) := (Array.range N).map fun i =>
     if rep.getD i i == ra then some .id else none
+  let legOf (legs : Array (Option Rew0)) (t : Nat) : Option Rew0 :=
+    if rep.getD t t == ra then some (apexLeg t) else legs[rep.getD t t]?.join
   for _ in [0:N + 1] do
     for c in [0:N] do
       if rep.getD c c == c && (legs[c]?.join).isNone then
         let outs := G.edges.filter fun (s, t, _) => rep.getD s s == c && rep.getD t t != c
-        if !outs.isEmpty && outs.all (fun (_, t, _) => (legs[rep.getD t t]?.join).isSome) then
+        if !outs.isEmpty && outs.all (fun (_, t, _) => (legOf legs t).isSome) then
           let cands ← outs.toList.mapM fun (_, t, r) =>
-            liftC ((ops0 sig).comp default r ((legs[rep.getD t t]?.join).getD .id))
+            liftC ((ops0 sig).comp default r ((legOf legs t).getD .id))
           match cands with
           | l :: ls =>
             if ls.all (· == l) then legs := legs.set! c (some l) else throw .labelInconsistency
           | [] => pure ()
-  let out ← (Array.range N).mapM fun i => match legs[rep.getD i i]?.join with
+  let out ← (Array.range N).mapM fun i => match legOf legs i with
     | some r => pure r
     | none => throw .notConnected
   return (apex, out)

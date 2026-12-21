@@ -200,6 +200,14 @@ generators is the *cancellation step* `α → α⁰` of an invertible `α` (unla
 computed with the other rows, `cancelRows`). Typed checking with the signature's own invertible
 generators is `LocalTypedP` (`checkLocalP`); for a directed signature it is `LocalTyped`.
 
+In a `diagram internal` block, `attach α⁻¹ at b [#k]` attaches the inverse of an invertible `α`
+and `attach bubble α at b [#k]` its cancellation bubble `id (∂⁻α) ⇛ α ; α⁻¹`, one dimension up.
+For a directed `α`, both are refused with `` rule/unlicensed: `α⁻¹` needs `α` to be declared
+invertible ``. The editor offers both forms for invertible generators. The homotopy moves gate on
+`checkLocalP` when the signature has invertible generators. `contract` counts orientations
+as homotopy-rs does, so `α ; α⁻¹` contracts to the zero point `α⁰`. That move cell is typed
+against a half of the bubble (`zeroRefs`).
+
 | Code | When | Message |
 |---|---|---|
 | `select/no-match` | `invertible α` with no `α` declared above | `` `invertible α`: no generator `α` is declared above `` |
