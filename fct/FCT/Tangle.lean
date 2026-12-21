@@ -6,6 +6,7 @@ public import FCT.Tangle.RawGlobular
 public import FCT.Tangle.PullMaps
 public import FCT.Tangle.Identities
 public import FCT.Tangle.Automatic
+public import FCT.Tangle.Penultimate
 
 /-!
 # Globular tangles (Wei Chapter 4)
@@ -14,6 +15,6 @@ The tangle column of PLAN §5.2 W2.4: sides of towers and refinements (`FCT.Tang
 Wei Def 4.1–4.3), globularity (`FCT.Tangle.Globular`, Def 4.13–4.14) and raw globularity
 (`FCT.Tangle.RawGlobular`, Lemma 4.15, with its converse and the functoriality of pullbacks in
 `FCT.Tangle.PullMaps`) and the globular identities (`FCT.Tangle.Identities`, Thm 4.16), and automatic globularity of CMDs
-(`FCT.Tangle.Automatic`, Thm 4.17, Cor 4.18).  Rows GE12–GE18 of
+(`FCT.Tangle.Automatic` and `FCT.Tangle.Penultimate`, Thm 4.17, Cor 4.18).  Rows GE12–GE18 of
 `docs/ReferenceResults.md`.
 -/
