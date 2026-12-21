@@ -1,0 +1,719 @@
+{
+ "schema": "diagram-fixture-manifest/1",
+ "generatedBy": "scripts/gen-fixture-manifest.py",
+ "mathlib": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+ "lean": "v4.38.0-rc2",
+ "entries": [
+  {
+   "id": "cut-interval-braiding",
+   "kind": "fixture",
+   "file": "Fixtures/examples/cut-interval-braiding.json",
+   "schema": "diagram-fixture/1",
+   "origin": "original",
+   "reuse": "repository licence",
+   "signature": "BraidedMonoid",
+   "signatureHash": "sha256:a034b23f5e9953cac5a324148baab2611a61f6f74b9ab16d7e8753c367729052",
+   "dimension": 2,
+   "data": [
+    "dense/1",
+    "layered/1",
+    "zigzag/1"
+   ],
+   "expected": [
+    "WellFormed",
+    "WellTyped",
+    "StructEq",
+    "InterpEq"
+   ],
+   "expectedFailures": [
+    "coherence/failed",
+    "rule/unlicensed",
+    "select/no-match",
+    "select/out-of-range",
+    "type/port"
+   ],
+   "proofFile": "diagram/Tests/Fixtures/CutIntervalBraiding.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R1:CategoryTheory.braiding_leftUnitor_aux₂",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.braiding_leftUnitor_aux₂",
+    "file": "Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     278,
+     293
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R1",
+   "baseline": "diagram/Tests/MathlibProofs/R1BraidingLeftUnitor.lean",
+   "proofFile": "diagram/Tests/Reproofs/R1BraidingLeftUnitor.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R1:CategoryTheory.braiding_leftUnitor",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.braiding_leftUnitor",
+    "file": "Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     295,
+     297
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R1",
+   "baseline": "diagram/Tests/MathlibProofs/R1BraidingLeftUnitor.lean",
+   "proofFile": "diagram/Tests/Reproofs/R1BraidingLeftUnitor.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R2:CategoryTheory.Bimon.one_comul",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.Bimon.one_comul",
+    "file": "Mathlib/CategoryTheory/Monoidal/Bimon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     279,
+     283
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R2",
+   "baseline": "diagram/Tests/MathlibProofs/R2BimonCompatibility.lean",
+   "proofFile": "diagram/Tests/Reproofs/R2BimonCompatibility.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R2:CategoryTheory.Bimon.mul_counit",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.Bimon.mul_counit",
+    "file": "Mathlib/CategoryTheory/Monoidal/Bimon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     285,
+     288
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R2",
+   "baseline": "diagram/Tests/MathlibProofs/R2BimonCompatibility.lean",
+   "proofFile": "diagram/Tests/Reproofs/R2BimonCompatibility.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R2:CategoryTheory.Bimon.compatibility",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.Bimon.compatibility",
+    "file": "Mathlib/CategoryTheory/Monoidal/Bimon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     290,
+     298
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R2",
+   "baseline": "diagram/Tests/MathlibProofs/R2BimonCompatibility.lean",
+   "proofFile": "diagram/Tests/Reproofs/R2BimonCompatibility.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R3:CategoryTheory.HopfObj.hom_antipode",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.HopfObj.hom_antipode",
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     84,
+     114
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R3",
+   "baseline": "diagram/Tests/MathlibProofs/R3HomAntipode.lean",
+   "proofFile": "diagram/Tests/Reproofs/R3HomAntipode.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R4:CategoryTheory.Mod.scalarRestriction (field one_smul)",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.Mod.scalarRestriction (field one_smul)",
+    "file": "Mathlib/CategoryTheory/Monoidal/Mod.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     342,
+     354
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R4",
+   "baseline": "diagram/Tests/MathlibProofs/R4ScalarRestriction.lean",
+   "proofFile": "diagram/Tests/Reproofs/R4ScalarRestriction.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R4:CategoryTheory.Mod.scalarRestriction (field mul_smul)",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.Mod.scalarRestriction (field mul_smul)",
+    "file": "Mathlib/CategoryTheory/Monoidal/Mod.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     355,
+     364
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R4",
+   "baseline": "diagram/Tests/MathlibProofs/R4ScalarRestriction.lean",
+   "proofFile": "diagram/Tests/Reproofs/R4ScalarRestriction.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R4:CategoryTheory.Mod.scalarRestriction_hom",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.Mod.scalarRestriction_hom",
+    "file": "Mathlib/CategoryTheory/Monoidal/Mod.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     366,
+     382
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R4",
+   "baseline": "diagram/Tests/MathlibProofs/R4ScalarRestriction.lean",
+   "proofFile": "diagram/Tests/Reproofs/R4ScalarRestriction.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R5:CategoryTheory.MonoidalCategory.tensor_associativity",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.MonoidalCategory.tensor_associativity",
+    "file": "Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     697,
+     709
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R5",
+   "baseline": "diagram/Tests/MathlibProofs/R5TensorAssociativity.lean",
+   "proofFile": "diagram/Tests/Reproofs/R5TensorAssociativity.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R5:CategoryTheory.MonObj.Mon_tensor_mul_assoc",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.MonObj.Mon_tensor_mul_assoc",
+    "file": "Mathlib/CategoryTheory/Monoidal/Mon.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     383,
+     396
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R5",
+   "baseline": "diagram/Tests/MathlibProofs/R5TensorAssociativity.lean",
+   "proofFile": "diagram/Tests/Reproofs/R5TensorAssociativity.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R5:CategoryTheory.MonObj.instIsMonHomTensorHom (field one_hom)",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.MonObj.instIsMonHomTensorHom (field one_hom)",
+    "file": "Mathlib/CategoryTheory/Monoidal/Mon.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     452,
+     456
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R5",
+   "baseline": "diagram/Tests/MathlibProofs/R5TensorAssociativity.lean",
+   "proofFile": "diagram/Tests/Reproofs/R5TensorAssociativity.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R5:CategoryTheory.MonObj.instIsMonHomTensorHom (field mul_hom)",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.MonObj.instIsMonHomTensorHom (field mul_hom)",
+    "file": "Mathlib/CategoryTheory/Monoidal/Mon.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     457,
+     461
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R5",
+   "baseline": "diagram/Tests/MathlibProofs/R5TensorAssociativity.lean",
+   "proofFile": "diagram/Tests/Reproofs/R5TensorAssociativity.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R6:CategoryTheory.HopfObj.mul_antipode₁",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.HopfObj.mul_antipode₁",
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     272,
+     293
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R6",
+   "baseline": "diagram/Tests/MathlibProofs/R6MulAntipode.lean",
+   "proofFile": "diagram/Tests/Reproofs/R6MulAntipode.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R6:CategoryTheory.HopfObj.mul_antipode₂",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.HopfObj.mul_antipode₂",
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     295,
+     410
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R6",
+   "baseline": "diagram/Tests/MathlibProofs/R6MulAntipode.lean",
+   "proofFile": "diagram/Tests/Reproofs/R6MulAntipode.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R6:CategoryTheory.HopfObj.mul_antipode",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.HopfObj.mul_antipode",
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     412,
+     431
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R6",
+   "baseline": "diagram/Tests/MathlibProofs/R6MulAntipode.lean",
+   "proofFile": "diagram/Tests/Reproofs/R6MulAntipode.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R7:CategoryTheory.HopfObj.antipode_comul₁",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.HopfObj.antipode_comul₁",
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     140,
+     158
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R7",
+   "baseline": "diagram/Tests/MathlibProofs/R7AntipodeComul.lean",
+   "proofFile": "diagram/Tests/Reproofs/R7AntipodeComul.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R7:CategoryTheory.HopfObj.antipode_comul₂",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.HopfObj.antipode_comul₂",
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     160,
+     252
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R7",
+   "baseline": "diagram/Tests/MathlibProofs/R7AntipodeComul.lean",
+   "proofFile": "diagram/Tests/Reproofs/R7AntipodeComul.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R7:CategoryTheory.HopfObj.antipode_comul",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.HopfObj.antipode_comul",
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     254,
+     270
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R7",
+   "baseline": "diagram/Tests/MathlibProofs/R7AntipodeComul.lean",
+   "proofFile": "diagram/Tests/Reproofs/R7AntipodeComul.lean",
+   "screenshots": []
+  },
+  {
+   "id": "R8:CategoryTheory.HopfObj.antipode_antipode",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.HopfObj.antipode_antipode",
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     433,
+     447
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "R8",
+   "baseline": "diagram/Tests/MathlibProofs/R8AntipodeAntipode.lean",
+   "proofFile": "diagram/Tests/Reproofs/R8AntipodeAntipode.lean",
+   "screenshots": []
+  },
+  {
+   "id": "Aux:CategoryTheory.Comon.tensorObj_comul",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.Comon.tensorObj_comul",
+    "file": "Mathlib/CategoryTheory/Monoidal/Comon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     369,
+     377
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "Aux",
+   "baseline": "diagram/Tests/MathlibProofs/AuxInputs.lean",
+   "proofFile": null,
+   "screenshots": []
+  },
+  {
+   "id": "Aux:CategoryTheory.Functor.isCommMonObj_obj",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "mathlib",
+   "reuse": "Apache-2.0 (Mathlib); statements and proofs copied with attribution",
+   "source": {
+    "declaration": "CategoryTheory.Functor.isCommMonObj_obj",
+    "file": "Mathlib/CategoryTheory/Monoidal/CommMon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "lines": [
+     156,
+     158
+    ]
+   },
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "Aux",
+   "baseline": "diagram/Tests/MathlibProofs/AuxInputs.lean",
+   "proofFile": null,
+   "screenshots": []
+  },
+  {
+   "id": "DerivedBraidedModule",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "derived",
+   "reuse": "repository licence",
+   "source": null,
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "DerivedBraidedModule",
+   "baseline": "diagram/Tests/MathlibProofs/DerivedBraidedModule.lean",
+   "proofFile": "diagram/Tests/Reproofs/DerivedBraidedModule.lean",
+   "screenshots": []
+  },
+  {
+   "id": "DerivedAntipodeUnique",
+   "kind": "benchmark",
+   "file": "diagram/Tests/MathlibProofs/manifest.json",
+   "schema": "r0-mathlib-baselines/1",
+   "origin": "derived",
+   "reuse": "repository licence",
+   "source": null,
+   "signature": null,
+   "signatureHash": null,
+   "dimension": 2,
+   "data": [],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [],
+   "denylist": "DerivedAntipodeUnique",
+   "baseline": "diagram/Tests/MathlibProofs/DerivedAntipodeUnique.lean",
+   "proofFile": "diagram/Tests/Reproofs/DerivedAntipodeUnique.lean",
+   "screenshots": []
+  }
+ ]
+}
