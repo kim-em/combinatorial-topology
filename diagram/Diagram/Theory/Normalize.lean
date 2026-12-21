@@ -11,6 +11,7 @@ import Diagram.Theory.Normalize.Dense
 import Diagram.Theory.Normalize.TowerReflection
 import Diagram.Theory.Normalize.LBundle
 import Diagram.Theory.Normalize.Total
+import Diagram.Theory.Normalize.TowerN
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -90,10 +91,19 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   cross labels `BX M`, and **reclassification** `reclassX`/`reclassCr` of a coarsened
   bundle with cross labels as `BX M`-labels on the bundle below; `reclassX_triv_iff`,
   `pin_reclass_eq_false_iff`.
+* `TowerN`: towers of any height (`Tower n L` over a `TShape n`), tower coarsenings
+  (`TowerNC`, a partial order by retained families), the recursive normaliser
+  `normalizeN` (Construction 2.48), and the one-level Galois insertion `towerGIN`.
+  **`normalizeN_isTop`**: under the compatibility condition `Compat` (Lemma 2.42 at every
+  level), `normalizeN` is terminal among all tower coarsenings; `isTop_iff_eq_normalizeN`.
+  At height 2, `compat_one_iff` reduces `Compat` to a seed condition.  In the law-free
+  model `Compat` can fail, and terminal coarsenings need not exist
+  (`not_exists_isTop_one`/`_two`; examples in `Tests.Normalize.TowerN`).
 
-## Not yet here (towers beyond height 2, N3, dense validity)
+## Not yet here (Lemma 2.42 beyond height 2, N3, dense validity)
 
 Validity (`ZMap.OK`) of `nfD`'s legs and stage 2 for dense diagrams need the
-category laws of `L`.  Recursion beyond height 2 (Construction 2.48) and HRV
-relative normalisation (N3) are not done.
+category laws of `L`.  `Compat` is not proved for any class of towers of height at
+least 2 with cross labels: the counterexamples show it needs the laws (cross labels
+determined by fibre labels).  HRV relative normalisation (N3) is not done.
 -/
