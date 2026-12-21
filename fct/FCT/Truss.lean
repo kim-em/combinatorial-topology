@@ -30,6 +30,8 @@ public import FCT.Truss.TopReflection
 public import FCT.Truss.TowerNormalForm
 public import FCT.Truss.NormalTower
 public import FCT.Truss.ZIter
+public import FCT.Truss.ClassifierBaseChange
+public import FCT.Truss.BundleMapMismatch
 
 /-!
 # Fresh truss theory
