@@ -1,4 +1,4 @@
-import Diagram.Theory.Normalize.ZTower
+import Diagram.Theory.Normalize.ZDiagram
 import Tests.Normalize.ZTotal
 
 /-!
@@ -30,6 +30,14 @@ theorem T3_nf_ok : (NF 2 T3 T3_ok).OK := NF_ok lawful_PB 2 T3 T3_ok
 -- the normal form, by kernel evaluation
 example : ((NF 2 T3 T3_ok).fib 0).len = 0 ∧ (((NF 2 T3 T3_ok).fib 0).reg 0).len = 0 ∧
     ((((NF 2 T3 T3_ok).fib 0).reg 0).reg 0).len = 1 := by
+  decide +kernel
+
+/-- The same 3-diagram, normalised as an object of `PB.iter 3`. -/
+theorem D3_isTop : IsTop (normalizeZC 2 D3 (E3_ok.fib_ok 0)) :=
+  isTop_normalizeZC lawful_PB 2 D3 _
+
+example : (normalizeZ 2 D3 (E3_ok.fib_ok 0)).len = 0 ∧
+    ((normalizeZ 2 D3 (E3_ok.fib_ok 0)).reg 0).len = 0 := by
   decide +kernel
 
 end Tests.Normalize.ZTower

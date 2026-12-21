@@ -424,3 +424,19 @@ open Diagram.Theory.Normalize
 /-- info: 'Tests.Normalize.ZTower.T3_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Normalize.ZTower.T3_isTop
+
+/-- info: 'Diagram.Theory.Normalize.isTop_normalizeZC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.isTop_normalizeZC
+
+/-- info: 'Diagram.Theory.Normalize.normalizeZ_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.normalizeZ_ok
+
+/-- info: 'Diagram.Theory.Normalize.normalizeZ_one_eq_nfFullL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.normalizeZ_one_eq_nfFullL
+
+/-- info: 'Tests.Normalize.ZTower.D3_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.ZTower.D3_isTop

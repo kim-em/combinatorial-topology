@@ -29,6 +29,8 @@ public import Diagram.Theory.Normalize.ZFoldPath
 public import Diagram.Theory.Normalize.ZFoldResp
 public import Diagram.Theory.Normalize.ZCoarsePull
 public import Diagram.Theory.Normalize.ZTower
+public import Diagram.Theory.Normalize.ZDiagram
+public import Diagram.Theory.Normalize.ZDenseAgree
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -151,6 +153,13 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   (`NF_pull`), normalising a target gives the same normal form (`NF_target`), and
   **`TC.isTop_N`**: the normaliser is terminal among all tower coarsenings, with no further
   hypothesis; `TC.isTop_iff_eq_N`, `NF_ok`.
+* `ZDiagram`: dense `(n + 1)`-diagrams `Zigzag (L.iter n)` are dense towers over the point
+  (`ZBundle.ofZigzag`, `ZBundle.pointEquiv`, `ofZigzag_ok_iff`); their **top-first strict
+  normal form** `normalizeZ n X hX` is valid (`normalizeZ_ok`) and its normaliser is the
+  unique terminal tower coarsening (`isTop_normalizeZC`, `isTop_iff_eq_normalizeZC`);
+  normalising any tower coarsening gives it again (`normalizeZ_target`).
+* `ZDenseAgree`: at height 2 it is the lawful dense normal form,
+  `normalizeZ_one_eq_nfFullL : normalizeZ 1 D hD = Dense.nfFullL D _`.
 
 * `TowerReflection`: the Galois insertion `towerGI` (Transfer Prop. 2.44) in the
   `Tower2` encoding.  Its content is the compatibility lemma
@@ -180,9 +189,7 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
 
 ## Not yet here
 
-The equivalence between dense `n`-diagrams `Zigzag (L.iter n)` and dense towers over the
-point is definitional for the bundle side (`ZBundle Graph.point (L.iter n)`), but agreement
-of `NF` with `Dense.nfFullL` at height 2 and with HRV normalisation (N3) is not proved.
+Agreement of `normalizeZ` with HRV normalisation (N3) above height 2 is not proved.
 `TowerN` (per-position cross labels) fails `Compat` even for lawful labels
 (`Tests.Normalize.TowerNLawful`); lawful towers use the dense encoding of `ZTower`.
 -/
