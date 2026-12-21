@@ -24,6 +24,8 @@ jobs:
           python-version: "3.12"
       - name: Package graph guard
         run: python3 scripts/check-imports.py
+      - name: Fixture schema
+        run: python3 scripts/check-fixtures.py
 
   # Mathlib-only package: Diagram + Tests, with the Mathlib cache.
   diagram:
