@@ -1,11 +1,12 @@
 import Diagram.Conventional.Bicategory
 import Diagram.Tactic.Braided
+import Diagram.Tactic.Select
 
 /-!
 # The diagram tactics on 2-cells of a bicategory (T1 breadth)
 
-The tactics `diagram_show`, `diagram_rw … at i j`, `diagram_exchange`, `diagram_insert` and
-`diagram_close` accept goals between 2-cells of a bicategory (whose hom-category is not
+The tactics `diagram_show`, `diagram_rw … at i j`, `diagram_rw [rule] (occ n)?`
+(pattern-directed), `diagram_exchange`, `diagram_insert` and `diagram_close` accept goals between 2-cells of a bicategory (whose hom-category is not
 monoidal).  Nothing new to learn: the same syntax, the same occurrence invariant (layer `k` is the
 `k`-th displayed `≫`-factor), with regions being the objects of the bicategory and the closer
 being Mathlib's `bicategory`.
@@ -39,6 +40,16 @@ elab_rules : tactic
     let rhs := isRhs side
     let h ← elabRule rule rev.isSome
     let (new, pf) ← rewriteBlock (if rhs then r else l) i.getNat j.getNat h
+    Term.synthesizeSyntheticMVarsNoPostponing
+    replaceSide rhs new pf
+
+elab_rules : tactic
+  | `(tactic| diagram_rw $[$side]? [$[←%$rev]? $rule] $[occ $n]?) => withMainContext do
+    let some (l, r) ← bicatSides? | throwUnsupportedSyntax
+    let rhs := isRhs side
+    let h ← elabRule rule rev.isSome
+    Term.synthesizeSyntheticMVars (postpone := .yes)
+    let (new, pf) ← rewriteAuto (if rhs then r else l) h (n.map (·.getNat))
     Term.synthesizeSyntheticMVarsNoPostponing
     replaceSide rhs new pf
 

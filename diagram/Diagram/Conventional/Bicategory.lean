@@ -1,4 +1,4 @@
-import Diagram.Conventional.Layered
+import Diagram.Conventional.Select
 
 /-!
 # Layered string diagrams for 2-cells of a bicategory (T1 breadth)
@@ -25,7 +25,8 @@ namespace Diagram.Conventional.Bicat
 open Lean Meta Elab
 open CategoryTheory Bicategory
 open Diagram.Tactic.MathlibCompat
-open Diagram.Conventional (Layer LDiagram homEnds splitBlock synthRemainingInstances)
+open Diagram.Conventional (Layer LDiagram homEnds splitBlock synthRemainingInstances Occurrence
+  ExposePlan matchAtoms planExpose offsetsMatch withMVarsAsFVars)
 
 /-- `f₁ ◁ … ◁ fₙ ◁ (x ▷ g₁ ▷ … ▷ gₖ)` in a bicategory. -/
 def wrap (left : List Expr) (x : Expr) (right : List Expr) : MetaM Expr := do
@@ -332,5 +333,60 @@ def insertAt (e : Expr) (k : Nat) (h : Expr) (left : Option Nat := none) :
   let srcW ← boundaryWires D k
   rewriteSplit e D (ls.take k) [] (ls.drop k) srcW srcW.length srcW.length h left
     (what := m!"the wires below layer {k}")
+
+/-! ## Pattern-directed rewriting (as `Diagram.Conventional.rewriteAuto`) -/
+
+/-- The layers of the left-hand side of a rule, which may contain metavariables. -/
+def reifyPattern (l : Expr) : MetaM (Array Layer) := do
+  if !(← instantiateMVars l).hasExprMVar then return (← reify l).layers
+  withMVarsAsFVars l fun l' back => do
+    let P ← reify l'
+    return P.layers.map fun ℓ => { ℓ with atom := back ℓ.atom }
+
+/-- The occurrences of the left-hand side of `h : l = r` in the 2-cell `e` that can be exposed
+by interchanges. -/
+def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := do
+  let D ← reify e
+  let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq?
+    | throwError "diagram: rule is not an equation: {← inferType h}"
+  let P ← reifyPattern l
+  if P.isEmpty then
+    throwError "diagram: the left-hand side of the rule{indentExpr l}\nhas no non-structural \
+      layers; use `diagram_insert` to insert a structural identity"
+  let cands ← matchAtoms D.layers (P.toList.map (·.atom)) h
+  let mut out := #[]
+  for (sel, hInst) in cands do
+    let some (_, lInst, _) := (← whnfR (← inferType hInst)).eq? | continue
+    if lInst.hasExprMVar then continue
+    let R ← reify lInst
+    let some plan := planExpose D.layers sel | continue
+    let block := (plan.layers.toList.drop plan.start).take R.layers.size
+    if offsetsMatch block R.layers.toList then
+      out := out.push { sel, rule := hInst, plan }
+  return (D, out)
+
+/-- Rewrite with `h` at the unique (or `occ`-th) occurrence of its left-hand side, exposing it by
+the planned interchanges. -/
+def rewriteAuto (e h : Expr) (occ : Option Nat := none) : MetaM (Expr × Expr) := do
+  let (_, occs) ← findOccurrences e h
+  let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq? | unreachable!
+  let o ← match occ, occs.toList with
+    | none, [o] => pure o
+    | none, [] => throwError "diagram: no occurrence of{indentExpr l}\nthat can be exposed by \
+        exchanges of independent layers"
+    | none, os => throwError "diagram: {os.length} occurrences of{indentExpr l}\nat layers \
+        {os.map (·.sel.map (· + 1))}; choose one with `occ n`"
+    | some n, os =>
+      if 1 ≤ n ∧ n ≤ os.length then pure os[n - 1]!
+      else throwError "diagram: occurrence {n} requested but there are {os.length}"
+  unless ← isDefEq h o.rule do
+    throwError "diagram: internal error: could not commit the chosen occurrence"
+  let mut cur := e
+  let mut pf ← mkEqRefl e
+  for j in o.plan.swaps do
+    let (c, p) ← exchangeLayers cur (j + 1)
+    cur := c; pf ← mkEqTrans pf p
+  let (e', p) ← rewriteBlock cur (o.plan.start + 1) (o.plan.start + o.sel.length) o.rule
+  return (e', ← mkEqTrans pf p)
 
 end Diagram.Conventional.Bicat
