@@ -19,7 +19,8 @@ Frame labels are therefore part of the morphisms, so normalisation over this lev
 (N3, `Diagram.Theory.Normalize.Relative`) and comparison of normal forms see frames and
 orientations, not only generator names.
 
-`labLevel sig pg` is rigid for every signature (incidences strictly raise dimension).  The
+`labLevel sig pg` is rigid for every signature (`labLevel_rigid`: incidences strictly raise
+dimension); N3 no longer needs rigidity, but it makes iso tests identity tests.  The
 remaining category laws hold when the label table is *closed* on valid incidences and
 *associative* (`LabelLawful sig pg`).  This is a property of the finite table: `labelLawful?`
 decides it (`labelLawful?_sound`), and `lawful_labLevel` gives `Lawful (labLevel sig pg)`, the
@@ -146,7 +147,7 @@ theorem lcomp_steps {a b d : Cell0} (h1 : a ≠ b) (h2 : b ≠ d) (l l' : Option
     lcomp sig (a, l, b) (b, l', d) = (a, labComp sig l b l' d, d) := by
   simp [lcomp, h1, h2]
 
-/-- **The label level is lawful** (and rigid) when the label table is. -/
+/-- **The label level is lawful** when the label table is. -/
 theorem lawful_labLevel (hL : LabelLawful sig pg) : Lawful (labLevel sig pg) where
   src_id _ := rfl
   tgt_id _ := rfl
@@ -228,7 +229,13 @@ theorem lawful_labLevel (hL : LabelLawful sig pg) : Lawful (labLevel sig pg) whe
     have hbd := stepOK_ne sig pg (labComp_ok hL sg sk)
     rw [lcomp_steps ha hb, lcomp_steps hac hc, lcomp_steps hb hc,
       lcomp_steps ha hbd, hL.assoc _ _ _ _ _ _ _ sf sg sk]
-  rigid f g hf hg h₁ h₂ _ _ := by
+
+/-- **The label level is rigid** (for every signature): mutually inverse valid morphisms are
+identities, since a step strictly raises dimension. -/
+theorem labLevel_rigid (f g : (labLevel sig pg).Mor) (hf : (labLevel sig pg).MorOK f)
+    (hg : (labLevel sig pg).MorOK g) (h₁ : (labLevel sig pg).tgt f = (labLevel sig pg).src g)
+    (h₂ : (labLevel sig pg).tgt g = (labLevel sig pg).src f) :
+    f = (labLevel sig pg).id ((labLevel sig pg).src f) := by
     obtain ⟨a, l, b⟩ := f; obtain ⟨b', l', a'⟩ := g
     change b = b' at h₁; change a' = a at h₂; subst h₁ h₂
     show (a', l, b) = (a', none, a')
