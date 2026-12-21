@@ -12,6 +12,7 @@ public import Diagram.Internal.Cod
 public import Diagram.Internal.ConeMap
 public import Diagram.Internal.CompCheck
 public import Diagram.Internal.Contract
+public import Diagram.Internal.Expand
 
 /-!
 # Diagram.Internal — the internal language (PLAN §7.1 K1)
@@ -22,6 +23,6 @@ computed frame labels and atomic double cones (`Presentation`), formation operat
 the block lens laws (`Lens`) and the one-level agreement of the sparse checker and
 composite with the dense model (`Dense`, `Cod`), and the cone checker against `ZMap.OK`
 (`ConeMap`), closure of checked rewrites under sparse composition (`CompCheck`), and the
-contraction proposer and checker (`Contract`, K4).
+contraction proposer and checker (`Contract`, K4), and the expansion proposer and checker (`Expand`, K5).
 The elaborator (`diagram_signature`, `diagram internal using`) is `Diagram.Tactic.Internal`.
 -/

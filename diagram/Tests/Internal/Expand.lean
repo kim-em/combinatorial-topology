@@ -1,0 +1,182 @@
+import Diagram.Internal.Expand
+import Diagram.Tactic.Internal
+import Diagram.Typing.Typed
+
+/-! # K5 expansion
+
+* **Split** two beads at one height into two heights, in either order; the
+  expansion cell is well formed and locally typed (a homotopy).  A lone component does not
+  split.
+* **Matching pair**: a forward and a backward cone with equal bodies over one height is
+  removed; unequal ones are not.
+* **Propagation**: inside the singular slice of a 3-diagram, both legs factor through the
+  split (`h ≫ e = f`).
+* **Factorisation**: level-zero labels are solved from the composition table; an impossible
+  reordering has no factorisation.
+* **Replay**: every candidate is rebuilt from its branch alone, and a wrong branch fails. -/
+
+open Diagram.Core Diagram.Internal Diagram.Internal.Expand Diagram.Typing
+
+namespace K5ExpandTest
+
+diagram_signature Beads where
+  object x
+  arrow a b : x -> x
+  cell α : a => a
+  cell β : b => b
+
+/-- `α` then `β`, and `β` then `α`. -/
+def beads : Diag 2 := diagram% Beads ((α b) ; (a β))
+def beads' : Diag 2 := diagram% Beads ((a β) ; (α b))
+
+/-- Concatenate the cones of two 1-rewrites. -/
+def cat (r s : Rew 1) : Rew 1 :=
+  show List (Cone (Rew 0)) from (show List (Cone (Rew 0)) from r) ++ (show List (Cone (Rew 0)) from s)
+
+/-- Both beads at one height: the cones of the two cospans of `beads` in one cospan. -/
+def side : Diag 2 :=
+  match Diag.cospans beads with
+  | [c₀, c₁] => Diag.mk (Diag.src beads)
+      [⟨cat c₀.fwd c₁.fwd, cat c₀.bwd c₁.bwd⟩]
+  | _ => default
+
+#guard isOk (Diag.check Beads.sig side)
+
+#guard (Diag.cospans side).length = 1
+
+/-- The expansion cell: the identity on `t` followed by `⟨id, w⟩`; its target is `w`'s source. -/
+def cell (t : Diag 2) (w : Rew 2) : Diag 3 := Diag.mk t [⟨Rew.id 2, w⟩]
+
+/-- The source of an expansion of `t`. -/
+def srcOf (t : Diag 2) (w : Rew 2) : Except CoreError (Diag 2) := (ops Beads.sig 2).bwd w t
+
+/-! ## Split -/
+
+def splitF : List (Rew 2 × List Nat) := expandCandidates Beads.sig side [] (.singular 0, .singular 0) true
+def splitB : List (Rew 2 × List Nat) := expandCandidates Beads.sig side [] (.singular 0, .singular 0) false
+
+#guard splitF.length = 1
+#guard splitB.length = 1
+-- forward moves the chosen component (`α`) to the later cospan, backward to the earlier one
+#guard splitF.all fun (w, _) => srcOf side w == .ok beads'
+#guard splitB.all fun (w, _) => srcOf side w == .ok beads
+-- the expansion cells are homotopies
+#guard (splitF ++ splitB).all fun (w, _) =>
+  isOk (Diag.check Beads.sig (cell side w)) && checkLocal Beads 3 (cell side w)
+-- splitting at the other component
+#guard (expandCandidates Beads.sig side [] (.singular 0, .singular 1) true).all fun (w, _) =>
+  srcOf side w == .ok beads
+
+-- A lone component does not split.
+#guard expandBaseSingular (diagram% Beads (α b)) 0 0 true = .error .singleComponent
+#guard expandBaseSingular (diagram% Beads (α b)) 0 5 true = .error .noComponent
+#guard expandCandidates Beads.sig (diagram% Beads (α b)) [] (.singular 0, .singular 0) true = []
+
+/-! ## Matching pair
+
+`bubble` has one cospan whose legs are the same unit cone (an `f` created from nothing, with
+an empty source): the pair is removed and the height disappears.  Unequal cones, or cones with
+a non-empty source, are not a matching pair. -/
+
+diagram_signature UC where
+  object x
+  arrow f : x -> x
+  cell u : id x => f
+
+def bubble : Diag 2 :=
+  match Diag.cospans (diagram% UC (u)) with
+  | [c] => Diag.mk (Diag.src (diagram% UC (u))) [⟨c.fwd, c.fwd⟩]
+  | _ => default
+
+#guard isOk (Diag.check UC.sig bubble)
+#guard match expandBaseRegular bubble 0 0 true with
+  | .ok w => checkExpand UC.sig bubble w &&
+      ((ops UC.sig 2).bwd w bubble).map (fun d => (Diag.cospans d).length) == .ok 0
+  | .error _ => false
+#guard expandBaseRegular (diagram% UC (u)) 0 0 true = .error .unsmoothable
+#guard expandBaseRegular (diagram% Beads (α)) 0 0 true = .error .unsmoothable
+
+/-! ## Propagation through a 3-diagram
+
+`twice` has slices `beads → side ← beads` (both legs the contraction `w`).  Splitting its
+singular slice by `e` factors both legs: `h ≫ e = w` with `h = id`.  The result is the weak
+unit on `beads`. -/
+
+def w : Rew 2 := match splitB with
+  | (w, _) :: _ => w
+  | [] => default
+
+def twice : Diag 3 := Diag.mk beads [⟨w, w⟩]
+
+#guard isOk (Diag.check Beads.sig twice)
+
+def prop : List (Rew 3 × List Nat) :=
+  expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) false
+
+#guard prop.length = 1
+-- the other split does not propagate: `beads → side` does not factor through `beads' → side`
+#guard expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) true = []
+#guard prop.all fun (r, _) => (ops Beads.sig 3).bwd r twice == .ok (Diag.weakUnit beads)
+
+/-! ## Factorisation -/
+
+-- `h ≫ g = f` with `f = g` is the identity; the reordering `beads → beads'` does not exist.
+#guard (factorize Beads.sig searchS 2 beads w w []).map (·.1) = [Rew.id 2]
+#guard (factorize Beads.sig searchS 2 beads w (match splitF with | (w, _) :: _ => w | [] => default) []).isEmpty
+
+/-- `padded` is `beads` with a weak unit inserted before `β`; `absorb : padded → beads` merges the
+unit into `β`'s cospan (one cone of width two).  For `f = absorb ≫ w`, the search must find a
+monotone map `[2] → [1]` and solve every slice equation; `absorb` is among the solutions. -/
+def padded : Diag 2 := match Diag.cospans beads with
+  | [c₀, c₁] => Diag.mk (Diag.src beads) [c₀, ⟨Rew.id 1, Rew.id 1⟩, c₁]
+  | _ => default
+
+def absorb : Rew 2 := match Diag.cospans beads with
+  | [_, c₁] => show List (Cone (Rew 1)) from
+      [⟨1, { source := [⟨Rew.id 1, Rew.id 1⟩, c₁], target := c₁,
+             reg := [c₁.fwd, c₁.fwd, c₁.bwd], sing := [c₁.fwd, Rew.id 1] }⟩]
+  | _ => default
+
+#guard isOk (Diag.check Beads.sig padded)
+#guard Rew.check Beads.sig absorb padded == .ok beads
+
+def absorbW : Rew 2 := match Rew.comp Beads.sig padded absorb w with
+  | .ok r => r
+  | .error _ => default
+
+#guard ((factorize Beads.sig searchS 2 padded absorbW w []).map (·.1)).contains absorb
+#guard (factorize Beads.sig searchS 2 padded absorbW w []).all fun (h, _) =>
+  checkFactor Beads.sig padded absorbW w h
+-- replay of each solution takes exactly its recorded choices
+#guard (factorize Beads.sig searchS 2 padded absorbW w []).all fun (h, br) =>
+  (factorize Beads.sig replayS 2 padded absorbW w br).any (·.1 == h)
+
+/-- Level zero: for every row `l₁ ∘ l₂ = l` of the composition table (with a typed first
+port), the label `l₁` is found from `l` and `l₂`. -/
+def rowSolved (r : LabelRule) : Bool :=
+  match r.first with
+  | none => true
+  | some l₁ =>
+    match (Beads.sig.find? r.mid).bind (fun e => (e.ports.find? (·.1 == l₁)).map (·.2)) with
+    | none => true
+    | some src =>
+      let a : Cell0 := ⟨src, .pos⟩
+      let b : Cell0 := ⟨r.mid, .pos⟩
+      let c : Cell0 := ⟨r.tgt, .pos⟩
+      ((factorize0 Beads.sig searchS (.step a c r.result) (.step b c r.second)) []).any
+        (·.1 == .step a b (some l₁))
+
+#guard !Beads.sig.rules.isEmpty
+#guard Beads.sig.rules.all rowSolved
+
+/-! ## Replay -/
+
+#guard (splitF ++ splitB).all fun (w, br) =>
+  expandReplay Beads.sig side [] (.singular 0, .singular 0) true br == some w ||
+  expandReplay Beads.sig side [] (.singular 0, .singular 0) false br == some w
+#guard prop.all fun (r, br) =>
+  expandReplay Beads.sig twice [.singular 0] (.singular 0, .singular 0) false br == some r
+-- a branch that names no candidate fails instead of searching
+#guard expandReplay Beads.sig twice [.singular 0] (.singular 0, .singular 0) false [7, 7, 7] = none
+
+end K5ExpandTest
