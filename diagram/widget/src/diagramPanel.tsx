@@ -122,15 +122,21 @@ export default function DiagramPanel(props: Props) {
   const [lastEdit, setLastEdit] = React.useState<PlannedEdit | undefined>()
   const [busy, setBusy] = React.useState(false)
 
-  // (Re)load the scene whenever the goals or the marker change.
+  // (Re)load the scene whenever the goals or the marker change.  The InfoView may re-render the
+  // panel with equal goals; the selection survives as long as its goal's fingerprint is unchanged.
+  const sceneRef = React.useRef<Scene | undefined>()
   React.useEffect(() => {
     let cancelled = false
-    setSel(undefined); setCands(undefined)
     rs.call<any, Scene>(NS + 'rpcScene', { protocol: PROTOCOL_VERSION, goals: props.goals, marker: props.marker })
       .then(s => {
         if (cancelled) return
         const bad = validateScene(s)
-        if (bad) { setError(bad); setScene(undefined) } else { setError(s.error); setScene(s) }
+        const old = sceneRef.current
+        const same = (g: number) => !bad && old !== undefined &&
+          old.goals[g]?.fingerprint === s.goals[g]?.fingerprint
+        setSel(cur => cur && same(cur.goal) ? cur : undefined)
+        if (bad) { setError(bad); setScene(undefined); sceneRef.current = undefined }
+        else { setError(s.error); setScene(s); sceneRef.current = s }
       })
       .catch(e => { if (!cancelled) { setError(errMsg(e)); setScene(undefined) } })
     return () => { cancelled = true }

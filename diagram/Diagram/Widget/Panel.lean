@@ -1,5 +1,4 @@
 import Diagram.Widget.Edit
-import ProofWidgets.Component.Panel.Basic
 
 /-!
 # The diagram editor panel (U0 spike): RPC methods and widget module
@@ -27,7 +26,6 @@ so the editor itself refuses it if the document changed in between.
 namespace Diagram.Widget
 
 open Lean Server Elab Meta
-open ProofWidgets
 
 /-- Props saved by the marker; the panel also receives the standard `PanelWidgetProps`. -/
 structure MarkerProps where

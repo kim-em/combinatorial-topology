@@ -56,7 +56,7 @@ function layoutSide(side, opt = defaultLayout) {
     ];
     const nx = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : cx + (l.left - (before.length - 1) / 2 - 0.5) * opt.dx;
     const label = l.kind === "structural" ? structuralGlyph(l.label) : l.label;
-    const w = Math.max(24, label.length * opt.charWidth + 12);
+    const w = l.kind === "structural" && xs.length > 1 ? Math.max(...xs) - Math.min(...xs) + 16 : Math.max(24, label.length * opt.charWidth + 12);
     const h = l.kind === "structural" ? 10 : 22;
     nodes.push({ layer: l, x: nx, y: ym, w, h });
     const consumed = new Set(l.inputs), produced = new Set(l.outputs);
@@ -255,19 +255,23 @@ function DiagramPanel(props) {
   const [status, setStatus] = React.useState("");
   const [lastEdit, setLastEdit] = React.useState();
   const [busy, setBusy] = React.useState(false);
+  const sceneRef = React.useRef();
   React.useEffect(() => {
     let cancelled = false;
-    setSel(void 0);
-    setCands(void 0);
     rs.call(NS + "rpcScene", { protocol: PROTOCOL_VERSION, goals: props.goals, marker: props.marker }).then((s) => {
       if (cancelled) return;
       const bad = validateScene(s);
+      const old = sceneRef.current;
+      const same = (g) => !bad && old !== void 0 && old.goals[g]?.fingerprint === s.goals[g]?.fingerprint;
+      setSel((cur) => cur && same(cur.goal) ? cur : void 0);
       if (bad) {
         setError(bad);
         setScene(void 0);
+        sceneRef.current = void 0;
       } else {
         setError(s.error);
         setScene(s);
+        sceneRef.current = s;
       }
     }).catch((e) => {
       if (!cancelled) {

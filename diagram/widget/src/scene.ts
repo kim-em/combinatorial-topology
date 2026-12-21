@@ -96,7 +96,9 @@ export function layoutSide(side: Side, opt: LayoutOptions = defaultLayout): Side
     const nx = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length
       : cx + (l.left - (before.length - 1) / 2 - 0.5) * opt.dx
     const label = l.kind === 'structural' ? structuralGlyph(l.label) : l.label
-    const w = Math.max(24, label.length * opt.charWidth + 12)
+    const w = l.kind === 'structural' && xs.length > 1
+      ? Math.max(...xs) - Math.min(...xs) + 16
+      : Math.max(24, label.length * opt.charWidth + 12)
     const h = l.kind === 'structural' ? 10 : 22
     nodes.push({ layer: l, x: nx, y: ym, w, h })
     const consumed = new Set(l.inputs), produced = new Set(l.outputs)
