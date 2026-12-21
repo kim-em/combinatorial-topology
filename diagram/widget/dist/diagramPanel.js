@@ -55,6 +55,9 @@ function structuralGlyph(label) {
   if (label.includes("⊗𝟙") || label.includes("MonoidalCoherence")) return "≅";
   return label.length > 8 ? label.slice(0, 7) + "…" : label;
 }
+function isTurn(l) {
+  return l.glyph === "cup" && l.inputs.length === 0 || l.glyph === "cap" && l.outputs.length === 0;
+}
 function nodeLabel(l) {
   if (l.kind === "structural") return structuralGlyph(l.label);
   if (l.braid !== void 0) return l.label.includes(".inv") ? "β⁻¹" : "β";
@@ -63,7 +66,7 @@ function nodeLabel(l) {
 function layoutSide(side, opt = defaultLayout) {
   const bs = side.boundaries;
   const maxW = Math.max(1, ...bs.map((b) => b.length), ...side.layers.map((l) => 1 + l.left));
-  const labelW = Math.max(0, ...side.layers.map((l) => l.braid !== void 0 || l.kind === "structural" ? 0 : nodeLabel(l).length * opt.charWidth + 12));
+  const labelW = Math.max(0, ...side.layers.map((l) => l.braid !== void 0 || l.kind === "structural" || isTurn(l) ? 0 : nodeLabel(l).length * opt.charWidth + 12));
   const width = Math.max(opt.margin * 2 + maxW * opt.dx, labelW + opt.margin * 2);
   const height = opt.margin * 2 + Math.max(1, side.layers.length) * opt.dy + opt.dy * 0.6;
   const top = opt.margin + opt.dy * 0.3;
@@ -85,8 +88,9 @@ function layoutSide(side, opt = defaultLayout) {
     const nx = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : cx + (l.left - (before.length - 1) / 2 - 0.5) * opt.dx;
     const label = nodeLabel(l);
     const isBraid = l.braid !== void 0;
-    const w = isBraid ? 16 : l.kind === "structural" && xs.length > 1 ? Math.max(...xs) - Math.min(...xs) + 16 : Math.max(24, label.length * opt.charWidth + 12);
-    const h = isBraid ? 16 : l.kind === "structural" ? 10 : 22;
+    const turn = isTurn(l);
+    const w = isBraid || turn ? 16 : l.kind === "structural" && xs.length > 1 ? Math.max(...xs) - Math.min(...xs) + 16 : Math.max(24, label.length * opt.charWidth + 12);
+    const h = isBraid || turn ? 16 : l.kind === "structural" ? 10 : 22;
     nodes.push({ layer: l, x: nx, y: ym, w, h });
     const consumed = new Set(l.inputs), produced = new Set(l.outputs);
     const front = /* @__PURE__ */ new Set();
@@ -98,7 +102,14 @@ function layoutSide(side, opt = defaultLayout) {
     before.forEach((wire, i) => {
       const fromB = { k: k - 1, pos: i };
       if (consumed.has(wire) && !produced.has(wire)) {
-        segments.push({ wire, row: k, fromB, from: { x: xAt(before, i), y: ys }, to: { x: nx, y: ym } });
+        segments.push({
+          wire,
+          row: k,
+          fromB,
+          from: { x: xAt(before, i), y: ys },
+          to: { x: nx, y: ym },
+          bend: turn || void 0
+        });
       } else {
         const j = after.indexOf(wire);
         if (j >= 0) segments.push({
@@ -114,7 +125,14 @@ function layoutSide(side, opt = defaultLayout) {
     });
     after.forEach((wire, j) => {
       if (produced.has(wire) && !consumed.has(wire))
-        segments.push({ wire, row: k, toB: { k, pos: j }, from: { x: nx, y: ym }, to: { x: xAt(after, j), y: ye } });
+        segments.push({
+          wire,
+          row: k,
+          toB: { k, pos: j },
+          from: { x: nx, y: ym },
+          to: { x: xAt(after, j), y: ye },
+          bend: turn || void 0
+        });
     });
   });
   const b0 = bs[0] ?? [], bn = bs[bs.length - 1] ?? [];
@@ -157,11 +175,18 @@ function sliceSub(d, i, j) {
     regions: d.regions?.slice(lo - 1, hi + 1)
   };
 }
-function segmentAt(s, t) {
+function controls(s) {
   const my = (s.from.y + s.to.y) / 2;
+  if (s.bend) {
+    return s.fromB === void 0 ? [{ x: s.to.x, y: s.from.y }, { x: s.to.x, y: s.from.y }] : [{ x: s.from.x, y: s.to.y }, { x: s.from.x, y: s.to.y }];
+  }
+  return [{ x: s.from.x, y: my }, { x: s.to.x, y: my }];
+}
+function segmentAt(s, t) {
+  const [c1, c2] = controls(s);
   const u = 1 - t;
   const b = (p0, p1, p2, p3) => u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
-  return { x: b(s.from.x, s.from.x, s.to.x, s.to.x), y: b(s.from.y, my, my, s.to.y) };
+  return { x: b(s.from.x, c1.x, c2.x, s.to.x), y: b(s.from.y, c1.y, c2.y, s.to.y) };
 }
 function strandsNear(L, p, r = 6) {
   const best = /* @__PURE__ */ new Map();
@@ -185,9 +210,9 @@ function strandsNear(L, p, r = 6) {
   return [...best.values()].sort((a, b) => a.dist - b.dist || a.k - b.k || a.pos - b.pos);
 }
 function segmentPath(s) {
-  const my = (s.from.y + s.to.y) / 2;
+  const [c1, c2] = controls(s);
   const f = (n) => n.toFixed(1);
-  return `M ${f(s.from.x)} ${f(s.from.y)} C ${f(s.from.x)} ${f(my)}, ${f(s.to.x)} ${f(my)}, ${f(s.to.x)} ${f(s.to.y)}`;
+  return `M ${f(s.from.x)} ${f(s.from.y)} C ${f(c1.x)} ${f(c1.y)}, ${f(c2.x)} ${f(c2.y)}, ${f(s.to.x)} ${f(s.to.y)}`;
 }
 var PALETTE = ["#4e79a7", "#f28e2b", "#59a14f", "#e15759", "#76b7b2", "#b07aa1", "#edc948", "#9c755f"];
 function wireColour(label, sort) {
@@ -1500,6 +1525,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
           const atCut = c === void 0 && l.cut !== void 0 && !!strandSel && strandSel.boundary === l.cut && strandSel.wire === (l.cutWire ?? 0);
           const selected = c !== void 0 && highlight(c) || atCut;
           const isBraid = l.braid !== void 0;
+          const turn = isTurn(l);
           const fill = l.kind === "scalar" ? "#fde9c8" : l.kind === "structural" ? "#ddd" : "#e8f0fb";
           const label = nodeLabel(l);
           const click = (mode) => {
@@ -1515,6 +1541,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
               "data-view-layer": l.index,
               "data-kind": l.kind,
               "data-cut": l.cut ?? "",
+              "data-glyph": l.glyph ?? "",
               tabIndex: h.onLayer ? 0 : void 0,
               role: h.onLayer ? "button" : void 0,
               "aria-pressed": selected ? "true" : "false",
@@ -1529,7 +1556,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
               },
               children: [
                 /* @__PURE__ */ jsx3("title", { children: `${c ?? "·"}: ${l.term}` }),
-                isBraid ? /* @__PURE__ */ jsx3(
+                isBraid || turn ? /* @__PURE__ */ jsx3(
                   "circle",
                   {
                     cx: n.x,
@@ -1553,8 +1580,8 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
                     strokeDasharray: scalarOf?.(l) ? "4 2" : void 0
                   }
                 ),
-                !isBraid && l.kind !== "structural" && /* @__PURE__ */ jsx3("text", { x: n.x, y: n.y + 4, textAnchor: "middle", fontSize: 12, fill: "#111", children: label }),
-                (isBraid || l.kind === "structural") && /* @__PURE__ */ jsx3("text", { x: n.x + n.w / 2 + 3, y: n.y + 4, fontSize: 10, fill: "#666", children: label })
+                !isBraid && !turn && l.kind !== "structural" && /* @__PURE__ */ jsx3("text", { x: n.x, y: n.y + 4, textAnchor: "middle", fontSize: 12, fill: "#111", children: label }),
+                (isBraid || turn || l.kind === "structural") && /* @__PURE__ */ jsx3("text", { x: n.x + n.w / 2 + 3, y: n.y + 4, fontSize: 10, fill: "#666", children: label })
               ]
             },
             `n${l.index}`
@@ -1765,6 +1792,7 @@ function DiagramEditor(props) {
   const [cands, setCands] = React3.useState();
   const [status, setStatus] = React3.useState("");
   const [lastEdit, setLastEdit] = React3.useState();
+  const [unlicensed, setUnlicensed] = React3.useState();
   const [busy, setBusy] = React3.useState(false);
   const [view, setView] = React3.useState({ structural: false, zoom: 1 });
   const [focus, setFocus] = React3.useState();
@@ -1799,6 +1827,7 @@ function DiagramEditor(props) {
     };
   }, [rs, props.goals, props.marker]);
   React3.useEffect(() => {
+    setUnlicensed(void 0);
     if (!sel || !scene) {
       setCands(void 0);
       return;
@@ -1842,7 +1871,10 @@ function DiagramEditor(props) {
       setStatus(`inserted: ${pe.tactic}`);
       await ec.revealLocation({ uri: pe.edit.textDocument.uri, range: pe.newSelection });
     } catch (e) {
-      setStatus(`refused: ${errMsg2(e)}`);
+      const m = errMsg2(e);
+      setStatus(`refused: ${m}`);
+      const k = m.indexOf("diagram [rule/unlicensed]");
+      if (k >= 0) setUnlicensed(m.slice(k));
     } finally {
       setBusy(false);
     }
@@ -1871,6 +1903,8 @@ function DiagramEditor(props) {
   };
   const onSelect = (f) => setSel((s) => f(s));
   const range = sel && sel.scalar === void 0 && sel.boundary === void 0 ? rangeOf(sel.layers) : void 0;
+  const cupCapAt = sel && scene && sel.boundary !== void 0 && sel.wire !== void 0 && sel.scalar === void 0 && scene.goals[sel.goal]?.mode === "monoidal" ? sel : void 0;
+  const cupCaps = (cands ?? []).filter((c) => c.action.kind === "cupcap");
   const goals = scene ? scene.goals.filter((g) => focus === void 0 || g.index === focus) : [];
   return /* @__PURE__ */ jsxs3("details", { open: true, className: "diagram-panel", "data-testid": "diagram-panel", children: [
     /* @__PURE__ */ jsx3("summary", { className: "mv2 pointer", children: "Diagram editor" }),
@@ -1936,6 +1970,42 @@ function DiagramEditor(props) {
         describeSelection(sel),
         " (shift-click: range, ctrl-click: add a layer, drag: region, click a strand: insert)."
       ] }),
+      cupCapAt && /* @__PURE__ */ jsxs3("div", { className: "diagram-palette-entries", style: { marginTop: 6 }, children: [
+        "Palette:",
+        " ",
+        /* @__PURE__ */ jsx3(
+          "button",
+          {
+            "data-testid": "palette-cupcap",
+            disabled: busy,
+            title: "insert a cup and a cap (a snake) on the selected strand, pairing it with a dual",
+            onClick: () => apply({
+              kind: "cupcap",
+              side: cupCapAt.side,
+              i: cupCapAt.boundary,
+              j: cupCapAt.boundary,
+              rule: 0,
+              symm: false,
+              wire: cupCapAt.wire
+            }, cupCapAt.goal),
+            children: "cup/cap"
+          }
+        ),
+        cands && /* @__PURE__ */ jsx3("span", { style: { marginLeft: 6, fontSize: 11, opacity: 0.8 }, children: cupCaps.length === 0 ? "no dual of this strand" : `${cupCaps.length} pairing${cupCaps.length === 1 ? "" : "s"} below` })
+      ] }),
+      unlicensed && /* @__PURE__ */ jsxs3(
+        "div",
+        {
+          className: "diagram-unlicensed",
+          "data-testid": "unlicensed",
+          style: { marginTop: 6, color: "var(--vscode-errorForeground, #c00)" },
+          children: [
+            unlicensed,
+            " ",
+            /* @__PURE__ */ jsx3("span", { style: { opacity: 0.8 }, children: "(the source is unchanged)" })
+          ]
+        }
+      ),
       sel && !cands && /* @__PURE__ */ jsx3("div", { children: "Checking moves…" }),
       cands && cands.length === 0 && /* @__PURE__ */ jsx3("div", { className: "diagram-no-moves", children: "No checked move applies to this selection." }),
       cands && cands.length > 0 && /* @__PURE__ */ jsx3("ul", { className: "diagram-candidates", children: cands.map((c, k) => /* @__PURE__ */ jsxs3("li", { style: { marginBottom: 4 }, children: [
@@ -1950,6 +2020,7 @@ function DiagramEditor(props) {
           }
         ),
         " ",
+        c.action.kind === "cupcap" && /* @__PURE__ */ jsx3("span", { className: "diagram-cupcap-tag", style: { fontSize: 11, opacity: 0.8 }, children: "cup/cap " }),
         /* @__PURE__ */ jsx3("code", { children: c.result.tactic }),
         " ",
         /* @__PURE__ */ jsx3("a", { className: "pointer", title: "copy the step", onClick: () => copyText(c.result.tactic), children: "⧉" }),
