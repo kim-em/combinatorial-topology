@@ -30,7 +30,11 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/Lift.lean`, `Window.lean` | Operations `LOp` lifted slice by slice (`liftZ`, `liftZM`); parts `PartOK` and their lift `PartOK.zz`, covers `cover_zz`; towers of parts `Tower`/`TPart`. Full windows `full lo hi` of the first level. |
 | `Diagram/Typing/WhiskerOp.lean`, `ConstDeg.lean`, `Whisker.lean` | Dense right whiskering: `zmapR`, `opR`, the parts `partR_X`/`partR_W` and `coverR`; the tower `opRUp`, side conditions `VRUp`; the constant lift `constUp` is the target of a degeneracy out of `Id^k W` (`degUp_deg`); `localTypedD_whiskerR`. |
 | `Diagram/Typing/DecWhisker.lean`, `DecLift.lean`, `WhiskerDec.lean` | Decoding commutes with right whiskering: `decZM_append` (first level), the generic lift `LiftHyp`/`LiftHyp.succ`/`LiftHyp.walk`, `hypR`, `decD_whiskerRight0`, `decR_whiskerRight0`; the junction `pr_iff`, the side conditions `vr_of_pr`; for codes `localTyped_whiskerRight0`. |
-| `Tests/Typing/Whisker.lean` | Kernel check of `m` whiskered by `f`; axiom audit of right whiskering. |
+| `Diagram/Typing/WhiskerOpL.lean`, `WhiskerL.lean` | Dense left whiskering: `zmapL`, `opL`, the parts `partL_X`/`partL_W` and `coverL`; the tower `opLUp`, side conditions `VLUp`; `localTypedD_whiskerL`. |
+| `Diagram/Typing/DecWhiskerL.lean`, `WhiskerDecL.lean` | Decoding commutes with left whiskering: cones moved up by `shiftC` (`spliceFwd_prepend`, `sparseToDense_prepend`), `decZM_prepend` (first level), `shift1_eq` (`Rew.shift` at the first level), `hypL`, `decD_whiskerLeft0`, `decR_whiskerLeft0`; the junction `pl_iff`, the side conditions `vl_of_pl`; for codes `localTyped_whiskerLeft0`. |
+| `Diagram/Typing/Tensor.lean` | Boundaries of codes (`decD_tgt`, `check_tgt`, `check_src`, `tgt_whiskerRight0_one`); the horizontal composite `localTyped_tensor2`. |
+| `Diagram/Typing/Attach.lean` | Attaching at the target is composing with the one-cospan diagram over `tgt d` (`attachTarget_eq`, `localTyped_attachTarget`, every dimension); in dimension 2 that diagram is `g` whiskered on both sides (`attachCospan_whisker`, `localTyped_attachTarget2`). |
+| `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
 | `Tests/Typing/DegInv.lean` | Axiom audit of the pullback theory and of invariance at every depth. |
 | `Tests/Typing/Nbhd.lean` | On `m`: neighbourhoods of every dense point and of every code point, agreement of `labelAt` and `labD` on concrete points, and an axiom audit. |
@@ -224,6 +228,24 @@ the style of `NbBnd`) proves, for good embeddings:
 - `localTyped_whiskerRight0`: for checked `w`, `d` and checked whiskered code, with
   `(Diag.src1 n d).tgt = w.src`, the whiskered code is typed iff `d` is (given `w` typed).
 
+**Formation rules: left whiskering and `tensor2`** (`WhiskerL`, `WhiskerDecL`, `Tensor`).
+- `localTypedD_whiskerL`: the mirror of `localTypedD_whiskerR`, with parts `W` (heights
+  `[0, |W|]`, constant) and the factor (heights `[|W|, |W| + |X|]`).
+- Decoding commutes with left whiskering (`decD_whiskerLeft0`, `decR_whiskerLeft0`) for checked
+  codes whose 1-dimensional slices all start where `w` ends. The rewrites are shifted by
+  `Rew.shift (n + 1) (innerOffset |w| n)`; at the first level this moves every cone up by `|w|`
+  (`shift1_eq`, `decZM_prepend`), and above it `LiftHyp.succ` applies with `ρ = Rew.shift`
+  (the lifted shift is the next `Rew.shift` by `rfl`).
+- `localTyped_whiskerLeft0`: for checked `w`, `d` and checked whiskered code, with
+  `w.tgt = (Diag.src1 n d).src`, the whiskered code is typed iff `d` is (given `w` typed).
+- `localTyped_tensor2`: for checked `d`, `e` with `tgt (src d) = src (src e)`, typed `src e`
+  and `tgt d`, and checked whiskered codes, `tensor2 d e` is typed iff `d` and `e` are.
+- `localTyped_attachTarget` (every dimension): `attachTarget d g emb` is typed iff `d` and the
+  one-cospan diagram `Diag.mk (tgt d) [c shifted by emb]` are. `localTyped_attachTarget2`: in
+  dimension 2, with `tgt d = A · src g · B` and `emb = [|A|]`, that diagram is
+  `A ◁ (g ▷ B)`, so the attached diagram is typed iff `d` and `g` are (given `A`, `B` typed
+  and the whiskered codes checked).
+
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
@@ -233,9 +255,16 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
 2. **Formation rules preserve `LocalTyped`.** Identity and composition along the top
    boundary are done (`localTyped_cellIdentity`, `localTyped_cellComp`; §3). The derivations
    are interpreted soundly by decode soundness (§3). Still open:
-   - Right whiskering is done (`localTyped_whiskerRight0`; §3). Still open: **left
-     whiskering** (`whiskerLeft0`, which also shifts the rewrites by `Rew.shift`), hence
-     `tensor2`, and **attach**.
+   - Right and left whiskering and `tensor2` are done (`localTyped_whiskerRight0`,
+     `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach** is reduced to the
+     one-cospan diagram in context in every dimension, and done in dimension 2
+     (`localTyped_attachTarget`, `localTyped_attachTarget2`). Still open: attach in dimension
+     ≥ 3, which needs whiskering along the k-boundary for every k (by k-diagrams, over the base
+     `LL k`): `opL`/`opR` and the parts already work over any base level, but `partL_X` etc.
+     are stated over `NbOps.base B`, whereas the tower at base `m` needs `NbOps.iter _ m`;
+     the decode side needs `hypL0`/`hypR0` over base `m` (`decD_comp`, `decZM_append` and
+     `decZM_prepend` are already generic). Also open: deriving the checks of the whiskered
+     codes from the check of the attached code, and `attachSource`.
      `attachTarget d g emb` is `Diag.comp d W`, where `W` is the one-cospan diagram that whiskers
      `g` into the context `tgt d`. So attach reduces to composition plus whiskering in a
      context. Dorn's argument (`anc.tex:9392`): a neighbourhood lies in the image of `g` or in
