@@ -1,4 +1,6 @@
-import Diagram.Theory.Shape.Level
+module
+
+public import Diagram.Theory.Shape.Level
 
 /-!
 # Wraith duals of monotone and strictly monotone singular maps
@@ -15,6 +17,8 @@ relative normaliser:
 * `block_induction`: an induction principle over the regular heights of the
   codomain of a strictly monotone map, stepping across unhit heights.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

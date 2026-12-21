@@ -1,6 +1,11 @@
-import Diagram.Tactic.Conventional
-import Diagram.Tactic.Action
-import Diagram.Conventional.Bicategory
+module
+
+public meta import Diagram.Tactic.Conventional
+public import Diagram.Tactic.Conventional
+public meta import Diagram.Tactic.Action
+public import Diagram.Tactic.Action
+public meta import Diagram.Conventional.Bicategory
+public import Diagram.Conventional.Bicategory
 
 /-!
 # Versioned scene schema for the diagram editor
@@ -58,6 +63,8 @@ Layer      := { index: Nat (1-based), label, term, kind: "atom" | "scalar" | "st
 * In `"action"` mode the `D`-strand (sort `"D"`) is always the rightmost wire; scalars
   `φ ⊵ₗ d` act on `C`-wires to its left, and `c ⊴ₗ -` prefixes contribute `C`-wires on the left.
 -/
+
+public meta section
 
 namespace Diagram.Widget
 

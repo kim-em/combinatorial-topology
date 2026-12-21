@@ -1,7 +1,13 @@
-import Diagram.Tactic.Template.Command
-import DiagramTauCeti.Lift
-import TauCeti.CategoryTheory.Monoidal.Presentation.Braided.Interpretation
-import TauCeti.CategoryTheory.Monoidal.Presentation.Rigid.Interpretation
+module
+
+public meta import Diagram.Tactic.Template.Command
+public import Diagram.Tactic.Template.Command
+public meta import DiagramTauCeti.Lift
+public import DiagramTauCeti.Lift
+public meta import TauCeti.CategoryTheory.Monoidal.Presentation.Braided.Interpretation
+public import TauCeti.CategoryTheory.Monoidal.Presentation.Braided.Interpretation
+public meta import TauCeti.CategoryTheory.Monoidal.Presentation.Rigid.Interpretation
+public import TauCeti.CategoryTheory.Monoidal.Presentation.Rigid.Interpretation
 
 /-!
 # Tau Ceti presentations as diagram templates (PLAN §3.3, §5.1, §8.2 C2)
@@ -40,6 +46,8 @@ The coupon and relation types must be inductive; coupons are the constructors wi
 (other coupons are left as opaque classes `(quotientFunctor R).map (coupon g)`), and a relation
 constructor may have arguments (they become the law's variables).
 -/
+
+public meta section
 
 namespace Diagram.TauCeti
 
