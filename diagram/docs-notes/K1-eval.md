@@ -6,9 +6,10 @@ events, and the binary interchanger.
 
 **Release label.** The internal mode is still the *free-presentation release*: evaluation is
 established for stated models of dimension `n ≤ 2` and for checked 2-cells that resolve into
-heights (`resolveH`). That every checked, locally typed 2-cell without weak units under its
-cones resolves, soundness of N4 normalisation for evaluation, and `n = 3` are not established.
-Diagrams with weak units under their cones do not resolve exactly (§8).
+heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in its slices
+resolves (`Cell.resolveH?_isSome_of_typed`, §8). Soundness of N4 normalisation for evaluation
+and `n = 3` are not established. Diagrams with weak units under their cones do not resolve
+exactly (§8).
 
 ## 1. Files
 
@@ -20,12 +21,15 @@ Diagrams with weak units under their cones do not resolve exactly (§8).
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
+| `Diagram/Internal/Eval/Place.lean` | `Placed` (the cones of the two legs of a cospan on common gaps), `split_first`, `placed_of_splice`. |
+| `Diagram/Internal/Eval/Chain.lean` | `shiftEvs_shiftEvs`, `shift_atomCone`, `AtomPair`, `AtomPair.bdry`, `height_of_placed`. |
+| `Diagram/Internal/Eval/ResolveTyped.lean` | `AtomCone`/`atomConeB`. `atom2_of_coneOf`, `atom1_of_coneOf`, `letter?_inv`, `wEnd_slice`. `slices_source`, `checkR_cones`. `Resolvable`, `RaisesTwo`, `slice_letters`, `height_of_typed`, `hchain_of_typed`. `unitFree`, `unitFree_sound`, `Cell.resolveH?_isSome_of_typed`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
 | `Tests/Internal/EvalHeight.lean` | The contracted beads (RV Example 1): one height, read back by `resolveH`, with the value of the uncontracted diagram. |
 | `Tests/Internal/EvalGComp.lean` | The trees `(m ▷ f) ; m` and `f ◁ m`, their events and codes; the whiskering law on `f ◁ m ▷ f`. |
-| `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. The presentation checks, a `Split` height, and `(f m) ; m` resolved through an `HChain`. |
+| `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. The presentation checks, a `Split` height, and `(f m) ; m` resolved through an `HChain` built by hand and by the resolution theorem (`fmm_resolves`). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -164,12 +168,6 @@ resolution theorem is stated for `resolveH`, for diagrams with no weak unit unde
 diagram with weak units under its cones has to be evaluated through its normal form. In the test
 presentations the atomic cones have no weak units (`id x` is the empty word).
 
-The route for unit-free diagrams: at the singular point of each forward cone, local typing gives
-`NF(d//p) = NF(Id ⟦g⟧)`. For a cone with a unit-free source, the neighbourhood should be the one-cone
-diagram over that source, and both sides should be their own normal forms. Decoding is injective on
-checked codes (`DecInj`), so the cone is the atomic cone of `g`, moved to its offset. The
-neighbourhood and normal-form steps are K2 lemmas (interface request).
-
 **The assembly** (`Eval/Resolve.lean`). A height *splits* its slice (`Split a b w es`) when its
 events sit left to right on disjoint blocks of `w`. Each block is its generator's declared
 source, starting at the start point of that source, and the words between blocks are typed.
@@ -184,17 +182,32 @@ that do not depend on the diagram. `bdTypedB` checks that the declared boundarie
 2-generator are typed words with common ends. `atomBdryB` checks that each atomic 2-cone is one
 forward and one backward cone at offset `0` over the declared source and target.
 
-What remains for the resolution theorem is that the cospans of a checked, locally typed,
-unit-free 2-diagram form an `HChain`. That splits into three parts:
-- the cone recognition, from K2;
-- typed slices, from K2;
-- the placement of each cone at its index in the slice, with the backward cones at the target
-  offsets that `heightCode` uses. This is a fact about the core checker (`spliceFwd`,
-  `spliceBwd`, `checkCones`).
+**The resolution theorem** (`Eval/ResolveTyped.lean`, `hchain_of_typed`). Over a presentation
+that is `Resolvable` (label-lawful, atomic cones normal and not degenerate, and the decided
+checks `bdTypedB`, `atomBdryB`, `atom1LetterB`, `atomConeB`), the cospans of a checked, locally
+typed 2-diagram with no weak unit in any slice form an `HChain`. So `resolveH` succeeds on every
+such 2-cell (`Cell.resolveH?_isSome_of_typed`; `unitFree` decides the side condition). The
+typing content is K2's: each forward cone is the atomic cone of its generator, with its partner
+at the same position of the backward leg (`cone_atomic`); both legs have the same number of
+cones (`cone_count`); every cospan of a regular slice is a weak unit or the atomic 1-cone of its
+generator (`slice_word`). The geometry has three steps.
+- *Typed slices* (`wEnd_slice`). The checker walks a 1-diagram point by point, and a letter
+  `x → g ← y` is applied at the point `x` and leaves the point `y`. So consecutive letters meet,
+  and the prefix of length `n` of a slice ends at its point of height `2 n`.
+- *Placement* (`placed_of_splice`). `spliceFwd` puts the target of each forward cone into the
+  singular slice, and `spliceBwd` takes the target of each backward cone out of it. Cone targets
+  raise a 2-generator and the letters of the regular slices do not (`RaisesTwo`), so the `q`-th
+  cone target is found at the same position from both sides. The two legs then split their
+  slices into the same gaps (`Placed`): forward indices are offsets in the source slice,
+  backward indices offsets in the target slice, which are the offsets `heightCode` uses.
+- *Heights* (`height_of_placed`). Placed atomic cones read as events whose merged code is the
+  cospan, split the slice, and produce the next slice. A block starts at the start point of its
+  generator's declared source because the checked cone's target leg starts at the point of the
+  slice at its index, and `atomConeB` checks that the atomic cone's leg starts at the declared
+  source point.
 
 ## 9. Not done (next deliveries)
 
-- **Resolution theorem** for unit-free diagrams: that their cospans form an `HChain` (§8).
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
   the normalisation steps (this meets step 4).
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is

@@ -116,3 +116,19 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.atom1Letter_of_atom1LetterB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms atom1Letter_of_atom1LetterB
+
+/-- info: 'Diagram.Internal.Eval.placed_of_splice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms placed_of_splice
+
+/-- info: 'Diagram.Internal.Eval.hchain_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms hchain_of_typed
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolveH?_isSome_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Cell.resolveH?_isSome_of_typed
+
+/-- info: 'K1EvalResolveTest.fmm_resolves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalResolveTest.fmm_resolves
