@@ -72,8 +72,6 @@ R4 (`EditR4.lean`, `mul_smul`; right-side editing under the action):
 3. Invalid edit: replace that line with `action_rw rhs [ModObj.assoc_flip M] at 3 4`. Lean reports
    `action: layers 3..4  A ⊴ₗ γ ≫ f ⊵ₗ M  do not match  ?m ⊴ₗ γ ≫ γ`, because the law needs `f`
    moved first. Ctrl+Z.
-4. Equivalent route: the readable script `Tests/Template/BlockAction.lean` (PR #143; `Tests/Demos/R4.lean` follows) proves the same
-   law with `rhs exchange f past (A ⊴ₗ γ[B,M])` … `close`, with no layer numbers.
 
 R6 (`EditR6.lean`, `mul_antipode₂`):
 
