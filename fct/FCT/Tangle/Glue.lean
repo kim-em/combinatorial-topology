@@ -195,7 +195,7 @@ def concatLabel : Open (X.len + Y.len) ⥤ C where
       rfl
 
 /-- **The concatenation of zigzags** along equal ends (Wei `stack` with `label`). -/
-def concat : Zig C := ⟨X.len + Y.len, concatLabel X Y seam⟩
+abbrev concat : Zig C := ⟨X.len + Y.len, concatLabel X Y seam⟩
 
 /-- **The concatenation restricts to `X`** on the left copy (Wei `label_left`). -/
 theorem concat_left : (leftIncl X.len Y.len).monotone.functor ⋙ concatLabel X Y seam = X.label := by
