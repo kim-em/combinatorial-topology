@@ -7,7 +7,8 @@ public import Diagram.Internal.CompCheck
 # Diagram.Typing.CheckExt — checks survive extending the signature
 
 `OpsExt o o'` says the level operations `o'` accept everything `o` accepts, with the same
-results, and agree on rewriting. It lifts one level up (`OpsExt.succ`) through walks, cone checks
+results, and agree on rewriting. Its part about composites alone is `CompExt o o'`, which also
+lifts (`CompExt.succ`): composites read no checks. It lifts one level up (`OpsExt.succ`) through walks, cone checks
 and composites (`walkCheck_ext`, `checkCones_ext`, `compS_ext`). At level zero it holds when the
 signature only grows (`opsExt0`): generator lookups, label checks and label composition find the
 same entries. So a code checked over a signature is checked over every extension (`check_ext`).
@@ -23,25 +24,29 @@ open Diagram.Core Diagram.Internal
 
 variable {D R : Type}
 
-/-- `o'` accepts everything `o` accepts, with the same results. -/
-structure OpsExt (o o' : LevelOps D R) : Prop where
+/-- `o'` composes everything `o` composes, with the same results, and agrees on rewriting.
+Composites read no checks, so this is all that `compS_ext` needs. -/
+structure CompExt (o o' : LevelOps D R) : Prop where
   dim : o.dim = o'.dim
   fwd : o.fwd = o'.fwd
   bwd : o.bwd = o'.bwd
   idR : o.idR = o'.idR
+  comp : ∀ x f g h, o.comp x f g = .ok h → o'.comp x f g = .ok h
+
+/-- `o'` accepts everything `o` accepts, with the same results. -/
+structure OpsExt (o o' : LevelOps D R) : Prop extends CompExt o o' where
   checkD : ∀ x, o.checkD x = .ok () → o'.checkD x = .ok ()
   checkR : ∀ r x y, o.checkR r x = .ok y → o'.checkR r x = .ok y
-  comp : ∀ x f g h, o.comp x f g = .ok h → o'.comp x f g = .ok h
 
 variable {o o' : LevelOps D R}
 
-theorem isIdentityBody_ext (H : OpsExt o o') : isIdentityBody o = isIdentityBody o' := by
+theorem isIdentityBody_ext (H : CompExt o o') : isIdentityBody o = isIdentityBody o' := by
   funext b
   unfold isIdentityBody
   rw [H.idR]
   congr 1
 
-theorem nthE_ext (H : OpsExt o o') {α : Type} : nthE (α := α) (o.dim + 1) = nthE (o'.dim + 1) := by
+theorem nthE_ext (H : CompExt o o') {α : Type} : nthE (α := α) (o.dim + 1) = nthE (o'.dim + 1) := by
   rw [H.dim]
 
 /-- Cone chains, checked by `o`, are checked by `o'`. -/
@@ -58,7 +63,7 @@ theorem chain_ext [Inhabited D] (H : OpsExt o o') {sl : List D} {ts : D} :
 theorem checkCone_ext [Inhabited D] (H : OpsExt o o') {sl : List D} {c : Cone R}
     (h : checkCone o sl c = .ok ()) : checkCone o' sl c = .ok () := by
   obtain ⟨hid, ts, h1, h2, h3, h4, h5⟩ := checkCone_iff.mp h
-  exact checkCone_iff.mpr ⟨by rw [← isIdentityBody_ext H]; exact hid, ts, H.checkR _ _ _ h1,
+  exact checkCone_iff.mpr ⟨by rw [← isIdentityBody_ext H.toCompExt]; exact hid, ts, H.checkR _ _ _ h1,
     H.checkR _ _ _ h2, h3, h4, chain_ext H h5⟩
 
 theorem checkCones_ext [Inhabited D] (H : OpsExt o o') {sl : List D} :
@@ -92,11 +97,11 @@ theorem walkCheck_ext (H : OpsExt o o') :
     exact walkCheck_ext H _ _ _ h
 
 
-theorem nthE_ok_ext (H : OpsExt o o') {α : Type} {l : List α} {i : Nat} {y : α}
+theorem nthE_ok_ext (H : CompExt o o') {α : Type} {l : List α} {i : Nat} {y : α}
     (h : nthE (o.dim + 1) l i = .ok y) : nthE (o'.dim + 1) l i = .ok y := by
   rw [← H.dim]; exact h
 
-theorem segSing_go_ext (H : OpsExt o o') {sl : List D} {q : Nat} {gs : R} :
+theorem segSing_go_ext (H : CompExt o o') {sl : List D} {q : Nat} {gs : R} :
     ∀ (ss : List R) (u : Nat) (out : List R), segSing.go o sl q gs u ss = .ok out →
       segSing.go o' sl q gs u ss = .ok out
   | [], u, out, h => h
@@ -110,13 +115,13 @@ theorem segSing_go_ext (H : OpsExt o o') {sl : List D} {q : Nat} {gs : R} :
     simp only [segSing.go, nthE_ok_ext H hy, H.comp _ _ _ _ hx,
       segSing_go_ext H ss (u + 1) rest hrest, bind, Except.bind, pure, Except.pure]
 
-theorem segSing_ext (H : OpsExt o o') {sl : List D} {q : Nat} {gs : R} {f : Seg R}
+theorem segSing_ext (H : CompExt o o') {sl : List D} {q : Nat} {gs : R} {f : Seg R}
     {out : List R} (h : segSing o sl q gs f = .ok out) : segSing o' sl q gs f = .ok out := by
   cases f with
   | keep => exact h
   | cone b => exact segSing_go_ext H b.sing 0 out h
 
-theorem blockSing_ext (H : OpsExt o o') {sl : List D} :
+theorem blockSing_ext (H : CompExt o o') {sl : List D} :
     ∀ (fs : List (Seg R)) (q : Nat) (gss out : List R), blockSing o sl q fs gss = .ok out →
       blockSing o' sl q fs gss = .ok out
   | [], q, gss, out, h => by
@@ -134,7 +139,7 @@ theorem blockSing_ext (H : OpsExt o o') {sl : List D} :
         Except.bind]
       exact h
 
-theorem regsOf_ext (H : OpsExt o o') {sl : List D} (p : Nat) :
+theorem regsOf_ext (H : CompExt o o') {sl : List D} (p : Nat) :
     ∀ (j : Nat) (cs : List (Cospan R)) (ss out : List R), regsOf o sl p j cs ss = .ok out →
       regsOf o' sl p j cs ss = .ok out
   | j, c :: cs, s :: ss, out, h => by
@@ -160,7 +165,7 @@ theorem regsOf_ext (H : OpsExt o o') {sl : List D} (p : Nat) :
   | j, [], _, out, h => by simp [regsOf, raise] at h
   | j, _ :: _, [], out, h => by simp [regsOf, raise] at h
 
-theorem mergeSegs_ext (H : OpsExt o o') {sl : List D} (cs : List (Cospan R)) :
+theorem mergeSegs_ext (H : CompExt o o') {sl : List D} (cs : List (Cospan R)) :
     ∀ (p : Nat) (fs gs out : List (Seg R)), mergeSegs o sl cs p fs gs = .ok out →
       mergeSegs o' sl cs p fs gs = .ok out
   | p, [], [], out, h => h
@@ -201,7 +206,7 @@ theorem mergeSegs_ext (H : OpsExt o o') {sl : List D} (cs : List (Cospan R)) :
   | p, [], .keep :: _, out, h => by simp [mergeSegs, raise] at h
 
 /-- Composites computed by `o` are computed by `o'`. -/
-theorem compS_ext (H : OpsExt o o') {x : DiagN D R} {f g out : List (Cone R)}
+theorem compS_ext (H : CompExt o o') {x : DiagN D R} {f g out : List (Cone R)}
     (h : compS o x f g = .ok out) : compS o' x f g = .ok out := by
   unfold compS at h ⊢
   rw [← slicesAux_congr H.fwd H.bwd, ← H.dim]
@@ -219,12 +224,17 @@ theorem compS_ext (H : OpsExt o o') {x : DiagN D R} {f g out : List (Cone R)}
   simp only [mergeSegs_ext H _ _ _ _ _ hm]
   exact h
 
-/-- **Extension lifts one level up.** -/
-theorem OpsExt.succ (H : OpsExt o o') : OpsExt (succOps o) (succOps o') where
+/-- Agreement on composites lifts one level up. -/
+theorem CompExt.succ (H : CompExt o o') : CompExt (succOps o) (succOps o') where
   dim := by simp only [succOps, H.dim]
   fwd := by simp only [succOps, spliceFwd_congr H.dim]
   bwd := by simp only [succOps, spliceBwd_congr H.dim]
   idR := rfl
+  comp x f g h h' := compS_ext H h'
+
+/-- **Extension lifts one level up.** -/
+theorem OpsExt.succ (H : OpsExt o o') : OpsExt (succOps o) (succOps o') where
+  toCompExt := H.toCompExt.succ
   checkD x h := by
     simp only [succOps] at h ⊢
     obtain ⟨⟨⟩, h1, h2⟩ := bind_ok.mp h
@@ -238,7 +248,6 @@ theorem OpsExt.succ (H : OpsExt o o') : OpsExt (succOps o) (succOps o') where
     obtain ⟨⟨⟩, h3, h⟩ := bind_ok.mp h
     simp only [h1, h2, checkCones_ext H _ _ h3, bind, Except.bind]
     exact h
-  comp x f g h h' := compS_ext H h'
 
 section Sig
 

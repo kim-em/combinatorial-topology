@@ -76,6 +76,8 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Tests/Typing/OrientUpstream.lean` | Kernel checks mirroring homotopy-rs on the walking invertible 2-cell: the shapes it accepts (`α⁰`, its inverse, the bubbles of `α` and `α⁻¹` and their inverses) are checked and `LocalTypedP`-typed; the shapes it rejects (the zero cone, the halves of the bubble) are checked and untyped; zero points of a directed generator are rejected. Axiom audit. |
 | `Tests/Typing/OrientCone.lean` | `invConeTyped` on the walking 2-cell and on a 3-cell of the Eckmann–Hilton scalars, with the hypotheses decided in the kernel. Axiom audit. |
 | `Diagram/Typing/OrientBubble.lean` | The bubble is typed once checked. Dense typing with invertible generators (`PointTypedDI`, `localTypedI_iff_D`), regular points typed from their slice (`pointTypedDI_reg`), composites (`localTypedDI_append`, `localTypedI_comp`); `zeroG g` swaps `g`'s positive and zero orientations; the shape of the bubble, with apex `g⁰` (`bubble_spec`); **`bubbleTyped`**, with the named hypothesis `hck` that the bubble is checked. |
+| `Diagram/Typing/OrientRestrict.lean` | Zero-transforming codes without cancellation steps of `g`. The restricted operations `opsS sig g` reject incidences between two labels of `g` (`compExtS`, `opsExtS`); `zeroG g` is a context operation over them (`ctxS`); codes checked by `ops sig` with no incidence into `⟨g, zero⟩` (`KZ`, `KZR`) are checked by `opsS` (`Refl`, `Refl.succ`, `reflS`), which holds for fixed codes (`kz_of_fix`) and cones over them (`kz_coneOver`). So over `ops sig`, zero-transforming such codes commutes with checking and composing (`zero_checkR`, `zero_comp`). |
+| `Diagram/Typing/CancelRows.lean` | The label row of a cancellation step: `x → g` labelled `l` followed by `g → g⁰` is labelled `l`, for an invertible `g` with an atomic cone (`coneOf_cancelRow`). `addRows` keeps the first row per key (`addRows_find`); earlier rows have earlier targets (`compileAux_inv`, `coneOf_compiled`). |
 | `Tests/Typing/OrientBubble.lean` | `bubbleTyped` on the walking invertible 2-cell, with every hypothesis, `hck` included, decided in the kernel. Axiom audit. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
@@ -508,6 +510,24 @@ is §4.4).
   `g → g⁰`. So `hck` does not follow from the cone's check by relabelling, and needs its own
   argument (§4.4).
 
+**Zero-transforming codes without cancellation steps** (`OrientRestrict`, `CancelRows`), the
+framework for discharging `hck`.
+- `opsS sig g` is `ops sig` with every level-zero incidence between two labels of `g` rejected.
+  It composes exactly like `ops sig` (`compExtS`, through `CompExt`, the composite part of
+  `OpsExt`, since composites read no checks) and accepts less (`opsExtS`).
+- Over `opsS`, `zeroG g` is a context operation when `g` is invertible (`ctxS`): with the
+  incidences `g → g` gone, it keeps orientations allowed and cancellation steps.
+- Reflection: a code checked by `ops sig` with no incidence into `⟨g, zero⟩` is checked by
+  `opsS` (`reflS`). The predicate is structural one level up (`KS`, `KRS`), and the reflection
+  lifts like `OpsExt` (`Refl.succ`). It holds for codes fixed by `zeroG g` (`kz_of_fix`) and for
+  cones over them (`kz_coneOver`).
+- So, over `ops sig`, zero-transforming such codes commutes with checking and composing
+  (`zero_checkR`, `zero_comp`).
+- The level-zero composite of a cone leg `x → g` (label `l`) with the cancellation step
+  `g → g⁰` is labelled `l` (`coneOf_cancelRow`). Compilation adds that row (`cancelRows`),
+  `addRows` keeps it as the first with its key (`addRows_find`), and no earlier row has target
+  `g` (`compileAux_inv`).
+
 **Typed 2-diagrams satisfy `RegMin`** (`RegMinTyped`). `regMin_of_localTyped`: over a
 presentation with lawful labels, every regular point of every regular slice of a typed 2-diagram
 is labelled by a 0-cell. The restricted neighbourhood of such a point is the twice iterated
@@ -553,7 +573,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    are homotopy-rs's accepted shapes, test-driven; the faithful port of its check was ruled out
    (§3). The bubble is typed once checked (`bubbleTyped`, hypothesis `hck`; §3). Still open:
    `hck` in general, that is, the bubble of every invertible generator passes `Diag.check`. The
-   planned route is a check-preserving relabelling over operations without `g`'s cancellation
-   steps, and an induction over `dirId`/`compS` (wt/briefs/K-compS-checked.md, last handoff).
+   check-preserving relabelling over operations without `g`'s cancellation steps is done
+   (`OrientRestrict`, `CancelRows`; §3). What remains is the induction over `dirId`/`compS`
+   along the cone legs.
 5. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
    and it is out of scope.
