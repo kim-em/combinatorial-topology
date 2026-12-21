@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Least
+module
+
+public import Diagram.Theory.Normalize.Relative.Least
 
 /-!
 # Correctness of HRV relative normalisation in every dimension
@@ -21,6 +23,8 @@ headline theorems about `relNorm P n T S`:
 (HRV's isomorphisms, which are identities in a poset), and at a successor the
 decomposed form of HRV Lemma `degeneracy-decomposition` (`NormOps.DegZ`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

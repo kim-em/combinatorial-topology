@@ -1,5 +1,8 @@
-import Diagram.Typing.Point
-import Diagram.Theory.Normalize.Relative
+module
+
+public import Diagram.Typing.Point
+public import Diagram.Theory.Normalize.Relative
+public import Batteries.Data.Except
 
 /-!
 # Diagram.Typing.Label — the label level of a signature
@@ -26,6 +29,8 @@ remaining category laws hold when the label table is *closed* on valid incidence
 decides it (`labelLawful?_sound`), and `lawful_labLevel` gives `Lawful (labLevel sig pg)`, the
 hypothesis under which N3's normaliser is correct.
 -/
+
+@[expose] public section
 
 namespace Diagram.Typing
 

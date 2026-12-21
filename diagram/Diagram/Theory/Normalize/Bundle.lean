@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Interval
-import Diagram.Theory.Normalize.Closure
+module
+
+public import Diagram.Theory.Normalize.Interval
+public import Diagram.Theory.Normalize.Closure
 
 /-!
 # Diagram.Theory.Normalize.Bundle — strict normalisation over a fixed base
@@ -39,6 +41,8 @@ Results:
 * Essential identities: a trivially labelled singular is retained exactly when a
   nontrivial one propagates into it (tests in `Tests/Normalize/Bundle.lean`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

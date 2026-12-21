@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Category
+module
+
+public import Diagram.Theory.Normalize.Relative.Category
 
 /-!
 # HRV relative normalisation: the construction
@@ -34,6 +36,8 @@ The construction at `L.zz` for `T` and a sink `S` (lists, finitely many maps):
    composites `chain` of the deleted cospans (`fwd ≫ inv bwd`);
 5. `d = ins ≫ dPar`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

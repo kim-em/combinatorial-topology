@@ -1,6 +1,8 @@
-import Diagram.Theory.Normalize.Tower
-import Diagram.Theory.Normalize.Canonical
-import Diagram.Theory.Reflection
+module
+
+public import Diagram.Theory.Normalize.Tower
+public import Diagram.Theory.Normalize.Canonical
+public import Diagram.Theory.Reflection
 
 /-!
 # Diagram.Theory.Normalize.TowerReflection — the two-stage normaliser is terminal
@@ -30,6 +32,8 @@ relative form) in N2's encoding of height-2 towers (`Tower2`).
   coarsenings.  `towerC_isTop_iff` is Thm. 2.45: `R` is terminal iff its base is
   terminal and its top is the fixed-base normal form.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 
