@@ -5,7 +5,8 @@ Checks required fields, generator references, zigzag index arithmetic (k singula
 regular heights), monotone in-range leg maps with one port per source point, 1-based
 consecutive layers, and that every judgment and error code is in the frozen vocabulary of
 docs/Conventions.md (§§8-9; error codes are read from its table).
-Usage: check-fixtures.py [FILE.json ...]   (default: Fixtures/**/*.json)
+Usage: check-fixtures.py [FILE.json ...]   (default: Fixtures/**/*.json, plus the paths in
+Fixtures/manifest.json)
 """
 
 from __future__ import annotations
@@ -119,7 +120,9 @@ def check(path: Path, codes: set[str]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    files = [Path(a).resolve() for a in argv] or sorted((ROOT / "Fixtures").rglob("*.json"))
+    manifest = ROOT / "Fixtures" / "manifest.json"
+    files = [Path(a).resolve() for a in argv] or sorted(
+        p for p in (ROOT / "Fixtures").rglob("*.json") if p != manifest)
     codes = error_codes()
     if not codes:
         print("check-fixtures: no error codes found in docs/Conventions.md", file=sys.stderr)
@@ -129,6 +132,13 @@ def main(argv: list[str]) -> int:
         for msg in check(f, codes):
             print(f"check-fixtures: {f}: {msg}", file=sys.stderr)
             bad += 1
+    if not argv and manifest.exists():
+        for ent in json.loads(manifest.read_text(encoding="utf-8"))["entries"]:
+            for key in ("file", "baseline", "proofFile"):
+                if ent.get(key) and not (ROOT / ent[key]).exists():
+                    print(f"check-fixtures: manifest entry {ent['id']}: {key} {ent[key]!r} "
+                          "does not exist", file=sys.stderr)
+                    bad += 1
     if bad:
         return 1
     print(f"check-fixtures: ok ({len(files)} fixture(s), {len(codes)} error codes)")
