@@ -32,6 +32,7 @@ public import Diagram.Typing.Attach
 public import Diagram.Typing.WhiskerDecAt
 public import Diagram.Typing.AttachTyped
 public import Diagram.Typing.Rigid
+public import Diagram.Typing.RegMin
 public import Diagram.Typing.ConesNormal
 public import Diagram.Typing.Words
 public import Diagram.Typing.ConeNbhd
