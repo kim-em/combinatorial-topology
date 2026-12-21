@@ -3,7 +3,8 @@
 
 Usage (from diagram/):
   python3 -I Tests/MathlibProofs/tools/compare_metrics.py            # regenerate the document
-  python3 -I Tests/MathlibProofs/tools/compare_metrics.py --check    # fail if it is stale (CI)
+  python3 -I Tests/MathlibProofs/tools/compare_metrics.py --check    # fail if it is stale (CI);
+      # also checks the `file#Ln` line links of the reader walkthroughs in docs/reader-trial/
   python3 -I Tests/MathlibProofs/tools/compare_metrics.py --measure [RUNS [FILE...]]
       # re-measure elaboration times and baseline citations into tools/comparison_inputs.json
       # (needs a built package: run with LAKE_RESTORE_ARTIFACTS=true after `lake build` of the
@@ -96,6 +97,12 @@ DEMOS = {
     'R2.mul_counit': [(DM + 'R2', 'mul_counit')],
     'R2.compatibility': [(DM + 'R2', 'compatibility')],
     'R3.hom_antipode': [(DM + 'R3', 'hom_antipode')],
+    'R4.one_smul': [(DM + 'R4', 'one_smul')],
+    'R4.mul_smul': [(DM + 'R4', 'mul_smul'), (DM + 'R4', 'scalarRestriction')],
+    'R4.scalarRestriction_hom': [(DM + 'R4', 'scalarRestriction_hom')],
+    'R6.mul_antipode₁': [(DM + 'R6', 'mul_antipode₁')],
+    'R6.mul_antipode₂': [(DM + 'R6', 'mul_antipode₂')],
+    'R6.mul_antipode': [(DM + 'R6', 'mul_antipode')],
     'R7.antipode_comul₁': [(DM + 'R7', 'antipode_comul₁')],
     'R7.antipode_comul₂': [(DM + 'R7', 'antipode_comul₂')],
     'R7.antipode_comul': [(DM + 'R7', 'antipode_comul')],
@@ -141,10 +148,10 @@ CHECKLIST = [
     ('Crossing direction', 'R7: the result exposes the order `Δ ≫ β ≫ (𝒮 ⊗ 𝒮)`', DM + 'R7',
      '𝒮[A] ≫ Δ[A] = Δ[A] ≫ (β_ _ _).hom ≫ (𝒮[A] ⊗ₘ 𝒮[A])', 'HopfObj.antipode_comul'),
     ('Crossing direction', 'R6: the *forward* hexagon, read backwards, fuses the two crossings into '
-     'one crossing of `x₂` with `y₁ ⊗ y₂`', RP + 'R6MulAntipode',
-     'diagram_rw lhs [← BraidedCategory.hexagon_forward A A A]', 'BraidedCategory.hexagon_forward'),
+     'one crossing of `x₂` with `y₁ ⊗ y₂`', DM + 'R6',
+     'lhs apply ← (BraidedCategory.hexagon_forward A A A)    -- x₂', 'BraidedCategory.hexagon_forward'),
     ('Crossing direction', 'R6: the result exposes the order `(𝒮 ⊗ 𝒮) ≫ β ≫ μ`',
-     RP + 'R6MulAntipode', 'μ[A] ≫ 𝒮[A] = (𝒮[A] ⊗ₘ 𝒮[A]) ≫ (β_ _ _).hom ≫ μ[A]',
+     DM + 'R6', 'μ[A] ≫ 𝒮[A] = (𝒮[A] ⊗ₘ 𝒮[A]) ≫ (β_ _ _).hom ≫ μ[A]',
      'HopfObj.mul_antipode'),
     ('Antipode application', 'R3 left branch: `Δ ≫ 𝒮 ▷ B ≫ μ` after `f` slid through `Δ`',
      DM + 'R3', 'lhs apply (HopfObj.antipode_left B)', 'HopfObj.antipode_left'),
@@ -160,28 +167,30 @@ CHECKLIST = [
     ('Antipode application', 'R7: `antipode_left` on `p₂ S q₁` is refused', DM + 'R7',
      '      lhs apply (HopfObj.antipode_left A)\n', 'HopfObj.antipode_left'),
     ('Antipode application', 'R6 `mul_antipode₁`: `S(x y) · (x y)` after the bimonoid fold',
-     RP + 'R6MulAntipode', '  diagram_contract_antipode            -- `Δ ≫ 𝒮 ▷ A ≫ μ`',
+     DM + 'R6', 'lhs apply (HopfObj.antipode_left A)           --',
      'HopfObj.antipode_left'),
-    ('Antipode application', 'R6 `mul_antipode₂`: `y₁ S y₂`', RP + 'R6MulAntipode',
-     'diagram_contract_antipode                                     -- y₁', 'HopfObj.antipode_right'),
-    ('Antipode application', 'R6 `mul_antipode₂`: `x₁ S x₂`', RP + 'R6MulAntipode',
-     'diagram_contract_antipode                                     -- x₁', 'HopfObj.antipode_right'),
+    ('Antipode application', 'R6 `mul_antipode₂`: `y₁ S y₂`', DM + 'R6',
+     'lhs apply (HopfObj.antipode_right A)                   -- y₁', 'HopfObj.antipode_right'),
+    ('Antipode application', 'R6 `mul_antipode₂`: `x₁ S x₂`', DM + 'R6',
+     'lhs apply (HopfObj.antipode_right A)                   -- x₁', 'HopfObj.antipode_right'),
+    ('Antipode application', 'R6: `antipode_left` on `y₁ S y₂` is refused', DM + 'R6',
+     '      lhs apply (HopfObj.antipode_left A)\n', 'HopfObj.antipode_left'),
     ('Antipode application', 'R8: `Δ ≫ 𝒮 ▷ A ≫ μ` after the commutativity move and the R6 fold',
      RP + 'R8AntipodeAntipode', 'diagram_contract_antipode                       --',
      'HopfObj.antipode_left'),
     ('Role of f (R4)', 'the restricted action is `f ⊵ₗ M ≫ γ[B,M]`: `f` changes scalars before '
-     'the `B`-action', RP + 'R4ScalarRestriction', 'smul := f ⊵ₗ M ≫ γ[B,M]',
+     'the `B`-action', DM + 'R4', 'smul := f ⊵ₗ M ≫ γ[B,M]',
      'Mod.scalarRestriction'),
     ('Role of f (R4)', '`mul_smul`, right side: the outer `f` is exchanged past the inner action',
-     RP + 'R4ScalarRestriction', 'action_exchange rhs at 3', 'MonoidalLeftAction.action_exchange'),
+     DM + 'R4', 'rhs exchange f past (A ⊴ₗ γ[B,M])', 'MonoidalLeftAction.action_exchange'),
     ('Role of f (R4)', '`mul_smul`, left side: the two copies of `f` are combined, under the '
-     'action, by multiplicativity', RP + 'R4ScalarRestriction',
-     'action_scalar_rw lhs [IsMonHom.mul_hom f]', 'IsMonHom.mul_hom'),
-    ('Role of f (R4)', '`one_smul`: `f` preserves the unit', RP + 'R4ScalarRestriction',
-     'action_scalar_rw lhs [IsMonHom.one_hom f]', 'IsMonHom.one_hom'),
+     'action, by multiplicativity', DM + 'R4',
+     'lhs apply (IsMonHom.mul_hom f) under action', 'IsMonHom.mul_hom'),
+    ('Role of f (R4)', '`one_smul`: `f` preserves the unit', DM + 'R4',
+     'lhs apply (IsMonHom.one_hom f) under action', 'IsMonHom.one_hom'),
     ('Role of f (R4)', '`scalarRestriction_hom`: `f` is exchanged past `B ⊴ₗ g`, then `g` is a '
-     '`B`-module map', RP + 'R4ScalarRestriction',
-     'action_rw rhs [← IsModHom.smul_hom (A := B) (f := g)] at 2 3\n      action_close }\n\n/-- The same',
+     '`B`-module map', DM + 'R4',
+     'rhs apply ← (IsModHom.smul_hom (A := B) (f := g))',
      'IsModHom.smul_hom'),
 ]
 
@@ -197,10 +206,9 @@ def locate(rel, text):
 REGRESSION_NOTE = (
     'R2: the baselines are one-word `simp` calls over the `@[simp]` bimonoid lemmas, which the '
     're-proofs spell out as the two or three laws used; `compatibility` folds the middle '
-    'crossing into `tensorμ` at a numeric layer (`at 3 3`). R4: the action fragment has no '
-    'pattern-directed steps yet, so the re-proof still uses numeric layer positions '
-    '(`action_* … at i j`); the readable script waits on the action-mode block commands '
-    '(interface request R4). R5: the re-proofs unfold `tensorμ` and track the crossings '
+    'crossing into `tensorμ` at a numeric layer (`at 3 3`). R4: the layer-tactic re-proof addresses '
+    'the action fragment by numeric layer positions (`action_* … at i j`); the readable script '
+    '`Tests/Demos/R4.lean` (§1.5) uses the action-mode block commands and names no layer. R5: the re-proofs unfold `tensorμ` and track the crossings '
     'explicitly (`tensor_associativity` exchanges its two disjoint crossings `at 1`), and the coherence factorisation of each step costs more than Mathlib\'s '
     '`simp`/`monoidal` there; the line count is about even.')
 
@@ -576,8 +584,11 @@ def render():
               f"{fmt_ms(p['ms'])} |")
     w('')
     w('A script counts its `diagram conventional using …` header lines and one line per step, '
-      'including `close`; it replaces the layer tactics of the re-proof by the frozen grammar of '
-      '`docs/Syntax.md`, with no numeric layer range.')
+      'including `close`; it replaces the layer tactics of the re-proof by the grammar of '
+      '`docs/Syntax.md` §1, with no numeric layer range. R4 uses the action-mode commands '
+      '(`exchange f… past`, `collect scalars`, `… under action`); `Pos / tie` counts the `#k` '
+      'tie-breaks (R6 `mul_antipode₂`: `apply (MonObj.mul_assoc A) #1`; R7 `antipode_comul₂`: '
+      '`at (Δ[A] ≫ A ◁ Δ[A]) #2`).')
     w('')
     w('## 2. Reader checklist (§11.1 item 6)')
     w('')
@@ -594,6 +605,36 @@ def render():
                          '; run with --measure')
     return '\n'.join(L) + '\n'
 
+# Line links in the reader walkthroughs (docs/reader-trial/*.md): every `[…](path#Ln)` is followed
+# by the line's text in backticks, which must occur in line n of the file.
+WALK = os.path.join(ROOT, 'docs', 'reader-trial')
+LINK = re.compile(r'\]\(([^)#\s]+)#L(\d+)\)(\s*`([^`]+)`)?')
+
+def check_walkthroughs():
+    errs, n = [], 0
+    for name in sorted(os.listdir(WALK)) if os.path.isdir(WALK) else []:
+        if not name.endswith('.md'):
+            continue
+        md = os.path.join(WALK, name)
+        text = open(md, encoding='utf-8').read()
+        for m in LINK.finditer(text):
+            n += 1
+            target = os.path.normpath(os.path.join(WALK, m.group(1)))
+            k, quote = int(m.group(2)), m.group(4)
+            where = f'docs/reader-trial/{name}: {m.group(1)}#L{k}'
+            if quote is None:
+                errs.append(f'{where}: no quoted line text after the link')
+                continue
+            if not os.path.isfile(target):
+                errs.append(f'{where}: no such file')
+                continue
+            lines = open(target, encoding='utf-8').read().split('\n')
+            if k > len(lines) or quote not in lines[k - 1]:
+                errs.append(f'{where}: line does not contain {quote!r}')
+    if errs:
+        sys.exit('compare_metrics: stale walkthrough line links\n  ' + '\n  '.join(errs))
+    return n
+
 def main():
     args = sys.argv[1:]
     if args[:1] == ['--measure']:
@@ -606,6 +647,7 @@ def main():
             sys.exit('compare_metrics: docs/ProofComparison.md is stale; regenerate with '
                      '`python3 -I Tests/MathlibProofs/tools/compare_metrics.py` (from diagram/)')
         print('compare_metrics: docs/ProofComparison.md is up to date')
+        print(f'compare_metrics: {check_walkthroughs()} walkthrough line links are current')
         return
     with open(OUT, 'w', encoding='utf-8') as fh:
         fh.write(doc)
