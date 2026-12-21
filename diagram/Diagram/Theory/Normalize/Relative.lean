@@ -23,15 +23,19 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
 
 ## Deviations from HRV
 
-* Labels live in a *rigid* lawful level (`Lawful`: isomorphisms are identities,
-  PLAN B4); dimension-0 degeneracies are identities, and the isomorphism test is an
-  identity test.  `Lawful.zz` proves `Z(L)` is again rigid and lawful.
+* Labels live in any lawful level (`Lawful`: a category, on valid typed data;
+  non-identity isomorphisms allowed).  Dimension-0 degeneracies are the identities
+  and HRV's isomorphism test is an identity test, so the output is the
+  *identity-normal* form.  It is HRV's normal form exactly when isomorphisms of
+  labels are identities (PLAN B4 `IsoIsEqToHom`, e.g. HRV's ℕ); B0 `Divergence`
+  shows the two differ otherwise.  `Lawful.zz` proves `Z(L)` is again lawful.
 * `Deg` at a successor is the decomposed form of HRV Lemma
   `degeneracy-decomposition` (`NormOps.DegZ`), not the closure of HRV
   Def. `degeneracy-map`.
 * Leastness is proved by induction on the dimension and an explicit block
   induction over unhit heights (`RegDual.block_induction`), not by HRV's pullback of
-  degeneracies; uniqueness follows from rigidity (`deg_antisymm`).
+  degeneracies; uniqueness follows from rigidity of degeneracies (`deg_rigid`,
+  `deg_antisymm`), which holds because dimension-0 degeneracies are identities.
 * Sinks are lists; no memoisation.
 
 ## Errata in `2205.08952` noted along the way

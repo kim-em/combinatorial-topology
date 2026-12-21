@@ -170,4 +170,48 @@ example := relNorm_idem (P := ℕ) (n := 1) M_ok idM_sink
 /-- Agreement with N2 (`absNorm_eq_nf`). -/
 example : (absNorm ℕ 1 M).dom = Diagram.Theory.Normalize.nf M := absNorm_eq_nf ℕ M_ok
 
+/-! ## Labels with a non-identity isomorphism: `ℤ/2` as a one-object category -/
+
+/-- `ℤ/2` (as `Bool` under `xor`) as a one-object level: every map is an isomorphism. -/
+def Z2 : Level where
+  Obj := Unit
+  Mor := Bool
+  src _ := ()
+  tgt _ := ()
+  id _ := false
+  comp f g := xor f g
+  ObjOK _ := True
+  MorOK _ := True
+
+theorem Z2_lawful : Lawful Z2 where
+  src_id _ := rfl
+  tgt_id _ := rfl
+  id_ok _ _ := trivial
+  src_ok _ _ := trivial
+  tgt_ok _ _ := trivial
+  src_comp _ _ _ := rfl
+  tgt_comp _ _ _ := rfl
+  comp_ok _ _ _ _ _ := trivial
+  id_comp f _ := by cases f <;> rfl
+  comp_id f _ := by cases f <;> rfl
+  assoc f g h _ _ _ _ _ := by cases f <;> cases g <;> cases h <;> rfl
+
+def z2Ops : NormOps Z2 := NormOps.rigidBase Z2 (fun f => !f)
+
+theorem z2_correct : z2Ops.Correct :=
+  NormOps.rigidBase_correct Z2_lawful _ (by intro f _; cases f <;> simp [Z2])
+
+/-- The identity-normaliser is correct over `ℤ/2` in every dimension. -/
+example (n : ℕ) : (z2Ops.iter n).Correct := z2_correct.iter Z2_lawful n
+
+/-- One cospan with the non-identity isomorphism on both legs. -/
+def X2 (b : Bool) : Zigzag Z2 := ⟨1, fun _ => (), fun _ => (), fun _ => b, fun _ => b⟩
+
+/-- Identity legs are deleted. -/
+example : (z2Ops.zz.norm (X2 false) []).dom.len = 0 := by decide +kernel
+
+/-- Non-identity isomorphism legs are kept: this is the identity-normal form. HRV's
+isomorphism-based normal form would delete this cospan (B0 `Divergence`). -/
+example : (z2Ops.zz.norm (X2 true) []).dom.len = 1 := by decide +kernel
+
 end Tests.Normalize.Relative

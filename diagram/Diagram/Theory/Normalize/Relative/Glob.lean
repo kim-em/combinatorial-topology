@@ -5,8 +5,8 @@ import Diagram.Theory.Normalize.Relative.Correct
 
 HRV §Globularity (`2205.08952/arxiv.tex:1588–1676`).  In `Zⁿ(C)`:
 
-* a map is *globular* if `n = 0`, or its regular slices are isomorphisms (here, by
-  rigidity, identities) and its singular slices are globular;
+* a map is *globular* if `n = 0`, or its regular slices are isomorphisms (here,
+  for identity-based degeneracies, identities) and its singular slices are globular;
 * an object is *globular* if `n = 0`, or it is a zigzag of globular objects and
   globular maps;
 * a map is *regularly normalising* if `n = 0`, or its regular slices are

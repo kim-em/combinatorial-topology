@@ -3,7 +3,7 @@ import Diagram.Theory.Normalize.Relative.AgreeN2
 /-!
 # Absolute HRV normalisation equals N2's `nf` in dimension 1
 
-Over a rigid lawful level with decidable equality, the absolute (empty-sink) HRV
+Over a lawful level with decidable equality, the absolute (empty-sink) HRV
 normal form of a valid 1-diagram is N2's normal form:
 `((NormOps.rigidBase L isId).normZ T []).dom = nf T` (`normZ_rigid_eq_nf`), and for
 thin labels `(absNorm P 1 T).dom = nf T` (`absNorm_eq_nf`).
@@ -195,7 +195,7 @@ theorem pull_cN : LInt.pull (cN hL isId hid hT) (LInt.ofZigzag (NN isId T)) = LI
         exact rigid_P_bwd hL isId hT _
       exact key _ _ e
 
-/-- **Absolute HRV normalisation is N2's normal form** (dimension 1, rigid lawful labels). -/
+/-- **Absolute HRV normalisation is N2's normal form** (dimension 1, lawful labels). -/
 theorem normZ_rigid_eq_nf : ((O₀).normZ T []).dom = nf T := by
   rw [NormOps.normZ, ZMap.comp_dom]
   let q : LCoarsening (LInt.ofZigzag T) :=
