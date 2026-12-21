@@ -7,6 +7,7 @@ public import FCT.Geometry.OrderMap
 public import FCT.Geometry.CommonSubdivision
 public import FCT.Geometry.LinearHomeo
 public import FCT.Geometry.ClosedBundle
+public import FCT.Geometry.ClosedLayer
 public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
