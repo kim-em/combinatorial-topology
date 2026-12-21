@@ -29,6 +29,7 @@ open Lean Meta
 open Mathlib.Tactic.BicategoryLike
 open Mathlib.Tactic (Monoidal.Context Monoidal.MonoidalM Bicategory.Context)
 
+initialize registerTraceClass `Diagram.coherence
 initialize registerTraceClass `Diagram.perf
 
 /-- Run `k` under a `Diagram.perf` trace node (visible with `trace.profiler` or
@@ -107,6 +108,7 @@ def monoidalMain (mvarId : MVarId) : MetaM (List MVarId) := mvarId.withContext d
 
 /-- Close `mvarId` with Mathlib's `monoidal` tactic, failing unless no goals remain. -/
 def closeByMonoidal (mvarId : MVarId) : MetaM Unit := perfNode "monoidal" do
+  trace[Diagram.coherence] "{← mvarId.getType}"
   let gs ← monoidalMain mvarId
   unless gs.isEmpty do
     throwError "diagram: `monoidal` left structural goals:{indentD (MessageData.joinSep

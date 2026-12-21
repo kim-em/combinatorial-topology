@@ -27,3 +27,9 @@ name = "DiagramWidget"
 roots = ["Diagram.Widget"]
 globs = ["Diagram.Widget.+"]
 needs = ["diagramPanelJs"]
+
+# C2 follow-up: the coherence prover for windowed steps, compiled to native code (it imports
+# only Lean, so no Mathlib module is precompiled).
+[[lean_lib]]
+name = "DiagramCoherence"
+precompileModules = true
