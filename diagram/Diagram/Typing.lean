@@ -54,6 +54,9 @@ public import Diagram.Typing.ConeCode3
 public import Diagram.Typing.ConeAtomic3
 public import Diagram.Typing.KeepDim3
 public import Diagram.Typing.SingSlice
+public import Diagram.Typing.CompKeep
+public import Diagram.Typing.ColCov
+public import Diagram.Typing.PassiveCovTyped
 public import Diagram.Typing.ShiftComp
 public import Diagram.Typing.AttachUp
 public import Diagram.Typing.CheckCtx

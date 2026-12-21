@@ -1,4 +1,5 @@
 import Diagram.Internal.Eval.Classify3
+import Diagram.Typing.PassiveCovTyped
 
 /-! # K2 atomic cones of typed 3-diagrams: axiom audit -/
 
@@ -75,3 +76,27 @@ open Diagram.Typing
 /-- info: 'Diagram.Typing.cone3_classify' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms cone3_classify
+
+/-- info: 'Diagram.Typing.mergeSegs_at' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms mergeSegs_at
+
+/-- info: 'Diagram.Typing.comp_keep_seg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms comp_keep_seg
+
+/-- info: 'Diagram.Typing.colCov' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms colCov
+
+/-- info: 'Diagram.Typing.cone_tgt2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_tgt2
+
+/-- info: 'Diagram.Typing.passiveCov_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms passiveCov_of_typed
+
+/-- info: 'Diagram.Typing.cone_atomic3_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_atomic3_typed

@@ -61,7 +61,8 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/ConeCode3.lean` | Composites commute with whiskering a 1-diagram on both sides (`comp_whisk`); a checked 2-rewrite decoding to that pullback moves up to the cone (`cone3_code`). |
 | `Diagram/Typing/ConeAtomic3.lean` | `UF3`; unit-free pullbacks (`uf_pb2`, `uf3_legs`); **`cone_atomic3`**, atomic cones of typed 3-diagrams in window form. |
 | `Diagram/Typing/KeepDim3.lean` | Points of typed diagrams are labelled in their dimension (`lab_dim_le`); a decoded 2-rewrite is an identity at a kept height (`keep_singC`), so a kept column of a typed 3-diagram is passive (`keep_dim3`); target heights of cones (`coneExcess`, `tgtHt_conesOf`); **`partner3`**, the partner of a cone by target height. |
-| `Diagram/Typing/SingSlice.lean` | Decoded legs are globular, so regular slices of singular slices are regular slices of regular slices (`cod_reg_of_glob`); in a typed diagram they are typed (`localTypedD_sing_reg`) and points `[sⱼ, rᵢ, …]` have labels of dimension at most `n` (`lab_sing_reg_dim`); the named hypothesis `PassiveCov` (columns outside an atomic cone's column are passive) and **`cone_atomic3T`**, `cone_atomic3` with coverage from it. |
+| `Diagram/Typing/SingSlice.lean` | Decoded legs are globular, so regular slices of singular slices are regular slices of regular slices (`cod_reg_of_glob`); in a typed diagram they are typed (`localTypedD_sing_reg`) and points `[sⱼ, rᵢ, …]` have labels of dimension at most `n` (`lab_sing_reg_dim`); `PassiveCov` (columns outside an atomic cone's column are passive) and **`cone_atomic3T`**, `cone_atomic3` with coverage from it. |
+| `Diagram/Typing/CompKeep.lean`, `ColCov.lean`, `PassiveCovTyped.lean` | Composites segment by segment (`mergeSegs_at`, `comp_keep_keep`, **`comp_keep_seg`**); coverage of a cone by a column from wire and 2-cell bounds (`col_step`, `colCov`); **`passiveCov_of_typed`** and `cone_atomic3_typed`. |
 | `Diagram/Internal/Eval/Classify3.lean` | **`cone3_classify`**: `ConeClassified P d` (K1-eval) for checked, locally typed 3-diagrams, from `partner3`, `keep_dim3` and the named hypothesis `MergeCover` (every cone is the code of a disjoint merge cone whose 3-cells sit at 3-dimensional points of its target height). |
 | `Tests/Typing/ConeAtomic3.lean` | Axiom audit of the dimension-3 window results above. |
 | `Diagram/Typing/RegMinTyped.lean` | Typed 2-diagrams satisfy `RegMin`: the restricted neighbourhood of a point regular in both directions is the twice iterated identity on its label (`nbRes_reg2`); **`regMin_of_localTyped`**. |
@@ -378,13 +379,17 @@ the style of `NbBnd`) proves, for good embeddings:
 - Singular slices (`SingSlice`): decoded legs have identity regular components, so each regular
   slice of a singular slice is a regular slice of a regular slice, and is typed in a typed
   diagram (`localTypedD_sing_reg`, `lab_sing_reg_dim`). Coverage for an atomic cone (target legs
-  `keep` outside the column `u`) is the named hypothesis `PassiveCov`, and `cone_atomic3T` is
-  `cone_atomic3` under it. Labels alone do not give coverage: outside `u` the target points are
-  wires, and a witness cone there is a contraction of parallel wires or the insertion of a wire,
-  both checked at level 0. They are excluded by typing at `[sⱼ, sₜ, sᵥ]`, whose neighbourhood
-  must normalise to an identity, which needs normal forms of neighbourhoods with weak units in
-  their restricted slices. Given the witnesses, the source legs would follow from `cone_atomic`
-  in dimension 2.
+  `keep` outside the column `u`) is `PassiveCov`, and `cone_atomic3T` is `cone_atomic3` under it.
+- Passive columns (`CompKeep`, `ColCov`, `PassiveCovTyped`): `passiveCov_of_typed` proves
+  `PassiveCov` under hL, hC and UF3, so `cone_atomic3_typed` needs only the target legs. No normal
+  forms are needed. Outside `u` the target cells are wires (`lab_sing_reg_dim'` via the kept
+  target leg). The cones of the source legs make 2-cells (`cone_tgt2`, from dimension-2
+  `cone_atomic`). The singular components of a witness are incidences, which raise dimension
+  (`checkR0_dim`), so over a wire the source legs keep. Then, along the source heights
+  (`col_step`), `regᵢ = srcᵢ.fwd ≫ singᵢ` keeps outside `u`, and `comp_keep_seg` shows that
+  `singᵢ` keeps there too: otherwise the merged body would be `singᵢ`'s cone over the same
+  cospans, an identity body. `Cov3`'s window clause now reads the window off segment lists of
+  the witness that reach `u`, since segment lists over shorter sources can end before `u`.
 **Attaching in every dimension** (`AttachUp`).
 - The one-cospan diagram that `attachTarget d g emb` composes with is `sh n emb T (n + 1) g`
   (`attachCospan_sh`): `g` with its source replaced by `T = tgt d` and its cospan shifted by
@@ -503,8 +508,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    (`cone_atomic`, `slice_word`; §3). In dimension 3 the atomic case is done in window form
    (`cone_atomic3`; §3), and the partner is positional (`partner3`; §3): a contraction
    opposite a keep is typed. Regular slices of singular slices are typed
-   (`localTypedD_sing_reg`). Still open there: coverage from typing (the named hypothesis
-   `PassiveCov`, see `SingSlice`), and the classification of every cone as a merge
+   (`localTypedD_sing_reg`), and coverage follows from typing (`passiveCov_of_typed`). Still
+   open there: the classification of every cone as a merge
    (`MergeCover`; `cone3_classify` derives K1-eval's `ConeClassified` from it, the positional
    half being proved).
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,

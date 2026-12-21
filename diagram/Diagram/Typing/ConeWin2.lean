@@ -176,14 +176,15 @@ end Seg
 
 /-- **Coverage of a 2-level cone body by the column `u`**: the target legs and the singular
 witnesses are `keep` outside `[u, u+1]`, and the legs of each source cospan are `keep` outside
-the source window `[u, u+w]` of the witness at that height. -/
+the source window `[u, u+w]` of the witness at that height, read off any segment list of the
+witness that reaches `u`. -/
 def Cov3 (u : Nat) (b : ConeBody (Rew 1)) : Prop :=
   KeepOutR u 1 (show List (Cone Rew0) from b.target.fwd) ∧
   KeepOutR u 1 (show List (Cone Rew0) from b.target.bwd) ∧
   ∀ (j : Nat) (s : Rew 1) (c : Cospan (Rew 1)), b.sing[j]? = some s → b.source[j]? = some c →
     KeepOutR u 1 (show List (Cone Rew0) from s) ∧
     ∀ n (fs : List (Seg Rew0)), segsOf 0 n (show List (Cone Rew0) from s) = some fs →
-      KeepOutR u (segsWidth ((fs.drop u).take 1)) (show List (Cone Rew0) from c.fwd) ∧
+      u < fs.length → KeepOutR u (segsWidth ((fs.drop u).take 1)) (show List (Cone Rew0) from c.fwd) ∧
       KeepOutR u (segsWidth ((fs.drop u).take 1)) (show List (Cone Rew0) from c.bwd)
 
 /-- **The parts of the pullback of a decoded 2-rewrite at a point of one of its cones `b`**,
@@ -303,7 +304,7 @@ theorem pb2_parts (hL : LabelLawful sig) {A S : Diag 2} {cones : Rew 2}
         (D' : List Emb),
         Diag.check (n := 1) sig Z = .ok () ∧ (ops sig 1).checkR w Z = .ok Z' ∧
         decR sig 1 Z w = some (g.singC ⟨j, hj⟩) ∧ shiftC u w = (show List (Cone Rew0) from s) ∧
-        segsOf 0 n (show List (Cone Rew0) from s) = some fsw ∧
+        segsOf 0 n (show List (Cone Rew0) from s) = some fsw ∧ u < fsw.length ∧
         D[2 * j + 1]? = some (.win u (u + segsWidth ((fsw.drop u).take 1)) D') := by
     intro j hj s hs
     obtain ⟨hp', e₀, e₁, -, he₀, he₁, hpb⟩ := hS ⟨j, hj⟩
@@ -333,9 +334,9 @@ theorem pb2_parts (hL : LabelLawful sig) {A S : Diag 2} {cones : Rew 2}
     rw [e] at hpb
     have hjc : j < b.source.length := by
       obtain ⟨-, -, l1, -⟩ := checkCone_facts hcone hts; omega
-    obtain ⟨Z, Z', w, fsw, -, c1, c2, c3, c4, c5, -, -, -, -, D', hD'⟩ :=
+    obtain ⟨Z, Z', w, fsw, -, c1, c2, c3, c4, c5, c6, -, -, -, D', hD'⟩ :=
       win1_shift hL cS cW dW hpb ((hcov.2.2 j s _ hs (List.getElem?_eq_getElem hjc)).1)
-    refine ⟨Z, Z', w, fsw, _, D', c1, c2, c3, c4, c5, ?_⟩
+    refine ⟨Z, Z', w, fsw, _, D', c1, c2, c3, c4, c5, by omega, ?_⟩
     rw [he₁, hD']
   refine ⟨hc1, ?_, tgt, fun j hj s hs => ?_, sl, hsl, ?_, ?_⟩
   · rw [hE'] at hX
@@ -354,8 +355,8 @@ theorem pb2_parts (hL : LabelLawful sig) {A S : Diag 2} {cones : Rew 2}
     have hjc : j < b.source.length := (List.getElem?_eq_some_iff.mp hc).1
     have hce : b.source[j] = c := (List.getElem?_eq_some_iff.mp hc).2
     have hs : b.sing[j]? = some b.sing[j] := List.getElem?_eq_getElem (by omega)
-    obtain ⟨-, -, -, fsw, n, D', -, -, -, -, hfsw, hDj⟩ := wit j hj _ hs
-    have hk := (hcov.2.2 j _ c hs hc).2 n fsw hfsw
+    obtain ⟨-, -, -, fsw, n, D', -, -, -, -, hfsw, hun, hDj⟩ := wit j hj _ hs
+    have hk := (hcov.2.2 j _ c hs hc).2 n fsw hfsw hun
     rw [hE'] at hX
     obtain ⟨-, -, -, -, -, hSd⟩ := restrictZ_one hX
     obtain ⟨hx, a, b', s', hss, -, ⟨eF, hpF⟩, ⟨eB, hpB⟩⟩ := hSd j hj

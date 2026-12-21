@@ -14,10 +14,10 @@ labelled in dimension at most `n` (`lab_sing_reg_dim`).
 **Coverage.** `cone_atomic3` assumes that its cone is covered by one column `u` (`Cov3 u`):
 outside `u`, the target legs, the singular witnesses and the source legs are `keep`. The atomic
 case is a cone whose target legs are `keep` outside `u`; the rest of the coverage is the
-statement that the columns outside `u` are passive. It is the named hypothesis `PassiveCov`.
-With it, `cone_atomic3T` needs only the target legs.
-
-Why `PassiveCov` is a hypothesis. Outside `u` the target height of the singular slice `S` is a
+statement that the columns outside `u` are passive, `PassiveCov`. With it, `cone_atomic3T` needs
+only the target legs. `PassiveCovTyped` proves it from typing (`passiveCov_of_typed`), without
+normal forms: see that file. The rest of this paragraph records the first, more pessimistic
+analysis. Outside `u` the target height of the singular slice `S` is a
 height of a regular 1-slice of `S` (the target legs keep it), so its points are wires
 (`lab_sing_reg_dim`, dimension at most 1). A witness cone at such a column has source points of
 dimension at least 1 (no weak units) and its singular witnesses cannot raise dimension, so it is
@@ -119,11 +119,11 @@ theorem lab_sing_reg_dim' (hL : LabelLawful P.sig) (hN : ConesNondeg P) {n : Nat
 
 /-! ## Coverage -/
 
-/-- **Passive columns** (named hypothesis). In every leg of every cospan of the 3-code `d`, a
+/-- **Passive columns.** In every leg of every cospan of the 3-code `d`, a
 cone whose target legs are `keep` outside the column `u` is covered by `u`: its singular
 witnesses are `keep` outside `u`, and the legs of its source cospans outside the source window
-of `u`. This is the part of "singular slices of typed diagrams are typed" that coverage needs;
-see the module docstring for why it is not yet derived from `LocalTyped`. -/
+of `u`. This is the part of "singular slices of typed diagrams are typed" that coverage needs.
+It holds for typed unit-free codes (`passiveCov_of_typed`, `PassiveCovTyped`). -/
 def PassiveCov (P : CheckedPres) (d : Diag 3) : Prop :=
   ∀ sl, d.slices P.sig = .ok sl → ∀ (j : Nat) (c : Cospan (Rew 2)),
     (show DiagN (Diag 2) (Rew 2) from d).cospans[j]? = some c → ∀ (b : Bool)
