@@ -132,8 +132,8 @@ variable {B : Type w} [PartialOrder B] {E : Type u} [PartialOrder E] (p : Bundle
 def dim (e : E) : Fin 2 := (p.fibre (p.proj e)).dim ⟨e, rfl⟩
 
 /-- The arrow-fibre bordism over `x ≤ y`. -/
-def arrowBordism {x y : B} (h : x ≤ y) : Bordism (p.fibre x) (p.fibre y) :=
-  ⟨fun a b => a.1 ≤ b.1, p.arrow h⟩
+noncomputable def arrowBordism {x y : B} (h : x ≤ y) : Bordism (p.fibre x) (p.fibre y) :=
+  Bordism.ofIsBordism (p.arrow h)
 
 end Bundle
 
