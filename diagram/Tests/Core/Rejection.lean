@@ -50,6 +50,18 @@ example : errKind? ((multWith dup).check monoidSig) = some (.label .notCanonical
   decide
 example : errKind? ((multWith notPort).check monoidSig) =
     some (.label .notAPort gm (some notPort)) := by decide
+/-- A port of `m` that carries the wrong generator: `mL` is the left region of `m`, where `x`
+sits, but here it labels an incidence `f → m`. -/
+example : errKind? ((multWith mL).check monoidSig) =
+    some (.label (.portGenerator gx gf) gm (some mL)) := by decide
+/-- The same port on the incidence it types, `x → m`, is accepted by `checkLabel`. -/
+example : checkLabel monoidSig gx gm (some mL) = .ok () := by decide
+example : checkLabel monoidSig gf gm (some mL) =
+    .error { kind := .label (.portGenerator gx gf) gm (some mL), dim := 0 } := by decide
+/-- A wire `x → f` whose leg is labelled by an `f`-generator port of `m` fails on the generator. -/
+example : checkLabel monoidSig gf gm (some mIn0) = .ok () := by decide
+example : checkLabel monoidSig gx gm (some mIn0) =
+    .error { kind := .label (.portGenerator gf gx) gm (some mIn0), dim := 0 } := by decide
 /-- A label of the wrong arity for `m`'s boundary (`fSrc` is a port of `f`). -/
 example : errKind? ((multWith fSrc).check monoidSig) =
     some (.label (.arity 1 0) gm (some fSrc)) := by decide

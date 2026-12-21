@@ -161,91 +161,91 @@ end Triv
 
 section Core
 
-variable {L : Level} [DecidableEq L.Obj] [DecidableEq L.Mor] (hL : Lawful L) (isId : L.Mor → Bool)
-  (hid : ∀ f, L.MorOK f → (isId f = true ↔ f = L.id (L.src f))) {P : Zigzag L} (hP : P.OK)
-  (R : Fin P.len → Bool) (hR : ∀ h, R h = false → (LInt.ofZigzag P).Triv h)
-include hL hid hP hR
+variable {L : Level} (hL : Lawful L) {O : NormOps L} (hO : O.Correct) (hU : O.UnitsTrivial)
+  {P : Zigzag L} (hP : P.OK) (R : Fin P.len → Bool) (hR : ∀ h, R h = false → (LInt.ofZigzag P).Triv h)
+include hL hO hU hP hR
 
-local notation "O₀" => NormOps.rigidBase L isId
-
-omit [DecidableEq L.Obj] [DecidableEq L.Mor] hL hid hP hR in
+omit hL hO hU hP hR in
 /-- The restriction of `P` to the retained set `R` (the source of the degeneracy). -/
-abbrev RN (isId : L.Mor → Bool) (P : Zigzag L) (R : Fin P.len → Bool) : Zigzag L :=
-  P.restrict (enumR R) (NormOps.rigidBase L isId).inv
+abbrev RN (O : NormOps L) (P : Zigzag L) (R : Fin P.len → Bool) : Zigzag L :=
+  P.restrict (enumR R) O.inv
 
+omit hU in
 theorem core_hU : ∀ h : Fin P.len, (∀ k, enumR R k ≠ h) →
-    (O₀).IsUnit (P.fwd h) ∧ (O₀).IsUnit (P.bwd h) := by
+    O.IsUnit (P.fwd h) ∧ O.IsUnit (P.bwd h) := by
   intro h hh
   have hk : R h = false := by
     by_contra hc
     obtain ⟨k, hk⟩ := (mem_range_enumR R h).mpr (by simpa using hc)
     exact hh k hk
   obtain ⟨e1, e2⟩ := (triv_iff_ids hL hP h).mp (hR h hk)
-  exact ⟨⟨hP.fwd_ok h, (hid _ (hP.fwd_ok h)).mpr e1⟩, ⟨hP.bwd_ok h, (hid _ (hP.bwd_ok h)).mpr e2⟩⟩
+  have u1 := unit_id hL hO (hL.src_ok _ (hP.fwd_ok h))
+  have u2 := unit_id hL hO (hL.src_ok _ (hP.bwd_ok h))
+  rw [← e1] at u1
+  rw [← e2] at u2
+  exact ⟨u1, u2⟩
 
-/-- Rigid re-insertion composites are identities, so `P` is constant along each
-run of deleted heights. -/
+/-- With trivial units the re-insertion composites are identities, so `P` is
+constant along each run of deleted heights. -/
 theorem chain_rigid (i : Fin (P.len + 1)) :
-    chain P (enumR R) (O₀).inv i = L.id (P.reg i) ∧
+    chain P (enumR R) O.inv i = L.id (P.reg i) ∧
       P.reg (rep (enumR R) (regDual (enumR R) i)) = P.reg i := by
-  have hO := NormOps.rigidBase_correct hL isId hid
-  have hU : (O₀).UnitsTrivial := fun f hf => (hid f hf.1).mp hf.2
-  have cs := chain_spec hL hO hP (enumR_strictMono R) (core_hU hL isId hid hP R hR) i
+  have cs := chain_spec hL hO hP (enumR_strictMono R) (core_hU hL hO hP R hR) i
   have e := hU _ cs.1
   have t := congrArg L.tgt e
   rw [hL.tgt_id, cs.2.2] at t
   exact ⟨e.trans (by rw [← t]), cs.2.1.symm.trans t.symm⟩
 
-theorem RN_reg (i : Fin (P.len + 1)) : (RN isId P R).reg (regDual (enumR R) i) = P.reg i :=
-  (chain_rigid hL isId hid hP R hR i).2
+theorem RN_reg (i : Fin (P.len + 1)) : (RN O P R).reg (regDual (enumR R) i) = P.reg i :=
+  (chain_rigid hL hO hU hP R hR i).2
 
-theorem RN_fwd (k : Fin (RN isId P R).len) : (RN isId P R).fwd k = P.fwd (enumR R k) := by
-  change L.comp (chain P (enumR R) (O₀).inv (enumR R k).castSucc) (P.fwd (enumR R k)) = _
-  rw [(chain_rigid hL isId hid hP R hR _).1, ← hP.fwd_src, hL.id_comp _ (hP.fwd_ok _)]
+theorem RN_fwd (k : Fin (RN O P R).len) : (RN O P R).fwd k = P.fwd (enumR R k) := by
+  change L.comp (chain P (enumR R) O.inv (enumR R k).castSucc) (P.fwd (enumR R k)) = _
+  rw [(chain_rigid hL hO hU hP R hR _).1, ← hP.fwd_src, hL.id_comp _ (hP.fwd_ok _)]
 
-omit [DecidableEq L.Obj] [DecidableEq L.Mor] hL hid hP hR in
-theorem RN_bwd (k : Fin (RN isId P R).len) : (RN isId P R).bwd k = P.bwd (enumR R k) := rfl
+omit hL hO hU hP hR in
+theorem RN_bwd (k : Fin (RN O P R).len) : (RN O P R).bwd k = P.bwd (enumR R k) := rfl
 
 theorem pull_obj_eq (p : Pos P.len) :
-    (LInt.ofZigzag (RN isId P R)).obj (cR R p) = (LInt.ofZigzag P).obj p := by
+    (LInt.ofZigzag (RN O P R)).obj (cR R p) = (LInt.ofZigzag P).obj p := by
   rcases pos_cases p with ⟨i, rfl⟩ | ⟨h, rfl⟩
-  · rw [cR_rPos, ofZigzag_obj_rPos, ofZigzag_obj_rPos, RN_reg hL isId hid hP R hR]
+  · rw [cR_rPos, ofZigzag_obj_rPos, ofZigzag_obj_rPos, RN_reg hL hO hU hP R hR]
   · cases hk : R h
-    · rw [cR_sPos_unhit R h hk, ofZigzag_obj_rPos, RN_reg hL isId hid hP R hR]
+    · rw [cR_sPos_unhit R h hk, ofZigzag_obj_rPos, RN_reg hL hO hU hP R hR]
       have := (hR h hk).1
       rw [ofZigzag_obj_rPos] at this
       exact this
     · obtain ⟨k, rfl⟩ := (mem_range_enumR R _).mpr hk
       rw [cR_sPos_hit, ofZigzag_obj_sPos, ofZigzag_obj_sPos]
 
-theorem pull_cR : LInt.pull (cR R) (LInt.ofZigzag (RN isId P R)) = LInt.ofZigzag P := by
+theorem pull_cR : LInt.pull (cR R) (LInt.ofZigzag (RN O P R)) = LInt.ofZigzag P := by
   apply LInt.ext
-  · funext p; exact pull_obj_eq hL isId hid hP R hR p
+  · funext p; exact pull_obj_eq hL hO hU hP R hR p
   · funext h
     show (if hh : (cR R (sPos h)).val % 2 = 1 then _ else _) = P.fwd h
     cases hk : R h
-    · rw [dif_neg (by rw [cR_sPos_unhit R h hk, rPos_val]; omega), pull_obj_eq hL isId hid hP R hR]
+    · rw [dif_neg (by rw [cR_sPos_unhit R h hk, rPos_val]; omega), pull_obj_eq hL hO hU hP R hR]
       exact ((hR h hk).2.2.1).symm
     · obtain ⟨k, rfl⟩ := (mem_range_enumR R _).mpr hk
       have e := cR_sPos_hit R k
       rw [dif_pos (by rw [e, sPos_val]; omega)]
-      have key : ∀ (q : Pos (RN isId P R).len) (hq : q.val % 2 = 1), q = sPos k →
-          (LInt.ofZigzag (RN isId P R)).fwd (sIdx q hq) = P.fwd (enumR R k) := by
+      have key : ∀ (q : Pos (RN O P R).len) (hq : q.val % 2 = 1), q = sPos k →
+          (LInt.ofZigzag (RN O P R)).fwd (sIdx q hq) = P.fwd (enumR R k) := by
         intro q hq hqe
         subst hqe
         rw [sIdx_sPos]
-        exact RN_fwd hL isId hid hP R hR k
+        exact RN_fwd hL hO hU hP R hR k
       exact key _ _ e
   · funext h
     show (if hh : (cR R (sPos h)).val % 2 = 1 then _ else _) = P.bwd h
     cases hk : R h
-    · rw [dif_neg (by rw [cR_sPos_unhit R h hk, rPos_val]; omega), pull_obj_eq hL isId hid hP R hR]
+    · rw [dif_neg (by rw [cR_sPos_unhit R h hk, rPos_val]; omega), pull_obj_eq hL hO hU hP R hR]
       exact ((hR h hk).2.2.2).symm
     · obtain ⟨k, rfl⟩ := (mem_range_enumR R _).mpr hk
       have e := cR_sPos_hit R k
       rw [dif_pos (by rw [e, sPos_val]; omega)]
-      have key : ∀ (q : Pos (RN isId P R).len) (hq : q.val % 2 = 1), q = sPos k →
-          (LInt.ofZigzag (RN isId P R)).bwd (sIdx q hq) = P.bwd (enumR R k) := by
+      have key : ∀ (q : Pos (RN O P R).len) (hq : q.val % 2 = 1), q = sPos k →
+          (LInt.ofZigzag (RN O P R)).bwd (sIdx q hq) = P.bwd (enumR R k) := by
         intro q hq hqe
         subst hqe
         rw [sIdx_sPos]
@@ -255,31 +255,76 @@ theorem pull_cR : LInt.pull (cR R) (LInt.ofZigzag (RN isId P R)) = LInt.ofZigzag
 /-- **The labelled coarsening retaining `R`**, with target the restriction of `P`
 to `R`: the source of the degeneracy that enumerates `R`. -/
 def coarseningR : LCoarsening (LInt.ofZigzag P) :=
-  ⟨_, cR R, LInt.ofZigzag (RN isId P R), isCoarsening_castBits _ _, pull_cR hL isId hid hP R hR⟩
+  ⟨_, cR R, LInt.ofZigzag (RN O P R), isCoarsening_castBits _ _, pull_cR hL hO hU hP R hR⟩
 
-theorem ret_coarseningR : ret (coarseningR hL isId hid hP R hR).map = R := ret_castBits _ (numRet_enum R)
+theorem ret_coarseningR : ret (coarseningR hL hO hU hP R hR).map = R := ret_castBits _ (numRet_enum R)
 
 end Core
 
-/-! ## HRV normalisation in dimension 1 is the coarsening retaining `keep` -/
+/-! ## The top stage of HRV normalisation is the coarsening retaining `keep` -/
+
+section Top
+
+variable {L : Level} (hL : Lawful L) {O : NormOps L} (hO : O.Correct) (hU : O.UnitsTrivial)
+  {T : Zigzag L} (hT : T.OK) {S : List (ZMap L)} (hS : ZSinkOK T S)
+include hL hO hU hT hS
+
+/-- A deleted cospan of `P` is trivially labelled. -/
+theorem keep_false_triv' (h : Fin T.len) (hk : O.keep T S h = false) :
+    (LInt.ofZigzag (O.P T S)).Triv h := by
+  have hP := P_ok hL hO hT hS
+  obtain ⟨u1, u2, -⟩ := keep_false hL hO hT hS h hk
+  exact (triv_iff_ids hL hP h).mpr ⟨hU _ u1, hU _ u2⟩
+
+omit hL hO hU hT hS in
+/-- The source of the relative normalisation is the restriction of `P` to `keep`. -/
+theorem normZ_dom_eq : (O.normZ T S).dom = RN O (O.P T S) (O.keep T S) := by
+  rw [NormOps.normZ, ZMap.comp_dom]
+  rfl
+
+/-- **The top stage as a labelled coarsening**: the zigzag `P` of normalised slices
+coarsens onto the source of `normZ T S`, retaining exactly `keep`. -/
+def topCoarsening : LCoarsening (LInt.ofZigzag (O.P T S)) :=
+  coarseningR hL hO hU (P_ok hL hO hT hS) (O.keep T S) (keep_false_triv' hL hO hU hT hS)
+
+theorem ret_topCoarsening : ret (topCoarsening hL hO hU hT hS).map = O.keep T S :=
+  ret_coarseningR _ _ _ _ _ _
+
+theorem topCoarsening_tgt : (topCoarsening hL hO hU hT hS).tgt.toZigzag = (O.normZ T S).dom := by
+  rw [normZ_dom_eq]
+  exact LInt.toZigzag_ofZigzag _
+
+/-- The retained set: the cospans of `P` that are non-trivial or hit by the sink. -/
+theorem keep_eq [DecidableEq L.Obj] [DecidableEq L.Mor] (h : Fin T.len) :
+    O.keep T S h = (nonTriv (LInt.ofZigzag (O.P T S)) h || hitBy S h.val) := by
+  have hP := P_ok hL hO hT hS
+  have iff : ∀ f, L.MorOK f → (O.isUnit f = true ↔ f = L.id (L.src f)) := fun f hf =>
+    ⟨fun hu => hU f ⟨hf, hu⟩, fun e => by
+      have := unit_id hL hO (hL.src_ok _ hf); rw [← e] at this; exact this.2⟩
+  have key : (O.isUnit ((O.P T S).fwd h) && O.isUnit ((O.P T S).bwd h)) =
+      decide ((LInt.ofZigzag (O.P T S)).Triv h) := by
+    rw [Bool.eq_iff_iff, Bool.and_eq_true, decide_eq_true_iff, triv_iff_ids hL hP h,
+      iff _ (hP.fwd_ok h), iff _ (hP.bwd_ok h)]
+  unfold NormOps.keep nonTriv
+  rw [← key]
+
+end Top
+
+/-! ## Dimension 1, identity-based degeneracies: `P = T` -/
 
 section Rigid
 
-variable {L : Level} [DecidableEq L.Obj] [DecidableEq L.Mor] (hL : Lawful L) (isId : L.Mor → Bool)
+variable {L : Level} (hL : Lawful L) (isId : L.Mor → Bool)
   (hid : ∀ f, L.MorOK f → (isId f = true ↔ f = L.id (L.src f))) {T : Zigzag L} (hT : T.OK)
   {S : List (ZMap L)} (hS : ZSinkOK T S)
 include hL hid hT hS
 
 local notation "O₀" => NormOps.rigidBase L isId
 
-theorem keep_false_triv (h : Fin T.len) (hk : (O₀).keep T S h = false) :
-    (LInt.ofZigzag ((O₀).P T S)).Triv h := by
-  have hO := NormOps.rigidBase_correct hL isId hid
-  have hP := P_ok hL hO hT hS
-  obtain ⟨u1, u2, -⟩ := keep_false hL hO hT hS h hk
-  exact (triv_iff_ids hL hP h).mpr ⟨(hid _ u1.1).mp u1.2, (hid _ u2.1).mp u2.2⟩
+omit hL hT hS in
+theorem rigidBase_units : (O₀).UnitsTrivial := fun f hf => (hid f hf.1).mp hf.2
 
-omit [DecidableEq L.Obj] [DecidableEq L.Mor] hid hS in
+omit hid hS in
 /-- In dimension 1 the rigid `P` is `T`. -/
 theorem ofZigzag_P_rigid : LInt.ofZigzag ((O₀).P T S) = LInt.ofZigzag T := by
   apply LInt.ext
@@ -290,39 +335,32 @@ theorem ofZigzag_P_rigid : LInt.ofZigzag ((O₀).P T S) = LInt.ofZigzag T := by
   · funext h; exact rigid_P_fwd hL isId hT h
   · funext h; exact rigid_P_bwd hL isId hT h
 
-/-- The source of the relative normalisation is the restriction to `keep`. -/
-theorem normZ_dom_rigid : ((O₀).normZ T S).dom = RN isId ((O₀).P T S) ((O₀).keep T S) := by
-  rw [NormOps.normZ, ZMap.comp_dom]
-  rfl
+theorem keep_false_triv (h : Fin T.len) (hk : (O₀).keep T S h = false) :
+    (LInt.ofZigzag ((O₀).P T S)).Triv h :=
+  keep_false_triv' hL (NormOps.rigidBase_correct hL isId hid) (rigidBase_units isId hid) hT hS h hk
 
 /-- **The HRV relative normal form as a labelled coarsening of `T`**: it retains
 exactly `keep`, and its target is the source of `normZ T S`. -/
 def hrvCoarsening : LCoarsening (LInt.ofZigzag T) :=
-  ⟨_, cR ((O₀).keep T S), LInt.ofZigzag (RN isId ((O₀).P T S) ((O₀).keep T S)),
+  ⟨_, cR ((O₀).keep T S), LInt.ofZigzag (RN (O₀) ((O₀).P T S) ((O₀).keep T S)),
     isCoarsening_castBits _ _, by
       rw [← ofZigzag_P_rigid hL isId hT (S := S)]
-      exact pull_cR hL isId hid (P_ok hL (NormOps.rigidBase_correct hL isId hid) hT hS) _
+      exact pull_cR hL (NormOps.rigidBase_correct hL isId hid) (rigidBase_units isId hid)
+        (P_ok hL (NormOps.rigidBase_correct hL isId hid) hT hS) _
         (keep_false_triv hL isId hid hT hS)⟩
 
 theorem ret_hrvCoarsening : ret (hrvCoarsening hL isId hid hT hS).map = (O₀).keep T S :=
   ret_castBits _ (numRet_enum _)
 
 theorem hrvCoarsening_tgt : (hrvCoarsening hL isId hid hT hS).tgt.toZigzag = ((O₀).normZ T S).dom := by
-  rw [normZ_dom_rigid hL isId hid hT hS]
+  rw [normZ_dom_eq]
   exact LInt.toZigzag_ofZigzag _
 
 /-- The rigid retained set: non-trivial or hit by the sink. -/
-theorem keep_rigid (h : Fin T.len) :
+theorem keep_rigid [DecidableEq L.Obj] [DecidableEq L.Mor] (h : Fin T.len) :
     (O₀).keep T S h = (nonTriv (LInt.ofZigzag T) h || hitBy S h.val) := by
-  have hO := NormOps.rigidBase_correct hL isId hid
-  have hP := P_ok hL hO hT hS
-  have key : (isId (((O₀).P T S).fwd h) && isId (((O₀).P T S).bwd h)) =
-      decide ((LInt.ofZigzag ((O₀).P T S)).Triv h) := by
-    rw [Bool.eq_iff_iff, Bool.and_eq_true, decide_eq_true_iff, triv_iff_ids hL hP h,
-      hid _ (hP.fwd_ok h), hid _ (hP.bwd_ok h)]
-  unfold NormOps.keep nonTriv
-  rw [← ofZigzag_P_rigid hL isId hT (S := S), ← key]
-  rfl
+  rw [keep_eq hL (NormOps.rigidBase_correct hL isId hid) (rigidBase_units isId hid) hT hS,
+    ofZigzag_P_rigid hL isId hT]
 
 end Rigid
 

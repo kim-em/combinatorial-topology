@@ -10,6 +10,9 @@ public import Diagram.Theory.Normalize.Tower
 public import Diagram.Theory.Normalize.Orbit
 public import Diagram.Theory.Normalize.Canonical
 public import Diagram.Theory.Normalize.Dense
+public import Diagram.Theory.Normalize.DenseNF
+public import Diagram.Theory.Normalize.DenseIdem
+public import Diagram.Theory.Normalize.DenseReflection
 public import Diagram.Theory.Normalize.TowerReflection
 
 /-!
@@ -72,6 +75,23 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   (singulars whose component data is not an identity or not constant).
   `normalizeD_universal`, `dropped_redundant`; `nfD` is the normalised dense
   diagram, with `typed_nfD` and `singC_nfD`.
+* `DenseNF`: **validity** — `desc_ok` (a coarsened zigzag map is valid),
+  `Dense.nfD_ok` (`nfD` of a valid dense 2-diagram is valid), with no laws of `L`;
+  **stage 2** — `Dense.base` reclassifies `nfD` as a base interval labelled in
+  `Level.zz L` (components kept), `Dense.stage2` normalises it
+  (`stage2_universal`, `stage2_ret_eq_false_iff`), `Dense.nfFull` is the full
+  strict normal form, `Dense.nfFull_ok` its validity.
+* `DenseIdem`: **idempotence** — `Dense.nfD_idem` (stage 1) and
+  **`Dense.nfFull_idem`**: `nfFull (nfFull D) = nfFull D` for valid `D`.  The
+  content is that stage 1 retains every singular of its own output and of the full
+  normal form (`ret_normalizeD_nfD`, `ret_normalizeD_nfFull`).
+* `DenseReflection`: the dense analogue of `TowerReflection`.  `DenseC` is the
+  class of pin-respecting dense tower coarsenings; under the compatibility
+  hypothesis `CompatTop` there is a Galois insertion `denseGI`, and
+  **`isTop_nfFullC_iff`**: `nfFull` is terminal iff `CompatTop` holds (likewise
+  `exists_isTop_iff_compat`).  `CompatTop` fails in general:
+  `Example.no_isTop` exhibits a valid dense 2-diagram with **no** terminal
+  pin-respecting dense tower coarsening.
 
 * `TowerReflection`: the Galois insertion `towerGI` (Transfer Prop. 2.44) in the
   `Tower2` encoding.  Its content is the compatibility lemma
@@ -79,9 +99,13 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   **`normalize2_isTop`**: the two-stage normaliser is terminal among all tower
   coarsenings of height-2 towers.
 
-## Not yet here (towers beyond height 2, N3, dense validity)
+## Not yet here (towers beyond height 2, N3, dense composite terminality)
 
-Validity (`ZMap.OK`) of `nfD`'s legs and stage 2 for dense diagrams need the
-category laws of `L`.  Recursion beyond height 2 (Construction 2.48) and HRV
-relative normalisation (N3) are not done.
+Recursion beyond height 2 (Construction 2.48) and HRV relative normalisation (N3)
+are not done.  For dense 2-diagrams, validity and idempotence of both stages are
+proved (`DenseNF`, `DenseIdem`) and each stage is terminal for its own class of
+coarsenings, but the composite `Dense.nfFull` is terminal among all pin-respecting
+dense tower coarsenings only under `CompatTop`, which can fail
+(`DenseReflection`).  A class of dense coarsenings with a terminal object in
+general is not yet identified.
 -/
