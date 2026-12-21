@@ -26,6 +26,9 @@ exactly (§8).
 | `Diagram/Internal/Eval/Chain.lean` | `shiftEvs_shiftEvs`, `shift_atomCone`, `AtomPair`, `AtomPair.bdry`, `height_of_placed`. |
 | `Diagram/Internal/Eval/ResolveTyped.lean` | `AtomCone`/`atomConeB`. `atom2_of_coneOf`, `atom1_of_coneOf`, `letter?_inv`, `wEnd_slice`. `slices_source`, `checkR_cones`. `Resolvable`, `RaisesTwo`, `slice_letters`, `height_of_typed`, `hchain_of_typed`. `unitFree`, `unitFree_sound`, `Cell.resolveH?_isSome_of_typed`. |
 | `Diagram/Internal/Eval/IdLevel.lean` | `insDeg`, `insDeg_topDeg`, `slicesAux_idLevel`, `drop_idLevel`, `heightsCode_dropLevel`, `evalCellH_heq_of_flat`, `Cell.dropLevel`, `Cell.dropLevels`, `evalCellH_eq_of_equivalent_unitFree`. |
+| `Diagram/Internal/Eval/Unit1.lean` | `dropC`, `AvoidC`, `posF`, `posB`. `spliceFwd_drop`, `spliceBwd_drop`, `spliceFwd_side`, `checkCones_drop`, `slicesAux_mark`, `checkR_drop`, `fwd_drop`, `bwd_drop`, `checkD_drop`. |
+| `Diagram/Internal/Eval/Unit2.lean` | `u0`, `AvoidD`, `Marked`, `erase2`, `pos2`. `walk_erase2`, `slices_erase2`, `walkEnd_erase2`, `check_erase2`, `erase2_get`. Presentation check `BdUnitFree`/`bdUnitFreeB`, `bdUnitFree_of_bdUnitFreeB`. |
+| `Diagram/Internal/Eval/UnitDec.lean` | `marked_topDeg`, `comp_ins_square`, `dec_square`, `insD`, `strandDeg`, `strandDeg_deg`, `nf_erase2`. |
 | `Diagram/Internal/Eval/Normal.lean` | `levelFree`, `uf2_dec`, `nfZ_eq_nf`, `decD_of_decV`, `eq_of_equivalent`, `Cell.ext_code`, `evalCellH_eq_of_equivalent`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
@@ -240,6 +243,33 @@ the level gives a resolution of the cell without it, with the same events and th
 (`evalCellH_heq_of_flat`, `Cell.dropLevel`). Removing every level gives a level-free cell
 (`Cell.dropLevels`). With §8a: N4 equivalence implies equal evaluation for checked cells with no
 weak unit in any slice (`evalCellH_eq_of_equivalent_unitFree`).
+
+## 8c. Deleting a weak-unit strand
+
+`Eval/Unit1.lean`, `Eval/Unit2.lean`, `Eval/UnitDec.lean`. Let `u0 = ⟨id, id⟩` be the weak unit
+of a 1-diagram. Suppose no cone of a checked 2-code has `u0` in its source block or as its
+target (`AvoidD`). Then a weak unit in the source slice is never consumed or produced, so it is a
+strand through every slice. `erase2` deletes the strand: each cone to the right of the unit
+moves one place left (`dropC`), at the position of the unit in the slice the cone reads
+(`pos2`). The result is checked (`check_erase2`) and has the target with the unit deleted
+(`walkEnd_erase2`). Each slice is the slice of the original code with the unit deleted
+(`slices_erase2`, `Marked`).
+
+On dense diagrams, inserting the unit into one 1-diagram is a top-level degeneracy
+(`marked_topDeg`), and it commutes with the decoded legs (`dec_square`). These assemble into a
+degeneracy of 2-diagrams (`strandDeg`, `strandDeg_deg`). Its singular map is the identity, and
+its components insert the unit into every slice. So the two decodings have the same normal form
+(`nf_erase2`).
+
+The presentation check `BdUnitFree`/`bdUnitFreeB` (sound: `bdUnitFree_of_bdUnitFreeB`) says
+that no declared source or target of a 2-generator contains the weak unit. Under `AtomBdry`, the
+cones of a resolved code are shifted atomic cones, so then they avoid the unit.
+
+**Support boundary: a weak unit under a cone.** A checked code can stretch a cone over a weak
+unit even when the presentation passes `bdUnitFreeB`. `dUnit` in
+`Tests/Internal/EvalResolve.lean` is an example: `m` applied to `f · u · f`. Such a code is
+outside `AvoidD` and has no resolution (`resolveH` rejects it). Nothing here evaluates it or
+deletes its unit. Its value would have to come from its normal form.
 
 ## 9. Not done (next deliveries)
 
