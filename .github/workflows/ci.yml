@@ -63,6 +63,52 @@ jobs:
           --pending ../scripts/module-system-pending.txt
           --forbid TauCeti,FCT,DocRoles,Diagram.TauCeti,DiagramTauCeti,Diagram.Comparison --ns Diagram
 
+  # Widget harness (diagram/widget): the committed bundle, the LSP protocol harness and the
+  # real InfoView in headless Chromium, against `lake serve`.  Builds only the modules the
+  # fixtures and replays import (measured locally under a 16 GB cap: protocol peak 5.0 GB,
+  # browser peak 3.9 GB, each about 1-2 min after the build).
+  widget:
+    runs-on: ubuntu-latest
+    needs: guard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "true"
+          lake-package-directory: diagram
+      - name: Build the imports of the widget fixtures and replays
+        working-directory: diagram
+        run: |
+          mods=$(grep -h '^import' widget/test/fixtures/*.lean Tests/Widget/Replay*.lean \
+            Tests/Widget/InsertReplayR1.lean | awk '{print $2}' | sort -u)
+          echo "$mods"
+          lake build $mods
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: diagram/widget/package-lock.json
+      - name: Install the widget's npm dependencies
+        working-directory: diagram/widget
+        run: npm ci
+      - name: The committed bundle is up to date
+        working-directory: diagram/widget
+        run: node build.mjs --check
+      - name: Protocol harness
+        working-directory: diagram/widget
+        run: node test/protocol.mjs
+      - name: Install Chromium (headless shell)
+        working-directory: diagram/widget
+        run: npx playwright-core install --with-deps --only-shell chromium
+      - name: Browser harness (real InfoView)
+        working-directory: diagram/widget
+        run: node test/browser.mjs
+
   # Tau Ceti integration package. Slower; caches .lake and Lake's artifact cache.
   fct:
     runs-on: ubuntu-latest
