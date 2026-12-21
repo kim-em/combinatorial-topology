@@ -7,6 +7,7 @@ import Tests.Normalize.LBundle
 import Tests.Normalize.TowerN
 import Tests.Normalize.ZBundle
 import Tests.Normalize.ZTotal
+import Tests.Normalize.ZTower
 
 /-!
 # Tests.Normalize.Axioms — axiom audit of the N1/N2 theorems
@@ -371,3 +372,71 @@ open Diagram.Theory.Normalize
 /-- info: 'Tests.Normalize.ZTotal.NF_ok_kernel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Normalize.ZTotal.NF_ok_kernel
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.nf_pull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.nf_pull
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.nf_nfOf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.nf_nfOf
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.eq_pull_coarseQ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.eq_pull_coarseQ
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.coarseQ_open' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.coarseQ_open
+
+/-- info: 'Diagram.Theory.Normalize.ZBundle.fold_ok_resp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.ZBundle.fold_ok_resp
+
+/-- info: 'Diagram.Theory.Normalize.unfold_pull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.unfold_pull
+
+/-- info: 'Diagram.Theory.Normalize.fold_pull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.fold_pull
+
+/-- info: 'Diagram.Theory.Normalize.NF_pull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.NF_pull
+
+/-- info: 'Diagram.Theory.Normalize.NF_target' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.NF_target
+
+/-- info: 'Diagram.Theory.Normalize.TC.isTop_N' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.TC.isTop_N
+
+/-- info: 'Diagram.Theory.Normalize.TC.isTop_iff_eq_N' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.TC.isTop_iff_eq_N
+
+/-- info: 'Diagram.Theory.Normalize.NF_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.NF_ok
+
+/-- info: 'Tests.Normalize.ZTower.T3_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.ZTower.T3_isTop
+
+/-- info: 'Diagram.Theory.Normalize.isTop_normalizeZC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.isTop_normalizeZC
+
+/-- info: 'Diagram.Theory.Normalize.normalizeZ_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.normalizeZ_ok
+
+/-- info: 'Diagram.Theory.Normalize.normalizeZ_one_eq_nfFullL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.normalizeZ_one_eq_nfFullL
+
+/-- info: 'Tests.Normalize.ZTower.D3_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.ZTower.D3_isTop

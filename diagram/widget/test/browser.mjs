@@ -465,6 +465,21 @@ async function main() {
     await page.screenshot({ path: join(outDir, 'reader-replace.png'), fullPage: true })
     log(`✓ reader: "replace from here" → ${expected.length}-line checked script, applied to the reading copy, no errors`)
 
+    // ---- n-dimensional viewer ----
+    console.log('n-dimensional viewer (#diagram_view) in the real InfoView')
+    const vd = await ed.open(join(here, 'fixtures', 'View.lean'))
+    await show(vd, '#diagram_view wCell')
+    const viewer = page.locator('[data-testid=diagram-viewer]').first()
+    await viewer.locator('[data-testid=axis-select-0]').waitFor({ timeout: 180000 })
+    await waitForText(viewer, 'S0 · w')
+    await viewer.locator('[data-testid=axis-select-0]').selectOption('0')
+    await waitForText(viewer, 'dim 4 @ R0')
+    await viewer.locator('[data-testid=axis-select-1]').selectOption('1')
+    await waitForText(viewer, 'dim 3 @ S0')
+    await waitForText(viewer.locator('[data-testid=list-view]'), 'h (dim 3)')
+    await page.screenshot({ path: join(outDir, 'viewer-w.png'), fullPage: true })
+    log('✓ viewer: lock dim 4 at R0 (h ; k), then dim 3 at S0: the frame meets h')
+
     const hookErrors = consoleErrors.filter(e => /hook|Invalid|Minified React/i.test(e))
     assert.deepEqual(hookErrors, [], 'no React hook errors (single React copy)')
     log(`✓ no React errors in the page console (${consoleErrors.length} other console errors)`)

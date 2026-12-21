@@ -6,6 +6,9 @@ public import Diagram.Theory.Reflection
 /-!
 # Diagram.Theory.Normalize.TowerN — towers of any height, the recursion, and its condition
 
+Per-position encoding of cross labels; superseded for lawful labels by the dense encoding
+of `Diagram.Theory.Normalize.ZTower` (`TC.isTop_N`), where terminality holds unconditionally.
+
 Brief N-towerN, steps 1d–1e: strict normalisation of towers of height `n + 1`, by
 the recursion "normalise the top bundle over its fixed base, reclassify it as labels
 on the lower tower, recurse there" (Transfer Construction 2.48), proved terminal
