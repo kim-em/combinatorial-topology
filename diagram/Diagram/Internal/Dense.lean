@@ -1,5 +1,7 @@
-import Diagram.Internal.Cell
-import Diagram.Theory.Shape.DenseSparse
+module
+
+public import Diagram.Internal.Cell
+public import Diagram.Theory.Shape.DenseSparse
 
 /-!
 # Diagram.Internal.Dense — the sparse checker against the dense model, one level
@@ -27,6 +29,8 @@ witnesses of the composite are lower-level composites `o.comp` by construction
 `Zigzag.OK` equivalence unconditional (`check_iff_zigzag`).  The cone equations against
 `left`/`right`/`inner`/`empty` of `ZMap.OK` are `Diagram.Internal.ConeMap`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

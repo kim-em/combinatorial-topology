@@ -1,13 +1,15 @@
-import Diagram.Internal.Explode
-import Diagram.Internal.Presentation
-import Diagram.Internal.Build
-import Diagram.Internal.Spec
-import Diagram.Internal.Walk
-import Diagram.Internal.Cell
-import Diagram.Internal.Lens
-import Diagram.Internal.Dense
-import Diagram.Internal.Cod
-import Diagram.Internal.ConeMap
+module
+
+public import Diagram.Internal.Explode
+public import Diagram.Internal.Presentation
+public import Diagram.Internal.Build
+public import Diagram.Internal.Spec
+public import Diagram.Internal.Walk
+public import Diagram.Internal.Cell
+public import Diagram.Internal.Lens
+public import Diagram.Internal.Dense
+public import Diagram.Internal.Cod
+public import Diagram.Internal.ConeMap
 
 /-!
 # Diagram.Internal — the internal language (PLAN §7.1 K1)

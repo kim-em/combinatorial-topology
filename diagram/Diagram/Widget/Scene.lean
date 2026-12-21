@@ -1,6 +1,11 @@
-import Diagram.Tactic.Conventional
-import Diagram.Tactic.Action
-import Diagram.Conventional.Bicategory
+module
+
+public meta import Diagram.Tactic.Conventional
+public import Diagram.Tactic.Conventional
+public meta import Diagram.Tactic.Action
+public import Diagram.Tactic.Action
+public meta import Diagram.Conventional.Bicategory
+public import Diagram.Conventional.Bicategory
 
 /-!
 # Versioned scene schema for the diagram editor
@@ -17,12 +22,14 @@ Scene      := { schema: "diagram.scene", version: 2, docVersion: Nat, goals: [Go
 GoalScene  := { index, mode: "monoidal" | "action" | "bicategory", goal: String, fingerprint: String,
                 sides: [Side], error?: String }
 Side       := SubDiagram & { name: "lhs" | "rhs", structural?: SubDiagram, scalars: [ScalarView] }
-SubDiagram := { wires: [Wire], boundaries: [[WireId]], layers: [Layer], error?: String }
+SubDiagram := { wires: [Wire], boundaries: [[WireId]], layers: [Layer], error?: String,
+                regions?: [[String]] }
 ScalarView := { layer: Nat, diagram: SubDiagram, structural?: SubDiagram }
 Wire       := { id: Nat, label: String, sort: "C" | "D" | "U" }
 Layer      := { index: Nat (1-based), label, term, kind: "atom" | "scalar" | "structural",
                 left: Nat, inputs: [WireId], outputs: [WireId],
-                canon?: Nat, braid?: Nat, braidOver?: "first" | "second" }
+                canon?: Nat, braid?: Nat, braidOver?: "first" | "second",
+                cut?: Nat, cutWire?: Nat }
 ```
 
 * `boundaries[k]` is the ordered list of wires between layer `k` and layer `k+1`
@@ -41,6 +48,13 @@ Layer      := { index: Nat (1-based), label, term, kind: "atom" | "scalar" | "st
   associator, unitor and `⊗≫` is a layer (`kind = "structural"` for the structural ones) and
   `𝟙_` is a wire of sort `"U"`.  Its non-structural layers carry `canon? = k`, the canonical
   layer they are, when the two views have the same atoms in the same order.
+* `cut?`/`cutWire?` (structural layers of literal views): the structural layer sits after `cut`
+  canonical layers, with `cutWire` non-unit wires on its left.  Selecting it selects that cut of
+  the canonical diagram (the place where `diagram_insert … at cut wire cutWire` acts).
+* `regions?` (bicategory goals): for each boundary `k` with `n` wires, the `n + 1` objects of the
+  regions between them, left to right.
+* In action goals the literal view keeps the unit wires of the acting category (`𝟙_ ⊙ₗ d`, the
+  inputs of a unit `η ⊵ₗ d`), and every layer keeps its canonical number.
 * `scalars` (action goals) holds, for each scalar layer `φ ⊵ₗ d`, the monoidal diagram of `φ`
   (canonical, plus its literal view).  Its layer numbers are those of
   `action_scalar_rw … at k i j` / `action_scalar_exchange … at k i`.
@@ -49,6 +63,8 @@ Layer      := { index: Nat (1-based), label, term, kind: "atom" | "scalar" | "st
 * In `"action"` mode the `D`-strand (sort `"D"`) is always the rightmost wire; scalars
   `φ ⊵ₗ d` act on `C`-wires to its left, and `c ⊴ₗ -` prefixes contribute `C`-wires on the left.
 -/
+
+public meta section
 
 namespace Diagram.Widget
 
@@ -87,6 +103,10 @@ structure Layer where
   braid? : Option Nat := none
   /-- A braiding: `"first"` or `"second"`, the block of inputs drawn in front. -/
   braidOver? : Option String := none
+  /-- A structural layer of a literal view: the number of canonical layers before it. -/
+  cut? : Option Nat := none
+  /-- A structural layer of a literal view: the number of non-unit wires on its left. -/
+  cutWire? : Option Nat := none
   deriving ToJson, FromJson, Inhabited, Repr, BEq
 
 /-- A diagram: wires, boundaries and layers. -/
@@ -95,6 +115,8 @@ structure SubDiagram where
   boundaries : Array (Array Nat) := #[]
   layers : Array Layer := #[]
   error? : Option String := none
+  /-- Bicategories: the objects of the regions at each boundary. -/
+  regions? : Option (Array (Array String)) := none
   deriving ToJson, FromJson, Inhabited, Repr, BEq
 
 /-- The inside of a scalar layer `φ ⊵ₗ d`: the diagram of `φ`. -/
@@ -115,6 +137,8 @@ structure Side where
   structural? : Option SubDiagram := none
   /-- The insides of the scalar layers (action goals). -/
   scalars : Array ScalarView := #[]
+  /-- Bicategories: the objects of the regions at each boundary. -/
+  regions? : Option (Array (Array String)) := none
   deriving ToJson, FromJson, Inhabited, Repr, BEq
 
 /-- The scene of one goal. -/
@@ -129,14 +153,15 @@ structure GoalScene where
 
 /-- A side with the given main view. -/
 def Side.ofSub (name : String) (d : SubDiagram) : Side :=
-  { name, wires := d.wires, boundaries := d.boundaries, layers := d.layers, error? := d.error? }
+  { name, wires := d.wires, boundaries := d.boundaries, layers := d.layers, error? := d.error?,
+    regions? := d.regions? }
 
 /-- The canonical layers of a side, as text (used to compare goals before and after a step). -/
 def Side.signature (s : Side) : Array String := s.layers.map (·.term)
 
 /-- Pretty-print on one line. -/
 def ppOneLine (e : Expr) : MetaM String := do
-  return (← ppExpr e).pretty 100000
+  return ((← ppExpr e).pretty 100000).trimAscii.toString
 
 /-- Fingerprint of a goal: a hash of its pretty-printed target. -/
 def fingerprintOf (target : String) : String :=
@@ -159,6 +184,8 @@ structure RawSceneLayer where
   canon? : Option Nat := none
   /-- `(p, over)`: a braiding whose first `p` inputs cross the others. -/
   braid? : Option (Nat × String) := none
+  cut? : Option Nat := none
+  cutWire? : Option Nat := none
 
 /-- `(X, Y, inv)` if `atom` is `(β_ X Y).hom` (`inv = false`) or `(β_ X Y).inv`. -/
 def braidingOf? (atom : Expr) : Option (Expr × Expr × Bool) :=
@@ -184,19 +211,20 @@ def braidData (atom : Expr) (src : List (Expr × String))
 /-- Number the wires of a list of layers.  `src₀` are the source wires (used when there are no
 layers).  If two consecutive boundaries have different widths (which C0's normal forms never
 produce) the strands are restarted with fresh ids and an error is recorded. -/
-def numberSub (src₀ : List (Expr × String)) (ls : List RawSceneLayer) : MetaM SubDiagram := do
+def numberSub (src₀ : List (Expr × String)) (ls : List RawSceneLayer)
+    (regions? : Option ((Expr → MetaM (Expr × Expr)) × Expr) := none) : MetaM SubDiagram := do
   let mut wires : Array Wire := #[]
-  let mut next := 0
+  -- the expression of each wire id (for the regions of a bicategory)
+  let mut exprs : Array Expr := #[]
   let mut errs : Array String := #[]
-  let fresh (ws : Array Wire) (n : Nat) (w : Expr × String) : MetaM (Array Wire × Nat × Nat) := do
-    return (ws.push { id := n, label := ← ppOneLine w.1, sort := w.2 }, n + 1, n)
   let start := match ls.head? with
     | some ℓ => ℓ.left ++ ℓ.src ++ ℓ.right
     | none => src₀
   let mut cur : Array Nat := #[]
   for w in start do
-    let (ws, n, i) ← fresh wires next w
-    wires := ws; next := n; cur := cur.push i
+    cur := cur.push wires.size
+    wires := wires.push { id := wires.size, label := ← ppOneLine w.1, sort := w.2 }
+    exprs := exprs.push w.1
   let mut boundaries : Array (Array Nat) := #[cur]
   let mut layers : Array Layer := #[]
   let mut k := 1
@@ -206,11 +234,13 @@ def numberSub (src₀ : List (Expr × String)) (ls : List RawSceneLayer) : MetaM
       errs := errs.push s!"layer {k}: boundary width {cur.size} ≠ {width}; strands restarted"
       cur := #[]
       for w in ℓ.left ++ ℓ.src ++ ℓ.right do
-        let (ws, n, i) ← fresh wires next w
-        wires := ws; next := n; cur := cur.push i
+        cur := cur.push wires.size
+        wires := wires.push { id := wires.size, label := ← ppOneLine w.1, sort := w.2 }
+        exprs := exprs.push w.1
     let L := ℓ.left.length
     let inputs := (cur.extract L (L + ℓ.src.length))
     let mut outputs : Array Nat := #[]
+    let mut freshOut : Array (Expr × String) := #[]
     let nonUnit (ws : List (Expr × String)) := ws.filter (·.2 != "U")
     let mut braid := ℓ.braid?
     if let some (p, _) := braid then
@@ -231,19 +261,33 @@ def numberSub (src₀ : List (Expr × String)) (ls : List RawSceneLayer) : MetaM
             outputs := outputs.push rest.head!
             rest := rest.tail
           else
-            let (ws, n, i) ← fresh wires next w
-            wires := ws; next := n; outputs := outputs.push i
+            outputs := outputs.push (wires.size + freshOut.size)
+            freshOut := freshOut.push w
       else
         for w in ℓ.tgt do
-          let (ws, n, i) ← fresh wires next w
-          wires := ws; next := n; outputs := outputs.push i
+          outputs := outputs.push (wires.size + freshOut.size)
+          freshOut := freshOut.push w
+    for w in freshOut do
+      wires := wires.push { id := wires.size, label := ← ppOneLine w.1, sort := w.2 }
+      exprs := exprs.push w.1
     cur := cur.extract 0 L ++ outputs ++ cur.extract (L + ℓ.src.length) cur.size
     boundaries := boundaries.push cur
     layers := layers.push { index := k, label := ← ppOneLine ℓ.atom, term := ← ppOneLine ℓ.term,
                             kind := ℓ.kind, left := L, inputs, outputs, canon? := ℓ.canon?,
-                            braid? := braid.map (·.1), braidOver? := braid.map (·.2) }
+                            braid? := braid.map (·.1), braidOver? := braid.map (·.2),
+                            cut? := ℓ.cut?, cutWire? := ℓ.cutWire? }
     k := k + 1
-  return { wires, boundaries, layers,
+  -- regions of a bicategory: the source object, then the target of each wire
+  let regions ← match regions? with
+    | none => pure none
+    | some (ends, base) => do
+      try
+        let b ← ppOneLine base
+        some <$> boundaries.mapM fun bd => do
+          let ts ← bd.mapM fun w => do ppOneLine (← ends exprs[w]!).2
+          return #[b] ++ ts
+      catch _ => pure none
+  return { wires, boundaries, layers, regions? := regions,
            error? := if errs.isEmpty then none else some (", ".intercalate errs.toList) }
 
 /-! ## Monoidal goals (C0 `LDiagram`) -/
@@ -258,19 +302,6 @@ def monoidalSub (e : Expr) : MetaM SubDiagram := do
              src := tagC ℓ.src, tgt := tagC ℓ.tgt, right := tagC ℓ.right,
              braid? := ← braidData ℓ.atom (tagC ℓ.src) wiresOf : RawSceneLayer }
   numberSub (tagC (← objWires D.src)) ls
-
-/-! ## Goals between 2-cells of a bicategory (T1 `Diagram.Conventional.Bicat`) -/
-
-/-- The canonical diagram of a 2-cell of a bicategory: wires are atomic 1-cells.  The layer
-numbering is that of the bicategory `diagram_*` tactics (T1). -/
-def bicategorySide (name : String) (e : Expr) : MetaM Side := do
-  let D ← Bicat.reify e
-  let tagC (ws : List Expr) := ws.map (·, "C")
-  let ls ← D.layers.toList.mapM fun ℓ => do
-    let term ← Bicat.layerExpr ℓ
-    return { atom := ℓ.atom, term, kind := "atom", left := tagC ℓ.left, src := tagC ℓ.src,
-             tgt := tagC ℓ.tgt, right := tagC ℓ.right : RawSceneLayer }
-  return Side.ofSub name (← numberSub (tagC (← Bicat.boundaryWires D 0)) ls)
 
 /-! ## The literal view: structural morphisms and unit wires -/
 
@@ -324,13 +355,17 @@ partial def literalLayers (e : Expr) : MetaM (List RawSceneLayer) := do
 
 /-- The literal view of a morphism, with each non-structural layer mapped to its canonical layer
 when the two views agree on the sequence of atoms. -/
-def literalSub (e : Expr) (canonical : SubDiagram) : MetaM SubDiagram := do
+def literalSub (e : Expr) (canonical : SubDiagram)
+    (layersOf : Expr → MetaM (List RawSceneLayer) := literalLayers)
+    (wiresOf : Expr → MetaM (List (Expr × String)) := literalWires)
+    (wrapIn : List Expr → Expr → List Expr → MetaM Expr := wrap)
+    (regions? : Option ((Expr → MetaM (Expr × Expr)) × Expr) := none) : MetaM SubDiagram := do
   let (X, _) ← homEnds e
-  let ls ← literalLayers e
+  let ls ← layersOf e
   -- the layer term of the literal view: the atom under its (literal) whiskers, as written
   let ls ← ls.mapM fun ℓ => do
     let term ← try
-        wrap (ℓ.left.map (·.1)) ℓ.atom (ℓ.right.map (·.1))
+        wrapIn (ℓ.left.map (·.1)) ℓ.atom (ℓ.right.map (·.1))
       catch _ => pure ℓ.atom
     return { ℓ with term }
   let atoms ← (ls.filter (·.kind == "atom")).mapM fun ℓ => ppOneLine ℓ.atom
@@ -342,11 +377,80 @@ def literalSub (e : Expr) (canonical : SubDiagram) : MetaM SubDiagram := do
     if ℓ.kind == "atom" then
       k := k + 1
       out := out.push { ℓ with canon? := if agree then some k else none }
-    else out := out.push ℓ
-  let d ← numberSub (← literalWires X) out.toList
+    else
+      -- a structural layer: the cut of the canonical diagram it sits in
+      out := out.push { ℓ with cut? := if agree then some k else none,
+                               cutWire? := some (ℓ.left.filter (·.2 != "U")).length }
+  let d ← numberSub (← wiresOf X) out.toList regions?
   if agree then return d
   let note := "the literal and canonical views have different atoms; select in the canonical view"
   return { d with error? := some (d.error?.map (· ++ "; " ++ note) |>.getD note) }
+
+/-! ## Goals between 2-cells of a bicategory (T1 `Diagram.Conventional.Bicat`) -/
+
+/-- The wires of a 1-cell as written: `f ≫ g` gives the wires of `f` then `g`, and an identity
+`𝟙 a` is a unit wire (sort `"U"`). -/
+partial def literalWires₁ (f : Expr) : MetaM (List (Expr × String)) := do
+  let f ← instantiateMVars f
+  match f.getAppFnArgs with
+  | (``CategoryStruct.comp, #[_, _, _, _, _, a, b]) =>
+    return (← literalWires₁ a) ++ (← literalWires₁ b)
+  | (``CategoryStruct.id, #[_, _, _]) => return [(f, "U")]
+  | _ => return [(f, "C")]
+
+/-- The layers of a 2-cell as written: every `≫`-factor under its whiskers, with the
+associators, unitors and the coherences of `⊗≫` as structural layers. -/
+partial def literalLayersBicat (e : Expr) : MetaM (List RawSceneLayer) := do
+  let e ← instantiateMVars e
+  let whisker (ls : List RawSceneLayer) (l r : List (Expr × String)) : List RawSceneLayer :=
+    ls.map fun ℓ => { ℓ with left := l ++ ℓ.left, right := ℓ.right ++ r }
+  match e.getAppFnArgs with
+  | (``CategoryStruct.comp, #[_, _, _, _, _, f, g]) =>
+    return (← literalLayersBicat f) ++ (← literalLayersBicat g)
+  | (``bicategoricalComp, args) =>
+    if args.size < 2 then return [] else
+    let f := args[args.size - 2]!
+    let g := args[args.size - 1]!
+    let (_, Y) ← homEnds f
+    let (Y', _) ← homEnds g
+    let mid ← if ← withReducible (isDefEq Y Y') then pure [] else
+      try
+        let c ← Bicat.coherenceHom Y Y'
+        pure [{ atom := c, term := c, kind := "structural", left := [], right := [],
+                src := ← literalWires₁ Y, tgt := ← literalWires₁ Y' : RawSceneLayer }]
+      catch _ => pure []
+    return (← literalLayersBicat f) ++ mid ++ (← literalLayersBicat g)
+  | (``Bicategory.whiskerLeft, args) =>
+    if args.size < 9 then return [] else
+    return whisker (← literalLayersBicat args[8]!) (← literalWires₁ args[5]!) []
+  | (``Bicategory.whiskerRight, args) =>
+    if args.size < 9 then return [] else
+    return whisker (← literalLayersBicat args[7]!) [] (← literalWires₁ args[8]!)
+  | (``CategoryStruct.id, _) => return []
+  | _ =>
+    let (X, Y) ← homEnds e
+    let structural := match e.getAppFnArgs with
+      | (``Iso.hom, #[_, _, _, _, i]) | (``Iso.inv, #[_, _, _, _, i]) => Bicat.isStructuralIso i
+      | _ => false
+    return [{ atom := e, term := e, kind := if structural then "structural" else "atom",
+              left := [], right := [], src := ← literalWires₁ X, tgt := ← literalWires₁ Y }]
+
+/-- The canonical diagram of a 2-cell of a bicategory (wires are atomic 1-cells, with the objects
+of the regions between them), and its literal view.  The layer numbering is that of the
+bicategory `diagram_*` tactics (T1). -/
+def bicategorySide (name : String) (e : Expr) : MetaM Side := do
+  let D ← Bicat.reify e
+  let tagC (ws : List Expr) := ws.map (·, "C")
+  let ls ← D.layers.toList.mapM fun ℓ => do
+    let term ← Bicat.layerExpr ℓ
+    return { atom := ℓ.atom, term, kind := "atom", left := tagC ℓ.left, src := tagC ℓ.src,
+             tgt := tagC ℓ.tgt, right := tagC ℓ.right : RawSceneLayer }
+  let (a, _) ← Bicat.morEnds D.src
+  let regions := some (Bicat.morEnds, a)
+  let d ← numberSub (tagC (← Bicat.boundaryWires D 0)) ls regions
+  let lit ← try some <$> literalSub e d literalLayersBicat literalWires₁ Bicat.wrap regions
+    catch ex => pure (some { error? := some (← ex.toMessageData.toString) })
+  return { Side.ofSub name d with structural? := lit }
 
 /-- The scene side of a morphism in a monoidal category: canonical and literal views. -/
 def monoidalSide (name : String) (e : Expr) : MetaM Side := do
@@ -370,14 +474,28 @@ where
   cWires (c : Expr) : MetaM (List (Expr × String)) := do
     try return (← objWires c).map (·, "C") catch _ => return [(c, "C")]
 
+/-- `actionWires`, keeping the unit wires of the acting category (sort `"U"`). -/
+partial def actionWiresLit (x : Expr) : MetaM (List (Expr × String)) := do
+  match actionObj? x with
+  | some (c, d) => return (← literalWires c) ++ (← actionWiresLit d)
+  | none => return [(x, "D")]
+
+/-- In the literal view of an action side, the unitor `λₗ` (either direction) is drawn as
+structure too, next to C1's structural `αₗ`. -/
+def isLitStructural (g : Expr) : Bool :=
+  isStructural g || (if g.isAppOf ``Iso.hom || g.isAppOf ``Iso.inv then
+    g.appArg!.isAppOf ``MonoidalLeftActionStruct.actionUnitIso else false)
+
 /-- The scene side of a morphism of `D`, for `C` acting on `D`, with the insides of its scalars. -/
 def actionSide (name : String) (C e : Expr) : MetaM Side := do
   let R ← reifyA C e
   let mut scalars : Array ScalarView := #[]
   let mut k := 1
   let mut ls : Array RawSceneLayer := #[]
+  let mut lits : Array RawSceneLayer := #[]
   for ℓ in R.layers do
     let pfx ← ℓ.pfx.flatMapM actionWires.cWires
+    let pfxL ← ℓ.pfx.flatMapM literalWires
     match ℓ.core with
     | .atom g =>
       let (X, Y) ← homEnds g
@@ -386,19 +504,26 @@ def actionSide (name : String) (C e : Expr) : MetaM Side := do
           kind := if isStructural g then "structural" else "atom",
           left := pfx, src := ← actionWires X, tgt := ← actionWires Y, right := [] }
       ls := ls.push raw
+      lits := lits.push { raw with left := pfxL, src := ← actionWiresLit X,
+                                   tgt := ← actionWiresLit Y, canon? := some k,
+                                   kind := if isLitStructural g then "structural" else raw.kind }
     | .scalar φ d =>
       let (c, c') ← homEnds φ
       let raw : RawSceneLayer :=
         { atom := φ, term := ← ℓ.toExpr, kind := "scalar", left := pfx,
           src := ← actionWires.cWires c, tgt := ← actionWires.cWires c', right := ← actionWires d }
       ls := ls.push raw
+      lits := lits.push { raw with left := pfxL, src := ← literalWires c, tgt := ← literalWires c',
+                                   right := ← actionWiresLit d, canon? := some k }
       let inner ← try monoidalSub φ catch ex =>
         pure { error? := some (← ex.toMessageData.toString) }
       let lit ← try some <$> literalSub φ inner catch _ => pure none
       scalars := scalars.push { layer := k, diagram := inner, structural? := lit }
     k := k + 1
   let d ← numberSub (← actionWires R.src) ls.toList
-  return { Side.ofSub name d with scalars }
+  let lit ← try some <$> numberSub (← actionWiresLit R.src) lits.toList catch ex =>
+    pure (some { error? := some (← ex.toMessageData.toString) })
+  return { Side.ofSub name d with scalars, structural? := lit }
 
 end Action
 

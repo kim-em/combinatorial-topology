@@ -1,4 +1,6 @@
-import Diagram.Internal.Cod
+module
+
+public import Diagram.Internal.Cod
 
 /-!
 # Diagram.Internal.ConeMap — the cone checker against `ZMap.OK`
@@ -25,6 +27,8 @@ identity segments (`mergeSegs_spliceFwd`).  `checkR_coneZMap_ok` lifts the state
 every cone of a checked rewrite (windows from `spliceFwd_window`, validity from
 `sliceOK_window`), and `ops_checkR_coneZMap_ok` instantiates it at every level of `ops sig`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

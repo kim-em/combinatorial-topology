@@ -124,6 +124,39 @@ example : sum2 (absNorm ℕ 2 Wid).dom = ([([1], [])], []) := by decide +kernel
 regular slices are identities) also keeps `M`. -/
 example : sum2 (relNorm ℕ 2 Wid [ZMap.id Wid]).dom = sum2 Wid := by decide +kernel
 
+/-! ### B3 in dimension 2: a two-cospan sink forcing an identity -/
+
+/-- Two identity cospans on `M`. -/
+def W2 : Zigzag L1 where
+  len := 2
+  reg _ := M
+  sing _ := M
+  fwd _ := ZMap.id M
+  bwd _ := ZMap.id M
+
+/-- The map `Wid → W2` onto the first cospan (all slices identities of `M`). -/
+def hit0 : ZMap L1 where
+  dom := Wid
+  cod := W2
+  sing _ := ⟨0, by decide⟩
+  reg := regDual (fun _ : Fin Wid.len => (⟨0, by decide⟩ : Fin W2.len))
+  singC _ := ZMap.id M
+  regC _ := ZMap.id M
+
+/-- Absolutely, both identity cospans and the identity cospan of `M` are deleted. -/
+example : sum2 (absNorm ℕ 2 W2).dom = ([([1], [])], []) := by decide +kernel
+
+/-- Relative to `{hit0}`, the hit identity cospan is forced and kept (with `M`
+unnormalised inside it); the other is deleted. -/
+example : sum2 (relNorm ℕ 2 W2 [hit0]).dom = sum2 Wid := by decide +kernel
+example : ((relNorm ℕ 2 W2 [hit0]).sing ⟨0, by decide⟩).val = 0 := by decide +kernel
+
+/-- The retained set `{0}` sits strictly between the least (`∅`, absolute) and the
+greatest (`{0, 1}`) admissible sets: the sink raises the least admissible set,
+exactly as a retention constraint on outgoing coarsenings (`isTerminalRel_iff`). -/
+example : (absNorm ℕ 2 W2).dom.len = 0 ∧ (relNorm ℕ 2 W2 [hit0]).dom.len = 1 ∧
+    (relNorm ℕ 2 W2 [ZMap.id W2]).dom.len = 2 := by decide +kernel
+
 /-- Absolute normalisation is relative normalisation for the empty sink. -/
 example : absNorm ℕ 2 W = relNorm ℕ 2 W [] := rfl
 
@@ -196,6 +229,9 @@ theorem Z2_lawful : Lawful Z2 where
   comp_id f _ := by cases f <;> rfl
   assoc f g h _ _ _ _ _ := by cases f <;> cases g <;> cases h <;> rfl
 
+/-- A `ℤ/2` label as a `Bool`, for decidable comparisons. -/
+def z2b (b : Z2.Mor) : Bool := b
+
 def z2Ops : NormOps Z2 := NormOps.rigidBase Z2 (fun f => !f)
 
 theorem z2_correct : z2Ops.Correct :=
@@ -211,7 +247,122 @@ def X2 (b : Bool) : Zigzag Z2 := ⟨1, fun _ => (), fun _ => (), fun _ => b, fun
 example : (z2Ops.zz.norm (X2 false) []).dom.len = 0 := by decide +kernel
 
 /-- Non-identity isomorphism legs are kept: this is the identity-normal form. HRV's
-isomorphism-based normal form would delete this cospan (B0 `Divergence`). -/
+isomorphism-based normal form deletes this cospan (B0 `Divergence`; below). -/
 example : (z2Ops.zz.norm (X2 true) []).dom.len = 1 := by decide +kernel
+
+/-! ### HRV's iso-normal form over `ℤ/2` (N3b) -/
+
+/-- Every map of `ℤ/2` is an isomorphism, and is its own inverse. -/
+def z2Iso : NormOps Z2 := NormOps.isoBase Z2 (fun _ => true) (fun f => f)
+
+theorem z2_pair (f : Bool) : InvPair Z2 f f where
+  okf := trivial
+  okg := trivial
+  tf := rfl
+  tg := rfl
+  fg := by cases f <;> rfl
+  gf := by cases f <;> rfl
+
+theorem z2_hiso : ∀ f : Z2.Mor, Z2.MorOK f → ((fun _ => true) f = true ↔ ∃ g, InvPair Z2 f g) :=
+  fun f _ => ⟨fun _ => ⟨f, z2_pair f⟩, fun _ => rfl⟩
+
+theorem z2_hinv : ∀ f : Z2.Mor, Z2.MorOK f → (fun _ => true) f = true → InvPair Z2 f ((fun f => f) f) :=
+  fun f _ _ => z2_pair f
+
+/-- The iso-normaliser is correct over `ℤ/2` in every dimension. -/
+example (n : ℕ) : (isoOps Z2 (fun _ => true) (fun f => f) n).Correct :=
+  isoOps_correct Z2_lawful z2_hiso z2_hinv n
+
+/-- A cospan `a → b ← c` in `ℤ/2`. -/
+def C2 (a b : Bool) : Zigzag Z2 := ⟨1, fun _ => (), fun _ => (), fun _ => a, fun _ => b⟩
+
+/-- Iso legs are deleted by the iso-normal form, … -/
+example : (z2Iso.zz.norm (X2 true) []).dom.len = 0 := by decide +kernel
+example : (z2Iso.zz.norm (C2 true false) []).dom.len = 0 := by decide +kernel
+/-- … and kept by the identity-normal form. -/
+example : (z2Ops.zz.norm (C2 true false) []).dom.len = 1 := by decide +kernel
+
+/-- The re-insertion map has non-identity components: across the deleted cospan
+`true, false`, the regular component at height 1 is `true ≫ false⁻¹ = true`. -/
+example : z2b ((z2Iso.zz.norm (C2 true false) []).regC ⟨1, by decide⟩) = true := by decide +kernel
+example : z2b ((z2Iso.zz.norm (C2 true false) []).regC ⟨0, by decide⟩) = false := by decide +kernel
+
+/-- A sink hitting the cospan keeps it. -/
+example : (z2Iso.zz.norm (X2 true) [ZMap.id (X2 true)]).dom.len = 1 := by decide +kernel
+
+/-- The unit test one dimension up: identities are units; the collapse of a cospan is
+not; and `invZ` inverts a unit. -/
+example : z2Iso.zz.isUnit (ZMap.id (X2 true)) = true := by decide +kernel
+example : z2Iso.zz.isUnit (z2Iso.zz.norm (X2 true) []) = false := by decide +kernel
+/-- A non-identity automorphism of `C2 true true` (all components `true`). -/
+def flip2 : ZMap Z2 := ⟨C2 true true, C2 true true, id, id, fun _ => true, fun _ => true⟩
+example : z2Iso.zz.isUnit flip2 = true := by decide +kernel
+example : z2Ops.zz.isUnit flip2 = false := by decide +kernel
+example : z2b ((z2Iso.zz.inv flip2).regC ⟨0, by decide⟩) = true := by decide +kernel
+example : z2b ((ZMap.comp flip2 (z2Iso.zz.inv flip2)).regC ⟨1, by decide⟩) = false ∧
+    z2b ((ZMap.comp flip2 (z2Iso.zz.inv flip2)).singC ⟨0, by decide⟩) = false := by decide +kernel
+
+/-- PLAN B4 over `ℤ/2`: the two normal forms differ on `true, id`. -/
+example : ((rigidOps Z2 (fun f => !f) 1).norm (isoCospan (L := Z2) true) []).dom.len = 1 ∧
+    ((isoOps Z2 (fun _ => true) (fun f => f) 1).norm (isoCospan (L := Z2) true) []).dom.len = 0 :=
+  rigid_ne_iso Z2_lawful (by intro f _; cases f <;> simp [Z2]) z2_hiso z2_hinv (z2_pair true) (by simp [Z2])
+
+end Tests.Normalize.Relative
+
+namespace Tests.Normalize.Relative
+
+/-! ### The walking isomorphism -/
+
+/-- The walking isomorphism `0 ≅ 1`: two objects, one map between any two. -/
+def WI : Level where
+  Obj := Bool
+  Mor := Bool × Bool
+  src f := f.1
+  tgt f := f.2
+  id a := (a, a)
+  comp f g := (f.1, g.2)
+  ObjOK _ := True
+  MorOK _ := True
+
+theorem WI_lawful : Lawful WI where
+  src_id _ := rfl
+  tgt_id _ := rfl
+  id_ok _ _ := trivial
+  src_ok _ _ := trivial
+  tgt_ok _ _ := trivial
+  src_comp _ _ _ := rfl
+  tgt_comp _ _ _ := rfl
+  comp_ok _ _ _ _ _ := trivial
+  id_comp _ _ := rfl
+  comp_id _ _ := rfl
+  assoc _ _ _ _ _ _ _ _ := rfl
+
+theorem WI_pair (f : WI.Mor) : InvPair WI f (f.2, f.1) where
+  okf := trivial
+  okg := trivial
+  tf := rfl
+  tg := rfl
+  fg := rfl
+  gf := rfl
+
+theorem WI_hid : ∀ f : WI.Mor, WI.MorOK f →
+    ((fun f : WI.Mor => decide (f.1 = f.2)) f = true ↔ f = WI.id (WI.src f)) := by
+  rintro ⟨a, b⟩ _
+  change decide (a = b) = true ↔ (a, b) = (a, a)
+  simp [eq_comm]
+
+theorem WI_hiso : ∀ f : WI.Mor, WI.MorOK f → ((fun _ => true) f = true ↔ ∃ g, InvPair WI f g) :=
+  fun f _ => ⟨fun _ => ⟨_, WI_pair f⟩, fun _ => rfl⟩
+
+/-- PLAN B4 on the walking isomorphism: the cospan `0 →≅ 1 ←id 1` is identity-normal
+but not iso-normal. -/
+example : ((rigidOps WI (fun f => decide (f.1 = f.2)) 1).norm (isoCospan (L := WI) (false, true)) []).dom.len = 1 ∧
+    ((isoOps WI (fun _ => true) (fun f => (f.2, f.1)) 1).norm (isoCospan (L := WI) (false, true)) []).dom.len = 0 :=
+  rigid_ne_iso WI_lawful WI_hid WI_hiso (fun f _ _ => WI_pair f) (WI_pair (false, true)) (by simp [WI])
+
+example : ((rigidOps WI (fun f => decide (f.1 = f.2)) 1).norm (isoCospan (L := WI) (false, true)) []).dom.len = 1 := by
+  decide +kernel
+example : ((isoOps WI (fun _ => true) (fun f => (f.2, f.1)) 1).norm (isoCospan (L := WI) (false, true)) []).dom.len = 0 := by
+  decide +kernel
 
 end Tests.Normalize.Relative

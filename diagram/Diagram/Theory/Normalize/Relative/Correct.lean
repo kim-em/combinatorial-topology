@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Least
+module
+
+public import Diagram.Theory.Normalize.Relative.Least
 
 /-!
 # Correctness of HRV relative normalisation in every dimension
@@ -22,6 +24,8 @@ headline theorems about `relNorm P n T S`:
 decomposed form of HRV Lemma `degeneracy-decomposition` (`NormOps.DegZ`).
 -/
 
+@[expose] public section
+
 namespace Diagram.Theory.Normalize.Relative
 
 open Diagram.Theory.Shape
@@ -30,14 +34,12 @@ variable {L : Level} {O : NormOps L}
 
 /-- **Correctness lifts along the zigzag construction.** -/
 theorem NormOps.Correct.zz (hL : Lawful L) (hO : O.Correct) : O.zz.Correct where
-  isId_iff f hf := zz_isId_iff hL hO f hf
+  unit_inv f hf hu := zz_unit_inv hL hO f hf hu
+  unit_of_inv u v hu hv h := zz_unit_of_inv hL hO u v hu hv h
   deg_ok _ hd := hd.ok
   deg_id X hX := zz_deg_id hL hO X hX
   deg_comp d e hd he h := zz_deg_comp hL hO d e hd he h
   deg_cancel g d hg hd h hgd := zz_deg_cancel hL hO g d hg hd h hgd
-  deg_rigid u v hu hv h1 h2 e1 e2 :=
-    zz_rigid_of hL O.Deg (fun f g hf hg _ _ => hO.deg_rigid f g hf hg) u v hu.ok hv.ok
-      ⟨hu.singC, hu.regC⟩ ⟨hv.singC, hv.regC⟩ h1 h2 e1 e2
   deg_mono g₁ g₂ d h₁ h₂ hd e₁ e₂ e := zz_deg_mono hL hO g₁ g₂ d h₁ h₂ hd e₁ e₂ e
   fac_comp g d hg hd h := zz_fac_comp hL hO g d hg hd h
   norm_deg _ _ hT hS := normZ_deg hL hO hT hS
@@ -50,6 +52,21 @@ theorem NormOps.Correct.iter (hL : Lawful L) (hO : O.Correct) : ∀ n, (O.iter n
   | 0 => hO
   | n + 1 => (NormOps.Correct.iter hL hO n).zz (hL.iter n)
 
+/-- If the units of `L` are identities, so are those of `L.zz`. -/
+theorem NormOps.UnitsTrivial.zz (hL : Lawful L) (hU : O.UnitsTrivial) : O.zz.UnitsTrivial := by
+  intro f ⟨hf, hu⟩
+  change O.isUnitZ f = true at hu
+  simp only [NormOps.isUnitZ, Bool.and_eq_true, decide_eq_true_eq] at hu
+  obtain ⟨⟨⟨hlen, hs⟩, hsc⟩, hrc⟩ := hu
+  exact eq_id_of_comps hL f hf hlen hs (fun j => hU _ ⟨hf.singC_ok j, hsc j⟩)
+    (fun i => hU _ ⟨hf.regC_ok i, hrc i⟩)
+
+/-- Trivial units in every dimension. -/
+theorem NormOps.UnitsTrivial.iter (hL : Lawful L) (hU : O.UnitsTrivial) :
+    ∀ n, (O.iter n).UnitsTrivial
+  | 0 => hU
+  | n + 1 => (NormOps.UnitsTrivial.iter hL hU n).zz (hL.iter n)
+
 /-! ## Thin labels -/
 
 section Thin
@@ -57,7 +74,7 @@ section Thin
 variable (P : Type) [PartialOrder P] [DecidableEq P]
 
 theorem thin_isId_iff (f : (Level.ofPreorder P).Mor) (_ : (Level.ofPreorder P).MorOK f) :
-    (thinOps P).isId f = true ↔ f = (Level.ofPreorder P).id ((Level.ofPreorder P).src f) := by
+    (thinOps P).isUnit f = true ↔ f = (Level.ofPreorder P).id ((Level.ofPreorder P).src f) := by
   rcases f with ⟨a, b⟩
   change decide (a = b) = true ↔ (a, b) = (a, a)
   simp [eq_comm]
@@ -70,6 +87,10 @@ theorem thin_lawful (n : ℕ) : Lawful ((Level.ofPreorder P).iter n) := (Lawful.
 
 theorem thin_correct (n : ℕ) : ((thinOps P).iter n).Correct :=
   (thinOps_correct P).iter (Lawful.ofPartialOrder P) n
+
+theorem thin_units (n : ℕ) : ((thinOps P).iter n).UnitsTrivial :=
+  NormOps.UnitsTrivial.iter (Lawful.ofPartialOrder P)
+    (fun f hf => (thin_isId_iff P f hf.1).mp hf.2) n
 
 /-- HRV degeneracy maps of `Zⁿ(P)`. -/
 def IsDeg (n : ℕ) (d : ((Level.ofPreorder P).iter n).Mor) : Prop := ((thinOps P).iter n).Deg d
@@ -111,7 +132,7 @@ theorem relNorm_unique (hT : ((Level.ofPreorder P).iter n).ObjOK T)
     (hdt : ((Level.ofPreorder P).iter n).tgt d = T) (hfac : ∀ f ∈ S, Factors _ f d)
     (hleast : ∀ d', IsDeg P n d' → ((Level.ofPreorder P).iter n).tgt d' = T →
       (∀ f ∈ S, Factors _ f d') → Factors _ d d') : relNorm P n T S = d :=
-  norm_unique (thin_lawful P n) (thin_correct P n) hT hS hd hdt hfac hleast
+  norm_unique_eq (thin_lawful P n) (thin_correct P n) (thin_units P n) hT hS hd hdt hfac hleast
 
 /-- (c) Idempotence: normalising the normal form relative to the factored sink
 returns the identity. -/
@@ -119,7 +140,7 @@ theorem relNorm_idem (hT : ((Level.ofPreorder P).iter n).ObjOK T) (hS : SinkOK _
     let L := (Level.ofPreorder P).iter n
     relNorm P n (L.src (relNorm P n T S)) (S.map (relFac P n (relNorm P n T S))) =
       L.id (L.src (relNorm P n T S)) :=
-  norm_idem (thin_lawful P n) (thin_correct P n) hT hS
+  norm_idem_eq (thin_lawful P n) (thin_correct P n) (thin_units P n) hT hS
 
 /-- (c) Absolute normal forms are normal. -/
 theorem absNorm_idem (hT : ((Level.ofPreorder P).iter n).ObjOK T) :
@@ -134,7 +155,7 @@ theorem relNorm_comp_deg {δ : ((Level.ofPreorder P).iter n).Mor} (hδ : IsDeg P
     (hS₀ : SinkOK _ (((Level.ofPreorder P).iter n).src δ) S₀) :
     let L := (Level.ofPreorder P).iter n
     relNorm P n (L.tgt δ) (S₀.map (fun s => L.comp s δ)) = L.comp (relNorm P n (L.src δ) S₀) δ :=
-  norm_comp_deg (thin_lawful P n) (thin_correct P n) hδ hS₀
+  norm_comp_deg_eq (thin_lawful P n) (thin_correct P n) (thin_units P n) hδ hS₀
 
 end Thin
 

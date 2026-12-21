@@ -1,4 +1,6 @@
-import Diagram.Internal.Build
+module
+
+public import Diagram.Internal.Build
 
 /-!
 # Diagram.Internal.Spec — presentations from boundary terms
@@ -9,6 +11,8 @@ generators declared so far (the lower signature), then checks the declaration wi
 `compileDecl`, and returns the presentation, its compiled signature and cones.  The kernel
 recheck of the result is `Presentation.compile` (see `CheckedPres`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

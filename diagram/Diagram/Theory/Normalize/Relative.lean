@@ -1,8 +1,12 @@
-import Diagram.Theory.Normalize.Relative.Correct
-import Diagram.Theory.Normalize.Relative.Glob
-import Diagram.Theory.Normalize.Relative.AgreeN2
-import Diagram.Theory.Normalize.Relative.NfEq
-import Diagram.Theory.Normalize.Relative.Memo
+module
+
+public import Diagram.Theory.Normalize.Relative.Correct
+public import Diagram.Theory.Normalize.Relative.Glob
+public import Diagram.Theory.Normalize.Relative.AgreeN2
+public import Diagram.Theory.Normalize.Relative.NfEq
+public import Diagram.Theory.Normalize.Relative.Memo
+public import Diagram.Theory.Normalize.Relative.IsoNormal
+public import Diagram.Theory.Normalize.Relative.Direction
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -22,23 +26,40 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
 * `Relative/Memo.lean` — memoised `relNormFast`, proved equal to `relNorm`
   (`relNormFast_eq`); benchmark in `Tests/Normalize/RelativeBench.lean`;
 * `Relative/Glob.lean` — HRV Lemma `normalisation-invariant` and Proposition
-  `normalisation-globular` (`relNorm_globular`, `absNorm_globular`).
+  `normalisation-globular` (`relNorm_globular`, `absNorm_globular`), for
+  normalisers with trivial units;
+* `Relative/IsoNormal.lean` (N3b) — HRV's iso-normal form `isoOps` over any lawful
+  level: the isomorphism test and inverses one dimension up (`isoOps_isUnit_iff`,
+  `isoOps_inv`), leastness (`isoNorm_least`), uniqueness and idempotence up to
+  isomorphism (`isoNorm_unique`, `isoNorm_idem`), and the comparison with the
+  identity-normal form (`rigid_eq_iso`, `rigid_ne_iso`, `rigid_eq_iso_iff`);
+* `Relative/Direction.lean` (B3) — in dimension 1, HRV's least incoming degeneracies
+  and N2's terminal outgoing coarsenings are parameterised by the same admissible
+  retained sets with arrows reversed (`direction`, `deg_eq_degR`), the coarsening is
+  the Wraith dual of the degeneracy (`transport_rPos`, `transport_sPos`), and
+  relative normalisation is N2 with the hit heights as retention constraints
+  (`normZ_eq_terminalRel`, `relNorm_one_eq`).
 
 ## Deviations from HRV
 
 * Labels live in any lawful level (`Lawful`: a category, on valid typed data;
-  non-identity isomorphisms allowed).  Dimension-0 degeneracies are the identities
-  and HRV's isomorphism test is an identity test, so the output is the
-  *identity-normal* form.  It is HRV's normal form exactly when isomorphisms of
-  labels are identities (PLAN B4 `IsoIsEqToHom`, e.g. HRV's ℕ); B0 `Divergence`
-  shows the two differ otherwise.  `Lawful.zz` proves `Z(L)` is again lawful.
+  non-identity isomorphisms allowed).  The framework is parameterised by the
+  dimension-0 *units*: `rigidBase` takes the identities (the *identity-normal*
+  form, `relNorm`), `isoBase` takes HRV's isomorphisms (the *iso-normal* form,
+  `isoOps`).  Units one dimension up are detected by `isUnitZ` and inverted by
+  `invZ`; cospans whose two legs are units and which no sink map hits are deleted,
+  and the re-insertion map's regular components are the composites `fwd ≫ bwd⁻¹`
+  across the deleted cospans (`chain`).  The two forms agree exactly when
+  isomorphisms of labels are identities (`rigid_eq_iso_iff`, PLAN B4
+  `IsoIsEqToHom`, e.g. HRV's ℕ).  `Lawful.zz` proves `Z(L)` is again lawful.
 * `Deg` at a successor is the decomposed form of HRV Lemma
   `degeneracy-decomposition` (`NormOps.DegZ`), not the closure of HRV
   Def. `degeneracy-map`.
 * Leastness is proved by induction on the dimension and an explicit block
   induction over unhit heights (`RegDual.block_induction`), not by HRV's pullback of
-  degeneracies; uniqueness follows from rigidity of degeneracies (`deg_rigid`,
-  `deg_antisymm`), which holds because dimension-0 degeneracies are identities.
+  degeneracies.  It holds on the nose; uniqueness, idempotence and naturality in
+  degeneracies hold up to a unit (`norm_unique`, `norm_idem`, `norm_comp_deg`), and
+  on the nose when units are identities (`UnitsTrivial`, e.g. `relNorm_unique`).
 * Sinks are lists.  Memoisation is per call (`relNormFast`); nothing is cached across calls.
 
 ## Errata in `2205.08952` noted along the way
