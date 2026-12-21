@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, and the reading of 3-diagrams whose heights are such 3-events are defined (§8h, §8i, §8j). Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l); a value of every checked 3-cell is not. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -27,6 +27,9 @@ exactly (§8).
 | `Diagram/Internal/Eval/GrayEval.lean` | `gray_whiskerLeft_eqToHom`, `gray_eqToHom_whiskerRight`, `grayWhiskerWhisker`. `Gens2G`, `evalEv`, `evalEv_eq`, `evalSeq`, `evalSeq_append`, `evalEv_split`, `evalSeq_congrW`, `evalSeq_whisker`. `Gens2.toGray`, `Gens2.evalSeq_toGray`. |
 | `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. `Model3`. `Model2.toModel3`. |
 | `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
+| `Diagram/Internal/Eval/Ichg.lean` | `whiskerRight₃Iso`, `grayPair₁`, `grayPair₂`. `Five` (a word cut into `U s₁ M s₂ V` around two events), `five_of_swap`, `Five.ok₁`, `Five.ok₂`, `Five.tgt₁`, `Five.tgt₂`, `Five.e₀`, `Five.e₁`, `Five.α`. `Gens1.evalW_eq₃`. `Gens2G.evalSeq_pair`, `Gens2G.pair₁`, `Gens2G.pair₂`, `Gens2G.ichg`, `Gens2G.evalSeqTo_split₃`, `Gens2G.ichgIn`. |
+| `Diagram/Internal/Eval/Ctr.lean` | `flat_append`. `Ctr`, `Ctr.y'`, `Ctr.src`, `Ctr.tgt`, `Ctr.apply`, `Ctr.OK`. Codes: `Ctr.fwdAt`, `Ctr.bwdAt`, `Ctr.sing`, `Ctr.mid`, `Ctr.body`, `Ctr.code`. `swap_in`, `Ctr.OK.split`, `Ctr.OK.flat_eq`, `Ctr.OK.apply_ok`, `Ctr.OK.apply_tgt`, `Ctr.OK.five`. `Gens2G.ctrIsoLf`, `Gens2G.ctrIso`. |
+| `Diagram/Internal/Eval/Resolve3H.lean` | `singles`, `flat_singles`, `events?`, `events?_eq`, `events?_singles`. `Step3` (`gen`, `cosp`), `legApply`, `legUnapply`, `legOK`, `Step3.next`, `Step3.OK`, `Steps3OK`, `steps3Apply`, `legCode`, `Step3.code`, `steps3Code`, with the typing lemmas. `Gens2G.legIso`, `Gens3.evalStep`, `Gens3.evalSteps`. `readCtr`, `readLeg`, `decodeStep`, `decodeStep_sound`, `code_lf_ne`, `readCtr_code`, `readEv3_legCode`, `readLeg_code`, `decodeStep_code`. `resolve3H`, `resolve3H_sound`, `resolve3H_complete`, `steps3Code_inj`. `Resolution3H`, `Cell.resolve3H?`, `Resolution3H.ext_tagged`, `evalCell3H`, `evalCell3H_unique`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
@@ -51,6 +54,8 @@ exactly (§8).
 | `Tests/Internal/EvalGray.lean` | `StrictGray` of a strict 2-category, its identity interchanger, the unit laws in any Gray category, and a Gray structure missing an axiom (negative test). |
 | `Tests/Internal/EvalModel3.lean` | The 3-generators of `Mon` as event lists; `assoc` as a 3-event in context and two 3-events in sequence (kernel `decide`); `Mon` in `StrictGray` via `Model2.toModel3`; the negative test `Fields missing: eq4`. |
 | `Tests/Internal/EvalResolve3.lean` | `Mon` is tagged in dimension 3; the associator cell resolves to one 3-event; its cone shifted by one letter resolves on `f f f f`; unshifted and identity cospans are rejected (kernel `decide`); the cell's value in the Gray model and its independence of the resolution. |
+| `Tests/Internal/EvalCtr.lean` | Contraction codes: the hand-written `EH` contractions, and K4's `contractBase` on beads and on a generator with a two-letter source. A typed contraction of `a ; b` and its merged height; the wrong order is rejected. The contraction values of the `EH` scalars in any Gray category. |
+| `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -531,16 +536,104 @@ is at most one (`Resolution3.ext_tagged`). Its value in a `Gens3` is `evalSeq3` 
 and it does not depend on the resolution (`evalCell3_unique`).
 
 **Support boundary.** A cospan is read only as a 3-generator applied in context. Interchanger
-steps, and 3-generators whose boundary has a height of several events, do not resolve.
+steps are read by `resolve3H` (§8l). 3-generators whose boundary has a height of several events
+do not resolve.
+
+## 8k. Interchangers and contractions
+
+`Eval/Ichg.lean`, `Eval/Ctr.lean`.
+
+*The interchanger on events.* In a Gray category two consecutive disjoint events do not commute;
+the two orders differ by the interchanger. On a word cut as `U s₁ M s₂ V` (`Five`), the event
+`i₁` on `s₁` followed by `i₂` on `s₂` has the value `(α ⊳ S₂ ≫ f' ⊲ θ) ⊳ V` up to
+reassociation, where `α = (U ⊲ η) ⊳ M`, `η` and `θ` are the generators and `f' = (U ≫ T₁) ≫ M`
+(`Gens2G.pair₁`). The other order has the value `(f ⊲ θ ≫ α ⊳ T₂) ⊳ V` (`Gens2G.pair₂`).
+These are the source and target of `interchange α θ` whiskered by `V`, so the two orders are
+related by an invertible 3-cell (`Gens2G.ichg`). With event lists before and after, it is
+whiskered by their values in the hom 2-category (`Gens2G.ichgIn`). The proofs of the two value
+equations normalise both sides with the strict whiskering laws of a Gray category
+(`grayPair₁`, `grayPair₂`).
+
+*Contractions.* A contraction (`Ctr`) takes the one-event heights at positions `j` and `j + 1`
+of a 2-diagram to one height `[x, y]`, with `x` left of `y` and both offsets in the source word
+of the merged height. If the left event comes first, the two heights are `[x]` and `[y']`, where
+`y'` is `y` moved by the change of length of `x` (`Ctr.y'`). Otherwise they are `[y]` and `[x]`.
+`Ctr.OK` asks that the heights are typed, that the two at `j` are these, and that the source
+blocks of `x` and `y` are disjoint. The merged heights are typed and end at the same word
+(`Ctr.OK.apply_ok`, `Ctr.OK.apply_tgt`).
+
+The code of a contraction (`Ctr.code`) is one cone at position `j` of a 3-diagram. Its source is
+the codes of the two heights and its target is the merged height (`heightCode`). Its singular
+witnesses insert the other event into each source height's singular slice. Its middle regular
+witness has one event done and the other not. This is the code homotopy.io's contraction
+produces: it equals K4's `contractBase` on two beads and on two applications of a generator
+with a two-letter source, in both orders, and the hand-written `EH` contractions
+(`Tests/Internal/EvalCtr.lean`).
+
+*Values.* A height with several events is evaluated in its canonical order, right to left
+(`flat`). A contraction gets the value that reorders its two events into that order
+(`Gens2G.ctrIso`, an invertible 3-cell). If the left event comes first, the source order is
+left then right, and the value is the interchanger in context. If the right event comes first,
+the source order is already the canonical one, and the value is an identity. The cut of the
+word into five parts is a proposition (`Ctr.OK.five`); `ctrIso` picks one by choice. Every cut has
+the same parts, since they are fixed by the event offsets.
+
+**Support boundary.** A contraction merges two one-event heights. Contractions of more than two
+heights, of heights with several events, and contractions that also change the events (cones
+whose target is not the merged height) are not read.
+
+## 8l. Reading 3-diagrams with interchanger steps
+
+`Eval/Resolve3H.lean`.
+
+The regular slices of a homotopy.io 3-diagram are lists of heights, since an interchanger passes
+through a slice with two events at one height. A step (`Step3`) is either a 3-generator applied
+in context (`gen`), or a cospan whose legs are each an identity or a contraction (`cosp f g`).
+In a cospan, the forward leg `f` contracts the regular slice below into the singular slice, and
+the backward leg `g` contracts the regular slice above into it. The slice above is computed by
+undoing `g` (`legUnapply`), and the step is typed when both legs are typed and meet at the
+singular slice (`Step3.OK`). A 3-generator acts only on heights of one event each, read as an
+event list (`events?`). An interchanger is a cospan with both legs contractions, or a
+contraction followed by an expansion in two cospans (`EH`'s half braid).
+
+*Values.* A leg has the value of its contraction (`Gens2G.legIso`, an identity for an identity
+leg). A cospan has the value of its forward leg followed by the inverse of the value of its
+backward leg, and a 3-generator has its value in context (`Gens3.evalStep`). A list of steps is
+the vertical composite (`Gens3.evalSteps`). In `EH`, the half braid is the interchanger of `a`
+and `b` followed by an identity.
+
+*Reading.* `decodeStep` reads a cospan as a 3-generator (`decodeEv3`), or else reads each leg:
+an identity rewrite, or a single cone whose target height has two events (`readCtr`). The order
+of the two events is the left event first if that code is the rewrite, and the right event first
+otherwise. The reading is kept only if its code is exactly the cospan. On a presentation tagged
+in dimensions 2 and 3, a typed step is read off its code (`decodeStep_code`). A contraction code
+is not a 3-generator code, since its target height has two forward cones. The two orders of a
+contraction have different codes, since their first singular witnesses insert the right event
+after the left one's source, or the left event at its own offset (`code_lf_ne`).
+
+`resolve3H` decodes the cospans in order from the heights of the source 2-diagram and checks
+each step. It is sound, and complete on tagged presentations (`resolve3H_sound`,
+`resolve3H_complete`). A resolution of a checked 3-cell (`Resolution3H`, found by
+`Cell.resolve3H?`) is the heights of its source (`resolveH`), typed steps forming its code, and
+the requirement that the final heights code its target. On a presentation tagged in dimensions 2
+and 3 there is at most one (`Resolution3H.ext_tagged`), so the value `evalCell3H` depends only on
+the cell (`evalCell3H_unique`).
+
+**Support boundary.** A cell has a value when it resolves. The steps read are 3-generators on
+heights of one event each, and legs that contract two one-event heights. Every checked 3-cell
+resolving, contractions of more heights, and 3-generators beside a height of several events are
+open.
 
 ## 9. Not done (next deliveries)
 
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
-- **`n = 3`:** recognising interchanger steps as `ι` and evaluating them (step 5). Gray
-  categories, 2-diagram evaluation in them, 3-events that are generators, and reading 3-diagrams
-  made of them are done (§8h, §8i, §8j).
+- **`n = 3`:** a resolution theorem for checked 3-cells (every checked 3-cell over a tagged
+  presentation resolves), and the general contraction steps it needs. Gray categories, 2-diagram
+  evaluation in them, 3-events that are generators, the interchanger on event lists, contractions
+  of two one-event heights, and reading and evaluating 3-diagrams made of these steps are done
+  (§8h–§8l).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
   obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height
