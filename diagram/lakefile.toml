@@ -12,7 +12,7 @@ name = "Diagram"
 
 [[lean_lib]]
 name = "Tests"
-globs = ["Tests.+"]
+globs = ["Tests", "Tests.+"]
 
 # U0 editor: the committed InfoView bundle (built from widget/src by `npm run build` in widget/;
 # downstream users never run npm).  Its trace is mixed into the widget modules only, so a new
