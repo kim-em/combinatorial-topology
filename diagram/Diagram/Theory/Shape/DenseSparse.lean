@@ -1,6 +1,8 @@
-import Diagram.Core.Code
-import Diagram.Theory.Shape.Level
-import Mathlib.Data.List.OfFn
+module
+
+public import Diagram.Core.Code
+public import Diagram.Theory.Shape.Level
+public import Mathlib.Data.List.OfFn
 
 /-!
 # Diagram.Theory.Shape.DenseSparse — the one-level dense/sparse decode theorem
@@ -26,6 +28,8 @@ payload type `R`:
 The segment layer (`Diagram.Core.Seg`) is the intermediate: `conesOf_segsOf` and
 `segsOf_conesOf` are its two round trips.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Shape
 
