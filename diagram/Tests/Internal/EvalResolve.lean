@@ -110,15 +110,16 @@ example : (Cell.resolveH? fmm).isSome :=
 
 /-! ## The resolution theorem -/
 
-/-- The checks of `Resolvable` hold for `Mon`; `ConesNondeg` is the hypothesis. -/
-theorem resolvable (hN : ConesNondeg Mon) : Resolvable Mon :=
-  ⟨labelLawful?_sound (by decide +kernel), hN, conesNormal?_sound (by decide +kernel), hB,
+/-- The checks of `Resolvable` hold for `Mon`, all decided. -/
+theorem resolvable : Resolvable Mon :=
+  ⟨labelLawful?_sound (by decide +kernel), conesNondeg?_sound (by decide +kernel),
+    conesNormal?_sound (by decide +kernel), hB,
     atomBdry_of_atomBdryB Mon (by decide +kernel), atom1Letter_of_atom1LetterB Mon (by decide +kernel),
     atomCone_of_atomConeB Mon (by decide +kernel)⟩
 
 /-- `(f m) ; m` resolves by the resolution theorem, with no chain built by hand. -/
-theorem fmm_resolves (hN : ConesNondeg Mon) : (Cell.resolveH? fmm).isSome :=
-  Cell.resolveH?_isSome_of_typed (resolvable hN) fmm
+theorem fmm_resolves : (Cell.resolveH? fmm).isSome :=
+  Cell.resolveH?_isSome_of_typed resolvable fmm
     ((checkLocal_iff Mon 2 fmm.code).mp (by decide +kernel)) (by decide +kernel)
 
 /-- The weak unit under the cone of `m` is what the theorem excludes. -/
