@@ -209,4 +209,114 @@ theorem hypR0 (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
       exact ⟨hj, (hglob x r y f hx hr hf).trans hj, hregC⟩
     id := fun A => zmapR_id A W }
 
+/-! ## Every level -/
+
+/-- **Right whiskering decodes, at every level.** -/
+theorem hypR (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
+    (hw : decD sig 1 w = some W) : ∀ n,
+    LiftHyp (ops sig (n + 1)) (LL sig (n + 1)) (dec sig (n + 1)).1 (dec sig (n + 1)).2
+      (Diag.whiskerRight0 w n) (opRUp W n) (PR W n).1 (PR W n).2
+  | 0 => hypR0 hL hw
+  | n + 1 => by
+    let _ := instInhabitedDiag (n + 1)
+    exact (hypR hL hw n).succ (sound_ops hL (n + 1)) (fwdSound_ops sig (n + 1))
+      (bwd_cod_ops sig (n + 1)).1 (codOK_ops sig (n + 1))
+
+/-- **Decoding commutes with right whiskering.** -/
+theorem decD_whiskerRight0 (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
+    (hw : decD sig 1 w = some W) (n : Nat) {d : Diag (n + 1)}
+    (hd : (ops sig (n + 1)).checkD d = .ok ()) {X : (LL sig (n + 1)).Obj}
+    (hX : decD sig (n + 1) d = some X) (hP : (PR W n).1 X) :
+    decD sig (n + 1) (Diag.whiskerRight0 w n d) = some ((opRUp W n).o X) :=
+  (hypR hL hw n).obj d X hd hX hP
+
+/-- **Rewrites: decoding commutes with right whiskering.** -/
+theorem decR_whiskerRight0 (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
+    (hw : decD sig 1 w = some W) (n : Nat) {d e : Diag (n + 1)} {r : Rew (n + 1)}
+    (hd : (ops sig (n + 1)).checkD d = .ok ()) (hr : (ops sig (n + 1)).checkR r d = .ok e)
+    {f : (LL sig (n + 1)).Mor} (hf : decR sig (n + 1) d r = some f)
+    (hP : (PR W n).1 ((LL sig (n + 1)).src f)) :
+    decR sig (n + 1) (Diag.whiskerRight0 w n d) r = some ((opRUp W n).m f) :=
+  (hypR hL hw n).mor d r e f hd hr hf hP
+
+/-- The 1-dimensional source of a code: its iterated source. -/
+def Diag.src1 : (n : Nat) → Diag (n + 1) → Diag 1
+  | 0, d => d
+  | n + 1, d => Diag.src1 n d.src
+
+/-- **The side conditions of a checked code** say that its 1-dimensional source ends where `w`
+starts. -/
+theorem pr_iff (hL : LabelLawful sig) {w : Diag 1} {W : Zigzag (labLevel sig)}
+    (hw : decD sig 1 w = some W) : ∀ (n : Nat) {d : Diag (n + 1)},
+    (ops sig (n + 1)).checkD d = .ok () → ∀ {X : (LL sig (n + 1)).Obj},
+    decD sig (n + 1) d = some X → ((PR W n).1 X ↔ (Diag.src1 n d).tgt sig = .ok w.src)
+  | 0, d, _, X, hX => by
+    have h1 := tgt_of_decD1 (sig := sig) (x := d) hX
+    simp only [Diag.src1]
+    rw [h1, src_of_decD1 hw]
+    exact ⟨fun h => congrArg _ h, fun h => Except.ok.inj h⟩
+  | n + 1, d, hd, X, hX => by
+    let _ := instInhabitedDiag (n + 1)
+    have hw' := (hypR hL hw n).walk (sound_ops hL (n + 1)) (fwdSound_ops sig (n + 1)) hd hX
+    change POz (PR W n).1 (PR W n).2 X ↔ _
+    rw [hw']
+    obtain ⟨sl, hsl, -, hreg, -⟩ := decZ_some hX
+    have e := hreg 0
+    simp only [Fin.val_zero, Nat.mul_zero] at e
+    rw [slicesAux_head hsl] at e
+    have hds : (ops sig (n + 1)).checkD d.src = .ok () := by
+      change (do (ops sig (n + 1)).checkD d.src; walkCheck (ops sig (n + 1)) 0 d.src d.cospans) =
+        Except.ok () at hd
+      obtain ⟨u, hu, -⟩ := bind_ok.mp hd
+      cases u; exact hu
+    exact pr_iff hL hw n hds e
+
+/-! ## The dense side conditions -/
+
+theorem liftZM_id {L : Level} {F : LOp L} (hid : ∀ A, F.m (L.id A) = L.id (F.o A))
+    (X : Zigzag L) : liftZM F (ZMap.id X) = ZMap.id (liftZ F X) := by
+  simp only [liftZM, ZMap.id, hid]
+  rfl
+
+theorem opRUp_id (W : Zigzag (labLevel sig)) : ∀ k (A : (LL sig (k + 1)).Obj),
+    (opRUp W k).m ((LL sig (k + 1)).id A) = (LL sig (k + 1)).id ((opRUp W k).o A)
+  | 0, A => zmapR_id A W
+  | k + 1, A => liftZM_id (opRUp_id W k) A
+
+theorem pr_id (W : Zigzag (labLevel sig)) : ∀ k (A : (LL sig (k + 1)).Obj),
+    (PR W k).1 A → (PR W k).2 ((LL sig (k + 1)).id A)
+  | 0, _, h => ⟨h, h, fun _ => rfl⟩
+  | k + 1, _, h => ⟨h, h, fun j => pr_id W k _ (h.2.1 j), fun _ => rfl⟩
+
+/-- **The side conditions of whiskering** hold for valid diagrams, with valid whiskering, that
+satisfy the junction conditions. -/
+theorem vr_of_pr (hL : LabelLawful sig) (W : Zigzag (labLevel sig)) : ∀ k,
+    (∀ X, (LL sig (k + 1)).ObjOK X → (LL sig (k + 1)).ObjOK ((opRUp W k).o X) →
+      (PR W k).1 X → (VRUp W k).1 X) ∧
+    (∀ f, (LL sig (k + 1)).MorOK f → (LL sig (k + 1)).MorOK ((opRUp W k).m f) →
+      (PR W k).2 f → (VRUp W k).2 f)
+  | 0 => ⟨fun X hX hF hP => ⟨hX, hF, hP⟩, fun f hf hF hP =>
+      ⟨hf, hF, ⟨ZMap.OK.dom_ok hf, ZMap.OK.dom_ok hF, hP.1⟩,
+        ⟨ZMap.OK.cod_ok hf, ZMap.OK.cod_ok hF, hP.2.1⟩, hP.2.2⟩⟩
+  | k + 1 => by
+    obtain ⟨ihO, ihM⟩ := vr_of_pr hL W k
+    have hl := (lawful_labLevel hL).iter (k + 1)
+    have hO : ∀ X : Zigzag (LL sig (k + 1)), X.OK → (liftZ (opRUp W k) X).OK →
+        POz (PR W k).1 (PR W k).2 X → VOz (opRUp W k) (VRUp W k).1 (VRUp W k).2 X :=
+      fun X hX hF hP => ⟨hX, hF, fun i => ihO _ (hX.reg_ok i) (hF.reg_ok i) (hP.1 i),
+        fun j => ihO _ (hX.sing_ok j) (hF.sing_ok j) (hP.2.1 j),
+        fun j => ihM _ (hX.fwd_ok j) (hF.fwd_ok j) (hP.2.2.1 j),
+        fun j => ihM _ (hX.bwd_ok j) (hF.bwd_ok j) (hP.2.2.2 j)⟩
+    refine ⟨fun X hX hF hP => hO X hX hF hP, fun f hf hF hP => ?_⟩
+    have hf' : ZMap.OK f := hf
+    have hF' : ZMap.OK (liftZM (opRUp W k) f) := hF
+    refine ⟨hf, hF, hO _ hf'.dom_ok hF'.dom_ok hP.1, hO _ hf'.cod_ok hF'.cod_ok hP.2.1,
+      fun j => ihM _ (hf'.singC_ok j) (hF'.singC_ok j) (hP.2.2.1 j), fun i => ?_⟩
+    rw [hP.2.2.2 i]
+    have hA := hf'.dom_ok.reg_ok (f.reg i)
+    have hFA := hF'.dom_ok.reg_ok (f.reg i)
+    refine ihM _ (hl.id_ok _ hA) ?_ (pr_id W k _ (hP.1.1 _))
+    rw [opRUp_id W k]
+    exact hl.id_ok _ hFA
+
 end Diagram.Typing
