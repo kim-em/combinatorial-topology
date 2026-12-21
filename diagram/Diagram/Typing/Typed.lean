@@ -1,5 +1,7 @@
-import Diagram.Typing.Nbhd
-import Diagram.Internal.Cell
+module
+
+public import Diagram.Typing.Nbhd
+public import Diagram.Internal.Cell
 
 /-!
 # Diagram.Typing.Typed — the reference local typing predicate (Dorn Ch. 8)
@@ -35,6 +37,8 @@ equality `eqOps`, which `eqOps_sound` shows decides it.  `checkLocal` evaluates 
 every point; `checkLocal_iff` is `checkLocal = true ↔ LocalTyped` on this finite decidable
 fragment.
 -/
+
+@[expose] public section
 
 namespace Diagram.Typing
 

@@ -1,4 +1,6 @@
-import Diagram.Core.Check
+module
+
+public import Diagram.Core.Check
 
 /-!
 # Diagram.Internal.Explode — points and incidences of a code
@@ -20,6 +22,8 @@ code: boundary regular heights are included, nothing is collapsed.
 
 Lean/Std only, structurally recursive, kernel-reducible.
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

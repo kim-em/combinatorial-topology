@@ -1,4 +1,6 @@
-import Diagram.Internal.Cell
+module
+
+public import Diagram.Internal.Cell
 
 /-!
 # Diagram.Internal.Lens — selecting and replacing a sub-diagram with fixed interface
@@ -16,6 +18,8 @@ codes, and replacement with fixed interface preserves well-formedness and the ta
 result checks and has the same target as `d`.  Deeper addresses (inside a slice) need
 replacement inside rewrites and are not covered here.
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

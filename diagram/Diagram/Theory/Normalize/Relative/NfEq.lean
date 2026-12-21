@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.AgreeN2
+module
+
+public import Diagram.Theory.Normalize.Relative.AgreeN2
 
 /-!
 # HRV normalisation in dimension 1 as a labelled coarsening
@@ -17,6 +19,8 @@ Over a lawful level with decidable equality and identity-based degeneracies:
   `nf` (`normZ_rigid_eq_nf`; `absNorm_eq_nf` for thin labels).  General sinks are in
   `Relative/Direction.lean`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 
