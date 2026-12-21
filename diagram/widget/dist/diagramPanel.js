@@ -1792,6 +1792,7 @@ function DiagramEditor(props) {
   const [cands, setCands] = React3.useState();
   const [status, setStatus] = React3.useState("");
   const [lastEdit, setLastEdit] = React3.useState();
+  const [unlicensed, setUnlicensed] = React3.useState();
   const [busy, setBusy] = React3.useState(false);
   const [view, setView] = React3.useState({ structural: false, zoom: 1 });
   const [focus, setFocus] = React3.useState();
@@ -1826,6 +1827,7 @@ function DiagramEditor(props) {
     };
   }, [rs, props.goals, props.marker]);
   React3.useEffect(() => {
+    setUnlicensed(void 0);
     if (!sel || !scene) {
       setCands(void 0);
       return;
@@ -1869,7 +1871,10 @@ function DiagramEditor(props) {
       setStatus(`inserted: ${pe.tactic}`);
       await ec.revealLocation({ uri: pe.edit.textDocument.uri, range: pe.newSelection });
     } catch (e) {
-      setStatus(`refused: ${errMsg2(e)}`);
+      const m = errMsg2(e);
+      setStatus(`refused: ${m}`);
+      const k = m.indexOf("diagram [rule/unlicensed]");
+      if (k >= 0) setUnlicensed(m.slice(k));
     } finally {
       setBusy(false);
     }
@@ -1898,6 +1903,8 @@ function DiagramEditor(props) {
   };
   const onSelect = (f) => setSel((s) => f(s));
   const range = sel && sel.scalar === void 0 && sel.boundary === void 0 ? rangeOf(sel.layers) : void 0;
+  const cupCapAt = sel && scene && sel.boundary !== void 0 && sel.wire !== void 0 && sel.scalar === void 0 && scene.goals[sel.goal]?.mode === "monoidal" ? sel : void 0;
+  const cupCaps = (cands ?? []).filter((c) => c.action.kind === "cupcap");
   const goals = scene ? scene.goals.filter((g) => focus === void 0 || g.index === focus) : [];
   return /* @__PURE__ */ jsxs3("details", { open: true, className: "diagram-panel", "data-testid": "diagram-panel", children: [
     /* @__PURE__ */ jsx3("summary", { className: "mv2 pointer", children: "Diagram editor" }),
@@ -1963,6 +1970,42 @@ function DiagramEditor(props) {
         describeSelection(sel),
         " (shift-click: range, ctrl-click: add a layer, drag: region, click a strand: insert)."
       ] }),
+      cupCapAt && /* @__PURE__ */ jsxs3("div", { className: "diagram-palette-entries", style: { marginTop: 6 }, children: [
+        "Palette:",
+        " ",
+        /* @__PURE__ */ jsx3(
+          "button",
+          {
+            "data-testid": "palette-cupcap",
+            disabled: busy,
+            title: "insert a cup and a cap (a snake) on the selected strand, pairing it with a dual",
+            onClick: () => apply({
+              kind: "cupcap",
+              side: cupCapAt.side,
+              i: cupCapAt.boundary,
+              j: cupCapAt.boundary,
+              rule: 0,
+              symm: false,
+              wire: cupCapAt.wire
+            }, cupCapAt.goal),
+            children: "cup/cap"
+          }
+        ),
+        cands && /* @__PURE__ */ jsx3("span", { style: { marginLeft: 6, fontSize: 11, opacity: 0.8 }, children: cupCaps.length === 0 ? "no dual of this strand" : `${cupCaps.length} pairing${cupCaps.length === 1 ? "" : "s"} below` })
+      ] }),
+      unlicensed && /* @__PURE__ */ jsxs3(
+        "div",
+        {
+          className: "diagram-unlicensed",
+          "data-testid": "unlicensed",
+          style: { marginTop: 6, color: "var(--vscode-errorForeground, #c00)" },
+          children: [
+            unlicensed,
+            " ",
+            /* @__PURE__ */ jsx3("span", { style: { opacity: 0.8 }, children: "(the source is unchanged)" })
+          ]
+        }
+      ),
       sel && !cands && /* @__PURE__ */ jsx3("div", { children: "Checking moves…" }),
       cands && cands.length === 0 && /* @__PURE__ */ jsx3("div", { className: "diagram-no-moves", children: "No checked move applies to this selection." }),
       cands && cands.length > 0 && /* @__PURE__ */ jsx3("ul", { className: "diagram-candidates", children: cands.map((c, k) => /* @__PURE__ */ jsxs3("li", { style: { marginBottom: 4 }, children: [
@@ -1977,6 +2020,7 @@ function DiagramEditor(props) {
           }
         ),
         " ",
+        c.action.kind === "cupcap" && /* @__PURE__ */ jsx3("span", { className: "diagram-cupcap-tag", style: { fontSize: 11, opacity: 0.8 }, children: "cup/cap " }),
         /* @__PURE__ */ jsx3("code", { children: c.result.tactic }),
         " ",
         /* @__PURE__ */ jsx3("a", { className: "pointer", title: "copy the step", onClick: () => copyText(c.result.tactic), children: "⧉" }),

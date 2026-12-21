@@ -45,10 +45,27 @@ index keys occur in the selection.  Every candidate is still elaborated here bef
 | `pattern` | the occurrence of the rule that is the selection | `diagram_rw s [r]` (`occ n` if several) |
 | `slide` | layer `i` | `diagram_slide s at i` |
 | `insert` | strand at boundary `i`, wire `n`, rule | `diagram_insert s [r] at i wire n` |
+| `cupcap` | strand at boundary `i`, wire `n`, its `rule`-th cup/cap pair | `diagram_insert s [r] at i wire m` |
+
 | `collect` | layers `i..j` (action) | `action_collect s at i j` |
 | `scalarRewrite` | layers `i..j` inside scalar `k`, rule | `action_scalar_rw s [r] at k i j` |
 | `scalarExchange` | layer `i` inside scalar `k` | `action_scalar_exchange s at k i` |
 | `close` | — | `diagram_close` / `action_close` |
+
+**Insertion rules (U4).**  At a cut or strand, the marker rules are tried as insertions first, then
+the registry's insertion rules of that cut (`Diagram.Tactic.Template.insertionsAt`: laws read with
+their empty side as source, and inverse pairs of invertible generator families, each guarded by
+the instances of its template).  Their texts extend the rule table *for that cut only*: an
+`insert` whose `rule` is past the table indexes `insertionTexts (insertionTable g side i)`, which
+the server recomputes from the goal, so the client still sends only an index.
+
+**Cup/cap pairs (U4).**  On a strand of a monoidal goal, the insertions that are laws of a cup/cap
+template (a template with a `cup` and a `cap` glyph: `RigidPairing`, whose snakes read backwards
+insert a cup and a cap) are the palette's *cup/cap* entry, as actions of kind `cupcap`: `rule` is
+the index among the strand's cup/cap pairs (`cupCapRules`), and the server plans the matching
+`insert`.  The strand's dual partner is found by `insertionsAt` (a local `ExactPairing`, or `Xᘁ`
+and `ᘁX` from `[RigidCategory C]`).  A strand with no cup/cap pair is refused with
+`rule/unlicensed` (`cupCapUnlicensed`) before anything is edited.
 
 **Alternative output: the conventional block.**  The default output is the tactic line above.
 `EditAction.toBlockStep` renders the same action as a step of a conventional `diagram` block
@@ -171,6 +188,7 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     unless 1 ≤ a.i do throw "layer indices start at 1"
     return s!"action_scalar_exchange {a.side} at {k} {a.i}"
   | "close" => return s!"{pre}_close"
+  | "cupcap" => throw "a cup/cap pair is resolved against its goal (`planAction`)"
   | k => throw s!"unknown action kind '{k}'"
 
 /-- A rule text as a rule of the block grammar: an identifier as is, anything else in
@@ -300,6 +318,58 @@ def paletteEntries (g : MVarId) (rhs : Bool) (i j : Nat) (table : Array String) 
   let texts ← try paletteRuleTexts g rhs i j catch _ => pure #[]
   return texts.filterMap fun (t, symm) => (table.idxOf? t).map (·, symm)
 
+/-- The insertion rules (`Diagram.Tactic.Template.insertionsAt`) on the cut below layer `b` of
+`side`, or none if the side is not a monoidal diagram. -/
+def insertionTable (g : MVarId) (side : String) (b : Nat) : MetaM (Array InsertionRule) :=
+  g.withContext do
+    try
+      let (l, r) ← Diagram.Tactic.goalSides g
+      insertionsAt (if side == "rhs" then r else l) b
+    catch _ => return #[]
+
+/-- The distinct rule texts of some insertion rules, in order: the extension of the rule table
+for an `insert` at that cut. -/
+def insertionTexts (ins : Array InsertionRule) : Array String :=
+  ins.foldl (init := #[]) fun acc r => if acc.contains r.text then acc else acc.push r.text
+
+/-- Does template `n` draw a cup and a cap (a generator with glyph `cup` and one with `cap`)?
+For monoidal goals this is the rigid template (`RigidPairing`). -/
+def isCupCapTemplate (env : Environment) (n : Name) : Bool :=
+  match findTemplate? env n with
+  | none => false
+  | some t =>
+    t.generators.any (·.glyph.shape == some "cup") && t.generators.any (·.glyph.shape == some "cap")
+
+/-- The cup/cap pairs on the strand at position `n` of the cut below layer `b`: the insertion rules
+of that cut (`insertionTable`) that are laws of a cup/cap template (the snakes read with their
+straight side as source) and whose window holds the strand. -/
+def cupCapRules (g : MVarId) (side : String) (b n : Nat) : MetaM (Array InsertionRule) := do
+  let env ← getEnv
+  return (← insertionTable g side b).filter fun r =>
+    r.kind == "law" && isCupCapTemplate env r.template && r.left ≤ n && n < r.left + r.width
+
+/-- The `rule/unlicensed` refusal of a cup/cap pair on the strand at position `n` of the cut below
+layer `b` (`docs/Syntax.md` §4: `{move} requires {structure}, which {template} does not
+provide`). -/
+def cupCapUnlicensed (g : MVarId) (side : String) (b n : Nat) : MetaM String := g.withContext do
+  let label : MetaM String := do
+    let (l, r) ← Diagram.Tactic.goalSides g
+    let D ← Diagram.Conventional.reify (if side == "rhs" then r else l)
+    match (← D.boundaryWires b)[n]? with
+    | some w => return s!"`{← ppOneLine w}`"
+    | none => return s!"strand {n}"
+  let lbl ← try label catch _ => pure s!"strand {n}"
+  let env ← getEnv
+  -- the monoidal ones (a bicategory's adjunction draws cups and caps too)
+  let ts := (allTemplates env).filter fun t => t.mode == .conventional &&
+    isCupCapTemplate env t.name &&
+    t.telescope.getUsedConstants.contains ``CategoryTheory.MonoidalCategory
+  let names := ", ".intercalate (ts.toList.map fun t => s!"`{t.name.lastComponentAsString}`")
+  let which :=
+    if ts.isEmpty then "no registered template provides" else s!"{names} does not provide here"
+  return s!"diagram [rule/unlicensed]: a cup/cap pair on {lbl} requires a dual of {lbl}, \
+    which {which}"
+
 end Registry
 
 /-- The tactic line for `a` on goal `g`, checked.  Fails (as `Except.error`) if the action is
@@ -307,6 +377,24 @@ not in the vocabulary, the rule index is wrong, or the step does not elaborate. 
 def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
     TermElabM (Except String CheckResult) := do
   let mode ← goalMode g
+  -- a cup/cap pair is the `rule`-th cup/cap insertion on the strand (`cupCapRules`), or refused
+  -- as `rule/unlicensed` if the strand has none
+  let mut a := a
+  if a.kind == "cupcap" then
+    unless mode == "monoidal" do
+      return .error "a cup/cap pair is only offered on monoidal goals (the rigid template)"
+    let some n := a.wire? | return .error "a cup/cap pair needs a strand"
+    let cc ← cupCapRules g a.side a.i n
+    if cc.isEmpty then return .error (← cupCapUnlicensed g a.side a.i n)
+    let some r := cc[a.rule]? | return .error s!"no cup/cap pair number {a.rule} on this strand"
+    let some k := (insertionTexts (← insertionTable g a.side a.i)).idxOf? r.text
+      | return .error "the cup/cap pair is not an insertion rule of its cut"
+    a := { a with kind := "insert", rule := rules.size + k, symm := r.symm, wire? := some r.left }
+  -- an `insert` past the table refers to the insertion rules of its cut (`insertionTable`)
+  let rules ← if a.kind == "insert" && a.rule ≥ rules.size &&
+      (mode == "monoidal" || mode == "bicategory") then
+      pure (rules ++ insertionTexts (← insertionTable g a.side a.i))
+    else pure rules
   match a.toTactic mode rules with
   | .error e => return .error e
   | .ok text =>
@@ -424,6 +512,14 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
       return r
   let mode ← goalMode g
   let side := sel.side
+  -- a cut or strand: the rule table is extended by the insertion rules of that cut
+  let rules₀ := rules.size
+  let insertions ← match sel.scalar?, sel.boundary? with
+    | none, some b =>
+      if mode == "monoidal" || mode == "bicategory" then insertionTable g side b else pure #[]
+    | _, _ => pure #[]
+  let insTexts := insertionTexts insertions
+  let rules := rules ++ insTexts
   let base : EditAction := { kind := "", side, i := 0, j := 0, rule := 0, symm := false }
   let markerRs : Array (Nat × Bool) :=
     (List.range nMarker).toArray.flatMap fun k => #[(k, false), (k, true)]
@@ -440,6 +536,13 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
       for (r, symm) in markerRs do
         cands := cands.push { base with kind := "insert", i := b, j := b, wire? := sel.wire?,
                                         rule := r, symm }
+      -- then the registry's insertion rules whose window holds the selected strand (U4)
+      for ins in insertions do
+        if let some n := sel.wire? then
+          unless ins.left ≤ n && n < ins.left + ins.width do continue
+        let some k := insTexts.idxOf? ins.text | continue
+        cands := cands.push { base with kind := "insert", i := b, j := b, wire? := some ins.left,
+                                        rule := rules₀ + k, symm := ins.symm }
   | none, none =>
     let atoms ← selectedAtoms g side ls
     let lawRs ← match mode, contiguous? ls with
@@ -498,6 +601,21 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
     match r? with
     | some (.ok r) => some (a, r)
     | _ => none
+  -- the cup/cap pairs on the selected strand are offered as the palette's `cupcap` entry
+  let res ← match mode, sel.scalar?, sel.boundary?, sel.wire? with
+    | "monoidal", none, some b, some n =>
+      let cc ← cupCapRules g side b n
+      pure <| res.map fun (a, r) =>
+        if a.kind != "insert" || a.rule < rules₀ then (a, r) else
+        match rules[a.rule]? with
+        | none => (a, r)
+        | some t =>
+          let same := fun (c : Diagram.Tactic.Template.InsertionRule) =>
+            c.text == t && c.symm == a.symm && some c.left == a.wire?
+          match cc.findIdx? same with
+          | some k => ({ a with kind := "cupcap", rule := k, wire? := some n }, r)
+          | none => (a, r)
+    | _, _, _, _ => pure res
   -- an occurrence named by `including t` needs no `occ n` line as well
   let named := res.filterMap fun (a, _) =>
     if a.kind == "pattern" && a.including?.isSome then some (a.rule, a.symm) else none

@@ -1,0 +1,6 @@
+by
+    diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] at 1 wire 0
+    diagram_rw lhs [← Templates.BraidedMonoidal.hexagon_forward]
+    diagram_rw lhs [← braiding_naturality_right X (λ_ (𝟙_ C)).hom]
+    diagram_rw lhs [Iso.hom_inv_id]
+    diagram_close
