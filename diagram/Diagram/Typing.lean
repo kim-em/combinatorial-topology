@@ -27,6 +27,7 @@ public import Diagram.Typing.Lawful
 public import Diagram.Typing.ConeBdry
 public import Diagram.Typing.Orient
 public import Diagram.Typing.OrientCone
+public import Diagram.Typing.OrientAgree
 public import Diagram.Typing.WhiskerDec
 public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
