@@ -287,6 +287,35 @@ def selectedAtoms (g : MVarId) (side : String) (sel : Array Nat) : MetaM (List E
       return sel.toList.filterMap fun k => D.layers[k - 1]?.map (·.atom)
     catch _ => return []
 
+/-- Checked candidates already computed in this server process, keyed by the document version
+and goal (`suggestFor`'s cache key: the document's URI and version, the marker, and the
+pretty-printed goal with its context), and by the selection or the tactic line.  A line is
+checked once per goal: for example `diagram_close` is not rechecked for every selection. -/
+structure SuggestCache where
+  results : Std.HashMap (String × String) (Array (EditAction × CheckResult)) := {}
+  checks : Std.HashMap (String × String) (Except String CheckResult) := {}
+  deriving Inhabited
+
+initialize suggestCache : IO.Ref SuggestCache ← IO.mkRef {}
+
+/-- Run `f` on every element in parallel, each on its own copy of the current state (the
+states are discarded; only the results come back, in order).  `none` for an element whose run
+threw.  Used for the independent checks of a selection's candidates. -/
+def parMap {α β : Type} (xs : Array α) (f : α → TermElabM β) : TermElabM (Array (Option β)) := do
+  if xs.size ≤ 1 then
+    return ← xs.mapM fun x => observing? (f x)
+  let termCtx ← readThe Term.Context
+  let termSt ← getThe Term.State
+  let metaCtx ← readThe Meta.Context
+  let metaSt ← getThe Meta.State
+  let run ← Core.wrapAsync (cancelTk? := none) fun (x : α) =>
+    ((f x).run' termCtx termSt).run' metaCtx metaSt
+  let tasks ← xs.mapM fun x => (EIO.asTask (run x) : BaseIO _)
+  tasks.mapM fun t => do
+    match ← IO.wait t with
+    | .ok b => return some b
+    | .error _ => return none
+
 /-- Is `sel` a contiguous range `i..j`? -/
 def contiguous? (sel : Array Nat) : Option (Nat × Nat) := do
   let i ← sel[0]?
@@ -299,8 +328,13 @@ returned with their after-scene.  `rules` is the rule table (`ruleTable`) and `n
 number of marker rules at its front: marker rules are tried in both directions for every
 selection, registered laws only when the palette (or, outside its scope, the index keys of the
 selection) proposes them. -/
-def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection) :
-    TermElabM (Array (EditAction × CheckResult)) := do
+def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection)
+    (cacheKey? : Option String := none) : TermElabM (Array (EditAction × CheckResult)) := do
+  -- the cache key names the document version and the goal (see `suggestCache`)
+  let key? ← cacheKey?.mapM fun k => return s!"{k}\n{← g.withContext do ppGoal g}"
+  if let some key := key? then
+    if let some r := (← suggestCache.get).results[(key, (toJson sel).compress)]? then
+      return r
   let mode ← goalMode g
   let side := sel.side
   let base : EditAction := { kind := "", side, i := 0, j := 0, rule := 0, symm := false }
@@ -329,9 +363,11 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
     if (mode == "monoidal" || mode == "bicategory") && !ls.isEmpty then
       let patRs := markerRs ++ (← lawsForAtoms nMarker atoms (some ls.size)).filter
         (!markerRs.contains ·)
-      for (r, symm) in patRs do
-        let some text := rules[r]? | continue
-        if let some occ ← patternOcc? g side text symm ls then
+      let occs ← parMap patRs fun (r, symm) => do
+        let some text := rules[r]? | return none
+        patternOcc? g side text symm ls
+      for ((r, symm), occ?) in patRs.zip occs do
+        if let some (some occ) := occ? then
           cands := cands.push { base with kind := "pattern", rule := r, symm, occ? := occ }
     match contiguous? ls with
     | some (i, j) =>
@@ -347,14 +383,37 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
         for (r, symm) in rs do
           cands := cands.push { base with kind := "rewriteSet", layers? := ls, rule := r, symm }
   cands := cands.push { base with kind := "close" }
-  let mut out := #[]
-  let mut seen : Array String := #[]
+  -- one check per distinct tactic line, all in parallel (each on its own copy of the state)
+  let mut uniq : Array EditAction := #[]
+  let mut seen : Std.HashSet String := {}
   for a in cands do
-    if let .ok r ← planAction g rules a then
-      unless seen.contains r.tactic do
-        seen := seen.push r.tactic
-        out := out.push (a, r)
-  return out
+    let .ok text := a.toTactic mode rules | continue
+    unless seen.contains text do
+      seen := seen.insert text
+      uniq := uniq.push a
+  let cached := fun (a : EditAction) => do
+    let some key := key? | return none
+    let .ok text := a.toTactic mode rules | return none
+    return (← suggestCache.get).checks[(key, text)]?
+  let known ← uniq.mapM cached
+  let todo := (uniq.zip known).filterMap fun (a, k) => if k.isNone then some a else none
+  let fresh ← parMap todo (planAction g rules)
+  let mut checks : Std.HashMap String (Except String CheckResult) := {}
+  for (a, r?) in todo.zip fresh do
+    if let (.ok text, some r) := (a.toTactic mode rules, r?) then checks := checks.insert text r
+  let res := (uniq.zip known).filterMap fun (a, k) =>
+    let r? := k <|> (match a.toTactic mode rules with
+      | .ok text => checks[text]?
+      | .error _ => none)
+    match r? with
+    | some (.ok r) => some (a, r)
+    | _ => none
+  if let some key := key? then
+    suggestCache.modify fun c =>
+      let c := if c.results.size + c.checks.size > 4000 then {} else c
+      { results := c.results.insert (key, (toJson sel).compress) res,
+        checks := checks.fold (init := c.checks) fun m t r => m.insert (key, t) r }
+  return res
 
 /-- Candidate actions for a selection of layers `i..j` on `side` (the U0 entry point). -/
 def suggestActions (g : MVarId) (rules : Array String) (side : String) (i j : Nat) :
