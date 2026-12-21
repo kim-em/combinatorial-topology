@@ -35,6 +35,15 @@ error messages with exactly this meaning.
   and toolchain-tag snapshots, none of which is on our toolchain yet. When a trusted snapshot
   exists on the pinned toolchain and Mathlib, prefer pinning it and drop `--service`.
 - Build only the targets you changed. Lake has no `-j`; cap parallelism with `LEAN_NUM_THREADS`.
+- **Headless replay (PLAN §11.1 item 5)** is `lake lean <file>`, run from the package
+  directory, or `scripts/replay.sh <files>` (which wraps it, rejects `sorry` and uses a private
+  `TMPDIR`). `lake lean` builds only the file's imports and runs a fresh `lean` with their
+  artifact locations, so it also works with the shared artifact cache. Do **not** use bare
+  `lake env lean <file>`: with `LAKE_ARTIFACT_CACHE=true` reused modules have no `.olean` under
+  `.lake/build` and the import fails ("object file … does not exist"). If `lake env lean` is
+  required (e.g. to time `lean` alone), first run
+  `LAKE_RESTORE_ARTIFACTS=true lake build <imported modules>`. CI replays every
+  `Tests/Reproofs/*.lean` and `Tests/Fixtures/*.lean` this way.
 
 ## 2. Module system
 

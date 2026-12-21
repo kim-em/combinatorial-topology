@@ -44,7 +44,11 @@ jobs:
           lake-package-directory: diagram
       - name: Build Diagram and Tests
         working-directory: diagram
+        # Builds every Tests module via the glob, including Tests.Reproofs.* and Tests.Fixtures.*.
         run: lake build Diagram Tests
+      - name: Headless replay of re-proofs and fixtures (fresh lean process)
+        working-directory: diagram
+        run: ../scripts/replay.sh Tests/Reproofs/*.lean Tests/Fixtures/*.lean
       - name: Import-closure, module-system and axiom audit
         working-directory: diagram
         run: >
