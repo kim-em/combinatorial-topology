@@ -30,13 +30,14 @@ text from the client). It recomputes the candidate and returns a versioned `Text
 that appends the step to the block. The document then re-elaborates, and the real elaborator
 rechecks the whole block.
 
-- **Contract, expand.** At a point of the top (`target`) slice, the homotopy moves
-  `contract at target …` and `expand at target …` (K4, K5) whose location contains the point
-  are offered (`Diagram.Internal.Moves.movesAt`): every prefix of the point's coordinates in
-  the target is a path, contractions of the intervals whose singular heights contain the next
-  coordinate, and expansions at the next two coordinates. Only moves that pass the gate the
-  tactic runs (checker, `Diag.check`, typing gate `checkLocalF`) are listed, each with its `#k`
-  when an expansion has several checked candidates.
+- **Contract, expand.** At a point of the top (`target`) or bottom (`source`) slice, the
+  homotopy moves `contract at b …` and `expand at b …` (K4, K5) whose location contains the
+  point are offered (`Diagram.Internal.Moves.movesAt`): every prefix of the point's coordinates
+  in that boundary is a path, contractions of the intervals whose singular heights contain the
+  next coordinate, and expansions at the next two coordinates. A contraction of two cospans that
+  is refused without a bias is offered with each bias that makes it pass. Only moves that pass
+  the gate the tactic runs (checker, `Diag.check`, typing gate `checkLocalF`) are listed, each
+  with its `#k` when an expansion has several checked candidates.
 -/
 
 public meta section
@@ -188,14 +189,15 @@ def candidatesAt (v : ViewData) (ctx : InternalEditCtx) (occ : List Nat) : Array
             | .error e => (false, some s!"{repr e}", none)
           out := out.push { line, kind := "attach", gen? := some g.name, boundary? := some (bdryName b),
                             ok := res.1, error? := res.2.1, after? := res.2.2 }
-    -- homotopy moves at a point of the target slice: the elaborator's own gated steps
-    if occ.head? == some top then
-      if let some P := ctx.P? then
-        for (line, d) in Diagram.Internal.Moves.movesAt P cur (occ.drop 1) do
+    -- homotopy moves at a point of the target or source slice: the elaborator's own gated steps
+    if let some P := ctx.P? then
+      for b in bs do
+        for (line, d) in Diagram.Internal.Moves.movesAt P cur (occ.drop 1) b do
           let t := match d.tgt v.sig with
             | .ok e => describeN v.sig names dims n e
             | .error _ => "?"
           out := out.push { line, kind := if line.startsWith "contract" then "contract" else "expand",
+                            boundary? := some (bdryName b),
                             ok := true, after? := some s!"{describeN v.sig names dims n d.src} ⇒ {t}" }
     -- close: the target is the goal's target
     if let some ct := ctx.closeText? then

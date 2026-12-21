@@ -262,3 +262,23 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_swap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2.evalSeq_swap
+
+/-- info: 'Diagram.Internal.Eval.steps_sched' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.steps_sched
+
+/-- info: 'Diagram.Internal.Eval.ResolutionH.steps_sched' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.ResolutionH.steps_sched
+
+/-- info: 'Diagram.Internal.Eval.GrayCategory.interchange_id_left' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.GrayCategory.interchange_id_left
+
+/-- info: 'Diagram.Internal.Eval.GrayCategory.interchange_id_right' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.GrayCategory.interchange_id_right
+
+/-- info: 'Diagram.Internal.Eval.StrictGray.interchange_hom' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.StrictGray.interchange_hom

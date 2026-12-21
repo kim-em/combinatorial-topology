@@ -85,16 +85,21 @@ def biasName : Bias → String
   | .same => "same"
   | .lower => "lower"
 
+/-- The name of a boundary in a step line. -/
+def boundaryName : Boundary → String
+  | .target => "target"
+  | .source => "source"
+
 /-- The step line of a contraction. -/
 def contractLine (path : List Height) (i len : Nat) (bias : Option Bias := none)
-    (smooth : Bool := false) : String :=
-  s!"contract at target s{i} {len}{match bias with | some b => s!" bias {biasName b}" | none => ""}\
+    (smooth : Bool := false) (b : Boundary := .target) : String :=
+  s!"contract at {boundaryName b} s{i} {len}{match bias with | some b => s!" bias {biasName b}" | none => ""}\
     {if smooth then " smooth" else ""}{pathText path}"
 
 /-- The step line of an expansion (`k` is 1-based; `none` omits `#k`). -/
-def expandLine (path : List Height) (pt : Height × Height) (forward : Bool) (k : Option Nat) :
-    String :=
-  s!"expand at target {heightName pt.1} {heightName pt.2} {if forward then "forward" else "backward"}\
+def expandLine (path : List Height) (pt : Height × Height) (forward : Bool) (k : Option Nat)
+    (b : Boundary := .target) : String :=
+  s!"expand at {boundaryName b} {heightName pt.1} {heightName pt.2} {if forward then "forward" else "backward"}\
     {pathText path}{match k with | some k => s!" #{k}" | none => ""}"
 
 /-- Lift a core result. -/
@@ -324,13 +329,18 @@ def sliceSize (sig : Signature) : (n : Nat) → Diag n → List Height → Optio
     | .error _ => none
 
 /-- The checked moves whose location contains the point `coord` (interleaved heights) of the
-target of `c`: for every prefix of `coord` as the path, the contractions of intervals whose
-singular heights contain the next coordinate, and the expansions at the next two coordinates
-(both directions, every checked candidate).  Each is the step line and the resulting cell;
-every one is the result of `contractStep` / `expandStep` on that line. -/
-def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat) :
-    List (String × Diag (n + 1)) := Id.run do
-  let .ok t := c.tgt P.sig | return []
+boundary `b` of `c` (the target, or the source): for every prefix of `coord` as the path, the
+contractions of intervals whose singular heights contain the next coordinate, and the expansions
+at the next two coordinates (both directions, every checked candidate).  A contraction of two
+cospans that is refused without a bias is retried with each bias (`higher`, `same`, `lower`),
+and each one that passes is offered.  Each move is the step line and the resulting cell; every
+one is the result of `contractStep` / `expandStep` on that line. -/
+def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat)
+    (b : Boundary := .target) : List (String × Diag (n + 1)) := Id.run do
+  let bdry : Option (Diag n) := match b with
+    | .target => (c.tgt P.sig).toOption
+    | .source => some (Diag.src c)
+  let some t := bdry | return []
   let mut out : List (String × Diag (n + 1)) := []
   for k in List.range coord.length do
     let path := (coord.take k).map Height.ofNat
@@ -340,17 +350,29 @@ def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat) :
       for i in List.range size do
         for len in List.range (size + 1 - i) do
           if len < 2 ∨ ¬ (2 * i < h ∧ h < 2 * (i + len)) then continue
-          if let .ok d := contractStep P c path i len then
-            out := out ++ [(contractLine path i len, d)]
+          match contractStep P c path i len b with
+          | .ok d => out := out ++ [(contractLine path i len none false b, d)]
+          | .error _ =>
+            if len = 2 then
+              for bias in [Bias.higher, .same, .lower] do
+                if let .ok d := contractStep P c path i len b (some bias) then
+                  out := out ++ [(contractLine path i len (some bias) false b, d)]
     -- expansions at the next two coordinates, below a singular path
     if k + 2 ≤ coord.length ∧ path.all (· matches .singular _) then
       let pt := (Height.ofNat h, Height.ofNat (coord.getD (k + 1) 0))
       for fw in [true, false] do
-        let ws := expandChecked P t path pt fw
+        let ws := expandChecked P t path pt fw b
+        let pick (j : Nat) := if ws.length > 1 then some (j + 1) else none
         for j in List.range ws.length do
           let some w := ws[j]? | continue
-          if let .ok d := extendChecked P c ⟨Rew.id n, w⟩ then
-            out := out ++ [(expandLine path pt fw (if ws.length > 1 then some (j + 1) else none), d)]
+          -- `w` passed gates 1–3: the last steps of `expandStep`
+          let res : MM (Diag (n + 1)) := match b with
+            | .target => extendChecked P c ⟨Rew.id n, w⟩
+            | .source => match expandSource P.sig t w with
+              | some t' => extendCheckedSrc P c t' ⟨w, Rew.id n⟩
+              | none => throw ⟨"shape/commute", "the expansion has no source"⟩
+          if let .ok d := res then
+            out := out ++ [(expandLine path pt fw (pick j) b, d)]
   return out
 
 end Diagram.Internal.Moves
