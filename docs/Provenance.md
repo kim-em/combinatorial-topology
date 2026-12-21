@@ -49,3 +49,12 @@ encoding was adopted.
 
 No algorithm from H is used. No snippet from W, H or Q appears in this repository's `fct/FCT/Truss/`
 sources.
+
+## `diagram/`: expansion (K5)
+
+Ideas and algorithm structure from H (`homotopy-core/src/expansion.rs`, `factorization.rs`, rev `c51f0cd7`). No code was copied; only the checkers (`checkExpand`, `checkFactor`) are trusted.
+
+| ID | Native location | Origin | What was used | Modifications |
+|---|---|---|---|---|
+| K5-1 | `Diagram.Internal.Expand.expandCospan`, `expandBaseSingular`, `expandBaseRegular`, `regularPreimage` | H `expansion.rs` `expand_cospan`, `expand_base_singular`, `expand_base_regular`; `rewrite.rs` `regular_preimage`, `targets` | The index arithmetic of splitting a component into its own cospan, and of removing a matching pair. | Ported index for index on sparse cone lists. The `is_homotopy` authorisation is replaced by cone equality plus the K2 typing gate. |
+| K5-2 | `Diagram.Internal.Expand.factorize`, `expandPropagate` | H `factorization.rs` `factorize`; `expansion.rs` `expand_propagate` | Factorise cone by cone, enumerating monotone maps between cone sources and solving slice equations recursively. Propagate by factorising both legs. | Dense bodies replace H's `Either` cones. Level-zero labels are solved from the composition table (H leaves them unlabelled). Every candidate is checked by `Rew.comp`/`Rew.check`. Choices go through a branch-logging strategy, so replay takes recorded indices. Failed slice constraints are memoised per cone pair. Anticontraction and bubbles are not ported. |
