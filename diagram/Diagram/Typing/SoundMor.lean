@@ -775,6 +775,90 @@ theorem decZM_some {d : DiagN D R} {cones : List (Cone R)} {F : ZMap L}
     · cases h
   · cases h
 
+/-! ## Witnesses of a merged composite, by position -/
+
+theorem segSing_go_at {sl : List D} {q : Nat} {gs : R} :
+    ∀ (ss : List R) (u : Nat) (out : List R), segSing.go o sl q gs u ss = .ok out →
+      out.length = ss.length ∧ ∀ k s, ss[k]? = some s → ∃ x, out[k]? = some x ∧
+        o.comp (sl.getD (2 * (q + u + k) + 1) default) s gs = .ok x
+  | [], u, out, h => by simp only [segSing.go, Except.ok.injEq] at h; subst h; simp
+  | s :: ss, u, out, h => by
+    simp only [segSing.go] at h
+    obtain ⟨y, hy, h⟩ := bind_ok.mp h
+    obtain ⟨x, hx, h⟩ := bind_ok.mp h
+    obtain ⟨rest, hrest, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    obtain ⟨l, ih⟩ := segSing_go_at ss (u + 1) rest hrest
+    refine ⟨by simp [l], fun k s' hk => ?_⟩
+    cases k with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
+      subst hk
+      exact ⟨x, rfl, by simp only [Nat.add_zero]; rw [nthE_getD hy]; exact hx⟩
+    | succ k =>
+      obtain ⟨x', h1, h2⟩ := ih k s' (by simpa using hk)
+      exact ⟨x', by simpa using h1, by rw [show q + u + (k + 1) = q + (u + 1) + k by omega]; exact h2⟩
+
+theorem blockSing_at {sl : List D} :
+    ∀ (block : List (Seg R)) (q : Nat) (gsing sing : List R),
+      (∀ s ∈ block, (s.sings o.idR).length = s.width) →
+      blockSing o sl q block gsing = .ok sing →
+      ∀ i (hi : i < block.length) u, u < block[i].width → ∃ g0, gsing[i]? = some g0 ∧
+        (block[i] = .keep → sing[segStart block i + u]? = some g0) ∧
+        (∀ fb, block[i] = .cone fb → ∃ s x, fb.sing[u]? = some s ∧
+          sing[segStart block i + u]? = some x ∧
+          o.comp (sl.getD (2 * (q + segStart block i + u) + 1) default) s g0 = .ok x)
+  | [], _, _, _, _, _, i, hi, _, _ => by simp at hi
+  | f :: fs, q, gsing, sing, hw, h, i, hi, u, hu => by
+    match gsing, h with
+    | g :: gss, h =>
+      simp only [blockSing] at h
+      obtain ⟨a, ha, h⟩ := bind_ok.mp h
+      obtain ⟨rest, hrest, h⟩ := bind_ok.mp h
+      simp only [pure, Except.pure, Except.ok.injEq] at h
+      subst h
+      have hla : a.length = f.width := by
+        rw [← hw f (by simp)]
+        cases f with
+        | keep => simp only [segSing, Except.ok.injEq] at ha; subst ha; rfl
+        | cone fb => exact (segSing_go_at _ 0 a ha).1
+      cases i with
+      | zero =>
+        refine ⟨g, rfl, fun hk => ?_, fun fb hfb => ?_⟩
+        · simp only [List.getElem_cons_zero] at hk hu
+          subst hk
+          simp only [segSing, Except.ok.injEq] at ha
+          subst ha
+          simp only [Seg.width] at hu
+          have : u = 0 := by omega
+          subst this
+          simp [segStart, segsWidth]
+        · simp only [List.getElem_cons_zero] at hfb hu
+          subst hfb
+          have hl : u < fb.sing.length := by
+            have := hw (.cone fb) (by simp); simp only [Seg.sings, Seg.width] at this hu; omega
+          obtain ⟨-, hgo⟩ := segSing_go_at _ 0 a ha
+          obtain ⟨x, hx1, hx2⟩ := hgo u _ (List.getElem?_eq_getElem hl)
+          refine ⟨_, x, List.getElem?_eq_getElem hl, ?_, by simpa [segStart, segsWidth] using hx2⟩
+          simp only [segStart, List.take_zero, segsWidth, Nat.zero_add]
+          rw [List.getElem?_append_left (by rw [hla]; simpa using hu)]; exact hx1
+      | succ i =>
+        obtain ⟨g0, h1, h2, h3⟩ := blockSing_at fs (q + f.width) gss rest
+          (fun s hs => hw s (by simp [hs])) hrest i (by simpa using hi) u (by simpa using hu)
+        have hpos : segStart (f :: fs) (i + 1) + u = a.length + (segStart fs i + u) := by
+          simp only [segStart, List.take_succ_cons, segsWidth, hla]; omega
+        refine ⟨g0, by simpa using h1, fun hk => ?_, fun fb hfb => ?_⟩
+        · rw [hpos, List.getElem?_append_right (by omega), Nat.add_sub_cancel_left]
+          exact h2 (by simpa using hk)
+        · obtain ⟨s, x, e1, e2, e3⟩ := h3 fb (by simpa using hfb)
+          refine ⟨s, x, e1, ?_, ?_⟩
+          · rw [hpos, List.getElem?_append_right (by omega), Nat.add_sub_cancel_left]; exact e2
+          · rw [show q + segStart (f :: fs) (i + 1) + u = q + f.width + segStart fs i + u by
+              simp only [segStart, List.take_succ_cons, segsWidth]; omega]
+            exact e3
+    | [], h => simp [blockSing, raise] at h
+
 end Main
 
 /-! ## Level zero -/

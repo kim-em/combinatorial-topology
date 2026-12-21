@@ -5,7 +5,7 @@ import Diagram.Tactic.Internal
 
 /-! # K2 decode soundness: instances and axiom audit -/
 
-open Diagram.Internal Diagram.Typing Diagram.Core
+open Diagram.Internal Diagram.Typing Diagram.Core Diagram.Theory.Shape
 
 namespace K2SoundTest
 
@@ -23,6 +23,23 @@ example : ∃ X, decD Mon.sig 1 (diagram% Mon (f f)) = some X ∧
 valid dense maps (`morSound_one`), given the lawful label table of `Mon`. -/
 example : ∃ X, decD Mon.sig 2 Mon.m = some X ∧ (LL Mon.sig 2).ObjOK X :=
   decD_sound_two _ (labelLawful?_sound (by decide +kernel)) (by decide +kernel)
+
+/-- Every leg of a checked 2-diagram survives sparse → dense → sparse (cones and `keep` bodies). -/
+def rt (d : Diag 2) : Bool :=
+  match Diag.slices Mon.sig d with
+  | .ok sl => ((Diag.cospans d).zipIdx).all fun (c, i) =>
+      let dom : Diag 1 := sl.getD (2 * i) (Diag.identity Mon.f.src)
+      let dom' : Diag 1 := sl.getD (2 * (i + 1)) (Diag.identity Mon.f.src)
+      [(dom, c.fwd), (dom', c.bwd)].all fun (a, r) =>
+        let a' : DiagN (Diag 0) (Rew 0) := a
+        let r' : List (Cone (Rew 0)) := r
+        match sparseToDense (Rew.id 0) a'.cospans r' with
+        | some bs => @decide (denseToSparse (Rew.id 0) bs = (r : Rew 1)) (instDecEqRew 1 _ _)
+        | none => false
+  | .error _ => false
+example : rt (diagram% Mon (m f)) = true := by decide +kernel
+example : rt (diagram% Mon (f m)) = true := by decide +kernel
+example : rt (diagram% Mon ((m f) ; m)) = true := by decide +kernel
 
 /-- The port typing read off K1's atomic cones agrees with the signature's on `Mon`. -/
 example : ∀ b ∈ Mon.sig.gens, ∀ p ∈ b.ports,
