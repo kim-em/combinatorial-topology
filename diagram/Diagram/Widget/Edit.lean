@@ -8,8 +8,6 @@ public meta import Diagram.Tactic.Braided
 public import Diagram.Tactic.Braided
 public meta import Diagram.Tactic.Bicategory
 public import Diagram.Tactic.Bicategory
-public meta import Diagram.Tactic.BicategorySet
-public import Diagram.Tactic.BicategorySet
 public meta import Diagram.Tactic.Template.Palette
 public import Diagram.Tactic.Template.Palette
 public meta import Diagram.Tactic.Template.Mathlib
@@ -296,8 +294,8 @@ def occurrencesOf (g : MVarId) (side : String) (text : String) (symm : Bool) :
       let h ← elabRuleText text symm
       let (l, r) ← Diagram.Tactic.goalSides g
       let e := if side == "rhs" then r else l
-      if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
-        let (_, occs) ← Diagram.Conventional.Bicat.findOccurrences e h
+      if ← Diagram.Conventional.isTwoCell e then
+        let (_, occs) ← Diagram.Conventional.findOccurrences e h
         return occs.map (·.sel.map (· + 1), none)
       let (D, occs) ← Diagram.Conventional.findOccurrences e h
       if occs.size ≤ 1 then return occs.map (·.sel.map (· + 1), none)
@@ -323,9 +321,7 @@ def selectedAtoms (g : MVarId) (side : String) (sel : Array Nat) : MetaM (List E
     try
       let (l, r) ← Diagram.Tactic.goalSides g
       let e := if side == "rhs" then r else l
-      let D ← if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
-          Diagram.Conventional.Bicat.reify e
-        else Diagram.Conventional.reify e
+      let D ← Diagram.Conventional.reify e
       return sel.toList.filterMap fun k => D.layers[k - 1]?.map (·.atom)
     catch _ => return []
 

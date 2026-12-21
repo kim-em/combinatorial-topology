@@ -1,5 +1,6 @@
 import Diagram.Tactic.Internal
 import Diagram.Core.Examples
+import Diagram.Core.Rules
 
 open Diagram.Core Diagram.Internal
 
@@ -42,6 +43,9 @@ open Diagram.Core.Examples in
 example : (ops0 Mon.sig).checkR (.step Examples.f Examples.m (some mL)) Examples.f =
     .error { kind := .label (.portGenerator gx gf) gm (some mL), dim := 0 } := by decide
 end
+
+/-- K1's computed label table is typed (`Signature.rulesTyped`). -/
+example : Mon.sig.rulesTyped = true := by decide
 
 /-! ## Building cells -/
 

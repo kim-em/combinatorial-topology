@@ -21,7 +21,8 @@ and whose morphisms are bordisms, duality of bordisms, and the coordinate skelet
   composite is the composite of singular maps (by definition).
 * `TBord`: bundled 1-trusses, with `Category TBord` given by bordisms.
 * `Bordism.dual`, `TBord.dualFunctor : TBord ⥤ TBordᵒᵖ`: duality `R ↦ R†`, contravariant, with
-  `dual_comp` and `dual_id`.
+  `dual_comp` and `dual_id`; the involution `OneTrussStr.dualDualIso : X†† ≅ X` and
+  `TBord.dualDualIso : (·)†† ≅ 𝟭`.
 * `Bordism.ofIso`, `TBord.isoOfIso`, `TBord.isoCoord`: an isomorphism of 1-trusses is an
   isomorphism in `TBord`, so by the classification every object is isomorphic to a coordinate
   object `𝕋(n, d)`.
@@ -207,6 +208,11 @@ lemma dual_comp (B : Bordism X Y) (C : Bordism Y Z) : (B.comp C).dual = C.dual.c
 /-- Duality preserves identities. -/
 lemma dual_id (X : OneTrussStr T) : (Bordism.id X).dual = Bordism.id X.dual := rfl
 
+/-- The double dual of a bordism is the bordism, read through `Tᵒᵈᵒᵈ = T`. -/
+@[simp] lemma dual_dual_rel (B : Bordism X Y) (a : Tᵒᵈᵒᵈ) (b : Sᵒᵈᵒᵈ) :
+    B.dual.dual.rel a b ↔ B.rel (OrderDual.ofDual (OrderDual.ofDual a))
+      (OrderDual.ofDual (OrderDual.ofDual b)) := Iff.rfl
+
 /-! ### Isomorphisms of 1-trusses as bordisms -/
 
 /-- The bordism of an isomorphism `e`: `a` is related to `b` iff `e a ⊴ b`. -/
@@ -280,6 +286,29 @@ def isoOfIso {X Y : TBord.{u}} (e : X.str.Iso Y.str) : X ≅ Y where
 1-truss `𝕋(#X, d₀)` (via `OneTrussStr.classify`). -/
 noncomputable def isoCoord (X : TBord.{0}) : X ≅ of (Coord.str X.str.card X.str.initDim) :=
   isoOfIso X.str.classify
+
+/-- **`X†† ≅ X`** (DD Constr. 2.26): the double dual of a 1-truss is isomorphic to it, through
+`Tᵒᵈᵒᵈ ≃o T`. -/
+def _root_.FCT.Truss.OneTrussStr.dualDualIso {T : Type u} [PartialOrder T] (X : OneTrussStr T) :
+    X.dual.dual.Iso X where
+  toOrderIso := (OrderIso.dualDual T).symm
+  frame_iff _ _ := Iff.rfl
+  dim_eq a := by
+    have h : ∀ d : Fin 2, 1 - (1 - d) = d := by decide
+    exact (h _).symm
+
+/-- **Double duality is naturally isomorphic to the identity**: `(·)†† ≅ 𝟭` on `TBord`, with
+components `isoOfIso X.dualDualIso`. -/
+def dualDualIso : dualFunctor.{u} ⋙ dualFunctor.op ⋙ unopUnop TBord.{u} ≅ 𝟭 TBord.{u} :=
+  NatIso.ofComponents (fun X => isoOfIso (X := of X.str.dual.dual) (Y := X) X.str.dualDualIso)
+    fun {X Y} B => by
+      change (Bordism.dual (Bordism.dual B)).comp (Bordism.ofIso Y.str.dualDualIso) =
+        (Bordism.ofIso X.str.dualDualIso).comp B
+      refine Bordism.ext <| funext fun a => funext fun c => propext ⟨?_, ?_⟩
+      · rintro ⟨b, hab, hbc⟩
+        exact ⟨_, le_rfl, B.isBordism.mono le_rfl hbc hab⟩
+      · rintro ⟨b, hab, hbc⟩
+        exact ⟨OrderDual.toDual (OrderDual.toDual c), B.isBordism.mono hab le_rfl hbc, le_rfl⟩
 
 end TBord
 
