@@ -78,4 +78,92 @@ theorem regDual_extSing_hi (f : ZMap B) (w : Nat) (k : Nat) (hk : k ≤ w) :
   rw [this, countP_lt_ofFn_id]
   omega
 
+/-- A map extended by the identity on `W`. -/
+def zmapR (f : ZMap B) (W : Zigzag B) : ZMap B where
+  dom := zappend f.dom W
+  cod := zappend f.cod W
+  sing := extSing f W.len
+  reg := regDual (extSing f W.len)
+  singC j := if h : j.val < f.dom.len then f.singC ⟨j, h⟩
+    else B.id (W.sing ⟨j - f.dom.len, by have := j.isLt; simp [zappend] at this; omega⟩)
+  regC i := B.id ((zappend f.dom W).reg (regDual (extSing f W.len) i))
+
+/-- Right whiskering by `W` at the first level. -/
+def opR (W : Zigzag B) : LOp B.zz := ⟨fun X => zappend X W, fun f => zmapR f W⟩
+
+/-- The identity operation. -/
+def opId (L : Level) : LOp L := ⟨fun X => X, fun f => f⟩
+
+/-- The constant operation at `W`. -/
+def opConst (W : Zigzag B) : LOp B.zz := ⟨fun _ => W, fun _ => ZMap.id W⟩
+
+/-- Side conditions on objects: valid, valid when whiskered, and glued to `W`. -/
+def VOR (W : Zigzag B) (X : Zigzag B) : Prop :=
+  X.OK ∧ (zappend X W).OK ∧ X.reg (Fin.last _) = W.reg 0
+
+/-- Side conditions on maps: valid, valid when whiskered, with identity regular components. -/
+def VMR (W : Zigzag B) (f : ZMap B) : Prop :=
+  f.OK ∧ (zmapR f W).OK ∧ VOR W f.dom ∧ VOR W f.cod ∧ ∀ i, f.regC i = B.id (f.dom.reg (f.reg i))
+
+theorem zmapR_reg_lo (f : ZMap B) (hf : f.OK) (W : Zigzag B) (k : Nat) (hk : k ≤ f.cod.len) :
+    ((zmapR f W).reg ⟨k, by simp [zmapR, zappend]; omega⟩).val = (f.reg ⟨k, by omega⟩).val := by
+  show (regDual (extSing f W.len) ⟨k, _⟩).val = _
+  rw [regDual_extSing_lo f W.len k hk, hf.reg_eq]
+
+theorem zmapR_reg_hi (f : ZMap B) (W : Zigzag B) (k : Nat) (hk : k ≤ W.len) :
+    ((zmapR f W).reg ⟨f.cod.len + k, by simp [zmapR, zappend]; omega⟩).val = f.dom.len + k :=
+  regDual_extSing_hi f W.len k hk
+
+theorem zmapR_reg_cod (f : ZMap B) (hf : f.OK) (W : Zigzag B) :
+    ((zmapR f W).reg ⟨f.cod.len, by simp [zmapR, zappend]; omega⟩).val = f.dom.len := by
+  rw [zmapR_reg_lo f hf W _ le_rfl]
+  have := regDual_last f.sing
+  rw [← hf.reg_eq] at this
+  exact congrArg Fin.val this
+
+/-- **The part `X`** of `zappend X W`: the heights of `X`. -/
+theorem partR_X (W : Zigzag B) :
+    PartOK (NbOps.base B).zz (PtOps.base B).zz (opR W) (opId _) (fun X => full 0 X.len)
+      (VOR W) (VMR W) where
+  okO _ hX := hX.2.1
+  okM _ hf := hf.2.1
+  vsrc _ hf := hf.2.2.1
+  vtgt _ hf := hf.2.2.2.1
+  src _ _ := rfl
+  tgt _ _ := rfl
+  good X _ := goodZ_full (X := zappend X W) (Nat.zero_le _) (Nat.le_add_right _ _)
+  res X hX := restrict_full_eq hX.2.1 (Nat.zero_le _) (Nat.le_add_right _ _) rfl
+    (fun i h hx => by simp only [Nat.zero_add]; exact zappend_regL X W i h)
+    (fun j h hx => by simp only [Nat.zero_add]; exact zappend_singL X W j h)
+  pb f hf := by
+    obtain ⟨hfo, hfw, ⟨hdo, -, -⟩, ⟨hco, -, -⟩, hrc⟩ := hf
+    refine pb_full_eq hfw (Nat.zero_le _) (Nat.le_add_right _ _) (fun h => ?_) (fun h => ?_)
+      ?_ ?_ hfo.reg_eq (fun j hj hp => ?_) (fun k hk hk' => ?_)
+    · simp [zmapR, regDual]
+    · exact zmapR_reg_cod f hfo W
+    · exact restrict_full_eq hfw.dom_ok (Nat.zero_le _) (Nat.le_add_right _ _) rfl
+        (fun i h hx => by simp only [Nat.zero_add]; exact zappend_regL _ W i h)
+        (fun j h hx => by simp only [Nat.zero_add]; exact zappend_singL _ W j h)
+    · exact restrict_full_eq hfw.cod_ok (Nat.zero_le _) (Nat.le_add_right _ _) rfl
+        (fun i h hx => by simp only [Nat.zero_add]; exact zappend_regL _ W i h)
+        (fun j h hx => by simp only [Nat.zero_add]; exact zappend_singL _ W j h)
+    · simp only [Nat.zero_add]
+      change j < f.dom.len at hj
+      refine ⟨extSing_lo f W.len j hj, ?_⟩
+      show (zmapR f W).singC ⟨j, by omega⟩ = f.singC ⟨j, hj⟩
+      simp only [zmapR, hj, ↓reduceDIte]
+    · simp only [Nat.zero_add]
+      change k < f.cod.len + 1 at hk
+      have hk'' : k < f.cod.len + W.len + 1 := by omega
+      show (zmapR f W).regC ⟨k, hk''⟩ = f.regC ⟨k, hk⟩
+      rw [show f.regC ⟨k, hk⟩ = B.id (f.dom.reg (f.reg ⟨k, hk⟩)) from hrc _]
+      have e1 := zmapR_reg_lo f hfo W k (by omega)
+      have hle : (f.reg ⟨k, hk⟩).val < f.dom.len + 1 := (f.reg _).isLt
+      have e2 : (zmapR f W).reg ⟨k, hk''⟩ = ⟨(f.reg ⟨k, hk⟩).val, by
+        simp [zmapR, zappend]; omega⟩ := Fin.ext e1
+      show B.id ((zappend f.dom W).reg ((zmapR f W).reg ⟨k, hk''⟩)) = _
+      rw [e2]
+      exact congrArg B.id (zappend_regL f.dom W _ hle)
+  down X _ c p hp hle := down_full (Nat.zero_le _) c p hp hle
+
 end Diagram.Typing
