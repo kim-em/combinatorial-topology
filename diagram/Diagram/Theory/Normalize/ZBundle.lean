@@ -70,7 +70,7 @@ instance [DecidableEq M.Obj] [DecidableEq M.Mor] [DecidablePred M.ObjOK] [Decida
   decidable_of_iff _ (ok_iff E).symm
 
 /-- The underlying open bundle: fibre lengths and singular maps. -/
-def toO (E : ZBundle G M) (hE : E.Typed) : OBundle where
+abbrev toO (E : ZBundle G M) (hE : E.Typed) : OBundle where
   n := G.n
   len b := (E.fib b).len
   na := G.na
@@ -143,7 +143,6 @@ theorem coarseMapOf_singC_rIdx (c : E.Coarsening hE) (a : Fin G.na)
       (E.map a).singC (Fin.cast (congrArg Zigzag.len (hE.dom a)).symm j) := by
   show (E.map a).singC (Fin.cast _ (c.back _ (rIdx _ j hj))) = _
   erw [c.back_rIdx _ j hj]
-  rfl
 
 theorem coarseMapOf_sing_rIdx (c : E.Coarsening hE) (a : Fin G.na)
     (j : Fin (E.fib (G.src a)).len) (hj : ret (c.fib (G.src a)).map j = true) :
