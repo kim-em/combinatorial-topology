@@ -1,6 +1,7 @@
 module
 
 public import FCT.Truss.Interval
+public import FCT.Truss.IntervalClassification
 public import FCT.Truss.Bordism
 public import FCT.Truss.Tower
 
