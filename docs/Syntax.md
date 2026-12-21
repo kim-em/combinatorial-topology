@@ -38,6 +38,8 @@ Comments, blank lines and surrounding ordinary tactics are preserved verbatim. W
 for later extensions (not yet accepted): `focus`, `whisker`, `insert_unit`, `normalize`,
 `contract`, `expand`, `slice`, `bias`, `via`. `contract` and `expand` are accepted in internal
 mode only (§2, "homotopy moves"); they remain reserved in conventional mode.
+A `height` (`s0`, `r2`) is an internal height name, 0-based like `Height`, not one of the 1-based
+layers users see (`layer`, `docs/Conventions.md` §7).
 
 ## 2. Commands, judgments and postconditions
 
