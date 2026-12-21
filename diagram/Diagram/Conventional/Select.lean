@@ -283,8 +283,14 @@ def rewriteAuto (e h : Expr) (occ : Option Nat := none) (including : List Expr :
   -- Expose the occurrence by proved exchanges, then rewrite the block.  The planned exchanges
   -- are replayed (they move dependent chains in the right order); `gatherLayers` is the
   -- fallback.
-  let (cur, pf, i, j) ← try replayPlan e o.plan o.sel.length
-    catch _ => gatherLayers e (o.sel.map (· + 1))
+  -- With several planned exchanges, `gatherLayers` is tried first: it moves a layer past a whole
+  -- block in one exchange where it can.
+  let gather := gatherLayers e (o.sel.map (· + 1))
+  let replay := replayPlan e o.plan o.sel.length
+  let (cur, pf, i, j) ← if o.plan.swaps.size ≥ 2 then
+      (do let s ← saveState
+          try gather catch _ => s.restore; replay)
+    else try replay catch _ => gather
   let (e', p) ← rewriteBlock cur i j o.rule
   let msg := m!"layers {o.sel.map (· + 1)}, gathered and rewritten at {i}..{j}"
   return (e', ← mkEqTrans pf p, msg)

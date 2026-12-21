@@ -83,9 +83,25 @@ def normalLayers (e : Expr) : MetaM (List RawLayer) := perfNode "normalLayers" d
       return { left := l.map (·.e), atom := a.e, src := a.src.toList.map (·.e),
                tgt := a.tgt.toList.map (·.e), right := rs.map (·.e) }
 
+/-- Mathlib's `BicategoryLike.main` for `monoidal`, except that a structural component whose two
+sides are syntactically equal is closed by `rfl` before trying `pureCoherence`. -/
+def monoidalMain (mvarId : MVarId) : MetaM (List MVarId) := mvarId.withContext do
+  let mvarIds ← normalForm Monoidal.Context `monoidal mvarId
+  let (mvarIdsCoherence, mvarIdsRefl) :=
+    List.splitEvenOdd (← repeat' ofNormalizedEq mvarIds)
+  for mvarId in mvarIdsRefl do mvarId.refl
+  let mvarIds'' ← mvarIdsCoherence.mapM fun mvarId => do
+    if let some (_, l, r) := (← instantiateMVars (← mvarId.getType)).eq? then
+      if l == r then
+        trace[Diagram.perf] "trivial structural gap"
+        mvarId.refl; return []
+    try pureCoherence Monoidal.Context `monoidal mvarId
+    catch _ => return [mvarId]
+  return mvarIds''.flatten
+
 /-- Close `mvarId` with Mathlib's `monoidal` tactic, failing unless no goals remain. -/
 def closeByMonoidal (mvarId : MVarId) : MetaM Unit := perfNode "monoidal" do
-  let gs ← Mathlib.Tactic.Monoidal.monoidal mvarId
+  let gs ← monoidalMain mvarId
   unless gs.isEmpty do
     throwError "diagram: `monoidal` left structural goals:{indentD (MessageData.joinSep
       (← gs.mapM fun g => do return m!"{← g.getType}") Format.line)}"
