@@ -32,11 +32,12 @@ variable (O : NormOps L) (T : Zigzag L) (S : List (ZMap L))
 def assemble (dR' : Fin (T.len + 1) → L.Mor) (dS' : Fin T.len → L.Mor) (fw bw : Fin T.len → L.Mor) :
     ZMap L :=
   let P' : Zigzag L := ⟨T.len, fun i => L.src (dR' i), fun h => L.src (dS' h), fw, bw⟩
-  let kept' := (List.finRange T.len).filter (fun h => !(O.isId (fw h) && O.isId (bw h)) || hitBy S h.val)
-  ⟨P'.restrict (fun k : Fin kept'.length => kept'.get k), T, fun k => kept'.get k,
+  let kept' := (List.finRange T.len).filter
+    (fun h => !(O.isUnit (fw h) && O.isUnit (bw h)) || hitBy S h.val)
+  ⟨P'.restrict (fun k : Fin kept'.length => kept'.get k) O.inv, T, fun k => kept'.get k,
     fun i => regDual (fun k : Fin kept'.length => kept'.get k) i,
     fun k => L.comp (L.id (P'.sing (kept'.get k))) (dS' (kept'.get k)),
-    fun i => L.comp (L.id (P'.reg i)) (dR' i)⟩
+    fun i => L.comp (chain P' (fun k : Fin kept'.length => kept'.get k) O.inv i) (dR' i)⟩
 
 theorem normZ_eq_assemble :
     O.normZ T S = O.assemble T S (O.dR T S) (O.dS T S) (O.P T S).fwd (O.P T S).bwd :=
@@ -61,7 +62,8 @@ theorem normZM_eq : O.normZM T S = O.normZ T S := by
 
 /-- The memoised lift to `L.zz`. -/
 def zzM : NormOps L.zz where
-  isId := O.isIdZ
+  isUnit := O.isUnitZ
+  inv := O.invZ
   norm := O.normZM
   fac := O.facZ
   Deg := NormOps.DegZ O.Deg

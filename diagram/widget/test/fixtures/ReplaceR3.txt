@@ -1,0 +1,5 @@
+diagram_exchange lhs at 3
+    diagram_rw lhs [← IsComonHom.hom_comul f]
+    diagram_rw lhs [antipode_left]
+    diagram_rw lhs [IsComonHom.hom_counit]
+    diagram_close

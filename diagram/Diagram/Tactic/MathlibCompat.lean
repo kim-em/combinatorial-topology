@@ -1,5 +1,9 @@
-import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
-import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
+module
+
+public meta import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+public meta import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
+public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Pin-specific calls into Mathlib's coherence machinery
@@ -17,12 +21,15 @@ We use three things from Mathlib:
 * `Mathlib.Tactic.Monoidal.monoidal`, used as the closer for structural residuals.
 -/
 
+public meta section
+
 namespace Diagram.Tactic.MathlibCompat
 
 open Lean Meta
 open Mathlib.Tactic.BicategoryLike
 open Mathlib.Tactic (Monoidal.Context Monoidal.MonoidalM Bicategory.Context)
 
+initialize registerTraceClass `Diagram.coherence
 initialize registerTraceClass `Diagram.perf
 
 /-- Run `k` under a `Diagram.perf` trace node (visible with `trace.profiler` or
@@ -101,6 +108,7 @@ def monoidalMain (mvarId : MVarId) : MetaM (List MVarId) := mvarId.withContext d
 
 /-- Close `mvarId` with Mathlib's `monoidal` tactic, failing unless no goals remain. -/
 def closeByMonoidal (mvarId : MVarId) : MetaM Unit := perfNode "monoidal" do
+  trace[Diagram.coherence] "{← mvarId.getType}"
   let gs ← monoidalMain mvarId
   unless gs.isEmpty do
     throwError "diagram: `monoidal` left structural goals:{indentD (MessageData.joinSep

@@ -53,9 +53,24 @@ omit [DecidableEq L.Obj] [DecidableEq L.Mor] hL hid hT in
 /-- The HRV normal form for the empty sink, before transport along `normZ`. -/
 abbrev NN (isId : L.Mor → Bool) (T : Zigzag L) : Zigzag L :=
   ((NormOps.rigidBase L isId).P T []).restrict ((NormOps.rigidBase L isId).σ T [])
+    (NormOps.rigidBase L isId).inv
 
 omit hL hid hT in
 private theorem nil_sink (T : Zigzag L) : ZSinkOK T ([] : List (ZMap L)) := fun _ hf => by cases hf
+
+/-- Rigid re-insertion composites are identities, so `P` is constant along each
+run of deleted heights. -/
+theorem chain_rigid (i : Fin (T.len + 1)) :
+    chain ((O₀).P T []) ((O₀).σ T []) (O₀).inv i = L.id (((O₀).P T []).reg i) ∧
+      ((O₀).P T []).reg (rep ((O₀).σ T []) (regDual ((O₀).σ T []) i)) = ((O₀).P T []).reg i := by
+  have hO := NormOps.rigidBase_correct hL isId hid
+  have hU : (O₀).UnitsTrivial := fun f hf => (hid f hf.1).mp hf.2
+  have cs := chain_spec hL hO (P_ok hL hO hT (nil_sink T)) σ_strictMono
+    (ins_hid hL hO hT (nil_sink T)) i
+  have e := hU _ cs.1
+  have t := congrArg L.tgt e
+  rw [hL.tgt_id, cs.2.2] at t
+  exact ⟨e.trans (by rw [← t]), cs.2.1.symm.trans t.symm⟩
 
 theorem nonTriv_eq_keep (h : Fin T.len) : nonTriv (LInt.ofZigzag T) h = (O₀).keep T [] h :=
   (keep_rigid_eq_nonTriv hL isId hid hT h).symm
@@ -138,12 +153,20 @@ theorem triv_of_unhit (h : Fin T.len) (hk : (O₀).keep T [] h = false) :
 /-- The regular slices of `N` are those of `T` at the representative heights. -/
 theorem N_reg (i : Fin (T.len + 1)) :
     (NN isId T).reg (regDual ((O₀).σ T []) i) = T.reg i := by
+  change ((O₀).P T []).reg (rep ((O₀).σ T []) (regDual ((O₀).σ T []) i)) = T.reg i
+  rw [(chain_rigid hL isId hid hT i).2]
+  exact hL.src_id _
+
+theorem NN_fwd (k : Fin (NN isId T).len) : (NN isId T).fwd k = T.fwd ((O₀).σ T [] k) := by
   have hO := NormOps.rigidBase_correct hL isId hid
   have hP := P_ok hL hO hT (nil_sink T)
-  have hσ : StrictMono ((O₀).σ T []) := σ_strictMono
-  change ((O₀).P T []).reg (rep ((O₀).σ T []) (regDual ((O₀).σ T []) i)) = T.reg i
-  rw [reg_rep hL hP hσ (ins_hid hL hO hT (nil_sink T)) i]
-  exact hL.src_id _
+  change L.comp (chain ((O₀).P T []) ((O₀).σ T []) (O₀).inv ((O₀).σ T [] k).castSucc)
+    (((O₀).P T []).fwd ((O₀).σ T [] k)) = _
+  rw [(chain_rigid hL isId hid hT _).1, ← hP.fwd_src, hL.id_comp _ (hP.fwd_ok _)]
+  exact rigid_P_fwd hL isId hT _
+
+theorem NN_bwd (k : Fin (NN isId T).len) : (NN isId T).bwd k = T.bwd ((O₀).σ T [] k) :=
+  rigid_P_bwd hL isId hT _
 
 theorem pull_obj_eq (p : Pos T.len) :
     (LInt.ofZigzag (NN isId T)).obj (cN hL isId hid hT p) = (LInt.ofZigzag T).obj p := by
@@ -176,7 +199,7 @@ theorem pull_cN : LInt.pull (cN hL isId hid hT) (LInt.ofZigzag (NN isId T)) = LI
         intro q hq hqe
         subst hqe
         rw [sIdx_sPos]
-        exact rigid_P_fwd hL isId hT _
+        exact NN_fwd hL isId hid hT k
       exact key _ _ e
   · funext h
     show (if hh : (cN hL isId hid hT (sPos h)).val % 2 = 1 then _ else _) = T.bwd h
@@ -192,7 +215,7 @@ theorem pull_cN : LInt.pull (cN hL isId hid hT) (LInt.ofZigzag (NN isId T)) = LI
         intro q hq hqe
         subst hqe
         rw [sIdx_sPos]
-        exact rigid_P_bwd hL isId hT _
+        exact NN_bwd hL isId hid hT k
       exact key _ _ e
 
 /-- **Absolute HRV normalisation is N2's normal form** (dimension 1, lawful labels). -/

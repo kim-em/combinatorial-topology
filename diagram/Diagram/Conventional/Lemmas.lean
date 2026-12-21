@@ -1,4 +1,6 @@
-import Mathlib.Tactic.CategoryTheory.MonoidalComp
+module
+
+public import Mathlib.Tactic.CategoryTheory.MonoidalComp
 
 /-!
 # Object-level lemmas for the conventional (Mathlib) adapter
@@ -9,6 +11,8 @@ structural skeleton of a morphism (composition, whiskering, `⊗≫`) into `f �
 touching the inside of atoms.  The result has one non-structural atom per layer, which is the
 "generic position" string diagram that selections and exchanges index into.
 -/
+
+@[expose] public section
 
 namespace Diagram.Conventional
 

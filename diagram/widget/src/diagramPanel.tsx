@@ -18,7 +18,7 @@ import type { PanelWidgetProps } from '@leanprover/infoview'
 import {
   PROTOCOL_VERSION, Scene, GoalScene, Side, SubDiagram, Layer, Selection, ClickMode,
   validateScene, validateGoals, layoutSide, sliceSub, segmentPath, wireColour, clickLayer,
-  clickStrand, layersInRect, describeSelection, nodeLabel, rangeOf, SideLayout,
+  clickStrand, layersInRect, describeSelection, nodeLabel, rangeOf, SideLayout, strandsNear,
 } from './scene'
 
 interface LspPosition { line: number; character: number }
@@ -29,7 +29,7 @@ interface TextDocumentEdit {
 }
 interface EditAction {
   kind: string; side: string; i: number; j: number; rule: number; symm: boolean
-  layers?: number[]; scalar?: number; wire?: number; occ?: number
+  layers?: number[]; scalar?: number; wire?: number; occ?: number; including?: string
 }
 interface CheckResult { tactic: string; ok: boolean; error?: string; after: GoalScene[] }
 interface Candidate { action: EditAction; result: CheckResult }
@@ -45,6 +45,12 @@ interface ProofStep {
 interface ProofView {
   schema: string; version: number
   sections: { kind: string; range: LspRange; steps: ProofStep[] }[]; error?: string
+}
+
+interface Replacement {
+  schema: string; version: number; ok: boolean; script: string[]
+  steps: { original: string; lines: string[] }[]
+  range: LspRange; newText: string; edit?: TextDocumentEdit; error?: string
 }
 
 type Props = PanelWidgetProps & { marker?: LspRange }
@@ -66,6 +72,8 @@ interface DiagramHandlers {
   /** canonical layer `k` clicked (in the diagram of scalar `scalar`, if given) */
   onLayer?: (k: number, mode: ClickMode) => void
   onStrand?: (boundary: number, pos: number) => void
+  /** a structural layer of a literal view clicked: the cut of the canonical diagram it sits in */
+  onCut?: (boundary: number, pos: number) => void
   onRegion?: (layers: number[], add: boolean) => void
   onInfo?: (msg: string) => void
 }
@@ -89,14 +97,40 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
   const wireById = new Map(d.wires.map(w => [w.id, w]))
   const [drag, setDrag] = React.useState<{ x0: number; y0: number; x1: number; y1: number } | undefined>()
   const svgRef = React.useRef<SVGSVGElement>(null)
-  const toSvg = (e: React.PointerEvent) => {
+  const toSvg = (e: React.MouseEvent) => {
     const r = svgRef.current!.getBoundingClientRect()
     return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom }
+  }
+  // the strand picker: a click selects the nearest strand; strands that overlap there (crossings,
+  // strands meeting at a node) are offered in turn by repeated clicks at the same spot
+  const pickRef = React.useRef<{ x: number; y: number; keys: string; idx: number } | undefined>()
+  const [pick, setPick] = React.useState<string | undefined>()
+  const pickAt = (e: React.MouseEvent): boolean => {
+    if (!h.onStrand) return false
+    const p = toSvg(e)
+    // 8 screen pixels: when zoomed out, more strands are "under the pointer"
+    const cs = strandsNear(L, p, 8 / zoom)
+    if (cs.length === 0) return false
+    const keys = cs.map(c => `${c.k}.${c.pos}`).join(' ')
+    const last = pickRef.current
+    const again = last && last.keys === keys && Math.hypot(last.x - p.x, last.y - p.y) < 4
+    const idx = again && cs.length > 1 ? (last!.idx + 1) % cs.length : 0
+    pickRef.current = { x: p.x, y: p.y, keys, idx }
+    const c = cs[idx]
+    const label = wireById.get(c.wire)?.label ?? ''
+    if (cs.length > 1) {
+      const msg = `strand ${label} (${idx + 1} of ${cs.length} here; click again for the next)`
+      setPick(`${idx + 1}/${cs.length}`)
+      h.onInfo?.(msg)
+    } else setPick(undefined)
+    h.onStrand(c.k, c.pos)
+    return true
   }
   const segs = [...L.segments].sort((a, b) => (a.over ? 1 : 0) - (b.over ? 1 : 0))
   return (
     <svg ref={svgRef} width={L.width * zoom} height={L.height * zoom} viewBox={`0 0 ${L.width} ${L.height}`}
         role="img" aria-label={`${name} string diagram`} data-side={testSide} data-view={name}
+        data-pick={pick}
         style={{ display: 'block', flex: 'none', userSelect: 'none' }}>
       {/* background: drag to select a region */}
       <rect x={0} y={0} width={L.width} height={L.height} fill="transparent" className="diagram-bg"
@@ -109,7 +143,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
         onPointerUp={e => {
           if (!drag) return
           setDrag(undefined)
-          if (Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) < 6) return
+          if (Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) < 6) { pickAt(e); return }
           h.onRegion?.(layersInRect(L, drag, canonOf), e.ctrlKey || e.metaKey || e.shiftKey)
         }} />
       {segs.map((s, k) => {
@@ -119,11 +153,14 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
         const width = sort === 'D' ? 5 : sort === 'U' ? 1.5 : 2.2
         return <g key={`s${k}`}>
           {s.over && <path d={path} fill="none" stroke={BG} strokeWidth={width + 5} />}
+          {strandSel && s.fromB && s.fromB.k === strandSel.boundary && s.fromB.pos === strandSel.wire &&
+            <path d={path} fill="none" stroke="#d62728" strokeOpacity={0.35} strokeWidth={width + 5}
+              className="diagram-strand-picked" pointerEvents="none" />}
           <path d={path} fill="none" stroke={wireColour(w?.label ?? '', sort)}
             strokeWidth={width} strokeDasharray={sort === 'U' ? '3 3' : undefined}
             data-wire={s.wire} className="diagram-strand"
-            style={{ cursor: h.onStrand && s.fromB ? 'pointer' : undefined }}
-            onClick={e => { if (h.onStrand && s.fromB) { e.stopPropagation(); h.onStrand(s.fromB.k, s.fromB.pos) } }}>
+            style={{ cursor: h.onStrand && (s.fromB || s.toB) ? 'pointer' : undefined }}
+            onClick={e => { if (pickAt(e)) e.stopPropagation() }}>
             <title>{w?.label}</title>
           </path>
         </g>
@@ -132,32 +169,38 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
         fill={FG}>{wireById.get(l.wire)?.label}</text>)}
       {L.targetLabels.map(l => <text key={`tgt${l.wire}`} x={l.x + 4} y={l.y} fontSize={11}
         fill={FG}>{wireById.get(l.wire)?.label}</text>)}
+      {L.regionLabels.map(r => <text key={`r${r.k}.${r.pos}`} className="diagram-region"
+        data-boundary={r.k} data-pos={r.pos} x={r.x} y={r.y + 4} textAnchor="middle" fontSize={10}
+        fontStyle="italic" fill="#999" pointerEvents="none">{r.label}</text>)}
       {h.onStrand && L.points.map(p => {
         const on = strandSel && strandSel.boundary === p.k && strandSel.wire === p.pos
         return <circle key={`p${p.k}.${p.pos}`} cx={p.x} cy={p.y} r={on ? 5 : 4}
           className="diagram-point" data-boundary={p.k} data-pos={p.pos}
           fill={on ? '#d62728' : 'transparent'} stroke={on ? '#d62728' : 'none'}
           style={{ cursor: 'pointer' }}
-          onClick={e => { e.stopPropagation(); h.onStrand!(p.k, p.pos) }}>
+          onClick={e => { e.stopPropagation(); pickAt(e) }}>
           <title>{`strand ${wireById.get(p.wire)?.label} (position ${p.pos} below layer ${p.k})`}</title>
         </circle>
       })}
       {L.nodes.map(n => {
         const l = n.layer
         const c = canonOf(l)
-        const selected = c !== undefined && highlight(c)
+        const atCut = c === undefined && l.cut !== undefined && !!strandSel &&
+          strandSel.boundary === l.cut && strandSel.wire === (l.cutWire ?? 0)
+        const selected = (c !== undefined && highlight(c)) || atCut
         const isBraid = l.braid !== undefined
         const fill = l.kind === 'scalar' ? '#fde9c8' : l.kind === 'structural' ? '#ddd' : '#e8f0fb'
         const label = nodeLabel(l)
         const click = (mode: ClickMode) => {
           if (c !== undefined) h.onLayer?.(c, mode)
+          else if (l.cut !== undefined && h.onCut) h.onCut(l.cut, l.cutWire ?? 0)
           else h.onInfo?.(l.kind === 'structural'
             ? `${l.term} is structural (coherence): it is not a layer of the canonical diagram`
             : `layer ${l.index} has no canonical number here; select it in the canonical view`)
         }
         return (
           <g key={`n${l.index}`} className="diagram-node" data-layer={c ?? ''} data-view-layer={l.index}
-              data-kind={l.kind} tabIndex={h.onLayer ? 0 : undefined} role={h.onLayer ? 'button' : undefined}
+              data-kind={l.kind} data-cut={l.cut ?? ''} tabIndex={h.onLayer ? 0 : undefined} role={h.onLayer ? 'button' : undefined}
               aria-pressed={selected ? 'true' : 'false'}
               aria-label={`layer ${c ?? '-'}: ${l.term}`}
               style={{ cursor: h.onLayer ? 'pointer' : undefined }}
@@ -202,6 +245,7 @@ function SideView({ side, goal, sel, view, slice, onSelect, onInfo, readOnly }: 
   const h: DiagramHandlers = readOnly || !onSelect ? {} : {
     onLayer: (k, mode) => onSelect(s => clickLayer(s, goal, side.name, k, mode)),
     onStrand: structural ? undefined : (b, pos) => onSelect(s => clickStrand(s, goal, side.name, b, pos)),
+    onCut: structural ? (b, pos) => onSelect(s => clickStrand(s, goal, side.name, b, pos)) : undefined,
     onRegion: (ls, add) => onSelect(s => {
       const base = add && s && s.goal === goal && s.side === side.name && s.scalar === undefined ? s.layers : []
       const layers = [...new Set([...base, ...ls])].sort((a, b) => a - b)
@@ -289,7 +333,7 @@ function ViewControls({ view, setView, extra }: {
       <button data-testid="zoom-out" onClick={() => z(1 / 1.25)} title="zoom out">−</button>
       <span data-testid="zoom">{Math.round(view.zoom * 100)}%</span>
       <button data-testid="zoom-in" onClick={() => z(1.25)} title="zoom in">+</button>
-      <button onClick={() => setView({ ...view, zoom: 1 })} title="reset zoom">1:1</button>
+      <button data-testid="zoom-reset" onClick={() => setView({ ...view, zoom: 1 })} title="reset zoom">1:1</button>
       {extra}
     </div>)
 }
@@ -472,7 +516,11 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
 }
 
 /** Before → after diagrams of one step of an existing proof. */
-function StepView({ st, view, uri, open }: { st: ProofStep; view: ViewSettings; uri: string; open: boolean }) {
+function StepView({ st, view, uri, open, onReplace }: {
+  st: ProofStep; view: ViewSettings; uri: string; open: boolean
+  /** offer "replace from here" (tactic blocks) */
+  onReplace?: () => void
+}) {
   const ec = React.useContext(EditorContext)
   const goTo = () => { void ec.revealLocation({ uri, range: { start: st.range.start, end: st.range.start } }) }
   const small = { ...view, zoom: view.zoom * 0.75 }
@@ -484,6 +532,9 @@ function StepView({ st, view, uri, open }: { st: ProofStep; view: ViewSettings; 
         <code onClick={e => { e.preventDefault(); goTo() }} title="go to this step">{st.text}</code>
         {st.structuralOnly && <span data-testid="structural-only" style={{ marginLeft: 6, fontSize: 11, opacity: 0.75 }}>(structural only)</span>}
         {st.error && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--vscode-errorForeground, #c00)' }}>{st.error}</span>}
+        {onReplace && !st.error && <button data-testid="replace-from" style={{ marginLeft: 6, fontSize: 11 }}
+          title="find a checked diagram-tactic script for this step and the rest of the block"
+          onClick={e => { e.preventDefault(); onReplace() }}>replace from here</button>}
       </summary>
       {st.relation && <div style={{ display: 'flex', gap: 6, alignItems: 'center' }} data-testid="calc-relation">
         {st.relation.error ? <span>{st.relation.error}</span> : sides(st.relation)}
@@ -505,7 +556,23 @@ function ProofReader(props: Props) {
   const [error, setError] = React.useState<string | undefined>()
   const [view, setView] = React.useState<ViewSettings>({ structural: false, zoom: 1 })
   const [all, setAll] = React.useState(false)
+  const [repl, setRepl] = React.useState<{ key: string; r?: Replacement; error?: string; applied?: boolean } | undefined>()
+  const ec = React.useContext(EditorContext)
   const pos = props.pos
+  const replace = (section: number, fromStep: number) => {
+    const key = `${section}.${fromStep}`
+    setRepl({ key })
+    rs.call<any, Replacement>(NS + 'rpcReplaceBlock', {
+      protocol: PROTOCOL_VERSION, position: { line: pos.line, character: pos.character }, section, fromStep,
+    }).then(r => setRepl({ key, r }), e => setRepl({ key, error: errMsg(e) }))
+  }
+  const applyRepl = async () => {
+    if (!repl?.r?.edit) return
+    try {
+      await ec.api.applyEdit({ documentChanges: [repl.r.edit] })
+      setRepl({ ...repl, applied: true })
+    } catch (e) { setRepl({ ...repl, error: `refused: ${errMsg(e)}` }) }
+  }
   React.useEffect(() => {
     let cancelled = false
     rs.call<any, ProofView>(NS + 'rpcProofSteps', { protocol: PROTOCOL_VERSION, position: { line: pos.line, character: pos.character } })
@@ -518,6 +585,23 @@ function ProofReader(props: Props) {
       .catch(e => { if (!cancelled) { setError(errMsg(e)); setPv(undefined) } })
     return () => { cancelled = true }
   }, [rs, pos.uri, pos.line, pos.character])
+  const replView = (key: string) => repl && repl.key === key &&
+    <div data-testid="replacement" style={{ border: '1px solid rgba(128,128,128,0.35)', borderRadius: 4, padding: 4, margin: '4px 0' }}>
+      {!repl.r && !repl.error && <div>Searching for diagram moves…</div>}
+      {repl.error && <div>{repl.error}</div>}
+      {repl.r && !repl.r.ok && <div data-testid="replacement-error">No replacement: {repl.r.error}</div>}
+      {repl.r && repl.r.ok && <>
+        <div style={{ fontSize: 11, opacity: 0.8 }}>checked diagram-tactic script (replaces lines {repl.r.range.start.line + 1}–{repl.r.range.end.line + 1}):</div>
+        <pre className="font-code" data-testid="replacement-script" style={{ margin: '2px 0' }}>{repl.r.script.join('\n')}</pre>
+        <details><summary className="pointer" style={{ fontSize: 11 }}>step by step</summary>
+          <ul style={{ fontSize: 11 }}>{repl.r.steps.map((st, i) => <li key={i}><code>{st.original}</code> ↦ {st.lines.length ?
+            <code>{st.lines.join('; ')}</code> : <i>structural only (dropped)</i>}</li>)}</ul></details>
+        <button data-testid="replacement-copy" onClick={() => { void ec.api.copyToClipboard(repl.r!.newText) }}>copy</button>{' '}
+        <button data-testid="replacement-apply" disabled={repl.applied} onClick={() => { void applyRepl() }}
+          title="replace the block in this document (use a copy of the original file)">apply to this file</button>
+        {repl.applied && <span style={{ marginLeft: 6 }}>applied</span>}
+      </>}
+    </div>
   return (
     <details open className="diagram-reader" data-testid="diagram-reader">
       <summary className="mv2 pointer">Diagram proof reader</summary>
@@ -528,9 +612,16 @@ function ProofReader(props: Props) {
         {!pv && !error && <div>Loading…</div>}
         {pv && pv.sections.map((s, k) =>
           <div key={k} className="diagram-section" data-testid={`section-${s.kind}`} style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 11, opacity: 0.8 }}>{s.kind === 'calc' ? 'calc chain' : 'tactic block'}, lines {s.range.start.line + 1}–{s.range.end.line + 1} ({s.steps.length} steps)</div>
+            <div style={{ fontSize: 11, opacity: 0.8 }}>{s.kind === 'calc' ? 'calc chain' : 'tactic block'}, lines {s.range.start.line + 1}–{s.range.end.line + 1} ({s.steps.length} steps)
+              {s.kind === 'calc' && <button data-testid="replace-chain" style={{ marginLeft: 6, fontSize: 11 }}
+                onClick={() => replace(k, 0)}>replace the chain</button>}</div>
+            {s.kind === 'calc' && replView(`${k}.0`)}
             <Pane view={view} setView={setView}>
-              {s.steps.map((st, j) => <StepView key={`${k}.${j}.${all}`} st={st} view={view} uri={pos.uri} open={all || st.current} />)}
+              {s.steps.map((st, j) => <React.Fragment key={`${k}.${j}.${all}`}>
+                <StepView st={st} view={view} uri={pos.uri} open={all || st.current}
+                  onReplace={s.kind === 'tactics' ? () => replace(k, j) : undefined} />
+                {s.kind === 'tactics' && replView(`${k}.${j}`)}
+              </React.Fragment>)}
             </Pane>
           </div>)}
       </div>
