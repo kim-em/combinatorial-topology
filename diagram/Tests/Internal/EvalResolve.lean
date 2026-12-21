@@ -108,4 +108,21 @@ example : (Cell.resolveH? fmm).isSome :=
     (HChain.cons (es := [(1, 2)]) (by decide +kernel) (by decide +kernel) split_fm
       (HChain.cons (es := [(0, 2)]) (by decide +kernel) (by decide +kernel) split_m (HChain.nil (by decide +kernel))))
 
+/-! ## The resolution theorem -/
+
+/-- The checks of `Resolvable` hold for `Mon`, all decided. -/
+theorem resolvable : Resolvable Mon :=
+  ⟨labelLawful?_sound (by decide +kernel), conesNondeg?_sound (by decide +kernel),
+    conesNormal?_sound (by decide +kernel), hB,
+    atomBdry_of_atomBdryB Mon (by decide +kernel), atom1Letter_of_atom1LetterB Mon (by decide +kernel),
+    atomCone_of_atomConeB Mon (by decide +kernel)⟩
+
+/-- `(f m) ; m` resolves by the resolution theorem, with no chain built by hand. -/
+theorem fmm_resolves : (Cell.resolveH? fmm).isSome :=
+  Cell.resolveH?_isSome_of_typed resolvable fmm
+    ((checkLocal_iff Mon 2 fmm.code).mp (by decide +kernel)) (by decide +kernel)
+
+/-- The weak unit under the cone of `m` is what the theorem excludes. -/
+example : unitFree Mon.sig dUnit = false := by decide +kernel
+
 end K1EvalResolveTest
