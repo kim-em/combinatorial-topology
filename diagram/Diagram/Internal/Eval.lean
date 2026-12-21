@@ -47,6 +47,7 @@ public import Diagram.Internal.Eval.Resolve3Main
 public import Diagram.Internal.Eval.HeightSplice
 public import Diagram.Internal.Eval.Classify3
 public import Diagram.Internal.Eval.SpliceInv
+public import Diagram.Internal.Eval.MergeCoverTyped
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
