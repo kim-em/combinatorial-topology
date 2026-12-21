@@ -7,7 +7,7 @@ public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 # `diagram_reflect`: braided goals in Tau Ceti's free braided category
 
 Each example moves a goal in an arbitrary braided category `C` to the free braided category
-`(sig C Set.univ).FreeBraided`. There it is closed by a lemma that holds in every braided category,
+`(sig C id).FreeBraided`. There it is closed by a lemma that holds in every braided category,
 or by `monoidal`. The kernel checks the transport back to `C`.
 -/
 

@@ -14,7 +14,7 @@ Builds on `docs/DiagrammaticCoherence-notes.md` §2.
 | `Pivotal.lean` | Templates `RigidDuals C` (`[RigidCategory C]`) and `Pivotal C` (`[TauCeti.PivotalCategory C]`, `extends RigidDuals C`) with rotation moves. |
 | `Examples/Frobenius.lean` | End-to-end: Frobenius presentation (Tau Ceti data) → template → snakes and spider fusion proved diagrammatically in `FrobSig.Presented FrobRel` → the same equations for every `I : Interpretation FrobSig D` satisfying the relations, in every monoidal `D`. Palette, negative and rejection tests. |
 | `Examples/BraidedRigid.lean` | A commutative monoid in the free *braided* category (`PresentedBraided`), evaluated in any braided `D`; an involution in the free *rigid* category (`PresentedRigid`) whose mate is an involution, evaluated in any rigid `D`. |
-| `Reflect.lean` (`module`) | `diagram_reflect`: a goal of a braided `C` as the same equation in `(sig C Set.univ).FreeBraided`, with a checked transport (§5). |
+| `Reflect.lean` (`module`) | `diagram_reflect`: a goal of a braided `C` as the same equation in `(sig C id).FreeBraided`, with a checked transport (§5). |
 | `Examples/Reflect.lean` (`module`) | Hexagons, naturality with an opaque arrow, unitors under `monoidal`, `⊗≫` and `tensorμ`, all reflected and closed in the free category; a rejection test. |
 | `Reproofs/PivotalTrace.lean` | Re-proofs of `TauCeti.leftTrace_comm` and `TauCeti.leftTrace_rightAdjointMate` by rotation moves; `#assert_same_statement` identical, `#audit_forbidden` clean, standard axioms; negative tests. |
 
@@ -118,12 +118,12 @@ PLAN §8.2 C2 asks that, for T integration, the conventional syntax map to tenso
 their interpretations, with an opaque goal atom interpreted by its original Lean term.
 `diagram_reflect` does this for braided goals.
 
-* **Signature.** `Reflect.sig C A` is the *tautological* signature of `C`. Its generating objects
-  are the objects of `C`, and its coupons are a set `A` of arrows of `C` between formal tensor words
-  (`Reflect.Arrow C`). One signature and one functor (`interp C A`, which is
-  `FreeBraided.lift id _`) serve every goal, so no signature is generated per goal.
-  `A = Set.univ` for reflection. A finite `A`, such as the goal's own arrows, is for invariants
-  that need every coupon to satisfy a condition (`exponentSum`).
+* **Signature.** `Reflect.sig C arr` is the *tautological* signature of `C`. Its generating
+  objects are the objects of `C`, and its coupons are the indices of a family
+  `arr : ι → Arrow C` of arrows of `C` between formal tensor words. One signature and one functor
+  (`interp C arr`, which is `FreeBraided.lift id _`) serve every goal, so no signature is generated
+  per goal. Reflection takes all arrows (`arr = id`). A finite family, such as `Fin n` indexing the
+  goal's own arrows, is for invariants that need a condition on every coupon (`exponentSum`).
 * **Reading.** `≫`, `𝟙`, `◁`, `▷`, `⊗ₘ`, `α_`, `λ_`, `ρ_` and `β_` (both directions) are read as
   the same operations of the free category. `⊗≫` and `tensorμ` are unfolded. `⊗𝟙` and the
   isomorphism builders (`≪≫`, `.symm`, `Iso.refl`, `whiskerLeftIso`, `whiskerRightIso`, `⊗ᵢ`) are
