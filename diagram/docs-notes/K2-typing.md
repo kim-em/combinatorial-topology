@@ -61,6 +61,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/ConeCode3.lean` | Composites commute with whiskering a 1-diagram on both sides (`comp_whisk`); a checked 2-rewrite decoding to that pullback moves up to the cone (`cone3_code`). |
 | `Diagram/Typing/ConeAtomic3.lean` | `UF3`; unit-free pullbacks (`uf_pb2`, `uf3_legs`); **`cone_atomic3`**, atomic cones of typed 3-diagrams in window form. |
 | `Diagram/Typing/KeepDim3.lean` | Points of typed diagrams are labelled in their dimension (`lab_dim_le`); a decoded 2-rewrite is an identity at a kept height (`keep_singC`), so a kept column of a typed 3-diagram is passive (`keep_dim3`); target heights of cones (`coneExcess`, `tgtHt_conesOf`); **`partner3`**, the partner of a cone by target height. |
+| `Diagram/Typing/SingSlice.lean` | Decoded legs are globular, so regular slices of singular slices are regular slices of regular slices (`cod_reg_of_glob`); in a typed diagram they are typed (`localTypedD_sing_reg`) and points `[sⱼ, rᵢ, …]` have labels of dimension at most `n` (`lab_sing_reg_dim`); the named hypothesis `PassiveCov` (columns outside an atomic cone's column are passive) and **`cone_atomic3T`**, `cone_atomic3` with coverage from it. |
 | `Tests/Typing/ConeAtomic3.lean` | Axiom audit of the dimension-3 window results above. |
 | `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`; the reference code `refCodeI`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
 | `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
@@ -368,6 +369,16 @@ the style of `NbBnd`) proves, for good embeddings:
   (`cone_pointN`). Injectivity of decoding identifies the cone's source, target and singular
   witnesses. Its regular witnesses are composites, and composites commute with whiskering
   (`comp_whisk`, from `compS_prepend`/`compS_append`), which gives `cone3_code`.
+- Singular slices (`SingSlice`): decoded legs have identity regular components, so each regular
+  slice of a singular slice is a regular slice of a regular slice, and is typed in a typed
+  diagram (`localTypedD_sing_reg`, `lab_sing_reg_dim`). Coverage for an atomic cone (target legs
+  `keep` outside the column `u`) is the named hypothesis `PassiveCov`, and `cone_atomic3T` is
+  `cone_atomic3` under it. Labels alone do not give coverage: outside `u` the target points are
+  wires, and a witness cone there is a contraction of parallel wires or the insertion of a wire,
+  both checked at level 0. They are excluded by typing at `[sⱼ, sₜ, sᵥ]`, whose neighbourhood
+  must normalise to an identity, which needs normal forms of neighbourhoods with weak units in
+  their restricted slices. Given the witnesses, the source legs would follow from `cone_atomic`
+  in dimension 2.
 **Attaching in every dimension** (`AttachUp`).
 - The one-cospan diagram that `attachTarget d g emb` composes with is `sh n emb T (n + 1) g`
   (`attachCospan_sh`): `g` with its source replaced by `T = tgt d` and its cospan shifted by
@@ -450,9 +461,10 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    source or target, which collapses to `Id^j` of that boundary. The converse direction for
    dimension 2 is done: cones of typed 2-diagrams without weak units are atomic (`cone_atomic`,
    `slice_word`; §3). In dimension 3 the atomic case is done in window form (`cone_atomic3`; §3).
-   The partner is positional (`partner3`; §3): a contraction opposite a keep is typed. Still
-   open there: the coverage from typing, typing of singular slices, and the classification of every
-   cone as a merge (`cone3_classify` against K1-eval's `MergeG`).
+   The partner is positional (`partner3`; §3): a contraction opposite a keep is typed. Regular slices
+   of singular slices are typed (`localTypedD_sing_reg`). Still open there: coverage from typing
+   (the named hypothesis `PassiveCov`, see `SingSlice`), and the classification of every cone as
+   a merge (`cone3_classify` against K1-eval's `MergeG`).
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3). Still open: recording invertibility in K1 declarations and the block grammar, and
    admitting the bubble's directed identities in K0's check.

@@ -1,4 +1,4 @@
-import Diagram.Typing.ConeAtomic3
+import Diagram.Typing.SingSlice
 
 /-! # K2 atomic cones of typed 3-diagrams: axiom audit -/
 
@@ -59,3 +59,15 @@ open Diagram.Typing
 /-- info: 'Diagram.Typing.cone_atomic3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms cone_atomic3
+
+/-- info: 'Diagram.Typing.localTypedD_sing_reg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTypedD_sing_reg
+
+/-- info: 'Diagram.Typing.lab_sing_reg_dim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms lab_sing_reg_dim
+
+/-- info: 'Diagram.Typing.cone_atomic3T' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_atomic3T
