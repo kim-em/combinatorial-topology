@@ -161,3 +161,15 @@ open Diagram.Internal.Eval
 /-- info: 'K1EvalNormalTest.leftI_eval' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1EvalNormalTest.leftI_eval
+
+/-- info: 'Diagram.Internal.Eval.check_erase2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.check_erase2
+
+/-- info: 'Diagram.Internal.Eval.nf_erase2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.nf_erase2
+
+/-- info: 'Diagram.Internal.Eval.bdUnitFree_of_bdUnitFreeB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.bdUnitFree_of_bdUnitFreeB
