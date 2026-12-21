@@ -3,6 +3,7 @@ module
 public import FCT.Geometry.IntervalCompletion
 public import FCT.Truss.StratifiedEndPres
 public import FCT.Geometry.Completion
+public import FCT.Truss.TowerNormalForm
 
 /-!
 # Completing endpoint-preserving coarsenings of 1-trusses
@@ -355,6 +356,80 @@ lemma cplFun_preimage_range : c.cplFun hc ⁻¹' Set.range p'.cplIncl = Set.rang
     exact ⟨a', ha'⟩
   · rintro ⟨b, hb⟩
     exact ⟨_, by rw [hb]; rfl⟩
+
+end HomOver
+
+/-- The old cells of a completed stage are the pulled-back old cells over `range i`. -/
+lemma mem_range_stageIncl_iff {C : Type u} [PartialOrder C] {r : C →o E} {i : E →o C}
+    (hri : ∀ x, r (i x) = x) (z : (p.pullback r).CplTot) :
+    z ∈ Set.range (p.stageIncl r i hri) ↔
+      ∃ g : PullTotal p r, z = (p.pullback r).cplIncl g ∧ g.1.1 ∈ Set.range i := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact ⟨_, rfl, ⟨_, rfl⟩⟩
+  · rintro ⟨⟨⟨w, f⟩, hg⟩, rfl, ⟨y, hy⟩⟩
+    change i y = w at hy
+    subst hy
+    change r (i y) = p.proj f at hg
+    rw [hri] at hg
+    subst hg
+    exact ⟨f, rfl⟩
+
+lemma cplIncl_injective : Function.Injective p.cplIncl := fun _ _ h =>
+  le_antisymm (p.cplIncl_le_iff.1 h.le) (p.cplIncl_le_iff.1 h.ge)
+
+/-! ### Pulling maps back along squares -/
+
+/-- The fibres over equal base points are isomorphic, by the identity on total elements. -/
+def fibreIsoOfEq (p : Bundle E F) {x y : E} (h : x = y) : (p.fibre x).Iso (p.fibre y) := by
+  subst h; exact OneTrussStr.Iso.refl _
+
+lemma fibreIsoOfEq_val (p : Bundle E F) {x y : E} (h : x = y) (s : {e : F // p.proj e = x}) :
+    ((p.fibreIsoOfEq h).toOrderIso s).1 = s.1 := by
+  subst h; rfl
+
+lemma fibre_fLE_of_eq (p : Bundle E F) {x y : E} (h : x = y) {s t : {e : F // p.proj e = x}}
+    {s' t' : {e : F // p.proj e = y}} (hs : s.1 = s'.1) (ht : t.1 = t'.1)
+    (hst : (p.fibre x).FLE s t) : (p.fibre y).FLE s' t' := by
+  subst h
+  obtain rfl : s = s' := Subtype.ext hs
+  obtain rfl : t = t' := Subtype.ext ht
+  exact hst
+
+namespace HomOver
+
+variable {C : Type u} [PartialOrder C] {C' : Type u} [PartialOrder C']
+
+/-- **The pullback of a map over a commuting square** `r' ∘ b = a ∘ r`. -/
+def pull (c : HomOver p p' a) (r : C →o E) (r' : C' →o E') (b : C →o C')
+    (hsq : ∀ z, r' (b z) = a (r z)) : HomOver (p.pullback r) (p'.pullback r') b where
+  toFun := ⟨fun z => ⟨(b z.1.1, c.toFun z.1.2),
+      (hsq _).trans ((congrArg a z.2).trans (c.proj_toFun _).symm)⟩,
+    fun _ _ h => ⟨b.monotone h.1, c.toFun.monotone h.2⟩⟩
+  proj_toFun _ := rfl
+  frame_mono x s t hst := by
+    have := c.frame_mono (r x) (s := (pullFibreIso r p x) s) (t := (pullFibreIso r p x) t) hst
+    exact p'.fibre_fLE_of_eq (hsq x).symm rfl rfl this
+
+lemma pull_toFun (c : HomOver p p' a) (r : C →o E) (r' : C' →o E') (b : C →o C')
+    (hsq : ∀ z, r' (b z) = a (r z)) (z : PullTotal p r) :
+    (c.pull r r' b hsq).toFun z = ⟨(b z.1.1, c.toFun z.1.2),
+      (hsq _).trans ((congrArg a z.2).trans (c.proj_toFun _).symm)⟩ := rfl
+
+/-- The pullback of a fibrewise endpoint-preserving coarsening is one. -/
+theorem pull_fib_isEPC (c : HomOver p p' a) (hc : ∀ x, (c.fib x).IsEPC) (r : C →o E)
+    (r' : C' →o E') (b : C →o C') (hsq : ∀ z, r' (b z) = a (r z)) (x : C) :
+    ((c.pull r r' b hsq).fib x).IsEPC :=
+  Hom.IsEPC.of_iso (hc (r x)) ((p.fibre (r x)).isoOfOrderIso _)
+    ((p'.fibreIsoOfEq (hsq x).symm).trans ((p'.fibre (r' (b x))).isoOfOrderIso _).symm)
+    fun s => by
+      apply (pullFibreIso r' p' (b x)).injective
+      apply Subtype.ext
+      change c.toFun s.1.1.2 = ((pullFibreIso r' p' (b x)) ((pullFibreIso r' p' (b x)).symm _)).1
+      rw [OrderIso.apply_symm_apply]
+      exact Eq.trans rfl (p'.fibreIsoOfEq_val (hsq x).symm
+        ((c.fib (r x)).toFun (((p.fibre (r x)).isoOfOrderIso (pullFibreIso r p x)).toOrderIso
+          s))).symm
 
 end HomOver
 
