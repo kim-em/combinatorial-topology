@@ -522,6 +522,43 @@ async function main() {
     await fa0.locator('g.nslice-wire[data-gen=f]').first().click()
     await waitForText(viewer.locator('[data-testid=picked]'), 'f (dim 1) at R0')
     log('✓ explorer: assoc frames R0 = (m f) ; m with wires, S0 = assoc; a wire picks its occurrence')
+    // the 3D view (WebGL2): a click goes through the id buffer to the precise occurrence, and
+    // the linked 2D slice shows it selected
+    await viewer.locator('[data-testid=mode-3d]').click()
+    const canvas = viewer.locator('[data-testid=gl-canvas]')
+    await canvas.waitFor({ timeout: 120000 })
+    const screen = JSON.parse(await canvas.getAttribute('data-screen'))
+    const pts = await page.evaluate(() => {
+      const c = document.querySelector('[data-testid=gl-canvas]')
+      return c ? 'ok' : 'none'
+    })
+    assert.equal(pts, 'ok')
+    assert.ok(screen.length >= 3, `singular strata on screen: ${JSON.stringify(screen)}`)
+    await page.screenshot({ path: join(outDir, 'viewer-assoc-3d.png'), fullPage: true })
+    let pickedAssoc = false, pickedM = false
+    for (const p of screen) {
+      await canvas.click({ position: { x: p.x, y: p.y } })
+      await new Promise(r => setTimeout(r, 150))
+      const txt = (await viewer.locator('[data-testid=picked]').textContent().catch(() => '')) ?? ''
+      const want = p.occ.split('.').map(Number)
+      const names = want.map(h => h % 2 === 0 ? `R${h / 2}` : `S${(h - 1) / 2}`).join(' ')
+      if (!txt.includes(`at ${names}`)) continue // occluded by another stratum: the nearest id won
+      const linked = viewer.locator('[data-testid=linked-slice]')
+      await linked.locator('svg').waitFor({ timeout: 60000 })
+      if (txt.startsWith('Selected: assoc')) pickedAssoc = true
+      if (txt.startsWith('Selected: m')) {
+        pickedM = true
+        assert.equal(await linked.locator(`g.nslice-vertex[data-occ="${p.occ}"]`).count(), 1, 'the linked slice holds the picked occurrence')
+      }
+    }
+    assert.ok(pickedAssoc && pickedM, `picked assoc (${pickedAssoc}) and an m line (${pickedM}) through the id buffer`)
+    await page.screenshot({ path: join(outDir, 'viewer-assoc-3d-picked.png'), fullPage: true })
+    log('✓ 3D view (WebGL2): id-buffer picks of assoc and of an m line give their occurrences; the linked 2D slice selects them')
+    // context loss: the SVG slices take over
+    await page.evaluate(() => document.querySelector('[data-testid=gl-canvas]').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+    await viewer.locator('[data-testid=gl-fallback] [data-testid=frames] [data-testid=frame-2] svg').waitFor({ timeout: 60000 })
+    log('✓ 3D view: after a lost WebGL context the SVG frames are shown')
+    await viewer.locator('[data-testid=mode-explore]').click()
 
     await show(vd, '#diagram_view wCell')
     await waitForText(viewer.locator('summary').first(), 'wCell')
@@ -571,6 +608,18 @@ async function main() {
     assert.deepEqual([...seen].sort(), ['R0', 'R1', 'S0'], 'playing visits every frame and loops')
     log('✓ movie: source/target, step, scrub, next-event (S0 · w, its boundaries checked), play with loop at 4×')
     await viewer.locator('[data-testid=mode-explore]').click()
+    // no WebGL2 at all: the 3D view of the half braid falls back to SVG slices
+    await page.evaluate(() => {
+      const orig = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : orig.call(this, k, ...a) }
+    })
+    await show(vd, '#diagram_view halfBraidCell')
+    await waitForText(viewer.locator('summary').first(), 'halfBraidCell')
+    await viewer.locator('[data-testid=mode-3d]').click()
+    await waitForText(viewer.locator('[data-testid=gl-fallback]'), 'WebGL2 is not available')
+    await viewer.locator('[data-testid=gl-fallback] [data-testid=frame-4] svg').waitFor({ timeout: 60000 })
+    await page.screenshot({ path: join(outDir, 'viewer-nowebgl.png'), fullPage: true })
+    log('✓ 3D view without WebGL2: SVG slices')
 
     const hookErrors = consoleErrors.filter(e => /hook|Invalid|Minified React/i.test(e))
     assert.deepEqual(hookErrors, [], 'no React hook errors (single React copy)')

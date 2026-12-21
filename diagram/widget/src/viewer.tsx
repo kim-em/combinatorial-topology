@@ -18,6 +18,7 @@ import type { PanelWidgetProps } from '@leanprover/infoview'
 import { NScene, NAxis, validateNScene, heightName, breadcrumbs, listView, genName } from './nscene'
 import { buildBuffers, genColour, Buffers } from './geom'
 import { PROTOCOL_VERSION } from './scene'
+import { Gl3D } from './view3d'
 
 export type ViewerProps = PanelWidgetProps & { view: any; title: string; dim: number }
 
@@ -257,6 +258,45 @@ function Movie({ view, path, axis, settings, selected, onPick }: {
     </div>)
 }
 
+/** The 3D view of the 3-slice at `path` (WebGL2, id-buffer picking), with the linked 2D slice
+of the picked occurrence; the SVG frames when WebGL2 is unavailable. */
+function View3D({ view, path, sliceDim, settings, picked, setPicked }: {
+  view: any; path: number[]; sliceDim: number; settings: ViewerSettings
+  picked?: Picked; setPicked: (p: Picked, s: NScene) => void
+}) {
+  const { scene, error } = useNScene(view, path, 3)
+  const [unavailable, setUnavailable] = React.useState<string>()
+  const linked = picked && picked.occ.length === path.length + 3 && path.every((h, k) => picked.occ[k] === h)
+    ? [...path, picked.occ[path.length]] : undefined
+  const linkedScene = useNScene(view, linked ?? path, 2)
+  if (sliceDim !== 3) return <div>The 3D view shows a 3-dimensional slice: lock {sliceDim - 3} more outer coordinate(s).</div>
+  if (error) return <div>{error}</div>
+  if (!scene?.slice) return <div>Loading…</div>
+  if (scene.slice.truncated) return <div>This slice is too large to send; lock another coordinate.</div>
+  const s = scene
+  return <div data-testid="view3d">
+    {unavailable
+      ? <div data-testid="gl-fallback">
+          <div style={{ fontSize: 11 }}>{unavailable}: showing the SVG slices instead.</div>
+          <SliceBody view={view} scene={{ ...s, slice: undefined }} path={path} settings={settings}
+            selected={picked?.occ} onPick={setPicked} />
+        </div>
+      : <Gl3D scene={s} flip={settings.flip} selected={picked?.occ} onUnavailable={setUnavailable}
+          onPick={i => {
+            const p = s.slice!.points[i]
+            const ports = [...new Set(s.slice!.edges.filter(e => (e.src === i || e.tgt === i) && e.port)
+              .map(e => `${e.src === i ? 'out' : 'in'} ${e.port}`))]
+            setPicked({ occ: p.occ, gen: p.gen, dim: p.dim, ports }, s)
+          }} />}
+    {!unavailable && linked && linkedScene.scene &&
+      <div data-testid="linked-slice" style={{ marginTop: 4 }}>
+        <div style={{ fontSize: 11 }}>linked 2D slice at {heightName(linked[linked.length - 1])} (the picked occurrence's height):</div>
+        <SliceBody view={view} scene={linkedScene.scene} path={linked} settings={settings}
+          selected={picked?.occ} onPick={setPicked} />
+      </div>}
+  </div>
+}
+
 /** The textual description of a selected occurrence. */
 export function describePicked(s: NScene, p: Picked): string {
   const at = p.occ.map(heightName).join(" ")
@@ -272,7 +312,7 @@ export function DiagramViewer(props: ViewerProps) {
   const free = scene?.axes.find(a => a.locked === undefined)
   const sliceDim = props.dim - path.length
   const z = (f: number) => setSettings({ ...settings, zoom: Math.min(3, Math.max(0.4, +(settings.zoom * f).toFixed(2))) })
-  const [mode, setMode] = React.useState<'explore' | 'movie'>('explore')
+  const [mode, setMode] = React.useState<'explore' | 'movie' | '3d'>('explore')
   return (
     <details open className="diagram-viewer" data-testid="diagram-viewer">
       <summary className="mv2 pointer">Diagram viewer: <code>{props.title}</code> ({props.dim}-diagram)</summary>
@@ -290,6 +330,8 @@ export function DiagramViewer(props: ViewerProps) {
               title="all heights of the free axis side by side">slices</button>
             <button data-testid="mode-movie" disabled={mode === 'movie'} onClick={() => setMode('movie')}
               title="play the free axis one height at a time">movie</button>
+            <button data-testid="mode-3d" disabled={mode === '3d'} onClick={() => setMode('3d')}
+              title="WebGL2 view of a 3-dimensional slice, with id-buffer picking">3D</button>
           </span>
         </div>
         {error && <div data-testid="viewer-error" style={{ opacity: 0.8 }}>{error}</div>}
@@ -311,6 +353,8 @@ export function DiagramViewer(props: ViewerProps) {
               ? <Movie view={props.view} path={path} axis={free} settings={settings} selected={picked?.p.occ}
                   onPick={(p, sc) => setPicked({ p, scene: sc })} />
               : <div>The slice is a point: there is nothing to play.</div>)}
+            {mode === '3d' && <View3D view={props.view} path={path} sliceDim={sliceDim} settings={settings}
+              picked={picked?.p} setPicked={(p, sc) => setPicked({ p, scene: sc })} />}
           </div>
           {picked && <div data-testid="picked" style={{ fontSize: 12, margin: '4px 0' }}>
             Selected: <span className="font-code">{describePicked(picked.scene, picked.p)}</span></div>}
