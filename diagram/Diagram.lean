@@ -15,5 +15,6 @@ import Diagram.Tactic.Template.Breadth
 import Diagram.Tactic.Bicategory
 import Diagram.Theory.Comparison
 import Diagram.Theory.Reflection
+import Diagram.Theory.Normalize.Relative
 
 /-! Mathlib-only diagram calculus, tactics and InfoView editor. -/
