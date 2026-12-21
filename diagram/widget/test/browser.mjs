@@ -611,6 +611,7 @@ async function main() {
     // no WebGL2 at all: the 3D view of the half braid falls back to SVG slices
     await page.evaluate(() => {
       const orig = HTMLCanvasElement.prototype.getContext
+      window.__origGetContext = orig
       HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : orig.call(this, k, ...a) }
     })
     await show(vd, '#diagram_view halfBraidCell')
@@ -620,6 +621,64 @@ async function main() {
     await viewer.locator('[data-testid=gl-fallback] [data-testid=frame-4] svg').waitFor({ timeout: 60000 })
     await page.screenshot({ path: join(outDir, 'viewer-nowebgl.png'), fullPage: true })
     log('✓ 3D view without WebGL2: SVG slices')
+    await page.evaluate(() => { HTMLCanvasElement.prototype.getContext = window.__origGetContext })
+
+    // ---- internal editor: picks drive checked steps ----
+    console.log('internal editor (diagram? internal) in the real InfoView')
+    const ie = await ed.open(join(here, 'fixtures', 'InternalEdit.lean'))
+    const at2 = 'diagram? internal using Mon\n    start fff'
+    const moveBtn = line => viewer.locator(`[data-testid=internal-moves] button[data-line="${line}"]`)
+    const doMove = async (line) => {
+      await moveBtn(line).waitFor({ timeout: 120000 })
+      const v = ie.version
+      await moveBtn(line).click()
+      await waitFor(() => ie.version > v, `edit for ${line}`)
+      await ed.settle(ie.uri)
+      log(`✓ clicked → ${line}`)
+    }
+    const wireAt = occ => viewer.locator(`svg[data-testid=slice-svg] g.nslice-wire[data-occ="${occ}"]`).first()
+    await show(ie, at2)
+    await waitForText(viewer.locator('summary').first(), 'current cell')
+    await wireAt('0.3').waitFor({ timeout: 180000 }).catch(async e => {
+      await page.screenshot({ path: join(outDir, 'failure.png'), fullPage: true })
+      console.error('viewer html:', (await viewer.innerHTML()).slice(0, 3000))
+      throw e
+    })
+    await wireAt('0.3').click()
+    await waitForText(viewer.locator('[data-testid=internal-moves]'), 'attach m at target #2')
+    await page.screenshot({ path: join(outDir, 'iedit-2d-moves.png'), fullPage: true })
+    await doMove('attach m at target #2')
+    await wireAt('2.1').waitFor({ timeout: 120000 })
+    await wireAt('2.1').click()
+    await doMove('attach m at target')
+    await wireAt('4.1').waitFor({ timeout: 120000 })
+    await wireAt('4.1').click()
+    await doMove('finish f1')
+    assert.ok(ie.text.includes('    attach m at target #2\n    attach m at target\n    finish f1'), 'the 2D steps are in the source')
+    // 3D: pick an m line in the WebGL2 view of the identity on (m f) ; m, attach assoc
+    await show(ie, 'diagram? internal using Mon\n    start monL')
+    await waitForText(viewer.locator('summary').first(), '(3-diagram)')
+    await viewer.locator('[data-testid=mode-3d]').click()
+    const cv = viewer.locator('[data-testid=gl-canvas]')
+    await cv.waitFor({ timeout: 120000 })
+    const sc = JSON.parse(await cv.getAttribute('data-screen'))
+    let moved = false
+    for (const p of sc) {
+      await cv.click({ position: { x: p.x, y: p.y } })
+      try { await moveBtn('attach assoc at target').waitFor({ timeout: 5000 }); moved = true; break } catch {}
+    }
+    assert.ok(moved, '3D pick offers attach assoc')
+    await page.screenshot({ path: join(outDir, 'iedit-3d-moves.png'), fullPage: true })
+    await doMove('attach assoc at target')
+    const topFrame = viewer.locator('[data-testid=frames] [data-testid=frame-2]')
+    await topFrame.locator('g.nslice-vertex').first().waitFor({ timeout: 120000 })
+    await topFrame.locator('g.nslice-vertex').first().click()
+    await doMove('finish monR')
+    assert.deepEqual(lean.errors(ie.uri), [], 'the edited fixture has no errors')
+    const ieReplay = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayInternalEdit.lean'), 'utf8')
+    const ieBody = t => t.split('\n').filter(l => !l.includes('-- editor only') && !l.startsWith('-- GENERATED') && !l.startsWith('-- inserted')).join('\n')
+    assert.equal(ieBody(ie.text), ieBody(ieReplay), 'the clicked document equals ReplayInternalEdit.lean')
+    log('✓ internal editor: 2D picks → attach m #2, attach m, finish; 3D pick → attach assoc, finish; equals the replay')
 
     const hookErrors = consoleErrors.filter(e => /hook|Invalid|Minified React/i.test(e))
     assert.deepEqual(hookErrors, [], 'no React hook errors (single React copy)')

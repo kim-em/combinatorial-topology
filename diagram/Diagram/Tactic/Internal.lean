@@ -502,8 +502,24 @@ def parseSel (stx : Syntax) : TacticM (List Boundary) := do
     | "target" => pure Boundary.target
     | p => throwErrorAt stx "diagram [decode/version]: `{p}` is not a boundary selector (source/target)"
 
-elab_rules : tactic
-  | `(tactic| diagram internal using $tmpl:ident $steps*) => withMainContext do
+/-- The state of an internal block after its steps: the presentation, the cell dimension
+`n + 1`, the goal's boundaries `s`, `t`, the current code, and whether `finish` closed the goal. -/
+structure InternalState where
+  P : CheckedPres
+  Pe : Expr
+  n : Nat
+  s : Diag n
+  t : Diag n
+  cur : Option (Diag (n + 1))
+  closed : Bool
+
+/-- Run the steps of an internal block on the main goal.  With `requireFinish` (the
+`diagram internal` tactic) a block that does not end with `finish` is an error and the goal
+is closed; without it (the editor marker `diagram? internal`), the state after the steps is
+returned and an unfinished goal is left open. -/
+def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep))
+    (requireFinish : Bool := true) :
+    TacticM InternalState := withMainContext do
     let goal ← getMainGoal
     let ty ← whnfR (← instantiateMVars (← goal.getType))
     let_expr Diagram.Internal.Cell Pe ke se te := ty
@@ -599,7 +615,13 @@ elab_rules : tactic
         goal.assign term
         closed := true
       | _ => throwErrorAt step "diagram [decode/version]: unknown step"
-    unless closed do throwError "diagram [decode/version]: the block must end with `finish`"
-    replaceMainGoal []
+    if requireFinish then
+      unless closed do throwError "diagram [decode/version]: the block must end with `finish`"
+    if closed then replaceMainGoal []
+    return { P, Pe, n, s, t, cur, closed }
+
+elab_rules : tactic
+  | `(tactic| diagram internal using $tmpl:ident $steps*) => do
+    discard <| runInternalBlock tmpl steps
 
 end Diagram.Tactic.Internal
