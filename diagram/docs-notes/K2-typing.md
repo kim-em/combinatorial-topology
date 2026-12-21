@@ -13,6 +13,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/Nbhd.lean` | Embedding trees `Emb`, `restrict`, `pullback`, and the minimal neighbourhood `nbhd` of a point, defined at every level. |
 | `Diagram/Typing/NbhdOrder.lean` | The poset of points `𝒢ⁿ(X)` of a dense diagram (`le`), the realisation relation `rel f` of a map, good embeddings, and their laws (`PtBnd`): `rel` is closed under the orders, functorial (`rel (f ≫ g) = rel f ∘ rel g`), and `le` is transitive. |
 | `Diagram/Typing/NbhdMin.lean` | `nbhd` is Dorn's minimal neighbourhood: `nbhd_spec`, `nbhd_minimal`, `nbhd_downClosed`. |
+| `Diagram/Typing/PointDec.lean` | Code points are Dorn's points: `labD` (the label at a dense point), `mem_points_iff`, `labelAt_eq_labD`, `localTyped_iff_dense`, `nbhd_points`. |
 | `Diagram/Typing/Sound.lean` | Decode soundness: `ObjSound`/`MorSound`, `decZ_sound` (one level), level zero, `decD_sound_one`. |
 | `Diagram/Typing/SoundMor.lean` | `MorSound` one level up (`morSound_succOps`), `DecId` one level up, the slices of a spliced diagram (`segsOK_slices`), position lemmas for segments and merged witnesses. |
 | `Diagram/Typing/DecComp.lean` | `mergeSegs_flat` (the singular witnesses of a merged composite, by position), `segsOK_wit`, `decComp_succOps`. |
@@ -20,6 +21,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/SoundAll.lean` | The bundle `Sound`, `compAssoc_of_dec`, `Sound.succ`, `sound0`, `compOK0`; `sound_ops`, `decD_sound`, `decR_sound`: every dimension. |
 | `Diagram/Typing/Typed.lean` | Boolean equality `eqOps` and `eqOps_sound`; `nf` (N3 normal form, empty sink); `idTo`; `sides`, `PointTyped`, `LocalTyped`, `pointOK`, `checkLocal`; `pointOK_iff`, `checkLocal_iff`. |
 | `Tests/Typing/Local.lean` | Kernel `decide` checks on K1's monoid. Typed: `x`, `f`, `m`, `e`, `(m f);m`, `f m`, `assoc`, plus `labelLawful?`. Rejected: `m`'s cone with the wrong generator, the wrong orientation, or a mislabelled port. |
+| `Tests/Typing/Nbhd.lean` | On `m`: neighbourhoods of every dense point and of every code point, agreement of `labelAt` and `labD` on concrete points, and an axiom audit. |
 
 ## 2. The predicate
 
@@ -112,8 +114,13 @@ first regular height that hits it, or `fwd ≫ singC`. `contrib_rr`, `contrib_a`
 show that every other path gives the same preimage. They use the conditions of `ZMap.OK` (`left`,
 `right`, `inner`, `empty`), tightness, and functoriality one level down.
 
-Not yet connected: the points of a code (`points`, `Typing/Point.lean`) against the valid points
-of its decoding, so `LocalTyped` still quantifies over code points.
+**Code points are Dorn's points** (`PointDec`). If a code `d` decodes to `D`, then
+`p ∈ points d ↔ le D p p` (`mem_points_iff`), and the label of the code at `p` is the label of `D`
+at `p` (`labelAt_eq_labD`, with `labD` read off the zigzag). No checking is needed, since decoding
+succeeds only when every slice decodes. So `LocalTyped` quantifies exactly over the points of
+`𝒢ᵐ(D)` (`localTyped_iff_dense`). For a checked code under `LabelLawful`, every code point has its
+minimal neighbourhood in `D`, the restriction to it exists, and its image is the down-set of the
+point (`nbhd_points`, from `decD_sound` and `nbhd_spec`).
 
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
