@@ -143,4 +143,45 @@ theorem standardSpherePair_desuspend {Lo K : Set P} {d : ℕ} :
     refine ⟨by omega, ?_⟩
     rwa [Nat.sub_sub, Nat.sub_sub, Nat.add_comm 1 d] at h3
 
+/-! ### Lower links at flat vertices -/
+
+variable {z : P}
+
+local notation "vz" => AbstractSimplicialComplex.vertex (orderComplex P) z
+
+/-- **Standard lower links from flatness at a vertex** (the necessity half of Wei's Prop 3.12, at
+a vertex).  Let `X ⊇ openStar z`, and let `A` agree on the open star with the cells of a set
+`K ∋ z` that is upward closed below `z`.  If the upper link of `z` is a PL `(d - 1)`-sphere and `A`
+is locally flat in `X` at `vertex z` in dimensions `(r, s)`, then `d ≤ s` and the lower link with
+the cells of `K` is a standard `(r - d, s - d)` sphere pair.  This is the converse of
+`locallyFlatAt_of_links`. -/
+theorem links_of_locallyFlatAt {X A : Set (OrdReal P)} {K : Set P} (hX : openStar z ⊆ X)
+    (hA : ∀ x ∈ openStar z, x ∈ A ↔ leastVertex x ∈ K) (hzK : z ∈ K)
+    (hK : ∀ y y', y ≤ y' → y' < z → y ∈ K → y' ∈ K) {d r s : ℕ}
+    (hup : StandardSpherePair (spanned (Ioi z)) ∅ d 0) (h : LocallyFlatAt X A vz r s) :
+    d ≤ s ∧ StandardSpherePair (spanned (Iio z)) (spanned (K ∩ Iio z)) (r - d) (s - d) := by
+  have hX' : X ∩ openStar z = spanned univ ∩ openStar z := by
+    have hu : spanned (univ : Set P) = univ := eq_univ_of_forall fun x p _ => mem_univ p
+    rw [inter_eq_right.2 hX, hu, univ_inter]
+  have hlink := standardSpherePair_link_of_locallyFlatAt (mem_univ z) hX'
+    (B := spanned ((K ∩ Iio z) ∪ Ioi z)) (fun y hy _ t ht ht0 ht1 => by
+      have hc := conePt_mem_openStar_of_lt hy ht ht1
+      rw [hA _ hc]
+      have hsupp {p : P} : p ∈ (conePt hy t ht).val.support ↔ p = z ∨ p ∈ y.val.support :=
+        mem_support_conePt hy ht ht0 ht1
+      constructor
+      · intro hl p hp
+        rcases hy hp with hpz | hpz
+        · exact Or.inl ⟨hK _ _ (leastVertex_le _ (hsupp.2 (Or.inr hp))) hpz hl, hpz⟩
+        · exact Or.inr hpz
+      · intro hy'
+        rcases hsupp.1 (leastVertex_mem (conePt hy t ht)) with hl | hl
+        · rw [hl]; exact hzK
+        · rcases hy' hl with hl' | hl'
+          · exact hl'.1
+          · exact absurd ((leastVertex_le _ (hsupp.2 (Or.inl rfl))).trans_lt hl')
+              (lt_irrefl _)) h
+  rw [univ_inter] at hlink
+  exact standardSpherePair_desuspend (fun a ha b hb => lt_trans ha hb) hup hlink
+
 end FCT.Geometry
