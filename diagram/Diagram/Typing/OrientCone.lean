@@ -729,23 +729,24 @@ theorem invConeTyped (hL : LabelLawful P.sig) (hB : BoundariesTyped P) {inv : Ge
   rcases apex_points (n + 1) D hS p hp' with rfl | ⟨k, i, q, hk, rfl⟩
   · -- the apex
     have hI := idOK_iter (lawful_labLevel hL) (n + 1)
-    refine ⟨D, D, ?_, rfl⟩
-    have hr : refCodeI P inv ⟨g, .neg⟩ = some ⟨n + 1, ic⟩ := by
-      simp [refCodeI, hc, refOf, hi, h, Except.toOption]
-    unfold sidesI
-    simp only [hlab, hr, hD, nbhd_center hL (n + 1) D hok hS, hI.res D hok, idTo,
-      Option.bind_eq_bind, Option.bind_some, ↓reduceDIte]
-    rfl
+    refine ⟨⟨g, .neg⟩, hlab, ⟨n + 1, ic⟩, ?_, D, D, ?_, rfl⟩
+    · simp [refsI, hc, refsOf, hi, h, Except.toOption]
+    · unfold sidesR
+      simp only [hD, nbhd_center hL (n + 1) D hok hS, hI.res D hok, idTo,
+        Option.bind_eq_bind, Option.bind_some, ↓reduceDIte]
+      rfl
   -- every other point is typed and positively oriented
   obtain ⟨m, rfl⟩ : ∃ m, n = m + k := ⟨n - k, by omega⟩
   have hX := (vEnd_glob P.sig m (i == 1) hL k).1 D hok hglob
   have hpt : PointTypedD P (m + k + 1) D _ := pointTypedD_end hL m (bdE_ok m _ k D hok) ?_
     (i == 1) (m + k + 1) (by omega) hX (inImg_end hL m k D hok hS i q hp')
   · obtain ⟨⟨c, hc', hpos⟩, N, G, hsd, hnf⟩ := hpt
-    refine ⟨N, G, ?_, hnf⟩
-    rw [sidesI_pos P inv _ _ _ ((labelAt_eq_labD _ hD _).trans hc') hpos,
-      sides_eq_sidesD P _ hD]
-    exact hsd
+    have hl := (labelAt_eq_labD _ hD _).trans hc'
+    rw [← sides_eq_sidesD P _ hD] at hsd
+    rcases hx : coneOf P c.gen with _ | x
+    · simp [sides, hl, hx] at hsd
+    refine ⟨c, hl, x, by rw [refsI_pos P inv hpos, hx]; simp, N, G, ?_, hnf⟩
+    rw [sidesR_cone P _ _ _ hl hx]; exact hsd
   -- the boundary is typed
   cases k with
   | zero =>
