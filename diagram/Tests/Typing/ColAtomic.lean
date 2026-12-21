@@ -1,4 +1,4 @@
-import Diagram.Typing.ColAtomicProof
+import Diagram.Typing.ColAtomicShape
 import Diagram.Tactic.Internal
 
 /-! # K2 per-column atomicity from typing: an instance of `ConesUF` and the axiom audit -/
@@ -52,4 +52,28 @@ end K2ColAtomicTest
 /-- info: 'Diagram.Typing.colAtomic_shape' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms colAtomic_shape
+
+/-- info: 'Diagram.Typing.restrict_slUF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms restrict_slUF
+
+/-- info: 'Diagram.Typing.pb_slUF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms pb_slUF
+
+/-- info: 'Diagram.Typing.dec3_slUF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms dec3_slUF
+
+/-- info: 'Diagram.Typing.nbRes_slices1UF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms nbRes_slices1UF
+
+/-- info: 'Diagram.Typing.colAtomic_shape_uf3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms colAtomic_shape_uf3
+
+/-- info: 'Diagram.Typing.topDeg_square' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms topDeg_square
 
