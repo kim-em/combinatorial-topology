@@ -60,6 +60,9 @@ public import Diagram.Typing.PassiveCovTyped
 public import Diagram.Typing.ColAtomic
 public import Diagram.Typing.ColCovSet
 public import Diagram.Typing.ColCovTyped
+public import Diagram.Typing.ColAtomicProof
+public import Diagram.Typing.ColAtomicShape
+public import Diagram.Typing.ColWin
 public import Diagram.Typing.ShiftComp
 public import Diagram.Typing.AttachUp
 public import Diagram.Typing.CheckCtx
