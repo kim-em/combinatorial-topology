@@ -1,0 +1,334 @@
+# Roadmap: finite stratifications and entrance paths
+
+**Summary.** A finite stratification divides a space into finitely many connected pieces, the
+strata, ordered by which strata meet the closures of which. The order is read in the *entrance*
+direction, from a generic stratum to the more special strata in its closure, and the stratification
+is recorded by a continuous *characteristic map* to the index poset with its Alexandrov topology of
+lower sets. This roadmap builds the finite theory: the incidence order of a finite connected
+partition, the characterization of stratifications as quotient maps with connected fibres, the
+classifying stratification of the realization of a finite poset, stratified maps and their mapping
+spaces, and the simplicial set of entrance paths. The headline theorems are these.
+
+- *Incidence and quotients.* For a finite partition of a space into nonempty connected subsets, the
+  relation "the closure of `X_s` meets `X_t`" generates a preorder; when it is a partial order the
+  characteristic map is continuous for the topology of lower sets, the parts are locally closed,
+  and the characteristic map is open exactly when the frontier condition holds. Stratifications
+  are the same as quotient maps onto finite posets with nonempty connected fibres, and a continuous
+  map to a finite poset whose fibres have finitely many components has a coarsest refinement with
+  connected fibres.
+- *Classifying stratifications.* For a finite poset `P`, sending a point of the realization
+  `|Δ(P)|` of the order complex to the least element of its support is a stratification with
+  entrance poset `P`, conical at every point, through which every monotone map of posets is
+  realized. The open-cell stratification of a finite regular CW complex is isomorphic to the
+  classifying stratification of its entrance poset.
+- *Entrance paths.* The stratified maps from the classifying stratifications of the simplices
+  `[n]` form a simplicial set with a map to the nerve of the entrance poset. For finite regular
+  cell complexes and their open constructible subsets this map is a categorical equivalence, so
+  entrance paths up to homotopy form the entrance poset.
+
+The roadmap builds on Mathlib's Alexandrov and upper/lower-set topologies, connectedness and
+quotient maps, compact-open mapping spaces, simplicial sets and nerves, and on Tau Ceti's finite
+stratifications (`TauCeti.FiniteStratification`, `TauCeti.IsStratification`), order complexes and
+quasicategory theory. RegularCellComplexes supplies the reconstruction of regular cell complexes
+from their face posets used in Layers 2 and 3. AlgebraicTopologyPartII §16.1a owns smooth
+stratifications with the frontier condition; its incidence order of open simplices is the order
+dual of the entrance order here. ImplicitAtlases §6.1 owns the cell-like stratifications from
+which `TauCeti.IsStratification` comes.
+
+- **Layer 1** defines finite connected stratifications, their incidence order and characteristic
+  maps, and characterizes them as quotient maps; it constructs connected refinements and
+  coarsenings.
+- **Layer 2** constructs the classifying stratification of a finite poset, compares regular cell
+  complexes with it, and builds stratified mapping spaces and stratumwise bundles.
+- **Layer 3** constructs the simplicial set of entrance paths and proves the comparison with the
+  nerve for regular cell complexes.
+
+## Conventions
+
+- *Entrance order.* Strata are indexed by a finite partial order in which `s ≤ t` means that `X_t`
+  is more special than `X_s`: an arrow goes from a generic stratum to a stratum in its closure. For
+  a cell complex it goes from a cell to its faces. The *face order* (or exit order), in which a
+  face is below the cells it bounds, is the order dual, written `Pᵒᵈ`. Tau Ceti's
+  `TauCeti.IsStratification σ`, whose preimages of `Iic s` are closed, is stated for the face
+  order: a stratification here is `IsStratification` for the index `Pᵒᵈ`. AlgebraicTopologyPartII
+  §16.1a orders strata by `i < j` iff `X_i ⊆ closure X_j`, also the face order.
+- *Index topology.* A finite poset `P` carries the topology whose open sets are the lower sets,
+  Mathlib's `Topology.WithLowerSet P`; it is Alexandrov discrete. A *characteristic map* is a
+  continuous map `σ : X → WithLowerSet P`. The open sets of the index are the *open stars*
+  `Iic t = {s : s ≤ t}`.
+- *Connected* means nonempty and connected (Mathlib `IsConnected`).
+- *Order complexes* are Tau Ceti's `AbstractSimplicialComplex.orderComplex P`, faces the nonempty
+  finite chains, realized with the weak topology. The *support* of a point of `|Δ(P)|` is the chain
+  of its nonzero barycentric coordinates.
+- *Simplices.* `[n]` is `Fin (n + 1)` with its order, and the stratified `n`-simplex is the
+  classifying stratification of `[n]`. Its strata are, for each `i`, the points whose least support
+  element is `i`; the vertex `n` is the most special stratum.
+- *Mapping spaces* carry the compact-open topology (`ContinuousMap`); exponential laws assume
+  locally compact Hausdorff spaces, and the hypothesis is written.
+
+## Layer 1: finite partitions and characteristic maps
+
+### 1.1 Incidence
+
+Let `X` be a topological space with a finite partition into connected parts `(X_s)_(s ∈ S)`. Let `≤`
+be the preorder on `S` generated by `s → t` iff `closure X_s ∩ X_t ≠ ∅`. The partition is a
+**finite connected stratification** if `≤` is antisymmetric; its *entrance poset* is `(S, ≤)` and its
+*characteristic map* sends `x` to the index of its part. Prove:
+
+- for any finite partition into connected parts, the characteristic map is continuous for the
+  lower-set topology of the preorder: the union of the parts over an upper set is closed, since
+  it contains the finitely many closures of its parts;
+- for a stratification, every part is locally closed, the intersection of the open union over
+  `Iic s` with the closed union over `Ici s`; the parts form a `TauCeti.FiniteStratification`, and
+  the characteristic map, read in `Sᵒᵈ`, satisfies `TauCeti.IsStratification`
+  (`TauCeti.isStratification_iff_continuous`, through Mathlib's `WithUpperSet.toDualHomeomorph`);
+- the entrance order is the least partial order on `S` for which the characteristic map is
+  continuous: for every partial order `≤'` with `σ : X → WithLowerSet (S, ≤')` continuous, `s ≤ t`
+  implies `s ≤' t`;
+- **frontier.** The frontier condition, `closure X_s ∩ X_t ≠ ∅ → X_t ⊆ closure X_s`, holds iff the
+  characteristic map is open; then `closure X_s` is the union of the `X_t` with `s ≤ t`, and `s ≤ t`
+  iff `X_t ⊆ closure X_s`;
+- a stratification restricts to every open subset and to every union of parts that is locally
+  closed, and products of stratifications are stratifications indexed by the product order.
+
+*Needs:* Mathlib `Topology.WithLowerSet`, `Topology.IsLowerSet`, `AlexandrovDiscrete`,
+`IsConnected`, `IsLocallyClosed`, `closure`, `Relation.ReflTransGen`; Tau Ceti
+`TauCeti.FiniteStratification`, `TauCeti.IsStratification`, `TauCeti.isStratification_iff_continuous`.
+
+**Checks.**
+
+- *Cut interval.* `(0, 1)` with parts `(0, 1/2)`, `{1/2}`, `(1/2, 1)` has entrance poset the cospan
+  `a → p ← b`: two generic strata and one point in both closures.
+- *Disconnected part.* For `[0, 1]` with parts `{0, 1}` and `(0, 1)` the parts are not all connected,
+  and the partition is not a stratification in this sense although `{0, 1} ∪ (0, 1)` with the
+  order `(0, 1) < {0, 1}` gives a continuous map; Layer 1.2 splits it.
+- *No frontier condition.* In `ℝ²` the parts `A = {(x, sin (1/x)) : x > 0}`, `B` the segment
+  `{0} × [−2, 2]`, and the remaining connected... the complement of `A ∪ B` is connected, and
+  `closure A ∩ B = {0} × [−1, 1]` is not all of `B`: the incidence order exists and the
+  characteristic map is not open.
+- *Cycle.* Two arcs of a circle, half-open in opposite directions, `[0, π)` and `[π, 2π)`, each meet
+  the closure of the other; the generated preorder identifies them, so this partition is not a
+  stratification.
+
+### 1.2 Quotients, connected refinements and coarsenings
+
+Prove:
+
+- a continuous surjection `f : X → WithLowerSet P` onto a finite poset is a quotient map iff it
+  *realizes covers*: for every cover `s ⋖ t` in `P`, `closure (f⁻¹ {s})` meets `f⁻¹ {t}`;
+- finite connected stratifications of `X` correspond, up to a unique isomorphism of index posets,
+  to quotient maps from `X` onto finite posets whose fibres are connected;
+- **connected refinement.** For a continuous `f : X → WithLowerSet P` onto a finite poset whose
+  fibres have finitely many connected components, the partition of `X` into the components of the
+  fibres is a stratification, with a monotone map of entrance posets to `P` through which `f`
+  factors; it is the coarsest such: every stratification whose characteristic map factors through
+  `f` by a monotone map has parts contained in these components, and factors uniquely through it;
+- **coarsenings.** For a stratification with entrance poset `P`, a monotone surjection
+  `h : P → Q` defines a stratification with characteristic map `h ∘ σ` iff each fibre of `h` is
+  connected in the graph of the relation `→` restricted to it and `h` realizes covers as a map of
+  posets; coarsenings compose, and the coarsening is functorial in `h`.
+
+*Needs:* §1.1; Mathlib `Topology.IsQuotientMap`, `connectedComponentIn`, `IsConnected.union`.
+
+**Checks.**
+
+- The map `[0, 1] → {g < p}` sending `(0, 1)` to `g` and `{0, 1}` to `p` has fibres with one and two
+  components; its connected refinement has entrance poset `{g} < {p₀, p₁}`, the face poset dual of
+  the interval with two endpoints.
+- The constant map of a circle to a point is a stratification with one stratum; the map of the
+  circle onto `{g < p}` with `p` a single point is a stratification with entrance poset
+  `g < p`.
+
+## Layer 2: realization and local geometry
+
+### 2.1 Classifying stratifications and regular cells
+
+For a finite poset `P`, the **classifying stratification** of `P` is
+`λ_P : |Δ(P)| → WithLowerSet P`, sending a point to the least element of its support. Prove:
+
+- `λ_P` is continuous, surjective, a quotient map with connected fibres, and its entrance poset is
+  `P` by the identity; the fibre over `p` is the set of points of the open vertex star of `p`
+  supported in `P_≥p`;
+- a monotone map `g : P → Q` realizes to the simplicial map `|Δ(g)|`
+  (`AbstractSimplicialComplex.orderComplexMap`), and `λ_Q ∘ |Δ(g)| = g ∘ λ_P`; this is functorial;
+- **conicality.** Every point of the fibre over `p` has an open neighbourhood homeomorphic, as a
+  stratified space, to the product of the open cone on `|Δ(P_>p)|`, unstratified, with the open cone
+  on `|Δ(P_<p)|`, stratified by its cone point and the classifying stratification of `P_<p`; the
+  homeomorphism is the identification of the open star of `p` with the open cone on the join
+  `Δ(P_<p) ∗ Δ(P_>p)` and the product decomposition of the cone on a join;
+- a *constructible subset* is a union of strata; a constructible subset is open iff its index set
+  is a lower set, and the classifying stratification restricts to it;
+- **regular cells.** For a finite regular CW complex with face poset `F`, the open cells form a
+  stratification with entrance poset `Fᵒᵈ` and the frontier condition, and the reconstruction
+  homeomorphism of RegularCellComplexes §2.1, `|Δ(F)| ≃ₜ X`, is an isomorphism of stratified spaces
+  from the classifying stratification of `Fᵒᵈ` (since `Δ(Fᵒᵈ) = Δ(F)`, with least and greatest
+  support elements exchanged) to the open-cell stratification;
+- for a finite abstract simplicial complex, the stratification of its realization by open simplices
+  has entrance poset the order dual of its face poset, in agreement with AlgebraicTopologyPartII
+  §16.1a read through `OrderDual`.
+
+*Needs:* §§1.1–1.2; RegularCellComplexes §2.1; Tau Ceti `AbstractSimplicialComplex.orderComplex`,
+`orderComplexMap`, `openStarRealization`, the cone on a realization and the join laws of
+GeometricTopology §11.1.
+
+**Checks.**
+
+- For `P = [1]` the classifying stratification is the closed interval with strata `[0, 1)` and the
+  endpoint `{1}`; the cut interval of §1.1 is the open constructible subset of the classifying
+  stratification of the cospan `a → p ← b`.
+- *Triangle.* For the closed `2`-simplex with its seven open faces the entrance poset is the dual of
+  the poset of nonempty subsets of a three-element set, and the stratification is isomorphic to the
+  classifying stratification of that poset.
+- *Bigon.* The `2`-disk with two vertices, two edges and one `2`-cell has entrance poset with the
+  `2`-cell below both edges and each edge below both vertices; the two edges are distinguished
+  strata with the same incidences.
+
+### 2.2 Stratified maps, mapping spaces and bundles
+
+A **stratified map** from `(X, σ)` to `(Y, τ)` is a continuous map `f` with a monotone map `φ` of
+entrance posets such that `τ ∘ f = φ ∘ σ`. Prove:
+
+- stratified maps over a fixed `φ` form a subspace `C_φ(X, Y)` of `C(X, Y)` with the compact-open
+  topology; for `X`, `Y` locally compact Hausdorff, composition and evaluation are continuous, and
+  for a locally compact Hausdorff `Z` with the trivial stratification, currying is a homeomorphism
+  from stratified maps `Z × X → Y` over `φ ∘ pr` onto `C(Z, C_φ(X, Y))`;
+- a **stratumwise locally trivial bundle** is a stratified map `p : E → B` over a monotone map of
+  entrance posets such that for every stratum `B_b` the restriction of `p` to `p⁻¹(B_b)` is a fibre
+  bundle (Mathlib `IsLocallyTrivial`... the local-triviality property of Mathlib's `FiberBundle`,
+  stated with a fibre that is a stratified space and stratum-preserving trivializations);
+  pullbacks along stratified maps are stratumwise locally trivial;
+- **conical charts.** The stratified spaces of finite regular cell complexes, of finite products of
+  them and of their open constructible subsets are conical at every point, with the charts of
+  §2.1 transported along the homeomorphisms of that section.
+
+*Needs:* §2.1; Mathlib `ContinuousMap`, `ContinuousMap.curry`, `ContinuousMap.continuous_comp'`,
+`ContinuousEval`, `FiberBundle`, `Trivialization`.
+
+**Checks.**
+
+- For `X = Y = [1]` stratified as in §2.1, `C_id(X, Y)` is the space of continuous self-maps of the
+  interval fixing `1` and mapping `[0, 1)` into itself; it is contractible, by the straight-line
+  homotopy to the identity.
+- The projection of the stratified `2`-simplex onto the stratified `1`-simplex collapsing the edge
+  opposite... collapsing the vertices `0, 1` to `0`, induced by the monotone map `[2] → [1]`, is
+  stratified and is not stratumwise locally trivial over the stratum `[0, 1)`... over the vertex
+  `1`, where the fibre is a point and nearby fibres are intervals; it is trivial over the open
+  stratum.
+
+## Layer 3: path comparison
+
+### 3.1 Entrance paths and their simplicial set
+
+An **entrance path** of a stratification `X` is a continuous `γ : [0, 1] → X` with `γ` mapping
+`[0, 1)` into one stratum `X_s` and `γ(1) ∈ X_t`; then `s ≤ t`. The **entrance simplicial set**
+`Entr X` has as `n`-simplices the stratified maps from the stratified `n`-simplex to `X` (over any
+monotone map `[n] → P`), with simplicial operators given by precomposition with the realized
+monotone maps of §2.1. Prove:
+
+- `Entr X` is a simplicial set, functorial in stratified maps; its `1`-simplices are, up to the
+  parametrization of the stratified `1`-simplex by `[0, 1]`, the entrance paths;
+- reading the index of each vertex is a map of simplicial sets `Entr X ⟶ nerve P` (Mathlib
+  `CategoryTheory.nerve` of the poset `P` as a category);
+- the *exit simplicial set*, defined with the stratified simplices reversed, is the opposite
+  simplicial set of `Entr X`, with its map to `nerve Pᵒᵈ`;
+- for the stratified simplex itself, `Entr [n] → nerve [n]` is a bijection on vertices, and on each
+  `m`-simplex its fibres are the spaces of stratified maps over a fixed monotone map, which are
+  contractible.
+
+*Needs:* §§2.1–2.2; Mathlib `SSet`, `CategoryTheory.nerve`, `SimplexCategory`.
+
+**Checks.**
+
+- For the cut interval, the `1`-simplices of `Entr X` from `a` to `p` are the paths leaving `a` and
+  ending at the cut point, and there is no `1`-simplex from `p` to `a`.
+- *A single noncontractible stratum.* For the circle with one stratum, `Entr S¹ → nerve (point)` is
+  not a categorical equivalence: `Entr S¹` is the singular simplicial set of the circle, whose
+  homotopy category is the fundamental groupoid, with automorphism group `ℤ` at each point.
+
+### 3.2 Regular cell complexes
+
+Prove that for a finite regular CW complex `X`, stratified by its open cells, and for every open
+constructible subset `U` of it, `Entr U ⟶ nerve P_U` is a categorical equivalence
+(`TauCeti.IsCategoricalEquivalence`), where `P_U` is the entrance poset of `U`. Route: `Entr U` is a
+quasicategory, by filling inner horns through the conical charts of §2.2; for strata `s ≤ t` the
+mapping space from a point of `U_s` to a point of `U_t` in `Entr U` is contractible, by reduction to
+the open star of `t`, which is a cone; and for `s ≰ t` it is empty. Compare the mapping spaces used
+with Tau Ceti's model (`TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`) explicitly. Deduce
+that the homotopy category of `Entr U` is equivalent to `P_U` as a category, the classes of entrance
+paths from `s` to `t` forming a single element when `s ≤ t` and none otherwise.
+
+*Needs:* §3.1; RegularCellComplexes §2.1; Tau Ceti `TauCeti.IsCategoricalEquivalence`,
+`TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`, the homotopy category of a quasicategory;
+Mathlib `SSet.Quasicategory`, `CategoryTheory.nerve`.
+
+**Checks.**
+
+- For the triangle the homotopy category of `Entr` is the dual of the poset of nonempty subsets of a
+  three-element set; for the bigon the two edges give two distinct objects with the same incidence.
+- For the cut interval of §1.1, an open constructible subset of the closed interval with three
+  cells, the homotopy category is the cospan `a → p ← b`.
+
+## Worked examples
+
+- The closed interval with two endpoints and one edge; the cut interval as an open constructible
+  subset of it.
+- The closed triangle with its seven open faces, and its open star of a vertex as an open
+  constructible subset.
+- The circle with one stratum, where §3.2's comparison fails.
+
+## Scope and ownership
+
+- This roadmap owns finite connected stratifications of topological spaces, their entrance order,
+  characteristic maps and quotient characterization, connected refinements and coarsenings, the
+  classifying stratification of a finite poset and its conical structure, the open-cell
+  stratification of finite regular cell complexes, stratified maps and their mapping spaces,
+  stratumwise locally trivial bundles, the entrance simplicial set, and the comparison of entrance
+  paths with the entrance poset for finite regular cell complexes and their open constructible
+  subsets.
+- AlgebraicTopologyPartII §§16.1a–16.1e own smooth stratifications, Whitney's condition (b), control
+  data and Thom's isotopy lemma; ImplicitAtlases §6.1 owns cell-like stratifications. Neither is
+  restated here.
+- Not treated here: infinite stratifications; exit-path ∞-categories of general conically smooth or
+  conical stratifications and the exodromy equivalence with constructible sheaves; homotopy links;
+  mesh bundles and framed stratifications; smooth control data; labels in ∞-categories.
+
+## Exact supplier contracts
+
+### From Mathlib
+
+- `Topology.WithLowerSet`, `Topology.WithUpperSet`, `WithUpperSet.toDualHomeomorph`,
+  `Topology.IsLowerSet`, `AlexandrovDiscrete` (`Mathlib/Topology/Order/UpperLowerSetTopology.lean`,
+  `Mathlib/Topology/AlexandrovDiscrete.lean`): Layer 1.
+- `IsConnected`, `connectedComponentIn`, `IsLocallyClosed`, `Topology.IsQuotientMap`, `closure`:
+  Layer 1.
+- `ContinuousMap` with the compact-open topology, `ContinuousMap.curry`, `FiberBundle`,
+  `Trivialization`: §2.2.
+- `SSet`, `CategoryTheory.nerve`, `SSet.Quasicategory`, `SimplexCategory`: Layer 3.
+
+### From Tau Ceti
+
+- `TauCeti.FiniteStratification` (`TauCeti/Topology/Stratification/Finite.lean`),
+  `TauCeti.IsStratification`, `TauCeti.isStratification_iff_continuous`
+  (`TauCeti/Topology/Stratification/CellLike.lean`): §1.1.
+- `AbstractSimplicialComplex.orderComplex`, `orderComplexMap`, `openStarRealization`: §2.1.
+- `TauCeti.IsCategoricalEquivalence`, `TauCeti/AlgebraicTopology/Quasicategory/MappingSpace/*`: §3.2.
+
+### From TauCetiRoadmap.RegularCellComplexes
+
+- §2.1, the homeomorphism from the order complex of the face poset onto a finite regular CW complex
+  carrying closed cells to subcomplexes.
+
+### From TauCetiRoadmap.GeometricTopology
+
+- §11.1, cones on realizations and the join laws for stars.
+
+## References
+
+- C. L. Douglas and C. Dorn, *Framed combinatorial topology*, arXiv:2112.14700, Appendix B
+  (stratifications with posetal entrance paths, characteristic maps, classifying stratifications,
+  stratified bundles, conicality), especially Lemma B.80 and Corollary B.81.
+- J. Lurie, *Higher Algebra*, Appendix A.6 (exit paths of conical stratifications).
+- D. Treumann, *Exit paths and constructible stacks*, Compos. Math. 145 (2009).
+- A. Björner, *Posets, regular CW complexes and Bruhat order*, European J. Combin. 5 (1984).
+- A. Campbell, *A counterexample in quasi-category theory*, Proc. Amer. Math. Soc. 148 (2020), for
+  the criteria used to recognize categorical equivalences.
