@@ -17,6 +17,8 @@ public import Diagram.Typing.PointDec
 public import Diagram.Typing.Degen
 public import Diagram.Typing.Pullback
 public import Diagram.Typing.DegInv
+public import Diagram.Typing.Decide
+public import Diagram.Typing.Formation
 
 /-! # K2: reference typing
 
@@ -25,5 +27,5 @@ zigzags over it (`Decode`), minimal neighbourhoods of points (`Nbhd`; the order 
 minimal neighbourhood in `NbhdOrder`, `NbhdMin`), and the local
 well-typedness predicate `LocalTyped` with its decision procedure `checkLocal` (`Typed`), the
 map-level pullback theory (`Pullback`) and invariance of local typing under degeneracies
-(`Degen`, `DegInv`).
+(`Degen`, `DegInv`), and formation rules that preserve it (`Formation`).
 See `docs-notes/K2-typing.md`. -/
