@@ -21,6 +21,8 @@ validity agrees (`ofZigzag_ok_iff`).
 
 namespace Diagram.Theory.Normalize
 
+open scoped Diagram.Theory.Normalize.IterDec
+
 open Diagram.Theory.Shape Relative
 
 variable {L M : Level}

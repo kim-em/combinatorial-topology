@@ -29,9 +29,11 @@ public import FCT.Truss.TopNormalisation
 public import FCT.Truss.TopReflection
 public import FCT.Truss.TowerNormalForm
 public import FCT.Truss.NormalTower
+public import FCT.Truss.DenseComparison
 public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
 public import FCT.Truss.BundleMapMismatch
+public import FCT.Truss.CofunctorialBordism
 public import FCT.Truss.StratifiedTruss
 public import FCT.Truss.StratifiedNormalForm
 public import FCT.Truss.StratifiedClosed
@@ -68,12 +70,19 @@ normaliser of a labelled tower, Wei's Construction 2.41 and Lemmas 2.42–2.43
 (`FCT.Truss.TopNormalisation`); Prop. 2.44 and Thm. 2.45 as an instance of
 `Diagram.Theory.Reflection` (`FCT.Truss.TopReflection`); and normal forms of labelled towers,
 Construction 2.48 (`FCT.Truss.TowerNormalForm`), with normality and idempotence of the normal
-form (`FCT.Truss.NormalTower`); stratified towers, whose labels are connected-quotient maps, and
+form (`FCT.Truss.NormalTower`); concordances against DD's bundle maps: their mismatch on all
+maps (`FCT.Truss.BundleMapMismatch`) and their correspondence with regular, singular-bijective
+maps through cofunctorial bordisms, over a point and over a base
+(`FCT.Truss.CofunctorialBordism`); and the agreement of the fixed-base normal form with diagram's
+dense stage 1 `normalizeB` through presentations of labelled bundles
+(`FCT.Truss.DenseComparison`); stratified towers, whose labels are connected-quotient maps, and
 descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
 confluence without termination, the open case of DD 5.69 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
-normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`).  Design
+normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`), and termination of coarsening
+chains over finite bases (`FCT.Truss.CoarseningTermination`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
-independent development: it imports only Mathlib and the Mathlib-only
-`Diagram.Theory.Reflection`, and cites Wei's Lean development and Dorn–Douglas as references.
+independent development: it imports only Mathlib and Mathlib-only `diagram` modules
+(`Diagram.Theory.Reflection`, `Diagram.Theory.Normalize.Relative.RegDual`,
+`Diagram.Theory.Normalize.Bundle`), and cites Wei's Lean development and Dorn–Douglas as references.
 -/

@@ -40,14 +40,17 @@ structure ViewData where
   sig : Signature
   gens : Array NGen
   diag : Σ n, Diag n
+  /-- The atomic cones of the presentation (for editing views). -/
+  cones : List (Option (Σ n, Diag n)) := []
 
 /-- The views of this server process, by token, oldest first (a bounded snapshot store, PLAN
 §9.1: a token outlives at most `maxViews` later views; the command re-registers its view
 whenever it is elaborated again). -/
 initialize viewStore : IO.Ref (Array (Nat × ViewData)) ← IO.mkRef #[]
 
-/-- The last token handed out. -/
-initialize viewCounter : IO.Ref Nat ← IO.mkRef 0
+/-- The last token handed out.  Each file worker has its own store, so tokens start at a
+clock-based offset: tokens of different files (one InfoView) never coincide. -/
+initialize viewCounter : IO.Ref Nat ← do IO.mkRef ((← IO.monoNanosNow) % 1000000000000 * 1000)
 
 /-- How many views the store keeps. -/
 def maxViews : Nat := 256

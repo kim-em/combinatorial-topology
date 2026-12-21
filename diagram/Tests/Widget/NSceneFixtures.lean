@@ -50,6 +50,13 @@ diagram_signature Mon where
 def assocCell : Cell Mon 3 (diagram% Mon ((m f) ; m)) (diagram% Mon ((f m) ; m)) :=
   ⟨Mon.assoc, by decide, by decide⟩
 
+/-- Boundaries of the internal-editor fixtures: `f f f ⇛ f` (two multiplications) and
+`(m f) ; m ⇛ (f m) ; m` (associativity). -/
+def fff : Diag 1 := diagram% Mon (f f f)
+def f1 : Diag 1 := diagram% Mon (f)
+def monL : Diag 2 := diagram% Mon ((m f) ; m)
+def monR : Diag 2 := diagram% Mon ((f m) ; m)
+
 /-- The half braid of `Tests.Internal.EckmannHilton`, re-exported. -/
 abbrev halfBraidCell := K1EckmannHiltonTest.halfBraidCell
 

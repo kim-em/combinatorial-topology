@@ -19,8 +19,9 @@ directions, already between the open 1-trusses `Open 1 = 𝕋(3, 1)` and `Open 0
 
 So `bordism_ne_trussMap`: no correspondence between concordances and (regular) bundle maps holds
 on all maps.  Both maps `pickReg` fail to preserve endpoints (`r₀` is both endpoints of `Open 0`);
-the expected comparison, contravariant on endpoint-preserving regular maps of open fibres (HRV's
-`fʳ`, Joyal duality), is not proved here.
+the comparison on the subcategory where it holds (regular, singular-bijective maps, which on
+open fibres are the endpoint-preserving ones, against bordisms with injective singular function)
+is `FCT.Truss.CofunctorialBordism`.
 -/
 
 @[expose] public section
