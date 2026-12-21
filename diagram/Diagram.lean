@@ -10,6 +10,7 @@ public import Diagram.Tactic.Action
 public import Diagram.Tactic.Braided
 public import Diagram.Tactic.Select
 public import Diagram.Tactic.Block
+public import Diagram.Tactic.Export
 public import Diagram.Tactic.Convolution
 public import Diagram.Widget
 public import Diagram.Tactic.Template.Mathlib

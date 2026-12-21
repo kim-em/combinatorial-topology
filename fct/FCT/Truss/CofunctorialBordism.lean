@@ -67,9 +67,9 @@ singular points merge.  The remaining bordisms (non-injective `fˢ`) are *functo
 singular side but are not given by any 1-truss map in either direction (see
 `BundleMapMismatch.lean`).
 
-Erratum noted on the way: the arXiv version's Obs. `rmk:automatic-cellularity-1` ("any regular
-map of open trusses is balanced") omits injectivity; the book's Obs. 2.213 (Terminology 2.212,
-p. 126) has it.  `collapseOpen : Open 1 → Open 0` is regular and not singular (`Interval.lean`,
+Erratum noted on the way: DD Obs. 2.25 (`rmk:automatic-cellularity-1`, "any regular map of
+open trusses is balanced") omits injectivity; the correct injective form is DD Obs. 2.213
+(`rmk:automatic-cellularity-n`, with Terminology 2.212) in the same text.  `collapseOpen : Open 1 → Open 0` is regular and not singular (`Interval.lean`,
 Checks); injective regular maps of open 1-trusses are balanced
 (`Hom.IsRegular.isBalanced_of_injective`).  Here `collapseOpen` is singular-bijective (vacuously), and `cof
 collapseOpen` is the bordism `Open 0 ⇸ Open 1` in which a singular point is born.
@@ -119,8 +119,8 @@ lemma IsRegular.dim_eq_zero {F : Hom X Y} (hF : F.IsRegular) {a : T}
   rw [ha] at this
   exact absurd this (by decide)
 
-/-- **Injective regular maps out of open 1-trusses are balanced** (book Obs. 2.213; the arXiv
-version's Obs. `rmk:automatic-cellularity-1` omits injectivity, and `collapseOpen` refutes it). -/
+/-- **Injective regular maps out of open 1-trusses are balanced** (DD Obs. 2.213; DD Obs. 2.25,
+`rmk:automatic-cellularity-1`, omits injectivity, and `collapseOpen` refutes it). -/
 theorem IsRegular.isBalanced_of_injective {F : Hom X Y} (hX : X.IsOpen) (hF : F.IsRegular)
     (hinj : Function.Injective F.toFun) : F.IsBalanced := by
   refine ⟨fun a ha => ?_, hF⟩
