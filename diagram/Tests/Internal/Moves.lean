@@ -15,8 +15,8 @@ import Diagram.Tactic.Block
 * **Smoothing** (`contract … smooth`), on the two examples cross-checked against homotopy-rs
   (`DiagramN::contract`): two weak units contract and smooth to the identity (coarse), and a weak
   point next to a bead is smoothed away (cone-wise).  Without `smooth` the contraction keeps them.
-* **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs); the contraction checks,
-  and the step is refused as `type/untyped` (the zero apex is not yet typed).
+* **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs) and contracts to the zero
+  cone `f → α⁰ ← f`; the move cell is `LocalTypedP`.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
   range, at the target and at the source.
@@ -360,8 +360,8 @@ def pointBeadSmooth : Cell Sm 3 pointBead aβ := by
 negatively oriented; `Diag.check` accepts it only because `α` is invertible): the
 two points of maximal dimension are `α⁺` and `α⁻`.  homotopy-rs counts them to orientation `zero`,
 and so does the core: the apex is `α⁰`, reached from `α⁺` and `α⁻` by cancellation steps.  The
-contracted diagram checks, but the move cell is not yet a homotopy (`LocalTypedP` types a zero point
-only against the bubble), so the step is refused by the typing gate. -/
+contraction `α ; α⁻¹ ⇛ α⁰` passes the typing gate (`LocalTypedP`, the zero point against a half of
+the bubble, `zeroRefs`). -/
 
 diagram_signature Wk where
   object A B
@@ -385,7 +385,14 @@ def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
 #guard match Diagram.Internal.Contract.contractBase Wk.sig loop 0 2 with
   | .ok _ => true
   | .error _ => false
-#guard code (contractStep Wk (Diag.identity loop) [] 0 2) = "type/untyped"
+-- the move cell is a homotopy (`LocalTypedP`: the zero point is typed against the half
+-- `α ; α⁻¹ ⇛ α⁰` of the bubble), and its target is the zero cone `f → α⁰ ← f`
+#guard match contractStep Wk (Diag.identity loop) [] 0 2 with
+  | .ok m => Diagram.Typing.checkLocalP Wk 3 m &&
+      (match m.tgt Wk.sig with | .ok t => t.cospans.length == 1 && isOk (Diag.check Wk.sig t) | _ => false)
+  | .error _ => false
+-- and with `smooth`
+#guard code (contractStep Wk (Diag.identity loop) [] 0 2 .target none true) = "ok"
 
 /-! ## Grammar: internal mode only -/
 
