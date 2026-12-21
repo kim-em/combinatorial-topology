@@ -144,7 +144,7 @@ partial def split (e : Expr) : MetaM (Expr × Option Expr) := do
 
 /-- Prove `lhs = rhs` where both sides have the same layered diagram, i.e. they differ only by
 structural isomorphisms and by the splitting of `⊗ₘ`. -/
-def proveCoherent (lhs rhs : Expr) : MetaM Expr := do
+def proveCoherent (lhs rhs : Expr) : MetaM Expr := perfNode "proveCoherent" do
   if ← withReducible <| isDefEq lhs rhs then return ← mkEqRefl lhs
   let (l', pl) ← split lhs
   let (r', pr) ← split rhs
@@ -157,10 +157,274 @@ def proveCoherent (lhs rhs : Expr) : MetaM Expr := do
   if let some pr := pr then p ← mkEqTrans p (← mkEqSymm pr)
   return p
 
+/-! ## Canonical displays as chains of factors
+
+A canonical display `glue src tgt layers` is a right-nested composite whose factors are the layers,
+with a coherence connector `⊗𝟙.hom` wherever two boundaries differ syntactically (written
+`f ⊗≫ g`, which unfolds to `f ≫ ⊗𝟙.hom ≫ g`).  Reading a canonical display back needs no
+normalisation (`reifyCanon?`), and a step that only changes a window of layers is proved on that
+window and lifted to the whole chain by reassociation and congruence (`liftCore`), instead of
+running coherence over the whole diagram.  All terms here are built with explicit arguments
+(`ChainCtx`), without unification. -/
+
+/-- Is `f` a coherence connector `⊗𝟙.hom`? -/
+def isConnector (f : Expr) : Bool :=
+  f.isAppOfArity ``Iso.hom 5 && (f.getArg! 4).isAppOfArity ``MonoidalCoherence.iso 5
+
+/-- A factor of a chain with its source and target. -/
+structure Fac where
+  /-- The morphism. -/
+  e : Expr
+  /-- Its source. -/
+  src : Expr
+  /-- Its target. -/
+  tgt : Expr
+deriving Inhabited
+
+/-- A factor, with its ends computed by type inference. -/
+def Fac.of (e : Expr) : MetaM Fac := do
+  let (X, Y) ← homEnds e
+  return { e, src := X, tgt := Y }
+
+/-- The factors of a right-nested composite, unfolding `f ⊗≫ g` to `f ≫ ⊗𝟙.hom ≫ g`, together
+with the subterm (*node*) of `e` that starts at each non-connector factor. -/
+partial def chainFactorsNodes (e : Expr) : MetaM (Array Expr × Array (Option Expr)) := do
+  if e.isAppOfArity ``CategoryStruct.comp 7 then
+    let (fs, ns) ← chainFactorsNodes (e.getArg! 6)
+    return (#[e.getArg! 5] ++ fs, #[some e] ++ ns)
+  if e.isAppOfArity ``monoidalComp 9 then
+    if let some e' ← unfoldDefinition? e then
+      if e'.isAppOfArity ``CategoryStruct.comp 7 && (e'.getArg! 6).isAppOfArity
+          ``CategoryStruct.comp 7 then
+        let c := (e'.getArg! 6).getArg! 5
+        let (fs, ns) ← chainFactorsNodes (e.getArg! 8)
+        return (#[e.getArg! 7, c] ++ fs, #[some e, none] ++ ns)
+  return (#[e], #[some e])
+
+/-- The factors of a right-nested composite (see `chainFactorsNodes`). -/
+def chainFactors (e : Expr) : MetaM (Array Expr) := return (← chainFactorsNodes e).1
+
+/-- The category data needed to build composites and chain lemmas with explicit arguments. -/
+structure ChainCtx where
+  /-- Hom universe. -/
+  v : Level
+  /-- Object universe. -/
+  u : Level
+  /-- The category. -/
+  C : Expr
+  /-- Its `Category` instance. -/
+  cat : Expr
+  /-- The `CategoryStruct` instance used by the compositions of the display. -/
+  cs : Expr
+
+/-- The category data of a morphism `e`, reusing the composition instance of `e` if any. -/
+def ChainCtx.of (e : Expr) : MetaM ChainCtx := do
+  let ty ← whnfR (← inferType e)
+  unless ty.isAppOfArity ``Quiver.Hom 4 do throwError "diagram: {e} is not a morphism"
+  let C := ty.getArg! 0
+  let q := ty.getArg! 1
+  let cs ← if e.isAppOfArity ``CategoryStruct.comp 7 then pure (e.getArg! 1)
+    else if q.isAppOfArity ``CategoryStruct.toQuiver 2 then pure (q.getArg! 1)
+    else
+      let .const _ [v', u] := ty.getAppFn | throwError "diagram: {e} is not a morphism"
+      let some v := v'.dec | throwError "diagram: unexpected universe of morphisms in{indentExpr e}"
+      synthInstance (mkApp (.const ``CategoryStruct [v, u]) C)
+  let .const _ [v, u] := (← whnfR (← inferType cs)).getAppFn
+    | throwError "diagram: unexpected category structure{indentExpr cs}"
+  let cat ← synthInstance (mkApp (.const ``Category [v, u]) C)
+  return { v, u, C, cat, cs }
+
+/-- `f ≫ g`. -/
+def ChainCtx.comp (x : ChainCtx) (f g : Fac) : Fac :=
+  let e := mkAppN (.const ``CategoryStruct.comp [x.v, x.u]) #[x.C, x.cs, f.src, f.tgt, g.tgt, f.e, g.e]
+  ⟨e, f.src, g.tgt⟩
+
+/-- `f₁ ≫ (f₂ ≫ … ≫ fₙ)` for a nonempty list. -/
+def ChainCtx.chain (x : ChainCtx) : List Fac → Fac
+  | [] => default
+  | [f] => f
+  | f :: fs => x.comp f (x.chain fs)
+
+/-- An equation between two morphisms, with its proof. -/
+structure PEq where
+  /-- Left-hand side. -/
+  lhs : Fac
+  /-- Right-hand side. -/
+  rhs : Fac
+  /-- The proof. -/
+  pf : Expr
+
+/-- `chain ws ≫ R = chain (ws ++ [R])`. -/
+def ChainCtx.assoc (x : ChainCtx) : List Fac → Fac → MetaM PEq
+  | [], R => do return ⟨R, R, ← mkEqRefl R.e⟩
+  | [w], R => do let t := x.comp w R; return ⟨t, t, ← mkEqRefl t.e⟩
+  | w :: ws, R => do
+    let c := x.chain ws
+    let q ← x.assoc ws R
+    let pf := mkAppN (.const ``chain_assoc_step [x.v, x.u])
+      #[x.C, x.cat, w.src, w.tgt, c.tgt, R.tgt, w.e, c.e, R.e, q.rhs.e, q.pf]
+    return ⟨x.comp (x.comp w c) R, x.comp w q.rhs, pf⟩
+
+/-- `f ≫ lhs = f ≫ rhs`. -/
+def ChainCtx.congrLeft (x : ChainCtx) (f : Fac) (p : PEq) : PEq :=
+  ⟨x.comp f p.lhs, x.comp f p.rhs, mkAppN (.const ``chain_congr_left [x.v, x.u])
+    #[x.C, x.cat, f.src, f.tgt, p.lhs.tgt, f.e, p.lhs.e, p.rhs.e, p.pf]⟩
+
+/-- `lhs ≫ g = rhs ≫ g`. -/
+def ChainCtx.congrRight (x : ChainCtx) (p : PEq) (g : Fac) : PEq :=
+  ⟨x.comp p.lhs g, x.comp p.rhs g, mkAppN (.const ``chain_congr_right [x.v, x.u])
+    #[x.C, x.cat, p.lhs.src, p.lhs.tgt, g.tgt, p.lhs.e, p.rhs.e, p.pf, g.e]⟩
+
+/-- Given `hW : chain W = chain G` (up to definitional unfolding), prove
+`chain (pre ++ W ++ [R]) = chain (pre ++ G ++ [R])` (without `R` if `R? = none`). -/
+def ChainCtx.liftCore (x : ChainCtx) (pre W G : List Fac) (hW : Expr) (R? : Option Fac) :
+    MetaM PEq := perfNode "liftWindow" do
+  let lW := x.chain W
+  let lG := x.chain G
+  let mut p : PEq := ⟨lW, lG, ← mkExpectedTypeHint hW (← mkEq lW.e lG.e)⟩
+  if let some R := R? then
+    let q₁ ← x.assoc W R
+    let q₂ := x.congrRight p R
+    let q₃ ← x.assoc G R
+    p := ⟨q₁.rhs, q₃.rhs, ← mkEqTrans (← mkEqTrans (← mkEqSymm q₁.pf) q₂.pf) q₃.pf⟩
+  for f in pre.reverse do
+    p := x.congrLeft f p
+  return p
+
+/-- The display of a list of factors followed by an optional display `R?`: `f ⊗≫ g` where a
+layer is followed by a connector, `f ≫ g` otherwise.  Also returns the node of each layer factor
+(the display subterm starting at it). -/
+def ChainCtx.display (x : ChainCtx) (fs : List Fac) (R? : Option Fac) : Fac × List Expr :=
+  go fs
+where
+  go : List Fac → Fac × List Expr
+    | [] => match R? with | some R => (R, []) | none => (default, [])
+    | [f] => match R? with
+      | some R => let t := x.comp f R; (t, if isConnector f.e then [] else [t.e])
+      | none => (f, if isConnector f.e then [] else [f.e])
+    | f :: c :: gs =>
+      if !isConnector f.e && isConnector c.e && (!gs.isEmpty || R?.isSome) then
+        let (g, ns) := go gs
+        let iso := c.e.getArg! 4
+        let t : Fac := ⟨mkAppN (.const ``monoidalComp [x.v, x.u])
+            #[x.C, iso.getArg! 1, f.src, f.tgt, g.src, g.tgt, iso.getArg! 4, f.e, g.e],
+            f.src, g.tgt⟩
+        (t, t.e :: ns)
+      else
+        let (g, ns) := go (c :: gs)
+        let t := x.comp f g
+        (t, if isConnector f.e then ns else t.e :: ns)
+
+/-- The wires of an object, syntactically where possible (free variables are single wires),
+otherwise as seen by Mathlib's recogniser. -/
+partial def wiresFast (X : Expr) : MetaM (List Expr) := do
+  if X.isAppOfArity ``MonoidalCategoryStruct.tensorObj 5 then
+    return (← wiresFast (X.getArg! 3)) ++ (← wiresFast (X.getArg! 4))
+  if X.isAppOf ``MonoidalCategoryStruct.tensorUnit then return []
+  if X.isFVar then return [X]
+  objWires X
+
+/-- A whiskering object that is a single wire of a canonical layer. -/
+private def isWireLeaf (W : Expr) : Bool :=
+  !(W.isAppOf ``MonoidalCategoryStruct.tensorObj || W.isAppOf ``MonoidalCategoryStruct.tensorUnit)
+
+/-- Could `f` be the atom of a layer (not composite, whiskered, an identity or structural)? -/
+private def isAtomCandidate (f : Expr) : Bool :=
+  let structural := (f.isAppOfArity ``Iso.hom 5 || f.isAppOfArity ``Iso.inv 5) &&
+    match (f.getArg! 4).getAppFn.constName? with
+    | some n => n == ``MonoidalCategoryStruct.associator ||
+        n == ``MonoidalCategoryStruct.leftUnitor || n == ``MonoidalCategoryStruct.rightUnitor ||
+        n == ``MonoidalCoherence.iso || n == ``Iso.refl
+    | none => false
+  !(structural || f.isAppOf ``CategoryStruct.comp || f.isAppOf ``monoidalComp ||
+    f.isAppOf ``MonoidalCategoryStruct.whiskerLeft ||
+    f.isAppOf ``MonoidalCategoryStruct.whiskerRight ||
+    f.isAppOf ``MonoidalCategoryStruct.tensorHom || f.isAppOf ``CategoryStruct.id ||
+    f.isMVar)
+
+/-- Read a factor `l₁ ◁ … ◁ (a ▷ r₁ ▷ … ▷ rₖ)` of a canonical display as a layer. -/
+def parseLayer? (f : Expr) : MetaM (Option Layer) := do
+  let mut x := f
+  let mut left : Array Expr := #[]
+  while x.isAppOfArity ``MonoidalCategoryStruct.whiskerLeft 7 do
+    let W := x.getArg! 3
+    unless isWireLeaf W do return none
+    left := left.push W
+    x := x.getArg! 6
+  let mut right : List Expr := []
+  while x.isAppOfArity ``MonoidalCategoryStruct.whiskerRight 7 do
+    let W := x.getArg! 6
+    unless isWireLeaf W do return none
+    right := W :: right
+    x := x.getArg! 5
+  unless isAtomCandidate x do return none
+  let (X, Y) ← homEnds x
+  return some { left := left.toList, atom := x, src := ← wiresFast X, tgt := ← wiresFast Y, right }
+
+/-- A display read as a chain of whiskered atoms: its layered diagram, its factors (connectors
+explicit), the factor index of each layer and the display subterm starting at each layer. -/
+structure Canon where
+  /-- The layered diagram. -/
+  D : LDiagram
+  /-- The factors of the display (connectors explicit). -/
+  F : Array Fac
+  /-- `pos[k]` is the index in `F` of layer `k` (0-based). -/
+  pos : Array Nat
+  /-- `nodes[k]` is the subterm of the display starting at layer `k`. -/
+  nodes : Array Expr
+  /-- The category data. -/
+  ctx : ChainCtx
+
+/-- Recently produced or read displays (keyed by the display expression), so that consecutive
+steps do not re-read the diagram.  Expressions mention the free variables of their own goal, so a
+hit is the same diagram. -/
+initialize canonCache : IO.Ref (Array (Expr × Canon)) ← IO.mkRef #[]
+
+/-- Remember the reading of a display. -/
+def Canon.remember (disp : Expr) (C : Canon) : MetaM Unit := do
+  canonCache.modify fun c => (if c.size ≥ 16 then c.extract 1 c.size else c).push (disp, C)
+
+/-- If `e` is a chain of whiskered atoms and connectors (as produced by `LDiagram.denote`), read it
+without normalisation. -/
+def reifyCanon? (e : Expr) : MetaM (Option Canon) := perfNode "reifyCanon?" do
+  let e ← instantiateMVars e
+  if e.hasExprMVar then return none
+  if let some (_, C) := (← canonCache.get).find? (·.1 == e) then return some C
+  let (fs, ns) ← chainFactorsNodes e
+  let (X, Y) ← homEnds e
+  let mut layers : Array Layer := #[]
+  let mut pos : Array Nat := #[]
+  let mut nodes : Array Expr := #[]
+  let mut F : Array Fac := #[]
+  for k in [0:fs.size] do
+    let f := fs[k]!
+    F := F.push (← Fac.of f)
+    if isConnector f then continue
+    let some ℓ ← parseLayer? f | return none
+    let some n := ns[k]! | return none
+    layers := layers.push ℓ
+    pos := pos.push k
+    nodes := nodes.push n
+  if layers.isEmpty then return none
+  let C : Canon := { D := { src := X, tgt := Y, layers }, F, pos, nodes, ctx := ← ChainCtx.of e }
+  C.remember e
+  return some C
+
+/-- First factor index of the window around layer `k` (including a connector above it). -/
+def Canon.start (C : Canon) (k : Nat) : Nat :=
+  let p := C.pos[k]!
+  if p > 0 && isConnector C.F[p - 1]!.e then p - 1 else p
+
+/-- Last factor index of the window around layer `k` (including a connector below it). -/
+def Canon.stop (C : Canon) (k : Nat) : Nat :=
+  let p := C.pos[k]!
+  if p + 1 < C.F.size && isConnector C.F[p + 1]!.e then p + 1 else p
+
 /-! ## Reification -/
 
 /-- Read a morphism as a layered diagram. -/
-def reify (e : Expr) : MetaM LDiagram := do
+def reify (e : Expr) : MetaM LDiagram := perfNode "reify" do
+  if let some C ← reifyCanon? e then return C.D
   let (X, Y) ← homEnds e
   let (e', _) ← split e
   let layers ← normalLayers e'
@@ -173,9 +437,75 @@ def reifyWithProof (e : Expr) : MetaM (LDiagram × Expr × Expr) := do
   return (D, d, ← proveCoherent e d)
 
 /-- Replace `e` by the canonical display `denote (reify e)`, with proof. -/
-def canonicalize (e : Expr) : MetaM (Expr × Expr) := do
+def canonicalize (e : Expr) : MetaM (Expr × Expr) := perfNode "canonicalize" do
   let (_, d, p) ← reifyWithProof e
   return (d, p)
+
+/-! ## Windowed steps -/
+
+/-- The factors `a..b` (inclusive) of `F`. -/
+def sliceF {α : Type} (F : Array α) (a b : Nat) : List α := (F.toList.drop a).take (b + 1 - a)
+
+/-- Replace the layers `wi..wj` (0-based, inclusive) of the display `e` (read as `C`) by `new`,
+given `hW : chain W = new` where `W` is the window of factors of those layers (with their adjacent
+connectors, `Canon.windowChain`).  The new material is canonicalised locally (widening the window by
+one layer on each side if no layer is left), and the result is lifted to the whole diagram, whose
+untouched suffix is reused as it is.  Returns the new display and a proof of `e = display`. -/
+def replaceWindow (e : Expr) (C : Canon) (wi wj : Nat) (new hW : Expr) :
+    MetaM (Expr × Expr) := perfNode "replaceWindow" do
+  let x := C.ctx
+  let n := C.D.layers.size
+  let a := C.start wi
+  let b := C.stop wj
+  let W := sliceF C.F a b
+  let G ← (← chainFactors new).toList.mapM Fac.of
+  let Dn ← reify new
+  -- `q : chain F[a'..b'] = chain H`, with `H` canonical; the layers `lo..hi-1` are replaced by `segL`.
+  let widen := Dn.layers.isEmpty && (wi > 0 || wj + 1 < n)
+  let (a', b', lo, hi) :=
+    if widen then
+      (if wi > 0 then C.start (wi - 1) else a, if wj + 1 < n then C.stop (wj + 1) else b,
+        if wi > 0 then wi - 1 else wi, if wj + 1 < n then wj + 2 else wj + 1)
+    else (a, b, wi, wj + 1)
+  let preW := sliceF C.F a' (a - 1)
+  let preW := if a' < a then preW else []
+  let postW := if b < b' then sliceF C.F (b + 1) b' else []
+  let p₀ ← x.liftCore preW W G hW (if postW.isEmpty then none else some (x.chain postW))
+  let mid := x.chain (preW ++ G ++ postW)
+  let segL ← if widen then pure (← reify mid.e).layers else pure Dn.layers
+  let d ← glue mid.src mid.tgt (← segL.toList.mapM Layer.toExpr)
+  let H ← (← chainFactors d).toList.mapM Fac.of
+  let q ← if !widen && (H.map (·.e)) == (G.map (·.e)) then pure p₀.pf
+    else mkEqTrans p₀.pf (← mkExpectedTypeHint (← proveCoherent mid.e d)
+      (← mkEq mid.e (x.chain H).e))
+  -- Lift to the whole diagram.
+  let R? : Option Fac := if hi < n then
+      some ⟨C.nodes[hi]!, C.F[C.pos[hi]!]!.src, C.D.tgt⟩ else none
+  let pre := (C.F.extract 0 a').toList
+  let p ← x.liftCore pre (sliceF C.F a' b') H q R?
+  let (disp, newNodes) := x.display (pre ++ H) R?
+  -- The reading of the new display.
+  let F₂ := C.F.extract 0 a' ++ H.toArray ++ C.F.extract (b' + 1) C.F.size
+  let pos₂ := (List.range F₂.size).filter (fun k => !isConnector F₂[k]!.e) |>.toArray
+  let layers := C.D.layers.extract 0 lo ++ segL ++ C.D.layers.extract hi n
+  let nodes := newNodes.toArray ++ C.nodes.extract hi n
+  unless pos₂.size == layers.size && nodes.size == layers.size do
+    throwError "diagram: internal error: inconsistent windowed display"
+  if !layers.isEmpty then
+    Canon.remember disp.e { D := { C.D with layers }, F := F₂, pos := pos₂, nodes, ctx := x }
+  return (disp.e, ← mkExpectedTypeHint p.pf (← mkEq e disp.e))
+
+/-- The source and target of the window of layers `wi..wj` of a canonical display. -/
+def Canon.windowEnds (C : Canon) (wi wj : Nat) : Expr × Expr :=
+  (C.F[C.start wi]!.src, C.F[C.stop wj]!.tgt)
+
+/-- The layer expressions `wi..wj` (0-based, inclusive; empty if `wj < wi`). -/
+def Canon.layerExprs (C : Canon) (wi wj : Nat) : List Expr :=
+  ((List.range (wj + 1)).drop wi).map fun k => C.F[C.pos[k]!]!.e
+
+/-- The chain of factors of the window of layers `wi..wj`. -/
+def Canon.windowChain (C : Canon) (wi wj : Nat) : Expr :=
+  (C.ctx.chain (sliceF C.F (C.start wi) (C.stop wj))).e
 
 /-- A human-readable table of the layers. -/
 def LDiagram.toMessageData (D : LDiagram) : MetaM MessageData := do
@@ -225,8 +555,9 @@ private def tensorWires : List Expr → MetaM (Option Expr)
 
 /-- Exchange layers `i` and `i+1` (1-based) of `e`, when their atoms are on disjoint wires.
 Returns `(e', proof of e = e')`. -/
-def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := do
-  let D ← reify e
+def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := perfNode "exchangeLayers" do
+  let C? ← reifyCanon? e
+  let D ← match C? with | some C => pure C.D | none => reify e
   let (before, block, after) ← splitBlock D i (i + 1)
   let [a, b] := block | unreachable!
   let fa := a.atom
@@ -268,6 +599,26 @@ def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := do
       throwError "diagram: layers {i} and {i+1} cannot be exchanged: the atom{indentExpr fb}\n\
         uses an output wire of{indentExpr fa}"
   let some (_, _, inner₁) := (← inferType pf).eq? | unreachable!
+  if let some C := C? then
+    -- Windowed proof: only the two exchanged layers are involved in coherence.
+    let s ← saveState
+    try
+      let wi := i - 1
+      let (wX, wY) := C.windowEnds wi (wi + 1)
+      let mkLoc (x : Expr) : MetaM Expr := do glue wX wY [← wrap Lt x Rt]
+      let eB ← mkLoc inner₀
+      let p₁ ← proveCoherent (C.windowChain wi (wi + 1)) eB
+      let lam ← withLocalDeclD `x (← inferType inner₀) fun x => do
+        mkLambdaFVars #[x] (← mkLoc x)
+      let eA ← mkLoc inner₁
+      let p₂ ← mkExpectedTypeHint (← mkCongrArg lam pf) (← mkEq eB eA)
+      let new ← glue wX wY [← lb.toExpr, ← la.toExpr]
+      let p₃ ← proveCoherent eA new
+      return ← replaceWindow e C wi (wi + 1) new (← mkEqTrans (← mkEqTrans p₁ p₂) p₃)
+    catch ex =>
+      trace[Diagram.perf] "exchangeLayers: windowed proof failed, retrying globally: \
+        {ex.toMessageData}"
+      s.restore
   let pre ← before.mapM Layer.toExpr
   let post ← after.mapM Layer.toExpr
   let mkSide (x : Expr) : MetaM Expr := do
@@ -292,7 +643,7 @@ def Layer.leftOfAbove (a b : Layer) : Bool :=
 /-- Put `e` in *exchange normal form*: repeatedly exchange adjacent independent layers when the
 lower one lies strictly to the left of the upper one.  Two diagrams that differ only by
 interchange of independent layers have the same normal form.  Returns `(e', proof of e = e')`. -/
-def exchangeNormalize (e : Expr) : MetaM (Expr × Expr) := do
+def exchangeNormalize (e : Expr) : MetaM (Expr × Expr) := perfNode "exchangeNormalize" do
   let mut cur := e
   let mut pf ← mkEqRefl e
   let n := (← reify e).layers.size
@@ -378,31 +729,23 @@ partial def patternWires (X : Expr) : MetaM (List Expr) := do
   | (``MonoidalCategoryStruct.tensorUnit, _) => return []
   | _ => return [X]
 
-/-- The common core of selected rewrites: rewrite `e`, whose diagram `D` has been split as
-`before ++ block ++ after`, by `h : l = r` placed on a window of the wires `srcW` (the input wires of
-the block, or the boundary wires if the block is empty).  `maxLeft`/`maxRight` bound the number of
-wires that may be left of / right of the rule (the common whiskering of the block); `onlyLeft`
-restricts to one placement.  Returns `(e', proof of e = e')`. -/
-def rewriteSplit (e : Expr) (D : LDiagram) (before block after : List Layer) (srcW : List Expr)
-    (maxLeft maxRight : Nat) (h : Expr) (onlyLeft : Option Nat := none) (what : MessageData) :
-    MetaM (Expr × Expr) := do
-  let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq?
-    | throwError "diagram: rule is not an equation: {← inferType h}"
-  if (← instantiateMVars l).hasExprMVar && !block.isEmpty then
-    unless ← instantiateRuleByAtoms l block do
-      -- Fall back to matching the whole left-hand side against the stripped selection.
-      let inner ← block.mapM fun ℓ =>
-        wrap (ℓ.left.drop maxLeft) ℓ.atom (ℓ.right.take (ℓ.right.length - maxRight))
-      let (iX, _) ← homEnds inner.head!
-      let (_, iY) ← homEnds inner.getLast!
-      let innerE ← glue iX iY inner
-      let s ← saveState
-      unless ← isDefEq l innerE do s.restore
-  let (lX, _) ← homEnds l
-  let ruleW ← patternWires lX
+/-- The placement loop of `rewriteSplit`: try each placement of the rule on the wires `srcW`.
+With a canonical display `C? = some C` the coherence proofs are local to the window of the
+selection (`replaceWindow`); otherwise they are global. -/
+def rewriteSplitLoop (e : Expr) (D : LDiagram) (before block after : List Layer) (srcW : List Expr)
+    (maxLeft maxRight : Nat) (h : Expr) (onlyLeft : Option Nat) (ruleW : List Expr)
+    (C? : Option Canon) : MetaM (Option (Expr × Expr) × Array MessageData) := do
   let width := srcW.length
   let pre ← before.mapM Layer.toExpr
   let post ← after.mapM Layer.toExpr
+  let n := D.layers.size
+  -- The window of layers (0-based) and the unselected layers inside it.
+  let window? : Option (Nat × Nat × List Expr × List Expr) := C?.bind fun C =>
+    let bl := before.length
+    if !block.isEmpty then some (bl, bl + block.length - 1, [], [])
+    else if bl ≥ 1 then some (bl - 1, bl - 1, C.layerExprs (bl - 1) (bl - 1), [])
+    else if n ≥ 1 then some (0, 0, [], C.layerExprs 0 0)
+    else none
   let mut errs : Array MessageData := #[]
   let mut k := maxLeft + 1
   while k > 0 do
@@ -425,9 +768,19 @@ def rewriteSplit (e : Expr) (D : LDiagram) (before block after : List Layer) (sr
       s.restore; continue
     let Lt := srcW.take k
     let Rt := srcW.drop (k + ruleW.length)
-    let mkSide (x : Expr) : MetaM Expr := do
-      glue D.src D.tgt (pre ++ [← wrap Lt x Rt] ++ post)
     try
+      if let (some C, some (wi, wj, preE, postE)) := (C?, window?) then
+        let (wX, wY) := C.windowEnds wi wj
+        let mkSide (x : Expr) : MetaM Expr := do glue wX wY (preE ++ [← wrap Lt x Rt] ++ postE)
+        let eBefore ← mkSide l
+        let p₁ ← proveCoherentModExchange (C.windowChain wi wj) eBefore
+        let lam ← withLocalDeclD `x (← inferType l) fun x => do
+          mkLambdaFVars #[x] (← mkSide x)
+        let eAfter ← mkSide r
+        let p₂ ← mkExpectedTypeHint (← mkCongrArg lam h) (← mkEq eBefore eAfter)
+        return (some (← replaceWindow e C wi wj eAfter (← mkEqTrans p₁ p₂)), errs)
+      let mkSide (x : Expr) : MetaM Expr := do
+        glue D.src D.tgt (pre ++ [← wrap Lt x Rt] ++ post)
       let eBefore ← mkSide l
       -- Up to interchange, so that `f ⊗ₘ g` in a rule matches either orientation of its layers.
       let p₁ ← proveCoherentModExchange e eBefore
@@ -436,10 +789,46 @@ def rewriteSplit (e : Expr) (D : LDiagram) (before block after : List Layer) (sr
       let eAfter ← mkSide r
       let p₂ ← mkExpectedTypeHint (← mkCongrArg lam h) (← mkEq eBefore eAfter)
       let (eCanon, p₃) ← canonicalize eAfter
-      return (eCanon, ← mkEqTrans (← mkEqTrans p₁ p₂) p₃)
+      return (some (eCanon, ← mkEqTrans (← mkEqTrans p₁ p₂) p₃), errs)
     catch ex =>
       errs := errs.push m!"with {k} wire(s) on the left: {ex.toMessageData}"
       s.restore
+  return (none, errs)
+
+/-- The common core of selected rewrites: rewrite `e`, whose diagram `D` has been split as
+`before ++ block ++ after`, by `h : l = r` placed on a window of the wires `srcW` (the input wires of
+the block, or the boundary wires if the block is empty).  `maxLeft`/`maxRight` bound the number of
+wires that may be left of / right of the rule (the common whiskering of the block); `onlyLeft`
+restricts to one placement.  Returns `(e', proof of e = e')`. -/
+def rewriteSplit (e : Expr) (D : LDiagram) (before block after : List Layer) (srcW : List Expr)
+    (maxLeft maxRight : Nat) (h : Expr) (onlyLeft : Option Nat := none) (what : MessageData) :
+    MetaM (Expr × Expr) := perfNode "rewriteSplit" do
+  let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq?
+    | throwError "diagram: rule is not an equation: {← inferType h}"
+  if (← instantiateMVars l).hasExprMVar && !block.isEmpty then
+    unless ← instantiateRuleByAtoms l block do
+      -- Fall back to matching the whole left-hand side against the stripped selection.
+      let inner ← block.mapM fun ℓ =>
+        wrap (ℓ.left.drop maxLeft) ℓ.atom (ℓ.right.take (ℓ.right.length - maxRight))
+      let (iX, _) ← homEnds inner.head!
+      let (_, iY) ← homEnds inner.getLast!
+      let innerE ← glue iX iY inner
+      let s ← saveState
+      unless ← isDefEq l innerE do s.restore
+  let (lX, _) ← homEnds l
+  let ruleW ← patternWires lX
+  -- Windowed (local) proofs when `e` is a canonical display; on failure, retry globally.
+  let C? ← reifyCanon? e
+  let s₀ ← saveState
+  if let some C := C? then
+    let (res?, _) ← rewriteSplitLoop e D before block after srcW maxLeft maxRight h onlyLeft ruleW
+      (some C)
+    if let some res := res? then return res
+    trace[Diagram.perf] "rewriteSplit: windowed attempt failed, retrying globally"
+    s₀.restore
+  let (res?, errs) ← rewriteSplitLoop e D before block after srcW maxLeft maxRight h onlyLeft ruleW
+    none
+  if let some res := res? then return res
   throwError "diagram: {what} do not match the left-hand side of the rule\
     {indentExpr (← instantiateMVars l)}\
     {indentD (MessageData.joinSep errs.toList Format.line)}"
@@ -449,7 +838,7 @@ The block is factored as `Lt ◁ (block') ▷ Rt` for the widest common whiskeri
 input wires of `l`; the factorisation is proved by coherence, the rule is applied under the
 whiskers by congruence, and the result is canonicalised.  Metavariables in the rule are determined
 from the selection (see `instantiateRuleByAtoms`).  Returns `(e', proof of e = e')`. -/
-def rewriteBlock (e : Expr) (i j : Nat) (h : Expr) : MetaM (Expr × Expr) := do
+def rewriteBlock (e : Expr) (i j : Nat) (h : Expr) : MetaM (Expr × Expr) := perfNode "rewriteBlock" do
   let D ← reify e
   let (before, block, after) ← splitBlock D i j
   let some first := block.head? | unreachable!
@@ -467,7 +856,7 @@ def LDiagram.boundaryWires (D : LDiagram) (k : Nat) : MetaM (List Expr) := do
 `(Iso.hom_inv_id e).symm`).  With `left := some n` the rule is placed with `n` wires to its left;
 otherwise the rightmost placement whose wires match is used. -/
 def insertAt (e : Expr) (k : Nat) (h : Expr) (left : Option Nat := none) :
-    MetaM (Expr × Expr) := do
+    MetaM (Expr × Expr) := perfNode "insertAt" do
   let D ← reify e
   unless k ≤ D.layers.size do
     throwError "diagram: position {k} is out of bounds (the diagram has {D.layers.size} layers)"
@@ -486,7 +875,7 @@ private def swapAdj {α : Type} [Inhabited α] (a : Array α) (j : Nat) : Array 
 layers.  Each unselected layer lying between selected ones is moved out of the way, upwards if
 possible and downwards otherwise.  Returns `(e', proof of e = e', i, j)` where `i..j` is the
 selected block of `e'`. -/
-def gatherLayers (e : Expr) (sel : List Nat) : MetaM (Expr × Expr × Nat × Nat) := do
+def gatherLayers (e : Expr) (sel : List Nat) : MetaM (Expr × Expr × Nat × Nat) := perfNode "gatherLayers" do
   let D ← reify e
   let n := D.layers.size
   for k in sel do

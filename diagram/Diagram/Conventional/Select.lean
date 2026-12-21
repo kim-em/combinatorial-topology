@@ -207,7 +207,7 @@ def offsetsMatch (block rule : List Layer) : Bool :=
       b.src.length == r.src.length && b.tgt.length == r.tgt.length
 
 /-- Find the occurrences of the left-hand side of `h : l = r` in `e`. -/
-def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := do
+def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := perfNode "findOccurrences" do
   let D ← reify e
   let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq?
     | throwError "diagram: rule is not an equation: {← inferType h}"

@@ -23,6 +23,13 @@ open Lean Meta
 open Mathlib.Tactic.BicategoryLike
 open Mathlib.Tactic (Monoidal.Context Monoidal.MonoidalM)
 
+initialize registerTraceClass `Diagram.perf
+
+/-- Run `k` under a `Diagram.perf` trace node (visible with `trace.profiler` or
+`trace.Diagram.perf`), for profiling the diagram tactics. -/
+@[inline] def perfNode {α : Type} (msg : String) (k : MetaM α) : MetaM α :=
+  withTraceNode `Diagram.perf (fun _ => return msg) k
+
 /-- Raw data of one layer `l₁ ◁ … ◁ (atom ▷ r₁ ▷ … ▷ rₖ)` of a monoidal normal form. -/
 structure RawLayer where
   /-- Wires (atomic objects) to the left of the atom. -/
@@ -67,7 +74,7 @@ def objWires (X : Expr) : MetaM (List Expr) := do
 
 /-- Normalise a morphism with Mathlib's `BicategoryLike.eval` and read off its layers.
 The caller must have split `⊗ₘ` beforehand. -/
-def normalLayers (e : Expr) : MetaM (List RawLayer) := do
+def normalLayers (e : Expr) : MetaM (List RawLayer) := perfNode "normalLayers" do
   let ctx ← monoidalContext e
   CoherenceM.run (ctx := ctx) do
     let r ← eval `monoidal (← MkMor₂.ofExpr e)
@@ -77,7 +84,7 @@ def normalLayers (e : Expr) : MetaM (List RawLayer) := do
                tgt := a.tgt.toList.map (·.e), right := rs.map (·.e) }
 
 /-- Close `mvarId` with Mathlib's `monoidal` tactic, failing unless no goals remain. -/
-def closeByMonoidal (mvarId : MVarId) : MetaM Unit := do
+def closeByMonoidal (mvarId : MVarId) : MetaM Unit := perfNode "monoidal" do
   let gs ← Mathlib.Tactic.Monoidal.monoidal mvarId
   unless gs.isEmpty do
     throwError "diagram: `monoidal` left structural goals:{indentD (MessageData.joinSep
