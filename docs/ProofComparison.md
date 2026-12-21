@@ -86,7 +86,41 @@ The derived baselines are one-line term proofs that call the R0 copies of R4 and
 
 | ID | Declaration | Baseline lines / slices | Re-proof lines / pos | Script | Lines | Tok | Pos / tie | Moves / str | ms |
 |---|---|---|---|---|---:|---:|---|---|---:|
+| R2 | `Bimon.one_comul` | 1 / 0 | 3 / 0 | `R2.lean`:40 | 4 | 16 | 0 / 0 | 2 / 1 | 21 |
+| R2 | `Bimon.mul_counit` | 1 / 0 | 3 / 0 | `R2.lean`:48 | 4 | 16 | 0 / 0 | 2 / 1 | 15 |
+| R2 | `Bimon.compatibility` | 1 / 0 | 3 / 1 | `R2.lean`:62 | 4 | 26 | 0 / 0 | 2 / 1 | 43 |
 | R3 | `HopfObj.hom_antipode` | 25 / 10 | 11 / 0 | `R3.lean`:41 | 13 | 59 | 0 / 0 | 6 / 3 | 59 |
+| R7 | `HopfObj.antipode_comul₁` | 7 / 3 | 5 / 0 | `R7.lean`:57 | 6 | 28 | 0 / 0 | 4 / 1 | 62 |
+| R7 | `HopfObj.antipode_comul₂` | 52 / 14 | 11 / 0 | `R7.lean`:78 | 12 | 81 | 0 / 1 | 10 / 1 | 282 |
+| R7 | `HopfObj.antipode_comul` | 14 / 0 | 7 / 0 | `R7.lean`:95 | 15 | 62 | 0 / 0 | 8 / 3 | 184 |
 
 A script counts its `diagram conventional using …` header lines and one line per step, including `close`; it replaces the layer tactics of the re-proof by the frozen grammar of `docs/Syntax.md`, with no numeric layer range.
+
+## 2. Reader checklist (§11.1 item 6)
+
+Each line is the step a reader should find; the theorem is the one the step cites (for `diagram_contract_antipode`, the one it selects).
+
+| Question | Item | Script line | Theorem |
+|---|---|---|---|
+| Crossing direction | R2: the middle crossing of the four-strand shuffle is the positive `(β_ M M).hom`, folded into `tensorμ M M M M` | `Demos/R2.lean:64` | `Diagram.Conventional.tensorμ_unfold` |
+| Crossing direction | R7: the two crossings come right-then-left, so the *reverse* hexagon, read backwards, fuses them into one crossing of `q₂` with `p₂ ⊗ q₁` | `Demos/R7.lean:81` | `BraidedCategory.hexagon_reverse` |
+| Crossing direction | R7: the forward hexagon is refused at the same point | `Demos/R7.lean:168` | `BraidedCategory.hexagon_forward` |
+| Crossing direction | R7: the result exposes the order `Δ ≫ β ≫ (𝒮 ⊗ 𝒮)` | `Demos/R7.lean:95` | `HopfObj.antipode_comul` |
+| Crossing direction | R6: the *forward* hexagon, read backwards, fuses the two crossings into one crossing of `x₂` with `y₁ ⊗ y₂` | `Reproofs/R6MulAntipode.lean:71` | `BraidedCategory.hexagon_forward` |
+| Crossing direction | R6: the result exposes the order `(𝒮 ⊗ 𝒮) ≫ β ≫ μ` | `Reproofs/R6MulAntipode.lean:82` | `HopfObj.mul_antipode` |
+| Antipode application | R3 left branch: `Δ ≫ 𝒮 ▷ B ≫ μ` after `f` slid through `Δ` | `Demos/R3.lean:46` | `HopfObj.antipode_left` |
+| Antipode application | R3 right branch: `Δ ≫ A ◁ 𝒮 ≫ μ` after `f` slid through `μ` | `Demos/R3.lean:52` | `HopfObj.antipode_right` |
+| Antipode application | R7 `antipode_comul₁`: `S p · q` after the bimonoid fold | `Demos/R7.lean:60` | `HopfObj.antipode_left` |
+| Antipode application | R7 `antipode_comul₂`: `p₂ S q₁` (antipode on the right port) | `Demos/R7.lean:85` | `HopfObj.antipode_right` |
+| Antipode application | R7 `antipode_comul₂`: `p₁ S q₂` | `Demos/R7.lean:89` | `HopfObj.antipode_right` |
+| Antipode application | R7: `antipode_left` on `p₂ S q₁` is refused | `Demos/R7.lean:177` | `HopfObj.antipode_left` |
+| Antipode application | R6 `mul_antipode₁`: `S(x y) · (x y)` after the bimonoid fold | `Reproofs/R6MulAntipode.lean:48` | `HopfObj.antipode_left` |
+| Antipode application | R6 `mul_antipode₂`: `y₁ S y₂` | `Reproofs/R6MulAntipode.lean:73` | `HopfObj.antipode_right` |
+| Antipode application | R6 `mul_antipode₂`: `x₁ S x₂` | `Reproofs/R6MulAntipode.lean:77` | `HopfObj.antipode_right` |
+| Antipode application | R8: `Δ ≫ 𝒮 ▷ A ≫ μ` after the commutativity move and the R6 fold | `Reproofs/R8AntipodeAntipode.lean:30` | `HopfObj.antipode_left` |
+| Role of f (R4) | the restricted action is `f ⊵ₗ M ≫ γ[B,M]`: `f` changes scalars before the `B`-action | `Reproofs/R4ScalarRestriction.lean:55` | `Mod.scalarRestriction` |
+| Role of f (R4) | `mul_smul`, right side: the outer `f` is exchanged past the inner action | `Reproofs/R4ScalarRestriction.lean:44` | `MonoidalLeftAction.action_exchange` |
+| Role of f (R4) | `mul_smul`, left side: the two copies of `f` are combined, under the action, by multiplicativity | `Reproofs/R4ScalarRestriction.lean:48` | `IsMonHom.mul_hom` |
+| Role of f (R4) | `one_smul`: `f` preserves the unit | `Reproofs/R4ScalarRestriction.lean:35` | `IsMonHom.one_hom` |
+| Role of f (R4) | `scalarRestriction_hom`: `f` is exchanged past `B ⊴ₗ g`, then `g` is a `B`-module map | `Reproofs/R4ScalarRestriction.lean:71` | `IsModHom.smul_hom` |
 
