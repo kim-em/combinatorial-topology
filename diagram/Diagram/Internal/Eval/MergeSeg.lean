@@ -43,23 +43,28 @@ def MergeG.keep (j : Nat) (back : Bool) (m : MergeG) : MergeG :=
   ⟨j, 1, back, m.items.map fun it => .ev it.off it.gen 0⟩
 
 /-- Pair the forward cone `m` with the backward cones `B`, then continue with `k`. `dF` and `dB`
-are the shifts of the singular heights of the two legs (`Σ (n - 1)` over earlier cones). -/
-def pairGo (m : MergeG) (k : List MergeG → Nat → Nat → List (MergeG × MergeG)) :
-    List MergeG → Nat → Nat → List (MergeG × MergeG)
-  | [], dF, dB => (m, m.keep 0 true) :: k [] (dF + (m.n - 1)) dB
+are the shifts of the singular heights of the two legs (`Σ (n - 1)` over earlier cones, as
+integers: a cone with no source height adds a height). -/
+def pairGo (m : MergeG) (k : List MergeG → Int → Int → List (MergeG × MergeG)) :
+    List MergeG → Int → Int → List (MergeG × MergeG)
+  | [], dF, dB => (m, m.keep 0 true) :: k [] (dF + ((m.n : Int) - 1)) dB
   | m' :: B, dF, dB =>
-    if m.j + dB = m'.j + dF then (m, m') :: k B (dF + (m.n - 1)) (dB + (m'.n - 1))
-    else if m.j + dB < m'.j + dF then (m, m.keep 0 true) :: k (m' :: B) (dF + (m.n - 1)) dB
-    else (m'.keep (m'.j + dF - dB) false, m') :: pairGo m k B dF (dB + (m'.n - 1))
+    if (m.j : Int) - dF = (m'.j : Int) - dB then
+      (m, m') :: k B (dF + ((m.n : Int) - 1)) (dB + ((m'.n : Int) - 1))
+    else if (m.j : Int) - dF < (m'.j : Int) - dB then
+      (m, m.keep 0 true) :: k (m' :: B) (dF + ((m.n : Int) - 1)) dB
+    else (m'.keep ((m'.j : Int) - dB + dF).toNat false, m') ::
+      pairGo m k B dF (dB + ((m'.n : Int) - 1))
 
 /-- The backward cones with no forward partner, each with its forward keep. -/
-def pairBwd : List MergeG → Nat → Nat → List (MergeG × MergeG)
+def pairBwd : List MergeG → Int → Int → List (MergeG × MergeG)
   | [], _, _ => []
-  | m' :: B, dF, dB => (m'.keep (m'.j + dF - dB) false, m') :: pairBwd B dF (dB + (m'.n - 1))
+  | m' :: B, dF, dB =>
+    (m'.keep ((m'.j : Int) - dB + dF).toNat false, m') :: pairBwd B dF (dB + ((m'.n : Int) - 1))
 
 /-- **The segments of a cospan** whose legs are the cones `F` and `B`, bottom to top: cones at
 the same singular height are paired, and a cone with no partner is paired with its keep. -/
-def pairCones : List MergeG → List MergeG → Nat → Nat → List (MergeG × MergeG)
+def pairCones : List MergeG → List MergeG → Int → Int → List (MergeG × MergeG)
   | [], B, dF, dB => pairBwd B dF dB
   | m :: F, B, dF, dB => pairGo m (pairCones F) B dF dB
 

@@ -12,6 +12,7 @@ import Diagram.Internal.Eval.MergeSort
 import Diagram.Internal.Eval.StepsLand
 import Diagram.Internal.Eval.MergeCells
 import Diagram.Internal.Eval.Resolve3Main
+import Diagram.Internal.Eval.HeightSplice
 
 /-!
 # Axiom audit of K1-eval
@@ -473,3 +474,7 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.eval3_wellDefined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.eval3_wellDefined
+
+/-- info: 'Diagram.Internal.Eval.MergeG.heightCode_heightAt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.MergeG.heightCode_heightAt

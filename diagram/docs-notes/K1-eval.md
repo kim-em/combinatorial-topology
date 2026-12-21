@@ -796,7 +796,8 @@ Cones of the two legs at the same singular height form a *segment*. A cone with 
 pure contraction, and the other leg keeps its merged height: its partner is its *keep*
 (`MergeG.keep`), one source height carrying the cone's items as passive events at their offsets.
 
-* `pairCones F B dF dB` pairs the legs, bottom to top; `dF`, `dB` accumulate `Σ (n - 1)`. The
+* `pairCones F B dF dB` pairs the legs, bottom to top; `dF`, `dB` accumulate `Σ (n - 1)` as
+  integers (a cone with no source height adds a height to the singular slice). The
   position of a forward keep in the slice below is its singular height plus `dF`. It is
   structural (`pairGo` recurses on the backward leg, `pairCones` on the forward leg), so
   `decide +kernel` evaluates it.
@@ -961,6 +962,18 @@ every Gray model its value `evalCell3H G r` is the same for every resolution
 
 The hypotheses that remain beyond `ConeClassified` are `StepFacts` (bookkeeping, pairing and
 windows) and the resolution of the source.
+
+## 8w. The source heights of a merge cone as a splice
+
+`Eval/HeightSplice.lean`.
+
+`MergeG.heightCode_heightAt`: for a disjoint merge cone, the code of source height `k`
+(`heightAt`) is the splice of the pieces' local height codes (`MPiece.locCode`: the code of the
+piece's event at `k`, in local coordinates, or the identity). The forward leg is spliced with the
+local lengths below the height (`regLen (stage k)`), and the backward leg with those above it
+(`regLen (stage (k + 1))`). The offsets agree because the change of length of each local event is
+that of its declared boundary (`MPiece.regLen_succ`). This is the source side of the code of a
+merge cone as a splice, which K2's `MergeCover` uses.
 
 ## 9. Not done (next deliveries)
 
