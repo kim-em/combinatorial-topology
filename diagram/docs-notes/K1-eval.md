@@ -22,6 +22,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Interchange.lean` | `strictInterchange` (and `'`, `''` with arbitrary reassociations). Words in five blocks (`take₅_fst` …), `evOK_of_split`, `evApply_split`. `Gens2.evalEv_split`, `evalSeq_pair`, `evalW_eq₃`. `interchange_ok₁`, `interchange_ok₂`, `interchange_tgt`, `Gens2.evalSeq_interchange`. |
 | `Diagram/Internal/Eval/Order.lean` | `split_of_evOK`, `evOK_data`, `evApply_eq`, `cut_right`, `swap_split`, `swap_ok`, `swap_tgt`, `Gens2.evalSeq_swap`. |
 | `Diagram/Internal/Eval/Schedule.lean` | `Steps` (`refl`, `trans`, `cons`, `swap`). `srcLen`, `tgtLen`, `blkLen`, `off`, `sched`, `off_le`, `off_congr`, `off_update_ge`, `off_update_lt`. `steps_insert`, `steps_sort`. `evOf`, `gapOf`, `baseOf`, `Sep`, `off_none`, `sched_desc`, `sched_rtl`, `steps_sched`. |
+| `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
@@ -130,7 +131,11 @@ A state records which events are done; in a state, an event sits past the blocks
 list of event indices, each performed at its offset in the current state (`sched`). If the
 source blocks are disjoint and left to right (`Sep`), every typed schedule of all the events is
 related by `Steps` to the reversed height: the reversed height is typed, ends at the same word,
-and has the same value up to `eqToHom`. The right-to-left schedule is the reversed height
+and has the same value up to `eqToHom`. On a presentation with `AtomBdry`, every height of a checked code
+is separated (`Eval/HeightSep.lean`, `sep_of_walkCheck`). The forward cones of a checked cospan
+are sorted with disjoint sources (`spliceFwd_sorted`), and each source is the declared source of
+its generator (`sortedE_of`). So order independence holds for every height of a resolution with
+no further hypothesis (`ResolutionH.steps_sched`). The right-to-left schedule is the reversed height
 (`sched_rtl`). The proof sorts the schedule into descending order by insertion (`steps_sort`);
 each step swaps an event past a later one to its right (`Steps.swap`, from `evalSeq_swap`). `resolveH` reads each cospan as a height (`readHeight`, one event per
 forward cone), keeps it only if its merged code is the cospan and its events are typed, and is

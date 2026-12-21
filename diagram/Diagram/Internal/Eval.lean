@@ -6,6 +6,7 @@ public import Diagram.Internal.Eval.Interchange
 public import Diagram.Internal.Eval.Order
 public import Diagram.Internal.Eval.Height
 public import Diagram.Internal.Eval.Schedule
+public import Diagram.Internal.Eval.HeightSep
 public import Diagram.Internal.Eval.GComp
 public import Diagram.Internal.Eval.Resolve
 public import Diagram.Internal.Eval.Place
@@ -30,7 +31,7 @@ public import Diagram.Internal.Eval.NfGlob
 The second semantics of K1, in dimensions `n ≤ 2`: stated models (`Eval.Model`), and the
 evaluation and resolution of checked cells (`Eval.Eval`), the binary interchanger
 (`Eval.Interchange`) and its form for any two consecutive disjoint events (`Eval.Order`) and for
-any order of the events of a height (`Eval.Schedule`), heights of several events (`Eval.Height`), and formation trees with the
+any order of the events of a height (`Eval.Schedule`, `Eval.HeightSep`), heights of several events (`Eval.Height`), and formation trees with the
 whiskering coherence law (`Eval.GComp`), and the resolution theorem for checked, locally typed,
 unit-free 2-diagrams (`Eval.Resolve`, `Eval.Place`, `Eval.Chain`, `Eval.ResolveTyped`), and N4
 equivalence on normal codes (`Eval.Normal`) and on codes with identity levels (`Eval.IdLevel`), and deleting a weak-unit strand from a

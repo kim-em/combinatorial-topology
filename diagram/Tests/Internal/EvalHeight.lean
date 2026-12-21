@@ -10,6 +10,8 @@ gives one height holding both events.  Its cospan is the merged code `heightCode
 `β` then `α`) equals the value of the uncontracted diagram (`α` then `β`), by the interchanger:
 contraction preserves evaluation here.  The left-to-right schedule of the height, `α` then
 `β` at its shifted offset, is the uncontracted list, and has the same value (`steps_sched`).
+For a resolution of any checked cell, the separation hypothesis holds for every height
+(`ResolutionH.steps_sched`).
 -/
 
 open Diagram.Core Diagram.Internal Diagram.Internal.Eval CategoryTheory K4ContractTest
@@ -73,5 +75,13 @@ example (W : Word) (σ : List Nat) (hσ : σ.Perm [0, 1]) :
     Steps G 0 0 W (sched Beads (evOf [(0, 3), (1, 4)]) (gapOf Beads [(0, 3), (1, 4)])
       (baseOf [(0, 3), (1, 4)]) (fun _ => false) σ) (flat [[(0, 3), (1, 4)]]) :=
   steps_sched G (by decide) hσ
+
+/-- For any checked cell over `Beads`, `Sep` holds for every height of a resolution, with no
+side condition (`ResolutionH.steps_sched`). -/
+example {s t : Diag 1} (c : Cell Beads 2 s t) (r : ResolutionH c) {es : List Event}
+    (he : es ∈ r.hs) (W : Word) (σ : List Nat) (hσ : σ.Perm (List.range es.length)) :
+    Steps G 0 0 W (sched Beads (evOf es) (gapOf Beads es) (baseOf es) (fun _ => false) σ)
+      es.reverse :=
+  r.steps_sched G (atomBdry_of_atomBdryB Beads (by decide +kernel)) he hσ
 
 end K1EvalHeightTest
