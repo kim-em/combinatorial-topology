@@ -1,0 +1,189 @@
+import Diagram.Widget.Edit
+import ProofWidgets.Component.Panel.Basic
+
+/-!
+# The diagram editor panel (U0 spike): RPC methods and widget module
+
+Writing `diagram? [rule₀, rule₁, …]` as a tactic step shows the `DiagramPanel` in the InfoView
+while the cursor is on it.  The panel renders the scene of each goal as an SVG string diagram,
+lets the user select layers, asks the server for checked candidate steps, and inserts the chosen
+step as one tactic line before the marker.
+
+RPC methods (all take the panel's `goals`, so they run in the goals' own `ContextInfo`):
+
+| method | request | result |
+|---|---|---|
+| `Diagram.Widget.rpcScene` | goals, marker range | `Scene` (schema `diagram.scene` v1) and palette |
+| `Diagram.Widget.rpcSuggest` | goal, fingerprint, side, `i..j` | checked candidates with after-scenes |
+| `Diagram.Widget.rpcPrepareEdit` | doc version, goal, fingerprint, marker, `EditAction` | `PlannedEdit` |
+| `Diagram.Widget.rpcPrepareUndo` | inserted range and text | versioned deleting `TextDocumentEdit` |
+
+Each request carries `protocol`; a mismatch is refused.  `rpcPrepareEdit` refuses a stale
+document version, a goal whose fingerprint changed, and a marker range that no longer holds the
+marker, and it re-elaborates the step before returning the edit.  The returned edit is versioned,
+so the editor itself refuses it if the document changed in between.
+-/
+
+namespace Diagram.Widget
+
+open Lean Server Elab Meta
+open ProofWidgets
+
+/-- Props saved by the marker; the panel also receives the standard `PanelWidgetProps`. -/
+structure MarkerProps where
+  marker : Lsp.Range
+  deriving ToJson, FromJson
+
+/-- The scene document, with the information needed to request edits. -/
+structure Scene where
+  schema : String := sceneSchema
+  version : Nat := sceneVersion
+  protocol : Nat := protocolVersion
+  uri : String
+  docVersion : Nat
+  /-- Rule palette from the marker, as written in the source (display only). -/
+  palette : Array String
+  goals : Array GoalScene
+  error? : Option String := none
+  deriving ToJson, FromJson
+
+structure SceneParams where
+  protocol : Nat
+  goals : Array Widget.InteractiveGoal
+  marker : Lsp.Range
+  deriving RpcEncodable
+
+structure SuggestParams where
+  protocol : Nat
+  goals : Array Widget.InteractiveGoal
+  marker : Lsp.Range
+  goalIndex : Nat
+  fingerprint : String
+  side : String
+  i : Nat
+  j : Nat
+  deriving RpcEncodable
+
+structure Candidate where
+  action : EditAction
+  result : CheckResult
+  deriving ToJson, FromJson
+
+structure SuggestResponse where
+  candidates : Array Candidate
+  error? : Option String := none
+  deriving ToJson, FromJson
+
+structure EditParams where
+  protocol : Nat
+  docVersion : Nat
+  goals : Array Widget.InteractiveGoal
+  marker : Lsp.Range
+  goalIndex : Nat
+  fingerprint : String
+  action : EditAction
+  deriving RpcEncodable
+
+structure UndoParams where
+  protocol : Nat
+  insertedRange : Lsp.Range
+  insertedText : String
+  deriving ToJson, FromJson
+
+/-- Fail the request with an `invalidParams` error. -/
+def reject {α} (msg : String) : RequestM α :=
+  throw <| .invalidParams s!"diagram editor: {msg}"
+
+def checkProtocol (p : Nat) : RequestM Unit := do
+  unless p == protocolVersion do
+    reject s!"protocol version {p} is not supported (server speaks {protocolVersion})"
+
+/-- Read the palette from the server's copy of the marker. -/
+def readPalette (doc : FileWorker.EditableDocument) (marker : Lsp.Range) (env : Environment) :
+    Except String (Array String) := do
+  let t ← rangeText doc.meta.text marker
+  parseMarker env t
+
+/-- Run `k` on goal `goalIndex` in its own context, with the palette from the document. -/
+def withGoal {α} (goals : Array Widget.InteractiveGoal) (goalIndex : Nat) (marker : Lsp.Range)
+    (k : MVarId → Array String → TermElabM α) : RequestM α := do
+  let doc ← RequestM.readDoc
+  let some g := goals[goalIndex]? | reject s!"no goal number {goalIndex}"
+  let r ← g.ctx.val.runMetaM {} do
+    match readPalette doc marker (← getEnv) with
+    | .error e => return Except.error e
+    | .ok rules => return .ok (← (k g.mvarId rules).run')
+  match r with
+  | .ok a => return a
+  | .error e => reject e
+
+@[server_rpc_method]
+def rpcScene (p : SceneParams) : RequestM (RequestTask Scene) := RequestM.asTask do
+  checkProtocol p.protocol
+  let doc ← RequestM.readDoc
+  let mut palette := #[]
+  let mut error? := none
+  let mut goals := #[]
+  for h : k in [:p.goals.size] do
+    let g := p.goals[k]
+    let (s, pal) ← g.ctx.val.runMetaM {} do
+      let pal := readPalette doc p.marker (← getEnv)
+      return (← sceneOfGoal k g.mvarId, pal)
+    goals := goals.push s
+    match pal with
+    | .ok r => palette := r
+    | .error e => error? := some e
+  return { uri := doc.meta.uri, docVersion := doc.meta.version, palette, goals, error? }
+
+@[server_rpc_method]
+def rpcSuggest (p : SuggestParams) : RequestM (RequestTask SuggestResponse) := RequestM.asTask do
+  checkProtocol p.protocol
+  withGoal p.goals p.goalIndex p.marker fun g rules => do
+    let fp ← goalFingerprint g
+    if fp != p.fingerprint then
+      return { candidates := #[], error? := some "the goal changed; refresh the scene" }
+    let cs ← suggestActions g rules p.side p.i p.j
+    return { candidates := cs.map fun (a, r) => { action := a, result := r } }
+
+@[server_rpc_method]
+def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := RequestM.asTask do
+  checkProtocol p.protocol
+  let doc ← RequestM.readDoc
+  if doc.meta.version != p.docVersion then
+    reject s!"stale document: the request was made for version {p.docVersion}, \
+      the document is at version {doc.meta.version}"
+  let r ← withGoal p.goals p.goalIndex p.marker fun g rules => do
+    let fp ← goalFingerprint g
+    if fp != p.fingerprint then return .error "the goal changed since the scene was computed"
+    planAction g rules p.action
+  match r with
+  | .error e => reject e
+  | .ok res =>
+    match planTextEdit doc.meta.uri doc.meta.version doc.meta.text p.marker res.tactic
+        (replace := p.action.kind == "close") with
+    | .ok e => return e
+    | .error e => reject e
+
+@[server_rpc_method]
+def rpcPrepareUndo (p : UndoParams) : RequestM (RequestTask Lsp.TextDocumentEdit) :=
+  RequestM.asTask do
+    checkProtocol p.protocol
+    let doc ← RequestM.readDoc
+    match planUndo doc.meta.uri doc.meta.version doc.meta.text p.insertedRange p.insertedText with
+    | .ok e => return e
+    | .error e => reject e
+
+/-- The panel. The bundle is built from `widget/src` and committed (see
+`docs-notes/U0-frontend.md`); no Node is needed to use it. -/
+@[widget_module]
+def DiagramPanel : Widget.Module where
+  javascript := include_str ".." / ".." / "widget" / "dist" / "diagramPanel.js"
+
+/-- The marker shows the panel while the cursor is on it, and otherwise does nothing. -/
+@[tactic diagramEditorMarker]
+def evalDiagramEditorMarker : Tactic.Tactic := fun stx => do
+  let some marker := (← getFileMap).lspRangeOfStx? stx | return
+  Widget.savePanelWidgetInfo DiagramPanel.javascriptHash
+    (pure <| toJson ({ marker } : MarkerProps)) stx
+
+end Diagram.Widget
