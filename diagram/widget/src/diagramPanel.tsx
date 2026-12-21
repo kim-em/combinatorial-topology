@@ -382,6 +382,8 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   const [cands, setCands] = React.useState<Candidate[] | undefined>()
   const [status, setStatus] = React.useState<string>('')
   const [lastEdit, setLastEdit] = React.useState<PlannedEdit | undefined>()
+  // a refused move that needs structure the goal does not have (`rule/unlicensed`)
+  const [unlicensed, setUnlicensed] = React.useState<string | undefined>()
   const [busy, setBusy] = React.useState(false)
   const [view, setView] = React.useState<ViewSettings>({ structural: false, zoom: 1 })
   const [focus, setFocus] = React.useState<number | undefined>()
@@ -410,6 +412,7 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
 
   // Ask for checked candidates whenever the selection changes.
   React.useEffect(() => {
+    setUnlicensed(undefined)
     if (!sel || !scene) { setCands(undefined); return }
     let cancelled = false
     const g = scene.goals[sel.goal]
@@ -439,7 +442,11 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
       setStatus(`inserted: ${pe.tactic}`)
       await ec.revealLocation({ uri: pe.edit.textDocument.uri, range: pe.newSelection })
     } catch (e) {
-      setStatus(`refused: ${errMsg(e)}`)
+      const m = errMsg(e)
+      setStatus(`refused: ${m}`)
+      // the server refused before planning any edit, so the source is unchanged
+      const k = m.indexOf('diagram [rule/unlicensed]')
+      if (k >= 0) setUnlicensed(m.slice(k))
     } finally { setBusy(false) }
   }
 
@@ -462,6 +469,10 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   const copyText = (t: string) => { void ec.api.copyToClipboard(t) }
   const onSelect = (f: (s: Selection | undefined) => Selection | undefined) => setSel(s => f(s))
   const range = sel && sel.scalar === undefined && sel.boundary === undefined ? rangeOf(sel.layers) : undefined
+  // the cup/cap palette entry (the rigid template): on a strand of a monoidal goal
+  const cupCapAt = sel && scene && sel.boundary !== undefined && sel.wire !== undefined &&
+    sel.scalar === undefined && scene.goals[sel.goal]?.mode === 'monoidal' ? sel : undefined
+  const cupCaps = (cands ?? []).filter(c => c.action.kind === 'cupcap')
   const goals = scene ? scene.goals.filter(g => focus === undefined || g.index === focus) : []
 
   return (
@@ -497,12 +508,27 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
         {sel && <div className="diagram-selection" style={{ marginTop: 6 }}>
           {describeSelection(sel)} (shift-click: range, ctrl-click: add a layer, drag: region, click a strand: insert).
         </div>}
+        {cupCapAt && <div className="diagram-palette-entries" style={{ marginTop: 6 }}>
+          Palette:{' '}
+          <button data-testid="palette-cupcap" disabled={busy}
+            title="insert a cup and a cap (a snake) on the selected strand, pairing it with a dual"
+            onClick={() => apply({ kind: 'cupcap', side: cupCapAt.side, i: cupCapAt.boundary!, j: cupCapAt.boundary!,
+              rule: 0, symm: false, wire: cupCapAt.wire }, cupCapAt.goal)}>cup/cap</button>
+          {cands && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.8 }}>
+            {cupCaps.length === 0 ? 'no dual of this strand' :
+              `${cupCaps.length} pairing${cupCaps.length === 1 ? '' : 's'} below`}</span>}
+        </div>}
+        {unlicensed && <div className="diagram-unlicensed" data-testid="unlicensed"
+          style={{ marginTop: 6, color: 'var(--vscode-errorForeground, #c00)' }}>
+          {unlicensed} <span style={{ opacity: 0.8 }}>(the source is unchanged)</span>
+        </div>}
         {sel && !cands && <div>Checking moves…</div>}
         {cands && cands.length === 0 && <div className="diagram-no-moves">No checked move applies to this selection.</div>}
         {cands && cands.length > 0 && <ul className="diagram-candidates">
           {cands.map((c, k) => <li key={k} style={{ marginBottom: 4 }}>
             <button disabled={busy} data-tactic={c.result.tactic} data-kind={c.action.kind}
               onClick={() => apply(c.action, sel!.goal)}>Insert</button>{' '}
+            {c.action.kind === 'cupcap' && <span className="diagram-cupcap-tag" style={{ fontSize: 11, opacity: 0.8 }}>cup/cap </span>}
             <code>{c.result.tactic}</code>{' '}
             <a className="pointer" title="copy the step" onClick={() => copyText(c.result.tactic)}>⧉</a>
             <div style={{ marginLeft: 16, opacity: 0.8 }}>

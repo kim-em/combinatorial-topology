@@ -208,6 +208,8 @@ generators or laws change incompatibly (for example when saved scripts would rep
     inserting a unit is a separate gesture.
   - Generator entries carry the instantiated term. Building an insertion step from one (via
     main's `insertAt` / `diagram_insert`, which take a rule with an empty side) is left to U0/C2.
+    (U4: `insertionsAt` now derives insertion rules from laws with an empty side and from
+    invertible generator families; see `U1-editor.md` §8.)
 - **Not implemented from PLAN §8.1.**
   - Overlap priority: `Template.priority` is stored, but the palette lists every checked match,
     and the user picks by name.
