@@ -109,15 +109,24 @@ def bubble (sig : Signature) {n : Nat} (d : Diag (n + 1)) : Except CoreError (Di
 
 /-- The zero cone of an atomic `(n+1)`-diagram `g`: its source, with the one cospan of `g`
 replaced by the zero-transformed forward leg on both sides, `s → g⁰ ← s`. It is the singular
-slice of the bubble, and the result of contracting `g ; g⁻¹` onto a zero-oriented apex. -/
+slice of the bubble. It is **not** a reference: homotopy-rs rejects it standalone. -/
 def zeroCone {n : Nat} (d : Diag (n + 1)) : Option (Diag (n + 1)) :=
   let x : DiagN (Diag n) (Rew n) := d
   match x.cospans with
   | [c] => some (Diag.mk x.source [⟨oriT .zero n c.fwd, oriT .zero n c.fwd⟩])
   | _ => none
 
+/-- The zero-oriented atomic diagram `g⁰ : s → g⁰ ← t`: both legs of the one cospan of `g`
+zero-transformed (homotopy-rs `orientation_transform(Zero)` on the cospan). -/
+def zeroOri {n : Nat} (d : Diag (n + 1)) : Option (Diag (n + 1)) :=
+  let x : DiagN (Diag n) (Rew n) := d
+  match x.cospans with
+  | [c] => some (Diag.mk x.source [⟨oriT .zero n c.fwd, oriT .zero n c.bwd⟩])
+  | _ => none
+
 /-- The two halves of a bubble `id ⇛ g⁰ ⇚ g ; g⁻¹`, each a one-cospan diagram onto the zero
-cone: the expansion `id ⇛ g⁰` and the contraction `g ; g⁻¹ ⇛ g⁰`. -/
+cone: the expansion `id ⇛ g⁰` and the contraction `g ; g⁻¹ ⇛ g⁰`. They are **not** references:
+homotopy-rs rejects them, since their regular slice is the zero cone. -/
 def bubbleHalves (sig : Signature) {n : Nat} (b : Diag (n + 2)) : List (Diag (n + 2)) :=
   let x : DiagN (Diag (n + 1)) (Rew (n + 1)) := b
   match x.cospans with
@@ -128,25 +137,26 @@ def bubbleHalves (sig : Signature) {n : Nat} (b : Diag (n + 2)) : List (Diag (n 
        | .error _ => [])
   | _ => []
 
-/-- **The references of a zero-oriented point** of an invertible generator with atomic cone `cg`:
-the bubble (`g⁰` expanding the identity to `g ; g⁻¹`), the inverse bubble (`g ; g⁻¹`
-contracting to the identity), the halves of the bubble and their inverses (`id ⇛ g⁰`,
-`g ; g⁻¹ ⇛ g⁰`, `g⁰ ⇛ id`, `g⁰ ⇛ g ; g⁻¹`; `bubbleHalves`), and the zero cone `s → g⁰ ← s` in
-`g`'s own dimension.
+/-- A code with its inverse, when the inverse is defined. -/
+def withInv (sig : Signature) {n : Nat} (d : Diag (n + 1)) : List (Diag (n + 1)) :=
+  d :: (invD sig d).toOption.toList
 
-This list approximates homotopy-rs's check, which forgets orientation. homotopy-rs
-(`typecheck.rs`, `collapse_simplicies`) compares the set of frame-labelled simplices of the
-collapsed neighbourhood with that of the generator's positive diagram. Frame labels carry no
-orientation, and cancellation steps are unlabelled, so homotopy-rs accepts every zero point
-whose collapsed neighbourhood matches. The faithful version (forget orientations, contract
-cancellations, compare with the cone) is open; it should imply this list. -/
+/-- **The references of a zero-oriented point** of an invertible generator `g` with atomic cone
+`cg`: homotopy-rs's accepted shapes (measured; `Tests/Typing/OrientUpstream.lean`).
+* In `g`'s own dimension: `g⁰ : s → g⁰ ← t` (`zeroOri`) and its inverse `t → g⁰ ← s`.
+* One dimension up: the bubble of `g` (`id s ⇛ g⁰ ⇚ g ; g⁻¹`), the bubble of `g⁻¹`, and their
+  inverses (the cancellations `g ; g⁻¹ ⇛ id`, `g⁻¹ ; g ⇛ id`).
+
+homotopy-rs rejects the standalone zero cone `s → g⁰ ← s` and the halves of the bubble, so
+they are not references. A faithful port of homotopy-rs's check (`typecheck.rs`,
+`collapse_simplicies`: orientation- and direction-blind label-chain sets after a greedy
+union-find collapse) was ruled out: its specification is the greedy algorithm itself, about
+1000 lines with no general theorems (`wt/briefs/K2-zero-B.md`). -/
 def zeroRefs (sig : Signature) {n : Nat} (cg : Diag (n + 1)) : List (Σ n, Diag n) :=
-  match bubble sig cg with
-  | .ok b =>
-    (b :: (invD sig b).toOption.toList ++ (bubbleHalves sig b).flatMap
-        (fun h => h :: (invD sig h).toOption.toList)).map (⟨n + 2, ·⟩) ++
-      ((zeroCone cg).map (⟨n + 1, ·⟩)).toList
-  | .error _ => ((zeroCone cg).map (⟨n + 1, ·⟩)).toList
+  let bubs : Diag (n + 1) → List (Diag (n + 2)) := fun x =>
+    (bubble sig x).toOption.toList.flatMap (withInv sig)
+  ((bubs cg ++ (invD sig cg).toOption.toList.flatMap bubs).map (⟨n + 2, ·⟩)) ++
+    ((zeroOri cg).toList.flatMap (withInv sig)).map (⟨n + 1, ·⟩)
 
 /-- The reference codes at an orientation, from the atomic cone. -/
 def refsOf (P : CheckedPres) (inv : Gen → Bool) (g : Gen) :

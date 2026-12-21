@@ -69,11 +69,11 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/ColCovSet.lean`, `ColCovTyped.lean`, `ColAtomic.lean`, `Diagram/Internal/Eval/SpliceInv.lean` | MergeCover groundwork: coverage by a set of active columns (`KeepOff`, `KeepBlocks`, `col_stepS`, `colCovSet`); **`covSet_typed`**: every cone of a typed unit-free 3-code is covered by its active columns (`actCols`, the heights a target leg does not keep); the named hypothesis `ColAtomic` (per-column atomicity, the stripped neighbourhood of `[sⱼ, sₜ, sᵥ]` is an atomic cone or an identity); K1-eval's `splice` as the positional splice of window segment lists (`blocksSegs`, `conesOf_blocks`, `splice_eq_spliceC`). |
 | `Diagram/Internal/Eval/Classify3.lean` | **`cone3_classify`**: `ConeClassified P d` (K1-eval) for checked, locally typed 3-diagrams, from `partner3`, `keep_dim3` and the named hypothesis `MergeCover` (every cone is the code of a disjoint merge cone whose 3-cells sit at 3-dimensional points of its target height). |
 | `Tests/Typing/ConeAtomic3.lean` | Axiom audit of the dimension-3 window results above. |
-| `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`, `zeroCone`; the reference codes `zeroRefs`/`refsOf`/`refsI`, `sidesR`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
+| `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`, `zeroOri`, `zeroCone`, `bubbleHalves`; the reference codes `zeroRefs`/`refsOf`/`refsI`, `sidesR`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
 | `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
 | `Diagram/Typing/OrientCone.lean` | The inverse of an atomic cone is typed. Relabelling codes by an injective map on labels that keeps generators (`rlD`, `rlR`) is a context operation (`ctxOK_rl`), and fixes checked codes whose generators it fixes (`Fixes`, `rl_check`); negating a cone over a diagram without `g` is relabelling by `flipG g` (`oriAbove_coneOver`); cone boundaries are checked over a signature without the generator (`coneOf_fresh`); the inverse cone is checked, from the target to the source, with apex `g` negatively oriented (`invD_spec`, `CodeApexC`, `apex_denseC`); **`invConeTyped`**. |
 | `Diagram/Typing/OrientAgree.lean` | On checked codes typing agrees with the declared invertible generators: `labD_ptOK`, `labelAt_inv`, **`localTypedP_of_localTypedI`**, `localTypedI_of_localTypedP`, `localTypedP_iff_exists`. |
-| `Tests/Typing/OrientZero.lean` | Kernel checks: the bubble, the inverse bubble and the zero cone of the walking invertible 2-cell are checked and `LocalTypedP`-typed; zero points of a directed generator are rejected. Axiom audit. |
+| `Tests/Typing/OrientUpstream.lean` | Kernel checks mirroring homotopy-rs on the walking invertible 2-cell: the shapes it accepts (`α⁰`, its inverse, the bubbles of `α` and `α⁻¹` and their inverses) are checked and `LocalTypedP`-typed; the shapes it rejects (the zero cone, the halves of the bubble) are checked and untyped; zero points of a directed generator are rejected. Axiom audit. |
 | `Tests/Typing/OrientCone.lean` | `invConeTyped` on the walking 2-cell and on a 3-cell of the Eckmann–Hilton scalars, with the hypotheses decided in the kernel. Axiom audit. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
@@ -453,13 +453,17 @@ invertible generators. A positive point is compared with the iterated identity o
 cone, as before. A negative point of an invertible generator is compared with the iterated
 identity on the inverse of the cone (`invD`: start at the target, invert and reverse the cospans,
 with `neg` on the labels above each rewrite's dimension). A zero point of an invertible generator
-is compared with the iterated identity on one of the references `zeroRefs`: the bubble of the
-cone (`bubble`, one dimension up), the inverse bubble (`invD` of it, the cancellation
-`g ; g⁻¹ ⇒ id`), the halves of the bubble and their inverses (`bubbleHalves`: `id ⇛ g⁰`,
-`g ; g⁻¹ ⇛ g⁰`, the contraction cell of the K4 cancellation move, and back), or the zero cone `s → g⁰ ← s` (`zeroCone`, in `g`'s own dimension). The
-invertibility of the generator is the cancellation evidence. The list approximates homotopy-rs,
-whose check (`typecheck.rs`, `collapse_simplicies`) compares frame-labelled simplices of the
-collapsed neighbourhood with the positive generator and so forgets orientation altogether. A point of a directed generator
+is compared with the iterated identity on one of the references `zeroRefs`, which are exactly
+homotopy-rs's accepted zero-point shapes, measured on homotopy-core's `typecheck` and mirrored by
+kernel tests (`Tests/Typing/OrientUpstream.lean`). In `g`'s own dimension the references are
+`g⁰ : s → g⁰ ← t` (`zeroOri`, both legs zero-transformed) and its inverse. One dimension up they are
+the bubble of `g` and of `g⁻¹` (`bubble`), and their inverses (the cancellations
+`g ; g⁻¹ ⇛ id`, `g⁻¹ ; g ⇛ id`). homotopy-rs rejects the zero cone `s → g⁰ ← s` (`zeroCone`) and the
+halves of the bubble (`bubbleHalves`), so they are not references, and the tests check that they are
+untyped. The invertibility of the generator is the cancellation evidence. A faithful port of
+homotopy-rs's check (`collapse_simplicies`: orientation- and direction-blind label-chain sets after
+a greedy union-find collapse) was ruled out, because its specification is the greedy algorithm
+itself (about 1000 lines, no general theorems). A point of a directed generator
 must be positive. The constructions follow homotopy-rs (Provenance K2-O1 to K2-O3).
 - `checkLocalI_iff`: the checker decides the predicate.
 - `localTypedI_false`: with no invertible generators the predicate is `LocalTyped`, so every
@@ -528,8 +532,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3), inverse cones are typed in general (`invConeTyped`), and on checked codes typing agrees
    with the declared invertible generators (`localTypedP_of_localTypedI`). Invertibility is
-   declared and K0 admits inverses and bubbles (#280, #286). Still open: the bubble typed in
-   general, and the faithful zero-point check (forget orientations, contract cancellations,
-   compare with the cone) with a proof that `zeroRefs` implies it.
+   declared and K0 admits inverses and bubbles (#280, #286). The zero-point references
+   are homotopy-rs's accepted shapes, test-driven; the faithful port of its check was ruled out
+   (§3). Still open: the bubble typed in general.
 5. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
    and it is out of scope.
