@@ -24,6 +24,8 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Tests/Typing/Local.lean` | Kernel `decide` checks on K1's monoid. Typed: `x`, `f`, `m`, `e`, `(m f);m`, `f m`, `assoc`, plus `labelLawful?`. Rejected: `m`'s cone with the wrong generator, the wrong orientation, or a mislabelled port. |
 | `Diagram/Typing/Pullback.lean` | Map-level pullback theory (Dorn's `thm:restriction_of_collapse`): `goodZ_uniq` (a good embedding is determined by its image), `restrictZ_ok`, `pullbackZ_ok`, `pullbackZ_comp`, the bundle `PbBnd` with `PbBnd.iter`; `nbhd_restrict_ok`, `nbhdValid`, `localTypedD_topDeg'`. |
 | `Diagram/Typing/DegInv.lean` | Invariance at every depth: `PbDeg`/`pbDeg_iter` (pullback preserves degeneracies), `DegImg`/`degImg` (points of the two ends of a degeneracy correspond), `nbRes_deg`, `localTypedD_deg`, `localTypedD_nf`; for codes `localTyped_deg`, `localTyped_nf`, `localTyped_iff_nf`. |
+| `Diagram/Typing/Formation.lean` | Formation rules: `nf_identity`, `localTypedD_identity` (identity); `zappend`, `localTypedD_append` (composition along the top boundary, both directions); for codes `decD_identity`, `decD_comp`, `localTyped_identity`, `localTyped_comp`; for checked cells `localTyped_cellIdentity`, `localTyped_cellComp`. |
+| `Tests/Typing/Formation.lean` | Kernel checks of an identity and a composite on `m`; axiom audit of the formation rules. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
 | `Tests/Typing/DegInv.lean` | Axiom audit of the pullback theory and of invariance at every depth. |
 | `Tests/Typing/Nbhd.lean` | On `m`: neighbourhoods of every dense point and of every code point, agreement of `labelAt` and `labD` on concrete points, and an axiom audit. |
@@ -187,14 +189,39 @@ the style of `NbBnd`) proves, for good embeddings:
   `localTyped_nf`, and `localTyped_iff_nf` (a checked code and any code of its normal form are
   typed together).
 
+**Formation rules: identity and composition** (`Formation`).
+- `localTypedD_identity`: the identity on a typed `m`-diagram is typed. Its points are those of
+  its one regular slice, and the restricted neighbourhood is the identity on the old one
+  (`nbRes_reg`). Normal forms commute with identities (`nf_identity`, by computation), and the
+  reference side `Id^{m+1-k}⟦g⟧` is the identity on `Id^{m-k}⟦g⟧` (`refSide_succ`, since
+  `k ≤ m`).
+- `localTypedD_append`: a composite `zappend X Y` along the top boundary is typed **iff** `X`
+  and `Y` are. This is Dorn's argument for gluing (`anc.tex:9392`): the minimal neighbourhood of
+  a point lies in one factor. Here the restricted neighbourhood at a regular height is read off
+  the slice, and at a singular height off the cospan (`nbRes_reg`, `nbRes_sing`). The composite
+  shares each slice and cospan with one of the factors.
+- For codes: `decD_identity`, and `decD_comp` (the composite code decodes to `zappend` of the
+  decodings, glued at `tgt d = src e`), so `localTyped_identity` and `localTyped_comp`. For
+  K1's checked cells under `LabelLawful`: `localTyped_cellIdentity` and `localTyped_cellComp`.
+
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
 ## 4. Not yet done (K2 obligations still open)
 
 1. ~~Invariance under permitted degeneracies~~: done (`localTypedD_deg`, `localTyped_nf`; §3).
-2. **Formation rules preserve `LocalTyped`** (composition, identity, whiskering, attach), and
-   the derivations are interpreted soundly.
+2. **Formation rules preserve `LocalTyped`.** Identity and composition along the top
+   boundary are done (`localTyped_cellIdentity`, `localTyped_cellComp`; §3). The derivations
+   are interpreted soundly by decode soundness (§3). Still open:
+   - **whiskering** (`whiskerLeft0`/`whiskerRight0`, hence `tensor2`), and **attach**.
+     `attachTarget d g emb` is `Diag.comp d W`, where `W` is the one-cospan diagram that whiskers
+     `g` into the context `tgt d`. So attach reduces to composition plus whiskering in a
+     context. Dorn's argument (`anc.tex:9392`): a neighbourhood lies in the image of `g` or in
+     the context. In the context, the whiskered legs are identities, so the restriction is an
+     iterated identity or weak unit on a neighbourhood of the context. Its normal form is that of
+     `Id^k`, by `nf_identity` and `nf_weakUnit`. The missing pieces are a dense description of
+     whiskering at every depth, decoding of shifted rewrites against it (comparable to
+     `DecComp`), and the nbhd, restrict and pullback computations on whiskered diagrams.
 3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
    on examples so far.
 4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.

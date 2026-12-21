@@ -11,6 +11,9 @@ neighbourhoods, `LocalTyped`). Sources: homotopy-rs (H) at `c51f0cd7`, `collapse
 | `Diagram/Collapse/Part.lean` | Partitions by least representatives (`Canon`), `Part.union`, `join`. `join_isJoin`: the fold is the least partition coarser than `π` merging the pairs (`IsJoin`). `join_perm`: order independence. `classes_union`, `classes_join`: a genuine merge removes exactly one class. |
 | `Diagram/Collapse/Graph.lean` | Graphs; the quotient labels `qlab`; `Collapsible` (Prop) and `collapsible` (Bool, `collapsible_iff`); `Internal`; `BatchStep`, `Run`, `Step`, `Seq`; the certificate `Cert` and `checkCert`, `checkCert_sound`; the implementation `hcRun`/`hcCert` and `hcCert_ok`, `hcRun_spec`; `Run.classes`. |
 | `Diagram/Collapse/Explode.lean` | The open explosion of dense diagrams over any level (`explode`, `explodeAll`, `explodeD`) and the graph over the label level (`graphOf`, `labOps`). |
+| `Diagram/Collapse/Chains.lean` | H's comparison data: strata, the center (`center`, `centerOK`), chains to the center (`chainsTo`), collapsed chains (`collapseChain`, Rust's `dedup_by`), label vectors (`chainLabels`), the set `chainSet`, `sameChains`, and `chainsOK` (collapsed chains are chains of the quotient). |
+| `Diagram/Collapse/Check.lean` | H's typechecker on dense diagrams: `targetsOf`, `targetPoints`, `dimOK`, `hcPointOK`, `hcCheckD`, `hcCheck`; `hcCovered` (the points H compares); `filteredCheck` and `filteredCheck_sound`. |
+| `Tests/Collapse/Compare.lean` | Gate (ii) on the monoid: H accepts the typed generators and composites; the counterexample `eff`; mutants for orientation and port order; coverage. |
 | `Tests/Collapse/Quotient.lean` | Kernel checks on K1's monoid: certificates of `m`, `(m f);m`, `f m`; rejected certificates; the non-sequential batch and the non-confluence of single steps on `e`; independence of keep rule and sibling order. |
 
 ## 2. The specification (gate i)
@@ -98,8 +101,61 @@ Tested by `decide +kernel` (`Tests/Collapse/Quotient.lean`):
 - Union by rank is modelled from `petgraph`'s documented behaviour (smaller rank below larger, ties
   to the first argument). No `petgraph` source was available offline.
 
-## 4. Open
+## 4. Gate (ii): H's comparison against `LocalTyped` — fails
 
-- Gate (ii): H's comparison of collapsed chains against K2's `LocalTyped`, including coverage.
-- Gate (iii): the reverse implication and the complexity gain, only after a bounded
-  counterexample search.
+`hcCheck` is H's `typecheck_worker` in recursive mode, on decoded dense diagrams:
+- regular slices are checked recursively;
+- at every target point of every cospan the labelled collapsed chains of its minimal
+  neighbourhood are compared, as a set, with those of the generator's atomic cone;
+- the dimension check is H's `check_dimension`.
+
+The minimal neighbourhood is K2's `nbhd`/`restrict`, which is H's `restrict_diagram` along
+`Embedding::from_point`. As in H, the comparison is with the cone `⟦g⟧` itself, not with
+`Id^{m-k}⟦g⟧`; the collapse is meant to absorb the identity directions.
+
+**Counterexample (multiplicity).** `eff` (Tests/Collapse/Compare.lean) is `e : id x ⇒ f` with two
+outputs `f f`. It is a K0-checked code and decodes. `hcCheck` accepts it and `LocalTyped` fails, both
+by `decide +kernel`, which gives `gate_ii_fails`. Why it is accepted:
+- `e` has a single `f` port and a single `x` port (K1 identifies the boundary `x`s), so both `f`s and
+  all three `x`s of the target carry the same labels;
+- the ZMap laws hold, because both composites `x → f → e` give `e`'s `x` port;
+- every labelled collapsed chain of `eff` is a chain of `e`, so the set comparison forgets that
+  there are two `f`s.
+
+**Against homotopy-rs itself.** We built homotopy-core at `c51f0cd7` in a scratch copy and
+assembled `eff` from `e`'s own cone: two copies of the source cospan, two copies of the singular
+slice, and either labelling of the middle `x`. H's `check(true)` accepts it as well-formed, and H's
+`typecheck` **rejects** it (`IllTyped`). The difference is in the labels:
+- H labels the two target `x`s of `e` differently, `(Target, 0, {[r₀]})` and `(Target, 0, {[r₁]})`;
+- K1 identifies them into `e`'s single port `(source, 1, [[]])`.
+
+With H's labels (`sigH`, `eH` in Tests/Collapse/Compare.lean), our port also accepts `e` and
+rejects both labellings of `eff`, so `hcCheck` agrees with H here. The counterexample therefore
+shows that **H's comparison over K1's label model** does not entail `LocalTyped`. It does not show
+that homotopy-rs accepts `eff`. In H, multiplicity is protected exactly as far as its labels keep
+the boundary points apart. Whether H itself has a multiplicity counterexample, from coordinates
+that its own `label_identifications` merges, is still open.
+
+The replication is approximate in one place. Our dense maps store only composites that satisfy the
+ZMap laws, but H's stored cone slices need not equal them. For example, H's unit-cone slice
+`(Source, 0, {[r₀]})` differs from the target leg `(Source, 1, {[]})`. Our explosion uses the target
+leg there.
+
+**What is not lost.** Negative orientation on the center, on the `f`s or on the `x`s, a
+mislabelled port, and swapped input ports of `m` are all rejected by H, as by K2. Orientation is
+not in the chain labels, but it is caught by the orientation test at target points and by the
+recursion into regular slices.
+
+**Coverage.** H never compares the regular points of singular slices, nor singular points that are
+not targets (`hcCovered`). In a K0 code these are copies of regular-slice points: regular components
+and `keep` segments are identities. On `m`, `(m f);m` and the associator every such point is typed
+(`pointOK`, by `#eval` for the associator). No proof is attempted, because (ii) fails anyway.
+
+**Consequence (PLAN).** The quotient is a proposal filter that requires reference witnesses:
+`filteredCheck = hcCheck && checkLocal`, with `filteredCheck_sound` from `checkLocal_iff`. A
+rejection by `hcCheck` alone is a sound refutation only if the reverse implication (gate iii) holds.
+
+## 5. Open
+
+- Gate (iii): the reverse implication (`LocalTyped → hcCheck`) and the complexity gain. Do the
+  bounded counterexample search first.
