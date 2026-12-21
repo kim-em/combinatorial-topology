@@ -14,6 +14,8 @@ literal code over a `diagram_signature`, checked by the kernel.
   `k : b ; a ⇛ a ; b`, and a 4-cell `w : h ; k ⇛ id (a ; b)` cancelling the full braid.
   `wCell : Cell EH4 4 (h ; k) (id (a ; b))` is its atomic double cone: a 4-diagram with one
   event, whose 3-dimensional frames are `h ; k`, the singular slice of `w`, and `id (a ; b)`.
+* `Mon` — a monoid object `m : f f ⇒ f` with associativity as a 3-cell: `assocCell` has frames
+  with wires (`(m f) ; m`, the singular slice of `assoc`, `(f m) ; m`).
 -/
 
 open Diagram.Core Diagram.Internal
@@ -36,6 +38,17 @@ def idab : Diag 3 := diagram% EH4 (id (a ; b))
 
 /-- The 4-cell `w`, checked. -/
 def wCell : Cell EH4 4 hk idab := ⟨EH4.w, by decide, by decide⟩
+
+/-- A monoid object, with associativity as a generating 3-cell: frames with wires. -/
+diagram_signature Mon where
+  object A
+  arrow f : A -> A
+  cell m : f f => f
+  cell assoc : (m f) ; m => (f m) ; m
+
+/-- `assoc`, checked: `(m ⊗ f) ; m ⇛ (f ⊗ m) ; m`. -/
+def assocCell : Cell Mon 3 (diagram% Mon ((m f) ; m)) (diagram% Mon ((f m) ; m)) :=
+  ⟨Mon.assoc, by decide, by decide⟩
 
 /-- The half braid of `Tests.Internal.EckmannHilton`, re-exported. -/
 abbrev halfBraidCell := K1EckmannHiltonTest.halfBraidCell
