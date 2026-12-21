@@ -98,9 +98,9 @@ def contractLine (path : List Height) (i len : Nat) (bias : Option Bias := none)
 
 /-- The step line of an expansion (`k` is 1-based; `none` omits `#k`). -/
 def expandLine (path : List Height) (pt : Height × Height) (forward : Bool) (k : Option Nat)
-    (b : Boundary := .target) : String :=
+    (b : Boundary := .target) (smooth : Bool := false) : String :=
   s!"expand at {boundaryName b} {heightName pt.1} {heightName pt.2} {if forward then "forward" else "backward"}\
-    {pathText path}{match k with | some k => s!" #{k}" | none => ""}"
+    {if smooth then " smooth" else ""}{pathText path}{match k with | some k => s!" #{k}" | none => ""}"
 
 /-- Lift a core result. -/
 def liftCore {α : Type} (what : String) : Except CoreError α → MM α
@@ -243,10 +243,10 @@ def contractStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Hei
 /-! ## Expansion -/
 
 /-- The expansions of the slice at `path` of `t` that pass gate 1, in search order. -/
-def expandRews (sig : Signature) : (n : Nat) → Diag n → List Height → Height × Height → Bool →
-    List (Rew n)
+def expandRews (sig : Signature) (smooth : Bool := false) : (n : Nat) → Diag n → List Height →
+    Height × Height → Bool → List (Rew n)
   | 0, _, _, _, _ => []
-  | _ + 1, t, path, pt, fw => (Expand.expandCandidates sig t path pt fw).map (·.1)
+  | _ + 1, t, path, pt, fw => (Expand.expandCandidates sig t path pt fw (smooth := smooth)).map (·.1)
 
 /-- Why the base move at the top level fails, when it does. -/
 def expandReason : (n : Nat) → Diag n → Height × Height → Bool → Option Expand.EErr
@@ -280,8 +280,9 @@ def expandMoveCell (sig : Signature) {n : Nat} (b : Boundary) (t : Diag n) (w : 
 /-- The **checked** expansions of the boundary `t` (the `b` boundary of the cell): they pass all
 gates (1–3), in search order.  `#k` indexes this list. -/
 def expandChecked (P : CheckedPres) {n : Nat} (t : Diag n) (path : List Height)
-    (pt : Height × Height) (forward : Bool) (b : Boundary := .target) : List (Rew n) :=
-  (expandRews P.sig n t path pt forward).filter fun w =>
+    (pt : Height × Height) (forward : Bool) (b : Boundary := .target) (smooth : Bool := false) :
+    List (Rew n) :=
+  (expandRews P.sig smooth n t path pt forward).filter fun w =>
     match expandMoveCell P.sig b t w with
     | some m => homotopyOk P m
     | none => false
@@ -289,13 +290,15 @@ def expandChecked (P : CheckedPres) {n : Nat} (t : Diag n) (path : List Height)
 /-- **The `expand` step** on the boundary `b` of the current cell `c`, with the 1-based choice
 `pick`. -/
 def expandStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Height)
-    (pt : Height × Height) (forward : Bool) (pick : Option Nat) (b : Boundary := .target) :
-    MM (Diag (n + 1)) := do
+    (pt : Height × Height) (forward : Bool) (pick : Option Nat) (b : Boundary := .target)
+    (smooth : Bool := false) : MM (Diag (n + 1)) := do
+  if smooth && path.isEmpty then
+    throw ⟨"unsupported/smooth", "smoothing applies to an expansion propagated through a path (`in h …`)"⟩
   let t ← match b with
     | .target => liftCore "the current target" (c.tgt P.sig)
     | .source => pure (Diag.src c)
-  let raw := expandRews P.sig n t path pt forward
-  let ws := expandChecked P t path pt forward b
+  let raw := expandRews P.sig smooth n t path pt forward
+  let ws := expandChecked P t path pt forward b smooth
   let w ← match ws, pick with
     | [], _ =>
       if !raw.isEmpty then

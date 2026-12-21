@@ -461,12 +461,13 @@ singular heights leave them unordered.  With `smooth` the contracted boundary is
 syntax (name := internalContract) &"contract " " at " ident ident num
   (ppSpace &"bias" ppSpace (&"higher" <|> &"lower" <|> &"same"))? (ppSpace &"smooth")? (" in " (colGt ident)+)? :
   diagramInternalStep
-/-- `expand at target|source h₀ h₁ forward|backward [in h …] [#k]`: expand the target or the
-source at `(h₀, h₁)`
-(split a singular height, or remove a matching pair; K5; internal only).  `#k` picks the
-`k`-th checked candidate, 1-based. -/
+/-- `expand at target|source h₀ h₁ forward|backward [smooth] [in h …] [#k]`: expand the target or
+the source at `(h₀, h₁)`
+(split a singular height, or remove a matching pair; K5; internal only).  With `smooth` (a path
+only) a redundant cospan created by the propagation is removed (homotopy-rs `normalize`).  `#k`
+picks the `k`-th checked candidate, 1-based. -/
 syntax (name := internalExpand) &"expand " " at " ident ident ident (&"forward" <|> &"backward")
-  (" in " (colGt ident)+)? (" #" num)? : diagramInternalStep
+  (ppSpace &"smooth")? (" in " (colGt ident)+)? (" #" num)? : diagramInternalStep
 
 /-- Internal mode of the `diagram` block. -/
 syntax (name := diagramInternal) "diagram " &"internal" " using " ident
@@ -702,9 +703,10 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
         let h₀ ← parseHeightStx step.raw[3]
         let h₁ ← parseHeightStx step.raw[4]
         let forward := atomText step.raw[5] == "forward"
-        let path ← parsePathStx step.raw[6]
-        let pick : Option Nat := if step.raw[7].getNumArgs == 2 then step.raw[7][1].isNatLit? else none
-        match Moves.expandStep P c path (h₀, h₁) forward pick b with
+        let smooth := step.raw[6].getNumArgs > 0
+        let path ← parsePathStx step.raw[7]
+        let pick : Option Nat := if step.raw[8].getNumArgs == 2 then step.raw[8][1].isNatLit? else none
+        match Moves.expandStep P c path (h₀, h₁) forward pick b smooth with
         | .ok d => cur := some d
         | .error e => throwErrorAt step "diagram [{e.code}]: {e.msg}"
       | _ => throwErrorAt step "diagram [decode/version]: unknown step"

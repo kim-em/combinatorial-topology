@@ -61,6 +61,11 @@ identities, homotopy-rs `expand_propagate`, the last arm).  The arm makes one re
 (index 0), so a branch of another arm does not replay as a bubble.  homotopy-rs makes the move
 the identity when a bubble cospan is redundant; here that is no expansion.
 
+**Smoothing** (`smooth`, opt in; homotopy-rs `normalize`).  When both legs factor and the new
+source cospan `⟨hf, hb⟩` is redundant (`hf = hb`, every point it reaches zero-oriented, as an
+identity), it is removed: the cone is a unit cone over the target cospan.  Without `smooth`
+the cospan is kept.
+
 ## Checker
 
 * `checkExpand sig t w`: `w` is a valid rewrite into `t` from its recovered source
@@ -628,8 +633,8 @@ factors, the expansion propagates by anticontraction (`anticontractCone`); when 
 applies and both legs are homotopies, by inserting a bubble.  The choice of arm does not
 depend on the strategy: a replayed branch factors both legs exactly when the search found such
 a pair, and a bubble is replayed only from its own recorded choice. -/
-def expandPropagate (S : Strategy) {n : Nat} (d : Diag (n + 1)) (i : Nat) (e : Rew n) :
-    ND (Rew (n + 1)) := do
+def expandPropagate (S : Strategy) (smooth : Bool) {n : Nat} (d : Diag (n + 1)) (i : Nat)
+    (e : Rew n) : ND (Rew (n + 1)) := do
   let some c := (Diag.cospans d)[i]? | ND.fail
   let sl ← ND.lift (Diag.slices sig d)
   let R := sl.getD (2 * i) default
@@ -641,7 +646,11 @@ def expandPropagate (S : Strategy) {n : Nat} (d : Diag (n + 1)) (i : Nat) (e : R
   let both : ND (Rew (n + 1)) := do
     let hf ← factorize sig S n R c.fwd e
     let hb ← factorize sig S n R' c.bwd e
-    pure (cone { source := [⟨hf, hb⟩], target := c, reg := [c.fwd, c.bwd], sing := [e] })
+    -- smoothing (homotopy-rs `normalize`): a redundant new cospan is removed (a unit cone)
+    if smooth && decide (hf = hb) && redundantR n hf then
+      pure (cone { source := [], target := c, reg := [c.fwd], sing := [] })
+    else
+      pure (cone { source := [⟨hf, hb⟩], target := c, reg := [c.fwd, c.bwd], sing := [e] })
   let anti (fwdFactors : Bool) : ND (Rew (n + 1)) := do
     let h ← factorize sig S n (if fwdFactors then R else R') (if fwdFactors then c.fwd else c.bwd) e
     match anticontractCone sig c R S₀ R' e fwdFactors h with
@@ -670,7 +679,7 @@ def expandBase {m : Nat} (d : Diag (m + 2)) (pt : Height × Height) (forward : B
 
 /-- Expand at `pt` inside the slice at `path` (outermost first; every step must be singular),
 propagating outwards. -/
-def expandIn (S : Strategy) : (n : Nat) → Diag (n + 1) → List Height → Height × Height → Bool →
+def expandIn (S : Strategy) (smooth : Bool) : (n : Nat) → Diag (n + 1) → List Height → Height × Height → Bool →
     ND (Rew (n + 1))
   | 0, _, [], _, _ => ND.fail
   | _ + 1, d, [], pt, fw => ND.lift (expandBase d pt fw)
@@ -679,8 +688,8 @@ def expandIn (S : Strategy) : (n : Nat) → Diag (n + 1) → List Height → Hei
     | .singular i => do
       let sl ← ND.lift (Diag.slices sig d)
       let some s := sl[2 * i + 1]? | ND.fail
-      let e ← expandIn S n s rest pt fw
-      expandPropagate sig S d i e
+      let e ← expandIn S smooth n s rest pt fw
+      expandPropagate sig S smooth d i e
     | .regular _ => ND.fail
 
 /-! ## Checker, candidates and replay -/
@@ -716,13 +725,13 @@ theorem checkFactor_sound {n : Nat} {A : Diag n} {f g h : Rew n}
 /-- The expansion candidates at `pt` in the slice at `path` of `t`, each with its branch, in
 deterministic order, at most `bound` of them; every one passes `checkExpand`. -/
 def expandCandidates {n : Nat} (t : Diag (n + 1)) (path : List Height) (pt : Height × Height)
-    (forward : Bool) (bound : Nat := 16) : List (Rew (n + 1) × List Nat) :=
-  ((expandIn sig searchS n t path pt forward []).filter fun (w, _) => checkExpand sig t w).take bound
+    (forward : Bool) (bound : Nat := 16) (smooth : Bool := false) : List (Rew (n + 1) × List Nat) :=
+  ((expandIn sig searchS smooth n t path pt forward []).filter fun (w, _) => checkExpand sig t w).take bound
 
 /-- **Replay**: rebuild the expansion from its branch, taking exactly the recorded choices. -/
 def expandReplay {n : Nat} (t : Diag (n + 1)) (path : List Height) (pt : Height × Height)
-    (forward : Bool) (branch : List Nat) : Option (Rew (n + 1)) :=
-  match (expandIn sig replayS n t path pt forward branch).find? (·.2.isEmpty) with
+    (forward : Bool) (branch : List Nat) (smooth : Bool := false) : Option (Rew (n + 1)) :=
+  match (expandIn sig replayS smooth n t path pt forward branch).find? (·.2.isEmpty) with
   | some (w, _) => if checkExpand sig t w then some w else none
   | none => none
 
