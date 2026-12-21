@@ -1,4 +1,6 @@
-import Diagram.Core.Code
+module
+
+public import Diagram.Core.Code
 
 /-!
 # Diagram.Core.Error — typed errors
@@ -7,6 +9,8 @@ Every total check returns `Except CoreError _`.  The error names the *first*
 violated invariant, the dimension of the level that detected it and a trace of
 indices (outermost first) locating it: cospan index, cone index, slice position.
 -/
+
+@[expose] public section
 
 namespace Diagram.Core
 

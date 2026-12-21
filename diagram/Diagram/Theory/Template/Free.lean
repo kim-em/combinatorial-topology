@@ -1,4 +1,6 @@
-import Mathlib.CategoryTheory.Monoidal.Category
+module
+
+public import Mathlib.CategoryTheory.Monoidal.Category
 
 /-!
 # Free (internal) signatures and their interpretation (PLAN §8.1, internal mode)
@@ -17,6 +19,8 @@ user proves, typically with the conventional template's laws.
 Distinct generators with equal boundaries remain distinct constructors: `Free.Hom` is the free
 *syntax* (no quotient), and `Rel.Holds` is the only way an equation enters.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Template
 

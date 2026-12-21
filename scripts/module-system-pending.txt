@@ -9,14 +9,6 @@ Diagram.Conventional.Convolution  # [C0]
 Diagram.Conventional.Layered      # [C0]
 Diagram.Conventional.Lemmas       # [C0]
 Diagram.Conventional.Select       # [C0]
-Diagram.Core                      # [K0]
-Diagram.Core.Address              # [K0]
-Diagram.Core.Basic                # [K0]
-Diagram.Core.Check                # [K0]
-Diagram.Core.Code                 # [K0]
-Diagram.Core.Codec                # [K0]
-Diagram.Core.Error                # [K0]
-Diagram.Core.Examples             # [K0]
 Diagram.Tactic.Action             # [C0]
 Diagram.Tactic.ActionCoherence    # [C0]
 Diagram.Tactic.Braided            # [C0]
@@ -24,9 +16,6 @@ Diagram.Tactic.Conventional       # [C0]
 Diagram.Tactic.Convolution        # [C0]
 Diagram.Tactic.MathlibCompat      # [C0]
 Diagram.Tactic.Select             # [C0]
-Diagram.Theory.Shape              # [K0]
-Diagram.Theory.Shape.DenseSparse  # [K0]
-Diagram.Theory.Shape.Level        # [K0]
 Diagram.Widget                    # [U0]
 Diagram.Widget.Edit               # [U0]
 Diagram.Widget.Panel              # [U0]
@@ -38,13 +27,9 @@ Diagram.Tactic.Template.Internal  # [T0]
 Diagram.Tactic.Template.Mathlib   # [T0]
 Diagram.Tactic.Template.Palette   # [T0]
 Diagram.Tactic.Template.Registry  # [T0]
-Diagram.Theory.Template.Basic     # [T0]
-Diagram.Theory.Template.Free      # [T0]
 Diagram.Conventional.Bicategory   # [T1] imports Conventional.Select (pending); convert after it
 Diagram.Tactic.Bicategory         # [T1] imports Tactic.Select/Braided (pending)
 Diagram.Tactic.Template.Breadth   # [T1] imports Template.Mathlib (pending)
-Diagram.Core.Normalize.Interval        # [N1] imports Core.Code (pending); convert after it
-Diagram.Core.Normalize                 # [N1] imports Core.Normalize.Interval (pending)
 Diagram.Theory.Normalize.Interval      # [N1] imports Theory.Shape.Level (pending); convert after it
 Diagram.Theory.Normalize.Oracle        # [N1] imports Theory.Normalize.Interval (pending)
 Diagram.Theory.Normalize.Bundle        # [N1] imports Theory.Normalize.Interval (pending)
