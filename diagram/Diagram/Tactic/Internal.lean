@@ -4,6 +4,8 @@ public meta import Diagram.Internal.Cell
 public import Diagram.Internal.Cell
 public meta import Diagram.Internal.Spec
 public import Diagram.Internal.Spec
+public meta import Diagram.Internal.Moves
+public import Diagram.Internal.Moves
 public meta import Diagram.Tactic.Template.Compile
 public import Diagram.Tactic.Template.Compile
 public meta import Diagram.Theory.Template.Free
@@ -53,8 +55,11 @@ a `Cell P k s t`: `start t` (identity on `t`), `attach g at b` (attach generator
 boundary `b`; `#k` selects the `k`-th embedding, 1-based, when there are several — an
 ambiguous attachment without `#k` is an error, never a silent choice; `target.target` /
 `source.source` whisker a 2-cell by an arrow), `finish t` (the target must be `t`
-structurally).  The resulting term is a literal code whose validity and boundaries the kernel
-rechecks.
+structurally), and the homotopy moves on the target (`Diagram.Internal.Moves`):
+`contract at target sI len [in path]` (K4) and
+`expand at target h₀ h₁ forward|backward [in path] [#k]` (K5), each gated by its checker,
+`Diag.check` and the typing gate `checkLocal`.  The resulting term is a literal code whose
+validity and boundaries the kernel rechecks.
 -/
 
 public meta section
@@ -447,6 +452,15 @@ syntax (name := internalStart) &"start " term : diagramInternalStep
 syntax (name := internalAttach) &"attach " ident " at " ident (" #" num)? : diagramInternalStep
 /-- `finish t`: close the goal; the current target must be `t`. -/
 syntax (name := internalFinish) &"finish " term : diagramInternalStep
+/-- `contract at target sI len [in h …]`: contract cospans `I … I+len-1` of the target (or of
+its slice at the path, outermost height first) to one height (K4; internal only). -/
+syntax (name := internalContract) &"contract " " at " ident ident num (" in " ident+)? :
+  diagramInternalStep
+/-- `expand at target h₀ h₁ forward|backward [in h …] [#k]`: expand the target at `(h₀, h₁)`
+(split a singular height, or remove a matching pair; K5; internal only).  `#k` picks the
+`k`-th checked candidate, 1-based. -/
+syntax (name := internalExpand) &"expand " " at " ident ident ident (&"forward" <|> &"backward")
+  (" in " ident+)? (" #" num)? : diagramInternalStep
 
 /-- Internal mode of the `diagram` block. -/
 syntax (name := diagramInternal) "diagram " &"internal" " using " ident
@@ -520,6 +534,29 @@ def parseSel (stx : Syntax) : TacticM (List Boundary) := do
     | "source" => pure Boundary.source
     | "target" => pure Boundary.target
     | p => throwErrorAt stx "diagram [decode/version]: `{p}` is not a boundary selector (source/target)"
+
+/-- A height `sN` / `rN`. -/
+def parseHeightStx (stx : Syntax) : TacticM Height := do
+  match Moves.parseHeight stx.getId.toString with
+  | some h => pure h
+  | none => throwErrorAt stx "diagram [decode/version]: `{stx.getId}` is not a height (`sN` singular, `rN` regular, 0-based)"
+
+/-- The optional path ` in h₁ h₂ …`. -/
+def parsePathStx (stx : Syntax) : TacticM (List Height) :=
+  if stx.getNumArgs == 2 then stx[1].getArgs.toList.mapM parseHeightStx else pure []
+
+/-- Moves act on the target only. -/
+def requireTarget (stx : Syntax) : TacticM Unit := do
+  unless stx.getId == `target do
+    throwErrorAt stx "diagram [unsupported/boundary]: contraction and expansion act `at target` only"
+
+/-- The text of an atom (or of the first atom of a choice node). -/
+partial def atomText : Syntax → String
+  | .atom _ v => v.trimAscii.toString
+  | .node _ _ args => match args[0]? with
+    | some a => atomText a
+    | none => ""
+  | _ => ""
 
 /-- The state of an internal block after its steps: the presentation, the cell dimension
 `n + 1`, the goal's boundaries `s`, `t`, the current code, and whether `finish` closed the goal. -/
@@ -633,6 +670,28 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
         let term := mkAppN (mkConst ``Diagram.Internal.Cell.mk) #[Pe, ke, se, te, toExpr c, rflB, rflB]
         goal.assign term
         closed := true
+      | ``internalContract =>
+        let some c := cur | throwErrorAt step "diagram [decode/version]: `contract` before `start`"
+        requireTarget step.raw[2]
+        let i ← match ← parseHeightStx step.raw[3] with
+          | .singular i => pure i
+          | .regular _ => throwErrorAt step.raw[3] "diagram [select/no-match]: `contract` starts at the singular height of its first cospan (`sN`)"
+        let len := step.raw[4].isNatLit?.getD 0
+        let path ← parsePathStx step.raw[5]
+        match Moves.contractStep P c path i len with
+        | .ok d => cur := some d
+        | .error e => throwErrorAt step "diagram [{e.code}]: {e.msg}"
+      | ``internalExpand =>
+        let some c := cur | throwErrorAt step "diagram [decode/version]: `expand` before `start`"
+        requireTarget step.raw[2]
+        let h₀ ← parseHeightStx step.raw[3]
+        let h₁ ← parseHeightStx step.raw[4]
+        let forward := atomText step.raw[5] == "forward"
+        let path ← parsePathStx step.raw[6]
+        let pick : Option Nat := if step.raw[7].getNumArgs == 2 then step.raw[7][1].isNatLit? else none
+        match Moves.expandStep P c path (h₀, h₁) forward pick with
+        | .ok d => cur := some d
+        | .error e => throwErrorAt step "diagram [{e.code}]: {e.msg}"
       | _ => throwErrorAt step "diagram [decode/version]: unknown step"
     if requireFinish then
       unless closed do throwError "diagram [decode/version]: the block must end with `finish`"
