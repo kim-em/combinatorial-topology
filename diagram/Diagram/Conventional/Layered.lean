@@ -236,6 +236,17 @@ def proveCoherent (lhs rhs : Expr) : MetaM Expr := perfNode "proveCoherent" do
   if ← withReducible <| isDefEq lhs rhs then return ← mkEqRefl lhs
   let aux := diagram.auxCoherence.get (← getOptions)
   if ← isTwoCell lhs then
+    -- As below: the compiled prover first (`DiagramCoherence.Bicategory`), Mathlib's
+    -- `bicategory` as the fallback.
+    if diagram.compiledCoherence.get (← getOptions) then
+      if let some p ← perfNode "compiled" <| Diagram.Coherence.Bicat.prove? lhs rhs then
+        let ty ← mkEq lhs rhs
+        let ok ← if diagram.compiledCoherence.kernelCheck.get (← getOptions) then
+            perfNode "kernel" <| Diagram.Coherence.kernelAccepts ty p
+          else pure true
+        if ok then
+          return ← if aux then perfNode "auxLemma" <| mkAuxTheorem ty p else pure p
+        trace[Diagram.perf] "compiled coherence proof rejected by the kernel"
     let m ← mkFreshExprMVar (← mkEq lhs rhs)
     try perfNode "bicategory" <| closeByBicategory m.mvarId!
     catch ex => throwError "diagram: the two sides are not equal up to coherence:{indentExpr lhs}\

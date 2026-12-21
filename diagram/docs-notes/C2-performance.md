@@ -208,3 +208,54 @@ The monoidal re-proofs are unchanged (within noise). `conjugateEquiv_id` is a si
 It now pays for one canonicalisation and a windowed step, two `bicategory` calls instead of one.
 A compiled bicategory prover, by reflection into `FreeBicategory`, would remove most of what is
 left, since the `bicategory` calls are now the bulk of the T1 time.
+
+## Follow-up: compiled bicategory coherence prover
+
+`DiagramCoherence/Bicategory.lean` is the bicategory counterpart of the compiled monoidal
+prover. It is precompiled in the same way: it imports only `Lean`, and it names Mathlib lemmas
+by constant. `proveCoherent` tries it first on 2-cells, and `bicategory` remains the fallback.
+`ActionCoherence` does the same on the collage bicategory, so left actions (R4) use it too. The
+method is unchanged:
+
+1. Normalise both sides to chains of structural pieces and layers `f₁ ◁ ⋯ ◁ (η ▷ g₁ ▷ ⋯)`,
+   whiskered by atomic 1-cells. This uses Mathlib's `comp_whiskerLeft`, `id_whiskerLeft`,
+   `whiskerRight_comp`, `whiskerRight_id`, `whisker_assoc`, `whiskerLeft_comp` and
+   `comp_whiskerRight`.
+2. Group and compare the chains. This code is shared with the monoidal prover, which now
+   factors it over a plain category, `Diagram.Coherence.Cat`. The bicategory prover runs it on
+   the hom-categories `catAt a b`.
+3. Prove each structural gap by reflection into `FreeBicategory B`. This is
+   `free_bicat_coherence` in `CoherenceLemmas`: `liftHom₂ (Prefunctor.id B)` agrees on any two
+   formal 2-cells with the same ends, because the free bicategory is locally thin
+   (`FreeBicategory.locally_thin`).
+
+Two details matter in practice:
+
+* The guards are syntactic, as in the monoidal prover. The prover first rewrites the
+  non-canonical instances to the canonical ones (`canonInsts`), so that the guards still apply,
+  and checks each rewrite with `isDefEq` at instance transparency. Goals in `Cat` mix
+  `Cat.instQuiver` and `Cat.Hom.instCategory` with the `Bicategory` projections. The proof is
+  stated, with `id`, as the original equation.
+* Reducible abbreviations such as `leftZigzag` are unfolded, as `bicategory` does.
+
+In T1Mates and T1BicatAdjunction, all 60 coherence steps now go through the compiled prover,
+with no `bicategory` fallback. Each proof was also kernel-checked, with
+`diagram.compiledCoherence.kernelCheck`. Timings are the minimum of 3 runs, in seconds:
+
+| theorem | #39 | compiled |
+|---|---:|---:|
+| T1Mates `conjugateEquiv_comp` | 1.181 | 0.294 |
+| T1Mates `conjugateEquiv_id` | 0.101 | 0.053 |
+| T1BicatAdjunction `comp_left_triangle_aux` | 0.354 | 0.114 |
+| T1BicatAdjunction `comp_right_triangle_aux` | 0.359 | 0.110 |
+| T1BicatAdjunction `rightZigzag_idempotent_of_left_triangle` | 0.409 | 0.152 |
+| R4 `mul_smul` | 0.390 | 0.245 |
+| R4 `one_smul` | 0.106 | 0.083 |
+
+`conjugateEquiv_id` is back to its time before the shared engine (0.051 s). `conjugateEquiv_comp`
+took 3.0 s before #39, and both changes together make it 10× faster. The monoidal re-proofs are
+unchanged: R6, R7 and T1MonoidalFunctor are within noise.
+
+`Tests/Conventional/CompiledBicatCoherence.lean` runs the prover with no fallback. It covers
+pure coherence, whiskering by composites and identities, `⊗≫`, abbreviations, and one goal
+outside the fragment, which the prover declines.
