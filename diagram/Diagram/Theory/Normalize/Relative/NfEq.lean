@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.AgreeN2
+module
+
+public import Diagram.Theory.Normalize.Relative.AgreeN2
 
 /-!
 # Absolute HRV normalisation equals N2's `nf` in dimension 1
@@ -15,6 +17,8 @@ enumeration `σ`); labels of `T` are the pull-back of those of `N`, giving a lab
 coarsening `T → N` that retains exactly the non-trivial singulars; it is terminal
 by N2's `isTerminal_iff`, so N2's `terminal_unique` identifies `N` with `nf T`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

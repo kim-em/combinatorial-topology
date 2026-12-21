@@ -1,10 +1,12 @@
-import Diagram.Theory.Normalize.Coarsening
-import Diagram.Theory.Normalize.Interval
-import Diagram.Theory.Normalize.Oracle
-import Diagram.Theory.Normalize.Closure
-import Diagram.Theory.Normalize.Bundle
-import Diagram.Theory.Normalize.OracleBundle
-import Diagram.Theory.Normalize.Tower
+module
+
+public import Diagram.Theory.Normalize.Coarsening
+public import Diagram.Theory.Normalize.Interval
+public import Diagram.Theory.Normalize.Oracle
+public import Diagram.Theory.Normalize.Closure
+public import Diagram.Theory.Normalize.Bundle
+public import Diagram.Theory.Normalize.OracleBundle
+public import Diagram.Theory.Normalize.Tower
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2)
@@ -57,3 +59,5 @@ Terminality of the *composite* tower normaliser among all tower coarsenings
 (and recursion beyond height 2) needs the reflection/successor theorems of W2.2; HRV relative normalisation (N3) and canonical codes with residual
 symmetry (N4) are separate packets.
 -/
+
+@[expose] public section

@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Bundle
+module
+
+public import Diagram.Theory.Normalize.Bundle
 
 /-!
 # Diagram.Theory.Normalize.Tower — the two-stage normaliser of height-2 towers
@@ -27,6 +29,8 @@ own class of coarsenings.  That the composite is terminal among *all* tower
 coarsenings is the reflection/successor theorem of W2.2 (Transfer Prop. 2.44 and
 Thm. 2.45, `TopReflection`, `SuccNormalising`) and is not proved here.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

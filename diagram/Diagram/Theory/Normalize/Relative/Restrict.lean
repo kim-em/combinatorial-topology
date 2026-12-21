@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Factor
+module
+
+public import Diagram.Theory.Normalize.Relative.Factor
 
 /-!
 # Deleting identity cospans: `Zigzag.restrict` and `insMap`
@@ -8,6 +10,8 @@ identity cospans, `P.restrict σ` is valid and `insMap P σ : P.restrict σ → 
 simple degeneracy (HRV Lemma `degeneracy-cocartesian`: it inserts identity
 cospans, with identity slices).
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

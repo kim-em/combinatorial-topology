@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Relative.Restrict
-import Mathlib.Data.List.Sort
+module
+
+public import Diagram.Theory.Normalize.Relative.Restrict
+public import Mathlib.Data.List.Sort
 
 /-!
 # Soundness of the construction at `L.zz`
@@ -8,6 +10,8 @@ For a valid zigzag `T` and a valid sink `S` into it, `O.normZ T S` is a degenera
 of `L.zz` into `T` and every map of `S` factors through it (HRV Construction
 `constr:normalisation`, steps 1–5; the factorisations of steps 3 and 4).
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

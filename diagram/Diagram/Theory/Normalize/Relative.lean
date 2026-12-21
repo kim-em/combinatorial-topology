@@ -1,8 +1,10 @@
-import Diagram.Theory.Normalize.Relative.Correct
-import Diagram.Theory.Normalize.Relative.Glob
-import Diagram.Theory.Normalize.Relative.AgreeN2
-import Diagram.Theory.Normalize.Relative.NfEq
-import Diagram.Theory.Normalize.Relative.Memo
+module
+
+public import Diagram.Theory.Normalize.Relative.Correct
+public import Diagram.Theory.Normalize.Relative.Glob
+public import Diagram.Theory.Normalize.Relative.AgreeN2
+public import Diagram.Theory.Normalize.Relative.NfEq
+public import Diagram.Theory.Normalize.Relative.Memo
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -50,3 +52,5 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
 * Fig. `normalisation-sink` cannot be realised in a poset unless `F = G = X`
   (B0 remark); the regression test uses B0's `ℕ` instance.
 -/
+
+@[expose] public section

@@ -1,6 +1,8 @@
-import Diagram.Theory.Normalize.Bundle
-import Diagram.Theory.Normalize.Oracle
-import Mathlib.Data.List.Forall2
+module
+
+public import Diagram.Theory.Normalize.Bundle
+public import Diagram.Theory.Normalize.Oracle
+public import Mathlib.Data.List.Forall2
 
 /-!
 # Diagram.Theory.Normalize.OracleBundle — N1 over a fixed base
@@ -16,6 +18,8 @@ the fibrewise finite factor table.  It never computes a closure.
 * `oracleB_eq`: the oracle returns the fibrewise step bits of N2's `normalizeB`
   — agreement of N1 and N2 over a base, for all inputs.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

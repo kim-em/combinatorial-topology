@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Ops
+module
+
+public import Diagram.Theory.Normalize.Relative.Ops
 
 /-!
 # The specification of a relative normaliser, and its generic consequences
@@ -17,6 +19,8 @@ normalisation property** (HRV Prop `lemma:normalisation-correctness`):
 From these (and `deg_rigid`: mutually inverse degeneracies are identities) we derive, generically: uniqueness of the least element,
 idempotence, and that normalisation commutes with post-composition by a degeneracy.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

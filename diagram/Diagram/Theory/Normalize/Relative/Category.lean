@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Lawful
+module
+
+public import Diagram.Theory.Normalize.Relative.Lawful
 
 /-!
 # `L.zz` is lawful when `L` is
@@ -10,6 +12,8 @@ empty fibres ("chains"), alternating `f`'s empty-fibre triangles with `g`'s inne
 triangles.  Relative rigidity of `L.zz` (`zz_rigid_of`) uses that a monotone
 bijection `Fin n → Fin n` is the identity.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

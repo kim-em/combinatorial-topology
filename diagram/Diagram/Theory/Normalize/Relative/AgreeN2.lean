@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Relative.Correct
-import Diagram.Theory.Normalize.Interval
+module
+
+public import Diagram.Theory.Normalize.Relative.Correct
+public import Diagram.Theory.Normalize.Interval
 
 /-!
 # Agreement with N2 for the empty sink
@@ -10,6 +12,8 @@ In dimension 1 over a lawful level, absolute normalisation (`norm T []` at
 (`keep_rigid_eq_nonTriv`).  Full equality of the normal forms with N2's `nf` is
 checked on instances in `Tests/Normalize/Relative.lean`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 
