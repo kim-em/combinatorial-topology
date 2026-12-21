@@ -13,7 +13,7 @@ deleted (`Cell.dropUnit`): the same value, and decodings with the same normal fo
 
 namespace Diagram.Internal.Eval
 
-open Diagram.Core Diagram.Typing CategoryTheory
+open Diagram.Core Diagram.Typing Diagram.Theory.Decide Diagram.Theory.Shape CategoryTheory
 
 universe w v u
 
@@ -206,5 +206,121 @@ theorem Cell.dropUnit (hU : BdUnitFree P) (hA : AtomBdry P) (hC : AtomCone P)
   · intro D D₀ hD hD₀
     rw [ec] at hD
     exact nf_erase2 hL hAv hd hD hD₀
+
+/-- No weak unit in the source word of a resolved cell: no weak unit in any slice. -/
+theorem unitFree_of_resolved (hU : BdUnitFree P) (hA : AtomBdry P) (hC : AtomCone P)
+    {s t : Diag 1} {c : Cell P 2 s t} (r : ResolutionH c) (hs : u0 ∉ s.cospans) :
+    unitFree P.sig c.code = true := by
+  let _ := Diagram.Internal.instInhabitedDiag 1
+  have hb := c.bdry
+  simp only [Cell.hasBdry, Bool.and_eq_true, decide_eq_true_eq] at hb
+  have hAv := heightsCode_avoid hU hA hC r.code
+  unfold unitFree
+  split
+  · rename_i sl hsl
+    simp only [List.all_eq_true, decide_eq_true_eq]
+    intro x hx y hy hyu
+    have hsrc : u0 ∉ (show DiagN Cell0 Rew0 from c.code.src).cospans := by rw [hb.1]; exact hs
+    subst hyu
+    exact slices_nomem (sig := P.sig) _ _ sl hAv hsrc hsl x hx hy
+  · rfl
+
+theorem exists_first {α : Type} [DecidableEq α] {x : α} : ∀ {l : List α}, x ∈ l →
+    ∃ a b, l = a ++ x :: b ∧ x ∉ a
+  | y :: l, h => by
+    by_cases hy : y = x
+    · exact ⟨[], l, by rw [hy]; rfl, by simp⟩
+    · obtain ⟨a, b, rfl, ha⟩ := exists_first (List.mem_of_ne_of_mem (Ne.symm hy) h)
+      exact ⟨y :: a, b, rfl, by simp [Ne.symm hy, ha]⟩
+
+theorem first_unique {α : Type} {x : α} : ∀ {a a' b b' : List α}, a ++ x :: b = a' ++ x :: b' →
+    x ∉ a → x ∉ a' → a = a' ∧ b = b'
+  | [], [], _, _, h, _, _ => ⟨rfl, (List.cons.inj h).2⟩
+  | [], y :: a', _, _, h, _, h' => by
+    simp only [List.nil_append, List.cons_append, List.cons.injEq] at h
+    exact absurd (h.1 ▸ List.mem_cons_self) h'
+  | y :: a, [], _, _, h, ha, _ => by
+    simp only [List.nil_append, List.cons_append, List.cons.injEq] at h
+    exact absurd (h.1 ▸ List.mem_cons_self) ha
+  | y :: a, z :: a', _, _, h, ha, ha' => by
+    simp only [List.cons_append, List.cons.injEq] at h
+    obtain ⟨e1, e2⟩ := first_unique h.2 (fun hm => ha (List.mem_cons_of_mem _ hm))
+      (fun hm => ha' (List.mem_cons_of_mem _ hm))
+    exact ⟨by rw [h.1, e1], e2⟩
+
+/-- N4 equivalence implies equal evaluation, through equal normal forms, on unit-free cells. -/
+theorem evalCellH_heq_of_nf_unitFree (hT : Tagged P) (hL : LabelLawful P.sig)
+    {s t : Diag 1} {c c' : Cell P 2 s t} (r : ResolutionH c) (r' : ResolutionH c')
+    (hU : unitFree P.sig c.code = true) (hU' : unitFree P.sig c'.code = true)
+    (hN : ∀ D D', decD P.sig 2 c.code = some D → decD P.sig 2 c'.code = some D' →
+      nf P.sig 2 D = nf P.sig 2 D') :
+    HEq (evalCellH G r) (evalCellH G r') := by
+  let _ := Diagram.Internal.instInhabitedDiag 1
+  obtain ⟨c₀, r₀, hI₀, hU₀, he, hn⟩ := Cell.dropLevels G hT hL _ r rfl hU
+  obtain ⟨c₀', r₀', hI₀', hU₀', he', hn'⟩ := Cell.dropLevels G hT hL _ r' rfl hU'
+  have hd : c.code.check P.sig = .ok () := (isOk_unit_iff _).mp c.ok
+  have hd' : c'.code.check P.sig = .ok () := (isOk_unit_iff _).mp c'.ok
+  have hd₀ : c₀.code.check P.sig = .ok () := (isOk_unit_iff _).mp c₀.ok
+  have hd₀' : c₀'.code.check P.sig = .ok () := (isOk_unit_iff _).mp c₀'.ok
+  obtain ⟨D, hD, -⟩ := (sound_ops hL 2).obj _ hd
+  obtain ⟨D', hD', -⟩ := (sound_ops hL 2).obj _ hd'
+  obtain ⟨D₀, hD₀, ok₀⟩ := (sound_ops hL 2).obj _ hd₀
+  obtain ⟨D₀', hD₀', ok₀'⟩ := (sound_ops hL 2).obj _ hd₀'
+  obtain ⟨sl, hsl, -⟩ := checkD_slices (o := ops P.sig 1) (fwdSound_ops P.sig 1) hd₀
+  obtain ⟨sl', hsl', -⟩ := checkD_slices (o := ops P.sig 1) (fwdSound_ops P.sig 1) hd₀'
+  have n₀ := nf_of_uf hL 2 ok₀
+    (uf2_dec hL hd₀ hsl (unitFree_sound hU₀ hsl) (levelFree_sound hI₀) hD₀)
+  have n₀' := nf_of_uf hL 2 ok₀'
+    (uf2_dec hL hd₀' hsl' (unitFree_sound hU₀' hsl') (levelFree_sound hI₀') hD₀')
+  have e2 : D₀ = D₀' := by
+    rw [← n₀, ← n₀', ← hn _ _ hD hD₀, ← hn' _ _ hD' hD₀', hN _ _ hD hD']
+  subst e2
+  obtain rfl := Cell.ext_code ((sound_ops hL 2).injO c₀.code c₀'.code D₀ hd₀ hd₀' hD₀ hD₀')
+  exact he.trans ((evalCellH_unique G hT r₀ r₀').trans he'.symm)
+
+/-- Equal normal forms imply equal evaluation, for resolved cells with weak units. -/
+theorem evalCellH_heq_of_nf (hT : Tagged P) (hL : LabelLawful P.sig) (hU : BdUnitFree P)
+    (hA : AtomBdry P) (hC : AtomCone P) : ∀ (n : Nat) {s t : Diag 1} {c c' : Cell P 2 s t}
+    (r : ResolutionH c) (r' : ResolutionH c'), s.cospans.count u0 = n →
+    (∀ D D', decD P.sig 2 c.code = some D → decD P.sig 2 c'.code = some D' →
+      nf P.sig 2 D = nf P.sig 2 D') →
+    HEq (evalCellH G r) (evalCellH G r')
+  | 0, s, t, c, c', r, r', hn, hN => by
+    have hs : u0 ∉ s.cospans := List.count_eq_zero.mp hn
+    exact evalCellH_heq_of_nf_unitFree G hT hL r r' (unitFree_of_resolved hU hA hC r hs)
+      (unitFree_of_resolved hU hA hC r' hs) hN
+  | n + 1, s, t, c, c', r, r', hn, hN => by
+    have hm : u0 ∈ s.cospans := List.count_pos_iff.mp (by omega)
+    obtain ⟨a, b, hsab, hna⟩ := exists_first hm
+    obtain ⟨u₁, v₁, c₀, r₀, ht₁, hnu₁, he₁, hn₁⟩ := Cell.dropUnit G hU hA hC hL r hsab
+    obtain ⟨u₂, v₂, c₀', r₀', ht₂, hnu₂, he₂, hn₂⟩ := Cell.dropUnit G hU hA hC hL r' hsab
+    obtain ⟨rfl, rfl⟩ := first_unique (ht₁.symm.trans ht₂) (hnu₁ hna) (hnu₂ hna)
+    have hcount : (withWord s (a ++ b)).cospans.count u0 = n := by
+      have : (a ++ u0 :: b).count u0 = n + 1 := by rw [← hsab]; exact hn
+      simp only [List.count_append, List.count_cons_self] at this
+      show (a ++ b).count u0 = n
+      simp only [List.count_append]; omega
+    have hd : c.code.check P.sig = .ok () := (isOk_unit_iff _).mp c.ok
+    have hd' : c'.code.check P.sig = .ok () := (isOk_unit_iff _).mp c'.ok
+    obtain ⟨D, hD, -⟩ := (sound_ops hL 2).obj _ hd
+    obtain ⟨D', hD', -⟩ := (sound_ops hL 2).obj _ hd'
+    have ih := evalCellH_heq_of_nf hT hL hU hA hC n r₀ r₀' hcount (fun D₀ D₀' hD₀ hD₀' =>
+      (hn₁ D D₀ hD hD₀).symm.trans ((hN D D' hD hD').trans (hn₂ D' D₀' hD' hD₀')))
+    exact he₁.trans (ih.trans he₂.symm)
+
+/-- **N4 equivalence implies equal evaluation for resolved cells with weak units in their
+slices**, over a tagged presentation whose declared 2-boundaries contain no weak unit, in every
+strict 2-category model. -/
+theorem evalCellH_eq_of_equivalent_units (hT : Tagged P) (hL : LabelLawful P.sig)
+    (hU : BdUnitFree P) (hA : AtomBdry P) (hC : AtomCone P) {s t : Diag 1} {c c' : Cell P 2 s t}
+    (r : ResolutionH c) (r' : ResolutionH c') {X Y : VDiag (labLevel P.sig) 1}
+    (hX : decV? P.sig 1 c.code = some X) (hY : decV? P.sig 1 c'.code = some Y)
+    (h : Equivalent (labLevel P.sig) 1 X Y) :
+    HEq (evalCellH G r) (evalCellH G r') := by
+  have e1 := Equivalent.nfZ_eq (lawful_labLevel hL) h
+  rw [nfZ_eq_nf hL, nfZ_eq_nf hL] at e1
+  refine evalCellH_heq_of_nf G hT hL hU hA hC _ r r' rfl fun D D' hD hD' => ?_
+  rw [← Option.some.inj ((decD_of_decV hX).symm.trans hD),
+    ← Option.some.inj ((decD_of_decV hY).symm.trans hD'), e1]
 
 end Diagram.Internal.Eval
