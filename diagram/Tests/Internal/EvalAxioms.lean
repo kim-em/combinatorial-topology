@@ -321,3 +321,23 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens3.evalSteps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens3.evalSteps
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.blk
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.blk_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.blk_append
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.blk_nat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.blk_nat
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.blk_braid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.blk_braid
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.far_comm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.far_comm

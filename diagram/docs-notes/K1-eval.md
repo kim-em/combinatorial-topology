@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l); a value of every checked 3-cell is not. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m); a value of every checked 3-cell is not. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -560,6 +560,57 @@ the cell (`evalCell3H_unique`).
 heights of one event each, and legs that contract two one-event heights. Every checked 3-cell
 resolving, contractions of more heights, and 3-generators beside a height of several events are
 open.
+
+## 8m. Gray coherence for interchangers of events
+
+`Eval/GrayCoh.lean`.
+
+In a strict 2-category, two composites of interchangers between the same orders of disjoint
+events are equal, since every interchanger there is an identity. In a Gray category they are
+invertible 3-cells, and coherence becomes a theorem. Matsumoto's theorem reduces it to two
+local relations: swaps at far-apart positions commute, and three events satisfy the braid
+relation. Both are proved here, for blocks of events as well as single events.
+
+*The block interchanger* (`Gens2G.blk`). Take the word `U S R`, where `S` is the declared source
+of a 2-generator `i`, and a list `L` of events on `R`. The event `(|U|, i)` can come first and
+then `L`, shifted past `U T` (`ord1`). Or `L` comes first, shifted past `U S`, and then the
+event (`ord2`). Both orders end at `U T Z`. Their values are the two sides of the Gray
+interchanger of the event's 2-cell, whiskered by `U`, with the value of `L` (`val₁`, `val₂`).
+The block interchanger is that interchanger, transported between the two values. The single
+swap of two events is the case where `L` has one event.
+
+*Composition* (`Gens2G.blk_append`). The block interchanger of `L₁ ++ L₂` is the block
+interchanger of `L₁`, whiskered by the value of `L₂`, followed by the block interchanger of `L₂`,
+whiskered by the value of `L₁`. This is `interchange_comp_right`.
+
+*Naturality* (`Gens2G.blk_nat`). Let `Φ` be a 3-cell between the values of two lists `L` and `L'`
+on `R` with the same end. It can be lifted past a left context (`liftL`), here past the event's
+target or its source. The two lifts commute with the block interchangers of `L` and `L'`. This
+is `interchange_naturality_right`.
+
+*Braid* (`Gens2G.blk_braid`). Take two blocks `L₁ ++ L₂` and `L₁' ++ L₂'` and a 3-cell `Φ` from
+the first to the second. Applying `blk_append` to both sides of `blk_nat` gives the hexagon:
+
+- moving the event past `L₁` and then past `L₂`, then applying `Φ` below it, equals
+- applying `Φ` above it, then moving the event past `L₁'` and then past `L₂'`.
+
+With single events, and `Φ` the block interchanger of those two events on `R`, this is the
+three-event Yang–Baxter relation. `Tests/Internal/EvalGrayCoh.lean` instantiates it on `EH`.
+
+*Far-apart 3-cells commute* (`Gens2G.far_comm`). Take 3-cells on two stretches `X` and `Y` of
+an event list `E₁ X C Y E₃`. In an event context (`inCtx`) they can be applied in either
+order, with equal results. This is `whisker_exchange` in the hom 2-category, which is strict.
+
+*Method.* Each relation is first proved in an arbitrary Gray category or strict 2-category
+(`gray_blk_cons`, `gray_blk_nat`, `strict_far_comm`). There, the value of each event list is a
+variable with a defining equation, so `subst` eliminates every transport between words. The
+event-level statements then instantiate these with `val₁`, `val₂`, `valE` and `valL`. Every
+statement is about 3-cells between the values (`evalSeqTo`) of the event lists.
+
+**Support boundary.** The general statement, that any two reduced swap paths between the same
+orders have equal values, is not formalised: it would need Matsumoto's theorem for the
+symmetric group. The values of contractions use a fixed path (`Ctr`, and the general contraction
+legs to come). These relations are the local moves that relate any two such paths.
 
 ## 9. Not done (next deliveries)
 
