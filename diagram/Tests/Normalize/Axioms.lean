@@ -126,3 +126,27 @@ open Diagram.Theory.Normalize
 /-- info: 'Tests.Normalize.agreeB_chain_1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Normalize.agreeB_chain_1
+
+/-- info: 'Diagram.Theory.Normalize.desc_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms desc_ok
+
+/-- info: 'Diagram.Theory.Normalize.ok_of_pull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms ok_of_pull
+
+/-- info: 'Diagram.Theory.Normalize.Dense.nfD_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.nfD_ok
+
+/-- info: 'Diagram.Theory.Normalize.Dense.nfFull_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.nfFull_ok
+
+/-- info: 'Diagram.Theory.Normalize.Dense.stage2_universal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.stage2_universal
+
+/-- info: 'Diagram.Theory.Normalize.Dense.stage2_ret_eq_false_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.stage2_ret_eq_false_iff
