@@ -37,6 +37,8 @@ public import FCT.Geometry.Singularity
 public import FCT.Geometry.ClosedCone
 public import FCT.Geometry.AmbientDisk
 public import FCT.Geometry.ProperTangle
+public import FCT.Geometry.HalfChart
+public import FCT.Geometry.ProductReal
 
 /-!
 # Geometric FCT
@@ -86,5 +88,8 @@ Prop 3.34: a closed cell with a spherical upper link is a closed PL cube
 (`FCT.Geometry.ClosedCone`, importing only Tau Ceti), so the realisation of the completion of a
 fibrewise open tower over a point is a closed PL cube with interior its old part
 (`FCT.Geometry.AmbientDisk`), whose new part is the complement of the old part and meets the
-realised marked set in its boundary (`FCT.Geometry.ProperTangle`).
+realised marked set in its boundary (`FCT.Geometry.ProperTangle`); and the half-cube charts at
+boundary points: half-cube charts from ambient PL homeomorphisms and their transport along dual
+cells (`FCT.Geometry.HalfChart`), the realisation of a product poset as the product of the
+realisations with product charts (`FCT.Geometry.ProductReal`), both importing only Tau Ceti.
 -/
