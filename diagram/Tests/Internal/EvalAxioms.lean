@@ -10,6 +10,7 @@ import Tests.Internal.EvalMergeSeg
 import Diagram.Internal.Eval.ResolveTyped3
 import Diagram.Internal.Eval.MergeSort
 import Diagram.Internal.Eval.StepsLand
+import Diagram.Internal.Eval.MergeCells
 
 /-!
 # Axiom audit of K1-eval
@@ -455,3 +456,7 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.keep_sorts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.keep_sorts
+
+/-- info: 'Diagram.Internal.Eval.MergeG.cells_of_window' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.MergeG.cells_of_window

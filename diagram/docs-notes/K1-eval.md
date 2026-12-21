@@ -868,8 +868,10 @@ theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-dia
   at the keep's position), the heights after all segments code the slice above, and both slices
   are typed with the same final word (the 2-dimensional theorem on the slices, globularity);
 * `Sorts` of both cones: **done** for every disjoint merge cone (§8s);
-* `cells`: each 3-cell is typed on `canon` (its block in `W₀` is `d.w`, recorded by the apex cone
-  of the target, which the checker matches with the slice letters);
+* `cells`: **reduced** to `MergeG.Window` (§8u): each 3-cell's block of `W₀` is `d.w`, starting at
+  `d.a`. What is left is that the checker gives `Window` (the apex cone of the target, matched with
+  the letters of `W₀` by `checkCone`, with a presentation check that the apex cone of each atomic
+  3-cone has source `d.w` and starts at `d.a`);
 * `apply`: **done** for a cone pair with equal targets and for a pure contraction with its keep
   (§8t); what is left is that the segments of `pairCones` are such pairs (the bookkeeping).
 
@@ -910,6 +912,19 @@ where the pieces to its left are at their stages.
 * `keep_pieces`, `keep_sorts`, `keep_src`: the keep of a pure contraction has local cones with the
   same blocks, and its sort is valid (`MergeG.sorts_of_pieces`, which does not need the cover
   condition of `Disjoint`).
+
+## 8u. The 3-cells of a merge cone are typed on its canonical order
+
+`Eval/MergeCells.lean`.
+
+`MergeG.cells_of_window`: for a forward disjoint merge cone whose canonical order is typed on
+`W`, the 3-cells are typed on it (`seq3OK`), if each 3-cell's block of `W` is the source word
+of its generator, starting at its start point (`MergeG.Window`, with the block inside `W`). The
+3-cells are applied right to left. The events before each one belong to items on its right, at
+offsets past its block (`canonAux_off`, `pairwise_blk`), so they do not change the word up to the
+end of the block (`take_seqApply`). The end point after the block comes from the typing of the
+word and of the declared source (`Bd3.ok`). Each application keeps the list typed
+(`ev3At.apply_ok`).
 
 ## 9. Not done (next deliveries)
 
