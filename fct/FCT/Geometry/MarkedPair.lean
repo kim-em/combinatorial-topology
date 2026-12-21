@@ -25,7 +25,9 @@ vanish).
 * `StandardSpherePair X A r s`: a bi-PL homeomorphism of `X` with the boundary of the `r`-cube
   carrying `A` onto its intersection with `ℝˢ`.
 
-A chart of `(X ∩ O, A)` with `O` open is a chart of `(X, A)` (`ChartAt.of_inter_isOpen`).
+A chart of `(X ∩ O, A)` with `O` open is a chart of `(X, A)` (`ChartAt.of_inter_isOpen`), and
+flat charts shrink into every open neighbourhood, by restricting to a small cube and rescaling, so
+local flatness is a local property (`locallyFlatAt_inter_isOpen_iff`).
 Every notion is invariant under a homeomorphism `H : |Δ P| ≃ₜ |Δ Q|` that is PL both ways on the
 sets involved and carries the marked sets (`ChartAt.of_preimage`, `chartAt_iff_of_preimage`,
 `locallyFlatAt_iff_of_preimage`, `properFlatCharts_iff_of_preimage`,
@@ -153,6 +155,107 @@ theorem ChartAt.of_inter_isOpen {X A O : Set (OrdReal P)} (hO : IsOpen O) {p : O
 theorem LocallyFlatAt.of_inter_isOpen {X A O : Set (OrdReal P)} (hO : IsOpen O) {p : OrdReal P}
     {r s : ℕ} (h : LocallyFlatAt (X ∩ O) A p r s) : LocallyFlatAt X A p r s :=
   ChartAt.of_inter_isOpen hO h
+
+lemma smul_mem_coordinatePlane_iff {r s : ℕ} {c : ℝ} (hc : c ≠ 0) {x : Fin r → ℝ} :
+    c • x ∈ coordinatePlane r s ↔ x ∈ coordinatePlane r s := by
+  simp only [coordinatePlane, mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, mul_eq_zero, hc,
+    false_or]
+
+/-- **Flat charts shrink**: local flatness of `A` in `X` at `p` gives local flatness in `X ∩ O`
+for every open `O ∋ p`.  The chart is restricted to a small cube around `0` and rescaled. -/
+theorem LocallyFlatAt.inter_isOpen {X A O : Set (OrdReal P)} (hO : IsOpen O) {p : OrdReal P}
+    (hpO : p ∈ O) {r s : ℕ} (h : LocallyFlatAt X A p r s) : LocallyFlatAt (X ∩ O) A p r s := by
+  obtain ⟨U, hU, hp, φ, ⟨⟨f, hf, hfφ⟩, ⟨g, hg, hgφ⟩⟩, h0, hm⟩ := h
+  have hφ0 : φ.symm ⟨0, zero_mem_openDisk r⟩ = ⟨p, hp⟩ := by
+    rw [Homeomorph.symm_apply_eq]; exact Subtype.ext h0.symm
+  -- the points of the cube whose chart preimage lies in `O` form an open set containing `0`
+  let G : Set (Fin r → ℝ) := Subtype.val ''
+    ((fun y : openDisk r => ((φ.symm y : ↥(X ∩ U)) : OrdReal P)) ⁻¹' O)
+  have hGo : IsOpen G := (isOpen_openDisk r).isOpenMap_subtypeVal _
+    (hO.preimage (continuous_subtypeVal.comp φ.symm.continuous))
+  have hG0 : (0 : Fin r → ℝ) ∈ G :=
+    ⟨⟨0, zero_mem_openDisk r⟩, by simp only [mem_preimage, hφ0]; exact hpO, rfl⟩
+  obtain ⟨ε₀, hε₀, hball⟩ := Metric.isOpen_iff.mp hGo 0 hG0
+  set ε := min ε₀ 1 with hεdef
+  have hε : 0 < ε := lt_min hε₀ one_pos
+  have hε1 : ε ≤ 1 := min_le_right _ _
+  have hballG : ball (0 : Fin r → ℝ) ε ⊆ G := (ball_subset_ball (min_le_left _ _)).trans hball
+  have hballD : ball (0 : Fin r → ℝ) ε ⊆ openDisk r := ball_subset_ball hε1
+  have hmemO {y : openDisk r} (hy : (y : Fin r → ℝ) ∈ ball 0 ε) :
+      ((φ.symm y : ↥(X ∩ U)) : OrdReal P) ∈ O := by
+    obtain ⟨y', hy', hyy⟩ := hballG hy
+    rwa [← Subtype.ext hyy]
+  -- the part of the chart domain sent into the small cube is relatively open
+  obtain ⟨W, hW, hWe⟩ := isOpen_induced_iff.mp
+    (isOpen_ball.preimage (continuous_subtypeVal.comp φ.continuous) :
+      IsOpen ((fun x : ↥(X ∩ U) => (φ x : Fin r → ℝ)) ⁻¹' ball 0 ε))
+  have hWm (x : ↥(X ∩ U)) : (x : OrdReal P) ∈ W ↔ (φ x : Fin r → ℝ) ∈ ball 0 ε :=
+    Set.ext_iff.mp hWe x
+  let D := X ∩ O ∩ (U ∩ W)
+  let i : D → ↥(X ∩ U) := fun x => ⟨x, x.2.1.1, x.2.2.1⟩
+  have hi : Continuous i := continuous_subtypeVal.subtype_mk _
+  have hiW (x : D) : (φ (i x) : Fin r → ℝ) ∈ ball 0 ε := (hWm (i x)).mp x.2.2.2
+  have hsmul (v : Fin r → ℝ) (hv : v ∈ ball 0 ε) : ε⁻¹ • v ∈ openDisk r := by
+    rw [openDisk, mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hε]
+    rw [mem_ball_zero_iff] at hv
+    exact (inv_mul_lt_one₀ hε).mpr hv
+  have hsmul' (y : Fin r → ℝ) (hy : y ∈ openDisk r) : ε • y ∈ ball 0 ε := by
+    rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_pos hε]
+    rw [openDisk, mem_ball_zero_iff] at hy
+    exact mul_lt_of_lt_one_right hε hy
+  let j : openDisk r → D := fun y =>
+    let z := φ.symm ⟨ε • (y : Fin r → ℝ), hballD (hsmul' y y.2)⟩
+    ⟨z, ⟨z.2.1, hmemO (hsmul' y y.2)⟩, z.2.2, (hWm z).mpr (by simpa [z] using hsmul' y y.2)⟩
+  let ψ : D ≃ₜ openDisk r :=
+    { toFun := fun x => ⟨ε⁻¹ • (φ (i x) : Fin r → ℝ), hsmul _ (hiW x)⟩
+      invFun := j
+      left_inv := fun x => by
+        apply Subtype.ext
+        have e : (⟨ε • ε⁻¹ • (φ (i x) : Fin r → ℝ), hballD (hsmul' _ (hsmul _ (hiW x)))⟩ :
+            openDisk r) = φ (i x) := Subtype.ext (smul_inv_smul₀ hε.ne' _)
+        change ((φ.symm ⟨ε • ε⁻¹ • (φ (i x) : Fin r → ℝ), hballD (hsmul' _ (hsmul _ (hiW x)))⟩ :
+          ↥(X ∩ U)) : OrdReal P) = x
+        rw [e, Homeomorph.symm_apply_apply]
+      right_inv := fun y => by
+        apply Subtype.ext
+        change ε⁻¹ • (φ (φ.symm _) : Fin r → ℝ) = y
+        rw [Homeomorph.apply_symm_apply]
+        exact inv_smul_smul₀ hε.ne' _
+      continuous_toFun := ((continuous_subtypeVal.comp (φ.continuous.comp hi)).const_smul
+        ε⁻¹).subtype_mk _
+      continuous_invFun := by
+        refine Continuous.subtype_mk ?_ _
+        exact continuous_subtypeVal.comp (φ.symm.continuous.comp
+          ((continuous_subtypeVal.const_smul ε).subtype_mk _)) }
+  let Aε : (Fin r → ℝ) →ᴬ[ℝ] (Fin r → ℝ) :=
+    (ε⁻¹ • ContinuousLinearMap.id ℝ (Fin r → ℝ)).toContinuousAffineMap
+  let Bε : (Fin r → ℝ) →ᴬ[ℝ] (Fin r → ℝ) :=
+    (ε • ContinuousLinearMap.id ℝ (Fin r → ℝ)).toContinuousAffineMap
+  have hpD : p ∈ D ∩ univ := by
+    refine ⟨⟨⟨hp.1, hpO⟩, hp.2, (hWm ⟨p, hp⟩).mpr (by rw [h0]; exact mem_ball_self hε)⟩, trivial⟩
+  refine ⟨U ∩ W, hU.inter hW, ⟨hpD.1.1, hpD.1.2⟩, ψ, ⟨⟨⇑Aε ∘ f, ?_, fun x => ?_⟩,
+    ⟨g ∘ ⇑Bε, ?_, fun y => ?_⟩⟩, ?_, fun x => ?_⟩
+  · refine (TauCeti.isPLOn_continuousAffineMap Aε univ).comp (hf.mono ?_) (subset_univ _)
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨x, ⟨hx.1.1, hx.2.1⟩, rfl⟩
+  · change Aε (f (coords (i x : OrdReal P))) = ε⁻¹ • (φ (i x) : Fin r → ℝ)
+    rw [hfφ (i x)]; rfl
+  · refine hg.comp (TauCeti.isPLOn_continuousAffineMap Bε _) fun y hy => ?_
+    exact hballD (hsmul' y hy)
+  · change g (Bε y) = coords ((φ.symm _ : ↥(X ∩ U)) : OrdReal P)
+    exact hgφ ⟨_, _⟩
+  · change ε⁻¹ • (φ (i ⟨p, _⟩) : Fin r → ℝ) = 0
+    have : i ⟨p, hpD.1⟩ = ⟨p, hp⟩ := rfl
+    rw [this, h0, smul_zero]
+  · change (x : OrdReal P) ∈ A ↔ ε⁻¹ • (φ (i x) : Fin r → ℝ) ∈ coordinatePlane r s
+    rw [smul_mem_coordinatePlane_iff (inv_ne_zero hε.ne')]
+    exact hm (i x)
+
+/-- Local flatness is local: for an open `O ∋ p` it holds in `X ∩ O` exactly when it holds in
+`X`. -/
+theorem locallyFlatAt_inter_isOpen_iff {X A O : Set (OrdReal P)} (hO : IsOpen O) {p : OrdReal P}
+    (hpO : p ∈ O) {r s : ℕ} : LocallyFlatAt (X ∩ O) A p r s ↔ LocallyFlatAt X A p r s :=
+  ⟨LocallyFlatAt.of_inter_isOpen hO, LocallyFlatAt.inter_isOpen hO hpO⟩
 
 /-! ### Invariance under PL homeomorphisms -/
 
