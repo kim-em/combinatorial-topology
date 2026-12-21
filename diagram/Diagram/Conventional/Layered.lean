@@ -130,6 +130,171 @@ def Layer.srcWires (ℓ : Layer) : List Expr := ℓ.left ++ ℓ.src ++ ℓ.right
 /-- The output wires of a layer. -/
 def Layer.tgtWires (ℓ : Layer) : List Expr := ℓ.left ++ ℓ.tgt ++ ℓ.right
 
+/-! ### `MonoidalCoherence` instances without typeclass search
+
+Building `⊗≫` displays synthesises a `MonoidalCoherence X Y` instance per gap, and that search
+(2–6 ms each) was about half of the time of the R5 re-proofs.  `monCohInst?` finds the same
+instance directly: a depth-first search over Mathlib's instances, matched structurally, trying
+them in the order `synthInstance` would (`getInstancesLazy`, last first).  For goals without
+metavariables tabled resolution then returns the same first answer.  Anything unexpected (a
+local or unknown instance, a non-canonical tensor, metavariables) gives `none`, and the caller
+falls back to `synthInstance`; `diagram.coherenceInst.check` compares the two. -/
+
+register_option diagram.compiledCoherenceInst : Bool := {
+  defValue := true
+  descr := "diagram: build MonoidalCoherence instances without typeclass search"
+}
+
+register_option diagram.compiledCoherenceInst.check : Bool := {
+  defValue := false
+  descr := "diagram: check compiled MonoidalCoherence instances against synthInstance"
+}
+
+/-- The monoidal structure `(C, cat, mon, struct)` and levels `[v, u]` read off the first
+tensor product or unit in `es`. -/
+private partial def monStructIn? (es : List Expr) :
+    Option (Expr × Expr × Expr × Expr × List Level) :=
+  es.firstM fun e => go e
+where
+  go (e : Expr) : Option (Expr × Expr × Expr × Expr × List Level) :=
+    let s? : Option Expr :=
+      if e.isAppOfArity ``MonoidalCategoryStruct.tensorObj 5 ||
+        e.isAppOfArity ``MonoidalCategoryStruct.tensorUnit 3 then some (e.getArg! 2) else none
+    match s? with
+    | some s =>
+      if s.isAppOfArity ``MonoidalCategory.toMonoidalCategoryStruct 3 then
+        some (e.getArg! 0, e.getArg! 1, s.getArg! 2, s, e.getAppFn.constLevels!)
+      else none
+    | none =>
+      if e.isAppOfArity ``MonoidalCategoryStruct.tensorObj 5 then none
+      else e.getAppArgs.toList.firstM go
+
+/-- `MonoidalCoherence X Y` by the search described above; `none` to fall back. -/
+partial def monCohInst? (X Y : Expr) : MetaM (Option Expr) := do
+  if X.hasMVar || Y.hasMVar then return none
+  if (← getLocalInstances).any (·.className == ``MonoidalCoherence) then return none
+  let some (C, cat, mon, st, lv) := monStructIn? [X, Y] |
+    trace[Diagram.coherence] "monCohInst: no structure in {X} / {Y}"; return none
+  let tensor? (e : Expr) : Option (Expr × Expr) :=
+    if e.isAppOfArity ``MonoidalCategoryStruct.tensorObj 5 && e.getArg! 2 == st then
+      some (e.getArg! 3, e.getArg! 4) else none
+  let isUnit (e : Expr) : Bool :=
+    e.isAppOfArity ``MonoidalCategoryStruct.tensorUnit 3 && e.getArg! 2 == st
+  let unit := mkApp3 (mkConst ``MonoidalCategoryStruct.tensorUnit lv) C cat st
+  let tensor (a b : Expr) := mkApp5 (mkConst ``MonoidalCategoryStruct.tensorObj lv) C cat st a b
+  let inst (n : Name) (args : Array Expr) := mkAppN (mkConst n lv) (#[C, cat, mon] ++ args)
+  -- An object whose head is some other reducible constant might unfold to a tensor product,
+  -- which the discrimination tree would see and we would not.
+  let isOpaque (e : Expr) : MetaM Bool := do
+    if (tensor? e).isSome || isUnit e then return true
+    if e.isAppOf ``MonoidalCategoryStruct.tensorObj ||
+      e.isAppOf ``MonoidalCategoryStruct.tensorUnit then return false
+    match e.getAppFn with
+    | .const n _ => return !(← isReducible n)
+    | .fvar _ | .proj .. => return true
+    | _ => return false
+  -- Do `a` and `b` unify, as the instance's conclusion would need?
+  let same (a b : Expr) : MetaM Bool := do
+    if a == b then return true
+    withTransparency .instances <| isDefEq a b
+  let memo ← IO.mkRef (∅ : Std.HashMap (Expr × Expr) (Option Expr))
+  let rec search (fuel : Nat) (X Y : Expr) : OptionT MetaM (Option Expr) := do
+    if let some r := (← memo.get)[(X, Y)]? then return r
+    let fuel + 1 := fuel | failure
+    unless (← isOpaque X) && (← isOpaque Y) do
+      trace[Diagram.coherence] "monCohInst: not opaque {X} / {Y}"; failure
+    let goal := mkApp4 (mkConst ``MonoidalCoherence lv) C cat X Y
+    let cands ← SynthInstance.getInstancesLazy goal
+    let mut res := none
+    for c in cands.reverse do
+      let .const n _ := c.val | failure
+      -- Parenthesised, so the arms are terms rather than part of this `do` block.
+      let r? : Option Expr ← (match n with
+        | ``MonoidalCoherence.refl => do
+          let ok ← same X Y
+          let true := ok | pure none
+          pure (some (mkApp3 (mkConst n lv) C cat X))
+        | ``MonoidalCoherence.whiskerLeft => do
+          let some (a, b) := tensor? X | pure none
+          let some (a', c) := tensor? Y | pure none
+          let ok ← same a a'
+          let true := ok | pure none
+          let some i ← search fuel b c | pure none
+          pure (some (inst n #[a, b, c, i]))
+        | ``MonoidalCoherence.whiskerRight => do
+          let some (a, c) := tensor? X | pure none
+          let some (b, c') := tensor? Y | pure none
+          let ok ← same c c'
+          let true := ok | pure none
+          let some i ← search fuel a b | pure none
+          pure (some (inst n #[a, b, c, i]))
+        | ``MonoidalCoherence.tensor_right => do
+          let some (a', b) := tensor? Y | pure none
+          let ok ← same X a'
+          let true := ok | pure none
+          let some i ← search fuel unit b | pure none
+          pure (some (inst n #[X, b, i]))
+        | ``MonoidalCoherence.tensor_right' => do
+          let some (a, b) := tensor? X | pure none
+          let ok ← same a Y
+          let true := ok | pure none
+          let some i ← search fuel b unit | pure none
+          pure (some (inst n #[Y, b, i]))
+        | ``MonoidalCoherence.left => do
+          let some (u, a) := tensor? X | pure none
+          let true := isUnit u | pure none
+          let some i ← search fuel a Y | pure none
+          pure (some (inst n #[a, Y, i]))
+        | ``MonoidalCoherence.left' => do
+          let some (u, b) := tensor? Y | pure none
+          let true := isUnit u | pure none
+          let some i ← search fuel X b | pure none
+          pure (some (inst n #[X, b, i]))
+        | ``MonoidalCoherence.right => do
+          let some (a, u) := tensor? X | pure none
+          let true := isUnit u | pure none
+          let some i ← search fuel a Y | pure none
+          pure (some (inst n #[a, Y, i]))
+        | ``MonoidalCoherence.right' => do
+          let some (b, u) := tensor? Y | pure none
+          let true := isUnit u | pure none
+          let some i ← search fuel X b | pure none
+          pure (some (inst n #[X, b, i]))
+        | ``MonoidalCoherence.assoc => do
+          let some (ab, c) := tensor? X | pure none
+          let some (a, b) := tensor? ab | pure none
+          let some i ← search fuel (tensor a (tensor b c)) Y | pure none
+          pure (some (inst n #[a, b, c, Y, i]))
+        | ``MonoidalCoherence.assoc' => do
+          let some (ab, c) := tensor? Y | pure none
+          let some (a, b) := tensor? ab | pure none
+          let some i ← search fuel X (tensor a (tensor b c)) | pure none
+          pure (some (inst n #[X, a, b, c, i]))
+        | _ => do trace[Diagram.coherence] "monCohInst: unknown instance {n}"; failure)
+      if let some r := r? then
+        res := some r
+        break
+    memo.modify (·.insert (X, Y) res)
+    return res
+  match ← (search 256 X Y).run with
+  | some (some i) => return some i
+  | _ => return none
+
+/-- A `MonoidalCoherence X Y` instance: `monCohInst?` if possible, else `synthInstance`. -/
+def synthMonCoh (X Y : Expr) : MetaM Expr := do
+  let opts ← getOptions
+  let viaTC : MetaM Expr := do synthInstance (← mkAppM ``MonoidalCoherence #[X, Y])
+  unless diagram.compiledCoherenceInst.get opts do return ← viaTC
+  let some i ← perfNode "monCohInst" <| monCohInst? X Y | viaTC
+  if diagram.compiledCoherenceInst.check.get opts then
+    let j ← instantiateMVars (← viaTC)
+    unless i == j do
+      IO.eprintln s!"COMPILED-COHERENCE-INST-MISMATCH {← ppExpr X} → {← ppExpr Y}:\n  \
+        {← ppExpr i}\nvs\n  {← ppExpr j}"
+      throwError "diagram: compiled MonoidalCoherence instance differs:{indentExpr i}\
+        \nvs{indentExpr j}"
+  return i
+
 /-- The structural isomorphism `⊗𝟙.hom : X ⟶ Y` chosen by `MonoidalCoherence` (by
 `BicategoricalCoherence` for 1-cells `X Y`). -/
 def coherenceHom (X Y : Expr) : MetaM Expr := do
@@ -137,9 +302,16 @@ def coherenceHom (X Y : Expr) : MetaM Expr := do
     let inst ← synthInstance (← mkAppM ``BicategoricalCoherence #[X, Y])
     let iso ← mkAppOptM ``BicategoricalCoherence.iso #[none, none, none, none, X, Y, inst]
     return ← mkAppM ``Iso.hom #[iso]
-  let inst ← synthInstance (← mkAppM ``MonoidalCoherence #[X, Y])
+  let inst ← synthMonCoh X Y
   let iso ← mkAppOptM ``MonoidalCoherence.iso #[none, none, X, Y, inst]
   mkAppM ``Iso.hom #[iso]
+
+/-- `f ⊗≫ g`, with the instance from `synthMonCoh` (`mkAppM` would search for it). -/
+def mkMonoidalComp (f g : Expr) : MetaM Expr := do
+  let (W, X) ← homEnds f
+  let (Y, Z) ← homEnds g
+  let inst ← synthMonCoh X Y
+  mkAppOptM ``monoidalComp #[none, none, W, X, Y, Z, inst, f, g]
 
 private def sameObj (X Y : Expr) : MetaM Bool := withReducible <| isDefEq X Y
 
@@ -165,7 +337,7 @@ where
       let (s, _) ← homEnds g
       if ← sameObj t s then mkAppM ``CategoryStruct.comp #[f, g]
       else if ← isTwoCell f then mkAppM ``bicategoricalComp #[f, g]
-      else mkAppM ``monoidalComp #[f, g]
+      else mkMonoidalComp f g
 
 /-- The denotation of a layered diagram. -/
 def LDiagram.denote (D : LDiagram) : MetaM Expr := do
@@ -209,7 +381,8 @@ partial def split (e : Expr) : MetaM (Expr × Option Expr) := do
     let (f', pf) ← split f
     let (g', pg) ← split g
     if pf.isNone && pg.isNone then return (e, none)
-    return (← mkAppM ``monoidalComp #[f', g'],
+    -- Same ends, so `e`'s own instance still fits.
+    return (mkAppN e.getAppFn (e.getAppArgs.set! 7 f' |>.set! 8 g'),
       some (← mkAppM ``split_monoidalComp #[← refl? f pf, ← refl? g pg]))
   | _ => return (e, none)
 
@@ -591,6 +764,33 @@ def mathlibLayers (e : Expr) : MetaM (List RawLayer) := do
 
 /-- The layers of a morphism: by the compiled normaliser of `DiagramCoherence` (the normal form of
 its coherence prover), falling back to Mathlib's `BicategoryLike.eval`. -/
+private def structuralHomNames : List Name :=
+  [``CategoryStruct.id, ``CategoryStruct.comp, ``MonoidalCategoryStruct.whiskerLeft,
+    ``MonoidalCategoryStruct.whiskerRight, ``MonoidalCategoryStruct.tensorHom, ``monoidalComp,
+    ``Bicategory.whiskerLeft, ``Bicategory.whiskerRight, ``bicategoricalComp]
+
+private def structuralIsoBuilders : List Name :=
+  [``Iso.symm, ``Iso.trans, ``whiskerLeftIso, ``whiskerRightIso, ``tensorIso,
+    ``Bicategory.whiskerLeftIso, ``Bicategory.whiskerRightIso]
+
+/-- Is `a` (an atom read by the compiled reader) a structural morphism after all? -/
+private def structuralAtom (a : Expr) : Bool :=
+  match a.getAppFn.constName? with
+  | some n =>
+    structuralHomNames.contains n ||
+    ((n == ``Iso.hom || n == ``Iso.inv) && a.getAppNumArgs == 5 &&
+      match (a.getArg! 4).getAppFn.constName? with
+      | some m => isStructuralIsoName m || structuralIsoBuilders.contains m
+      | none => false)
+  | none => false
+
+/-- Is `w` (a wire read by the compiled reader) a tensor product, unit or composite after all? -/
+private def structuralWire (w : Expr) : Bool :=
+  match w.getAppFn.constName? with
+  | some n => n == ``MonoidalCategoryStruct.tensorObj || n == ``MonoidalCategoryStruct.tensorUnit ||
+      n == ``CategoryStruct.comp || n == ``CategoryStruct.id
+  | none => false
+
 def readLayers (e : Expr) : MetaM (List RawLayer) := do
   let opts ← getOptions
   unless diagram.compiledReader.get opts do return ← mathlibLayers e
@@ -598,6 +798,14 @@ def readLayers (e : Expr) : MetaM (List RawLayer) := do
   let r ← perfNode "compiledReader" <|
     if two then Diagram.Coherence.Bicat.layers? e else Diagram.Coherence.layers? e
   let some ls := r | mathlibLayers e
+  -- The compiled reader recognises structure only over the canonical instance path.  Under
+  -- another path, defeq but not syntactically equal (e.g. `Quotient.monoidalCategoryStruct` for a
+  -- presented category), an associator would come back as an atom and a tensor product as one
+  -- wire.  Mathlib reads those, so defer to it.
+  if ls.any fun ℓ => structuralAtom ℓ.atom ||
+      (ℓ.left ++ ℓ.src ++ ℓ.tgt ++ ℓ.right).any structuralWire then
+    trace[Diagram.perf] "compiled reader: structure over a non-canonical instance; using Mathlib"
+    return ← mathlibLayers e
   let ls := ls.map fun ℓ =>
     ({ left := ℓ.left, atom := ℓ.atom, src := ℓ.src, tgt := ℓ.tgt, right := ℓ.right } : RawLayer)
   if diagram.compiledReader.check.get opts then
