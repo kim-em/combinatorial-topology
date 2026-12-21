@@ -31,6 +31,32 @@ def ConesNondeg (P : CheckedPres) : Prop :=
 
 variable {P : CheckedPres}
 
+/-- One cone is non-degenerate: its normal form is not of length 0. -/
+def coneNondeg? (sig : Signature) : Option (Σ n, Diag n) → Bool
+  | some ⟨m + 1, cg⟩ => match decD sig (m + 1) cg with
+    | some G => (show Zigzag (LL sig m) from nf sig (m + 1) G).len != 0
+    | none => true
+  | _ => true
+
+/-- **The decision procedure for `ConesNondeg`**: every atomic cone of the presentation is
+non-degenerate. -/
+def conesNondeg? (P : CheckedPres) : Bool := P.cones.all (coneNondeg? P.sig)
+
+theorem conesNondeg?_sound {P : CheckedPres} (h : conesNondeg? P = true) : ConesNondeg P := by
+  intro g m cg G hc hd N he
+  unfold coneOf at hc
+  split at hc
+  · rename_i c hgc
+    split at hc
+    · obtain rfl := Option.some.inj hc
+      have hmem : some ⟨m + 1, cg⟩ ∈ P.cones := List.mem_of_getElem? hgc
+      have := List.all_eq_true.mp h _ hmem
+      simp only [coneNondeg?, hd, he, bne_iff_ne, ne_eq] at this
+      exact this rfl
+    · cases hc
+  · cases hc
+
+
 /-- The reference side one dimension up is the identity on the reference side, or the cone of a
 generator of exactly that dimension. -/
 theorem refSide_succ_inv {m : Nat} {c : Cell0} {G : (LL P.sig (m + 1)).Obj}
