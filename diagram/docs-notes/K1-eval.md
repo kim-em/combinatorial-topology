@@ -870,10 +870,8 @@ theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-dia
 * `Sorts` of both cones: **done** for every disjoint merge cone (§8s);
 * `cells`: each 3-cell is typed on `canon` (its block in `W₀` is `d.w`, recorded by the apex cone
   of the target, which the checker matches with the slice letters);
-* `apply`: **reduced** to items agreeing up to heights. `seq3Apply_cellsAux` (no typing needed),
-  `seq3Apply_partner` (partners whose items agree after `MItem.strip`), `keep_strip` (a cone with
-  no 3-cells and its keep). What is left is that partners with equal targets agree after `strip`
-  (from `readHeight_splice` and the dimension of each generator).
+* `apply`: **done** for a cone pair with equal targets and for a pure contraction with its keep
+  (§8t); what is left is that the segments of `pairCones` are such pairs (the bookkeeping).
 
 ## 8s. The sort of a disjoint merge cone
 
@@ -896,6 +894,22 @@ where the pieces to its left are at their stages.
   rises by one exactly when `k` is one of its heights (`MPiece.stage_succ`, the heights being
   strictly increasing).
 * At the bottom every stage is zero, and `canonK` is `canon` (`canonK_zero`).
+
+## 8t. Cone-level parts of the one-cospan lemma
+
+`Eval/StepsLand.lean`.
+
+* `items_strip_of_target`: two merge cones whose codes have the same target have the same items
+  up to source heights. The target reads as the generators of the items at their offsets
+  (`readHeight_splice`), and the kind of an item is the dimension of its generator
+  (`atom3_none_of_atom2`). With `seq3Apply_partner` this gives `apply_of_target`: the 3-cells of
+  the forward cone end at the canonical order of the backward one.
+* `apply_keepB`, `apply_keepF`: the same for a pure contraction and its keep, in either leg.
+* `readMergeG_back`, `readMergeG_index`: a reading is in its leg, at the index of its cone, with
+  one source height per source cospan.
+* `keep_pieces`, `keep_sorts`, `keep_src`: the keep of a pure contraction has local cones with the
+  same blocks, and its sort is valid (`MergeG.sorts_of_pieces`, which does not need the cover
+  condition of `Disjoint`).
 
 ## 9. Not done (next deliveries)
 
