@@ -1,0 +1,1802 @@
+{
+ "schema": "r0-mathlib-baselines/1",
+ "mathlib_revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+ "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+ "lean": "v4.38.0-rc2",
+ "drift_note": "Between the plan pin and our pin every target file only loses the three lines `set_option doc.verso true`, `set_option doc.verso.suggestions false` and a blank line near the top, so every cited line number decreases by exactly 3. No statement or proof changed.",
+ "machine": "AMD EPYC 9R14, 192 cores, shared dev desktop, load average ~80-120 during measurement; single run; `lake env lean -Dtrace.profiler=true -Dtrace.profiler.threshold=0`, value of the `elaborating proof of <decl>` trace node (excludes statement elaboration and kernel check; the first `simp` in a file includes simp-set warm-up, ~0.3 s)",
+ "denylists": {
+  "R1": [
+   "CategoryTheory.braiding_leftUnitor_aux₂",
+   "CategoryTheory.braiding_leftUnitor",
+   "CategoryTheory.braiding_rightUnitor_aux₂",
+   "CategoryTheory.braiding_rightUnitor"
+  ],
+  "R2": [
+   "CategoryTheory.Bimon.one_comul",
+   "CategoryTheory.Bimon.mul_counit",
+   "CategoryTheory.Bimon.compatibility"
+  ],
+  "R3": [
+   "CategoryTheory.HopfObj.hom_antipode"
+  ],
+  "R4": [
+   "CategoryTheory.Mod.scalarRestriction",
+   "CategoryTheory.Mod.scalarRestriction_smul",
+   "CategoryTheory.Mod.scalarRestriction_hom",
+   "CategoryTheory.Mod.comap",
+   "CategoryTheory.AddMod.scalarRestriction",
+   "CategoryTheory.AddMod.scalarRestriction_vadd",
+   "CategoryTheory.AddMod.scalarRestriction_hom",
+   "CategoryTheory.AddMod.comap"
+  ],
+  "R5": [
+   "CategoryTheory.MonoidalCategory.tensor_associativity",
+   "CategoryTheory.MonoidalCategory.tensorMonoidal",
+   "CategoryTheory.MonObj.Mon_tensor_mul_assoc",
+   "CategoryTheory.AddMonObj.AddMon_tensor_add_assoc",
+   "CategoryTheory.MonObj.tensorObj.instTensorObj",
+   "CategoryTheory.Mon.instMonObjTensorObj",
+   "CategoryTheory.Mon.monMonoidal",
+   "CategoryTheory.MonObj.instIsMonHomTensorHom",
+   "CategoryTheory.AddMonObj.instIsAddMonHomTensorHom"
+  ],
+  "R6": [
+   "CategoryTheory.HopfObj.mul_antipode₁",
+   "CategoryTheory.HopfObj.mul_antipode₂",
+   "CategoryTheory.HopfObj.mul_antipode",
+   "CategoryTheory.HopfObj.antipode_antipode"
+  ],
+  "R7": [
+   "CategoryTheory.HopfObj.antipode_comul₁",
+   "CategoryTheory.HopfObj.antipode_comul₂",
+   "CategoryTheory.HopfObj.antipode_comul",
+   "CategoryTheory.Bimon.compatibility",
+   "CategoryTheory.Bimon.one_comul",
+   "CategoryTheory.Bimon.mul_counit"
+  ],
+  "R8": [
+   "CategoryTheory.HopfObj.antipode_antipode",
+   "CategoryTheory.HopfObj.mul_antipode₁",
+   "CategoryTheory.HopfObj.mul_antipode₂",
+   "CategoryTheory.HopfObj.mul_antipode"
+  ],
+  "DerivedBraidedModule": [
+   "CategoryTheory.Mod.scalarRestriction",
+   "CategoryTheory.Mod.scalarRestriction_smul",
+   "CategoryTheory.Mod.scalarRestriction_hom",
+   "CategoryTheory.Mod.comap",
+   "CategoryTheory.MonObj.instIsMonHomTensorHom",
+   "CategoryTheory.MonObj.instIsMonHomWhiskerLeft",
+   "CategoryTheory.MonObj.instIsMonHomWhiskerRight",
+   "CategoryTheory.MonoidalCategory.tensor_associativity",
+   "CategoryTheory.MonObj.Mon_tensor_mul_assoc"
+  ],
+  "DerivedAntipodeUnique": [
+   "CategoryTheory.HopfObj",
+   "CategoryTheory.Hopf"
+  ],
+  "Aux": [
+   "CategoryTheory.Comon.tensorObj_comul",
+   "CategoryTheory.Comon.tensorObj_comul'",
+   "CategoryTheory.Functor.isCommMonObj_obj",
+   "CategoryTheory.Functor.mapCommMon"
+  ]
+ },
+ "entries": [
+  {
+   "id": "R1",
+   "mathlib_declaration": "CategoryTheory.braiding_leftUnitor_aux₂",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     278,
+     293
+    ],
+    "proof_body_lines": [
+     280,
+     293
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     281,
+     296
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R1BraidingLeftUnitor.lean",
+    "declaration": "DiagramTests.MathlibProofs.R1.braiding_leftUnitor_aux₂"
+   },
+   "metrics": {
+    "lines": 14,
+    "nonblank": 14,
+    "code_lines": 14,
+    "tokens": 378,
+    "slice_lhs": 1,
+    "slice_rhs": 0,
+    "simp": 4,
+    "simp_only": 1,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 4,
+    "calc_steps": 6,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.169238,
+   "blame": [
+    {
+     "author": "Yuma Mizuno",
+     "commit": "007ad7420b9",
+     "summary": "refactor(CategoryTheory/Monoidal/Braided): use monoidalComp in the proofs (#10078)",
+     "lines": 5
+    },
+    {
+     "author": "grunweg",
+     "commit": "efa64074f1d",
+     "summary": "style: remove all easy leading `by`s (#13419)",
+     "lines": 5
+    },
+    {
+     "author": "Scott Morrison",
+     "commit": "b265a524c4b",
+     "summary": "feat: port CategoryTheory.Monoidal.Braided (#4560)",
+     "lines": 2
+    },
+    {
+     "author": "Kim Morrison",
+     "commit": "dfd963ffd03",
+     "summary": "chore: cleanup many `erw` (#20484)",
+     "lines": 2
+    },
+    {
+     "author": "euprunin",
+     "commit": "13ad35d56c0",
+     "summary": "chore: replace `monoidal` and `monoidal_coherence` by `simp` where applicable (#28114)",
+     "lines": 1
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "8a40b522f90",
+     "summary": "feat(CategoryTheory/Monoidal): replace `𝟙 X ⊗ f` with `X ◁ f` (#10912)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "mathlib_declaration": "CategoryTheory.braiding_leftUnitor",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     295,
+     297
+    ],
+    "proof_body_lines": [
+     297,
+     297
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     298,
+     300
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R1BraidingLeftUnitor.lean",
+    "declaration": "DiagramTests.MathlibProofs.R1.braiding_leftUnitor"
+   },
+   "metrics": {
+    "lines": 1,
+    "nonblank": 1,
+    "code_lines": 1,
+    "tokens": 9,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 0,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 1,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.006391,
+   "blame": [
+    {
+     "author": "Yuma Mizuno",
+     "commit": "007ad7420b9",
+     "summary": "refactor(CategoryTheory/Monoidal/Braided): use monoidalComp in the proofs (#10078)",
+     "lines": 2
+    },
+    {
+     "author": "Scott Morrison",
+     "commit": "b265a524c4b",
+     "summary": "feat: port CategoryTheory.Monoidal.Braided (#4560)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "mathlib_declaration": "CategoryTheory.Bimon.one_comul",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Bimon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     279,
+     283
+    ],
+    "proof_body_lines": [
+     283,
+     283
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     282,
+     286
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R2BimonCompatibility.lean",
+    "declaration": "DiagramTests.MathlibProofs.R2.one_comul"
+   },
+   "metrics": {
+    "lines": 1,
+    "nonblank": 1,
+    "code_lines": 1,
+    "tokens": 1,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 1,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 0,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.037689,
+   "blame": [
+    {
+     "author": "Yaël Dillies",
+     "commit": "0f1f21797a6",
+     "summary": "chore: rename `Mon_Class` to `MonObj` (#28406)",
+     "lines": 2
+    },
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 2
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "mathlib_declaration": "CategoryTheory.Bimon.mul_counit",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Bimon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     285,
+     288
+    ],
+    "proof_body_lines": [
+     288,
+     288
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     288,
+     291
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R2BimonCompatibility.lean",
+    "declaration": "DiagramTests.MathlibProofs.R2.mul_counit"
+   },
+   "metrics": {
+    "lines": 1,
+    "nonblank": 1,
+    "code_lines": 1,
+    "tokens": 1,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 1,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 0,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.020125,
+   "blame": [
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0f1f21797a6",
+     "summary": "chore: rename `Mon_Class` to `MonObj` (#28406)",
+     "lines": 1
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "mathlib_declaration": "CategoryTheory.Bimon.compatibility",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Bimon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     290,
+     298
+    ],
+    "proof_body_lines": [
+     298,
+     298
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     293,
+     301
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R2BimonCompatibility.lean",
+    "declaration": "DiagramTests.MathlibProofs.R2.compatibility"
+   },
+   "metrics": {
+    "lines": 1,
+    "nonblank": 1,
+    "code_lines": 1,
+    "tokens": 9,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 1,
+    "simp_only": 1,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 0,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.006914,
+   "blame": [
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 4
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0f1f21797a6",
+     "summary": "chore: rename `Mon_Class` to `MonObj` (#28406)",
+     "lines": 2
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 2
+    },
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R3",
+   "mathlib_declaration": "CategoryTheory.HopfObj.hom_antipode",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     84,
+     114
+    ],
+    "proof_body_lines": [
+     87,
+     114
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     87,
+     117
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R3HomAntipode.lean",
+    "declaration": "DiagramTests.MathlibProofs.R3.hom_antipode"
+   },
+   "metrics": {
+    "lines": 28,
+    "nonblank": 28,
+    "code_lines": 25,
+    "tokens": 160,
+    "slice_lhs": 10,
+    "slice_rhs": 0,
+    "simp": 3,
+    "simp_only": 3,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 10,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.367561,
+   "blame": [
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 18
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d7c5652381b",
+     "summary": "chore: rename `Mon_`, `Comon_`, ... to `Mon`, `Comon`, etc (#29660)",
+     "lines": 5
+    },
+    {
+     "author": "David Loeffler",
+     "commit": "a7bad5ae42e",
+     "summary": "refactor(CategoryTheory/Monoidal): make CategoryTheory.Conv a one-field structure (#47012)",
+     "lines": 5
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 3
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "mathlib_declaration": "CategoryTheory.Mod.scalarRestriction (field one_smul)",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Mod.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     342,
+     354
+    ],
+    "proof_body_lines": [
+     353,
+     354
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     345,
+     357
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R4ScalarRestriction.lean",
+    "declaration": "DiagramTests.MathlibProofs.R4.one_smul"
+   },
+   "metrics": {
+    "lines": 2,
+    "nonblank": 2,
+    "code_lines": 2,
+    "tokens": 11,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 0,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 2,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.006655,
+   "blame": [
+    {
+     "author": "Robin Carlier",
+     "commit": "12bf70911d6",
+     "summary": "refactor(CategoryTheory/Monoidal/Mod_): refactor `Mod_` using `MonoidalLeftAction` (#25762)",
+     "lines": 5
+    },
+    {
+     "author": "Christian Merten",
+     "commit": "be685cbb7bb",
+     "summary": "chore(CategoryTheory/Monoidal): additivize `ModObj` (#38722)",
+     "lines": 4
+    },
+    {
+     "author": "Garmelon",
+     "commit": "79d0395a182",
+     "summary": "chore: bump toolchain to v4.33.0-rc1 (#41779)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    },
+    {
+     "author": "Christian Merten",
+     "commit": "9087ffda5d1",
+     "summary": "chore(CategoryTheory/Monoidal): rename `Mod_` to `Mod` (#38342)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d7c5652381b",
+     "summary": "chore: rename `Mon_`, `Comon_`, ... to `Mon`, `Comon`, etc (#29660)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "mathlib_declaration": "CategoryTheory.Mod.scalarRestriction (field mul_smul)",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Mod.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     355,
+     364
+    ],
+    "proof_body_lines": [
+     356,
+     364
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     358,
+     367
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R4ScalarRestriction.lean",
+    "declaration": "DiagramTests.MathlibProofs.R4.mul_smul"
+   },
+   "metrics": {
+    "lines": 9,
+    "nonblank": 9,
+    "code_lines": 8,
+    "tokens": 65,
+    "slice_lhs": 0,
+    "slice_rhs": 4,
+    "simp": 1,
+    "simp_only": 1,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 5,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.078929,
+   "blame": [
+    {
+     "author": "Robin Carlier",
+     "commit": "12bf70911d6",
+     "summary": "refactor(CategoryTheory/Monoidal/Mod_): refactor `Mod_` using `MonoidalLeftAction` (#25762)",
+     "lines": 6
+    },
+    {
+     "author": "Christian Merten",
+     "commit": "9087ffda5d1",
+     "summary": "chore(CategoryTheory/Monoidal): rename `Mod_` to `Mod` (#38342)",
+     "lines": 1
+    },
+    {
+     "author": "Joël Riou",
+     "commit": "3b8ea3556c2",
+     "summary": "feat: port CategoryTheory.Monoidal.Mod_ (#4866)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d7c5652381b",
+     "summary": "chore: rename `Mon_`, `Comon_`, ... to `Mon`, `Comon`, etc (#29660)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "mathlib_declaration": "CategoryTheory.Mod.scalarRestriction_hom",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Mod.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     366,
+     382
+    ],
+    "proof_body_lines": [
+     379,
+     382
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     369,
+     385
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R4ScalarRestriction.lean",
+    "declaration": "DiagramTests.MathlibProofs.R4.scalarRestriction_hom"
+   },
+   "metrics": {
+    "lines": 4,
+    "nonblank": 4,
+    "code_lines": 4,
+    "tokens": 28,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 0,
+    "simp_only": 0,
+    "simpa": 1,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 0,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.032031,
+   "blame": [
+    {
+     "author": "Robin Carlier",
+     "commit": "12bf70911d6",
+     "summary": "refactor(CategoryTheory/Monoidal/Mod_): refactor `Mod_` using `MonoidalLeftAction` (#25762)",
+     "lines": 10
+    },
+    {
+     "author": "Christian Merten",
+     "commit": "be685cbb7bb",
+     "summary": "chore(CategoryTheory/Monoidal): additivize `ModObj` (#38722)",
+     "lines": 4
+    },
+    {
+     "author": "Christian Merten",
+     "commit": "9087ffda5d1",
+     "summary": "chore(CategoryTheory/Monoidal): rename `Mod_` to `Mod` (#38342)",
+     "lines": 2
+    },
+    {
+     "author": "euprunin",
+     "commit": "ff45808e100",
+     "summary": "chore: golf using `simpa` (#32324)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "mathlib_declaration": "CategoryTheory.MonoidalCategory.tensor_associativity",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     697,
+     709
+    ],
+    "proof_body_lines": [
+     703,
+     709
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     700,
+     712
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R5TensorAssociativity.lean",
+    "declaration": "DiagramTests.MathlibProofs.R5.tensor_associativity"
+   },
+   "metrics": {
+    "lines": 7,
+    "nonblank": 7,
+    "code_lines": 7,
+    "tokens": 94,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 1,
+    "simp_only": 1,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 1,
+    "rw": 1,
+    "calc_steps": 2,
+    "monoidal": 2,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.362247,
+   "blame": [
+    {
+     "author": "Yuma Mizuno",
+     "commit": "6a73625d76f",
+     "summary": "feat(CategoryTheory): proof producing coherence tactic (#16852)",
+     "lines": 3
+    },
+    {
+     "author": "Joël Riou",
+     "commit": "5b47f116117",
+     "summary": "refactor(CategoryTheory/Monoidal): typeclasses Functor.LaxMonoidal, Functor.OplaxMonoidal and Functor.Monoidal (#17904)",
+     "lines": 3
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "007ad7420b9",
+     "summary": "refactor(CategoryTheory/Monoidal/Braided): use monoidalComp in the proofs (#10078)",
+     "lines": 3
+    },
+    {
+     "author": "Scott Morrison",
+     "commit": "b265a524c4b",
+     "summary": "feat: port CategoryTheory.Monoidal.Braided (#4560)",
+     "lines": 2
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "8bb6112af11",
+     "summary": "chore(CategoryTheory/Monoidal): fix a few lemma names (#26256)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "mathlib_declaration": "CategoryTheory.MonObj.Mon_tensor_mul_assoc",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Mon.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     383,
+     396
+    ],
+    "proof_body_lines": [
+     390,
+     396
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     386,
+     399
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R5TensorAssociativity.lean",
+    "declaration": "DiagramTests.MathlibProofs.R5.Mon_tensor_mul_assoc"
+   },
+   "metrics": {
+    "lines": 7,
+    "nonblank": 7,
+    "code_lines": 7,
+    "tokens": 55,
+    "slice_lhs": 4,
+    "slice_rhs": 0,
+    "simp": 2,
+    "simp_only": 1,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 4,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.094285,
+   "blame": [
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 4
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "f962fa30ca7",
+     "summary": "chore(CategoryTheory/Monoidal/Mon): reorder (#30157)",
+     "lines": 2
+    },
+    {
+     "author": "Joël Riou",
+     "commit": "5b47f116117",
+     "summary": "refactor(CategoryTheory/Monoidal): typeclasses Functor.LaxMonoidal, Functor.OplaxMonoidal and Functor.Monoidal (#17904)",
+     "lines": 2
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "007ad7420b9",
+     "summary": "refactor(CategoryTheory/Monoidal/Braided): use monoidalComp in the proofs (#10078)",
+     "lines": 2
+    },
+    {
+     "author": "Joël Riou",
+     "commit": "126d4c16d0c",
+     "summary": "feat(CategoryTheory/Monoidal): use `to_additive` for monoid objects (#37167)",
+     "lines": 1
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "b057c67c090",
+     "summary": "feat(CategoryTheory/Monoidal): replace Mon_ lemmas with Mon_Class lemmas (#24597)",
+     "lines": 1
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "0f42479135d",
+     "summary": "chore(CategoryTheory/MonoidalCategory): clean up names in simp and rw (#26705)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d5b94b66efb",
+     "summary": "refactor: simplify `(f₁ ⊗ₘ f₂) ≫ (g₁ ⊗ₘ g₂)` to `(f₁ ≫ g₁) ⊗ₘ (f₂ ≫ g₂)` (#26448)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "mathlib_declaration": "CategoryTheory.MonObj.instIsMonHomTensorHom (field one_hom)",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Mon.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     452,
+     456
+    ],
+    "proof_body_lines": [
+     455,
+     456
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     455,
+     459
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R5TensorAssociativity.lean",
+    "declaration": "DiagramTests.MathlibProofs.R5.tensorHom_one_hom"
+   },
+   "metrics": {
+    "lines": 2,
+    "nonblank": 2,
+    "code_lines": 2,
+    "tokens": 17,
+    "slice_lhs": 1,
+    "slice_rhs": 0,
+    "simp": 0,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 1,
+    "rw": 1,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.030007,
+   "blame": [
+    {
+     "author": "Joël Riou",
+     "commit": "126d4c16d0c",
+     "summary": "feat(CategoryTheory/Monoidal): use `to_additive` for monoid objects (#37167)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d7c5652381b",
+     "summary": "chore: rename `Mon_`, `Comon_`, ... to `Mon`, `Comon`, etc (#29660)",
+     "lines": 1
+    },
+    {
+     "author": "Scott Morrison",
+     "commit": "e95a13633fc",
+     "summary": "feat: port CategoryTheory.Monoidal.Mon_ (#4763)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0e832cb41d4",
+     "summary": "chore(CategoryTheory): unsimp `Mon_Class.tensorObj.one_def` (#25601)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d5b94b66efb",
+     "summary": "refactor: simplify `(f₁ ⊗ₘ f₂) ≫ (g₁ ⊗ₘ g₂)` to `(f₁ ≫ g₁) ⊗ₘ (f₂ ≫ g₂)` (#26448)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "mathlib_declaration": "CategoryTheory.MonObj.instIsMonHomTensorHom (field mul_hom)",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Mon.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     457,
+     461
+    ],
+    "proof_body_lines": [
+     458,
+     461
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     460,
+     464
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R5TensorAssociativity.lean",
+    "declaration": "DiagramTests.MathlibProofs.R5.tensorHom_mul_hom"
+   },
+   "metrics": {
+    "lines": 4,
+    "nonblank": 4,
+    "code_lines": 4,
+    "tokens": 34,
+    "slice_lhs": 1,
+    "slice_rhs": 1,
+    "simp": 1,
+    "simp_only": 1,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 1,
+    "rw": 2,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.064903,
+   "blame": [
+    {
+     "author": "Scott Morrison",
+     "commit": "e95a13633fc",
+     "summary": "feat: port CategoryTheory.Monoidal.Mon_ (#4763)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0e832cb41d4",
+     "summary": "chore(CategoryTheory): unsimp `Mon_Class.tensorObj.one_def` (#25601)",
+     "lines": 1
+    },
+    {
+     "author": "Joël Riou",
+     "commit": "5b47f116117",
+     "summary": "refactor(CategoryTheory/Monoidal): typeclasses Functor.LaxMonoidal, Functor.OplaxMonoidal and Functor.Monoidal (#17904)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d5b94b66efb",
+     "summary": "refactor: simplify `(f₁ ⊗ₘ f₂) ≫ (g₁ ⊗ₘ g₂)` to `(f₁ ≫ g₁) ⊗ₘ (f₂ ≫ g₂)` (#26448)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "mathlib_declaration": "CategoryTheory.HopfObj.mul_antipode₁",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     272,
+     293
+    ],
+    "proof_body_lines": [
+     285,
+     293
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     275,
+     296
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R6MulAntipode.lean",
+    "declaration": "DiagramTests.MathlibProofs.R6.mul_antipode₁"
+   },
+   "metrics": {
+    "lines": 9,
+    "nonblank": 9,
+    "code_lines": 9,
+    "tokens": 39,
+    "slice_lhs": 4,
+    "slice_rhs": 0,
+    "simp": 1,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 4,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.102263,
+   "blame": [
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 10
+    },
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 9
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "mathlib_declaration": "CategoryTheory.HopfObj.mul_antipode₂",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     295,
+     410
+    ],
+    "proof_body_lines": [
+     331,
+     410
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     298,
+     413
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R6MulAntipode.lean",
+    "declaration": "DiagramTests.MathlibProofs.R6.mul_antipode₂"
+   },
+   "metrics": {
+    "lines": 80,
+    "nonblank": 80,
+    "code_lines": 80,
+    "tokens": 417,
+    "slice_lhs": 22,
+    "slice_rhs": 0,
+    "simp": 26,
+    "simp_only": 26,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 30,
+    "calc_steps": 0,
+    "monoidal": 1,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.507111,
+   "blame": [
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 75
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "0f42479135d",
+     "summary": "chore(CategoryTheory/MonoidalCategory): clean up names in simp and rw (#26705)",
+     "lines": 19
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 11
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0f1f21797a6",
+     "summary": "chore: rename `Mon_Class` to `MonObj` (#28406)",
+     "lines": 4
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 3
+    },
+    {
+     "author": "Ruben Van de Velde",
+     "commit": "c758509f4fc",
+     "summary": "chore: tidy various files (#20154)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "6a73625d76f",
+     "summary": "feat(CategoryTheory): proof producing coherence tactic (#16852)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "mathlib_declaration": "CategoryTheory.HopfObj.mul_antipode",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     412,
+     431
+    ],
+    "proof_body_lines": [
+     414,
+     431
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     415,
+     434
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R6MulAntipode.lean",
+    "declaration": "DiagramTests.MathlibProofs.R6.mul_antipode"
+   },
+   "metrics": {
+    "lines": 18,
+    "nonblank": 18,
+    "code_lines": 16,
+    "tokens": 146,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 7,
+    "simp_only": 7,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 0,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.392054,
+   "blame": [
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 5
+    },
+    {
+     "author": "David Loeffler",
+     "commit": "a7bad5ae42e",
+     "summary": "refactor(CategoryTheory/Monoidal): make CategoryTheory.Conv a one-field structure (#47012)",
+     "lines": 5
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d7c5652381b",
+     "summary": "chore: rename `Mon_`, `Comon_`, ... to `Mon`, `Comon`, etc (#29660)",
+     "lines": 3
+    },
+    {
+     "author": "Joël Riou",
+     "commit": "5b47f116117",
+     "summary": "refactor(CategoryTheory/Monoidal): typeclasses Functor.LaxMonoidal, Functor.OplaxMonoidal and Functor.Monoidal (#17904)",
+     "lines": 2
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 1
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "0f42479135d",
+     "summary": "chore(CategoryTheory/MonoidalCategory): clean up names in simp and rw (#26705)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "mathlib_declaration": "CategoryTheory.HopfObj.antipode_comul₁",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     140,
+     158
+    ],
+    "proof_body_lines": [
+     152,
+     158
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     143,
+     161
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R7AntipodeComul.lean",
+    "declaration": "DiagramTests.MathlibProofs.R7.antipode_comul₁"
+   },
+   "metrics": {
+    "lines": 7,
+    "nonblank": 7,
+    "code_lines": 7,
+    "tokens": 38,
+    "slice_lhs": 3,
+    "slice_rhs": 0,
+    "simp": 1,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 3,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.098752,
+   "blame": [
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 10
+    },
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 4
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "d7c5652381b",
+     "summary": "chore: rename `Mon_`, `Comon_`, ... to `Mon`, `Comon`, etc (#29660)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0f1f21797a6",
+     "summary": "chore: rename `Mon_Class` to `MonObj` (#28406)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "mathlib_declaration": "CategoryTheory.HopfObj.antipode_comul₂",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     160,
+     252
+    ],
+    "proof_body_lines": [
+     200,
+     252
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     163,
+     255
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R7AntipodeComul.lean",
+    "declaration": "DiagramTests.MathlibProofs.R7.antipode_comul₂"
+   },
+   "metrics": {
+    "lines": 53,
+    "nonblank": 53,
+    "code_lines": 52,
+    "tokens": 295,
+    "slice_lhs": 14,
+    "slice_rhs": 0,
+    "simp": 15,
+    "simp_only": 15,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 16,
+    "calc_steps": 0,
+    "monoidal": 1,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.474719,
+   "blame": [
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 52
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "0f42479135d",
+     "summary": "chore(CategoryTheory/MonoidalCategory): clean up names in simp and rw (#26705)",
+     "lines": 21
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 9
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 3
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0f1f21797a6",
+     "summary": "chore: rename `Mon_Class` to `MonObj` (#28406)",
+     "lines": 3
+    },
+    {
+     "author": "Ruben Van de Velde",
+     "commit": "c758509f4fc",
+     "summary": "chore: tidy various files (#20154)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    },
+    {
+     "author": "Joachim Breitner",
+     "commit": "cf17ac4ea7c",
+     "summary": "chore: remove unused simp arguments (#26430)",
+     "lines": 1
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "6a73625d76f",
+     "summary": "feat(CategoryTheory): proof producing coherence tactic (#16852)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R7",
+   "mathlib_declaration": "CategoryTheory.HopfObj.antipode_comul",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     254,
+     270
+    ],
+    "proof_body_lines": [
+     256,
+     270
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     257,
+     273
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R7AntipodeComul.lean",
+    "declaration": "DiagramTests.MathlibProofs.R7.antipode_comul"
+   },
+   "metrics": {
+    "lines": 15,
+    "nonblank": 15,
+    "code_lines": 14,
+    "tokens": 138,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 7,
+    "simp_only": 7,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 0,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.390593,
+   "blame": [
+    {
+     "author": "David Loeffler",
+     "commit": "a7bad5ae42e",
+     "summary": "refactor(CategoryTheory/Monoidal): make CategoryTheory.Conv a one-field structure (#47012)",
+     "lines": 6
+    },
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 5
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0f1f21797a6",
+     "summary": "chore: rename `Mon_Class` to `MonObj` (#28406)",
+     "lines": 2
+    },
+    {
+     "author": "Joël Riou",
+     "commit": "5b47f116117",
+     "summary": "refactor(CategoryTheory/Monoidal): typeclasses Functor.LaxMonoidal, Functor.OplaxMonoidal and Functor.Monoidal (#17904)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "R8",
+   "mathlib_declaration": "CategoryTheory.HopfObj.antipode_antipode",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Hopf_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     433,
+     447
+    ],
+    "proof_body_lines": [
+     438,
+     447
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     436,
+     450
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/R8AntipodeAntipode.lean",
+    "declaration": "DiagramTests.MathlibProofs.R8.antipode_antipode"
+   },
+   "metrics": {
+    "lines": 10,
+    "nonblank": 10,
+    "code_lines": 8,
+    "tokens": 77,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 4,
+    "simp_only": 2,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 1,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.349644,
+   "blame": [
+    {
+     "author": "Kim Morrison",
+     "commit": "a7e0ad18e89",
+     "summary": "feat(CategoryTheory/Monoidal): Hopf monoids (#13317)",
+     "lines": 8
+    },
+    {
+     "author": "David Loeffler",
+     "commit": "a7bad5ae42e",
+     "summary": "refactor(CategoryTheory/Monoidal): make CategoryTheory.Conv a one-field structure (#47012)",
+     "lines": 4
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "Aux",
+   "mathlib_declaration": "CategoryTheory.Comon.tensorObj_comul",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/Comon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     369,
+     377
+    ],
+    "proof_body_lines": [
+     377,
+     377
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     372,
+     380
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/AuxInputs.lean",
+    "declaration": "DiagramTests.MathlibProofs.AuxInputs.tensorObj_comul"
+   },
+   "metrics": {
+    "lines": 1,
+    "nonblank": 1,
+    "code_lines": 1,
+    "tokens": 4,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 1,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 0,
+    "rw": 0,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.019316,
+   "blame": [
+    {
+     "author": "Kim Morrison",
+     "commit": "7f5ae31cc05",
+     "summary": "feat: comonoid objects in a braided category form a monoidal category (#10098)",
+     "lines": 5
+    },
+    {
+     "author": "Yuma Mizuno",
+     "commit": "ac1246f8a17",
+     "summary": "feat(CategoryTheory/Monoidal): define Mon_ by using Mon_Class (#24646)",
+     "lines": 1
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "0f1f21797a6",
+     "summary": "chore: rename `Mon_Class` to `MonObj` (#28406)",
+     "lines": 1
+    },
+    {
+     "author": "Robin Carlier",
+     "commit": "db52f0992d2",
+     "summary": "perf(CategoryTheory/Monoidal): change notations for tensor product of (iso)morphisms (#25922)",
+     "lines": 1
+    },
+    {
+     "author": "euprunin",
+     "commit": "f2bcf8c5f46",
+     "summary": "chore: golf using `simp` (and non-squeeze terminal `simp`:s) (#35156)",
+     "lines": 1
+    }
+   ]
+  },
+  {
+   "id": "Aux",
+   "mathlib_declaration": "CategoryTheory.Functor.isCommMonObj_obj",
+   "source": {
+    "file": "Mathlib/CategoryTheory/Monoidal/CommMon_.lean",
+    "revision": "3b556f815b813d7d43e156c4ffc2c07abb413ce0",
+    "decl_lines": [
+     156,
+     158
+    ],
+    "proof_body_lines": [
+     157,
+     158
+    ],
+    "plan_pin": "59eeb892afd065d2c2235b764388c2ea2f47e00b",
+    "plan_pin_lines": [
+     159,
+     161
+    ]
+   },
+   "baseline": {
+    "file": "diagram/Tests/MathlibProofs/AuxInputs.lean",
+    "declaration": "DiagramTests.MathlibProofs.AuxInputs.isCommMonObj_obj"
+   },
+   "metrics": {
+    "lines": 2,
+    "nonblank": 2,
+    "code_lines": 2,
+    "tokens": 16,
+    "slice_lhs": 0,
+    "slice_rhs": 0,
+    "simp": 0,
+    "simp_only": 0,
+    "simpa": 0,
+    "simp_rw": 0,
+    "dsimp": 1,
+    "rw": 1,
+    "calc_steps": 0,
+    "monoidal": 0,
+    "coherence": 0,
+    "conv": 0
+   },
+   "elaboration_seconds": 0.014998,
+   "blame": [
+    {
+     "author": "Yaël Dillies",
+     "commit": "5fc66a8f744",
+     "summary": "chore: rename `Mod_Class` to `ModObj` (#29641)",
+     "lines": 2
+    },
+    {
+     "author": "Yaël Dillies",
+     "commit": "cdf36433a2b",
+     "summary": "feat: `F.obj M` is a commutative monoid object if `M` is (#25327)",
+     "lines": 1
+    }
+   ]
+  }
+ ],
+ "derived": [
+  {
+   "id": "DerivedBraidedModule",
+   "file": "diagram/Tests/MathlibProofs/DerivedBraidedModule.lean",
+   "declarations": [
+    "DiagramTests.MathlibProofs.DerivedBraidedModule.mul_smul",
+    "DiagramTests.MathlibProofs.DerivedBraidedModule.one_smul"
+   ],
+   "mathlib_declaration": null,
+   "note": "No Mathlib declaration. Baseline = R4.mul_smul applied to h = f ⊗ₘ g with the R5 morphism law supplied explicitly; statement checked against (Mod.scalarRestriction (f ⊗ₘ g) X).mul_smul.",
+   "elaboration_seconds": {
+    "DiagramTests.MathlibProofs.DerivedBraidedModule.mul_smul": 0.009378,
+    "DiagramTests.MathlibProofs.DerivedBraidedModule.one_smul": 0.007557
+   }
+  },
+  {
+   "id": "DerivedAntipodeUnique",
+   "file": "diagram/Tests/MathlibProofs/DerivedAntipodeUnique.lean",
+   "declarations": [
+    "DiagramTests.MathlibProofs.DerivedAntipodeUnique.antipode_unique_conv",
+    "DiagramTests.MathlibProofs.DerivedAntipodeUnique.antipode_unique"
+   ],
+   "mathlib_declaration": null,
+   "note": "No Mathlib declaration (none at either pin). Baseline written for R0 from left_inv_eq_right_inv in Conv; hypotheses checked to have the HopfObj.antipode_left/right shapes.",
+   "elaboration_seconds": {
+    "DiagramTests.MathlibProofs.DerivedAntipodeUnique.antipode_unique_conv": 0.012127,
+    "DiagramTests.MathlibProofs.DerivedAntipodeUnique.antipode_unique": 0.373748
+   }
+  }
+ ]
+}

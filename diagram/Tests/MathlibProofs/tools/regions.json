@@ -1,0 +1,425 @@
+{
+ "files": {
+  "R1": "R1BraidingLeftUnitor",
+  "R2": "R2BimonCompatibility",
+  "R3": "R3HomAntipode",
+  "R4": "R4ScalarRestriction",
+  "R5": "R5TensorAssociativity",
+  "R6": "R6MulAntipode",
+  "R7": "R7AntipodeComul",
+  "R8": "R8AntipodeAntipode",
+  "Aux": "AuxInputs"
+ },
+ "denylists": {
+  "R1": [
+   "braiding_leftUnitor_aux₂",
+   "braiding_leftUnitor",
+   "braiding_rightUnitor_aux₂",
+   "braiding_rightUnitor"
+  ],
+  "R2": [
+   "Bimon.one_comul",
+   "Bimon.mul_counit",
+   "Bimon.compatibility"
+  ],
+  "R3": [
+   "HopfObj.hom_antipode"
+  ],
+  "R4": [
+   "Mod.scalarRestriction",
+   "Mod.scalarRestriction_smul",
+   "Mod.scalarRestriction_hom",
+   "Mod.comap",
+   "AddMod.scalarRestriction",
+   "AddMod.scalarRestriction_vadd",
+   "AddMod.scalarRestriction_hom",
+   "AddMod.comap"
+  ],
+  "R5": [
+   "MonoidalCategory.tensor_associativity",
+   "MonoidalCategory.tensorMonoidal",
+   "MonObj.Mon_tensor_mul_assoc",
+   "AddMonObj.AddMon_tensor_add_assoc",
+   "MonObj.tensorObj.instTensorObj",
+   "Mon.instMonObjTensorObj",
+   "Mon.monMonoidal",
+   "MonObj.instIsMonHomTensorHom",
+   "AddMonObj.instIsAddMonHomTensorHom"
+  ],
+  "R6": [
+   "HopfObj.mul_antipode₁",
+   "HopfObj.mul_antipode₂",
+   "HopfObj.mul_antipode",
+   "HopfObj.antipode_antipode"
+  ],
+  "R7": [
+   "HopfObj.antipode_comul₁",
+   "HopfObj.antipode_comul₂",
+   "HopfObj.antipode_comul",
+   "Bimon.compatibility",
+   "Bimon.one_comul",
+   "Bimon.mul_counit"
+  ],
+  "R8": [
+   "HopfObj.antipode_antipode",
+   "HopfObj.mul_antipode₁",
+   "HopfObj.mul_antipode₂",
+   "HopfObj.mul_antipode"
+  ],
+  "DerivedBraidedModule": [
+   "Mod.scalarRestriction",
+   "Mod.scalarRestriction_smul",
+   "Mod.scalarRestriction_hom",
+   "Mod.comap",
+   "MonObj.instIsMonHomTensorHom",
+   "MonObj.instIsMonHomWhiskerLeft",
+   "MonObj.instIsMonHomWhiskerRight",
+   "MonoidalCategory.tensor_associativity",
+   "MonObj.Mon_tensor_mul_assoc"
+  ],
+  "DerivedAntipodeUnique": [
+   "HopfObj",
+   "Hopf"
+  ],
+  "Aux": [
+   "Comon.tensorObj_comul",
+   "Comon.tensorObj_comul'",
+   "Functor.isCommMonObj_obj",
+   "Functor.mapCommMon"
+  ]
+ },
+ "regions": [
+  {
+   "id": "R1",
+   "decl": "CategoryTheory.braiding_leftUnitor_aux₂",
+   "file": "Braided/Basic.lean",
+   "stmt": [
+    278,
+    279
+   ],
+   "body": [
+    280,
+    293
+   ],
+   "baseline": "R1.braiding_leftUnitor_aux₂"
+  },
+  {
+   "id": "R1",
+   "decl": "CategoryTheory.braiding_leftUnitor",
+   "file": "Braided/Basic.lean",
+   "stmt": [
+    295,
+    296
+   ],
+   "body": [
+    297,
+    297
+   ],
+   "baseline": "R1.braiding_leftUnitor"
+  },
+  {
+   "id": "R2",
+   "decl": "CategoryTheory.Bimon.one_comul",
+   "file": "Bimon_.lean",
+   "stmt": [
+    279,
+    282
+   ],
+   "body": [
+    283,
+    283
+   ],
+   "baseline": "R2.one_comul"
+  },
+  {
+   "id": "R2",
+   "decl": "CategoryTheory.Bimon.mul_counit",
+   "file": "Bimon_.lean",
+   "stmt": [
+    285,
+    287
+   ],
+   "body": [
+    288,
+    288
+   ],
+   "baseline": "R2.mul_counit"
+  },
+  {
+   "id": "R2",
+   "decl": "CategoryTheory.Bimon.compatibility",
+   "file": "Bimon_.lean",
+   "stmt": [
+    290,
+    297
+   ],
+   "body": [
+    298,
+    298
+   ],
+   "baseline": "R2.compatibility"
+  },
+  {
+   "id": "R3",
+   "decl": "CategoryTheory.HopfObj.hom_antipode",
+   "file": "Hopf_.lean",
+   "stmt": [
+    84,
+    86
+   ],
+   "body": [
+    87,
+    114
+   ],
+   "baseline": "R3.hom_antipode"
+  },
+  {
+   "id": "R4",
+   "decl": "CategoryTheory.Mod.scalarRestriction (field one_smul)",
+   "file": "Mod.lean",
+   "stmt": [
+    342,
+    352
+   ],
+   "body": [
+    353,
+    354
+   ],
+   "baseline": "R4.one_smul"
+  },
+  {
+   "id": "R4",
+   "decl": "CategoryTheory.Mod.scalarRestriction (field mul_smul)",
+   "file": "Mod.lean",
+   "stmt": [
+    355,
+    355
+   ],
+   "body": [
+    356,
+    364
+   ],
+   "baseline": "R4.mul_smul"
+  },
+  {
+   "id": "R4",
+   "decl": "CategoryTheory.Mod.scalarRestriction_hom",
+   "file": "Mod.lean",
+   "stmt": [
+    366,
+    378
+   ],
+   "body": [
+    379,
+    382
+   ],
+   "baseline": "R4.scalarRestriction_hom"
+  },
+  {
+   "id": "R5",
+   "decl": "CategoryTheory.MonoidalCategory.tensor_associativity",
+   "file": "Braided/Basic.lean",
+   "stmt": [
+    697,
+    702
+   ],
+   "body": [
+    703,
+    709
+   ],
+   "baseline": "R5.tensor_associativity"
+  },
+  {
+   "id": "R5",
+   "decl": "CategoryTheory.MonObj.Mon_tensor_mul_assoc",
+   "file": "Mon.lean",
+   "stmt": [
+    383,
+    389
+   ],
+   "body": [
+    390,
+    396
+   ],
+   "baseline": "R5.Mon_tensor_mul_assoc"
+  },
+  {
+   "id": "R5",
+   "decl": "CategoryTheory.MonObj.instIsMonHomTensorHom (field one_hom)",
+   "file": "Mon.lean",
+   "stmt": [
+    452,
+    454
+   ],
+   "body": [
+    455,
+    456
+   ],
+   "baseline": "R5.tensorHom_one_hom"
+  },
+  {
+   "id": "R5",
+   "decl": "CategoryTheory.MonObj.instIsMonHomTensorHom (field mul_hom)",
+   "file": "Mon.lean",
+   "stmt": [
+    457,
+    457
+   ],
+   "body": [
+    458,
+    461
+   ],
+   "baseline": "R5.tensorHom_mul_hom"
+  },
+  {
+   "id": "R6",
+   "decl": "CategoryTheory.HopfObj.mul_antipode₁",
+   "file": "Hopf_.lean",
+   "stmt": [
+    272,
+    284
+   ],
+   "body": [
+    285,
+    293
+   ],
+   "baseline": "R6.mul_antipode₁"
+  },
+  {
+   "id": "R6",
+   "decl": "CategoryTheory.HopfObj.mul_antipode₂",
+   "file": "Hopf_.lean",
+   "stmt": [
+    295,
+    330
+   ],
+   "body": [
+    331,
+    410
+   ],
+   "baseline": "R6.mul_antipode₂"
+  },
+  {
+   "id": "R6",
+   "decl": "CategoryTheory.HopfObj.mul_antipode",
+   "file": "Hopf_.lean",
+   "stmt": [
+    412,
+    413
+   ],
+   "body": [
+    414,
+    431
+   ],
+   "baseline": "R6.mul_antipode"
+  },
+  {
+   "id": "R7",
+   "decl": "CategoryTheory.HopfObj.antipode_comul₁",
+   "file": "Hopf_.lean",
+   "stmt": [
+    140,
+    151
+   ],
+   "body": [
+    152,
+    158
+   ],
+   "baseline": "R7.antipode_comul₁"
+  },
+  {
+   "id": "R7",
+   "decl": "CategoryTheory.HopfObj.antipode_comul₂",
+   "file": "Hopf_.lean",
+   "stmt": [
+    160,
+    199
+   ],
+   "body": [
+    200,
+    252
+   ],
+   "baseline": "R7.antipode_comul₂"
+  },
+  {
+   "id": "R7",
+   "decl": "CategoryTheory.HopfObj.antipode_comul",
+   "file": "Hopf_.lean",
+   "stmt": [
+    254,
+    255
+   ],
+   "body": [
+    256,
+    270
+   ],
+   "baseline": "R7.antipode_comul"
+  },
+  {
+   "id": "R8",
+   "decl": "CategoryTheory.HopfObj.antipode_antipode",
+   "file": "Hopf_.lean",
+   "stmt": [
+    433,
+    437
+   ],
+   "body": [
+    438,
+    447
+   ],
+   "baseline": "R8.antipode_antipode"
+  },
+  {
+   "id": "Aux",
+   "decl": "CategoryTheory.Comon.tensorObj_comul",
+   "file": "Comon_.lean",
+   "stmt": [
+    369,
+    376
+   ],
+   "body": [
+    377,
+    377
+   ],
+   "baseline": "AuxInputs.tensorObj_comul"
+  },
+  {
+   "id": "Aux",
+   "decl": "CategoryTheory.Functor.isCommMonObj_obj",
+   "file": "CommMon_.lean",
+   "stmt": [
+    156,
+    156
+   ],
+   "body": [
+    157,
+    158
+   ],
+   "baseline": "AuxInputs.isCommMonObj_obj"
+  }
+ ],
+ "derived": [
+  {
+   "id": "DerivedBraidedModule",
+   "file": "diagram/Tests/MathlibProofs/DerivedBraidedModule.lean",
+   "declarations": [
+    "DiagramTests.MathlibProofs.DerivedBraidedModule.mul_smul",
+    "DiagramTests.MathlibProofs.DerivedBraidedModule.one_smul"
+   ],
+   "mathlib_declaration": null,
+   "note": "No Mathlib declaration. Baseline = R4.mul_smul applied to h = f ⊗ₘ g with the R5 morphism law supplied explicitly; statement checked against (Mod.scalarRestriction (f ⊗ₘ g) X).mul_smul."
+  },
+  {
+   "id": "DerivedAntipodeUnique",
+   "file": "diagram/Tests/MathlibProofs/DerivedAntipodeUnique.lean",
+   "declarations": [
+    "DiagramTests.MathlibProofs.DerivedAntipodeUnique.antipode_unique_conv",
+    "DiagramTests.MathlibProofs.DerivedAntipodeUnique.antipode_unique"
+   ],
+   "mathlib_declaration": null,
+   "note": "No Mathlib declaration (none at either pin). Baseline written for R0 from left_inv_eq_right_inv in Conv; hypotheses checked to have the HopfObj.antipode_left/right shapes."
+  }
+ ],
+ "drift_note": "Between the plan pin and our pin every target file only loses the three lines `set_option doc.verso true`, `set_option doc.verso.suggestions false` and a blank line near the top, so every cited line number decreases by exactly 3. No statement or proof changed.",
+ "machine": "AMD EPYC 9R14, 192 cores, shared dev desktop, load average ~80-120 during measurement; single run; `lake env lean -Dtrace.profiler=true -Dtrace.profiler.threshold=0`, value of the `elaborating proof of <decl>` trace node (excludes statement elaboration and kernel check; the first `simp` in a file includes simp-set warm-up, ~0.3 s)"
+}
