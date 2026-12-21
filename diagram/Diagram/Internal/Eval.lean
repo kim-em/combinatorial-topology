@@ -48,6 +48,8 @@ public import Diagram.Internal.Eval.HeightSplice
 public import Diagram.Internal.Eval.Window
 public import Diagram.Internal.Eval.PairBook
 public import Diagram.Internal.Eval.Resolve3Checked
+public import Diagram.Internal.Eval.Classify3
+public import Diagram.Internal.Eval.SpliceInv
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
