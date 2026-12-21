@@ -166,19 +166,41 @@ structure RCtx where
   /-- The free braided category `S.FreeBraided`. -/
   S' : Expr
   interp : Expr
+  /-- The free object reading an object of `C`. -/
+  obj : Expr → MetaM Expr
+  /-- An opaque arrow `e`: its coupon, and a proof that `interp` maps it to `e`. -/
+  atom : Expr → MetaM (Expr × Expr)
+  /-- Whether to build the transport proofs (a refutation needs only the free morphisms). -/
+  proofs : Bool := true
+
+/-- A transport proof, or a placeholder when `K` builds none. -/
+def RCtx.pf (K : RCtx) (k : MetaM Expr) : MetaM Expr :=
+  if K.proofs then k else pure (mkConst ``True.intro)
 
 /-- The object of the free braided category reading `X`: tensor products and units of `C` become
 those of the free category, and any other object `X` becomes `FreeBraided.of X`. -/
-partial def freeObj (K : RCtx) (X : Expr) : MetaM Expr := do
+partial def freeObj (S S' : Expr) (X : Expr) : MetaM Expr := do
   let X ← instantiateMVars X
   if X.isAppOfArity ``MonoidalCategoryStruct.tensorObj 5 then
     return ← mkAppM ``MonoidalCategoryStruct.tensorObj
-      #[← freeObj K (X.getArg! 3), ← freeObj K (X.getArg! 4)]
+      #[← freeObj S S' (X.getArg! 3), ← freeObj S S' (X.getArg! 4)]
   if X.isAppOfArity ``MonoidalCategoryStruct.tensorUnit 3 then
-    return ← mkAppOptM ``MonoidalCategoryStruct.tensorUnit #[K.S', none, none]
+    return ← mkAppOptM ``MonoidalCategoryStruct.tensorUnit #[S', none, none]
   let X' ← whnfR X
-  if X' != X then return ← freeObj K X'
-  mkAppOptM ``FreeBraided.of #[K.S, X]
+  if X' != X then return ← freeObj S S' X'
+  mkAppOptM ``FreeBraided.of #[S, X]
+
+/-- The formal word of an object of `C`: tensor products and units are read, anything else is a
+generating object. -/
+partial def word (C X : Expr) : MetaM Expr := do
+  let X ← instantiateMVars X
+  if X.isAppOfArity ``MonoidalCategoryStruct.tensorObj 5 then
+    return ← mkAppM ``FreeMonoidalCategory.tensor #[← word C (X.getArg! 3), ← word C (X.getArg! 4)]
+  if X.isAppOfArity ``MonoidalCategoryStruct.tensorUnit 3 then
+    return ← mkAppOptM ``FreeMonoidalCategory.unit #[C]
+  let X' ← whnfR X
+  if X' != X then return ← word C X'
+  mkAppM ``FreeMonoidalCategory.of #[X]
 
 def homEnds (e : Expr) : MetaM (Expr × Expr) := do
   let ty ← whnfR (← inferType e)
@@ -221,35 +243,35 @@ partial def reify (K : RCtx) (e : Expr) : MetaM (Expr × Expr) := do
   if n == ``CategoryStruct.comp && nargs == 7 then
     let (f, pf) ← reify K (e.getArg! 5)
     let (g, pg) ← reify K (e.getArg! 6)
-    return (← mkAppM ``CategoryStruct.comp #[f, g], ← mkAppM ``map_comp #[pf, pg])
+    return (← mkAppM ``CategoryStruct.comp #[f, g], ← K.pf (mkAppM ``map_comp #[pf, pg]))
   if n == ``CategoryStruct.id && nargs == 3 then
-    let X ← freeObj K (e.getArg! 2)
-    return (← mkAppM ``CategoryStruct.id #[X], ← mkAppM ``map_id #[X])
+    let X ← K.obj (e.getArg! 2)
+    return (← mkAppM ``CategoryStruct.id #[X], ← K.pf (mkAppM ``map_id #[X]))
   if n == ``MonoidalCategoryStruct.whiskerLeft && nargs == 7 then
-    let X ← freeObj K (e.getArg! 3)
+    let X ← K.obj (e.getArg! 3)
     let (f, pf) ← reify K (e.getArg! 6)
     return (← mkAppM ``MonoidalCategoryStruct.whiskerLeft #[X, f],
-      ← mkAppM ``map_whiskerLeft #[X, pf])
+      ← K.pf (mkAppM ``map_whiskerLeft #[X, pf]))
   if n == ``MonoidalCategoryStruct.whiskerRight && nargs == 7 then
-    let Z ← freeObj K (e.getArg! 6)
+    let Z ← K.obj (e.getArg! 6)
     let (f, pf) ← reify K (e.getArg! 5)
     return (← mkAppM ``MonoidalCategoryStruct.whiskerRight #[f, Z],
-      ← mkAppM ``map_whiskerRight #[pf, Z])
+      ← K.pf (mkAppM ``map_whiskerRight #[pf, Z]))
   if n == ``MonoidalCategoryStruct.tensorHom && nargs == 9 then
     let (f, pf) ← reify K (e.getArg! 7)
     let (g, pg) ← reify K (e.getArg! 8)
     return (← mkAppM ``MonoidalCategoryStruct.tensorHom #[f, g],
-      ← mkAppM ``map_tensorHom #[pf, pg])
+      ← K.pf (mkAppM ``map_tensorHom #[pf, pg]))
   if (n == ``Iso.hom || n == ``Iso.inv) && nargs == 5 then
     let hom := n == ``Iso.hom
     let i ← instantiateMVars (e.getArg! 4)
     let m := i.getAppFn.constName?.getD .anonymous
     let k := i.getAppNumArgs
     let struct (isoN : Name) (lemH lemI : Name) (objs : List Nat) : MetaM (Option (Expr × Expr)) := do
-      let Xs ← objs.mapM fun j => freeObj K (i.getArg! j)
+      let Xs ← objs.mapM fun j => K.obj (i.getArg! j)
       let fi ← mkAppM isoN Xs.toArray
       let f ← mkAppM (if hom then ``Iso.hom else ``Iso.inv) #[fi]
-      return some (f, ← mkAppM (if hom then lemH else lemI) Xs.toArray)
+      return some (f, ← K.pf (mkAppM (if hom then lemH else lemI) Xs.toArray))
     let r? : Option (Expr × Expr) ←
       if m == ``MonoidalCategoryStruct.associator && k == 6 then
         struct ``MonoidalCategoryStruct.associator ``map_associator_hom ``map_associator_inv
@@ -275,13 +297,17 @@ partial def reify (K : RCtx) (e : Expr) : MetaM (Expr × Expr) := do
         | none => pure none
     if let some (e', h) := rw? then
       let (f, pf) ← reify K e'
-      return (f, ← mkEqTrans pf (← mkEqSymm h))
+      return (f, ← K.pf do mkEqTrans pf (← mkEqSymm h))
   if unfoldHeads.contains n then
     if let some e' ← unfoldOnce? e then return ← reify K e'
   -- An opaque arrow: a coupon, interpreted by the original term.
+  K.atom e
+
+/-- The coupon `univHom P Q e` of `sig C id` for an opaque arrow `e : P ⟶ Q`. -/
+def univAtom (obj : Expr → MetaM Expr) (e : Expr) : MetaM (Expr × Expr) := do
   let (P, Q) ← homEnds e
-  let P' ← freeObj K P
-  let Q' ← freeObj K Q
+  let P' ← obj P
+  let Q' ← obj Q
   return (← mkAppM ``univHom #[P', Q', e], ← mkAppM ``map_univHom #[P', Q', e])
 
 /-- `n` at the universe levels `v` (morphisms), `u` (objects) and `w` (coupon indices), matched by
@@ -293,8 +319,9 @@ def cstVU (n : Name) (v u : Level) (w : Level := .max u v) : MetaM Expr := do
     else throwError "diagram_reflect: unexpected universe {p} of {n}"
   return mkConst n ls
 
-/-- The reflection context of a morphism `e : X ⟶ Y` of a braided category. -/
-def rctx (e : Expr) : MetaM RCtx := do
+/-- The category of a morphism `e` of a braided category: `C`, its instances, the levels `v` and
+`u`, and the type `Arrow C`. -/
+def braidedOf (e : Expr) : MetaM (Expr × Expr × Expr × Expr × Level × Level × Expr) := do
   let (X, _) ← homEnds e
   let C ← inferType X
   let .sort (.succ u) ← whnf (← inferType C) | throwError "diagram_reflect: universe of {C}"
@@ -303,11 +330,16 @@ def rctx (e : Expr) : MetaM RCtx := do
   let cat ← synthInstance (mkApp (mkConst ``Category [v, u]) C)
   let mon ← synthInstance (mkApp2 (mkConst ``MonoidalCategory [v, u]) C cat)
   let br ← synthInstance (mkApp3 (mkConst ``BraidedCategory [v, u]) C cat mon)
-  let arrow := mkApp3 (← cstVU ``Arrow v u) C cat mon
+  return (C, cat, mon, br, v, u, mkApp3 (← cstVU ``Arrow v u) C cat mon)
+
+/-- The reflection context of a morphism `e : X ⟶ Y` of a braided category, over all arrows. -/
+def rctx (e : Expr) : MetaM RCtx := do
+  let (C, cat, mon, br, v, u, arrow) ← braidedOf e
   let A ← mkAppOptM ``id #[arrow]
   let S := mkApp5 (← cstVU ``sig v u) C cat mon arrow A
-  return { C, S, S' := ← mkAppM ``TensorSignature.FreeBraided #[S],
-           interp := mkAppN (← cstVU ``interp v u) #[C, cat, mon, br, arrow, A] }
+  let S' ← mkAppM ``TensorSignature.FreeBraided #[S]
+  return { C, S, S', interp := mkAppN (← cstVU ``interp v u) #[C, cat, mon, br, arrow, A],
+           obj := freeObj S S', atom := univAtom (freeObj S S') }
 
 /-- `diagram_reflect` replaces a goal `lhs = rhs` between morphisms of a braided monoidal category
 `C` by the same equation in Tau Ceti's free braided category `(sig C id).FreeBraided`.
