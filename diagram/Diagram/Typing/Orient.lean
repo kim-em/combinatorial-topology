@@ -116,9 +116,23 @@ def zeroCone {n : Nat} (d : Diag (n + 1)) : Option (Diag (n + 1)) :=
   | [c] => some (Diag.mk x.source [⟨oriT .zero n c.fwd, oriT .zero n c.fwd⟩])
   | _ => none
 
+/-- The two halves of a bubble `id ⇛ g⁰ ⇚ g ; g⁻¹`, each a one-cospan diagram onto the zero
+cone: the expansion `id ⇛ g⁰` and the contraction `g ; g⁻¹ ⇛ g⁰`. -/
+def bubbleHalves (sig : Signature) {n : Nat} (b : Diag (n + 2)) : List (Diag (n + 2)) :=
+  let x : DiagN (Diag (n + 1)) (Rew (n + 1)) := b
+  match x.cospans with
+  | [k] =>
+    Diag.mk x.source [⟨k.fwd, ([] : List (Cone (Rew n)))⟩] ::
+      (match b.tgt sig with
+       | .ok t => [Diag.mk t [⟨k.bwd, ([] : List (Cone (Rew n)))⟩]]
+       | .error _ => [])
+  | _ => []
+
 /-- **The references of a zero-oriented point** of an invertible generator with atomic cone `cg`:
 the bubble (`g⁰` expanding the identity to `g ; g⁻¹`), the inverse bubble (`g ; g⁻¹`
-contracting to the identity) and the zero cone `s → g⁰ ← s` in `g`'s own dimension.
+contracting to the identity), the halves of the bubble and their inverses (`id ⇛ g⁰`,
+`g ; g⁻¹ ⇛ g⁰`, `g⁰ ⇛ id`, `g⁰ ⇛ g ; g⁻¹`; `bubbleHalves`), and the zero cone `s → g⁰ ← s` in
+`g`'s own dimension.
 
 This list approximates homotopy-rs's check, which forgets orientation. homotopy-rs
 (`typecheck.rs`, `collapse_simplicies`) compares the set of frame-labelled simplices of the
@@ -129,7 +143,8 @@ cancellations, compare with the cone) is open; it should imply this list. -/
 def zeroRefs (sig : Signature) {n : Nat} (cg : Diag (n + 1)) : List (Σ n, Diag n) :=
   match bubble sig cg with
   | .ok b =>
-    [⟨n + 2, b⟩] ++ ((invD sig b).toOption.map (⟨n + 2, ·⟩)).toList ++
+    (b :: (invD sig b).toOption.toList ++ (bubbleHalves sig b).flatMap
+        (fun h => h :: (invD sig h).toOption.toList)).map (⟨n + 2, ·⟩) ++
       ((zeroCone cg).map (⟨n + 1, ·⟩)).toList
   | .error _ => ((zeroCone cg).map (⟨n + 1, ·⟩)).toList
 
