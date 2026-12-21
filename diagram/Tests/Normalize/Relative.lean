@@ -456,4 +456,24 @@ example : (thinOps ℕ).keep (regZ sepD ⟨0, by decide⟩) [] ⟨0, by decide�
     (normalizeD sepD (Typed.of_ok sepD_ok)).ret (rPos 0) ⟨0, by decide⟩ = true :=
   ⟨hrv_ne_normalizeD.1, hrv_ne_normalizeD.2.2⟩
 
+/-! ### HRV equals N2's lawful dense normal form (`Relative/DenseAgree.lean`) -/
+
+/-- Lawful stage 1 deletes the singular the pinned stage 1 keeps, as HRV does. -/
+example : (normalizeDL sepD (Typed.of_ok sepD_ok)).ret (rPos 0) ⟨0, by decide⟩ = false ∧
+    (normalizeD sepD (Typed.of_ok sepD_ok)).ret (rPos 0) ⟨0, by decide⟩ = true :=
+  ⟨normalizeDL_sepD, hrv_ne_normalizeD.2.2⟩
+
+/-- HRV's parallel stage on `sepD` is the coarsening by lawful stage 1 … -/
+example : (thinOps ℕ).zz.P sepD [] = nfOf (normalizeDL sepD (Typed.of_ok sepD_ok)) :=
+  hrvP_eq_nfOf (Lawful.ofPartialOrder ℕ) _ (thin_isId_iff ℕ) sepD_ok
+
+/-- … and the absolute HRV normal form is N2's lawful dense normal form. -/
+example : ((absNorm ℕ 2 sepD : ZMap L1)).dom = nfFullL sepD (Typed.of_ok sepD_ok) :=
+  absNorm_two_eq_nfFullL ℕ sepD_ok
+
+/-- The common normal form keeps the one cospan (its legs `0 → 1` are not identities)
+and shrinks the regular slices to length 0. -/
+example : ((absNorm ℕ 2 sepD : ZMap L1)).dom.len = 1 ∧
+    (((absNorm ℕ 2 sepD : ZMap L1)).dom.reg 0).len = 0 := by decide +kernel
+
 end Tests.Normalize.Relative
