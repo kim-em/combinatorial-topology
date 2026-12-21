@@ -82,6 +82,18 @@ example : resolve Mon 0 0 fuf.cospans dUnit.cospans = none := by decide +kernel
 weak-unit theorems of `Eval.UnitDec`. This holds even though `Mon` passes `bdUnitFreeB`. -/
 example : u0 ∈ (show Word from mConeU.body.source) := by decide +kernel
 
+/-! ## A weak unit beside a cone -/
+
+/-- The word `f · f · u`. -/
+def ffu : Diag 1 := ⟨(diagram% Mon (f f)).source, (diagram% Mon (f f)).cospans ++ [(show Cospan (Rew 0) from unit0)]⟩
+
+/-- `m` on the first two letters of `f · f · u`: the unit is a strand beside the cone. -/
+def dBeside : Diag 2 := ⟨ffu, Mon.m.cospans⟩
+
+example : dBeside.check Mon.sig = .ok () := by decide +kernel
+example : resolveH Mon 0 0 ffu.cospans dBeside.cospans = some [[(0, 2)]] := by decide +kernel
+example : unitFree Mon.sig dBeside = false := by decide +kernel
+
 /-! ## Presentation checks and the assembly -/
 
 example : bdTypedB Mon = true := by decide +kernel

@@ -8,7 +8,8 @@ events, and the binary interchanger.
 established for stated models of dimension `n ≤ 2` and for checked 2-cells that resolve into
 heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in its slices
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
-with no weak unit in any slice, with or without identity levels (§8a, §8b). Soundness of N4 for general cells and `n = 3` are
+with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
+with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and `n = 3` are
 not established. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
@@ -29,6 +30,9 @@ exactly (§8).
 | `Diagram/Internal/Eval/Unit1.lean` | `dropC`, `AvoidC`, `posF`, `posB`. `spliceFwd_drop`, `spliceBwd_drop`, `spliceFwd_side`, `checkCones_drop`, `slicesAux_mark`, `checkR_drop`, `fwd_drop`, `bwd_drop`, `checkD_drop`. |
 | `Diagram/Internal/Eval/Unit2.lean` | `u0`, `AvoidD`, `Marked`, `erase2`, `pos2`. `walk_erase2`, `slices_erase2`, `walkEnd_erase2`, `check_erase2`, `erase2_get`. Presentation check `BdUnitFree`/`bdUnitFreeB`, `bdUnitFree_of_bdUnitFreeB`. |
 | `Diagram/Internal/Eval/UnitDec.lean` | `marked_topDeg`, `comp_ins_square`, `dec_square`, `insD`, `strandDeg`, `strandDeg_deg`, `nf_erase2`. |
+| `Diagram/Internal/Eval/Unit3.lean` | `wEnd_unit`, `Gens1.evalW_unit`, `heq_whisk`, `heq_comp`, `Gens2.evalEv_heq_split`. `Del`, `erE`, `erP`, `erEv`, `erPos`, `evOK_unit`, `seqOK_unit`, `Gens2.evalSeq_unit`. |
+| `Diagram/Internal/Eval/Unit4.lean` | `lenS`, `lenT`, `SortedE`, `SideE`, `SL`, `TL`, `erEv_height`. `AgreeB`, `heightAux_drop`, `SideB`, `agree_of_posF`. `SortedC`, `spliceFwd_sorted`, `sortedE_of`, `sideE_of`, `sideB_of`, `heightAux_avoid`. `erH`, `heights_erase2`. |
+| `Diagram/Internal/Eval/Unit5.lean` | `withWord`, `heightsCode_avoid`, `Cell.dropUnit`. `spliceFwd_nomem`, `spliceBwd_nomem`, `slices_nomem`, `unitFree_of_resolved`. `evalCellH_heq_of_nf_unitFree`, `evalCellH_heq_of_nf`, `evalCellH_eq_of_equivalent_units`. |
 | `Diagram/Internal/Eval/Normal.lean` | `levelFree`, `uf2_dec`, `nfZ_eq_nf`, `decD_of_decV`, `eq_of_equivalent`, `Cell.ext_code`, `evalCellH_eq_of_equivalent`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
@@ -271,6 +275,36 @@ unit even when the presentation passes `bdUnitFreeB`. `dUnit` in
 outside `AvoidD` and has no resolution (`resolveH` rejects it). Nothing here evaluates it or
 deletes its unit. Its value would have to come from its normal form.
 
+## 8d. Resolved cells with weak units
+
+`Eval/Unit3.lean`, `Eval/Unit4.lean`, `Eval/Unit5.lean`. Assume `BdUnitFree`, `AtomBdry` and
+`AtomCone`. Then the cones of a resolved code are shifted atomic cones, and they avoid the weak
+unit (`heightAux_avoid`).
+
+*Words.* The weak unit reads as the letter `.unit`, whose value is an identity, so deleting it
+keeps end points and values (`wEnd_unit`, `Gens1.evalW_unit`). Consider an event on a word with a
+unit at `p`. Its block lies on one side of the unit (`evOK_unit`). With the unit deleted, the
+event keeps its offset on the left and moves one place left on the right (`erE`), and the unit
+moves by the change of length (`erP`). So an event list with the unit deleted (`erEv`) is typed,
+has the result with the unit deleted (`seqOK_unit`), and has the same value (`Gens2.evalSeq_unit`).
+
+*Heights.* The events of a height lie left to right on disjoint blocks (`spliceFwd_sorted`,
+`sortedE_of`), each on one side of the unit (`spliceFwd_side`, `sideE_of`). Deleting the unit
+from the flat list is therefore deleting it in each height at the unit's position in the
+source word of the height (`erEv_height`). The legs place the unit at one singular position
+(`slices_erase2`). So each event is on the same side of the unit in the source and in the target
+(`agree_of_posF`). The code of the height with the unit deleted is then the code with the
+strand deleted (`heightAux_drop`). Over all heights this gives `heights_erase2`.
+
+*Cells.* A resolved cell with a weak unit in its source word gives a resolved cell with the
+strand deleted. It has the same value and its decoding has the same normal form (`Cell.dropUnit`,
+with `nf_erase2`). If the unit is the first in the source, its strand ends at the first unit of
+the target, so two cells with the same boundary give cells with the same boundary. If the source
+has no weak unit, no slice does (`slices_nomem`, `unitFree_of_resolved`). By induction on the
+units of the source: **N4 equivalence implies equal evaluation for resolved cells with weak units
+in their slices** (`evalCellH_eq_of_equivalent_units`). `Tests/Internal/EvalResolve.lean` has a
+checked, resolved code with a unit strand beside a cone (`dBeside`).
+
 ## 9. Not done (next deliveries)
 
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
@@ -280,9 +314,8 @@ deletes its unit. Its value would have to come from its normal form.
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - Order independence for heights of more than two events (any linear order of the events of a
   height has the value of `flat`). The two-event case is `evalSeq_interchange`.
-- **Soundness for normalisation (step 4), weak units:** N4 `Equivalent` implies equal
-  evaluation when weak units occur in slices. Unit-free cells, with or without identity levels,
-  are §8a and §8b. Weak units: evaluate through the normal form.
+- **Weak units under a cone** (§8c support boundary): such codes do not resolve. Evaluating them
+  through their normal form is open.
 - **`n = 3`:** the Gray interchanger (step 5).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
