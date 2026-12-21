@@ -20,21 +20,115 @@ include hL hO
 
 set_option linter.unusedSectionVars false
 
-theorem zz_isId_iff (f : ZMap L) (hf : f.OK) : O.isIdZ f = true ↔ f = ZMap.id f.dom := by
-  constructor
-  · intro h
-    simp only [NormOps.isIdZ, Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨hlen, hs⟩, hsc⟩, hrc⟩ := h
-    exact eq_id_of_comps hL f hf hlen hs (fun j => (hO.isId_iff _ (hf.singC_ok j)).mp (hsc j))
-      (fun i => (hO.isId_iff _ (hf.regC_ok i)).mp (hrc i))
-  · intro h
-    have hX : f.dom.OK := hf.dom_ok
-    have : O.isIdZ (ZMap.id f.dom) = true := by
-      simp only [NormOps.isIdZ, Bool.and_eq_true, decide_eq_true_eq]
-      refine ⟨⟨⟨rfl, fun _ => rfl⟩, fun j => ?_⟩, fun i => ?_⟩
-      · exact (hO.isId_iff _ (hL.id_ok _ (hX.sing_ok j))).mpr (by rw [hL.src_id])
-      · exact (hO.isId_iff _ (hL.id_ok _ (hX.reg_ok i))).mpr (by rw [hL.src_id])
-    rwa [← h] at this
+/-- Mutually inverse degeneracies of `L.zz` pass the unit test. -/
+theorem zz_unit_of_inv (u v : ZMap L) (hu : NormOps.DegZ O.Deg u) (hv : NormOps.DegZ O.Deg v)
+    (h : InvPair L.zz u v) : O.isUnitZ u = true := by
+  obtain ⟨hlen, hs, hsc, hrc⟩ := zz_inv_of hL O.Deg (fun f => O.isUnit f = true)
+    (fun f g hf hg p => hO.unit_of_inv f g hf hg p) u v hu.ok hv.ok ⟨hu.singC, hu.regC⟩
+    ⟨hv.singC, hv.regC⟩ h.tf h.tg h.fg h.gf
+  simp only [NormOps.isUnitZ, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨⟨⟨hlen, hs⟩, hsc⟩, hrc⟩
+
+omit hL hO in
+theorem regDual_self {n : ℕ} : regDual (fun j : Fin n => j) = fun i => i := by
+  funext i
+  apply regDual_ext (fun _ _ h => h)
+  intro k; rfl
+
+theorem zz_unit_inv_mk {n : ℕ} (Xr : Fin (n + 1) → L.Obj) (Xs : Fin n → L.Obj) (Xf Xb : Fin n → L.Mor)
+    (Yr : Fin (n + 1) → L.Obj) (Ys : Fin n → L.Obj) (Yf Yb : Fin n → L.Mor)
+    (Fs : Fin n → L.Mor) (Frc : Fin (n + 1) → L.Mor)
+    (hf : ZMap.OK (⟨⟨n, Xr, Xs, Xf, Xb⟩, ⟨n, Yr, Ys, Yf, Yb⟩, fun j => j, fun i => i, Fs, Frc⟩ : ZMap L))
+    (hsc : ∀ j, O.isUnit (Fs j) = true) (hrc : ∀ i, O.isUnit (Frc i) = true) :
+    NormOps.DegZ O.Deg (⟨⟨n, Xr, Xs, Xf, Xb⟩, ⟨n, Yr, Ys, Yf, Yb⟩, fun j => j, fun i => i, Fs, Frc⟩ : ZMap L) ∧
+      NormOps.DegZ O.Deg (O.invZ ⟨⟨n, Xr, Xs, Xf, Xb⟩, ⟨n, Yr, Ys, Yf, Yb⟩, fun j => j, fun i => i, Fs, Frc⟩) ∧
+      InvPair L.zz ⟨⟨n, Xr, Xs, Xf, Xb⟩, ⟨n, Yr, Ys, Yf, Yb⟩, fun j => j, fun i => i, Fs, Frc⟩
+        (O.invZ ⟨⟨n, Xr, Xs, Xf, Xb⟩, ⟨n, Yr, Ys, Yf, Yb⟩, fun j => j, fun i => i, Fs, Frc⟩) := by
+  set X : Zigzag L := ⟨n, Xr, Xs, Xf, Xb⟩
+  set Y : Zigzag L := ⟨n, Yr, Ys, Yf, Yb⟩
+  have hX : X.OK := hf.dom_ok
+  have hY : Y.OK := hf.cod_ok
+  have ps : ∀ j, InvPair L (Fs j) (O.inv (Fs j)) := fun j => (hO.unit_inv _ (hf.singC_ok j) (hsc j)).2.2
+  have pr : ∀ i, InvPair L (Frc i) (O.inv (Frc i)) := fun i => (hO.unit_inv _ (hf.regC_ok i) (hrc i)).2.2
+  have hinv : O.invZ ⟨X, Y, fun j => j, fun i => i, Fs, Frc⟩ =
+      ⟨Y, X, fun j => j, fun i => i, fun j => O.inv (Fs j), fun i => O.inv (Frc i)⟩ := by
+    unfold NormOps.invZ
+    rw [dite_eq_left_of_eq_true (eq_true rfl)]
+    rfl
+  have sS : ∀ j, L.src (Fs j) = X.sing j := hf.singC_src
+  have tS : ∀ j, L.tgt (Fs j) = Y.sing j := hf.singC_tgt
+  have sR : ∀ i, L.src (Frc i) = X.reg i := hf.regC_src
+  have tR : ∀ i, L.tgt (Frc i) = Y.reg i := hf.regC_tgt
+  have gok : ZMap.OK (⟨Y, X, fun j => j, fun i => i, fun j => O.inv (Fs j), fun i => O.inv (Frc i)⟩ :
+      ZMap L) := {
+    dom_ok := hY,
+    cod_ok := hX,
+    mono := fun _ _ h => h,
+    reg_eq := (regDual_self (n := n)).symm,
+    singC_ok := fun j => (ps j).okg,
+    regC_ok := fun i => (pr i).okg,
+    singC_src := fun j => by rw [← (ps j).tf, tS],
+    singC_tgt := fun j => by rw [(ps j).tg, sS],
+    regC_src := fun i => by rw [← (pr i).tf, tR],
+    regC_tgt := fun i => by rw [(pr i).tg, sR],
+    left := fun i j h1 h2 => by
+      change j = i at h2; subst h2
+      have e : L.comp (X.fwd j) (Fs j) = L.comp (Frc j.castSucc) (Y.fwd j) := hf.left j j rfl rfl
+      exact (InvPair.conj hL (ps j) (pr j.castSucc) (hX.fwd_ok j) (hY.fwd_ok j)
+        (by rw [hX.fwd_tgt, sS]) (by rw [tR, hY.fwd_src]) e).symm,
+    right := fun i j h1 h2 => by
+      change j = i at h2; subst h2
+      have e : L.comp (X.bwd j) (Fs j) = L.comp (Frc j.succ) (Y.bwd j) := hf.right j j rfl rfl
+      exact (InvPair.conj hL (ps j) (pr j.succ) (hX.bwd_ok j) (hY.bwd_ok j)
+        (by rw [hX.bwd_tgt, sS]) (by rw [tR, hY.bwd_src]) e).symm,
+    inner := fun j j' h1 h2 => by
+      change j = j' at h2; subst h2; omega,
+    empty := fun i h => by
+      change i.castSucc = i.succ at h
+      exact absurd (congrArg Fin.val h) (by simp) }
+  have gdeg : NormOps.DegZ O.Deg
+      (⟨Y, X, fun j => j, fun i => i, fun j => O.inv (Fs j), fun i => O.inv (Frc i)⟩ : ZMap L) := {
+    ok := gok,
+    strict := fun _ _ h => h,
+    singC := fun j => (hO.unit_inv _ (hf.singC_ok j) (hsc j)).2.1,
+    regC := fun i => (hO.unit_inv _ (hf.regC_ok i) (hrc i)).2.1,
+    unhit := fun h hh => absurd rfl (hh h) }
+  have fdeg : NormOps.DegZ O.Deg (⟨X, Y, fun j => j, fun i => i, Fs, Frc⟩ : ZMap L) := {
+    ok := hf,
+    strict := fun _ _ h => h,
+    singC := fun j => (hO.unit_inv _ (hf.singC_ok j) (hsc j)).1,
+    regC := fun i => (hO.unit_inv _ (hf.regC_ok i) (hrc i)).1,
+    unhit := fun h hh => absurd rfl (hh h) }
+  rw [hinv]
+  refine ⟨fdeg, gdeg, hf, gok, rfl, rfl, ?_, ?_⟩
+  · change ZMap.comp ⟨X, Y, fun j => j, fun i => i, Fs, Frc⟩
+      ⟨Y, X, fun j => j, fun i => i, fun j => O.inv (Fs j), fun i => O.inv (Frc i)⟩ = ZMap.id X
+    rw [ZMap.comp_mk, ZMap.id_eq]
+    congr
+    · funext j; rw [(ps j).fg, sS]
+    · funext i; rw [(pr i).fg, sR]
+  · change ZMap.comp ⟨Y, X, fun j => j, fun i => i, fun j => O.inv (Fs j), fun i => O.inv (Frc i)⟩
+      ⟨X, Y, fun j => j, fun i => i, Fs, Frc⟩ = ZMap.id Y
+    rw [ZMap.comp_mk, ZMap.id_eq]
+    congr
+    · funext j; rw [(ps j).gf, ← (ps j).tf, tS]
+    · funext i; rw [(pr i).gf, ← (pr i).tf, tR]
+
+/-- **The unit test at `L.zz` is correct**: a unit is a degeneracy, and `invZ`
+computes a degeneracy inverse to it. -/
+theorem zz_unit_inv (f : ZMap L) (hf : f.OK) (hu : O.isUnitZ f = true) :
+    NormOps.DegZ O.Deg f ∧ NormOps.DegZ O.Deg (O.invZ f) ∧ InvPair L.zz f (O.invZ f) := by
+  simp only [NormOps.isUnitZ, Bool.and_eq_true, decide_eq_true_eq] at hu
+  obtain ⟨⟨⟨hlen, hs⟩, hsc⟩, hrc⟩ := hu
+  obtain ⟨⟨n, Xr, Xs, Xf, Xb⟩, ⟨m, Yr, Ys, Yf, Yb⟩, F, Fr, Fs, Frc⟩ := f
+  change n = m at hlen
+  subst hlen
+  obtain rfl : F = fun j => j := funext fun j => Fin.ext (hs j)
+  have hFr : Fr = fun i => i := by
+    have e : Fr = regDual (fun j : Fin n => j) := hf.reg_eq
+    rw [e]; exact regDual_self
+  subst hFr
+  exact zz_unit_inv_mk hL hO _ _ _ _ _ _ _ _ _ _ hf hsc hrc
 
 theorem zz_deg_id (X : Zigzag L) (hX : X.OK) : NormOps.DegZ O.Deg (ZMap.id X) where
   ok := zz_id_ok hL X hX
