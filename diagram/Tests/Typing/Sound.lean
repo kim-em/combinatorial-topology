@@ -14,13 +14,13 @@ diagram_signature Mon where
   cell m : f f => f
 
 /-- The checked 1-diagram `f f` decodes to a valid zigzag over the label level. -/
-example : ∃ X, decD Mon.sig (sigPortGen Mon.sig) 1 (diagram% Mon (f f)) = some X ∧
-    (LL Mon.sig (sigPortGen Mon.sig) 1).ObjOK X :=
-  decD_sound_one _ _ (portsAgree_sigPortGen _) (by decide)
+example : ∃ X, decD Mon.sig 1 (diagram% Mon (f f)) = some X ∧
+    (LL Mon.sig 1).ObjOK X :=
+  decD_sound_one _ (by decide)
 
-/-- K1's port typing (from the atomic cones) agrees with the signature's on `Mon`. -/
+/-- The port typing read off K1's atomic cones agrees with the signature's on `Mon`. -/
 example : ∀ b ∈ Mon.sig.gens, ∀ p ∈ b.ports,
-    Mon.pg b.gen p.1 = sigPortGen Mon.sig b.gen p.1 := by decide
+    portGen Mon.sig Mon.cones b.gen p.1 = sigPortGen Mon.sig b.gen p.1 := by decide
 
 /-- info: 'Diagram.Typing.decZ_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

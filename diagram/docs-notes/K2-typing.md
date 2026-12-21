@@ -8,7 +8,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | File | Contents |
 |---|---|
 | `Diagram/Typing/Point.lean` | Points of a code (`points`), the label at a point (`labelAt`), iterated boundaries, and `portGen`: the generator each frame label of an atomic cone carries. |
-| `Diagram/Typing/Label.lean` | `labLevel sig pg`: the label level. Objects are `Cell0`; morphisms are `(a, label, b)`, and a step has to pass K0's `checkLabel` and also carry a port that `pg` types by `a`'s generator. `lawful_labLevel` proves it is an N3 `Lawful` (rigid) level whenever `LabelLawful` holds. `labelLawful?` decides that, and `labelLawful?_sound` proves the decision correct. |
+| `Diagram/Typing/Label.lean` | `labLevel sig`: the label level. Objects are `Cell0`; morphisms are `(a, label, b)`, and a step has to pass K0's `checkLabel`, which types each port by the generator recorded in `GenEntry.ports` (`sigPortGen`). `lawful_labLevel` proves it is an N3 `Lawful` (rigid) level whenever `LabelLawful` holds. `labelLawful?` decides that, and `labelLawful?_sound` proves the decision correct. |
 | `Diagram/Typing/Decode.lean` | `decD`/`decR`: sparse codes to dense `Zⁿ(labLevel)` (`sparseToDense` at each level). |
 | `Diagram/Typing/Nbhd.lean` | Embedding trees `Emb`, `restrict`, `pullback`, and the minimal neighbourhood `nbhd` of a point, defined at every level. |
 | `Diagram/Typing/Sound.lean` | Decode soundness: `ObjSound`/`MorSound`, `decZ_sound` (one level), level zero, `decD_sound_one`. |
@@ -19,7 +19,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 
 `PointTyped P m d p` holds when `p` is labelled by a positively oriented `c` with generator
 `g` of dimension `k ≤ m`, and `NF(d//p) = NF(Id^{m-k} ⟦g⟧)`. Both sides are taken over
-`labLevel P.sig P.pg`, so the comparison checks orientation, the source and target generators
+`labLevel P.sig`, so the comparison checks orientation, the source and target generators
 of every incidence, frame labels (ports), and both boundaries, not only `g`. The restriction
 uses `p` itself (note 06's `//ip_g` typo corrected). `LocalTyped` is `∀ p ∈ points`. It
 quantifies over a finite set, so it does not depend on traversal order.
@@ -27,10 +27,12 @@ quantifies over a finite set, so it does not depend on traversal order.
 The predicate is applied **before normalisation**: the neighbourhood is cut from the code as
 given, and only then normalised.
 
-K0's `checkLabel` checks only that a port belongs to the target's port list. It does not
-check which generator sits at the port, so the monoid's label table is not lawful without
-`pg` (an `f → m` step with an `x` port). With `pg` it is lawful, and the test proves this by
-`decide +kernel`.
+Ports are typed by one source of truth: K0's `GenEntry.ports` records the generator at each
+port, and `checkLabel` checks it (#33). K2 reads the same table (`sigPortGen`). Before #33,
+K2 carried its own typing `pg` read off the atomic cones. Without it the monoid's table was
+not lawful (an `f → m` step with an `x` port). Now it is lawful under K0's own typing, and
+the test proves this by `decide +kernel`. `portsAgree_eq` shows that any typing agreeing
+with `checkLabel` gives the same ports.
 
 ## 3. Proved
 
@@ -48,8 +50,7 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    the decoded diagram is `ObjOK`.
    - Done:
      - `decZ_sound`: one level, for diagrams, given `ObjSound` and `MorSound` below.
-     - `objSound0` and `morSound0`: level zero, for any `pg` that agrees with K0's typed
-       ports (`PortsAgree`; `sigPortGen` does).
+     - `objSound0` and `morSound0`: level zero, with no hypothesis on ports.
      - `decD_sound_one`: 1-diagrams.
      - `Signature.rulesTyped` / `comp_checkR` (K0, `Core/Rules.lean`): the level-0 gap.
        A hand-written table must type each composite by its source generator. Under that,
