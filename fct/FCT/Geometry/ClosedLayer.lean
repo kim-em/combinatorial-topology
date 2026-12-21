@@ -73,11 +73,17 @@ theorem height_eq_sheetHeight (hc : ∀ y, (p.fibre y).IsClosed) (h : E → ℝ)
   rw [← eq_up hc hx (OrdReal.leastVertex_le x he), sub_self, mul_zero]
 
 omit [DecidableEq B] in
-/-- **Heights** on a bundle with closed fibres: strictly frame-increasing on each fibre, `0` at
-the frame-first and `1` at the frame-last element. -/
+/-- **Heights** on a bundle with closed fibres: strictly frame-increasing on each fibre and `0` at
+the frame-first element.  (The frame-last element is not normalised: a fibre may be a single
+point.) -/
 def IsHeight (p : Bundle B E) (h : E → ℝ) : Prop :=
   (∀ y (s t : {e : E // p.proj e = y}), (p.fibre y).FLT s t → h s.1 < h t.1) ∧
-    (∀ y, h ((p.fibre y).fmin).1 = 0) ∧ ∀ y, h ((p.fibre y).fmax).1 = 1
+    ∀ y, h ((p.fibre y).fmin).1 = 0
+
+/-- The **top height** at a base point: the base weights against the heights of the frame-last
+elements. -/
+noncomputable def topHeight (p : Bundle B E) (h : E → ℝ) (y : OrdReal B) : ℝ :=
+  ∑ b ∈ y.val.support, coords y b * h ((p.fibre b).fmax).1
 
 omit [DecidableEq B] in
 lemma IsHeight.le {h : E → ℝ} (hh : IsHeight p h) {y : B} {s t : {e : E // p.proj e = y}}

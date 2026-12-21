@@ -63,13 +63,14 @@ lemma IsHeight.eq_of_eq (hh : IsHeight p h) {e e' : E} (hp : p.proj e = p.proj e
 
 lemma IsHeight.nonneg (hh : IsHeight p h) (e : E) : 0 ≤ h e := by
   have := hh.le ((p.fibre (p.proj e)).fmin_fLE ⟨e, rfl⟩)
-  rwa [hh.2.1] at this
+  rwa [hh.2] at this
 
-lemma IsHeight.le_one (hh : IsHeight p h) (e : E) : h e ≤ 1 := by
-  have := hh.le ((p.fibre (p.proj e)).fLE_fmax ⟨e, rfl⟩)
-  rwa [hh.2.2] at this
+lemma IsHeight.le_fmax (hh : IsHeight p h) (e : E) : h e ≤ h ((p.fibre (p.proj e)).fmax).1 :=
+  hh.le ((p.fibre (p.proj e)).fLE_fmax ⟨e, rfl⟩)
 
 /-! ### Supports, masses and moments over a base vertex -/
+
+section Moments
 
 variable [DecidableEq B]
 
@@ -399,5 +400,316 @@ theorem eq_of_map_eq_of_height_eq (hh : IsHeight p h) {x x' : OrdReal E}
   refine coords_injective (funext fun e => ?_)
   refine coords_eq_of_fibMom_eq hh ?_ (fibMom_eq_of_height_eq hh hy ht (p.proj e)) rfl
   rw [← coords_map_proj, ← coords_map_proj, hy]
+
+/-! ### Frame rank -/
+
+/-- The **frame rank** of an element of a 1-truss: the number of frame-smaller elements. -/
+noncomputable def _root_.FCT.Truss.OneTrussStr.rank {T : Type*} [PartialOrder T]
+    (X : OneTrussStr T) (a : T) : ℕ :=
+  {b | X.FLT b a}.ncard
+
+lemma _root_.FCT.Truss.OneTrussStr.rank_lt_rank {T : Type*} [PartialOrder T] (X : OneTrussStr T)
+    {a a' : T} (h : X.FLT a a') : X.rank a < X.rank a' := by
+  have := X.finite
+  refine Set.ncard_lt_ncard ⟨fun b hb => X.fLT_trans hb h, fun hsub => ?_⟩
+  exact X.fLT_irrefl a (hsub (show X.FLT a a' from h))
+
+lemma _root_.FCT.Truss.OneTrussStr.rank_lt_card {T : Type*} [PartialOrder T] (X : OneTrussStr T)
+    (a : T) : X.rank a < Nat.card T := by
+  have := X.finite
+  rw [← Set.ncard_univ]
+  exact Set.ncard_lt_ncard ⟨Set.subset_univ _, fun hsub => X.fLT_irrefl a (hsub (Set.mem_univ a))⟩
+
+/-- The frame rank of an element of the total poset, in its fibre. -/
+noncomputable def rk (p : Bundle B E) (e : E) : ℕ := (p.fibre (p.proj e)).rank ⟨e, rfl⟩
+
+omit [DecidableEq B] in
+lemma rk_eq {e : E} {y : B} (he : p.proj e = y) : p.rk e = (p.fibre y).rank ⟨e, he⟩ := by
+  subst he; rfl
+
+end Moments
+
+/-! ### Points of sections and the image of base and height -/
+
+lemma height_eq_linearCombination (x : OrdReal E) :
+    height h x = Finsupp.linearCombination ℝ h x.val := by
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, height]
+  rfl
+
+variable [DecidableEq B]
+
+/-- A point of `|Δ E|` from nonnegative weights over `y` supported in a chain. -/
+noncomputable def ptOver (p : Bundle B E) (y : OrdReal B) (w : E →₀ ℝ) (h0 : ∀ e, 0 ≤ w e)
+    (hmap : Finsupp.mapDomain p.proj w = y.val) (S : Set E) (hS : (w.support : Set E) ⊆ S)
+    (hch : IsChain (· ≤ ·) S) : OrdReal E :=
+  ⟨w, by
+    classical
+    have h1 : w.sum (fun _ r => r) = 1 := by
+      rw [← Finsupp.sum_mapDomain_index (h := fun _ r => r) (fun _ => rfl) (fun _ _ _ => rfl),
+        hmap]
+      exact AbstractSimplicialComplex.Realization.sum_eq_one _ y
+    have hne : w.support.Nonempty := by
+      by_contra hne
+      rw [Finset.not_nonempty_iff_eq_empty, Finsupp.support_eq_empty] at hne
+      rw [hne] at h1
+      simp at h1
+    refine AbstractSimplicialComplex.mem_realization_iff.2 ⟨w.support, mem_orderComplex_iff.2 ⟨hne, hch.mono hS⟩, ?_⟩
+    rw [Finset.coe_image]
+    exact AbstractSimplicialComplex.mem_standardSimplex_iff.2 ⟨h0, h1, subset_rfl⟩⟩
+
+omit [DecidableEq B] in
+lemma ptOver_val (y : OrdReal B) (w : E →₀ ℝ) (h0) (hmap) (S : Set E) (hS) (hch) :
+    (p.ptOver y w h0 hmap S hS hch).val = w := rfl
+
+lemma map_ptOver (y : OrdReal B) (w : E →₀ ℝ) (h0) (hmap) (S : Set E) (hS) (hch) :
+    OrdReal.map p.proj (p.ptOver y w h0 hmap S hS hch) = y :=
+  Subtype.ext (by rw [OrdReal.map_val, ptOver_val, hmap])
+
+/-- The weights of the point of a section: the weight of `y` at `b` placed on `v b`. -/
+noncomputable def secW (y : OrdReal B) (v : B → E) : E →₀ ℝ :=
+  ∑ b ∈ y.val.support, Finsupp.single (v b) (y.val b)
+
+omit [DecidableEq B] [PartialOrder E] in
+lemma secW_nonneg (y : OrdReal B) (v : B → E) (e : E) : 0 ≤ secW y v e := by
+  classical
+  have := map_sum (FunLike.evalAddMonoidHom (E →₀ ℝ) e) (fun b => Finsupp.single (v b) (y.val b))
+    y.val.support
+  simp only [FunLike.evalAddMonoidHom_apply] at this
+  rw [secW, this]
+  refine Finset.sum_nonneg fun b _ => ?_
+  rw [Finsupp.single_apply]
+  split_ifs
+  · exact AbstractSimplicialComplex.Realization.nonneg _ y b
+  · exact le_rfl
+
+omit [DecidableEq B] in
+lemma mapDomain_secW {y : OrdReal B} {v : B → E} (hv : p.IsSection y.val.support v) :
+    Finsupp.mapDomain p.proj (secW y v) = y.val := by
+  rw [secW, Finsupp.mapDomain_finsetSum]
+  conv_rhs => rw [← Finsupp.sum_single y.val]
+  refine Finset.sum_congr rfl fun b hb => ?_
+  rw [Finsupp.mapDomain_single, hv.1 b hb]
+
+omit [DecidableEq B] [PartialOrder E] in
+lemma support_secW_subset (y : OrdReal B) (v : B → E) :
+    ((secW y v).support : Set E) ⊆ v '' (y.val.support : Set B) := by
+  classical
+  intro e he
+  obtain ⟨b, hb, he⟩ := Finsupp.mem_support_finsetSum e he
+  exact ⟨b, hb, (Finset.mem_singleton.1 (Finsupp.support_single_subset he)).symm⟩
+
+omit [DecidableEq B] in
+lemma isChain_image_section {C : Finset B} (hC : IsChain (· ≤ ·) (C : Set B)) {v : B → E}
+    (hv : p.IsSection C v) : IsChain (· ≤ ·) (v '' (C : Set B)) := by
+  rintro _ ⟨b, hb, rfl⟩ _ ⟨b', hb', rfl⟩ -
+  rcases eq_or_ne b b' with rfl | hne
+  · exact Or.inl le_rfl
+  rcases hC hb hb' hne with h' | h'
+  · exact Or.inl (hv.2 b hb b' hb' h')
+  · exact Or.inr (hv.2 b' hb' b hb h')
+
+omit [DecidableEq B] [PartialOrder E] in
+lemma linearCombination_secW (y : OrdReal B) (v : B → E) :
+    Finsupp.linearCombination ℝ h (secW y v) = ∑ b ∈ y.val.support, y.val b * h (v b) := by
+  rw [secW, map_sum]
+  simp [Finsupp.linearCombination_single, smul_eq_mul]
+
+/-- **Every height between `0` and the top height is attained over every base point.**  The
+proof walks up through sections over the support of the base point, one frame step at a time,
+from the bottom section (height `0`) to the top section (the top height); consecutive sections
+span segments of `|Δ E|`. -/
+theorem exists_height_eq (hc : ∀ y, (p.fibre y).IsClosed) (hh : IsHeight p h) (y : OrdReal B)
+    {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ p.topHeight h y) :
+    ∃ x : OrdReal E, OrdReal.map p.proj x = y ∧ height h x = t := by
+  classical
+  set C := y.val.support
+  have hC : IsChain (· ≤ ·) (C : Set B) := OrdReal.support_isChain y
+  set H : (B → E) → ℝ := fun v => ∑ b ∈ C, y.val b * h (v b)
+  set M := ∑ b ∈ C, Nat.card {e : E // p.proj e = b}
+  have hpos (b : B) (hb : b ∈ C) : 0 < y.val b := coords_pos hb
+  -- The point of a section.
+  have hpt (v : B → E) (hv : p.IsSection C v) :
+      ∃ x : OrdReal E, OrdReal.map p.proj x = y ∧ height h x = H v :=
+    ⟨p.ptOver y (secW y v) (secW_nonneg y v) (mapDomain_secW hv) _ (support_secW_subset y v)
+      (isChain_image_section hC hv), map_ptOver .., by
+        rw [height_eq_linearCombination, ptOver_val, linearCombination_secW]⟩
+  have hrk (v : B → E) (hv : p.IsSection C v) : ∑ b ∈ C, p.rk (v b) < M := by
+    obtain ⟨b₀, hb₀⟩ := AbstractSimplicialComplex.support_nonempty _ y
+    refine Finset.sum_lt_sum (fun b hb => ?_) ⟨b₀, hb₀, ?_⟩ <;>
+    · rw [rk_eq (hv.1 _ ‹_›)]
+      first
+        | exact ((p.fibre _).rank_lt_card _).le
+        | exact (p.fibre _).rank_lt_card _
+  have key : ∀ n : ℕ, ∀ v : B → E, p.IsSection C v → M ≤ ∑ b ∈ C, p.rk (v b) + n →
+      ∀ t, H v ≤ t → t ≤ p.topHeight h y → ∃ x : OrdReal E, OrdReal.map p.proj x = y ∧ height h x = t := by
+    intro n
+    induction n with
+    | zero => intro v hv hM; exact absurd hM (not_le.2 (by simpa using hrk v hv))
+    | succ n ih =>
+      intro v hv hM t hvt ht1
+      by_cases htop : ∃ x ∈ C, v x ≠ ((p.fibre x).fmax).1
+      swap
+      · push Not at htop
+        have : H v = p.topHeight h y :=
+          Finset.sum_congr rfl fun b hb => by rw [htop b hb]; rfl
+        obtain ⟨x, hx, hxt⟩ := hpt v hv
+        exact ⟨x, hx, hxt.trans (le_antisymm hvt (this ▸ ht1))⟩
+      obtain ⟨b₁, hb₁, hx₁, w, hw, hcov, hv'⟩ := hv.exists_step hc hC htop
+      set v' := Function.update v b₁ w
+      have hle (b : B) (hb : b ∈ C) : y.val b * h (v b) ≤ y.val b * h (v' b) := by
+        rcases eq_or_ne b b₁ with rfl | hne
+        · simp only [v', Function.update_self]
+          exact mul_le_mul_of_nonneg_left (hh.1 _ _ _ ((p.fibre _).fLT_of_fCov hcov)).le
+            (hpos b hb).le
+        · simp [v', Function.update_of_ne hne]
+      have hlt₁ : y.val b₁ * h (v b₁) < y.val b₁ * h (v' b₁) := by
+        simp only [v', Function.update_self]
+        exact mul_lt_mul_of_pos_left (hh.1 _ _ _ ((p.fibre _).fLT_of_fCov hcov)) (hpos b₁ hb₁)
+      have hHlt : H v < H v' := Finset.sum_lt_sum hle ⟨b₁, hb₁, hlt₁⟩
+      by_cases hv't : H v' ≤ t
+      · have hrk' : ∑ b ∈ C, p.rk (v b) < ∑ b ∈ C, p.rk (v' b) := by
+          refine Finset.sum_lt_sum (fun b hb => ?_) ⟨b₁, hb₁, ?_⟩
+          · rcases eq_or_ne b b₁ with rfl | hne
+            · simp only [v', Function.update_self]
+              rw [rk_eq hx₁, rk_eq hw]
+              exact ((p.fibre _).rank_lt_rank ((p.fibre _).fLT_of_fCov hcov)).le
+            · simp [v', Function.update_of_ne hne]
+          · simp only [v', Function.update_self]
+            rw [rk_eq hx₁, rk_eq hw]
+            exact (p.fibre _).rank_lt_rank ((p.fibre _).fLT_of_fCov hcov)
+        exact ih v' hv' (by omega) t hv't ht1
+      push Not at hv't
+      -- A point on the segment between the two section points.
+      set lam := (t - H v) / (H v' - H v)
+      have hlam0 : 0 ≤ lam := div_nonneg (sub_nonneg.2 hvt) (sub_pos.2 hHlt).le
+      have hlam1 : lam ≤ 1 := (div_le_one (sub_pos.2 hHlt)).2 (by linarith)
+      set w₀ := (1 - lam) • secW y v + lam • secW y v'
+      have hS : (w₀.support : Set E) ⊆ v '' (C : Set B) ∪ v' '' (C : Set B) := by
+        intro e he
+        have := Finsupp.support_add he
+        rcases Finset.mem_union.1 this with h' | h'
+        · exact Or.inl (support_secW_subset y v (Finsupp.support_smul h'))
+        · exact Or.inr (support_secW_subset y v' (Finsupp.support_smul h'))
+      have hch : IsChain (· ≤ ·) (v '' (C : Set B) ∪ v' '' (C : Set B)) := by
+        have h1 := isChain_image_section hC hv
+        have h2 := isChain_image_section hC hv'
+        have hcross (b : B) (hb : b ∈ C) (b' : B) (hb' : b' ∈ C) : v b ≤ v' b' ∨ v' b' ≤ v b := by
+          by_cases hb₁' : b = b₁
+          · subst hb₁'
+            by_cases hb₂ : b' = b
+            · subst hb₂
+              simp only [v', Function.update_self]
+              exact le_or_le_of_fCov hcov
+            · simp only [v', Function.update_of_ne hb₂]
+              rcases eq_or_ne b b' with h' | h'
+              · exact absurd h'.symm hb₂
+              rcases hC hb hb' h' with h'' | h''
+              · exact Or.inl (hv.2 _ hb _ hb' h'')
+              · exact Or.inr (hv.2 _ hb' _ hb h'')
+          · have : v b = v' b := by simp [v', Function.update_of_ne hb₁']
+            rw [this]
+            rcases eq_or_ne b b' with rfl | h'
+            · exact Or.inl le_rfl
+            rcases hC hb hb' h' with h'' | h''
+            · exact Or.inl (hv'.2 _ hb _ hb' h'')
+            · exact Or.inr (hv'.2 _ hb' _ hb h'')
+        rintro e (⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩) e' (⟨b', hb', rfl⟩ | ⟨b', hb', rfl⟩) hne
+        · exact h1 ⟨b, hb, rfl⟩ ⟨b', hb', rfl⟩ hne
+        · exact hcross b hb b' hb'
+        · exact (hcross b' hb' b hb).symm
+        · exact h2 ⟨b, hb, rfl⟩ ⟨b', hb', rfl⟩ hne
+      have h0 (e : E) : 0 ≤ w₀ e := by
+        simp only [w₀, add_apply, smul_apply, smul_eq_mul]
+        exact add_nonneg (mul_nonneg (by linarith) (secW_nonneg y v e))
+          (mul_nonneg hlam0 (secW_nonneg y v' e))
+      have hmap : Finsupp.mapDomain p.proj w₀ = y.val := by
+        simp only [w₀]
+        rw [Finsupp.mapDomain_add, Finsupp.mapDomain_smul, Finsupp.mapDomain_smul,
+          mapDomain_secW hv, mapDomain_secW hv', ← add_smul]
+        simp
+      refine ⟨p.ptOver y w₀ h0 hmap _ hS hch, map_ptOver .., ?_⟩
+      rw [height_eq_linearCombination, ptOver_val]
+      simp only [w₀, map_add, map_smul, linearCombination_secW, smul_eq_mul]
+      change (1 - lam) * H v + lam * H v' = t
+      have hd : H v' - H v ≠ 0 := (sub_pos.2 hHlt).ne'
+      simp only [lam]
+      field_simp
+      ring
+  refine key M (fun b => ((p.fibre b).fmin).1) (isSection_fmin hc C) (by omega) t ?_ ht1
+  simp only [H]
+  rw [Finset.sum_eq_zero fun b _ => by rw [hh.2, mul_zero]]
+  exact ht0
+
+/-- The top height at the base point of `x`, as a sum over the support of `x`. -/
+lemma topHeight_map (x : OrdReal E) :
+    p.topHeight h (OrdReal.map p.proj x) =
+      ∑ e ∈ x.val.support, coords x e * h ((p.fibre (p.proj e)).fmax).1 := by
+  classical
+  unfold topHeight
+  simp_rw [OrdReal.coords_map, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun e he => ?_
+  rw [Finset.sum_eq_single (p.proj e)]
+  · simp
+  · intro b _ hb
+    simp [Ne.symm hb]
+  · intro hb
+    exfalso
+    apply hb
+    rw [OrdReal.support_map]
+    exact Finset.mem_image_of_mem _ he
+
+/-- Heights of points lie between `0` and the top height of their base point. -/
+lemma height_mem_Icc (hh : IsHeight p h) (x : OrdReal E) :
+    height h x ∈ Icc (0 : ℝ) (p.topHeight h (OrdReal.map p.proj x)) := by
+  refine ⟨Finset.sum_nonneg fun e he => mul_nonneg (coords_pos he).le (hh.nonneg e), ?_⟩
+  rw [topHeight_map]
+  exact Finset.sum_le_sum fun e he =>
+    mul_le_mul_of_nonneg_left (hh.le_fmax e) (coords_pos he).le
+
+/-! ### The embedding by base point and height -/
+
+section Embed
+
+variable [Fintype E]
+
+/-- The **embedding by base point and height**, a continuous linear map of ambient
+coordinates. -/
+noncomputable def embed (p : Bundle B E) (h : E → ℝ) : (E → ℝ) →L[ℝ] (B → ℝ) × ℝ :=
+  (OrdReal.pushCoords p.proj).prod (∑ e, h e • ContinuousLinearMap.proj e)
+
+omit [DecidableEq B] [Fintype E] in
+lemma height_eq_sum_univ [Fintype E] (x : OrdReal E) : height h x = ∑ e, coords x e * h e := by
+  refine Finset.sum_subset (Finset.subset_univ _) fun e _ he => ?_
+  rw [show coords x e = 0 from Finsupp.notMem_support_iff.1 he, zero_mul]
+
+lemma embed_coords (x : OrdReal E) :
+    p.embed h (coords x) = (coords (OrdReal.map p.proj x), height h x) := by
+  refine Prod.ext (OrdReal.pushCoords_coords _ x) ?_
+  change (∑ e, h e • ContinuousLinearMap.proj e : (E → ℝ) →L[ℝ] ℝ) (coords x) = _
+  rw [height_eq_sum_univ]
+  simp [mul_comm]
+
+/-- **The embedding is injective on `|Δ E|`.** -/
+theorem injective_embed (hh : IsHeight p h) : Function.Injective (p.embed h ∘ coords) := by
+  intro x x' hxx'
+  simp only [Function.comp_apply, embed_coords, Prod.mk.injEq] at hxx'
+  exact eq_of_map_eq_of_height_eq hh (coords_injective hxx'.1) hxx'.2
+
+/-- **The image of the embedding**: base points with heights between `0` and the top height. -/
+theorem range_embed (hc : ∀ y, (p.fibre y).IsClosed) (hh : IsHeight p h) :
+    range (p.embed h ∘ coords) =
+      {z | ∃ y : OrdReal B, coords y = z.1 ∧ 0 ≤ z.2 ∧ z.2 ≤ p.topHeight h y} := by
+  ext ⟨w, t⟩
+  constructor
+  · rintro ⟨x, hx⟩
+    simp only [Function.comp_apply, embed_coords, Prod.mk.injEq] at hx
+    obtain ⟨rfl, rfl⟩ := hx
+    exact ⟨_, rfl, height_mem_Icc hh x⟩
+  · rintro ⟨y, rfl, ht0, ht1⟩
+    obtain ⟨x, hx, hxt⟩ := exists_height_eq hc hh y ht0 ht1
+    exact ⟨x, by simp [embed_coords, hx, hxt]⟩
+
+end Embed
 
 end FCT.Truss.Bundle
