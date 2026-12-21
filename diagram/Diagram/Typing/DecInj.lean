@@ -377,8 +377,7 @@ theorem decInjM0 : DecInjM (ops0 sig) (labLevel sig) dec0M := by
     intro x y l b h
     have hy := step_cod sig h
     subst hy
-    obtain ⟨-, -, -, hdim, -⟩ := checkR_step_iff.mp h
-    intro e; subst e; omega
+    exact checkR_step_ne h
   cases r₁ with
   | id =>
     cases r₂ with

@@ -5,7 +5,7 @@ public import FCT.Truss.ZIter
 public import FCT.Tangle.Globular
 
 /-!
-# Gaunt label categories and the double-cone tower (Wei Constr 4.21)
+# Gaunt label categories
 
 A category is **gaunt** if its isomorphisms are identities.  Posets are gaunt, and if `D` is
 gaunt then so is `Zig D` (`Zig.gaunt`): an isomorphism of zigzags has a bijective singular map,
@@ -17,17 +17,15 @@ equalities of labelled towers (Wei Def 4.20, Prop 4.22, Prop 4.23) be read nativ
 isomorphisms of classifiers.
 
 The **classifier** of iterated boundary conditions, `Zig.Boundary.classifier B : C ⥤ ZIter n Bool`
-(TT `DoubleConeTower.classifier`), forgets the fixed ends level by level.  The **tower** of an
-object `X` of the iterated fixed-boundary category is the open Boolean-labelled snoc tower over
-a point classified by `X` (`Zig.Boundary.tower`, through `OLTower.tot`), and the **double-cone
-tower** is the tower of the iterated double cone (`Zig.Boundary.doubleCone`, TT
-`DoubleConeTower.doubleCone`, Constr 4.21).
+(TT `DoubleConeTower.classifier`), forgets the fixed ends level by level.  The tower of an object
+of an iterated fixed-boundary category and the double-cone tower (Constr 4.21) are built in snoc
+form in `FCT.Tangle.Recognition`.
 
 ## Main declarations
 
 * `Gaunt`, `Gaunt.eq`, `Gaunt.hom_eq`, `Gaunt.functor_eq`, the instance for partial orders.
 * **`Zig.gaunt`**, `ZIter.gaunt`, `Zig.Ends.gaunt`, `Zig.Boundary.gaunt`.
-* `Zig.Boundary.classifier`, `Zig.Boundary.tower`, **`Zig.Boundary.doubleCone`**.
+* `Zig.Boundary.classifier`.
 -/
 
 @[expose] public section
@@ -183,26 +181,13 @@ theorem gaunt : ∀ {n : ℕ} {C : Cat.{0, 0}}, Boundary n C → Gaunt C
     have := gaunt B
     exact inferInstanceAs (Gaunt (Ends s t))
 
-/-! ### The double-cone tower -/
+/-! ### The classifier of iterated boundary conditions -/
 
 /-- **The classifier** of iterated boundary conditions (TT `DoubleConeTower.classifier`): forget
 the fixed ends level by level. -/
 noncomputable def classifier : {n : ℕ} → {C : Cat.{0, 0}} → Boundary n C → (C ⥤ ZIter n Bool)
   | _, _, .point => 𝟭 Bool
   | _, _, .step B s t => Ends.forget s t ⋙ Zig.map (classifier B)
-
-/-- **The tower** of an object of an iterated fixed-boundary category: the open Boolean-labelled
-snoc tower over a point that it classifies (TT `DoubleConeTower.tower`). -/
-noncomputable def tower {n : ℕ} {C : Cat.{0, 0}} (B : Boundary n C) (X : C) :
-    LSTower pointPoset.{0} n Bool :=
-  let T := OLTower.tot n ((Functor.const pointPoset.{0}).obj ((classifier B).obj X))
-  ⟨T.tower.top, T.tower.toSnoc, T.label⟩
-
-/-- **The double-cone tower** (Wei Constr 4.21; TT `DoubleConeTower.doubleCone`): the tower of
-the iterated double cone. -/
-noncomputable def doubleCone {n : ℕ} {C : Cat.{0, 0}} (B : Boundary n C) :
-    LSTower pointPoset.{0} n Bool :=
-  tower B (terminal B).1
 
 end Boundary
 

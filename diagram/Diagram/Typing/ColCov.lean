@@ -44,33 +44,15 @@ theorem checkR0_dim {r : Rew0} {a b : Cell0} (h : (ops sig 0).checkR r a = .ok b
     simp only [ops0, Except.ok.injEq] at h
     subst h; exact le_rfl
   | step x y l =>
-    simp only [ops0] at h
-    split at h
-    · simp [raise, bind, Except.bind] at h
-    rename_i hxa
-    have hxa : x = a := not_not.mp hxa
-    subst hxa
-    obtain ⟨-, -, h⟩ := bind_ok.mp h
-    obtain ⟨-, -, h⟩ := bind_ok.mp h
-    split at h
-    · obtain ⟨-, -, h⟩ := bind_ok.mp h
-      simp only [pure, Except.pure, Except.ok.injEq] at h
-      subst h; omega
-    · simp [raise, bind, Except.bind] at h
+    obtain ⟨rfl, rfl⟩ := checkR0_step_ok sig h
+    obtain ⟨-, -, -, -, -, k | ⟨d, -⟩⟩ := checkR_step_iff'.mp h
+    · obtain ⟨rfl, -⟩ := isCancel_iff.mp k; exact le_rfl
+    · exact d.le
 
 theorem checkR0_step {x y : Cell0} {l : Option FrameLabel} {a b : Cell0}
     (h : (ops sig 0).checkR (.step x y l) a = .ok b) : b = y := by
   change (ops0 sig).checkR (.step x y l) a = .ok b at h
-  simp only [ops0] at h
-  split at h
-  · simp [raise, bind, Except.bind] at h
-  obtain ⟨-, -, h⟩ := bind_ok.mp h
-  obtain ⟨-, -, h⟩ := bind_ok.mp h
-  split at h
-  · obtain ⟨-, -, h⟩ := bind_ok.mp h
-    simp only [pure, Except.pure, Except.ok.injEq] at h
-    exact h.symm
-  · simp [raise, bind, Except.bind] at h
+  exact (checkR0_step_ok sig h).2
 
 /-! ## Cells of the codomain of a checked 1-rewrite -/
 

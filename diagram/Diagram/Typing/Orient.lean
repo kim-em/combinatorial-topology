@@ -207,4 +207,25 @@ theorem localTypedI_false {P : CheckedPres} {m : Nat} {d : Diag m} :
   · exact ⟨⟨c, hc, hpos⟩, N, G, by rw [← sidesI_pos P _ m d p hc hpos]; exact hs, hnf⟩
   · simp [sidesI, hc, refCodeI_false P hpos] at hs
 
+/-! ## The signature's own invertible generators (decision 13) -/
+
+/-- **Local typing with the presentation's invertible generators**: those marked `invertible`
+in the `diagram_signature` (`GenEntry.invertible`). -/
+abbrev LocalTypedP (P : CheckedPres) (m : Nat) (d : Diag m) : Prop :=
+  LocalTypedI P (isInvertible P.sig) m d
+
+/-- The checker of `LocalTypedP`. -/
+abbrev checkLocalP (P : CheckedPres) (m : Nat) (d : Diag m) : Bool :=
+  checkLocalI P (isInvertible P.sig) m d
+
+theorem checkLocalP_iff (P : CheckedPres) (m : Nat) (d : Diag m) :
+    checkLocalP P m d = true ↔ LocalTypedP P m d :=
+  checkLocalI_iff P _ m d
+
+/-- **For a directed presentation, `LocalTypedP` is `LocalTyped`.** -/
+theorem localTypedP_directed {P : CheckedPres} (hd : directed P.sig = true) {m : Nat}
+    {d : Diag m} : LocalTypedP P m d ↔ LocalTyped P m d := by
+  have : isInvertible P.sig = fun _ => false := funext (isInvertible_directed hd)
+  unfold LocalTypedP; rw [this]; exact localTypedI_false
+
 end Diagram.Typing

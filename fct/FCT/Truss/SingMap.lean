@@ -26,6 +26,8 @@ conditions.
   bimonotonicity, endpoints from DD Lemma 2.50, `Bordism.sing_lower`, `Bordism.sing_upper`).
 * `SingMap.rel`, `SingMap.isBordism_rel`, `SingMap.toBordism`: **DD Lemma 2.51, existence**.
 * **`Bordism.singEquiv : Bordism X Y ≃ SingMap X Y`**: DD Lemma 2.51, both halves.
+* `Tests.not_exists_bordism_sing_eq_zigF`: monotonicity cannot be dropped (an erratum to the
+  AMS version's Lemma 2.1.53, which asks only for a function preserving singular endpoints).
 -/
 
 @[expose] public section
@@ -311,5 +313,84 @@ noncomputable def Bordism.singEquiv : Bordism X Y ≃ SingMap X Y where
 
 @[simp] lemma Bordism.singEquiv_apply_toFun (B : Bordism X Y) :
     (Bordism.singEquiv B).toFun = B.sing := rfl
+
+/-! ### Erratum: the singular-determined case needs a monotone map
+
+Douglas, *Framed combinatorial topology* (AMS version), Lemma 2.1.53 (singular-determined case;
+arXiv Lemma 2.51) asks only for a *function* `sing T → sing S` preserving singular endpoints in the
+sense of Term 2.1.52. Our `SingMap` also asks for frame-monotonicity, and it is needed: the singular
+map of a bordism is monotone by bimonotonicity (`Bordism.sing_mono`). Below, `T` is the closed
+1-truss `𝕋(7, 0)` with singular elements `s₀ ≺ s₂ ≺ s₄ ≺ s₆`, `S` is `𝕋(3, 0)` with singular
+elements `t₀ ≺ t₂`, and `f = (t₀, t₂, t₀, t₂)`. It preserves singular endpoints but is the singular
+map of no bordism; the relation of the book's proof leaves the regular element `s₃` related to
+nothing. -/
+
+namespace Tests
+
+open Coord
+
+/-- The index map `0, 2, 4, 6 ↦ 0, 2, 0, 2`, extended to all of `ℕ` by period `4`. -/
+def zigIdx (i : ℕ) : ℕ := if i % 4 = 0 then 0 else 2
+
+/-- The underlying map of `f`: `s₀, s₂, s₄, s₆ ↦ t₀, t₂, t₀, t₂` (and regular elements to `t₀`
+or `t₂`, which is irrelevant). -/
+def zigSing (a : Coord 7 0) : Coord 3 0 := ⟨⟨zigIdx a.idx.val, by unfold zigIdx; split <;> omega⟩⟩
+
+lemma zigSing_dim (a : Coord 7 0) (ha : (str 7 0).dim a = 0) : (str 3 0).dim (zigSing a) = 0 := by
+  revert a; decide
+
+/-- The non-monotone map `f = (t₀, t₂, t₀, t₂)` of singular elements. -/
+def zigF (a : {a : Coord 7 0 // (str 7 0).dim a = 0}) : {b : Coord 3 0 // (str 3 0).dim b = 0} :=
+  ⟨zigSing a.1, zigSing_dim a.1 a.2⟩
+
+/-- `f` preserves singular endpoints (the `lower` and `upper` fields of `SingMap`): `s₀ ↦ t₀` and
+`s₆ ↦ t₂`. -/
+theorem zigF_lower (s : {a : Coord 7 0 // (str 7 0).dim a = 0}) (hs : ∀ t, (str 7 0).FLE s.1 t)
+    (t : Coord 3 0) : (str 3 0).FLE (zigF s).1 t := by
+  revert s t; decide
+
+theorem zigF_upper (s : {a : Coord 7 0 // (str 7 0).dim a = 0}) (hs : ∀ t, (str 7 0).FLE t s.1)
+    (t : Coord 3 0) : (str 3 0).FLE t (zigF s).1 := by
+  revert s t; decide
+
+/-- `f` is not frame-monotone: `s₂ ≼ s₄` but `t₂ ⋠ t₀`. -/
+theorem not_zigF_mono :
+    ¬ ∀ s t : {a : Coord 7 0 // (str 7 0).dim a = 0},
+      (str 7 0).FLE s.1 t.1 → (str 3 0).FLE (zigF s).1 (zigF t).1 := by
+  decide
+
+/-- **AMS Lemma 2.1.53 fails for non-monotone functions.** No bordism `𝕋(7, 0) ⇸ 𝕋(3, 0)`
+relates every singular `a` to `f a`: `s₂ ↦ t₂` and `s₄ ↦ t₀` cross, against bimonotonicity. -/
+theorem not_isBordism_zigSing (R : Coord 7 0 → Coord 3 0 → Prop)
+    (hR : ∀ a, (str 7 0).dim a = 0 → R a (zigSing a)) : ¬ IsBordism (str 7 0) (str 3 0) R :=
+  fun h => h.bimono (a := ⟨2⟩) (a' := ⟨4⟩) (b := ⟨0⟩) (b' := ⟨2⟩) (by decide) (by decide)
+    (hR ⟨2⟩ rfl) (hR ⟨4⟩ rfl)
+
+/-- In particular `f`, which preserves singular endpoints (`zigF_lower`, `zigF_upper`), is the
+singular map of no bordism. -/
+theorem not_exists_bordism_sing_eq_zigF :
+    ¬ ∃ B : Bordism (str 7 0) (str 3 0), B.sing = zigF := by
+  rintro ⟨B, hB⟩
+  exact not_isBordism_zigSing B.rel (fun a ha => by simpa [hB, zigF] using B.rel_sing ⟨a, ha⟩)
+    B.isBordism
+
+/-- The relation of the book's proof of Lemma 2.1.53 for `f`: a singular `a` relates to `f a`, a
+regular `a` (whose neighbours `a - 1`, `a + 1` both exist, `T` being closed) to the `b` with
+`f (a - 1) ≼ b ≼ f (a + 1)`. -/
+def zigBookRel (a : Coord 7 0) (b : Coord 3 0) : Prop :=
+  if a.idx.val % 2 = 0 then b.idx.val = zigIdx a.idx.val
+  else zigIdx (a.idx.val - 1) ≤ b.idx.val ∧ b.idx.val ≤ zigIdx (a.idx.val + 1)
+
+instance : DecidableRel zigBookRel := fun a b => by unfold zigBookRel; infer_instance
+
+/-- The book's relation leaves the regular element `s₃` related to nothing, since `f s₄ ≺ f s₂`. -/
+theorem not_zigBookRel_three (b : Coord 3 0) : ¬ zigBookRel ⟨3⟩ b := by
+  revert b; decide
+
+/-- Hence the book's relation for `f` is not a bordism (it is not even total). -/
+theorem not_isBordism_zigBookRel : ¬ IsBordism (str 7 0) (str 3 0) zigBookRel :=
+  not_isBordism_zigSing _ (by decide)
+
+end Tests
 
 end FCT.Truss

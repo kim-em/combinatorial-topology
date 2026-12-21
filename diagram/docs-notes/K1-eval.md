@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked 3-cell whose cones are classified and whose source resolves has exactly one resolution, so a well-defined value in every Gray model (§8z); the classification of the cones of every checked 3-cell is not established here. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -25,7 +25,9 @@ exactly (§8).
 | `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
 | `Diagram/Internal/Eval/Gray.lean` | `GrayCategory` (mixin on a `Category`), notation `⊲ ⊳ ⊲₃ ⊳₃`, `whiskerLeft_of_eq_id`, `whiskerRight_of_eq_id`, `interchange_congr_left/right`, `interchange_id_left`, `interchange_id_right`. `thinHom`, `thinIso`, `thinBicategory`, `thinBicategory_strict`, `StrictGray` and its instance, `StrictGray.interchange_hom`. |
 | `Diagram/Internal/Eval/GrayEval.lean` | `gray_whiskerLeft_eqToHom`, `gray_eqToHom_whiskerRight`, `grayWhiskerWhisker`. `Gens2G`, `evalEv`, `evalEv_eq`, `evalSeq`, `evalSeq_append`, `evalEv_split`, `evalSeq_congrW`, `evalSeq_whisker`. `Gens2.toGray`, `Gens2.evalSeq_toGray`. |
-| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. `Model3`. `Model2.toModel3`. |
+| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
+| `Diagram/Internal/Eval/Model3H.lean` | `Model3` (with `rel3` on heights and `eq4` on steps), `Model2.toModel3`. |
+| `Diagram/Internal/Eval/Sides.lean` | `SidesRes`, `SidesResolve`, `sidesResolveB`, `Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`, `Model3.rel3_of_sides`. `SidesRes4`, `SidesResolve4`, `sidesResolve4B`, `Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`. `Bd3Read`, `bd3ReadB`. |
 | `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
 | `Diagram/Internal/Eval/Ichg.lean` | `whiskerRight₃Iso`, `grayPair₁`, `grayPair₂`. `Five` (a word cut into `U s₁ M s₂ V` around two events), `five_of_swap`, `Five.ok₁`, `Five.ok₂`, `Five.tgt₁`, `Five.tgt₂`, `Five.e₀`, `Five.e₁`, `Five.α`. `Gens1.evalW_eq₃`. `Gens2G.evalSeq_pair`, `Gens2G.pair₁`, `Gens2G.pair₂`, `Gens2G.ichg`, `Gens2G.evalSeqTo_split₃`, `Gens2G.ichgIn`. |
 | `Diagram/Internal/Eval/Ctr.lean` | `flat_append`. `Ctr`, `Ctr.y'`, `Ctr.src`, `Ctr.tgt`, `Ctr.apply`, `Ctr.OK`. Codes: `Ctr.fwdAt`, `Ctr.bwdAt`, `Ctr.sing`, `Ctr.mid`, `Ctr.body`, `Ctr.code`. `swap_in`, `Ctr.OK.split`, `Ctr.OK.flat_eq`, `Ctr.OK.apply_ok`, `Ctr.OK.apply_tgt`, `Ctr.OK.five`. `Gens2G.ctrIsoLf`, `Gens2G.ctrIso`. |
@@ -58,6 +60,8 @@ exactly (§8).
 | `Tests/Internal/EvalResolve3.lean` | `Mon` is tagged in dimension 3; the associator cell resolves to one 3-event; its cone shifted by one letter resolves on `f f f f`; unshifted and identity cospans are rejected (kernel `decide`); the cell's value in the Gray model and its independence of the resolution. |
 | `Tests/Internal/EvalCtr.lean` | Contraction codes: the hand-written `EH` contractions, and K4's `contractBase` on beads and on a generator with a two-letter source. A typed contraction of `a ; b` and its merged height; the wrong order is rejected. The contraction values of the `EH` scalars in any Gray category. |
 | `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
+| `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
+| `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -74,7 +78,10 @@ not typecheck (`Tests/Internal/Eval.lean`, `Fields missing: eq3`).
   word. `evalW_append` is the unbiased associativity law.
 - `Model2 P B`: a strict 2-category (`Bicategory` + `Bicategory.Strict`). A monoidal category is
   the one-object case (`MonoidalSingleObj`). The test proves that `C ⥤ C` is strict as a
-  one-object 2-category.
+  one-object 2-category. A 3-dimensional declaration `s ⇒ t` is the equation `eq3` between the
+  values of every pair of resolutions of `s` and `t` into heights (several events per height,
+  each height applied right to left, `flat`; the codes of heights are `heightsCode`). One event
+  per height is the case `es.map ([·])` (`heightsCode_singletons`, `flat_singletons`).
 
 Generators are assigned on their **declared** boundaries (`bd1`, `bd2`), so the interpretation
 of a 2-generator is a 2-cell between the values of its declared boundary words.
@@ -506,7 +513,8 @@ list of 3-events is the vertical composite (`evalSeq3`).
 
 *Models.* `Model3` holds the relations in dimensions 1–3 as equations, and every 4-dimensional
 declaration as an equation between the values of two lists of 3-events that form its sides.
-A 2-dimensional model in a strict 2-category gives a 3-dimensional model in its Gray category
+Its 3-relations (`rel3`) are stated on resolutions into heights, as `eq3`. A 2-dimensional
+model in a strict 2-category gives a 3-dimensional model in its Gray category
 (`Model2.toModel3`). There the 3-generators are the equations `eq3`, and the 4-dimensional
 declarations hold because 3-cells are equalities.
 
@@ -1032,15 +1040,97 @@ Then `c` resolves (`Cell.resolve3H?_isSome_of_classified`). It has exactly one r
 every Gray model its value `evalCell3H G r` is the same for every resolution
 (`eval3_wellDefined_of_classified`).
 
+## 8za. The source of a typed 3-cell resolves
+
+`Eval/Resolve3Typed.lean`.
+
+`source_resolves`: the source of a checked, locally typed 3-code with no weak unit in its slices
+(`UF3`) resolves into heights. It is checked (`check_src`) and typed (`localTyped_src`), and it is
+the first slice of the code, so `UF3` says that its 1-dimensional slices have no weak unit; the
+2-dimensional theorem (`hchain_of_typed`, `resolveH_of_chain`) gives `hb` and `hE`.
+
+So the resolution theorem in dimension 3 needs only the classification, typing and decidable
+checks on the presentation: `Resolvable` (§8), `Tagged`, `Tagged3`, `Tagged3Bwd` and `Apex3`
+(`Cell.resolve3H?_isSome_of_typed3`, `eval3_wellDefined_of_typed3`). With K2's `cone3_classify`,
+the classification reduces to `MergeCover` and `hB3` (`Cell.resolve3H?_isSome_of_mergeCover`).
+
+## 8zb. Codes of typed event lists and trees pass the checker
+
+`Eval/TreeCheck.lean`.
+
+* `atom2_check`: the atomic cone of a 2-generator, on its declared source, is checked (from its
+  compilation, `compileCell_inv`, `check_ext`).
+* `ev_check`: the code of an event typed on a checked word is the atomic cone whiskered by the words
+  on its two sides (`check_whiskerRight0_one`, `check_whiskerLeft0_one`), so it checks. Its target
+  is the word after the event (`slices_heights`).
+* `seq_check`: the code of a typed event list checks, with the word after the events as target
+  (`Diag.comp_ok`). `FTree.OK.check`: so does the code of a typed formation tree.
+
+The word is a checked 1-diagram whose source point is positive and has the id of the start point.
+Points are read through their ids, so two decidable checks on the presentation are needed:
+generators with the same id are equal (`GenIdsUnique`, `genIdsUniqueB`), and the declared source
+of every 2-generator starts at a positive point (`SrcPos`, `srcPosB`). With `AtomBdry` and
+`AtomCone`, these are the hypotheses.
+
+Whiskering along the 0-boundary keeps codes checked in every dimension (`whiskerRight0_check`,
+`whiskerLeft0_check`, from K2's `whiskChecks` at `m = 0`). So K2's `localTyped_whiskerRight0`
+and `localTyped_whiskerLeft0` hold with no hypothesis on the check of the whiskered code
+(`localTyped_whiskerRight0'`, `localTyped_whiskerLeft0'`).
+
+## 8zc. The obligations of 3-dimensional declarations
+
+`Eval/Model.lean` (`eq3`), `Eval/Model3.lean` (`rel3`), `Eval/Sides.lean`.
+
+`eq3` and `rel3` quantify over the resolutions of the two sides of a declaration into heights.
+An earlier form quantified over event lists with one event per height (`seqCode`). That form
+imposed nothing on a declaration with a side that holds a height of several events: no event
+list has its code. For example (`Tests/Internal/EvalSides.lean`), let `α : a ⇒ a` and declare
+`R : α ⊗ α = id`, where `α ⊗ α` is one height holding both beads, as contraction produces. No
+event list codes it (`no_events`), so every interpretation of `α` satisfied the old obligation.
+Now every model makes the height `[α, α]` the identity (`R_holds`).
+
+A declaration whose sides do not resolve into heights still imposes nothing. `SidesResolve P`
+(decided by `sidesResolveB`) says that the sides of every 3-dimensional declaration resolve, on
+the source word of the source, with the same final word (`SidesRes`). Under it, each
+declaration's obligation is an equation (`Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`,
+`Model3.rel3_of_sides`).
+
+3-generators are still read with one event per height (`bd3Ev?`). A 3-generator whose boundary
+has a height of several events has no reading. K2's `hB3` (`Bd3Read`, `bd3ReadB`) excludes it
+(§9).
+
+## 8zd. The resolution theorem in dimension 3, final form
+
+`Eval/Resolve3Final.lean`.
+
+**A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) resolves, and has one
+value in every Gray model** (`Cell.resolve3H?_isSome_final`, `eval3_wellDefined_final`). The
+classification of its cones is K2's `cone3_classify_typed`. The resolution of its source is
+`source_resolves` (§8za). The hypotheses on the presentation are decidable checks: lawful labels,
+normal and unit-free atomic cones (`LabelLawful`, `ConesNormal`, `ConesUF`), typed declared
+boundaries matching the atomic cones (`BdTyped`, `AtomBdry`, `AtomCone`, `Atom1Letter`), readable
+3-generator boundaries (`hB3`), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+
+## 8ze. The obligations of 4-dimensional declarations
+
+`Eval/Model3H.lean`, `Eval/Sides.lean`.
+
+`Model3.eq4` quantifies over the resolutions of the two sides of a 4-dimensional declaration
+`S ⇛ T` into steps. These are generator steps and merge cospans (`MStep`, `Steps3OK`,
+`steps3Code`), from the same heights of the source of `S`, valued by `Gens3.evalSteps`, as for
+`evalCell3H`. An earlier form quantified over lists of 3-generator events (`seq3Code`). Like the
+earlier `eq3`, it imposed nothing on a declaration whose sides have interchanger steps or
+heights of several events. `Model3` moved from `Eval/Model3.lean` to `Eval/Model3H.lean`, after
+the steps. `SidesResolve4` (decided by `sidesResolve4B`) says that the sides of every
+4-dimensional declaration resolve. Under it each obligation is an equation
+(`Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`).
+
 ## 9. Not done (next deliveries)
 
-- That a typed tree's code passes the core checker (`Diag.check`). Composition is
-  `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
-  the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
-- **`n = 3`:** the classification of the cones of a checked 3-cell (`ConeClassified`, K2's
-  `cone3_classify`) and the resolution of its source; given these, the resolution theorem is
-  done (§8z).
-- A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
-  (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
-  obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height
-  event lists).
+- **Support boundary: 3-generators are read with one event per height** (`Bd3Read`, decided by
+  `bd3ReadB`, K2's `hB3`). A 3-generator whose declared boundary has a height of several events
+  has no value in a `Gens3`. An example is `θ : α ⊗ α ⇛ id`, with the two beads `α : a ⇒ a` on
+  `a a` at one height. Cells using it are outside the resolution theorem. `diagram_signature`
+  boundaries always have one event per height, so only hand-built presentations reach this
+  case. Lifting it needs merge pieces with local heights (`MPiece`, `heightCode_heightAt`, the
+  sort, the windows, the reader, and K2's column items).

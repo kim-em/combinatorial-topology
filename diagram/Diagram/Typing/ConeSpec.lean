@@ -33,7 +33,7 @@ theorem compileDecl_inv {sig : Signature} {i : Nat} {decl : GenDecl} {sig' : Sig
         dg = some ⟨0, Diag.point ⟨⟨i, 0⟩, .pos⟩⟩) ∨
       (decl.kind = .relation ∧ sig' = sig ∧ dg = none) ∨
       ∃ n s t e rows d, decl.bdry = some ⟨n, s, t⟩ ∧ decl.kind = .cell ∧
-        compileCell sig ⟨i, n + 1⟩ n s t = .ok (e, rows, d) ∧
+        compileCell sig ⟨i, n + 1⟩ n s t decl.invertible = .ok (e, rows, d) ∧
         sig' = { gens := sig.gens ++ [e], rules := sig.rules ++ rows } ∧ dg = some ⟨n + 1, d⟩ := by
   unfold compileDecl at h
   split at h
@@ -116,9 +116,9 @@ theorem liftE_ok {α : Type} {k : CoreError → PresErrorKind} {x : Except CoreE
   cases x <;> simp [liftE] at h ⊢; exact h
 
 /-- What compiling a cell checks about its atomic cone. -/
-theorem compileCell_inv {sig : Signature} {g : Gen} {n : Nat} {s t : Diag n} {e : GenEntry}
-    {rows : List LabelRule} {d : Diag (n + 1)}
-    (h : compileCell sig g n s t = .ok (e, rows, d)) :
+theorem compileCell_inv {sig : Signature} {g : Gen} {n : Nat} {s t : Diag n} {inv : Bool}
+    {e : GenEntry} {rows : List LabelRule} {d : Diag (n + 1)}
+    (h : compileCell sig g n s t inv = .ok (e, rows, d)) :
     let sig' : Signature := { gens := sig.gens ++ [e], rules := sig.rules ++ rows }
     e.gen = g ∧ (∃ ls lt fwd bwd, coneOver g ls sig n s [] = .ok fwd ∧
         coneOver g lt sig n t [] = .ok bwd ∧ d = Diag.mk s [⟨fwd, bwd⟩]) ∧
@@ -139,10 +139,22 @@ theorem compileCell_inv {sig : Signature} {g : Gen} {n : Nat} {s t : Diag n} {e 
     | ok u => rfl
   · rw [htgt]; exact congrArg _ (not_not.mp hne)
 
+/-- Compiling a cell copies the declaration's invertibility flag into its entry. -/
+theorem compileCell_invertible {sig : Signature} {g : Gen} {n : Nat} {s t : Diag n} {inv : Bool}
+    {e : GenEntry} {rows : List LabelRule} {d : Diag (n + 1)}
+    (h : compileCell sig g n s t inv = .ok (e, rows, d)) : e.invertible = inv := by
+  unfold compileCell at h
+  simp only [bind, Except.bind] at h
+  repeat' (split at h)
+  all_goals try (cases h; done)
+  simp only [pure, Except.pure, Except.ok.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, -, -⟩ := h
+  rfl
+
 /-- **The atomic cone of a positive-dimensional generator is a compiled cell.** -/
 theorem coneOf_succ {P : CheckedPres} {g : Gen} {n : Nat} {cg : Diag (n + 1)}
     (h : coneOf P g = some ⟨n + 1, cg⟩) : ∃ s t e rows sig₀,
-      compileCell sig₀ g n s t = .ok (e, rows, cg) ∧
+      compileCell sig₀ g n s t e.invertible = .ok (e, rows, cg) ∧
         SigExt { gens := sig₀.gens ++ [e], rules := sig₀.rules ++ rows } P.sig := by
   unfold coneOf at h
   split at h
@@ -159,6 +171,7 @@ theorem coneOf_succ {P : CheckedPres} {g : Gen} {n : Nat} {cg : Diag (n + 1)}
         obtain rfl := eq_of_heq h1
         have hg : (⟨g.id, n + 1⟩ : Gen) = g := by cases g; simp_all
         rw [hg] at hc
+        rw [← compileCell_invertible hc] at hc
         exact ⟨s, t, e, rows, s₀, hc, hext⟩
     · cases h
   · cases h

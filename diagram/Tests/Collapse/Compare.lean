@@ -132,7 +132,7 @@ def eH (regs : List FrameLabel) (k : Nat) : Diag 2 :=
 /-- `Mon`'s signature with H's ports for `e` and the two composites `x → f → e`. -/
 def sigH : Signature :=
   { gens := Mon.sig.gens.map fun g => if g.gen.id = 3 then
-      ⟨⟨3, 2⟩, true, [(lS1, ⟨0, 0⟩), (lT1, ⟨0, 0⟩), (lR0, ⟨0, 0⟩), (lR1, ⟨0, 0⟩), (lF, ⟨1, 1⟩)]⟩ else g
+      ⟨⟨3, 2⟩, true, [(lS1, ⟨0, 0⟩), (lT1, ⟨0, 0⟩), (lR0, ⟨0, 0⟩), (lR1, ⟨0, 0⟩), (lF, ⟨1, 1⟩)], false⟩ else g
     rules := [⟨some ⟨⟨.source, 0⟩, [[]]⟩, ⟨1, 1⟩, some lF, ⟨3, 2⟩, some lR0⟩,
               ⟨some ⟨⟨.target, 0⟩, [[]]⟩, ⟨1, 1⟩, some lF, ⟨3, 2⟩, some lR1⟩] ++ Mon.sig.rules }
 
