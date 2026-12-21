@@ -43,6 +43,7 @@ public import FCT.Geometry.CornerChart
 public import FCT.Geometry.BoundaryInterval
 public import FCT.Geometry.MarkedManifold
 public import FCT.Geometry.BoundaryCharts
+public import FCT.Geometry.ThinShellable
 
 /-!
 # Geometric FCT
@@ -103,5 +104,7 @@ cube (`FCT.Geometry.BoundaryInterval`); so a compactified tangle has half-cube c
 boundary of its realised marked set and proper flat charts in the closed cube; a marked set with
 proper flat charts is a Mathlib topological manifold with boundary, with the expected interior and
 boundary (`FCT.Geometry.MarkedManifold`, importing only Mathlib), so a compactified tangle is one
-(`FCT.Geometry.BoundaryCharts`).
+(`FCT.Geometry.BoundaryCharts`); and shellings and Björner's thinness, with the two-element chain
+refuting thinness without the adjoined bottom and top (`FCT.Geometry.ThinShellable`, importing only
+Tau Ceti).
 -/

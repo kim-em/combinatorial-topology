@@ -1,6 +1,7 @@
 module
 
 public import Diagram.Typing.Point
+public import Diagram.Core.Rules
 public import Diagram.Theory.Normalize.Relative
 public import Batteries.Data.Except
 
@@ -23,7 +24,8 @@ Frame labels are therefore part of the morphisms, so normalisation over this lev
 orientations, not only generator names.
 
 `labLevel sig` is rigid for every signature (`labLevel_rigid`: incidences strictly raise
-dimension); N3 no longer needs rigidity, but it makes iso tests identity tests.  The
+the rank `rk`, dimension then zero orientation; a cancellation step of an invertible generator
+keeps the dimension, decision 13); N3 no longer needs rigidity, but it makes iso tests identity tests.  The
 remaining category laws hold when the label table is *closed* on valid incidences and
 *associative* (`LabelLawful sig`).  This is a property of the finite table: `labelLawful?`
 decides it (`labelLawful?_sound`), and `lawful_labLevel` gives `Lawful (labLevel sig)`, the
@@ -94,26 +96,49 @@ abbrev labLevel : Level where
 
 /-! ## Unpacking the level-zero check -/
 
-set_option linter.unusedSimpArgs false in
-theorem stepOK_iff {a b : Cell0} {l : Option FrameLabel} :
+theorem ptOK_iff {a : Cell0} : ptOK sig a ↔ (∃ e, findGen sig a.gen = .ok e) ∧ oriOK sig a = true := by
+  unfold ptOK
+  simp only [ops0]
+  rcases h1 : findGen sig a.gen with e | ea <;> rcases h2 : oriOK sig a with _ | _ <;>
+    simp [h1, h2, bind, Except.bind, raise, pure, Except.pure]
+
+/-- A typed incidence: two valid points, joined by a cancellation step (decision 13) or by an
+incidence that strictly raises dimension with a valid label. -/
+theorem stepOK_iff' {a b : Cell0} {l : Option FrameLabel} :
+    stepOK sig a l b ↔ ptOK sig a ∧ ptOK sig b ∧
+      (isCancel sig a b l = true ∨ (a.gen.dim < b.gen.dim ∧ checkLabel sig a.gen b.gen l = .ok ())) ∧
+        portOK sig a l b := by
+  unfold stepOK
+  rw [checkR_step_iff', ptOK_iff, ptOK_iff]
+  simp only [true_and]
+  tauto
+
+/-- For a directed signature, a typed incidence strictly raises dimension. -/
+theorem stepOK_iff (hd : directed sig = true) {a b : Cell0} {l : Option FrameLabel} :
     stepOK sig a l b ↔ ptOK sig a ∧ ptOK sig b ∧ a.gen.dim < b.gen.dim ∧
       checkLabel sig a.gen b.gen l = .ok () ∧ portOK sig a l b := by
-  unfold stepOK ptOK
-  rw [← and_assoc, ← and_assoc, ← and_assoc, and_congr_left_iff]
-  intro _
-  rw [and_assoc, and_assoc]
-  simp only [ops0]
-  rcases h1 : findGen sig a.gen with e | ea <;>
-    rcases h2 : findGen sig b.gen with e' | eb <;>
-    by_cases h3 : a.gen.dim < b.gen.dim <;>
-    rcases h4 : checkLabel sig a.gen b.gen l with e'' | _ <;>
-    simp [h1, h2, h3, h4, bind, Except.bind, raise, pure, Except.pure]
+  rw [stepOK_iff', isCancel_directed hd]
+  simp only [Bool.false_eq_true, false_or, and_assoc]
 
-theorem stepOK_dim {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig a l b) :
-    a.gen.dim < b.gen.dim := ((stepOK_iff sig).mp h).2.2.1
+/-- The rank of a point: dimension first, then zero orientation above the others.  Typed
+incidences strictly raise it. -/
+def rk (c : Cell0) : Nat := 2 * c.gen.dim + if c.ori = .zero then 1 else 0
+
+theorem stepOK_rank {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig a l b) : rk a < rk b := by
+  obtain ⟨-, -, hc | ⟨hd, -⟩, -⟩ := (stepOK_iff' sig).mp h
+  · obtain ⟨rfl, ho, -⟩ := isCancel_iff.mp hc
+    simp [rk, ho]
+  · unfold rk; split <;> split <;> omega
+
+theorem stepOK_dim_le {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig a l b) :
+    a.gen.dim ≤ b.gen.dim := by
+  have := stepOK_rank sig h; unfold rk at this; split at this <;> split at this <;> omega
+
+theorem stepOK_dim (hd : directed sig = true) {a b : Cell0} {l : Option FrameLabel}
+    (h : stepOK sig a l b) : a.gen.dim < b.gen.dim := ((stepOK_iff sig hd).mp h).2.2.1
 
 theorem stepOK_ne {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig a l b) : a ≠ b := by
-  intro e; subst e; exact absurd (stepOK_dim sig h) (lt_irrefl _)
+  intro e; subst e; exact absurd (stepOK_rank sig h) (lt_irrefl _)
 
 /-! ## Lawfulness -/
 
@@ -132,10 +157,17 @@ theorem labComp_ok (hL : LabelLawful sig) {a b c : Cell0} {l₁ l₂ : Option Fr
     (h₁ : stepOK sig a l₁ b) (h₂ : stepOK sig b l₂ c) : stepOK sig a (labComp sig l₁ b l₂ c) c := by
   obtain ⟨l, hl, hc, hp⟩ := hL.closed a l₁ b l₂ c h₁ h₂
   have e : labComp sig l₁ b l₂ c = l := by simp [labComp, hl]
-  rw [e, stepOK_iff]
-  have := (stepOK_iff sig).mp h₁
-  have := (stepOK_iff sig).mp h₂
-  exact ⟨by tauto, by tauto, by omega, hc, hp⟩
+  rw [e, stepOK_iff']
+  obtain ⟨pa, -, k1, -⟩ := (stepOK_iff' sig).mp h₁
+  obtain ⟨-, pc, k2, -⟩ := (stepOK_iff' sig).mp h₂
+  refine ⟨pa, pc, Or.inr ⟨?_, hc⟩, hp⟩
+  -- at most one of the two is a cancellation step, and the other raises dimension
+  rcases k1 with k1 | ⟨d1, -⟩ <;> rcases k2 with k2 | ⟨d2, -⟩
+  · obtain ⟨rfl, -, -, -⟩ := isCancel_iff.mp k1
+    exact absurd (isCancel_iff.mp k2).2.1 (by simp)
+  · obtain ⟨rfl, -, -, -⟩ := isCancel_iff.mp k1; simpa using d2
+  · obtain ⟨rfl, -, -, -⟩ := isCancel_iff.mp k2; simpa using d1
+  · omega
 
 theorem morOK_step {f : LMor} (hne : f.1 ≠ f.2.2) :
     (labLevel sig).MorOK f ↔ stepOK sig f.1 f.2.1 f.2.2 := by
@@ -164,11 +196,11 @@ theorem lawful_labLevel (hL : LabelLawful sig) : Lawful (labLevel sig) where
   src_ok f hf := by
     by_cases he : f.1 = f.2.2
     · exact ((morOK_id he).mp hf).2
-    · exact ((stepOK_iff sig).mp ((morOK_step he).mp hf)).1
+    · exact ((stepOK_iff' sig).mp ((morOK_step he).mp hf)).1
   tgt_ok f hf := by
     by_cases he : f.1 = f.2.2
     · show ptOK sig f.2.2; rw [← he]; exact ((morOK_id he).mp hf).2
-    · exact ((stepOK_iff sig).mp ((morOK_step he).mp hf)).2.1
+    · exact ((stepOK_iff' sig).mp ((morOK_step he).mp hf)).2.1
   src_comp f g h := by
     obtain ⟨a, l, b⟩ := f; obtain ⟨c, l', d⟩ := g
     change b = c at h; subst h
@@ -240,7 +272,7 @@ theorem lawful_labLevel (hL : LabelLawful sig) : Lawful (labLevel sig) where
       lcomp_steps ha hbd, hL.assoc _ _ _ _ _ _ _ sf sg sk]
 
 /-- **The label level is rigid** (for every signature): mutually inverse valid morphisms are
-identities, since a step strictly raises dimension. -/
+identities, since a step strictly raises the rank `rk`. -/
 theorem labLevel_rigid (f g : (labLevel sig).Mor) (hf : (labLevel sig).MorOK f)
     (hg : (labLevel sig).MorOK g) (h₁ : (labLevel sig).tgt f = (labLevel sig).src g)
     (h₂ : (labLevel sig).tgt g = (labLevel sig).src f) :
@@ -253,10 +285,10 @@ theorem labLevel_rigid (f g : (labLevel sig).Mor) (hf : (labLevel sig).MorOK f)
       have := ((morOK_id (f := (a', l, a')) rfl).mp hf).1
       simp only at this; subst this; rfl
     · exfalso
-      have df := stepOK_dim sig ((morOK_step (f := (a', l, b)) h1).mp hf)
+      have df := stepOK_rank sig ((morOK_step (f := (a', l, b)) h1).mp hf)
       by_cases h2 : b = a'
       · exact h1 h2.symm
-      · have dg := stepOK_dim sig ((morOK_step (f := (b, l', a')) h2).mp hg)
+      · have dg := stepOK_rank sig ((morOK_step (f := (b, l', a')) h2).mp hg)
         simp only at df dg
         omega
 
@@ -351,9 +383,13 @@ theorem mem_labelsInto {a b : Cell0} {l : Option FrameLabel}
     exact ⟨_, hm, rfl⟩
 
 theorem mem_steps {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig a l b) : (a, l, b) ∈ steps sig := by
-  have := (stepOK_iff sig).mp h
+  obtain ⟨pa, pb, k, -⟩ := (stepOK_iff' sig).mp h
+  have hl : l ∈ labelsInto sig b := by
+    rcases k with k | ⟨-, k⟩
+    · obtain ⟨-, -, rfl, -⟩ := isCancel_iff.mp k; simp [labelsInto]
+    · exact mem_labelsInto k
   simp only [steps, List.mem_filter, List.mem_flatMap, List.mem_map, decide_eq_true_eq]
-  exact ⟨⟨a, mem_cells this.1, b, mem_cells this.2.1, l, mem_labelsInto this.2.2.2.1, rfl⟩, h⟩
+  exact ⟨⟨a, mem_cells pa, b, mem_cells pb, l, hl, rfl⟩, h⟩
 
 variable (sig)
 

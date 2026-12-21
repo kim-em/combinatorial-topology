@@ -278,6 +278,22 @@ theorem compose?_ext (H : SigExt sig sig') {l₁ l₂ : Option FrameLabel} {mid 
   rw [hf] at h
   exact h
 
+theorem isInvertible_ext (H : SigExt sig sig') {g : Gen} (h : ∃ e, findGen sig g = .ok e) :
+    isInvertible sig' g = isInvertible sig g := by
+  obtain ⟨e, he⟩ := h
+  unfold findGen at he
+  rcases hf : sig.find? g with _ | e'
+  · rw [hf] at he; cases he
+  unfold isInvertible; rw [hf, find?_ext H hf]
+
+theorem oriOK_ext (H : SigExt sig sig') {c : Cell0} (h : ∃ e, findGen sig c.gen = .ok e) :
+    oriOK sig' c = oriOK sig c := by
+  unfold oriOK; rw [isInvertible_ext H h]
+
+theorem isCancel_ext (H : SigExt sig sig') {a b : Cell0} {l : Option FrameLabel}
+    (h : ∃ e, findGen sig a.gen = .ok e) : isCancel sig' a b l = isCancel sig a b l := by
+  unfold isCancel; rw [isInvertible_ext H h]
+
 /-- **Level zero accepts more over a larger signature.** -/
 theorem opsExt0 (H : SigExt sig sig') : OpsExt (ops0 sig) (ops0 sig') where
   dim := rfl
@@ -285,27 +301,21 @@ theorem opsExt0 (H : SigExt sig sig') : OpsExt (ops0 sig) (ops0 sig') where
   bwd := rfl
   idR := rfl
   checkD c h := by
-    simp only [ops0] at h ⊢
-    obtain ⟨e, he, h⟩ := bind_ok.mp h
-    rw [findGen_ext H he]
-    exact h
+    obtain ⟨⟨e, he⟩, ho⟩ := checkD0_iff.mp h
+    exact checkD0_iff.mpr ⟨⟨e, findGen_ext H he⟩, by rw [oriOK_ext H ⟨e, he⟩]; exact ho⟩
   checkR r c y h := by
     cases r with
     | id => exact h
     | step a b l =>
-      simp only [ops0] at h ⊢
-      by_cases hac : a ≠ c
-      · simp [hac, raise, bind, Except.bind] at h
-      simp only [hac, ↓reduceIte] at h ⊢
-      obtain ⟨_, ha, h⟩ := bind_ok.mp h
-      obtain ⟨_, hb, h⟩ := bind_ok.mp h
-      rw [findGen_ext H ha, findGen_ext H hb]
-      simp only [bind, Except.bind] at h ⊢
-      split at h
-      · obtain ⟨⟨⟩, hl, h⟩ := bind_ok.mp h
-        rw [ite_eq_left ‹_›, checkLabel_ext H hl]
-        exact h
-      · simp [raise] at h
+      obtain ⟨hac, hy⟩ := checkR0_step_ok sig h
+      subst hac hy
+      obtain ⟨-, ⟨ea, hea⟩, ⟨eb, heb⟩, oa, ob, k⟩ := checkR_step_iff'.mp h
+      refine checkR_step_iff'.mpr ⟨rfl, ⟨ea, findGen_ext H hea⟩, ⟨eb, findGen_ext H heb⟩,
+        by rw [oriOK_ext H ⟨ea, hea⟩]; exact oa, by rw [oriOK_ext H ⟨eb, heb⟩]; exact ob, ?_⟩
+      rw [isCancel_ext H ⟨ea, hea⟩]
+      rcases k with k | ⟨d, k⟩
+      · exact Or.inl k
+      · exact Or.inr ⟨d, checkLabel_ext H k⟩
   comp x f g h h' := by
     cases f with
     | id => exact h'

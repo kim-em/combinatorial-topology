@@ -48,11 +48,14 @@ structure FrameLabel where
 (the *ports*), each typed by the generator that sits at it in the boundary.  K1 computes
 `ports` from the generator's boundary; K0 takes them as given data and checks against them:
 an incidence `a → b` labelled `l` needs `(l, a.gen)` among `b`'s ports.  An unframed
-(merely oriented) generator has `framed = false` and its incidences carry no label. -/
+(merely oriented) generator has `framed = false` and its incidences carry no label.
+An *invertible* generator (`invertible = true`, decision 13; homotopy-rs `Generator::invertible`)
+may also occur with negative and zero orientation; K1 copies the flag from the declaration. -/
 structure GenEntry where
   gen : Gen
   framed : Bool := true
   ports : List (FrameLabel × Gen) := []
+  invertible : Bool := false
   deriving DecidableEq, Repr
 
 /-- A row of the label composition table: an incidence `a → mid` labelled `first`

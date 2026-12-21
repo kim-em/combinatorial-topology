@@ -89,6 +89,19 @@ Rationale: in the internal language a cell is built by attaching generators, so 
 needs a way to choose an occurrence just as `apply` does. Reusing the existing `#k`
 convention adds no new concept.
 
+### Internal mode: evaluation of 3-generators (K1)
+
+A model evaluates a 3-generator through its declared boundary, read with one event per height
+(`Diagram.Internal.Eval.Bd3Read`, decided by `bd3ReadB`). Boundaries written in
+`diagram_signature` are built from generators, composites and juxtaposition, so they always
+have one event per height. A presentation built by hand can declare a 3-generator whose boundary
+has a height of several events, for example the two beads `α : a ⇒ a` side by side on `a a` as
+one height, as `contract` produces. Such a generator has no value in a model, and the resolution
+theorem in dimension 3 does not cover cells that use it. `bd3ReadB P = true` excludes it.
+Three- and four-dimensional declarations are evaluated on every resolution of their sides into
+heights or steps (`Model2.eq3`, `Model3.eq4`). `sidesResolveB` and `sidesResolve4B` check that
+those sides resolve, so that no declaration's obligation is vacuous.
+
 ### Internal mode: homotopy moves `contract` / `expand` (K4/K5, approved by the manager)
 
 Interface change (additive): two internal-only commands. Every existing command, script and
@@ -149,6 +162,50 @@ deterministic bounded search (`Diagram.Internal.Expand.expandCandidates`, at mos
 `expand` with several candidates is rejected with `select/ambiguous`, and `#k` chooses the
 `k`-th. Persisted scripts store the heights, the direction, the path and `k`. The elaborated
 term is a literal code that the kernel rechecks without searching.
+
+### Internal mode: invertible generators in `diagram_signature` (decision 13)
+
+Interface change (additive): two new items of `diagram_signature`. Existing signatures are
+unchanged, and a cell is directed unless it is marked.
+
+```
+sigItem ::= …
+          | "invertible" "cell" ident+ ":" dterm ("=>" | "⇒") dterm   -- invertible cells
+          | "invertible" ident+                                       -- mark cells declared above
+```
+
+```
+diagram_signature Walk where
+  object A B
+  arrow f g : A -> B
+  invertible cell alpha : f => g     -- prefix form
+
+diagram_signature Walk' where
+  object A B
+  arrow f g : A -> B
+  cell alpha : f => g
+  invertible alpha                   -- separate line, after the declaration
+```
+
+The two forms mean the same: the generator's `GenDecl.invertible` flag, which `compileDecl`
+copies into its signature entry (`GenEntry.invertible`). Ports, label rows and the atomic cone
+do not depend on it. An invertible generator may also occur with negative orientation (its
+inverse `α⁻¹ : g ⇒ f`) and zero orientation (the cancellation bubbles); a directed one may not.
+Only cells of dimension at least 2 can be invertible for now; invertible arrows are reserved for
+later, with the same prefix.
+
+In the kernel (`Diag.check`, level zero) a point of a directed generator must be positive
+(`ErrorKind.orientation`, Conventions `type/orientation`), and the only incidence between equal
+generators is the *cancellation step* `α → α⁰` of an invertible `α` (unlabelled; its label rows are
+computed with the other rows, `cancelRows`). Typed checking with the signature's own invertible
+generators is `LocalTypedP` (`checkLocalP`); for a directed signature it is `LocalTyped`.
+
+| Code | When | Message |
+|---|---|---|
+| `select/no-match` | `invertible α` with no `α` declared above | `` `invertible α`: no generator `α` is declared above `` |
+| `decode/duplicate-name` | `α` is marked invertible twice (either form) | `` `α` is already declared invertible `` |
+| `type/dimension` | `invertible A` for an object or a relation | `` `A` is an object; only cells can be invertible `` (`… is a relation; …`) |
+| `unsupported/invertible` | an invertible generator of dimension below 2 | `` `f` has dimension 1; invertible generators of dimension below 2 are not supported yet `` |
 
 ### Conventional mode: occurrence tie-break `apply r #k` (D1, approved by the manager)
 

@@ -140,8 +140,8 @@ theorem comp0_enc0 (hL : LabelLawful sig) {f g : LMor} (hf : (labLevel sig).MorO
     · have s1 := (morOK_step (sig := sig) (f := (a, l, b)) h1).mp hf
       have s2 := (morOK_step (sig := sig) (f := (b, l', d)) h2).mp hg
       have had : a ≠ d := by
-        have d1 := stepOK_dim sig s1
-        have d2 := stepOK_dim sig s2
+        have d1 := stepOK_rank sig s1
+        have d2 := stepOK_rank sig s2
         dsimp only at d1 d2
         intro e; subst e; omega
       obtain ⟨l₀, hl, -, -⟩ := hL.closed a l b l' d s1 s2

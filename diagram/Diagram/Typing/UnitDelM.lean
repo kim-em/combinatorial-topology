@@ -33,8 +33,12 @@ theorem eq_id_of_dim0 {f : LMor} (hf : (labLevel sig).MorOK f) (h : f.2.2.gen.di
   · subst he
     have : l = none := ((morOK_id (sig := sig) (f := (a, l, a)) rfl).mp hf).1
     subst this; exact ⟨rfl, rfl⟩
-  · have := stepOK_dim sig ((morOK_step (sig := sig) (f := (a, l, b)) he).mp hf)
-    simp only at h this; omega
+  · obtain ⟨-, -, k, -⟩ := (stepOK_iff' sig).mp ((morOK_step (sig := sig) (f := (a, l, b)) he).mp hf)
+    simp only at h k
+    rcases k with k | ⟨d, -⟩
+    · obtain ⟨hb, -, -, -, hd⟩ := isCancel_iff.mp k
+      rw [hb] at h; simp only at h; omega
+    · omega
 
 section Fibre
 

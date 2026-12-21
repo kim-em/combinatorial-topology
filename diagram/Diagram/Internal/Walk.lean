@@ -160,21 +160,8 @@ theorem fwdSound_ops0 (sig : Signature) : FwdSound (ops0 sig) := by
   cases r with
   | id => simpa [ops0] using h
   | step a b l =>
-    simp only [ops0] at h ⊢
-    by_cases had : a = d
-    · subst had
-      simp only [ite_true]
-      by_cases hd : a.gen.dim < b.gen.dim
-      · simp only [ne_eq, not_true_eq_false, ite_false, hd, ite_true] at h
-        obtain ⟨_, -, h⟩ := bind_ok.mp h
-        obtain ⟨_, -, h⟩ := bind_ok.mp h
-        obtain ⟨_, -, h⟩ := bind_ok.mp h
-        simpa [pure, Except.pure] using h
-      · simp [hd, raise, bind, Except.bind] at h
-        obtain ⟨_, -, h⟩ := bind_ok.mp h
-        obtain ⟨_, -, h⟩ := bind_ok.mp h
-        simp at h
-    · simp [had, raise, bind, Except.bind] at h
+    obtain ⟨rfl, rfl⟩ := checkR0_step_ok sig h
+    simp [ops0]
 
 /-- The successor operations are forward sound. -/
 theorem fwdSound_succOps : FwdSound (succOps o) := by
