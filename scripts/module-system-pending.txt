@@ -7,6 +7,7 @@ Diagram.Widget.Edit               # [U0]
 Diagram.Widget.Panel              # [U0]
 Diagram.Widget.Scene              # [U0]
 Diagram.Widget.Reader             # [U1] (imports Diagram.Widget.Scene)
+Diagram.Widget.Replace            # [U2] (imports Diagram.Widget.Reader; the Widget files convert together)
 Diagram.Theory.Normalize.Interval      # [N1] imports Theory.Shape.Level (pending); convert after it
 Diagram.Theory.Normalize.Oracle        # [N1] imports Theory.Normalize.Interval (pending)
 Diagram.Theory.Normalize.Bundle        # [N1] imports Theory.Normalize.Interval (pending)
@@ -32,6 +33,8 @@ Diagram.Theory.Normalize.Relative.Glob       # [N3] imports the pending Relative
 Diagram.Theory.Normalize.Relative.AgreeN2    # [N3] imports Theory.Normalize.Interval (pending)
 Diagram.Theory.Normalize.Relative.NfEq       # [N3] imports Relative.AgreeN2 (pending)
 Diagram.Theory.Normalize.Relative.Memo       # [N3] imports Relative.Least (pending)
+Diagram.Theory.Normalize.Relative.Iso        # [N3b] imports Theory.Shape.Level (pending)
+Diagram.Theory.Normalize.Relative.IsoNormal  # [N3b] imports Relative.Correct (pending)
 Diagram.Theory.Normalize.Relative            # [N3] imports the pending Relative files above
 Diagram.Internal                  # [K1] imports Diagram.Core (pending); convert after it
 Diagram.Internal.Build            # [K1] imports Diagram.Core (pending)
@@ -44,7 +47,13 @@ Diagram.Internal.Presentation     # [K1] imports Diagram.Core (pending)
 Diagram.Internal.Spec             # [K1] imports Diagram.Core (pending)
 Diagram.Internal.Walk             # [K1] imports Diagram.Core (pending)
 Diagram.Tactic.Internal           # [K1] imports Diagram.Internal, Template.Compile (pending)
-Diagram                           # [C0/K0/U0/T0/K1] after the files above
+Diagram.Typing.Point              # [K2] imports Diagram.Core (pending)
+Diagram.Typing.Label              # [K2] imports Typing.Point, Theory.Normalize.Relative (pending)
+Diagram.Typing.Decode             # [K2] imports Typing.Label (pending)
+Diagram.Typing.Nbhd               # [K2] imports Typing.Decode (pending)
+Diagram.Typing.Typed              # [K2] imports Typing.Nbhd, Diagram.Internal.Cell (pending)
+Diagram.Typing                    # [K2] imports the pending Typing files above
+Diagram                           # [C0/K0/U0/T0/K1/K2] after the files above
 FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
 DiagramTauCeti                       # [TC] imports the pending diagram tactic files below
 DiagramTauCeti.Presentation          # [TC] imports Diagram.Tactic.Template.Command (pending)
