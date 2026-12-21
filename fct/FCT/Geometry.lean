@@ -39,6 +39,7 @@ public import FCT.Geometry.AmbientDisk
 public import FCT.Geometry.ProperTangle
 public import FCT.Geometry.HalfChart
 public import FCT.Geometry.ProductReal
+public import FCT.Geometry.CornerChart
 
 /-!
 # Geometric FCT
@@ -91,5 +92,7 @@ fibrewise open tower over a point is a closed PL cube with interior its old part
 realised marked set in its boundary (`FCT.Geometry.ProperTangle`); and the half-cube charts at
 boundary points: half-cube charts from ambient PL homeomorphisms and their transport along dual
 cells (`FCT.Geometry.HalfChart`), the realisation of a product poset as the product of the
-realisations with product charts (`FCT.Geometry.ProductReal`), both importing only Tau Ceti.
+realisations with product charts (`FCT.Geometry.ProductReal`), and half-cube charts at the
+corner of a product, transported to the dual cell of any point whose closed lower interval is
+such a product (`FCT.Geometry.CornerChart`), all importing only Tau Ceti.
 -/
