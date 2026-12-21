@@ -27,6 +27,7 @@ public import FCT.Truss.TowerCoarsening
 public import FCT.Truss.TopNormalisation
 public import FCT.Truss.TopReflection
 public import FCT.Truss.TowerNormalForm
+public import FCT.Truss.NormalTower
 public import FCT.Truss.ZIter
 
 /-!
@@ -58,7 +59,8 @@ with the top-then-lower factorisation as a theorem (`FCT.Truss.TowerCoarsening`)
 normaliser of a labelled tower, Wei's Construction 2.41 and Lemmas 2.42–2.43
 (`FCT.Truss.TopNormalisation`); Prop. 2.44 and Thm. 2.45 as an instance of
 `Diagram.Theory.Reflection` (`FCT.Truss.TopReflection`); and normal forms of labelled towers,
-Construction 2.48 (`FCT.Truss.TowerNormalForm`).  Design
+Construction 2.48 (`FCT.Truss.TowerNormalForm`), with normality and idempotence of the normal
+form (`FCT.Truss.NormalTower`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and the Mathlib-only
