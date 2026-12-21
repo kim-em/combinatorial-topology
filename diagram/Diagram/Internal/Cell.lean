@@ -1,5 +1,7 @@
-import Diagram.Internal.Build
-import Diagram.Internal.Walk
+module
+
+public import Diagram.Internal.Build
+public import Diagram.Internal.Walk
 
 /-!
 # Diagram.Internal.Cell — checked presentations, diagrams and cells
@@ -17,6 +19,8 @@ composition carry proofs (`Cell.identity`, `Cell.comp`, using the walk lemmas be
 attachment and whiskering are checked dynamically (`Cell.attach?`, …) and return `none` when
 the result fails `Diag.check`, never an unchecked cell.
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 

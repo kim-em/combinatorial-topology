@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Bundle
+module
+
+public import Diagram.Theory.Normalize.Bundle
 
 /-!
 # Diagram.Theory.Normalize.Tower — the two-stage normaliser of height-2 towers
@@ -27,6 +29,8 @@ own class of coarsenings.  `Diagram.Theory.Normalize.TowerReflection` proves the
 composite terminal among all tower coarsenings (`normalize2_isTop`), by the Galois
 insertion of Transfer Prop. 2.44 (`towerGI`) and `Diagram.Theory.Reflection`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

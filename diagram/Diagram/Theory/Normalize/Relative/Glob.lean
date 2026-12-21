@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Correct
+module
+
+public import Diagram.Theory.Normalize.Relative.Correct
 
 /-!
 # Normalisation preserves globularity
@@ -20,6 +22,8 @@ construction; `GlobInv.iter` gives it in every dimension, and `relNorm_globular`
 `absNorm_globular` are HRV Lemma `normalisation-invariant` and Proposition
 `normalisation-globular` for thin labels.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 
