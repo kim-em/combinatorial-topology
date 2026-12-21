@@ -28,3 +28,4 @@ rev = "234714a1a489a8e5fb9e014c0882eb7973da31ee"
 
 [[lean_lib]]
 name = "FCT"
+globs = ["FCT", "FCT.+"]

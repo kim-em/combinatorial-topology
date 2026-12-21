@@ -1,12 +1,12 @@
 module
 
 public import TauCeti.Order.Fin.Clamp
-public import Diagram
 
 /-!
 # Integration smoke test
 
-Proves that the `fct` package sees both `diagram` and a Tau Ceti module on one Mathlib pin.
+Proves that the `fct` package imports a Tau Ceti module (as a Lean `module`); `FCT.DiagramSmoke`
+adds `diagram` on the same Mathlib pin.
 `TauCeti.Order.Fin.Clamp` is chosen for its tiny import closure; replace it with real
 dependencies as `FCT.Truss` grows.
 -/
