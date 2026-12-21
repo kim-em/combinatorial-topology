@@ -19,12 +19,13 @@ Diagrams with weak units under their cones do not resolve exactly (§8).
 | `Diagram/Internal/Eval/Interchange.lean` | `strictInterchange` (and `'`, `''` with arbitrary reassociations). Words in five blocks (`take₅_fst` …), `evOK_of_split`, `evApply_split`. `Gens2.evalEv_split`, `evalSeq_pair`, `evalW_eq₃`. `interchange_ok₁`, `interchange_ok₂`, `interchange_tgt`, `Gens2.evalSeq_interchange`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
+| `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB` and `AtomBdry`/`atomBdryB`. `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
 | `Tests/Internal/EvalHeight.lean` | The contracted beads (RV Example 1): one height, read back by `resolveH`, with the value of the uncontracted diagram. |
 | `Tests/Internal/EvalGComp.lean` | The trees `(m ▷ f) ; m` and `f ◁ m`, their events and codes; the whiskering law on `f ◁ m ▷ f`. |
-| `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. |
+| `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. The presentation checks, a `Split` height, and `(f m) ; m` resolved through an `HChain`. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -169,11 +170,33 @@ diagram over that source, and both sides should be their own normal forms. Decod
 checked codes (`DecInj`), so the cone is the atomic cone of `g`, moved to its offset. The
 neighbourhood and normal-form steps are K2 lemmas (interface request).
 
+**The assembly** (`Eval/Resolve.lean`). A height *splits* its slice (`Split a b w es`) when its
+events sit left to right on disjoint blocks of `w`. Each block is its generator's declared
+source, starting at the start point of that source, and the words between blocks are typed.
+A split height is typed when applied right to left, and it replaces each block by its declared
+target (`Split.seqOK`). The proof shifts the events right of the first block with the whiskering
+lemmas (`seqOK_whisker`, `seqApply_whisker`). It then places the first event by
+`evOK_of_split`. An `HChain` is a list of cospans, each of which reads as a height whose merged
+code is the cospan and which splits its slice. `resolveH` succeeds on an `HChain`
+(`resolveH_of_chain`), and a checked cell whose cospans form one resolves
+(`Cell.resolveH?_isSome`). Two presentation checks, decided like `taggedB`, supply the parts
+that do not depend on the diagram. `bdTypedB` checks that the declared boundaries of each
+2-generator are typed words with common ends. `atomBdryB` checks that each atomic 2-cone is one
+forward and one backward cone at offset `0` over the declared source and target.
+
+What remains for the resolution theorem is that the cospans of a checked, locally typed,
+unit-free 2-diagram form an `HChain`. That splits into three parts:
+- the cone recognition, from K2;
+- typed slices, from K2;
+- the placement of each cone at its index in the slice, with the backward cones at the target
+  offsets that `heightCode` uses. This is a fact about the core checker (`spliceFwd`,
+  `spliceBwd`, `checkCones`).
+
 ## 9. Not done (next deliveries)
 
-- **Resolution theorem** for unit-free diagrams, by the route of §8. Two facts are needed from
-  K2: the recognition of a cone as its generator's atomic cone, and that the regular slices of a
-  checked, locally typed 2-diagram are words of letters (`letter?`).
+- **Resolution theorem** for unit-free diagrams: that their cospans form an `HChain` (§8).
+- **General diagrams**: evaluate through the normal form, and show the value is invariant under
+  the normalisation steps (this meets step 4).
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).

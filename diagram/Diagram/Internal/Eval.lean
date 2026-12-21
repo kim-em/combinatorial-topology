@@ -5,6 +5,7 @@ public import Diagram.Internal.Eval.Eval
 public import Diagram.Internal.Eval.Interchange
 public import Diagram.Internal.Eval.Height
 public import Diagram.Internal.Eval.GComp
+public import Diagram.Internal.Eval.Resolve
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)

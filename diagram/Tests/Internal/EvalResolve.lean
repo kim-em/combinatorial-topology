@@ -19,6 +19,10 @@ a unit show where the two differ:
 
 So the resolution theorem holds only for diagrams without weak units under their cones. Diagrams
 with such units have to be evaluated through their normal forms.
+
+The presentation checks of `Eval.Resolve` (`bdTypedB`, `atomBdryB`) hold for this presentation.
+A `Split` height, `m` on the last two letters of `f f f`, is typed (`Split.seqOK`), and the cell
+`(f m) ; m` resolves by `Cell.resolveH?_isSome` from an `HChain` built by hand.
 -/
 
 open Diagram.Core Diagram.Internal Diagram.Internal.Eval Diagram.Typing
@@ -71,5 +75,36 @@ example : dUnit.check Mon.sig = .ok () := by decide +kernel
 example : LocalTyped Mon 2 dUnit := (checkLocal_iff Mon 2 dUnit).mp (by decide +kernel)
 example : resolveH Mon 0 0 fuf.cospans dUnit.cospans = none := by decide +kernel
 example : resolve Mon 0 0 fuf.cospans dUnit.cospans = none := by decide +kernel
+
+/-! ## Presentation checks and the assembly -/
+
+example : bdTypedB Mon = true := by decide +kernel
+example : atomBdryB Mon = true := by decide +kernel
+
+theorem hB : BdTyped Mon := bdTyped_of_bdTypedB Mon (by decide +kernel)
+
+/-- The declared boundaries of `m`. -/
+theorem m_bd : bd2 Mon .cell 2 = some (diagram% Mon (f f), Mon.f) := by decide +kernel
+
+/-- `m` on the last two letters of `f f f`, as a split height. -/
+theorem split_fm : Split Mon 0 0 (Mon.f.cospans ++ (diagram% Mon (f f)).cospans ++ [])
+    [(Mon.f.cospans.length, 2)] :=
+  Split.cons' Mon hB (x := 0) (y := 0) (es := []) m_bd (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (Split.nil (by decide +kernel))
+
+example : seqOK Mon 0 0 (diagram% Mon (f f f)).cospans [(1, 2)] := (Split.seqOK Mon split_fm).1
+
+/-- `(f m) ; m` as a checked cell. -/
+def fmm : Cell Mon 2 (diagram% Mon (f f f)) Mon.f := ⟨diagram% Mon ((f m) ; m), by decide, by decide⟩
+
+/-- `m` on `f f`, as a split height. -/
+theorem split_m : Split Mon 0 0 (([] : Word) ++ (diagram% Mon (f f)).cospans ++ []) [(([] : Word).length, 2)] :=
+  Split.cons' Mon hB (x := 0) (y := 0) (es := []) m_bd (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (Split.nil (by decide +kernel))
+
+example : (Cell.resolveH? fmm).isSome :=
+  Cell.resolveH?_isSome Mon fmm (b := 0)
+    (HChain.cons (es := [(1, 2)]) (by decide +kernel) (by decide +kernel) split_fm
+      (HChain.cons (es := [(0, 2)]) (by decide +kernel) (by decide +kernel) split_m (HChain.nil (by decide +kernel))))
 
 end K1EvalResolveTest
