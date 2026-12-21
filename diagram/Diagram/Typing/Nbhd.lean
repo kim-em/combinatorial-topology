@@ -160,4 +160,64 @@ def NbOps.iter (L : Level) : (n : Nat) → NbOps (L.iter n)
   | 0 => NbOps.base L
   | n + 1 => (NbOps.iter L n).zz
 
+/-! ## Kernel-friendly operations
+
+The kernel memoises only syntactically equal terms, and the arguments of `restrictZ`,
+`pullbackZ` and `nbhdZ` arrive as unevaluated terms (`f.dom`, `X.reg i`, a computed
+embedding, ...).  `NbOps.zzC` first takes its arguments apart (`forceE` evaluates an
+embedding to a canonical term), so the work is keyed by stored values and each restriction
+is computed once.  It is equal to `NbOps.zz` (`zzC_eq`, `iterC_eq`). -/
+
+/-- Evaluate a natural number, then continue with it. -/
+def forceN {α : Sort _} : Nat → (Nat → α) → α
+  | 0, k => k 0
+  | n + 1, k => k (n + 1)
+
+mutual
+/-- Evaluate an embedding to a canonical term, then continue with it. -/
+def forceE {α : Sort _} : Emb → (Emb → α) → α
+  | .pt, k => k .pt
+  | .win lo hi ss, k =>
+    forceN lo fun lo' => forceN hi fun hi' => forceEs ss fun ss' => k (.win lo' hi' ss')
+/-- `forceE` on a list. -/
+def forceEs {α : Sort _} : List Emb → (List Emb → α) → α
+  | [], k => k []
+  | e :: es, k => forceE e fun e' => forceEs es fun es' => k (e' :: es')
+end
+
+theorem forceN_eq {α : Sort _} (n : Nat) (k : Nat → α) : forceN n k = k n := by
+  cases n <;> rfl
+
+mutual
+theorem forceE_eq {α : Sort _} : (e : Emb) → (k : Emb → α) → forceE e k = k e
+  | .pt, _ => rfl
+  | .win lo hi ss, k => by
+    simp only [forceE, forceN_eq, forceEs_eq ss]
+theorem forceEs_eq {α : Sort _} : (es : List Emb) → (k : List Emb → α) → forceEs es k = k es
+  | [], _ => rfl
+  | e :: es, k => by
+    simp only [forceEs, forceE_eq e, forceEs_eq es]
+end
+
+/-- `NbOps.zz`, taking the arguments apart first. -/
+def NbOps.zzC (O : NbOps L) : NbOps L.zz where
+  restrict X e := match X with
+    | ⟨a, b, c, d, f⟩ => forceE e fun e' => restrictZ O ⟨a, b, c, d, f⟩ e'
+  pullback f e := match f with
+    | ⟨a, b, c, d, g, h⟩ => forceE e fun e' => pullbackZ O ⟨a, b, c, d, g, h⟩ e'
+  nbhd X p := match X with | ⟨a, b, c, d, f⟩ => nbhdZ O ⟨a, b, c, d, f⟩ p
+
+theorem NbOps.zzC_eq (O : NbOps L) : O.zzC = O.zz := by
+  unfold NbOps.zzC NbOps.zz
+  congr 1 <;> funext x e <;> exact forceE_eq e _
+
+/-- `NbOps.iter` through `NbOps.zzC`. -/
+def NbOps.iterC (L : Level) : (n : Nat) → NbOps (L.iter n)
+  | 0 => NbOps.base L
+  | n + 1 => (NbOps.iterC L n).zzC
+
+theorem NbOps.iterC_eq (L : Level) : ∀ n, NbOps.iterC L n = NbOps.iter L n
+  | 0 => rfl
+  | n + 1 => by rw [NbOps.iterC, NbOps.iter, NbOps.zzC_eq, NbOps.iterC_eq L n]
+
 end Diagram.Typing
