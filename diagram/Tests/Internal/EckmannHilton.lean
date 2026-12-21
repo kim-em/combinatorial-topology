@@ -14,6 +14,8 @@ These are homotopies built from the free presentation; no generator is added for
 
 open Diagram.Core Diagram.Internal
 
+namespace K1EckmannHiltonTest
+
 diagram_signature EH where
   object x
   cell a b : id x => id x
@@ -91,3 +93,5 @@ def badContract : Rew 2 := Rew.mk
          reg := [cab.fwd, cab.fwd, cab.fwd] }⟩]
 
 example : isOk ((Diag.mk ab [⟨badContract, Rew.id 2⟩] : Diag 3).check EH.sig) = false := by decide
+
+end K1EckmannHiltonTest

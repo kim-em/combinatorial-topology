@@ -8,6 +8,8 @@ sparse/dense composition agreement — concrete instances and an axiom audit. -/
 
 open Diagram.Internal Diagram.Core
 
+namespace K1ProofsTest
+
 diagram_signature LMon where
   object x
   arrow f : x -> x
@@ -60,3 +62,5 @@ example : Diag.check LMon.sig (Diag.replaceBlock (diagram% LMon ((m f) ; m)) 0 1
 /-- info: 'Diagram.Internal.check_iff_zigzag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms check_iff_zigzag
+
+end K1ProofsTest

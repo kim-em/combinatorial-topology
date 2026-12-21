@@ -4,6 +4,8 @@ import Diagram.Tactic.Internal
 
 open Diagram.Core Diagram.Internal
 
+namespace K1RejectionTest
+
 /-- error: diagram [type/parallel]: the boundaries of `bad` are not parallel: their targets differ -/
 #guard_msgs in
 diagram_signature Bad1 where
@@ -75,3 +77,5 @@ example : frag.gens.map (·.gen.id) = [0, 2, 4] := by decide
 example : isOk (Two.m.check frag) = true := by decide
 /-- …and `g` does not. -/
 example : isOk (Two.g.check frag) = false := by decide
+
+end K1RejectionTest

@@ -14,13 +14,15 @@ with the declared ordered ports.
 
 open Diagram.Core Diagram.Internal Diagram.Theory.Template Free
 
+namespace K1RegistryTest
+
 diagram_signature Walk where
   object A B
   arrow f g : A -> B
   cell alpha : f => g
 
 /--
-info: template Walk (schema 1, version 1)
+info: template K1RegistryTest.Walk (schema 1, version 1)
 binding: none
 parents: []
 uses: []
@@ -76,10 +78,10 @@ example : Cell IMonoidK 2 (diagram% IMonoidK (a a a)) IMonoidK.a := by
 
 -- The `uses` field records the source template.
 /--
-info: template IMonoidK (schema 1, version 1)
+info: template K1RegistryTest.IMonoidK (schema 1, version 1)
 binding: none
 parents: []
-uses: [IMonoid]
+uses: [K1RegistryTest.IMonoid]
 telescope:
   ⏎
 generators:
@@ -93,3 +95,5 @@ laws:
 -/
 #guard_msgs in
 #diagram_template IMonoidK
+
+end K1RegistryTest

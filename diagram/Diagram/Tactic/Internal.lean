@@ -249,7 +249,8 @@ def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Synt
   addLit presN (mkConst ``Presentation) (toExpr P)
   addLit sigN (mkConst ``Signature) (toExpr C.sig)
   addLit conesN (toTypeExpr (List (Option (Σ n, Diag n)))) (toExpr C.diags)
-  let validId := mkIdent (ns ++ `valid)
+  -- `ns` is already absolute: declare under `_root_` so the current namespace is not added twice
+  let validId := mkIdent (`_root_ ++ ns ++ `valid)
   let presId := mkIdent presN
   let sigId := mkIdent sigN
   let conesId := mkIdent conesN
@@ -258,7 +259,7 @@ def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Synt
     (checked by kernel evaluation). -/
     theorem $validId : (Presentation.compile $presId).map (fun c => (c.sig, c.diags)) =
         .ok ($sigId, $conesId) := by decide +kernel))
-  let nsId := mkIdent ns
+  let nsId := mkIdent (`_root_ ++ ns)
   elabCommand (← `(
     /-- The checked presentation. -/
     def $nsId : Diagram.Internal.CheckedPres := ⟨$presId, $sigId, $conesId, $validId⟩))

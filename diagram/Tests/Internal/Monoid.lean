@@ -3,6 +3,8 @@ import Diagram.Core.Examples
 
 open Diagram.Core Diagram.Internal
 
+namespace K1MonoidTest
+
 /-- A monoid in a one-object 2-category: multiplication, unit, and the associator and
 unitors as 3-cells. -/
 diagram_signature Mon where
@@ -124,3 +126,5 @@ example : Cell Mon 2 Mon.f Mon.f := by
     start Mon.f
     attach m at target
     finish Mon.f
+
+end K1MonoidTest
