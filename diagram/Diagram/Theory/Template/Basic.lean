@@ -1,4 +1,6 @@
-import Lean
+module
+
+public import Lean
 
 /-!
 # Template records (PLAN §8.1, T0)
@@ -21,6 +23,8 @@ All expressions stored in a record are **closed**: anything depending on the tel
 as a λ-abstraction over the full telescope (and, for families and laws, over further binders),
 so records are stable under serialisation and never capture names.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Template
 

@@ -1,3 +1,5 @@
+module
+
 /-!
 # Diagram.Core.Basic — generators, orientations, boundaries and heights
 
@@ -16,6 +18,8 @@ Conventions (PLAN §2.2):
   (singular).  The raw `Height` is what codecs carry; `HeightIn.decode?` is the
   partial decoder and the round-trip theorems below are the codec contract.
 -/
+
+@[expose] public section
 
 namespace Diagram.Core
 
