@@ -249,3 +249,19 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.bd3Ev?_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.bd3Ev?_spec
+
+/-- info: 'Diagram.Internal.Eval.resolve3_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.resolve3_sound
+
+/-- info: 'Diagram.Internal.Eval.resolve3_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.resolve3_complete
+
+/-- info: 'Diagram.Internal.Eval.Resolution3.ext_tagged' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Resolution3.ext_tagged
+
+/-- info: 'Diagram.Internal.Eval.evalCell3_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCell3_unique
