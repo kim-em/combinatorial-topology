@@ -94,4 +94,3 @@ value is invented.
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
   obligation is vacuous until multi-event evaluation exists.
-- `Diagram/Internal.lean` (not owned here) does not import `Diagram.Internal.Eval` yet.
