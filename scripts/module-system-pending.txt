@@ -45,6 +45,7 @@ Diagram.Tactic.Template.Breadth   # [T1] imports Template.Mathlib (pending)
 Diagram.Internal                  # [K1] imports Diagram.Core (pending); convert after it
 Diagram.Internal.Build            # [K1] imports Diagram.Core (pending)
 Diagram.Internal.Cell             # [K1] imports Diagram.Core (pending)
+Diagram.Internal.Cod              # [K1] imports Diagram.Core (pending)
 Diagram.Internal.Dense            # [K1] imports Diagram.Core, Theory.Shape (pending)
 Diagram.Internal.Explode          # [K1] imports Diagram.Core (pending)
 Diagram.Internal.Lens             # [K1] imports Diagram.Core (pending)

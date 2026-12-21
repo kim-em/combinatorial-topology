@@ -81,8 +81,8 @@ theorem replaceBlock_replaceBlock {d x y : Diag (n + 1)} {i len : Nat} (hi : i �
   simp only [Diag.replaceBlock, Diag.src_mk, Diag.cospans_mk, h1, h2]
 
 /-- Splitting a successful walk at a concatenation. -/
-theorem walkCheck_split (o : LevelOps (Diag n) (Rew n)) (hf : FwdSound o) {i : Nat} {r : Diag n}
-    {a b : List (Cospan (Rew n))} (h : walkCheck o i r (a ++ b) = .ok ()) :
+theorem walkCheck_split {D R : Type} (o : LevelOps D R) (hf : FwdSound o) {i : Nat} {r : D}
+    {a b : List (Cospan R)} (h : walkCheck o i r (a ++ b) = .ok ()) :
     walkCheck o i r a = .ok () ∧ ∃ r', walkEnd o r a = .ok r' ∧ walkCheck o (i + a.length) r' b = .ok () := by
   induction a generalizing i r with
   | nil => exact ⟨rfl, r, rfl, by simpa using h⟩

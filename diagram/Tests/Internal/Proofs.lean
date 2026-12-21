@@ -1,6 +1,7 @@
 import Diagram.Tactic.Internal
 import Diagram.Internal.Lens
 import Diagram.Internal.Dense
+import Diagram.Internal.Cod
 
 /-! Ruling (5) of K1: the block lens, the one-level checker/dense agreement and the
 sparse/dense composition agreement — concrete instances and an axiom audit. -/
@@ -53,3 +54,9 @@ example : Diag.check LMon.sig (Diag.replaceBlock (diagram% LMon ((m f) ; m)) 0 1
 /-- info: 'Diagram.Internal.compS_dense' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms compS_dense
+/-- info: 'Diagram.Internal.codOK_ops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms codOK_ops
+/-- info: 'Diagram.Internal.check_iff_zigzag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms check_iff_zigzag

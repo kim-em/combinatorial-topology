@@ -6,6 +6,7 @@ import Diagram.Internal.Walk
 import Diagram.Internal.Cell
 import Diagram.Internal.Lens
 import Diagram.Internal.Dense
+import Diagram.Internal.Cod
 
 /-!
 # Diagram.Internal — the internal language (PLAN §7.1 K1)
@@ -14,6 +15,6 @@ Finite presentations stratified by dimension over the K0 codes: checked declarat
 computed frame labels and atomic double cones (`Presentation`), formation operations
 (`Build`), boundary terms (`Spec`), checked presentations, diagrams and cells (`Cell`),
 the block lens laws (`Lens`) and the one-level agreement of the sparse checker and
-composite with the dense model (`Dense`).
+composite with the dense model (`Dense`, `Cod`).
 The elaborator (`diagram_signature`, `diagram internal using`) is `Diagram.Tactic.Internal`.
 -/

@@ -23,8 +23,10 @@ composite is the composite of the dense singular maps, as in `ZMap.comp`.  The s
 witnesses of the composite are lower-level composites `o.comp` by construction
 (`blockSing`/`segSing`).
 
-Not covered here: the full statement that `checkR` on cones is equivalent to `ZMap.OK` of
-the dense map (the cone equations against `left`/`right`/`inner`/`empty`).
+`CodOK` holds at every level of `ops sig` (`Diagram.Internal.Cod`), which makes the
+`Zigzag.OK` equivalence unconditional (`check_iff_zigzag`).  Not covered: the statement that
+`checkR` on cones is equivalent to `ZMap.OK` of the dense map (the cone equations against
+`left`/`right`/`inner`/`empty`).
 -/
 
 namespace Diagram.Internal

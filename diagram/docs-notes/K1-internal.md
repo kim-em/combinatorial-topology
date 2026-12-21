@@ -15,6 +15,7 @@ T0's single template registry.
 | `Diagram/Internal/Cell.lean` | `CheckedPres`, `Cell P k s t`, `Cell.identity`, `Cell.comp` (total, proved), `Cell.attach?`. |
 | `Diagram/Internal/Lens.lean` | Block select/replace (`Diag.block`, `Diag.replaceBlock`) and its lens laws. |
 | `Diagram/Internal/Dense.lean` | One-level agreement of the sparse checker and composite with the dense model. |
+| `Diagram/Internal/Cod.lean` | `BwdComplete` and `CodOK` at every level of `ops sig`, and the unconditional `check_iff_zigzag`. |
 | `Diagram/Tactic/Internal.lean` | `diagram_signature`, `diagram_signature P from T`, `diagram% P (…)`, and the `diagram internal using P` tactic. It registers into T0's `templateExt`. |
 | `Tests/Internal/*.lean` | `Walk`, `Monoid`, `EckmannHilton`, `Registry`, `Rejection`, `Proofs`. |
 
@@ -48,10 +49,15 @@ is a separate relation, which K1 does not define.
   checked rewrites are valid.
 - `mergeSegs_segMap`, `compS_dense`: the dense singular map of a sparse composite is the
   composite of the dense singular maps.
+- `codOK_ops`: codomains of checked rewrites are valid at every level. The proof goes by
+  induction with `BwdComplete` (backward application recovers the domain:
+  `spliceBwd_spliceFwd`) and `walkCheck_spliceFwd` (a spliced cospan list still walks).
+- `check_iff_zigzag`: unconditionally, a code checks iff its source checks and its slices form
+  a valid dense zigzag (`Zigzag.OK`) over `opsLevel (ops sig n)`. Every way of producing a
+  code (attach, compose, lens replace) ends in a checked code, so this covers all of them.
 
-Open: `CodOK` for `ops sig`, and hence the unconditional `Zigzag.OK` equivalence, is a
-follow-up PR. The cone checker against the left/right/inner/empty conditions of `ZMap.OK` is
-also open.
+Open: the cone checker has not been proved against the left/right/inner/empty conditions of
+`ZMap.OK`.
 
 ## 4. Deferrals
 
