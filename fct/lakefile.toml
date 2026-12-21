@@ -2,10 +2,25 @@ name = "fct"
 defaultTargets = ["FCT"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
+# Tau Ceti's shared (merge-queue) build cache, read anonymously. Tau Ceti's own
+# `downloadCacheService` is its *trusted* channel, which only holds `main-YYYY-MM-DD`
+# and toolchain-tag snapshots; the pinned `rev` below is a `main` commit on
+# Lean v4.38.0-rc2, whose outputs live only in the shared channel. Fetch with
+#   lake cache get --package=TauCeti --service=TauCetiProject-TauCeti-shared --mappings-only
+# See ../docs/Conventions.md ("Pins and caches") and TauCeti's docs/cache-infrastructure.md.
+[[cache_service]]
+name = "TauCetiProject-TauCeti-shared"
+kind = "s3"
+artifactEndpoint = "https://cache.taucetiproject.org/artifacts/TauCetiProject/TauCeti"
+revisionEndpoint = "https://cache.taucetiproject.org/revisions/TauCetiProject/TauCeti"
+hasPackageScopes = false
+
 [[require]]
 name = "diagram"
 path = "../diagram"
 
+# Must use the same Mathlib revision as `../diagram/lakefile.toml`; checked by
+# `scripts/check-imports.sh`.
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
