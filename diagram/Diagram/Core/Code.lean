@@ -234,17 +234,44 @@ def segsWidth {R : Type} : List (Seg R) → Nat
   | [] => 0
   | s :: ss => s.width + segsWidth ss
 
-/-- The dense singular map of a segment list, as the list of target heights of the
-source heights, starting at target height `t`. -/
-def segsMap {R : Type} (t : Nat) : List (Seg R) → List Nat
-  | [] => []
-  | s :: ss => List.replicate s.width t ++ segsMap (t + 1) ss
+/-! ## Dense one-level form
 
-/-- The dense regular map of a segment list: for each target regular height
-`i = 0 … segs.length`, the source regular height it comes from, starting at
-source regular height `p`. -/
-def segsRegMap {R : Type} (p : Nat) : List (Seg R) → List Nat
-  | [] => [p]
-  | s :: ss => p :: segsRegMap (p + s.width) ss
+The dense form of a rewrite out of a domain with cospans `dom` gives *every*
+target singular height its cone body; a `keep` becomes the identity body on the
+corresponding source cospan.  The sparse form forgets identity bodies. -/
+
+/-- The identity cone body on a cospan. -/
+def idBody {R : Type} (idR : R) (c : Cospan R) : ConeBody R :=
+  { source := [c], target := c, reg := [c.fwd, c.bwd], sing := [idR] }
+
+/-- Is a body an identity (the test used to strip cones, as in homotopy-rs)? -/
+def isIdBody {R : Type} [DecidableEq R] (idR : R) (b : ConeBody R) : Bool :=
+  decide (b.source = [b.target]) && decide (b.sing = [idR])
+
+/-- Expand segments over the domain cospans `dom`. -/
+def expandSegs {R : Type} (idR : R) : List (Cospan R) → List (Seg R) → List (ConeBody R)
+  | _, [] => []
+  | c :: dom, .keep :: s => idBody idR c :: expandSegs idR dom s
+  | [], .keep :: s => expandSegs idR [] s
+  | dom, .cone b :: s => b :: expandSegs idR (dom.drop b.source.length) s
+
+/-- Forget identity bodies. -/
+def compressBodies {R : Type} [DecidableEq R] (idR : R) (bs : List (ConeBody R)) : List (Seg R) :=
+  bs.map (fun b => if isIdBody idR b then .keep else .cone b)
+
+/-- Sparse → dense: decode a cone list against the domain cospans. -/
+def sparseToDense {R : Type} (idR : R) (dom : List (Cospan R)) (cs : List (Cone R)) :
+    Option (List (ConeBody R)) :=
+  (segsOf 0 dom.length cs).map (expandSegs idR dom)
+
+/-- Dense → sparse. -/
+def denseToSparse {R : Type} [DecidableEq R] (idR : R) (bs : List (ConeBody R)) : List (Cone R) :=
+  conesOf 0 (compressBodies idR bs)
+
+/-- The dense singular map of a list of bodies: the target height of each
+source singular height. -/
+def bodiesMap {R : Type} (t : Nat) : List (ConeBody R) → List Nat
+  | [] => []
+  | b :: bs => List.replicate b.source.length t ++ bodiesMap (t + 1) bs
 
 end Diagram.Core

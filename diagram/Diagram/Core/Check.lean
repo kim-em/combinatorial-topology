@@ -178,7 +178,7 @@ def spliceBwd : Nat → List (Cone R) → List (Cospan R) → Except CoreError (
 /-- Is this cone body an identity (one source cospan equal to the target, identity slice)? -/
 def isIdentityBody (b : ConeBody R) : Bool :=
   letI := o.decR
-  decide (b.source = [b.target]) && decide (b.sing = [o.idR])
+  isIdBody o.idR b
 
 /-- Check one regular witness lands in `ts`. -/
 def checkWitness (sl : List D) (ci pos : Nat) (w : R) (ts : D) : Except CoreError Unit :=
