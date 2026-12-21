@@ -1,4 +1,4 @@
-import Diagram.Tactic.Conventional
+import Diagram.Tactic.Braided
 import Tests.Reproofs.R4ScalarRestriction
 import Tests.MathlibProofs.DerivedBraidedModule
 import Tests.MathlibProofs.Check
@@ -22,8 +22,9 @@ in two steps.
    instantiated at the self-action of `C` and `h`. The morphism law from step 1 is supplied
    explicitly as the `IsMonHom h` argument. Mathlib's `IsMonHom (f ⊗ₘ g)` instance is not used.
 
-Until a re-proof of R5 lands on `main`, the morphism law is proved here. Replace it with that
-re-proof once it does.
+The morphism law is proved here with the crossing moves of `Diagram.Tactic.Braided` (gathered
+naturality slides), not with the R5 re-proof `DiagramTests.Reproofs.R5.tensorHom_mul_hom_explicit`,
+because this test's denylist also forbids `tensorμ_natural`, which that proof uses.
 -/
 
 open CategoryTheory MonoidalCategory BraidedCategory MonObj
@@ -40,22 +41,16 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory.{v₁} C] [Braide
 /-! ## Step 1: the morphism law of `f ⊗ₘ g`, through the crossing -/
 
 /-- Multiplicativity of `f ⊗ₘ g`. Both multiplications are written out, and the crossing is
-expanded (`unfold tensorμ`). The four strands are `A B A B`. -/
+expanded (`diagram_expand`). The four strands are `A B A B`. -/
 theorem tensorHom_mul_hom :
     (tensorμ A B A B ≫ (μ[A] ⊗ₘ μ[B])) ≫ (f ⊗ₘ g) =
       ((f ⊗ₘ g) ⊗ₘ (f ⊗ₘ g)) ≫ tensorμ A' B' A' B' ≫ (μ[A'] ⊗ₘ μ[B']) := by
-  unfold tensorμ
-  -- lhs: β_ B A, μ, μ, f, g      rhs: f, g, f, g, β_ B' A', μ, μ
-  diagram_exchange rhs at 4                           -- f, g, f, β_ B' A', g, μ, μ
-  diagram_rw rhs [braiding_naturality_right] at 3 4   -- f slides through: f, g, β_ B' A, f, …
-  diagram_rw rhs [braiding_naturality_left] at 2 3    -- g slides through: f, β_ B A, g, f, …
-  diagram_exchange rhs at 1                           -- β_ B A, f, g, f, g, μ, μ
-  diagram_exchange rhs at 3                           -- β_ B A, f, f, g, g, μ, μ
-  diagram_exchange rhs at 5                           -- β_ B A, f, f, g, μ, g, μ
-  diagram_exchange rhs at 4                           -- β_ B A, f, f, μ, g, g, μ
-  diagram_rw rhs [← IsMonHom.mul_hom f] at 2 4        -- β_ B A, μ, f, g, g, μ
-  diagram_rw rhs [← IsMonHom.mul_hom g] at 4 6        -- β_ B A, μ, f, μ, g
-  diagram_exchange rhs at 3                           -- β_ B A, μ, μ, f, g
+  diagram_expand lhs                                  -- β_ B A, μ, μ, f, g
+  diagram_expand rhs                                  -- f, g, f, g, β_ B' A', μ, μ
+  diagram_rw rhs [braiding_naturality_right] at {3, 5}  -- f slides through the crossing
+  diagram_rw rhs [braiding_naturality_left] at {2, 4}   -- g slides through: f, g, β_ B A, g, f, μ, μ
+  diagram_rw rhs [← IsMonHom.mul_hom f] at {1, 5, 6}
+  diagram_rw rhs [← IsMonHom.mul_hom g] at {1, 3, 6}
   diagram_close
 
 omit [BraidedCategory C] in

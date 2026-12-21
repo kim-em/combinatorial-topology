@@ -199,6 +199,108 @@ def splitBlock (D : LDiagram) (i j : Nat) : MetaM (List Layer × List Layer × L
   let ls := D.layers.toList
   return (ls.take (i - 1), (ls.drop (i - 1)).take (j - i + 1), ls.drop j)
 
+/-- `X₁ ⊗ (X₂ ⊗ … )` for a nonempty list of wires. -/
+private def tensorWires : List Expr → MetaM (Option Expr)
+  | [] => return none
+  | [x] => return some x
+  | x :: xs => do
+    let some t ← tensorWires xs | unreachable!
+    return some (← mkAppM ``MonoidalCategoryStruct.tensorObj #[x, t])
+
+/-- Exchange layers `i` and `i+1` (1-based) of `e`, when their atoms are on disjoint wires.
+Returns `(e', proof of e = e')`. -/
+def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := do
+  let D ← reify e
+  let (before, block, after) ← splitBlock D i (i + 1)
+  let [a, b] := block | unreachable!
+  let fa := a.atom
+  let fb := b.atom
+  let (_, Xa') ← homEnds fa
+  -- In the middle boundary, `a` occupies `[p, p + |a.tgt|)` and `b` occupies `[q, q + |b.src|)`.
+  let p := a.pos
+  let q := b.pos
+  let (Lt, Rt, inner₀, pf, la, lb) ←
+    if p + a.tgt.length ≤ q then do
+      -- `b` is to the right of `a`: `fa ▷ (M ⊗ Yb) ≫ Xa' ◁ (M ◁ fb) = …`
+      let mid := b.left.drop (p + a.tgt.length)
+      let g ← match ← tensorWires mid with
+        | none => pure fb
+        | some M => mkAppM ``MonoidalCategoryStruct.whiskerLeft #[M, fb]
+      let (gY, _) ← homEnds g
+      let inner₀ ← mkAppM ``CategoryStruct.comp #[
+        ← mkAppM ``MonoidalCategoryStruct.whiskerRight #[fa, gY],
+        ← mkAppM ``MonoidalCategoryStruct.whiskerLeft #[Xa', g]]
+      let pf ← mkAppM ``exchange_right #[fa, g]
+      let lb : Layer := { b with left := a.left ++ a.src ++ mid }
+      let la : Layer := { a with right := mid ++ b.tgt ++ b.right }
+      pure (a.left, b.right, inner₀, pf, la, lb)
+    else if q + b.src.length ≤ p then do
+      -- `b` is to the left of `a`: `(Yb ⊗ M) ◁ fa ≫ (fb ▷ M) ▷ Xa' = …`
+      let mid := a.left.drop (q + b.src.length)
+      let f ← match ← tensorWires mid with
+        | none => pure fb
+        | some M => mkAppM ``MonoidalCategoryStruct.whiskerRight #[fb, M]
+      let (fW, _) ← homEnds f
+      let inner₀ ← mkAppM ``CategoryStruct.comp #[
+        ← mkAppM ``MonoidalCategoryStruct.whiskerLeft #[fW, fa],
+        ← mkAppM ``MonoidalCategoryStruct.whiskerRight #[f, Xa']]
+      let pf ← mkAppM ``exchange_left #[f, fa]
+      let lb : Layer := { b with right := mid ++ a.src ++ a.right }
+      let la : Layer := { a with left := b.left ++ b.tgt ++ mid }
+      pure (b.left, a.right, inner₀, pf, la, lb)
+    else
+      throwError "diagram: layers {i} and {i+1} cannot be exchanged: the atom{indentExpr fb}\n\
+        uses an output wire of{indentExpr fa}"
+  let some (_, _, inner₁) := (← inferType pf).eq? | unreachable!
+  let pre ← before.mapM Layer.toExpr
+  let post ← after.mapM Layer.toExpr
+  let mkSide (x : Expr) : MetaM Expr := do
+    glue D.src D.tgt (pre ++ [← wrap Lt x Rt] ++ post)
+  let eBefore ← mkSide inner₀
+  let p₁ ← proveCoherent e eBefore
+  let lam ← withLocalDeclD `x (← inferType inner₀) fun x => do
+    mkLambdaFVars #[x] (← mkSide x)
+  let eAfter ← mkSide inner₁
+  let p₂ ← mkExpectedTypeHint (← mkCongrArg lam pf) (← mkEq eBefore eAfter)
+  let eDisplay ← glue D.src D.tgt (pre ++ [← lb.toExpr, ← la.toExpr] ++ post)
+  let p₃ ← proveCoherent eAfter eDisplay
+  return (eDisplay, ← mkEqTrans (← mkEqTrans p₁ p₂) p₃)
+
+/-! ## Interchange normal form -/
+
+/-- Does the lower layer `b` lie strictly to the left of the upper layer `a` (at their common
+boundary), so that the exchange normal form moves it up? -/
+def Layer.leftOfAbove (a b : Layer) : Bool :=
+  b.pos + b.src.length ≤ a.pos && !(a.pos + a.tgt.length ≤ b.pos)
+
+/-- Put `e` in *exchange normal form*: repeatedly exchange adjacent independent layers when the
+lower one lies strictly to the left of the upper one.  Two diagrams that differ only by
+interchange of independent layers have the same normal form.  Returns `(e', proof of e = e')`. -/
+def exchangeNormalize (e : Expr) : MetaM (Expr × Expr) := do
+  let mut cur := e
+  let mut pf ← mkEqRefl e
+  let n := (← reify e).layers.size
+  for _ in [0:n * n + 1] do
+    let D ← reify cur
+    let some j := (List.range (D.layers.size - 1)).find? fun j =>
+        D.layers[j]!.leftOfAbove D.layers[j + 1]!
+      | return (cur, pf)
+    let (c, p) ← exchangeLayers cur (j + 1)
+    cur := c; pf ← mkEqTrans pf p
+  throwError "diagram: exchange normalisation did not terminate"
+
+/-- Prove `lhs = rhs` up to coherence *and interchange of independent layers*: first as in
+`proveCoherent`, otherwise after putting both sides in exchange normal form. -/
+def proveCoherentModExchange (lhs rhs : Expr) : MetaM Expr := do
+  try proveCoherent lhs rhs
+  catch ex₀ =>
+    let (l', pl) ← exchangeNormalize lhs
+    let (r', pr) ← exchangeNormalize rhs
+    try
+      let p ← proveCoherent l' r'
+      mkEqTrans (← mkEqTrans pl p) (← mkEqSymm pr)
+    catch _ => throw ex₀
+
 /-! ### Instantiating rules with metavariables
 
 A rule such as `Iso.hom_inv_id` or `← BraidedCategory.braiding_tensor_left_hom` is elaborated with
@@ -309,7 +411,8 @@ def rewriteSplit (e : Expr) (D : LDiagram) (before block after : List Layer) (sr
       glue D.src D.tgt (pre ++ [← wrap Lt x Rt] ++ post)
     try
       let eBefore ← mkSide l
-      let p₁ ← proveCoherent e eBefore
+      -- Up to interchange, so that `f ⊗ₘ g` in a rule matches either orientation of its layers.
+      let p₁ ← proveCoherentModExchange e eBefore
       let lam ← withLocalDeclD `x (← inferType l) fun x => do
         mkLambdaFVars #[x] (← mkSide x)
       let eAfter ← mkSide r
@@ -354,73 +457,6 @@ def insertAt (e : Expr) (k : Nat) (h : Expr) (left : Option Nat := none) :
   let srcW ← D.boundaryWires k
   rewriteSplit e D (ls.take k) [] (ls.drop k) srcW srcW.length srcW.length h left
     (what := m!"the wires below layer {k}")
-
-/-- `X₁ ⊗ (X₂ ⊗ … )` for a nonempty list of wires. -/
-private def tensorWires : List Expr → MetaM (Option Expr)
-  | [] => return none
-  | [x] => return some x
-  | x :: xs => do
-    let some t ← tensorWires xs | unreachable!
-    return some (← mkAppM ``MonoidalCategoryStruct.tensorObj #[x, t])
-
-/-- Exchange layers `i` and `i+1` (1-based) of `e`, when their atoms are on disjoint wires.
-Returns `(e', proof of e = e')`. -/
-def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := do
-  let D ← reify e
-  let (before, block, after) ← splitBlock D i (i + 1)
-  let [a, b] := block | unreachable!
-  let fa := a.atom
-  let fb := b.atom
-  let (_, Xa') ← homEnds fa
-  -- In the middle boundary, `a` occupies `[p, p + |a.tgt|)` and `b` occupies `[q, q + |b.src|)`.
-  let p := a.pos
-  let q := b.pos
-  let (Lt, Rt, inner₀, pf, la, lb) ←
-    if p + a.tgt.length ≤ q then do
-      -- `b` is to the right of `a`: `fa ▷ (M ⊗ Yb) ≫ Xa' ◁ (M ◁ fb) = …`
-      let mid := b.left.drop (p + a.tgt.length)
-      let g ← match ← tensorWires mid with
-        | none => pure fb
-        | some M => mkAppM ``MonoidalCategoryStruct.whiskerLeft #[M, fb]
-      let (gY, _) ← homEnds g
-      let inner₀ ← mkAppM ``CategoryStruct.comp #[
-        ← mkAppM ``MonoidalCategoryStruct.whiskerRight #[fa, gY],
-        ← mkAppM ``MonoidalCategoryStruct.whiskerLeft #[Xa', g]]
-      let pf ← mkAppM ``exchange_right #[fa, g]
-      let lb : Layer := { b with left := a.left ++ a.src ++ mid }
-      let la : Layer := { a with right := mid ++ b.tgt ++ b.right }
-      pure (a.left, b.right, inner₀, pf, la, lb)
-    else if q + b.src.length ≤ p then do
-      -- `b` is to the left of `a`: `(Yb ⊗ M) ◁ fa ≫ (fb ▷ M) ▷ Xa' = …`
-      let mid := a.left.drop (q + b.src.length)
-      let f ← match ← tensorWires mid with
-        | none => pure fb
-        | some M => mkAppM ``MonoidalCategoryStruct.whiskerRight #[fb, M]
-      let (fW, _) ← homEnds f
-      let inner₀ ← mkAppM ``CategoryStruct.comp #[
-        ← mkAppM ``MonoidalCategoryStruct.whiskerLeft #[fW, fa],
-        ← mkAppM ``MonoidalCategoryStruct.whiskerRight #[f, Xa']]
-      let pf ← mkAppM ``exchange_left #[f, fa]
-      let lb : Layer := { b with right := mid ++ a.src ++ a.right }
-      let la : Layer := { a with left := b.left ++ b.tgt ++ mid }
-      pure (b.left, a.right, inner₀, pf, la, lb)
-    else
-      throwError "diagram: layers {i} and {i+1} cannot be exchanged: the atom{indentExpr fb}\n\
-        uses an output wire of{indentExpr fa}"
-  let some (_, _, inner₁) := (← inferType pf).eq? | unreachable!
-  let pre ← before.mapM Layer.toExpr
-  let post ← after.mapM Layer.toExpr
-  let mkSide (x : Expr) : MetaM Expr := do
-    glue D.src D.tgt (pre ++ [← wrap Lt x Rt] ++ post)
-  let eBefore ← mkSide inner₀
-  let p₁ ← proveCoherent e eBefore
-  let lam ← withLocalDeclD `x (← inferType inner₀) fun x => do
-    mkLambdaFVars #[x] (← mkSide x)
-  let eAfter ← mkSide inner₁
-  let p₂ ← mkExpectedTypeHint (← mkCongrArg lam pf) (← mkEq eBefore eAfter)
-  let eDisplay ← glue D.src D.tgt (pre ++ [← lb.toExpr, ← la.toExpr] ++ post)
-  let p₃ ← proveCoherent eAfter eDisplay
-  return (eDisplay, ← mkEqTrans (← mkEqTrans p₁ p₂) p₃)
 
 /-! ## Selections modulo interchange -/
 
@@ -467,38 +503,5 @@ def gatherLayers (e : Expr) (sel : List Nat) : MetaM (Expr × Expr × Nat × Nat
         neither above nor below the selected layers\n{ex.toMessageData}"
     cur := c; pf := p; tags := t
   throwError "diagram: gathering the selection did not terminate"
-
-/-- Does the lower layer `b` lie strictly to the left of the upper layer `a` (at their common
-boundary), so that the exchange normal form moves it up? -/
-def Layer.leftOfAbove (a b : Layer) : Bool :=
-  b.pos + b.src.length ≤ a.pos && !(a.pos + a.tgt.length ≤ b.pos)
-
-/-- Put `e` in *exchange normal form*: repeatedly exchange adjacent independent layers when the
-lower one lies strictly to the left of the upper one.  Two diagrams that differ only by
-interchange of independent layers have the same normal form.  Returns `(e', proof of e = e')`. -/
-def exchangeNormalize (e : Expr) : MetaM (Expr × Expr) := do
-  let mut cur := e
-  let mut pf ← mkEqRefl e
-  let n := (← reify e).layers.size
-  for _ in [0:n * n + 1] do
-    let D ← reify cur
-    let some j := (List.range (D.layers.size - 1)).find? fun j =>
-        D.layers[j]!.leftOfAbove D.layers[j + 1]!
-      | return (cur, pf)
-    let (c, p) ← exchangeLayers cur (j + 1)
-    cur := c; pf ← mkEqTrans pf p
-  throwError "diagram: exchange normalisation did not terminate"
-
-/-- Prove `lhs = rhs` up to coherence *and interchange of independent layers*: first as in
-`proveCoherent`, otherwise after putting both sides in exchange normal form. -/
-def proveCoherentModExchange (lhs rhs : Expr) : MetaM Expr := do
-  try proveCoherent lhs rhs
-  catch ex₀ =>
-    let (l', pl) ← exchangeNormalize lhs
-    let (r', pr) ← exchangeNormalize rhs
-    try
-      let p ← proveCoherent l' r'
-      mkEqTrans (← mkEqTrans pl p) (← mkEqSymm pr)
-    catch _ => throw ex₀
 
 end Diagram.Conventional
