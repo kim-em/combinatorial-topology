@@ -39,6 +39,10 @@ public import FCT.Geometry.AmbientDisk
 public import FCT.Geometry.ProperTangle
 public import FCT.Geometry.HalfChart
 public import FCT.Geometry.ProductReal
+public import FCT.Geometry.CornerChart
+public import FCT.Geometry.BoundaryInterval
+public import FCT.Geometry.MarkedManifold
+public import FCT.Geometry.BoundaryCharts
 
 /-!
 # Geometric FCT
@@ -91,5 +95,13 @@ fibrewise open tower over a point is a closed PL cube with interior its old part
 realised marked set in its boundary (`FCT.Geometry.ProperTangle`); and the half-cube charts at
 boundary points: half-cube charts from ambient PL homeomorphisms and their transport along dual
 cells (`FCT.Geometry.HalfChart`), the realisation of a product poset as the product of the
-realisations with product charts (`FCT.Geometry.ProductReal`), both importing only Tau Ceti.
+realisations with product charts (`FCT.Geometry.ProductReal`), and half-cube charts at the
+corner of a product, transported to the dual cell of any point whose closed lower interval is
+such a product (`FCT.Geometry.CornerChart`), all importing only Tau Ceti; the closed lower interval
+of a cell of the completion of a fibrewise open tower is that of its retraction times a Boolean
+cube (`FCT.Geometry.BoundaryInterval`); so a compactified tangle has half-cube charts at the
+boundary of its realised marked set and proper flat charts in the closed cube; a marked set with
+proper flat charts is a Mathlib topological manifold with boundary, with the expected interior and
+boundary (`FCT.Geometry.MarkedManifold`, importing only Mathlib), so a compactified tangle is one
+(`FCT.Geometry.BoundaryCharts`).
 -/
