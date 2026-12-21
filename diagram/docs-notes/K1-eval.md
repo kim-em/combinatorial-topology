@@ -374,6 +374,10 @@ normal form of the cell `c` as a resolved cell, and `evalNF` is its value.
   cells (`Cell.toUnitFree`). Unit-free resolved cells with equal normal forms have equal codes,
   whatever their stated boundaries (`evalCellH_heq_of_nf_gen`). The normal form is idempotent
   (`nf_nf2`).
+- *Locally typed cells* (`Cell.nfRes?_isSome_typed`). `RegMin` follows from local typing
+  (`regMin_of_localTyped`, K2), so every locally typed cell over a `Resolvable` presentation has
+  a resolved encoded normal form `Cell.nfResT` and a value `evalNFT`. Agreement and invariance
+  hold for it (`evalNFT_heq_evalCellH`, `evalNFT_heq_of_equivalent`).
 - *Invariance* (`evalNF_heq_of_equivalent`). N4-equivalent cells have the same encoded normal
   form, and so the same `evalNF`. This holds over tagged presentations, with no condition on weak
   units (`evalCellH_heq_of_code`).
@@ -413,8 +417,6 @@ encoded normal form is `m` and it has an `NFRes` (`dUnit_nfRes`).
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - Order independence for heights of more than two events (any linear order of the events of a
   height has the value of `flat`). The two-event case is `evalSeq_interchange`.
-- `Cell.nfRes?_isSome` with `LocalTyped` alone: `RegMin` follows from local typing
-  (`regMin_of_localTyped`, K2).
 - **`n = 3`:** the Gray interchanger (step 5).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the

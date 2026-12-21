@@ -167,4 +167,8 @@ theorem dUnit_nfRes : (Cell.nfRes? dUnitC).isSome :=
   Cell.nfRes?_isSome resolvable dUnitC ((checkLocal_iff Mon 2 dUnit).mp (by decide +kernel))
     (by decide +kernel)
 
+/-- The same from local typing alone (`Cell.nfRes?_isSome_typed`). -/
+example : (Cell.nfRes? dUnitC).isSome :=
+  Cell.nfRes?_isSome_typed resolvable dUnitC ((checkLocal_iff Mon 2 dUnit).mp (by decide +kernel))
+
 end K1EvalResolveTest

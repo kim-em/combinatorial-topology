@@ -3,6 +3,7 @@ module
 public import Diagram.Internal.Eval.EncodeCheck
 public import Diagram.Internal.Eval.Unit5
 public import Diagram.Typing.UnitDel2
+public import Diagram.Typing.RegMinTyped
 
 /-!
 # Diagram.Internal.Eval.EvalNF — evaluation through the normal form (PLAN §7.1 K1, §7.2 N4)
@@ -20,6 +21,9 @@ cell `c` as a resolved cell. `evalNF` is its value, `evalCellH` of the encoded n
   differ by weak units, which evaluate to identities. Weak units are dropped from both cells
   (`Cell.toUnitFree`), and unit-free resolved cells with equal normal forms have equal codes
   (`evalCellH_heq_of_nf_gen`).
+* **Locally typed cells** (`Cell.nfRes?_isSome_typed`, `evalNFT`, `evalNFT_heq_evalCellH`,
+  `evalNFT_heq_of_equivalent`): `RegMin` follows from local typing, so every locally typed cell
+  over a resolvable presentation has a resolved encoded normal form and a value `evalNFT`.
 * **Invariance** (`evalNF_heq_of_equivalent`): N4-equivalent cells have the same encoded normal
   form, so they have the same `evalNF` (tagged presentations; no condition on weak units).
 -/
@@ -182,6 +186,17 @@ theorem Cell.nfRes?_isSome (hR : Resolvable P) {s t : Diag 1} (c : Cell P 2 s t)
     exact Cell.resolveH?_isSome_of_typed hR _ (hT.mp ht) hUe
   · rename_i _ ht₁; rw [ht₀] at ht₁; cases ht₁
 
+/-- **Existence for locally typed cells.** Over a resolvable presentation, every locally typed
+cell has a resolved encoded normal form (`RegMin` from `regMin_of_localTyped`). -/
+theorem Cell.nfRes?_isSome_typed (hR : Resolvable P) {s t : Diag 1} (c : Cell P 2 s t)
+    (ht : LocalTyped P 2 c.code) : (Cell.nfRes? c).isSome :=
+  Cell.nfRes?_isSome hR c ht (regMin_of_localTyped hR.lawful ((isOk_unit_iff _).mp c.ok) ht)
+
+/-- The resolved encoded normal form of a locally typed cell. -/
+def Cell.nfResT (hR : Resolvable P) {s t : Diag 1} (c : Cell P 2 s t)
+    (ht : LocalTyped P 2 c.code) : NFRes c :=
+  (Cell.nfRes? c).get (Cell.nfRes?_isSome_typed hR c ht)
+
 variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B] (G : Gens2 P B)
 
 /-- **Evaluation through the normal form**: the value of the resolved encoded normal form. -/
@@ -315,5 +330,26 @@ theorem evalNF_heq_evalCellH (hT : Tagged P) (hL : LabelLawful P.sig) (hU : BdUn
   rw [← hc, decD_enc2_nf hL hX hok] at hD'
   obtain rfl := Option.some.inj hD'
   exact (nf_nf2 hL hok).symm
+
+/-! ## Locally typed cells -/
+
+/-- **Evaluation of a locally typed cell** through its normal form. -/
+def evalNFT (hR : Resolvable P) {s t : Diag 1} (c : Cell P 2 s t) (ht : LocalTyped P 2 c.code) :=
+  evalNF G (Cell.nfResT hR c ht)
+
+/-- **Agreement for locally typed cells**: on a resolved cell, `evalNFT` is its value. -/
+theorem evalNFT_heq_evalCellH (hT : Tagged P) (hR : Resolvable P) (hU : BdUnitFree P)
+    {s t : Diag 1} {c : Cell P 2 s t} (r : ResolutionH c) (ht : LocalTyped P 2 c.code) :
+    HEq (evalCellH G r) (evalNFT G hR c ht) :=
+  evalNF_heq_evalCellH G hT hR.lawful hU hR.atomBdry hR.atomCone r _
+
+/-- **Invariance for locally typed cells**: N4-equivalent cells have the same `evalNFT`. -/
+theorem evalNFT_heq_of_equivalent (hT : Tagged P) (hR : Resolvable P) {s t s' t' : Diag 1}
+    {c : Cell P 2 s t} {c' : Cell P 2 s' t'} (ht : LocalTyped P 2 c.code)
+    (ht' : LocalTyped P 2 c'.code) {X Y : VDiag (labLevel P.sig) 1}
+    (hX : decV? P.sig 1 c.code = some X) (hY : decV? P.sig 1 c'.code = some Y)
+    (h : Equivalent (labLevel P.sig) 1 X Y) :
+    HEq (evalNFT G hR c ht) (evalNFT G hR c' ht') :=
+  evalNF_heq_of_equivalent G hT hR.lawful _ _ hX hY h
 
 end Diagram.Internal.Eval

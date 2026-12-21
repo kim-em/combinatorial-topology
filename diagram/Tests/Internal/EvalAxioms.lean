@@ -246,3 +246,15 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.unitFree_enc2_nf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.unitFree_enc2_nf
+
+/-- info: 'Diagram.Internal.Eval.Cell.nfRes?_isSome_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.nfRes?_isSome_typed
+
+/-- info: 'Diagram.Internal.Eval.evalNFT_heq_evalCellH' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalNFT_heq_evalCellH
+
+/-- info: 'Diagram.Internal.Eval.evalNFT_heq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalNFT_heq_of_equivalent
