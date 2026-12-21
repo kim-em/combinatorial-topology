@@ -49,9 +49,9 @@ def roundTrip : Cell Beads 3 beads beads := by
 -- Two cospans each: the contraction and the expansion.
 #guard (Diag.cospans interchange.code).length = 2
 #guard (Diag.cospans roundTrip.code).length = 2
--- the whole cells are homotopies
-#guard Diagram.Typing.checkLocal Beads 3 interchange.code
-#guard Diagram.Typing.checkLocal Beads 3 roundTrip.code
+-- the whole cells are homotopies (`checkLocalF = checkLocal`, `checkLocalF_eq`)
+#guard Diagram.Typing.checkLocalF Beads 3 interchange.code
+#guard Diagram.Typing.checkLocalF Beads 3 roundTrip.code
 
 /-- The same with an explicit `#1`. -/
 example : Cell Beads 3 beads beads' := by

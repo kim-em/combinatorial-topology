@@ -24,7 +24,8 @@ The steps `contract at target …` and `expand at target …` of `diagram intern
    slice of dimension ≥ 2), `checkContract0` (a least upper bound of labels, dimension 1), or
    `Rew.check` (for a contraction below the top level); `checkExpand` for an expansion;
 2. `Diag.check` of the **move cell** `Diag.mk t [cospan]`;
-3. the typing gate `checkLocal P` of the move cell (K2, `Diagram.Typing.LocalTyped`): the move
+3. the typing gate `checkLocalF P` of the move cell (K2, `Diagram.Typing.LocalTyped`; the fast
+   evaluation of N5, equal to `checkLocal` by `checkLocalF_eq`, so no new trust): the move
    is a homotopy of `P`, not just a well-formed diagram;
 4. `Diag.check` of the extended cell.
 
@@ -89,14 +90,19 @@ def appendCospan {n : Nat} (c : Diag (n + 1)) (x : Cospan (Rew n)) : Diag (n + 1
 
 /-- Gates 2 and 3: the move cell is well formed and locally typed. -/
 def homotopyOk (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) : Bool :=
-  isOk (Diag.check P.sig move) && checkLocal P (n + 1) move
+  isOk (Diag.check P.sig move) && checkLocalF P (n + 1) move
+
+/-- Gates 2 and 3 mean: well formed and locally typed. -/
+theorem homotopyOk_iff (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) :
+    homotopyOk P move = true ↔ isOk (Diag.check P.sig move) = true ∧ LocalTyped P (n + 1) move := by
+  simp only [homotopyOk, Bool.and_eq_true, checkLocalF_eq, checkLocal_iff]
 
 /-- Gates 2 and 3, with the reason. -/
 def homotopyGate (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) (what : String) : MM Unit := do
   match Diag.check P.sig move with
   | .ok () => pure ()
   | .error e => throw ⟨"shape/commute", s!"the {what} cell does not check: {repr e}"⟩
-  unless checkLocal P (n + 1) move do
+  unless checkLocalF P (n + 1) move do
     throw ⟨"type/untyped", s!"the {what} is not locally typed: it is not a homotopy of the presentation"⟩
 
 /-- Gate 4 and the result. -/
