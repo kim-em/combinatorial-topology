@@ -13,14 +13,14 @@
  * - Superseded requests are ignored.
  */
 import * as React from 'react'
-import { useRpcSession } from '@leanprover/infoview'
+import { EditorContext, useRpcSession } from '@leanprover/infoview'
 import type { PanelWidgetProps } from '@leanprover/infoview'
 import { NScene, NAxis, validateNScene, heightName, breadcrumbs, listView, genName } from './nscene'
 import { buildBuffers, genColour, Buffers } from './geom'
 import { PROTOCOL_VERSION } from './scene'
 import { Gl3D } from './view3d'
 
-export type ViewerProps = PanelWidgetProps & { view: any; title: string; dim: number }
+export type ViewerProps = PanelWidgetProps & { view: any; title: string; dim: number; edit?: boolean; closed?: boolean }
 
 const FG = 'var(--vscode-editor-foreground, #333)'
 
@@ -90,7 +90,7 @@ export function SliceSvg({ scene, settings, small, selected, onPick }: {
   const X = (i: number) => m + (b.pos[3 * i] - b.min[0]) * dx
   const Y = (i: number) => s.dim < 2 ? m : m + (settings.flip ? (b.max[1] - b.pos[3 * i + 1]) : (b.pos[3 * i + 1] - b.min[1])) * dy
   const w = 2 * m + (b.max[0] - b.min[0]) * dx + (small ? 16 : 40)
-  const h = 2 * m + (s.dim < 2 ? 0 : H * dy)
+  const h = 2 * m + (s.dim < 2 ? 0 : Math.max(H * dy, 20 * z))
   const vertex = (i: number) => s.dim === 0 || b.codim[i] >= s.dim
   const pick = (i: number) => onPick?.(pickedOf(scene, b, i))
   const segs: React.ReactNode[] = []
@@ -107,6 +107,17 @@ export function SliceSvg({ scene, settings, small, selected, onPick }: {
   }
   // a 1-slice: its wires are its singular points, on one line
   const axis1 = s.dim === 1 && <line x1={m / 2} y1={m} x2={w - m / 2} y2={m} stroke={FG} strokeOpacity={0.25} strokeWidth={1} />
+  // a wire point with no drawn segment (e.g. an identity diagram of height 0): a short stub
+  const touched = new Set<number>(Array.from(b.lines))
+  if (s.dim === 2) s.points.forEach((p, i) => {
+    if (b.codim[i] !== 1 || touched.has(i)) return
+    const sel = sameOcc(p.occ, selected)
+    segs.push(<g key={`w${i}`} className="nslice-wire" data-occ={p.occ.join('.')} data-gen={genName(scene, p.gen)}
+      onClick={onPick && (e => { e.stopPropagation(); pick(i) })} style={{ cursor: onPick ? 'pointer' : undefined }}>
+      <line x1={X(i)} y1={Y(i) - 10 * z} x2={X(i)} y2={Y(i) + 10 * z} stroke={genColour(p.gen)} strokeWidth={(sel ? 5 : 3) * Math.max(z, 0.6)} strokeLinecap="round" />
+      <rect x={X(i) - 5} y={Y(i) - 10 * z} width={10} height={20 * z} fill="transparent" />
+    </g>)
+  })
   const nodes: React.ReactNode[] = []
   s.points.forEach((p, i) => {
     if (!vertex(i) || (s.dim > 0 && b.codim[i] === 0)) return
@@ -269,7 +280,8 @@ function View3D({ view, path, sliceDim, settings, picked, setPicked }: {
   const linked = picked && picked.occ.length === path.length + 3 && path.every((h, k) => picked.occ[k] === h)
     ? [...path, picked.occ[path.length]] : undefined
   const linkedScene = useNScene(view, linked ?? path, 2)
-  if (sliceDim !== 3) return <div>The 3D view shows a 3-dimensional slice: lock {sliceDim - 3} more outer coordinate(s).</div>
+  if (sliceDim !== 3) return <div>The 3D view shows a 3-dimensional slice: {sliceDim > 3
+    ? `lock ${sliceDim - 3} more outer coordinate(s)` : 'this slice has dimension ' + sliceDim}.</div>
   if (error) return <div>{error}</div>
   if (!scene?.slice) return <div>Loading…</div>
   if (scene.slice.truncated) return <div>This slice is too large to send; lock another coordinate.</div>
@@ -301,6 +313,47 @@ function View3D({ view, path, sliceDim, settings, picked, setPicked }: {
 export function describePicked(s: NScene, p: Picked): string {
   const at = p.occ.map(heightName).join(" ")
   return `${genName(s, p.gen)} (dim ${p.dim}) at ${at}${p.ports.length ? ` · ${p.ports.join(', ')}` : ''}`
+}
+
+interface ICandidate { line: string; kind: string; gen?: string; boundary?: string; ok: boolean; error?: string; after?: string }
+
+/** Internal-mode moves at the picked occurrence (`diagram? internal`): checked by the server,
+inserted as one step of the block by a versioned edit. */
+function InternalMoves({ view, picked, closed }: { view: any; picked?: Picked; closed: boolean }) {
+  const rs = useRpcSession()
+  const ec = React.useContext(EditorContext)
+  const [st, setSt] = React.useState<{ key?: string; docVersion?: number; cs?: ICandidate[]; note?: string; error?: string }>({})
+  const key = picked?.occ.join('.')
+  React.useEffect(() => {
+    if (!picked || closed) return
+    let cancelled = false
+    rs.call<any, { docVersion: number; candidates: ICandidate[]; note?: string }>('Diagram.Widget.rpcInternalSuggest',
+      { protocol: PROTOCOL_VERSION, view, occ: picked.occ })
+      .then(r => { if (!cancelled) setSt({ key, docVersion: r.docVersion, cs: r.candidates, note: r.note }) })
+      .catch(e => { if (!cancelled) setSt({ key, error: errMsg(e) }) })
+    return () => { cancelled = true }
+  }, [rs, view, key, closed])
+  const apply = async (index: number) => {
+    try {
+      const te = await rs.call<any, any>('Diagram.Widget.rpcInternalEdit',
+        { protocol: PROTOCOL_VERSION, docVersion: st.docVersion, view, occ: picked!.occ, index })
+      await ec.api.applyEdit({ documentChanges: [te] })
+    } catch (e) { setSt({ ...st, error: errMsg(e) }) }
+  }
+  return (
+    <div data-testid="internal-moves" style={{ fontSize: 12, border: '1px solid rgba(128,128,128,0.35)', borderRadius: 4, padding: 4, margin: '4px 0' }}>
+      <div style={{ fontSize: 11, opacity: 0.8 }}>internal editor: {closed ? 'the block is finished' :
+        picked ? `moves at ${picked.occ.map(heightName).join(' ')}` : 'pick a point of the source or target slice'}</div>
+      {st.key === key && st.error && <div data-testid="internal-error">{st.error}</div>}
+      {st.key === key && st.note && <div data-testid="internal-note">{st.note}</div>}
+      {st.key === key && st.cs?.map((c, i) =>
+        <div key={i} style={{ margin: '2px 0' }}>
+          <button data-testid="imove" data-line={c.line} disabled={!c.ok} onClick={() => { void apply(i) }}
+            title={c.ok ? 'insert this step (checked)' : c.error}><code>{c.line}</code></button>
+          {c.after && <span style={{ fontSize: 11, opacity: 0.8 }}> → {c.after}</span>}
+          {!c.ok && <span style={{ fontSize: 11 }}> ✗ {c.error}</span>}
+        </div>)}
+    </div>)
 }
 
 export function DiagramViewer(props: ViewerProps) {
@@ -358,6 +411,7 @@ export function DiagramViewer(props: ViewerProps) {
           </div>
           {picked && <div data-testid="picked" style={{ fontSize: 12, margin: '4px 0' }}>
             Selected: <span className="font-code">{describePicked(picked.scene, picked.p)}</span></div>}
+          {props.edit && <InternalMoves view={props.view} picked={picked?.p} closed={!!props.closed} />}
           {scene.slice && <details><summary className="pointer" style={{ fontSize: 11 }}>list view</summary>
             <ul data-testid="list-view" style={{ fontSize: 11 }}>
               {listView(scene).map((l, i) => <li key={i} className="font-code">{l}</li>)}

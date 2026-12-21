@@ -240,6 +240,21 @@ def portsOf (ns : Name) (P : Presentation) (b : Option (Σ n, Diag n)) : Array T
       | .id => none).toArray
   | _ => #[]
 
+/-- The generators of dimension `k` occurring in a boundary term, left to right (with
+repetition).  These are the ports of a cell of dimension `k + 2 ≥ 3` in the template record:
+the `k`-cells its source consumes and its target produces (a cusp `(eta f) ; (f eps) ⇛ id f`
+has ports `[eta, eps] → []`).  Lower cells keep `portsOf`. -/
+def cellPortsOf (ns : Name) (P : Presentation) (k : Nat) : ITerm → Array Theory.Template.Port
+  | .gen s =>
+    match P.find? s with
+    | some (_, d) =>
+      if d.kind == .cell && d.dim == k then
+        #[{ obj := mkConst (ns ++ Name.mkSimple s), sort := .internal, label := s }]
+      else #[]
+    | none => #[]
+  | .id t => cellPortsOf ns P k t
+  | .comp t u | .tensor t u => cellPortsOf ns P k t ++ cellPortsOf ns P k u
+
 /-- Elaborate a spec into declarations under `ns` and register its template.  `refs` maps
 declaration names to syntax for error locations. -/
 def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Syntax)) (doc : String)
@@ -284,9 +299,13 @@ def declareSpec (ns : Name) (specs : List SpecDecl) (refs : List (String × Synt
       let bd : Option (Σ n, Diag n) × Option (Σ n, Diag n) := match d.bdry with
         | some ⟨m, s, t⟩ => (some ⟨m, s⟩, some ⟨m, t⟩)
         | none => (none, none)
+      let spec := specs.find? (·.name == d.name)
+      let (src, tgt) := match spec.bind (·.bdry), k with
+        | some (s, t), k' + 3 => (cellPortsOf ns P (k' + 2) s, cellPortsOf ns P (k' + 2) t)
+        | _, _ => (portsOf ns P bd.1, portsOf ns P bd.2)
       gens := gens.push {
         name := Name.mkSimple d.name, head := some n, term := mkConst n, familyArity := 0,
-        src := portsOf ns P bd.1, tgt := portsOf ns P bd.2, dim := k, origin := .internal }
+        src, tgt, dim := k, origin := .internal }
     | .relation, _ =>
       match d.bdry with
       | some b =>
@@ -502,8 +521,24 @@ def parseSel (stx : Syntax) : TacticM (List Boundary) := do
     | "target" => pure Boundary.target
     | p => throwErrorAt stx "diagram [decode/version]: `{p}` is not a boundary selector (source/target)"
 
-elab_rules : tactic
-  | `(tactic| diagram internal using $tmpl:ident $steps*) => withMainContext do
+/-- The state of an internal block after its steps: the presentation, the cell dimension
+`n + 1`, the goal's boundaries `s`, `t`, the current code, and whether `finish` closed the goal. -/
+structure InternalState where
+  P : CheckedPres
+  Pe : Expr
+  n : Nat
+  s : Diag n
+  t : Diag n
+  cur : Option (Diag (n + 1))
+  closed : Bool
+
+/-- Run the steps of an internal block on the main goal.  With `requireFinish` (the
+`diagram internal` tactic) a block that does not end with `finish` is an error and the goal
+is closed; without it (the editor marker `diagram? internal`), the state after the steps is
+returned and an unfinished goal is left open. -/
+def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep))
+    (requireFinish : Bool := true) :
+    TacticM InternalState := withMainContext do
     let goal ← getMainGoal
     let ty ← whnfR (← instantiateMVars (← goal.getType))
     let_expr Diagram.Internal.Cell Pe ke se te := ty
@@ -599,7 +634,13 @@ elab_rules : tactic
         goal.assign term
         closed := true
       | _ => throwErrorAt step "diagram [decode/version]: unknown step"
-    unless closed do throwError "diagram [decode/version]: the block must end with `finish`"
-    replaceMainGoal []
+    if requireFinish then
+      unless closed do throwError "diagram [decode/version]: the block must end with `finish`"
+    if closed then replaceMainGoal []
+    return { P, Pe, n, s, t, cur, closed }
+
+elab_rules : tactic
+  | `(tactic| diagram internal using $tmpl:ident $steps*) => do
+    discard <| runInternalBlock tmpl steps
 
 end Diagram.Tactic.Internal

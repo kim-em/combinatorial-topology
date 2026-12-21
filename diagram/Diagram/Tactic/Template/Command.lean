@@ -276,7 +276,8 @@ def describeTemplate (t : Template) : MetaM MessageData := do
       let org := match g.origin with
         | .inherited p => s!" (from {p})" | .param i => s!" (parameter {i})" | _ => ""
       let fam := if g.familyArity == 0 then "" else s!" (family of arity {g.familyArity})"
-      s!"{g.name} : {src.toList} → {tgt.toList} [{g.defaultShape}]{fam}{org}"
+      let dim := if g.dim ≥ 3 then s!" (dimension {g.dim})" else ""
+      s!"{g.name} : {src.toList} → {tgt.toList} [{g.defaultShape}]{dim}{fam}{org}"
     let ls := t.laws.map fun l =>
       let org := match l.origin with | .inherited p => s!" (from {p})" | _ => ""
       let pol := if l.policy == .simp then ", simp" else ""

@@ -189,7 +189,9 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
 
 ## Not yet here
 
-Agreement of `normalizeZ` with HRV normalisation (N3) above height 2 is not proved.
 `TowerN` (per-position cross labels) fails `Compat` even for lawful labels
-(`Tests.Normalize.TowerNLawful`); lawful towers use the dense encoding of `ZTower`.
+(`Tests.Normalize.TowerNLawful`); lawful towers use the dense encoding of `ZTower`, whose
+normal form `normalizeZ` is HRV normalisation in every dimension
+(`Relative.normZ_rigid_eq_normalizeZ`).  A comparison with FCT's `LSTower.exists_isTop'` is
+not proved.
 -/
