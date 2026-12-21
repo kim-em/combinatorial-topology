@@ -43,6 +43,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/Boundary.lean` | Boundaries of typed diagrams are typed: `ConesNondeg` (no atomic cone normalises to an identity), `refSide_succ_inv`, `localTypedD_reg`; for codes `decD_src`, `localTyped_src`, `localTyped_tgt`, `tgt_glob` (globularity of checked codes), `localTyped_comp_check`. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Diagram/Typing/ShiftComp.lean` | Shifts compose by adding offsets (`addOff`, `shift_shift`); `shift_cons` splits an embedding `e :: es` into the top-level shift after the shift into the slice. |
+| `Diagram/Typing/AttachUp.lean` | The code operation `sh j e R N` (replace the `j`-dimensional source by `R`, shift the rewrites above by `e`), `SrcIs`; embeddings in every dimension (`mem_embeddings`, `split_of_embeddings`); `sh_cons` (an embedding `i :: es` is whiskering by `Pre` and `Post` after `sh` along `es`); `WhiskChecks`; `localTyped_sh`, `localTyped_attach`. |
 | `Tests/Typing/Attach.lean` | Kernel checks of an attached diagram and of the embeddings of `f f` in `f f f`; axiom audit of the above. |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
@@ -288,6 +289,23 @@ the style of `NbBnd`) proves, for good embeddings:
   with the junction, the whiskered code is typed iff `d` is (given `w` typed). At `m = 0` these
   are the 0-boundary whiskerings again.
 
+**Attaching in every dimension** (`AttachUp`).
+- The one-cospan diagram that `attachTarget d g emb` composes with is `sh n emb T (n + 1) g`
+  (`attachCospan_sh`): `g` with its source replaced by `T = tgt d` and its cospan shifted by
+  `emb`.
+- An embedding `i :: es` of `p` into `t` (`mem_embeddings`) splits `t` as `Pre · p' · Post`,
+  where `p'` is `p` with its source embedded along `es` in the slice `R` of `t` at `i`
+  (`split_of_embeddings`). Then `sh` along `i :: es` into `t` is `sh` along `es` into `R`,
+  whiskered by `Post` and then by `Pre` along the `(j-1)`-boundary (`sh_cons`). The shifts
+  compose because offsets add (`shift_shift`, with `innerOffset k n = 0ⁿ ++ [k]`).
+- `localTyped_sh`: by induction on `j`, with `localTyped_whiskerLA`/`localTyped_whiskerRA` at
+  each step, `sh j emb t (N + 1) d` is checked and, for typed `t`, typed iff `d` is. `Pre`,
+  `Post` and `R` are checked and typed because `t` is (`three_parts`, `localTyped_tgt`).
+- `localTyped_attach`: in every dimension, attaching a checked one-cospan `g` at the target of a
+  checked `d` along any `emb ∈ embeddings (src g) (tgt d)` gives a typed diagram iff `d` and `g`
+  are. The hypotheses are `ConesNondeg P` and `WhiskChecks P`, the statement that whiskering
+  along the `m`-boundary preserves checks.
+
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
@@ -300,17 +318,12 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    - Right and left whiskering and `tensor2` are done (`localTyped_whiskerRight0`,
      `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach** is reduced to the
      one-cospan diagram in context in every dimension, and done in dimension 2
-     (`localTyped_attachTarget`, `localTyped_attachTarget2`). Still open: attach in dimension
-     ≥ 3. Whiskering along the `m`-boundary is done in every dimension
-     (`localTyped_whiskerLA`, `localTyped_whiskerRA`; §3). What remains is the decomposition:
-     `Rew.shift n (i :: es)` splits level by level, and an embedding `i :: es` presents the
-     target as `Pre · (src g in context es) · Post` at each level, so the attached one-cospan
-     diagram is `g` whiskered at every level. In dimension 2 the side hypotheses are discharged
-     (`localTyped_attach2`, `localTyped_tensor2_of_check`), except `ConesNondeg P` (atomic
-     cones do not normalise to identities), which belongs with item 3. Also open: deriving the
-     checks of the whiskered codes from the check of the attached code (in dimension ≥ 3 they
-     need `compS` to commute with whiskering, since cone checks one level up compose
-     rewrites), and `attachSource`.
+     (`localTyped_attachTarget`, `localTyped_attachTarget2`), and done in every dimension
+     modulo `WhiskChecks P` (`localTyped_attach`; §3). Still open: `WhiskChecks P`, that
+     whiskering along the `m`-boundary preserves checks. In dimension ≥ 3 it needs `compS` to
+     commute with whiskering, since cone checks one level up compose rewrites. Also open:
+     `attachSource`. In dimension 2 the side hypotheses are discharged (`localTyped_attach2`,
+     `localTyped_tensor2_of_check`), except `ConesNondeg P`, which belongs with item 3.
      `attachTarget d g emb` is `Diag.comp d W`, where `W` is the one-cospan diagram that whiskers
      `g` into the context `tgt d`. So attach reduces to composition plus whiskering in a
      context. Dorn's argument (`anc.tex:9392`): a neighbourhood lies in the image of `g` or in
