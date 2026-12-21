@@ -18,6 +18,7 @@ public import FCT.Geometry.MarkedPair
 public import FCT.Geometry.FlatMarking
 public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
+public import FCT.Geometry.Tangle
 
 /-!
 # Geometric FCT
@@ -40,5 +41,6 @@ charts) with its invariance under PL homeomorphisms (`FCT.Geometry.MarkedPair`, 
 Tau Ceti); and the invariance of flat realised marked sets under coarsening, the geometric half
 of Prop 3.29 (`FCT.Geometry.FlatMarking`); local braces of towers (`FCT.Geometry.LocalBrace`) and Wei's
 transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
-(`FCT.Geometry.CMD`).
+(`FCT.Geometry.CMD`); and Wei's tangles with their invariance under coarsening, Prop 3.29
+(`FCT.Geometry.Tangle`).
 -/
