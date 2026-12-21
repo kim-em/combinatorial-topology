@@ -673,7 +673,10 @@ statement is about 3-cells between the values (`evalSeqTo`) of the event lists.
 **Support boundary.** The general statement, that any two reduced swap paths between the same
 orders have equal values, is not formalised: it would need Matsumoto's theorem for the
 symmetric group. The values of contractions use a fixed path (`Ctr`, and the general contraction
-legs to come). These relations are the local moves that relate any two such paths.
+legs to come). These relations are the local moves that relate any two such paths. The main
+theorem does not need the general statement. On a tagged presentation a checked 3-cell has at
+most one resolution (`Resolution3H.ext_tagged`), and each contraction or merge leg has the value
+of one fixed path, so no two paths are ever compared.
 
 ## 9. Not done (next deliveries)
 
