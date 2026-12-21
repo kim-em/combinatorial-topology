@@ -8,7 +8,8 @@ Contraction of the two beads `(α b) ; (a β)` (`Tests/Internal/Contract.lean`, 
 gives one height holding both events.  Its cospan is the merged code `heightCode` of the height
 `[(0, α), (1, β)]`, and `resolveH` reads it back.  Its value (the events applied right to left,
 `β` then `α`) equals the value of the uncontracted diagram (`α` then `β`), by the interchanger:
-contraction preserves evaluation here.
+contraction preserves evaluation here.  The left-to-right schedule of the height, `α` then
+`β` at its shifted offset, is the uncontracted list, and has the same value (`steps_sched`).
 -/
 
 open Diagram.Core Diagram.Internal Diagram.Internal.Eval CategoryTheory K4ContractTest
@@ -60,5 +61,17 @@ theorem contract_value : G.evalSeq 0 0 _ (flat [[(0, 3)], [(1, 4)]]) ok₁ ≫
   G.evalSeq_interchange (U := []) (M := []) (V := []) (x := 0) (y := 0) (z := 0) (t := 0) hα hβ
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) ok₁ ok₂
+
+/-- The height as a schedule: its blocks are disjoint, and the left-to-right schedule places `β`
+at its offset after `α`. -/
+example : Sep Beads [(0, 3), (1, 4)] := by decide
+example : sched Beads (evOf [(0, 3), (1, 4)]) (gapOf Beads [(0, 3), (1, 4)])
+    (baseOf [(0, 3), (1, 4)]) (fun _ => false) [0, 1] = [(0, 3), (1, 4)] := by decide
+
+/-- Every typed schedule of the height has the value of `flat`. -/
+example (W : Word) (σ : List Nat) (hσ : σ.Perm [0, 1]) :
+    Steps G 0 0 W (sched Beads (evOf [(0, 3), (1, 4)]) (gapOf Beads [(0, 3), (1, 4)])
+      (baseOf [(0, 3), (1, 4)]) (fun _ => false) σ) (flat [[(0, 3), (1, 4)]]) :=
+  steps_sched G (by decide) hσ
 
 end K1EvalHeightTest
