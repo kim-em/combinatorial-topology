@@ -32,53 +32,6 @@ open Diagram.Core CategoryTheory Bicategory
 
 universe w v u
 
-/-! ## Codes of heights -/
-
-section Code
-
-variable (P : CheckedPres)
-
-/-- The cones of a height whose events start after source length `S` and target length `T` of
-the events to their left. -/
-def heightAux : Nat → Nat → List Event → Option (List (Cone Rew0) × List (Cone Rew0))
-  | _, _, [] => some ([], [])
-  | S, T, e :: es =>
-    match atom2 P e.2, bd2 P .cell e.2 with
-    | some c, some (s, t) =>
-      (heightAux (S + s.cospans.length) (T + t.cospans.length) es).map fun r =>
-        ((show List (Cone Rew0) from Rew.shift 1 [e.1] c.fwd) ++ r.1,
-          (show List (Cone Rew0) from Rew.shift 1 [e.1 + T - S] c.bwd) ++ r.2)
-    | _, _ => none
-
-/-- The code of a height: its events merged into one cospan. -/
-def heightCode (es : List Event) : Option (Cospan (Rew 1)) :=
-  (heightAux P 0 0 es).map fun r => ⟨Rew.mk r.1, Rew.mk r.2⟩
-
-/-- The codes of a list of heights. -/
-def heightsCode (hs : List (List Event)) : Option (List (Cospan (Rew 1))) :=
-  hs.mapM (heightCode P)
-
-/-- A one-event height has the code of its event. -/
-theorem heightCode_single {e : Event} {s t : Diag 1} (hst : bd2 P .cell e.2 = some (s, t)) :
-    heightCode P [e] = evCode P e := by
-  rcases e with ⟨k, i⟩
-  simp only [heightCode, heightAux, evCode]
-  rcases ha : atom2 P i with _ | c
-  · simp
-  · simp only [hst, Option.map_some, Nat.add_zero, Nat.sub_zero]
-    rcases c with ⟨f, g⟩
-    simp only [Cospan.shift, Rew.mk, Option.some.injEq]
-    exact congr (congrArg Cospan.mk (List.append_nil _)) (List.append_nil _)
-
-end Code
-
-/-- The events of a height in the order they are applied: right to left. -/
-def flat (hs : List (List Event)) : List Event := (hs.map List.reverse).flatten
-
-@[simp] theorem flat_nil : flat [] = [] := rfl
-@[simp] theorem flat_cons (es : List Event) (hs : List (List Event)) :
-    flat (es :: hs) = es.reverse ++ flat hs := rfl
-
 /-! ## Reading heights -/
 
 section Read
