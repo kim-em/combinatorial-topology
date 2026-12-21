@@ -11,6 +11,7 @@ public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
 public import FCT.Geometry.UnitTower
 public import FCT.Geometry.RegularBottom
+public import FCT.Geometry.ReducedBrace
 
 /-!
 # Geometric FCT
@@ -26,6 +27,7 @@ half and the combinatorial input, with the geometric input isolated as a stateme
 (`FCT.Geometry.Invariance`); local braces of towers (`FCT.Geometry.LocalBrace`) and Wei's
 transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
 (`FCT.Geometry.CMD`), with the unit tower and the normal form at unmarked cells
-(`FCT.Geometry.UnitTower`) and the regular bottom levels below a top cell
-(`FCT.Geometry.RegularBottom`).
+(`FCT.Geometry.UnitTower`), the regular bottom levels below a top cell
+(`FCT.Geometry.RegularBottom`), and rebasing, shifts and the reduced brace of Prop 3.33
+(`FCT.Geometry.ReducedBrace`).
 -/

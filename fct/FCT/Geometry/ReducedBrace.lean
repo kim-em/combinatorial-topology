@@ -6,13 +6,33 @@ public import FCT.Truss.StratifiedNormalForm
 public import FCT.Truss.CoarseningTermination
 
 /-!
-# Rebasing, shifts and reduced braces (towards Wei Prop 3.33)
+# Rebasing, shifts and reduced braces (Wei Prop 3.33)
+
+At a cell `x` whose transverse signature is transversal, `(1^k, 0^(n+1))`, the normal form of the
+local brace of `x` is a `k`-fold shift of a normal tower of height `n + 1` over the same base: the
+**reduced brace** (Wei `ReducedLocalBrace`, `Shift`, `ShiftNormality`, statements only).
 
 * `Bundle.rebase e q`: a bundle over `E`, read over `B` through an order isomorphism
-  `e : E ≃o B`; the total poset, the fibres and the arrows are unchanged.
-  `STower.rebase e T` rebases the bottom bundle of a positive-height tower.
-  **`STower.isCoarsening_rebase_iff`**: coarsenings out of `rebase e T` are the coarsenings
-  out of `T` into rebased towers.  So rebasing preserves normality (`LSTower.isNormal_rebase`).
+  `e : E ≃o B`; the total poset, the fibres and the arrows are unchanged.  `STower.rebase e T`
+  rebases the bottom bundle of a positive-height tower.  **`STower.isCoarsening_rebase_iff`**:
+  coarsenings out of `rebase e T` are the coarsenings out of `T` into rebased towers, so rebasing
+  preserves and reflects normality (`LSTower.isNormal_rebase_iff`).
+* `Bundle.IsPointRegular`: every fibre is a single regular point, as for `Bundle.unit`.
+  `STower.isPointRegular_bottom`: a top cell with a regular bottom entry makes the bottom bundle
+  point-regular.
+* `STower.IsCoarsening.cons`, `of_cons` (rigidity of the bottom map), `bottom`; and
+  `STower.isCoarsening_cons_unit`, `isCoarsening_unit_cons`: a point-regular bottom bundle `p`
+  is the unit bundle under the tower rebased along the projection of `p`.
+* **`LSTower.isNormal_cons_iff`**: under a point-regular bundle, normality is that of the tower
+  above (Wei `shift_normal`, `suffix_normal`).  `IsNormal.of_isIso`, `IsIso.dimSig_eq`.
+* `STower.shift`, `LSTower.shift k U`: `k` unit bundles underneath (Wei `Shift.labelled`), with
+  `dimSig_shift_lt`, `dimSig_shift_add` and `isNormal_shift_iff`.
+* `LSTower.exists_isIso_shift`: a tower with a top cell regular at the bottom `k` levels is
+  isomorphic to the `k`-fold shift of a tower over the same base.
+* **`LSTower.exists_reducedBrace`**: the shift, normality and apex clauses of Prop 3.33.
+
+Wei's shift inserts a tower of regular points over the point; here the base is any poset, and
+the bottom `k` levels of the normal form, each isomorphic to the base, are rebased onto it.
 -/
 
 @[expose] public section
@@ -633,6 +653,69 @@ theorem exists_isIso_shift (k : ℕ) (S : LSTower B (n + k + 1) C) {t : S.top} (
         fun a => ?_⟩
     exact DFunLike.congr_fun (congrArg Coarsening.toFun hcd) a
 
+/-! ### Reduced braces -/
+
+/-- In a transversal signature of total dimension `k`, exactly the bottom `k` entries are
+regular. -/
+lemma _root_.FCT.Truss.IsTransversal.apply_eq {m k : ℕ} {s : Fin m → Fin 2} (hs : IsTransversal s)
+    (hk : totalDim s = k) (i : Fin m) : s i = if (i : ℕ) < k then 1 else 0 := by
+  have := hs i
+  rw [hk] at this
+  split_ifs at this ⊢ with h
+  · exact Fin.ext this
+  · exact Fin.ext this
+
+/-- **The reduced brace** (Wei Prop 3.33, the shift and normality clauses; TT
+`ReducedLocalBrace.reduced_shift`, `reduced_normal`, `reduced_apex_top`, `reduced_apex_dimsig`,
+`reduced_apex_label`).  If the transverse signature of `x` is transversal of total dimension
+`k`, the normal form of the local brace of `x` is isomorphic to the `k`-fold shift of a normal
+tower `U` over the same base.  The apex of `U`, the image of `x`, is a top cell, singular at every
+level, and carries the label of `x`. -/
+theorem exists_reducedBrace {k : ℕ} (A : LSTower B (n + k + 1) C) (x : A.top)
+    (hx : IsTransversal (A.tdimSig x)) (hk : totalDim (A.tdimSig x) = k) :
+    ∃ (U : LSTower (PartOrd.of (Set.Iic (A.tower.proj x))) (n + 1) C)
+      (c : Coarsening (A.localBraceOver x _ rfl).nf.tgt (U.shift k)),
+      c.IsIso ∧ U.IsNormal ∧
+      IsTop (c.toFun ((A.localBraceOver x _ rfl).nf.map.toFun (A.apex x))) ∧
+      (∀ i, U.tower.dimSig (c.toFun ((A.localBraceOver x _ rfl).nf.map.toFun (A.apex x))) i = 0) ∧
+      U.label.obj (c.toFun ((A.localBraceOver x _ rfl).nf.map.toFun (A.apex x))) = A.label.obj x := by
+  set L := A.localBraceOver x _ rfl
+  set t := L.nf.map.toFun (A.apex x)
+  have ht : IsTop t := A.isTop_map_apex x rfl _
+  have hsig : L.nf.tgt.tower.dimSig t = A.tdimSig x := rfl
+  obtain ⟨U, c, hc⟩ := exists_isIso_shift k L.nf.tgt ht fun i hi => by
+    rw [hsig, IsTransversal.apply_eq hx hk, ite_eq_left hi]
+  have hU : U.IsNormal :=
+    (isNormal_shift_iff k).1 ((isNormal_tgt_of_isTop L.isTop_nf).of_isIso hc)
+  refine ⟨U, c, hc, hU, fun b => ?_, fun i => ?_, ?_⟩
+  · obtain ⟨a, rfl⟩ := c.surjective b
+    exact c.toFun.monotone (ht a)
+  · have h₁ := STower.dimSig_shift_add U.tower k (c.toFun t) i
+    have h₂ := congrFun (hc.dimSig_eq t) ⟨k + i, by omega⟩
+    change (U.tower.shift k).dimSig (c.toFun t) _ = _ at h₂
+    rw [h₁, hsig, IsTransversal.apply_eq hx hk, ite_eq_right (by simp)] at h₂
+    exact h₂
+  · have h₁ := congrArg (fun F => F.obj t) c.label
+    have h₂ := congrArg (fun F => F.obj (A.apex x)) L.nf.map.label
+    exact h₁.trans h₂
+
 end LSTower
+
+/-! ### Checks -/
+
+namespace Checks
+
+open LSTower
+
+/-- The bottom entry of a one-fold shift is regular, and the entry above it is the tower's. -/
+example {B : PartOrd.{0}} (U : LSTower B 1 Bool) (y : U.top) :
+    (U.shift 1).tower.dimSig y 0 = 1 ∧ (U.shift 1).tower.dimSig y 1 = U.tower.dimSig y 0 :=
+  ⟨STower.dimSig_shift_lt U.tower 1 y 0 (by decide), STower.dimSig_shift_add U.tower 1 y 0⟩
+
+/-- Shifting the empty tangle keeps it normal exactly when it was. -/
+example {B : PartOrd.{0}} (k : ℕ) :
+    ((empty B 1).shift k).IsNormal ↔ (empty B 1).IsNormal := isNormal_shift_iff k
+
+end Checks
 
 end FCT.Truss
