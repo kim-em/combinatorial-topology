@@ -455,7 +455,8 @@ identity on the inverse of the cone (`invD`: start at the target, invert and rev
 with `neg` on the labels above each rewrite's dimension). A zero point of an invertible generator
 is compared with the iterated identity on one of the references `zeroRefs`: the bubble of the
 cone (`bubble`, one dimension up), the inverse bubble (`invD` of it, the cancellation
-`g ; g⁻¹ ⇒ id`), or the zero cone `s → g⁰ ← s` (`zeroCone`, in `g`'s own dimension). The
+`g ; g⁻¹ ⇒ id`), the halves of the bubble and their inverses (`bubbleHalves`: `id ⇛ g⁰`,
+`g ; g⁻¹ ⇛ g⁰`, the contraction cell of the K4 cancellation move, and back), or the zero cone `s → g⁰ ← s` (`zeroCone`, in `g`'s own dimension). The
 invertibility of the generator is the cancellation evidence. The list approximates homotopy-rs,
 whose check (`typecheck.rs`, `collapse_simplicies`) compares frame-labelled simplices of the
 collapsed neighbourhood with the positive generator and so forgets orientation altogether. A point of a directed generator

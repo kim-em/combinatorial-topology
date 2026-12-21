@@ -42,6 +42,12 @@ def invBub (P : CheckedPres) : Diag 3 := match invD P.sig (bub P) with
   | .ok d => d
   | .error _ => Diag.identity (cone P)
 
+/-- The `k`-th half of the bubble, or its inverse. -/
+def half (P : CheckedPres) (k : Nat) (inv : Bool) : Diag 3 :=
+  match (bubbleHalves P.sig (bub P))[k]? with
+  | some h => if inv then (match invD P.sig h with | .ok d => d | .error _ => h) else h
+  | none => Diag.identity (cone P)
+
 /-- The zero cone `f → α⁰ ← f`. -/
 def zc (P : CheckedPres) : Diag 2 := match zeroCone (cone P) with
   | some d => d
@@ -54,6 +60,17 @@ example : (zc WalkI).check WalkI.sig = .ok () := by decide +kernel
 example : LocalTypedP WalkI 3 (bub WalkI) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
 example : LocalTypedP WalkI 3 (invBub WalkI) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
 example : LocalTypedP WalkI 2 (zc WalkI) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+
+/-- The halves `id ⇛ α⁰`, `α;α⁻¹ ⇛ α⁰` and their inverses are checked and typed. -/
+example : (bubbleHalves WalkI.sig (bub WalkI)).length = 2 := by decide +kernel
+example : (half WalkI 0 false).check WalkI.sig = .ok () := by decide +kernel
+example : (half WalkI 1 false).check WalkI.sig = .ok () := by decide +kernel
+example : (half WalkI 0 true).check WalkI.sig = .ok () := by decide +kernel
+example : (half WalkI 1 true).check WalkI.sig = .ok () := by decide +kernel
+example : LocalTypedP WalkI 3 (half WalkI 0 false) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+example : LocalTypedP WalkI 3 (half WalkI 1 false) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+example : LocalTypedP WalkI 3 (half WalkI 0 true) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+example : LocalTypedP WalkI 3 (half WalkI 1 true) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
 
 /-- The zero cone has its zero point at the centre. -/
 example : labelAt WalkI.sig 2 (zc WalkI) [.singular 0, .singular 0] = some ⟨α, .zero⟩ := by
