@@ -7,7 +7,7 @@ public import Mathlib.Data.Fintype.Lattice
 # Coarsenings of 1-trusses and their retained sets
 
 A *coarsening* of 1-trusses is a regular, surjective 1-truss map (Dorn–Douglas,
-arXiv:2112.14700, Terminology 2.214 `term:1-truss-surj`; Wei, Prop. 2.17,
+*Framed combinatorial topology*, Terminology 2.3.64; Wei, Prop. 2.17,
 `Normalisation/OneTruss.lean` `isCoarsening_iff_surjective_regular`).  A coarsening keeps some
 singular elements (the *retained set*) and merges each remaining singular element with its regular
 neighbours.  This file proves that the retained set classifies coarsenings out of a fixed 1-truss
@@ -16,7 +16,7 @@ closed; surjectivity is used only where stated.
 
 ## Main declarations
 
-* `OneTrussStr.Hom.IsCoarsening`: regular and surjective (DD Term. 2.214, Wei Prop. 2.17).
+* `OneTrussStr.Hom.IsCoarsening`: regular and surjective (DD Term. 2.3.64, Wei Prop. 2.17).
 * `OneTrussStr.Hom.ret`: the retained set, the singular `a` with `F a` singular.
 * `Hom.dim_map_eq_zero_iff`, `Hom.dim_map_eq_of_ret_eq`: for a regular map the dimension of
   `F a` is determined by `ret F`.
@@ -115,7 +115,7 @@ lemma Iso.toHom_isRegular (e : X.Iso Y) : e.toHom.IsRegular := fun a ha => (e.di
 
 /-! ### Coarsenings and retained sets -/
 
-/-- A **coarsening** of 1-trusses: a regular surjective map (DD Term. 2.214; Wei Prop. 2.17). -/
+/-- A **coarsening** of 1-trusses: a regular surjective map (DD Term. 2.3.64; Wei Prop. 2.17). -/
 def Hom.IsCoarsening (F : Hom X Y) : Prop := F.IsRegular ∧ Function.Surjective F.toFun
 
 /-- The **retained set** of a map: the singular elements whose image is singular. -/

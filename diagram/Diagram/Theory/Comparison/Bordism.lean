@@ -5,21 +5,21 @@ public import Diagram.Theory.Comparison.IndexMaps
 /-!
 # Open 1-truss bordisms and HRV zigzag maps (one level)
 
-The open 1-truss with `k` singular heights (DD `defn:1-trusses`, `papers/2112.14700/pq.tex:2589`)
+The open 1-truss with `k` singular heights (DD Def 2.1.10)
 has cells `Fin (2k+1)` in frame order: even cells `2i` are regular (`dim = 1`), odd cells `2j+1`
 singular (`dim = 0`). The face order `⊴` has `2i ⊴ 2i±1`: a regular cell has its adjacent
 singular cells as faces (DD: `a ◁ b` means `b` is a face of `a`; `dim : (T, ⊴) → [1]ᵒᵖ`). This is
 the cospan direction `r i → s i ← r (i+1)` of `docs/Conventions.md` §4.
 
-A **1-truss bordism** `R : T ⇸ S` (DD `defn:1-truss-bord`, `pq.tex:2772`) is a non-empty Boolean
+A **1-truss bordism** `R : T ⇸ S` (DD Def 2.1.33) is a non-empty Boolean
 profunctor `(T, ⊴)ᵒᵖ × (S, ⊴) → Bool` which is *functional* on singular cells, *cofunctional* on
 regular cells, and *bimonotone* for the frame orders. `IsBordism` writes this out.
 
 Results.
 
 * `eq_bordOfSing` (**proved for all sizes**): a bordism of open 1-trusses is determined by its
-  singular function, and is DD's explicit relation `bordOfSing f` (proof of DD Lemma 2.51,
-  `pq.tex:2850`). The proof uses profunctoriality, bimonotonicity, uniqueness of the singular
+  singular function, and is DD's explicit relation `bordOfSing f` (proof of DD Lemma 2.1.53).
+  The proof uses profunctoriality, bimonotonicity, uniqueness of the singular
   function and existence of the regular function; non-emptiness is not needed.
 * `bordOfSing_spec` (kernel-checked for all monotone `f` with `k, l ≤ 3`): `bordOfSing f` is a
   bordism, its singular function is `f`, and its regular function is HRV's Wraith dual
@@ -58,7 +58,7 @@ def faceB {k : ℕ} (a b : Cell k) : Bool :=
 /-- A Boolean relation between the cells of two open 1-trusses. -/
 abbrev Rel (k l : ℕ) := Cell k → Cell l → Bool
 
-/-- DD `defn:1-truss-bord`, specialised to open 1-trusses. -/
+/-- DD Def 2.1.33, specialised to open 1-trusses. -/
 structure IsBordism {k l : ℕ} (R : Rel k l) : Prop where
   /-- Profunctoriality in the source: `a ⊴ a'` and `R a' b` give `R a b`. -/
   profL : ∀ a a' b, faceB a a' = true → R a' b = true → R a b = true
@@ -111,7 +111,7 @@ theorem isBordism_of_isBordismB {k l : ℕ} {R : Rel k l} (h : isBordismB R = tr
 /-- `f` as a function on naturals (junk value `0` out of range). -/
 def fN {k l : ℕ} (f : Fin k → Fin l) (j : ℕ) : ℕ := if h : j < k then (f ⟨j, h⟩).val else 0
 
-/-- DD's explicit singular-determined bordism (proof of Lemma 2.51): a singular cell `2j+1`
+/-- DD's explicit singular-determined bordism (proof of Lemma 2.1.53): a singular cell `2j+1`
 relates exactly to `2 f j + 1`; a regular cell `2i` relates to every `b` with
 `s (f (i-1)) ≤ b ≤ s (f i)` (bounds omitted at the ends). -/
 def bordOfSing {k l : ℕ} (f : Fin k → Fin l) : Rel k l := fun a b =>
@@ -121,7 +121,7 @@ def bordOfSing {k l : ℕ} (f : Fin k → Fin l) : Rel k l := fun a b =>
 
 /-! ### Uniqueness, for all sizes -/
 
-/-- **DD Lemma 2.51 (singular determined), open case.** A bordism of open 1-trusses whose
+/-- **DD Lemma 2.1.53 (singular determined), open case.** A bordism of open 1-trusses whose
 singular function is `f` is `bordOfSing f`. -/
 theorem eq_bordOfSing {k l : ℕ} {R : Rel k l} (hR : IsBordism R) (f : Fin k → Fin l)
     (hf : ∀ j, R (sCell j) (sCell (f j)) = true) : R = bordOfSing f := by

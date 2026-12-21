@@ -10,14 +10,15 @@ public import Mathlib.CategoryTheory.SingleObj
 /-!
 # Categories of concordances and the classification equivalence (BU3, BU9)
 
-Dorn–Douglas, arXiv:2112.14700, Def. 2.70–2.73, Constr. 2.69/2.73 and Obs. 2.74
-(`obs:classification-vs-totalization-1`; `docs/ReferenceResults.md` row `BU3`), and the labelled
-analogue, Def. 2.155–2.157, Rmk 2.156 and Obs. 2.159 (row `BU9`):
+Dorn–Douglas, *Framed combinatorial topology*, Def. 2.1.96, Notn. 2.1.97, Constr. 2.1.93 and
+Obs. 2.1.98–2.1.100 (`docs/ReferenceResults.md` row `BU3`), and the labelled analogue,
+Def. 2.2.70, Notn. 2.2.71, Rmk 2.2.72 and Obs. 2.2.73 (row `BU9`):
 `TrsConc_1(B) ≃ Fun(B, TBord)` and `TrsConc_1(B, 𝒞) ≃ Fun(B, TBord_{/𝒞})`.
 
 ## Definitions
 
-DD's concordance `u : p ⇒ q` is a bundle over `B × [1]` whose restrictions to the two ends *are*
+DD's 1-truss bundle bordism (here *concordance*) `u : p ⇒ q` is a bundle over `B × [1]` whose
+restrictions to the two ends *are*
 `p` and `q`.  Total posets are types, so here the ends are identified with `p` and `q` by data.
 A concordance (`Conc`) is a bundle over the cylinder `Cyl B` together with natural isomorphisms
 `src : cylEnd 0 ⋙ χ u ≅ χ p` and `tgt : cylEnd 1 ⋙ χ u ≅ χ q` of classifying functors.  By
@@ -26,13 +27,14 @@ classification (BU2, U3) these are the same as isomorphisms of the restricted bu
 The morphisms of `TrsConc` are concordances up to **invertible concordance compatible with the
 end identifications** (`Conc.Rel`).  Such a concordance is a natural isomorphism `φ` of the
 classifying functors over `Cyl B` whose restrictions to the ends carry `src` and `tgt` of one
-concordance to those of the other.  This is DD's skeletal reading (Rmk 2.71 and the footnote to
-Def. 2.73).  Without labels the compatibility is automatic, because natural isomorphisms into
+concordance to those of the other.  This is DD's skeletal reading (Obs. 2.1.98, before
+Obs. 2.1.100).  Without labels the compatibility is automatic, because natural isomorphisms into
 `TBord` are unique (`TBord.subsingleton_functor_iso`), so the relation is "isomorphic over
-`Cyl B`" (`Conc.rel_iff_nonempty_iso`).  With labels it is genuinely needed (Rmk 2.156,
+`Cyl B`" (`Conc.rel_iff_nonempty_iso`).  With labels it is genuinely needed (Rmk 2.2.72,
 `LTBord.not_subsingleton_iso`).
 
-Composition is DD's (Def. 2.73 and its footnote).  The two classifying transformations are glued
+Composition is DD's (Def. 2.1.96, there defined fibrewise).  The two classifying transformations
+are glued
 over the prism `B × [2]` (`glue₂`, `FCT.Truss.ConcordanceComp`), and the composite is the
 totalization of the long edge `0 ≤ 2` (`Conc.comp`).  The identity is the totalization of the
 trivial cylinder.
@@ -56,7 +58,7 @@ for 1-truss bundles (into `TBord`) and for labelled bundles (into `LTBord C`).
   concordances are unique (`TrsConc₁.subsingleton_iso`), and a concordance is invertible iff its
   classifying transformation is (`TrsConc₁.isIso_iff`).
 * **BU9**: `LTrsConc₁ B C` and `LTrsConc₁.equivalence : LTrsConc₁ B C ≌ (B ⥤ LTBord C)`.
-* **DD Rmk 2.156**: `LTBord.not_subsingleton_iso`, so labelled isomorphisms are not unique.
+* **DD Rmk 2.2.72**: `LTBord.not_subsingleton_iso`, so labelled isomorphisms are not unique.
 
 Wei's development was not consulted.
 -/
@@ -144,7 +146,7 @@ section Conc
 
 variable {B : Type u} [PartialOrder B] {D : Type u₁} [Category.{v₁} D]
 
-/-- A **concordance** `G ⇒ H` (DD Def. 2.70): an object over the cylinder with its ends
+/-- A **concordance** `G ⇒ H` (DD Def. 2.1.96): an object over the cylinder with its ends
 identified with `G` and `H`. -/
 structure Conc (K : Classified.{w} (Cyl B) D) (G H : B ⥤ D) where
   /-- The bundle over the cylinder. -/
@@ -158,7 +160,7 @@ namespace Conc
 
 variable {K : Classified.{w} (Cyl B) D} {G H : B ⥤ D}
 
-/-- The **classifying natural transformation** of a concordance (DD Rmk 2.71). -/
+/-- The **classifying natural transformation** of a concordance (DD Obs 2.1.100). -/
 def trans (u : Conc K G H) : G ⟶ H :=
   u.src.inv ≫ cylTrans (K.cl u.obj) ≫ u.tgt.hom
 
@@ -221,7 +223,7 @@ def ofNatTrans (α : G ⟶ H) : Conc K G H := ofCyl (cylinderEquiv.symm α)
 theorem trans_ofNatTrans (α : G ⟶ H) : (ofNatTrans (K := K) α).trans = α := by
   rw [ofNatTrans, trans_ofCyl, Equiv.apply_symm_apply]
 
-/-- **Classification of concordances** (DD Rmk 2.71): concordance classes are natural
+/-- **Classification of concordances** (DD Obs 2.1.98 and 2.1.100): concordance classes are natural
 transformations. -/
 def homEquiv : Quotient (setoid (K := K) (G := G) (H := H)) ≃ (G ⟶ H) where
   toFun := Quotient.lift trans fun _ _ h => trans_eq_of_rel h
@@ -233,7 +235,7 @@ def homEquiv : Quotient (setoid (K := K) (G := G) (H := H)) ≃ (G ⟶ H) where
 
 variable {L : B ⥤ D}
 
-/-- **Composition of concordances** (DD Def. 2.73): glue the classifying transformations over the
+/-- **Composition of concordances** (DD Def. 2.1.96): glue the classifying transformations over the
 prism `B × [2]` and totalize the long edge `0 ≤ 2`. -/
 def comp (u : Conc K G H) (v : Conc K H L) : Conc K G L :=
   ofCyl (cylComp (cylinderEquiv.symm u.trans) (cylinderEquiv.symm v.trans))
@@ -265,7 +267,7 @@ section TrsConc
 
 variable {B : Type u} [PartialOrder B] {D : Type u₁} [Category.{v₁} D]
 
-/-- The **category of concordances** `TrsConc(B)` (DD Def. 2.73) of a classified family `K₀` over
+/-- The **category of concordances** `TrsConc(B)` (DD Notn. 2.1.97) of a classified family `K₀` over
 `B`, with concordances drawn from the family `K₁` over the cylinder. -/
 @[nolint unusedArguments]
 structure TrsConc (K₀ : Classified.{w} B D) (_K₁ : Classified.{w} (Cyl B) D) : Type w where
@@ -288,7 +290,7 @@ instance category : Category (TrsConc K₀ K₁) where
     rw [Conc.homEquiv_compQ, Conc.homEquiv_compQ, Conc.homEquiv_compQ, Conc.homEquiv_compQ,
       Category.assoc]
 
-/-- **Classification** `TrsConc(B) ⥤ Fun(B, D)` (DD Constr. 2.73): classifying functors and
+/-- **Classification** `TrsConc(B) ⥤ Fun(B, D)` (DD Obs. 2.1.100): classifying functors and
 classifying natural transformations. -/
 def classify : TrsConc K₀ K₁ ⥤ (B ⥤ D) where
   obj p := K₀.cl p.obj
@@ -305,7 +307,7 @@ instance : (classify (K₀ := K₀) (K₁ := K₁)).EssSurj :=
 
 instance : (classify (K₀ := K₀) (K₁ := K₁)).IsEquivalence where
 
-/-- **Classification and totalization are inverse** (DD Obs. 2.74): `TrsConc(B) ≌ Fun(B, D)`. -/
+/-- **Classification and totalization are inverse** (DD Obs. 2.1.100): `TrsConc(B) ≌ Fun(B, D)`. -/
 noncomputable def equivalence : TrsConc K₀ K₁ ≌ (B ⥤ D) :=
   (classify (K₀ := K₀) (K₁ := K₁)).asEquivalence
 
@@ -337,25 +339,26 @@ noncomputable def Bundle.classified : Classified.{u + 1} B TBord.{u} where
   tot F := ⟨Bundle.Total F, Bundle.ofFunctor F⟩
   clTot := Bundle.toFunctorOfFunctorIso
 
-/-- **The category `TrsConc_1(B)` of 1-truss bundles over `B` and concordances** (DD Def. 2.73). -/
+/-- **The category `TrsConc_1(B)` of 1-truss bundles over `B` and concordances** (DD Notn. 2.1.97).
+-/
 abbrev TrsConc₁ := TrsConc (Bundle.classified B) (Bundle.classified (Cyl B))
 
 namespace TrsConc₁
 
-/-- **BU3, DD Obs. 2.74**: `TrsConc_1(B) ≌ Fun(B, TBord)`. -/
+/-- **BU3, DD Obs. 2.1.100**: `TrsConc_1(B) ≌ Fun(B, TBord)`. -/
 noncomputable def equivalence : TrsConc₁ B ≌ (B ⥤ TBord.{u}) := TrsConc.equivalence
 
 variable {B}
 
 /-- Without labels the compatibility with the ends is automatic: two concordances are identified
-iff their bundles over the cylinder are isomorphic (DD Rmk 2.71). -/
+iff their bundles over the cylinder are isomorphic (DD Obs 2.1.98). -/
 theorem rel_iff_nonempty_iso {G H : B ⥤ TBord.{u}}
     {u v : Conc (Bundle.classified (Cyl B)) G H} :
     Conc.Rel u v ↔ Nonempty ((Bundle.classified (Cyl B)).cl u.obj ≅
       (Bundle.classified (Cyl B)).cl v.obj) :=
   ⟨fun ⟨φ, _⟩ => ⟨φ⟩, fun ⟨φ⟩ => ⟨φ, Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
 
-/-- **Invertible concordances are unique** (DD Rmk 2.71). -/
+/-- **Invertible concordances are unique** (DD Obs 2.1.98). -/
 instance subsingleton_iso (p q : TrsConc₁ B) : Subsingleton (p ≅ q) :=
   (Functor.FullyFaithful.ofFullyFaithful TrsConc.classify).isoEquiv.subsingleton
 
@@ -394,16 +397,16 @@ noncomputable def Bundle.lclassified : Classified.{max (u + 1) u₁ v₁} B (LTB
   clTot := Bundle.toLFunctorOfLFunctorIso
 
 /-- **The category `TrsConc_1(B, C)` of `C`-labelled 1-truss bundles over `B` and labelled
-concordances** (DD Def. 2.157). -/
+concordances** (DD Notn. 2.2.71). -/
 abbrev LTrsConc₁ := TrsConc (Bundle.lclassified B C) (Bundle.lclassified (Cyl B) C)
 
-/-- **BU9, DD Obs. 2.159**: `TrsConc_1(B, C) ≌ Fun(B, TBord_{/C})`. -/
+/-- **BU9, DD Obs. 2.2.73**: `TrsConc_1(B, C) ≌ Fun(B, TBord_{/C})`. -/
 noncomputable def LTrsConc₁.equivalence : LTrsConc₁ B C ≌ (B ⥤ LTBord.{u} C) :=
   TrsConc.equivalence
 
 end LBundles
 
-/-! ### Labelled isomorphisms are not unique (DD Rmk 2.156) -/
+/-! ### Labelled isomorphisms are not unique (DD Rmk 2.2.72) -/
 
 namespace LTBord
 
@@ -425,7 +428,7 @@ noncomputable def pointZ2Aut : pointZ2 ≅ pointZ2 :=
     hom_inv_id := by rw [homOfNatTrans_comp, β.hom_inv_id, homOfNatTrans_id]
     inv_hom_id := by rw [homOfNatTrans_comp, β.inv_hom_id, homOfNatTrans_id] }
 
-/-- **Labelled isomorphisms are not unique** (DD Rmk 2.156): the point labelled in `Z2` has an
+/-- **Labelled isomorphisms are not unique** (DD Rmk 2.2.72): the point labelled in `Z2` has an
 automorphism other than the identity. -/
 theorem pointZ2Aut_ne_refl : pointZ2Aut ≠ Iso.refl _ := by
   intro h

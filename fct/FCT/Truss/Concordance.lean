@@ -5,9 +5,10 @@ public import FCT.Truss.BundleFunctor
 /-!
 # Concordances and natural transformations
 
-Dorn–Douglas, arXiv:2112.14700, Def. 2.70 and Rmk 2.71 (`docs/ReferenceResults.md` row `BU4`): a
-*concordance* between 1-truss bundles over `B` is a bundle over the cylinder `B × [1]`, and
-concordances correspond to natural transformations of the classifying functors.
+Dorn–Douglas, *Framed combinatorial topology*, Def. 2.1.96 and Obs. 2.1.100
+(`docs/ReferenceResults.md` row `BU4`): a *concordance* (the book's *1-truss bundle bordism*)
+between 1-truss bundles over `B` is a bundle over the cylinder `B × [1]`, and concordances
+correspond to natural transformations of the classifying functors.
 
 Classification (`FCT.Truss.BundleFunctor`) reduces this to a statement about functors out of the
 cylinder poset `B × Fin 2` (`Cyl B`), which we prove for an arbitrary target category `D`.
@@ -151,8 +152,8 @@ theorem glue_cylTrans (F : Cyl B ⥤ D) : glue (cylTrans F) = F := by
       rw [Category.id_comp, Category.comp_id]
       rfl
 
-/-- **Functors on the cylinder with prescribed ends are natural transformations** (DD Rmk 2.71,
-functor side). -/
+/-- **Functors on the cylinder with prescribed ends are natural transformations** (DD, the
+text before Obs 2.1.100, functor side). -/
 def cylinderEquiv {G' H' : B ⥤ D} :
     {F : Cyl B ⥤ D // cylEnd 0 ⋙ F = G' ∧ cylEnd 1 ⋙ F = H'} ≃ (G' ⟶ H') where
   toFun F := eqToHom F.2.1.symm ≫ cylTrans F.1 ≫ eqToHom F.2.2
@@ -176,7 +177,7 @@ namespace Bundle
 variable {B : Type u} [PartialOrder B]
 
 /-- The natural transformation of a **concordance**, a bundle over the cylinder `Cyl B`
-(DD Def. 2.70), between the classifying functors of its two ends. -/
+(DD Def. 2.1.96), between the classifying functors of its two ends. -/
 noncomputable def concordanceTrans {E : Type u} [PartialOrder E] (Q : Bundle (Cyl B) E) :
     cylEnd 0 ⋙ Q.toFunctor ⟶ cylEnd 1 ⋙ Q.toFunctor :=
   cylTrans Q.toFunctor
