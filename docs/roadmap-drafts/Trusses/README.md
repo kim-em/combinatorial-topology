@@ -106,8 +106,9 @@ Prove:
   the Conventions;
 - **maps.** A 1-truss map is *singular* if it sends singular elements to singular elements
   (`dim (F x) ≤ dim x`), *regular* if it sends regular elements to regular elements, and
-  *balanced* if both. Regular maps between open 1-trusses and singular maps between closed
-  1-trusses are balanced. Balanced isomorphisms are unique when they exist;
+  *balanced* if both. *Injective* regular maps between open 1-trusses and injective singular
+  maps between closed 1-trusses are balanced (DD book Obs. 2.213; the arXiv version omits
+  injectivity, and the collapse `Open 1 → Open 0` is regular but not singular). Balanced isomorphisms are unique when they exist;
 - **duality.** `T† = (T, ⊴ᵒᵈ, 1 − dim, ≼)` is a 1-truss; `†` is an involution exchanging
   singular and regular elements, open and closed 1-trusses, and singular and regular maps.
 

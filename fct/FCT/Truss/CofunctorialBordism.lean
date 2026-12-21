@@ -67,9 +67,11 @@ singular points merge.  The remaining bordisms (non-injective `fˢ`) are *functo
 singular side but are not given by any 1-truss map in either direction (see
 `BundleMapMismatch.lean`).
 
-Erratum noted on the way: DD Obs. `rmk:automatic-cellularity-1` ("any regular map of open
-trusses is balanced") is false.  `collapseOpen : Open 1 → Open 0` is regular and not singular
-(`Interval.lean`, Checks).  Here `collapseOpen` is singular-bijective (vacuously), and `cof
+Erratum noted on the way: the arXiv version's Obs. `rmk:automatic-cellularity-1` ("any regular
+map of open trusses is balanced") omits injectivity; the book's Obs. 2.213 (Terminology 2.212,
+p. 126) has it.  `collapseOpen : Open 1 → Open 0` is regular and not singular (`Interval.lean`,
+Checks); injective regular maps of open 1-trusses are balanced
+(`Hom.IsRegular.isBalanced_of_injective`).  Here `collapseOpen` is singular-bijective (vacuously), and `cof
 collapseOpen` is the bordism `Open 0 ⇸ Open 1` in which a singular point is born.
 -/
 
@@ -116,6 +118,23 @@ lemma IsRegular.dim_eq_zero {F : Hom X Y} (hF : F.IsRegular) {a : T}
   have := hF a (dim_eq_one_of_ne_zero h)
   rw [ha] at this
   exact absurd this (by decide)
+
+/-- **Injective regular maps out of open 1-trusses are balanced** (book Obs. 2.213; the arXiv
+version's Obs. `rmk:automatic-cellularity-1` omits injectivity, and `collapseOpen` refutes it). -/
+theorem IsRegular.isBalanced_of_injective {F : Hom X Y} (hX : X.IsOpen) (hF : F.IsRegular)
+    (hinj : Function.Injective F.toFun) : F.IsBalanced := by
+  refine ⟨fun a ha => ?_, hF⟩
+  obtain ⟨⟨b, hb⟩, ⟨b', hb'⟩⟩ := hX a ha
+  obtain ⟨c, hc, -⟩ := X.exists_fCov_of_fLT' hb
+  obtain ⟨c', hc', -⟩ := X.exists_fCov_of_fLT hb'
+  have hca : c < a := lt_of_fAdj_of_dim_eq_zero (Or.inl hc) ha
+  have hc'a : c' < a := lt_of_fAdj_of_dim_eq_zero (Or.inr hc') ha
+  by_contra h
+  have h1 : Y.dim (F.toFun a) = 1 := dim_eq_one_of_ne_zero h
+  have e := hinj ((Y.eq_of_le_of_dim_eq_one (F.face_mono hca.le) h1).trans
+    (Y.eq_of_le_of_dim_eq_one (F.face_mono hc'a.le) h1).symm)
+  subst e
+  exact lt_asymm (α := X.Fr) (X.fLT_of_fCov hc) (X.fLT_of_fCov hc')
 
 lemma id_isRegular : (Hom.id X).IsRegular := fun _ h => h
 
