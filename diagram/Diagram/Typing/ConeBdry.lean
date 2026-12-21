@@ -298,4 +298,74 @@ theorem pointTypedD_end (hL : LabelLawful Q.sig) (m : Nat) {A : (LL Q.sig m).Obj
 
 end Typed
 
+/-! ## The points of an atomic cone -/
+
+section Cone
+
+variable {Q : CheckedPres}
+
+/-- **The points of a diagram with the apex shape**: the centre, or a run of `S0`s followed by a
+regular height. -/
+theorem apex_points : ∀ (N : Nat) (X : (LL Q.sig N).Obj), ApexShape Q.sig N X →
+    ∀ p, (PtOps.iter (labLevel Q.sig) N).le X p p →
+      p = center N ∨ ∃ k i q, k < N ∧ p = List.replicate k (.singular 0) ++ .regular i :: q
+  | 0, _, _, p, hp => Or.inl hp.1
+  | N + 1, X, ⟨h1, hA⟩, p, hp => by
+    match p, hp with
+    | [], hp => simp [PtOps.iter, PtOps.zz, leZ] at hp
+    | .regular i :: q, _ => exact Or.inr ⟨0, i, q, by omega, rfl⟩
+    | .singular j :: q, hp =>
+      obtain ⟨hj, hq⟩ := (le_sing_iff (show Zigzag (LL Q.sig N) from X) j q).mp hp
+      obtain rfl : j = 0 := by omega
+      rcases apex_points N _ hA q hq with rfl | ⟨k, i, q', hk, rfl⟩
+      · exact Or.inl rfl
+      · exact Or.inr ⟨k + 1, i, q', by omega, rfl⟩
+
+/-- **A point of the apex shape off the centre lies in the end part** at the depth of its first
+regular height. -/
+theorem inImg_end (hL : LabelLawful Q.sig) (m : Nat) : ∀ (k : Nat) (X : (LL Q.sig (m + k + 1)).Obj),
+    (LL Q.sig (m + k + 1)).ObjOK X → ApexShape Q.sig (m + k + 1) X → ∀ i q,
+      (PtOps.iter (labLevel Q.sig) (m + k + 1)).le X
+        (List.replicate k (.singular 0) ++ .regular i :: q)
+        (List.replicate k (.singular 0) ++ .regular i :: q) →
+      inImg (List.replicate k (.singular 0) ++ .regular i :: q)
+        (upE m (endE (idE _ m) (i == 1)) (m + k + 1) X)
+  | 0, X, hX, ⟨h1, _⟩, i, q, hp => by
+    have hX' : Zigzag.OK (show Zigzag (LL Q.sig m) from X) := hX
+    obtain ⟨hi, hq⟩ := (le_reg_iff (show Zigzag (LL Q.sig m) from X) i q).mp hp
+    show inImg (.regular i :: q) (upE m _ (m + 1) X)
+    have e1 : upE m (endE (idE _ m) (i == 1)) (m + 1) X = endE (idE _ m) (i == 1) X :=
+      congrFun (upE_base m _) X
+    rw [e1]
+    have hall := (idOK_iter (lawful_labLevel hL) m).all _ (hX'.reg_ok ⟨i, hi⟩) q hq
+    have h1' : (show Zigzag (LL Q.sig m) from X).len = 1 := h1
+    refine (inImg_fullE_reg (le_refl _) (endH_le _ _) i q).2 ⟨?_, ?_, hi, hall⟩ <;>
+    · rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl <;> simp [endH, h1']
+  | k + 1, X, hX, ⟨h1, hA⟩, i, q, hp => by
+    have hX' : Zigzag.OK (show Zigzag (LL Q.sig (m + k + 1)) from X) := hX
+    show inImg (.singular 0 :: (List.replicate k (.singular 0) ++ .regular i :: q))
+      (upE m _ (m + k + 1 + 1) X)
+    have e1 : upE m (endE (idE _ m) (i == 1)) (m + k + 1 + 1) X =
+        peZ (upE m (endE (idE _ m) (i == 1)) (m + k + 1)) X :=
+      congrFun (upE_succ m _ (by omega)) X
+    rw [e1]
+    obtain ⟨hj, hq⟩ := (le_sing_iff (show Zigzag (LL Q.sig (m + k + 1)) from X) 0 _).mp hp
+    exact (inImg_peZ_sing _ _ 0 _).2
+      ⟨hj, inImg_end hL m k _ (hX'.sing_ok _) hA i q hq⟩
+
+/-- The iterated boundary of a typed diagram is typed. -/
+theorem bdE_typed (hL : LabelLawful Q.sig) (m : Nat) (e : Bool) : ∀ (k : Nat)
+    (X : (LL Q.sig (m + k + 1)).Obj), LocalTypedD Q (m + k + 1) X →
+      LocalTypedD Q m (bdE Q.sig m e k X)
+  | 0, _, h => localTypedD_reg_lawful hL h _
+  | k + 1, _, h => bdE_typed hL m e k _ (localTypedD_reg_lawful hL h 0)
+
+/-- The iterated boundary of a valid diagram is valid. -/
+theorem bdE_ok (m : Nat) (e : Bool) : ∀ (k : Nat) (X : (LL Q.sig (m + k + 1)).Obj),
+    (LL Q.sig (m + k + 1)).ObjOK X → (LL Q.sig m).ObjOK (bdE Q.sig m e k X)
+  | 0, _, h => Zigzag.OK.reg_ok h _
+  | k + 1, _, h => bdE_ok m e k _ (Zigzag.OK.reg_ok h 0)
+
+end Cone
+
 end Diagram.Typing
