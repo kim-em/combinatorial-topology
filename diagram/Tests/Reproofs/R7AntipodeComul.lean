@@ -73,7 +73,7 @@ theorem antipode_comul₂ (A : C) [HopfObj A] :
   diagram_rw lhs [← BraidedCategory.hexagon_reverse A A A]    -- q₂ crosses p₂ ⊗ q₁ at once
   diagram_rw lhs [← BraidedCategory.braiding_naturality_left] -- … and then p₂ · S q₁
   diagram_rw lhs [← ComonObj.comul_assoc A]                   -- x ↦ p₁ ⊗ (p₂ ⊗ q)
-  diagram_rw lhs [ComonObj.comul_assoc A] occ 2               -- p₂ ⊗ q ↦ (p₂ ⊗ q₁) ⊗ q₂
+  diagram_rw lhs [ComonObj.comul_assoc A] including A ◁ A ◁ Δ[A] -- p₂ ⊗ q ↦ (p₂ ⊗ q₁) ⊗ q₂
   diagram_contract_antipode                                   -- p₂ S q₁ = ε · 1
   diagram_rw lhs [BraidedCategory.braiding_naturality_left]   -- 1 below the crossing
   diagram_rw lhs [braiding_tensorUnit_left]                   -- crossing the unit is trivial
@@ -138,7 +138,7 @@ example (A : C) [HopfObj A] :
   diagram_rw lhs [← BraidedCategory.hexagon_reverse A A A]
   diagram_rw lhs [← BraidedCategory.braiding_naturality_left]
   diagram_rw lhs [← ComonObj.comul_assoc A]
-  diagram_rw lhs [ComonObj.comul_assoc A] occ 2
+  diagram_rw lhs [ComonObj.comul_assoc A] including A ◁ A ◁ Δ[A]
   fail_if_success diagram_rw lhs [HopfObj.antipode_left A]
   diagram_rw lhs [HopfObj.antipode_right A]
   diagram_rw lhs [BraidedCategory.braiding_naturality_left]

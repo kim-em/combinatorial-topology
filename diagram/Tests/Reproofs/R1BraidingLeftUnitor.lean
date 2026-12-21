@@ -33,7 +33,7 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCatego
 theorem braiding_leftUnitor_aux₂ (X : C) :
     ((β_ X (𝟙_ C)).hom ▷ 𝟙_ C) ≫ ((λ_ X).hom ▷ 𝟙_ C) = (ρ_ X).hom ▷ 𝟙_ C := by
   -- lhs layers: β_X𝟙
-  diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] at 1   -- β_X𝟙, β_X𝟙, β_X𝟙⁻¹
+  diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] below (β_ X (𝟙_ C)).hom -- β_X𝟙, β_X𝟙, β_X𝟙⁻¹
   diagram_rw lhs [← braiding_tensor_right_hom] at 1 2          -- β_X(𝟙⊗𝟙), β_X𝟙⁻¹
   diagram_rw lhs [← braiding_naturality_right X (λ_ (𝟙_ C)).hom] at 1 1  -- β_X𝟙, β_X𝟙⁻¹
   diagram_rw lhs [Iso.hom_inv_id] at 1 2                       -- (structural)
@@ -47,7 +47,7 @@ theorem braiding_leftUnitor (X : C) : (β_ X (𝟙_ C)).hom ≫ (λ_ X).hom = (�
 
 example (X : C) :
     ((β_ X (𝟙_ C)).hom ▷ 𝟙_ C) ≫ ((λ_ X).hom ▷ 𝟙_ C) = (ρ_ X).hom ▷ 𝟙_ C := by
-  diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] at 1
+  diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] below (β_ X (𝟙_ C)).hom
   -- Erasing a double braid: two positive crossings do not cancel.
   fail_if_success diagram_rw lhs [Iso.hom_inv_id] at 1 2
   -- The wrong hexagon (`β_(𝟙⊗𝟙)X`-shaped) does not match.

@@ -229,8 +229,16 @@ def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := perfN
 
 /-- Rewrite with `h : l = r` at the (unique, or `occ`-th) occurrence of `l` in `e`, exposing the
 occurrence by proved interchanges first.  Returns `(e', proof of e = e', message)`. -/
-def rewriteAuto (e h : Expr) (occ : Option Nat := none) : MetaM (Expr × Expr × MessageData) := do
-  let (_, occs) ← findOccurrences e h
+def rewriteAuto (e h : Expr) (occ : Option Nat := none) (including : List Expr := []) :
+    MetaM (Expr × Expr × MessageData) := do
+  let (D, occs) ← findOccurrences e h
+  -- Keep the occurrences whose selected layers include each named layer.
+  let occs ← if including.isEmpty then pure occs else occs.filterM fun o => do
+    let ls ← o.sel.mapM fun k => D.layers[k]!.toExpr
+    including.allM fun t => ls.anyM fun ℓ => withReducible <| withNewMCtxDepth <| isDefEq ℓ t
+  if !including.isEmpty && occs.isEmpty then
+    throwError "diagram: no occurrence of the rule includes the layer(s){indentD
+      (MessageData.joinSep (including.map (m!"{·}")) Format.line)}"
   let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq? | unreachable!
   let o ← match occ, occs.toList with
     | none, [o] => pure o

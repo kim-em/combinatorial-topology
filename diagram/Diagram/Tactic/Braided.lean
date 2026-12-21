@@ -64,6 +64,28 @@ elab_rules : tactic
     Term.synthesizeSyntheticMVarsNoPostponing
     replaceSide rhs new pf
 
+/-- `diagram_insert lhs [rule] above t` / `below t` inserts material directly above (on the
+inputs of) or below (on the outputs of) the unique layer whose atom or displayed factor is `t`. -/
+syntax (name := diagramInsertNear)
+  "diagram_insert " (diagSide)? " [" ("← ")? term "]" (&" above " <|> &" below ") term : tactic
+
+/-- Run `diagram_insert … above/below t`. -/
+def diagramInsertNearStep (rhs rev below : Bool) (rule t : Term) : TacticM Unit :=
+  withMainContext do
+    let (l, r) ← goalSides (← getMainGoal)
+    let h ← elabRule rule rev
+    let t ← elabTerm t none
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let (new, pf) ← insertNear (if rhs then r else l) (← instantiateMVars t) h below
+    Term.synthesizeSyntheticMVarsNoPostponing
+    replaceSide rhs new pf
+
+elab_rules : tactic
+  | `(tactic| diagram_insert $[$side]? [$[←%$rev]? $rule] above $t) =>
+    diagramInsertNearStep (isRhs side) rev.isSome false rule t
+  | `(tactic| diagram_insert $[$side]? [$[←%$rev]? $rule] below $t) =>
+    diagramInsertNearStep (isRhs side) rev.isSome true rule t
+
 /-- `diagram_rw lhs [rule] at {i, j, …}` rewrites a non-contiguous selection of layers, after
 gathering it by exchanges. -/
 syntax (name := diagramRwSet)

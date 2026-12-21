@@ -525,14 +525,31 @@ def Canon.layerExprs (C : Canon) (wi wj : Nat) : List Expr :=
 def Canon.windowChain (C : Canon) (wi wj : Nat) : Expr :=
   (C.ctx.chain (sliceF C.F (C.start wi) (C.stop wj))).e
 
-/-- A human-readable table of the layers. -/
+/-- A description of where layer `ℓ` sits, with 1-based wire numbers: the input wires it uses, or,
+for a layer without inputs (a unit such as `η`), the wires it creates. -/
+def Layer.describe (ℓ : Layer) : MessageData :=
+  let w := ℓ.srcWires.length
+  let p := ℓ.pos
+  let range (a b : Nat) : MessageData := if a == b then m!"wire {a}" else m!"wires {a}–{b}"
+  let outs := match ℓ.tgt.length with
+    | 0 => m!"no outputs" | 1 => m!"1 output" | n => m!"{n} outputs"
+  if ℓ.src.isEmpty then
+    let between : MessageData :=
+      if w == 0 then m!"on the empty boundary"
+      else if p == 0 then m!"left of wire 1 of {w}"
+      else if p == w then m!"right of wire {w} of {w}"
+      else m!"between wires {p} and {p + 1} of {w}"
+    m!"{ℓ.atom} creates {range (p + 1) (p + ℓ.tgt.length)} {between}"
+  else
+    m!"{ℓ.atom} on {range (p + 1) (p + ℓ.src.length)} of {w}, {outs}"
+
+/-- A human-readable table of the layers: each line shows the displayed factor (which can be
+named in a selection, e.g. `diagram_rw [rule] including A ◁ Δ`) and where its atom sits. -/
 def LDiagram.toMessageData (D : LDiagram) : MetaM MessageData := do
   let mut lines : Array MessageData := #[]
   let mut k : Nat := 1
   for ℓ in D.layers do
-    let width := ℓ.srcWires.length
-    lines := lines.push m!"{k}: {ℓ.atom}  — wires {ℓ.pos}..{ℓ.pos + ℓ.src.length} of {width} \
-      ({ℓ.src.length} → {ℓ.tgt.length})"
+    lines := lines.push m!"{k}: {← ℓ.toExpr}  — {ℓ.describe}"
     k := k + 1
   if lines.isEmpty then lines := #[m!"(no non-structural layers)"]
   return m!"{D.src} ⟶ {D.tgt}{indentD (MessageData.joinSep lines.toList Format.line)}"
@@ -928,6 +945,38 @@ def exchangeBlock? (e : Expr) (lo hi : Nat) (up : Bool) : MetaM (Option (Expr ×
     | false, true => mkEqSymm (← mkAppM ``exchange_right #[g, h])   -- _ ◁ h ≫ g ▷ _ = …
     | false, false => mkEqSymm (← mkAppM ``exchange_left #[h, g])   -- h ▷ _ ≫ _ ◁ g = …
   return some (← rewriteBlock e lo hi rule)
+
+/-- Insert material directly above (`below = false`) or below the unique layer whose atom or
+displayed factor is `t`, on that layer's input (resp. output) wires: the name-based form of
+`insertAt`.  The rule `h : l = r` has a left-hand side without layers, as for `insertAt`. -/
+def insertNear (e t h : Expr) (below : Bool) : MetaM (Expr × Expr) := perfNode "insertNear" do
+  let D ← reify e
+  let mut hits : Array Nat := #[]
+  for k in [0:D.layers.size] do
+    let ℓ := D.layers[k]!
+    let ok ← withReducible <| withNewMCtxDepth do
+      pure ((← isDefEq ℓ.atom t) || (← isDefEq (← ℓ.toExpr) t))
+    if ok then hits := hits.push k
+  let k ← match hits.toList with
+    | [k] => pure k
+    | [] => throwError "diagram: no layer is{indentExpr t}"
+    | ks => throwError "diagram: {ks.length} layers match{indentExpr t}
+at {ks.map (· + 1)}; \
+        use `diagram_insert … at k wire n`"
+  let ℓ := D.layers[k]!
+  let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq?
+    | throwError "diagram: rule is not an equation: {← inferType h}"
+  let (lX, _) ← homEnds l
+  let ruleW := (← patternWires lX).length
+  let span := if below then ℓ.tgt.length else ℓ.src.length
+  let mut errs : Array MessageData := #[]
+  for c in List.range (span + 1 - ruleW) do
+    if ruleW > span then break
+    let s ← saveState
+    try return ← insertAt e (if below then k + 1 else k) h (some (ℓ.pos + c))
+    catch ex => errs := errs.push ex.toMessageData; s.restore
+  throwError "diagram: the rule does not fit on the {if below then "outputs" else "inputs"} of \
+    layer {k + 1}{indentExpr ℓ.atom}{indentD (MessageData.joinSep errs.toList Format.line)}"
 
 /-! ## Selections modulo interchange -/
 

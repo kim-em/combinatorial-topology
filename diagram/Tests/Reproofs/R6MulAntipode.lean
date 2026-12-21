@@ -67,7 +67,7 @@ theorem mul_antipode₂ (A : C) [HopfObj A] :
       A ◁ μ[A] ≫ μ[A] =
     (ε[A] ⊗ₘ ε[A]) ≫ (λ_ (𝟙_ C)).hom ≫ η[A] := by
   diagram_rw lhs [MonObj.mul_assoc_flip A]                    -- (x₁y₁ · S y₂) · S x₂
-  diagram_rw lhs [MonObj.mul_assoc A] occ 1                   -- (x₁ · y₁ S y₂) · S x₂
+  diagram_rw lhs [MonObj.mul_assoc A] including μ[A] ▷ A ▷ A -- (x₁ · y₁ S y₂) · S x₂
   diagram_rw lhs [← BraidedCategory.hexagon_forward A A A]    -- x₂ crosses y₁ ⊗ y₂ at once
   diagram_rw lhs [BraidedCategory.braiding_naturality_right]  -- … so x₂ crosses y before Δ
   diagram_contract_antipode                                   -- y₁ S y₂ = ε y · 1
