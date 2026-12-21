@@ -242,6 +242,54 @@ async function reader(lean) {
   assert.deepEqual(readFileSync(join(pkg, '.lake', 'packages', 'mathlib', READ_R3[1]), 'utf8').split('\n').slice(84, 114).join('\n'), c3.body, 'source untouched')
 }
 
+/** The reader's replacement of a block by a checked diagram-tactic script, applied to the
+ * downstream reading copy (never to the Mathlib original), which must then elaborate. */
+async function replace(lean) {
+  console.log('Replacing a block of an existing proof by a diagram-tactic script')
+  const c3 = readingCopy(...READ_R3)
+  const d3 = new Doc(lean, c3.file)
+  await d3.open()
+  assert.deepEqual(lean.errors(d3.uri), [], 'the reading copy of R3 elaborates')
+  const at3 = positionOf(d3.text, 'rw [antipode_left]')
+  const v3 = await d3.call(at3, NS + 'rpcProofSteps', { protocol: P, position: at3 })
+  const k = v3.sections.findIndex(s => s.kind === 'tactics' && s.steps.length === 6)
+  assert.ok(k >= 0, 'the first branch')
+  const t0 = Date.now()
+  const r = await d3.call(at3, NS + 'rpcReplaceBlock', { protocol: P, position: at3, section: k, fromStep: 0 })
+  const ms = Date.now() - t0
+  assert.equal(r.schema, 'diagram.replace')
+  assert.ok(r.ok, `replacement: ${r.error}`)
+  log(`✓ R3 branch (${ms} ms): ${r.script.join(' | ')}`)
+  for (const st of r.steps) log(`    ${st.original}  ↦  ${st.lines.length ? st.lines.join('; ') : '(structural only: dropped)'}`)
+  assert.equal(r.script[r.script.length - 1], 'diagram_close')
+  assert.ok(r.script.every(l => !/slice|at \d/.test(l) || l.startsWith('diagram_exchange')), 'named patterns, no slice ranges')
+  assert.equal(r.edit.textDocument.version, d3.version, 'a versioned edit')
+  // apply it to the reading copy: the downstream file must still elaborate, with no errors
+  await d3.setText(applyEdits(d3.text, r.edit.edits))
+  assert.deepEqual(lean.errors(d3.uri), [], 'the reading copy elaborates with the replacement')
+  const after = d3.text.split('\n').slice(0, 40).join('\n')
+  assert.ok(after.includes(r.script.join('\n    ')), 'the script is in the copy')
+  const golden = join(here, 'fixtures', 'ReplaceR3.txt')
+  if (update) writeFileSync(golden, r.newText + '\n')
+  assert.equal(r.newText + '\n', readFileSync(golden, 'utf8'), 'the replacement equals fixtures/ReplaceR3.txt')
+  log('✓ applied to the reading copy: it elaborates without errors; equal to fixtures/ReplaceR3.txt')
+  // R1: the calc chain of braiding_leftUnitor_aux₂
+  const c1 = readingCopy(...READ_R1)
+  const d1 = new Doc(lean, c1.file)
+  await d1.open()
+  const at = positionOf(d1.text, 'rw [braiding_leftUnitor_aux₁]')
+  const v1 = await d1.call(at, NS + 'rpcProofSteps', { protocol: P, position: at })
+  const kc = v1.sections.findIndex(s => s.kind === 'calc')
+  const t1 = Date.now()
+  const r1 = await d1.call(at, NS + 'rpcReplaceBlock', { protocol: P, position: at, section: kc, fromStep: 0 })
+  log(`  R1 calc chain (${Date.now() - t1} ms): ${r1.ok ? r1.script.join(' | ') : 'refused: ' + r1.error}`)
+  if (r1.ok) {
+    await d1.setText(applyEdits(d1.text, r1.edit.edits))
+    assert.deepEqual(lean.errors(d1.uri), [], 'the R1 copy elaborates with the replacement')
+    log('✓ R1 replacement applied to the reading copy: it elaborates without errors')
+  }
+}
+
 async function r1(lean) {
   console.log('R1 intermediate goals (reading)')
   const doc = new Doc(lean, join(here, 'fixtures', 'R1.lean'))
@@ -262,11 +310,10 @@ async function r1(lean) {
 const lean = new LeanServer(pkg, { log: process.env.LSP_LOG === '1' })
 try {
   await lean.initialize(pathToFileURL(pkg).href)
-  await r3(lean)
-  await r4(lean)
-  await r1(lean)
-  await r3p(lean)
-  await reader(lean)
+  // `ONLY=replace,reader node test/protocol.mjs` runs a subset
+  const only = process.env.ONLY?.split(',')
+  const parts = { r3, r4, r1, r3p, reader, replace }
+  for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {
   console.error('FAILED:', e)

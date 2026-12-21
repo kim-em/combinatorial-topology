@@ -1,5 +1,5 @@
 import Diagram.Widget
-import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+import Diagram.Tactic.Template.Breadth
 
 /-!
 # Diagram editor on goals between 2-cells of a bicategory (T1 backend)
@@ -56,5 +56,43 @@ example (u : 𝟙 a ⟶ f ≫ g) (c : g ≫ f ⟶ 𝟙 b) (h : leftZigzag u c = 
     check (ts.take 2 == #["diagram_rw lhs [h]", "diagram_rw lhs [h] at 2 3"]) s!"bicat rw: {ts}"
   run_tac step (act "rewrite" "lhs" 2 3) #["h"] "diagram_rw lhs [h] at 2 3"
   run_tac step (act "close" "lhs" 0 0) #[] "diagram_close"
+
+/-! ## U2: regions, the literal view, non-contiguous selections, the palette -/
+
+/-- The scene draws the objects between the wires (`regions`), and the literal view of the
+source (`rightZigzag u c` as written, with the structural `⊗≫` layer and its unit wires). -/
+example (u : 𝟙 a ⟶ f ≫ g) (c : g ≫ f ⟶ 𝟙 b) (h : leftZigzag u c = (λ_ _).hom ≫ (ρ_ _).inv) :
+    rightZigzag u c ⊗≫ rightZigzag u c = rightZigzag u c := by
+  run_tac do
+    let s ← sceneOfGoal 0 (← getMainGoal)
+    let l := s.sides[0]!
+    check (l.regions? == some #[#["b", "a"], #["b", "a", "b", "a"], #["b", "a"],
+      #["b", "a", "b", "a"], #["b", "a"]]) s!"regions {l.regions?}"
+    let some lit := l.structural? | throwError "no literal view"
+    check (lit.layers.map (·.kind) == #["atom", "structural", "atom"]) "literal kinds"
+    check (lit.layers[1]!.label == "⊗𝟙.hom") s!"label {lit.layers[1]!.label}"
+    check (lit.wires.any (·.sort == "U")) "unit wires in the literal view"
+    check (lit.regions?.isSome) "literal regions"
+  -- a non-contiguous selection: layers 1 and 4 are the zigzag once layer 2 has moved up
+  diagram_exchange lhs at 2
+  run_tac do
+    let ts ← suggested #["h"] { side := "lhs", layers := #[1, 4] }
+    check (ts == #["diagram_rw lhs [h]", "diagram_rw lhs [h] at {1, 4}"]) s!"bicat set: {ts}"
+  run_tac do
+    let a : EditAction := { act "rewriteSet" "lhs" 0 0 with layers? := some #[1, 4] }
+    step a #["h"] "diagram_rw lhs [h] at {1, 4}"
+  diagram_close
+
+/-- T0's palette on a bicategory goal: the registered `BicatAdjunction` law is offered for the
+zigzag it matches, and only there. -/
+example (adj : f ⊣ g) (x : g ⟶ g) :
+    x ⊗≫ g ◁ adj.unit ⊗≫ adj.counit ▷ g ⊗≫ x = x ≫ x := by
+  run_tac do
+    let law := "diagram_rw lhs [Templates.BicatAdjunction.right_triangle]"
+    let ts ← suggested #[] { side := "lhs", layers := #[2, 3] }
+    check (ts == #[law, law ++ " at 2 3"]) s!"palette: {ts}"
+    check ((← suggested #[] { side := "lhs", layers := #[1, 2] }).isEmpty) "no law at 1 2"
+  diagram_rw lhs [Diagram.Templates.BicatAdjunction.right_triangle] at 2 3
+  diagram_close
 
 end Diagram.Tests.Widget.Bicat
