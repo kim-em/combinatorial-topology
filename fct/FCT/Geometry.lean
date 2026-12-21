@@ -23,6 +23,8 @@ public import FCT.Geometry.UnitTower
 public import FCT.Geometry.RegularBottom
 public import FCT.Geometry.ReducedBrace
 public import FCT.Geometry.ReducedCMD
+public import FCT.Geometry.LinkSphere
+public import FCT.Geometry.ClosedCells
 
 /-!
 # Geometric FCT
@@ -50,5 +52,7 @@ transverse signatures and combinatorial manifold diagrams, invariant under label
 (`FCT.Geometry.UnitTower`); the regular bottom levels below a top cell
 (`FCT.Geometry.RegularBottom`); rebasing, shifts and the reduced brace of Prop 3.33
 (`FCT.Geometry.ReducedBrace`); and iterated local braces with the reduced CMD
-(`FCT.Geometry.ReducedCMD`).
+(`FCT.Geometry.ReducedCMD`); and the sphere clause of Prop 3.7: links of interior vertices are PL
+spheres (`FCT.Geometry.LinkSphere`, importing only Tau Ceti), and cells of fibrewise closed towers
+have linear frames (`FCT.Geometry.ClosedCells`).
 -/
