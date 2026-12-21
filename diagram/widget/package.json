@@ -1,0 +1,24 @@
+{
+  "name": "@combinatorial-topology/diagram-widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "InfoView panel for the Diagram editor (U0 spike). The built bundle dist/diagramPanel.js is committed; downstream users never run npm.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "bundle": "node build.mjs",
+    "build": "npm run typecheck && npm run bundle",
+    "check-bundle": "node build.mjs --check",
+    "test": "node test/browser.mjs"
+  },
+  "devDependencies": {
+    "@leanprover/infoview": "~0.11.0",
+    "@types/react": "^18.2.15",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "typescript": "~5.9.0"
+  }
+}
