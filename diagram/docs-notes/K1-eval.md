@@ -678,6 +678,63 @@ theorem does not need the general statement. On a tagged presentation a checked 
 most one resolution (`Resolution3H.ext_tagged`), and each contraction or merge leg has the value
 of one fixed path, so no two paths are ever compared.
 
+## 8n. Merge cones
+
+`Eval/CtrG.lean`.
+
+A cone of a leg of a typed homotopy.io 3-diagram merges several consecutive heights of a regular
+slice into one height of the singular slice. Neighbourhoods restrict horizontally, so the cone
+can do more than contract. Each event of the merged height is either a *passive* 2-event
+carried over from one source height, or the apex of a 3-cell whose source events lie on several
+source heights. The heights may interleave: a 3-cell's heights need not be consecutive, one
+source height can carry events of several items, and several 3-cells can share a cone. A
+contraction (`Ctr`) has only passive events. An atomic 3-cone shifted (`ev3Code`) has one 3-cell
+and nothing else.
+
+*Data* (`MergeG`). The cone index `j`, the number `n` of source heights, the leg (`back`), and
+the items left to right (`MItem`). Each item is at its offset in `W₀`, the source word of the
+cone. A passive event `ev off i h` is on source height `h`. The `m`-th declared source event of a
+3-cell `cell off g hts` (in `bd3Ev?` order) is on source height `hts[m]`. The source heights are
+computed from the items, not given (`MergeG.src`). `MergeG.gens` lists the 3-cells.
+
+*Pieces* (`MItem.piece`). Each item is a local cone. A passive event with cospan `c` is the
+trivial cone with source `[c]`, target `c`, `reg = [c.fwd, c.bwd]` and `sing = [id]`. A 3-cell is
+the forward cone of its atomic 3-cone, or in a backward leg the backward cone, whose source
+events are `es'`.
+
+*Code* (`MergeG.cone`). Every witness is the pieces' local witnesses side by side (`splice`).
+Each is shifted to its offset in the witness's source slice, which is its offset in `W₀` plus
+the change of length of the pieces to its left.
+
+- At the regular slice `k`, a piece at stage `m` (that many of its heights below `k`)
+  contributes `reg[m]`.
+- At the singular slice of height `k`, it contributes `sing[m]` if `k` is its own height, and
+  `reg[m]` otherwise.
+- The target is the pieces' targets side by side.
+- The source is `heightsCode` of the computed source heights.
+
+For two passive events this is `Ctr.code` (`Ctr.code_toMergeG`).
+
+*Disjoint* (`MergeG.Disjoint`), a decidable condition:
+
+- every item is well formed;
+- the blocks in `W₀` are disjoint and left to right;
+- each item's heights increase, one per local event, and are below `n`;
+- every source height carries an event.
+
+K2's `cone3_classify` produces a disjoint merge cone for every cone of a checked, locally typed
+3-diagram.
+
+*Comparison with K4* (`Tests/Internal/EvalCtrG.lean`). The code agrees with:
+
+- `contractBase` on three heights in both orders, with sources of two letters, at index `1`, and
+  on a height of two events next to a height of one;
+- `ev3Code` in both legs, including the associator with two source heights;
+- `contractIn` through the singular slice of a 3-cell applied beside a bead, in both legs.
+
+**Support boundary.** Only the code is defined. The value of a merge cone is a fixed
+interchanger path (`blk`) followed by the 3-cells in context, and it is not yet written.
+
 ## 9. Not done (next deliveries)
 
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is

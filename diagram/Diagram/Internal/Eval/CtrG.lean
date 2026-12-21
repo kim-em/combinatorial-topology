@@ -249,4 +249,32 @@ def Ctr.toMergeG (c : Ctr) : MergeG :=
 
 end Code
 
+/-! ## Contractions of two events -/
+
+/-- An event at offset `0` on its own source word gives its target word. -/
+theorem evApply_zero_len {P : CheckedPres} {i : Nat} {s t : Diag 1}
+    (h : bd2 P .cell i = some (s, t)) : (evApply P s.cospans (0, i)).length = t.cospans.length := by
+  simp [evApply, h]
+
+@[simp] theorem rew_id_one_eq : (Rew.id 1 : Rew 1) = ([] : List (Cone Rew0)) := rfl
+
+@[simp] theorem rew_mk_one_eq (l : List (Cone Rew0)) : (Rew.mk l : Rew 1) = l := rfl
+
+@[simp] theorem rew_shift_nil_one (k : Nat) :
+    Rew.shift 1 [k] ([] : List (Cone Rew0)) = ([] : List (Cone Rew0)) := rfl
+
+/-- The merge cone of a contraction of two events is its code. -/
+theorem Ctr.code_toMergeG (P : CheckedPres) (c : Ctr) :
+    c.code P = (c.toMergeG.cone P).map fun k => Rew.mk [k] := by
+  rcases c with ⟨j, ⟨x1, x2⟩, ⟨y1, y2⟩, lf⟩
+  rcases hax : atom2 P x2 with _ | ax <;> rcases hbx : bd2 P .cell x2 with _ | ⟨sx, tx⟩ <;>
+  rcases hay : atom2 P y2 with _ | ay <;> rcases hby : bd2 P .cell y2 with _ | ⟨sy, ty⟩ <;>
+  cases lf <;>
+  simp [Ctr.code, Ctr.body, Ctr.toMergeG, MergeG.cone, MergeG.pieces, MItem.piece, MergeG.bodyOf,
+    MergeG.srcOf, Ctr.src, Ctr.tgt, heightsCode, heightCode, heightAux, hax, hbx, hay, hby,
+    heightAt, MPiece.evAt, MPiece.onHt, MPiece.stage, MPiece.regPart, MPiece.regLen, MPiece.S,
+    seqApply, evApply_zero_len, targetOf, splice, regOf, singOf, MPiece.singPart, MPiece.singLen,
+    MPiece.T, Ctr.sing, Ctr.mid, Ctr.y', Ctr.fwdAt, Ctr.bwdAt, srcLen, tgtLen, List.range_succ]
+  all_goals (repeat erw [List.append_nil]); rfl
+
 end Diagram.Internal.Eval

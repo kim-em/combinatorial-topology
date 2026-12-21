@@ -394,3 +394,7 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens2G.far_comm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2G.far_comm
+
+/-- info: 'Diagram.Internal.Eval.Ctr.code_toMergeG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Ctr.code_toMergeG
