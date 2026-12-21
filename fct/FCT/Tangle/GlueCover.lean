@@ -158,7 +158,9 @@ noncomputable def appendCl (S : STower B k E) (F : E ⥤ Zig (ZIter' j C)) :
     (totS (B := clTotal F) j (Bundle.ofLFunctorLabel (F ⋙ Zig.incl))).label⟩
 
 /-- **The gluing of two classifiers with agreeing ends above a common lower tower** (Wei Def 4.6,
-TT `glueTower`, in snoc form): append their pointwise concatenation. -/
+TT `glueTower`, in snoc form): append their pointwise concatenation.  This is the snoc-form
+counterpart of the cons-form `LSTower.glue` (`FCT.Tangle.GlueTower`); the two have not been
+compared yet. -/
 noncomputable def glueS (S : STower B k E) (F G : E ⥤ Zig (ZIter' j C))
     (agree : F ⋙ Zig.topEnd = G ⋙ Zig.botEnd) : LSTower B (k + 1 + j) C :=
   appendCl S (concatFunctor F G agree)
