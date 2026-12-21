@@ -21,21 +21,26 @@ retained set, for identity-based degeneracies (`rigidBase`) over a lawful level.
   normaliser without pins.**  The singulars HRV retains in the regular slice `i`
   and in the singular slice `h` are exactly those of `closureFam` of the unpinned
   labels, over `rPos i` and `sPos h`.
-* `hrv_reg_le_normalizeD`, `hrv_sing_le_normalizeD`: so N2's stage 1 retains everything
-  HRV's parallel stage retains; `hrv_reg_eq_normalizeD`, `hrv_sing_eq_normalizeD`: if
-  no pin fires, they retain the same singulars.
-* **Separation** (`hrv_ne_normalizeD`): pins make a real difference.  Take the
-  ℕ-labelled 2-diagram `sepD`, made of one cospan `A → B ← A`.  Here `A` has a
-  single trivially labelled singular (`0 → 0 ← 0`), `B` has a singular labelled
-  `1`, and both legs have singular component `0 ≤ 1`.  HRV's regular slice at
-  height 0 deletes the singular, because its absolute normal form has length 0.
-  N2 keeps it, because the leg's component there is not an identity (`srcPin`).
-  Strict normalisation cannot recover the component without the laws of `L`,
-  whereas HRV's degeneracy absorbs it into the leg composite.
+* `hrv_reg_eq_stage1`, `hrv_sing_eq_stage1`: **unconditional agreement with N2's
+  lawful stage 1** `(toTower2 D _).stage1` (`Dense.normalizeDL`), which is that
+  unpinned closure.  `Relative/DenseAgree.lean` upgrades this to equality of the
+  coarsened diagrams and of the full dimension-2 normal forms.
+* `hrv_reg_le_normalizeD`, `hrv_sing_le_normalizeD`: the pinned stage 1 `normalizeD`
+  retains everything HRV's parallel stage retains; `hrv_reg_eq_normalizeD`,
+  `hrv_sing_eq_normalizeD`: if no pin fires, they retain the same singulars.
+* **The pinned encoding retains more** (`hrv_ne_normalizeD`).  Take the ℕ-labelled
+  2-diagram `sepD`, made of one cospan `A → B ← A`.  Here `A` has a single trivially
+  labelled singular (`0 → 0 ← 0`), `B` has a singular labelled `1`, and both legs
+  have singular component `0 ≤ 1`.  HRV's regular slice at height 0 deletes the
+  singular, because its absolute normal form has length 0.  The pinned stage 1 keeps
+  it, because the leg's component there is not an identity (`srcPin`): without the
+  laws of `L`, strict normalisation cannot recover the component once the singular
+  is deleted.  Lawful stage 1 deletes it, as HRV does, absorbing the component
+  into the leg composite.  This separates HRV from the pinned encoding
+  `normalizeD`, not from N2's lawful normal form.
 
-Only the first stages are compared: `Dense.lean` does not yet normalise the base
-of a dense diagram.  The second stages are related in `Relative/Direction.lean`.
-There, HRV's top stage is N2's retention-constrained terminal coarsening of `P`.
+The second stages are related in `Relative/Direction.lean`: HRV's top stage is N2's
+retention-constrained terminal coarsening of `P`.
 -/
 
 @[expose] public section
@@ -398,7 +403,7 @@ theorem hrv_sing_eq_normalizeD (hp : ∀ p (j : Fin ((toTower2 D (Typed.of_ok hD
 
 end HRV
 
-/-! ## Separation: a pin that HRV deletes -/
+/-! ## Separation from the pinned encoding: a pin that HRV deletes -/
 
 section Separation
 
@@ -461,10 +466,12 @@ theorem sepD_ok : sepD.OK where
   bwd_src _ := rfl
   bwd_tgt _ := rfl
 
-/-- **Separation of HRV and N2 in dimension 2.**  In the regular slice at height 0
+/-- **Separation of HRV from the pinned encoding.**  In the regular slice at height 0
 of `sepD`, HRV's parallel stage deletes the singular (it is not kept, and the
-absolute normal form of the slice has length 0), while N2's stage 1 retains it
-(a pin: the leg's singular component there is `0 ≤ 1`, not an identity). -/
+absolute normal form of the slice has length 0), while the pinned stage 1
+`normalizeD` retains it (a pin: the leg's singular component there is `0 ≤ 1`, not
+an identity).  Lawful stage 1 deletes it too (`normalizeDL_sepD`,
+`Relative/DenseAgree.lean`). -/
 theorem hrv_ne_normalizeD :
     (thinOps ℕ).keep (regZ sepD 0) [] ⟨0, by decide⟩ = false ∧
       ((thinOps ℕ).normZ (regZ sepD 0) []).dom.len = 0 ∧
