@@ -415,4 +415,119 @@ theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) (d : Nat) (hd : d < g.d
     simp only [liftR, List.map_cons, List.map_nil, bmap, cmap, e1, e2, e3, e4, hcs]
 
 
+/-! ## What compilation records about a cone's boundaries -/
+
+section Compile
+
+theorem liftE_ok' {α : Type} {k : CoreError → PresErrorKind} {x : Except CoreError α} {a : α}
+    (h : liftE k x = .ok a) : x = .ok a := by
+  cases x <;> simp_all [liftE]
+
+/-- A declaration compiled to a positive-dimensional cone has boundaries checked over the
+signature before it. -/
+theorem compileDecl_cell {sig : Signature} {i : Nat} {decl : GenDecl} {sig' : Signature}
+    {n : Nat} {d : Diag (n + 1)} (h : compileDecl sig i decl = .ok (sig', some ⟨n + 1, d⟩)) :
+    ∃ s t e rows, decl.bdry = some ⟨n, s, t⟩ ∧ s.check sig = .ok () ∧ t.check sig = .ok () ∧
+      compileCell sig ⟨i, n + 1⟩ n s t = .ok (e, rows, d) ∧
+      sig' = { gens := sig.gens ++ [e], rules := sig.rules ++ rows } := by
+  unfold compileDecl at h
+  split at h
+  · split at h <;> simp [pure, Except.pure] at h
+  · rename_i n' s t hb
+    simp only [bind, Except.bind] at h
+    repeat' (split at h)
+    all_goals try (cases h; done)
+    simp only [pure, Except.pure, Except.ok.injEq, Prod.mk.injEq, Option.some.injEq] at h
+    obtain ⟨rfl, h⟩ := h
+    obtain ⟨hn, hd⟩ := Sigma.mk.inj_iff.mp h
+    obtain rfl : n' = n := by omega
+    obtain rfl := eq_of_heq hd
+    have h1 := liftE_ok' ‹liftE _ (Diag.check sig s) = _›
+    have h2 := liftE_ok' ‹liftE _ (Diag.check sig t) = _›
+    exact ⟨s, t, _, _, hb, h1, h2, ‹compileCell _ _ _ _ _ = _›, rfl⟩
+
+/-- Compiling declaration `i` adds generators with id `i` only. -/
+theorem compileDecl_ids {sig : Signature} {i : Nat} {decl : GenDecl} {sig' : Signature}
+    {dg : Option (Σ n, Diag n)} (h : compileDecl sig i decl = .ok (sig', dg))
+    (hs : ∀ e ∈ sig.gens, e.gen.id < i) : ∀ e ∈ sig'.gens, e.gen.id < i + 1 := by
+  rcases compileDecl_inv h with ⟨-, -, rfl, -⟩ | ⟨-, rfl, -⟩ |
+      ⟨_, _, _, e', _, _, -, -, hc, rfl, -⟩
+  · intro e he
+    rcases List.mem_append.mp he with he | he
+    · exact Nat.lt_succ_of_lt (hs e he)
+    · simp only [List.mem_singleton] at he; subst he; exact Nat.lt_succ_self _
+  · exact fun e he => Nat.lt_succ_of_lt (hs e he)
+  · have hg := (compileCell_inv hc).1
+    intro e he
+    rcases List.mem_append.mp he with he | he
+    · exact Nat.lt_succ_of_lt (hs e he)
+    · simp only [List.mem_singleton] at he; subst he; rw [hg]; exact Nat.lt_succ_self _
+
+theorem compileAux_fresh : ∀ (ds : List GenDecl) (sig : Signature)
+    (diags : List (Option (Σ n, Diag n))) (i : Nat) (c : Compiled),
+    (∀ e ∈ sig.gens, e.gen.id < i) → compileAux sig diags i ds = .ok c →
+    ∃ rest, c.diags = diags ++ rest ∧ ∀ j dg, rest[j]? = some dg → ∃ decl sig₀ sig₁,
+      ds[j]? = some decl ∧ compileDecl sig₀ (i + j) decl = .ok (sig₁, dg) ∧
+      ∀ e ∈ sig₀.gens, e.gen.id < i + j
+  | [], sig, diags, i, c, _, h => by
+    simp only [compileAux, pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    exact ⟨[], by simp, fun j dg h => by simp at h⟩
+  | d :: ds, sig, diags, i, c, hs, h => by
+    unfold compileAux at h
+    split at h
+    · rename_i sig' dg hd
+      obtain ⟨rest, hc, hj⟩ :=
+        compileAux_fresh ds sig' (diags ++ [dg]) (i + 1) c (compileDecl_ids hd hs) h
+      refine ⟨dg :: rest, by simp [hc], ?_⟩
+      intro j dg' hj'
+      cases j with
+      | zero =>
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at hj'
+        subst hj'
+        exact ⟨d, sig, sig', rfl, hd, by simpa using hs⟩
+      | succ j =>
+        simp only [List.getElem?_cons_succ] at hj'
+        obtain ⟨decl, s₀, s₁, h1, h2, h3⟩ := hj j dg' hj'
+        exact ⟨decl, s₀, s₁, by simpa using h1,
+          by rw [show i + (j + 1) = i + 1 + j by omega]; exact h2,
+          by rw [show i + (j + 1) = i + 1 + j by omega]; exact h3⟩
+    · cases h
+
+/-- **What compilation records about a positive-dimensional cone**: its legs are cones over
+boundaries checked over a signature without the generator. -/
+theorem coneOf_fresh {P : CheckedPres} {g : Gen} {n : Nat} {cg : Diag (n + 1)}
+    (h : coneOf P g = some ⟨n + 1, cg⟩) : ∃ sig₀ s t ls lt fwd bwd,
+      s.check sig₀ = .ok () ∧ t.check sig₀ = .ok () ∧ (∀ e ∈ sig₀.gens, e.gen ≠ g) ∧
+      coneOver g ls sig₀ n s [] = .ok fwd ∧ coneOver g lt sig₀ n t [] = .ok bwd ∧
+      cg = Diag.mk s [⟨fwd, bwd⟩] ∧ g.dim = n + 1 := by
+  unfold coneOf at h
+  split at h
+  · rename_i c hgc
+    split at h
+    · rename_i hdim
+      obtain rfl := Option.some.inj h
+      have hv := P.valid
+      unfold Presentation.compile at hv
+      rcases hc : compileAux { gens := [] } [] 0 P.pres.gens with e | c
+      · rw [hc] at hv; cases hv
+      rw [hc] at hv
+      simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at hv
+      obtain ⟨-, hd⟩ := hv
+      obtain ⟨rest, hcd, hj⟩ := compileAux_fresh _ _ _ _ c (by simp) hc
+      rw [← hd, hcd, List.nil_append] at hgc
+      obtain ⟨decl, sig₀, sig₁, -, hdecl, hfr⟩ := hj g.id _ hgc
+      rw [Nat.zero_add] at hdecl hfr
+      obtain ⟨s, t, e, rows, -, hs, ht, hcc, -⟩ := compileDecl_cell hdecl
+      obtain ⟨-, ⟨ls, lt, fwd, bwd, hf, hb, rfl⟩, -⟩ := compileCell_inv hcc
+      have hg : (⟨g.id, n + 1⟩ : Gen) = g := by cases g; simp_all
+      rw [hg] at hf hb
+      exact ⟨sig₀, s, t, ls, lt, fwd, bwd, hs, ht,
+        fun e he hge => absurd (hfr e he) (by rw [hge]; exact Nat.lt_irrefl _), hf, hb, rfl,
+        by rw [← hg]⟩
+    · cases h
+  · cases h
+
+end Compile
+
 end Diagram.Typing
