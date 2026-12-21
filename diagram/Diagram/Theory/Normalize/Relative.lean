@@ -38,12 +38,15 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   any correct normaliser (`GlobInvU.iter`) and for `isoOps` (`isoNorm_globular`,
   `isoAbsNorm_globular`); regular slices are normal forms up to a unit, and an
   absolute normal form moves along an isomorphism (`normUpTo_comp_unit`);
-* `Relative/Direction.lean` (B3) — in dimension 1, HRV's least incoming degeneracies
-  and N2's terminal outgoing coarsenings are parameterised by the same admissible
-  retained sets with arrows reversed (`direction`, `deg_eq_degR`), the coarsening is
-  the Wraith dual of the degeneracy (`transport_rPos`, `transport_sPos`), and
-  relative normalisation is N2 with the hit heights as retention constraints
-  (`normZ_eq_terminalRel`, `relNorm_one_eq`).
+* `Relative/Direction.lean` (B3) — at the top stage over any lawful level with
+  trivial units, HRV's least incoming degeneracies and N2's terminal outgoing
+  coarsenings are parameterised by the same admissible retained sets with arrows
+  reversed (`direction`), the coarsening is the Wraith dual of the degeneracy
+  (`transport_rPos`, `transport_sPos`), and relative normalisation is N2 with the hit
+  heights as retention constraints.  Iterated level by level this holds in every
+  dimension (`iter_norm_eq_normalizeRel`, `relNorm_succ_eq`, `direction_iter`); in
+  dimension 1 every degeneracy is a re-insertion map (`deg_eq_degR`) and
+  `relNorm_one_eq` compares with N2 on `T` itself.
 
 ## Deviations from HRV
 

@@ -402,4 +402,37 @@ of `Glob.lean` fails here. -/
 example : z2b ((z2Iso.zz.norm (C2 true false) []).regC ⟨1, by decide⟩) = true ∧
     z2b (z2Iso.norm () []) = false := by decide +kernel
 
+/-! ### B3 in every dimension: the dimension-2 tests as instances -/
+
+theorem W2_ok : W2.OK where
+  reg_ok _ := M_ok
+  sing_ok _ := M_ok
+  fwd_ok _ := zz_id_ok (Lawful.ofPartialOrder ℕ) M M_ok
+  bwd_ok _ := zz_id_ok (Lawful.ofPartialOrder ℕ) M M_ok
+  fwd_src _ := rfl
+  fwd_tgt _ := rfl
+  bwd_src _ := rfl
+  bwd_tgt _ := rfl
+
+theorem W2_sink : ZSinkOK W2 [ZMap.id W2] := by
+  intro f hf
+  cases hf with
+  | head => exact ⟨zz_id_ok (Lawful.ofPartialOrder ℕ).zz W2 W2_ok, rfl⟩
+  | tail _ h => cases h
+
+open Diagram.Theory.Normalize Classical in
+/-- The dimension-2 normal forms of `W2` are N2's retention-constrained terminal
+coarsenings of the zigzag of dimension-1 normal forms of its slices
+(`relNorm_succ_eq`), for the empty sink … -/
+example : ((relNorm ℕ 2 W2 [] : ZMap L1)).dom =
+    (normalizeRel (LInt.ofZigzag (((thinOps ℕ).iter 1).P W2 [])) (fun h => hitBy ([] : List (ZMap L1)) h.val)).tgt.toZigzag :=
+  relNorm_succ_eq ℕ 1 W2_ok (fun _ hf => by cases hf)
+
+open Diagram.Theory.Normalize Classical in
+/-- … and for the identity sink. -/
+example : ((relNorm ℕ 2 W2 [ZMap.id W2] : ZMap L1)).dom =
+    (normalizeRel (LInt.ofZigzag (((thinOps ℕ).iter 1).P W2 [ZMap.id W2]))
+      (fun h => hitBy [ZMap.id W2] h.val)).tgt.toZigzag :=
+  relNorm_succ_eq ℕ 1 W2_ok W2_sink
+
 end Tests.Normalize.Relative
