@@ -313,4 +313,54 @@ def insertAt (e : Expr) (k w : Nat) (h : Expr) : MetaM (Expr × Expr) := do
   let (eCanon, p₃) ← canonicalize eAfter
   return (eCanon, ← mkEqTrans (← mkEqTrans p₁ p₂) p₃)
 
+/-! ## Closing up to interchange -/
+
+/-- Same layer (atom and position)? -/
+def Layer.sameAs (a b : Layer) : MetaM Bool := do
+  if a.left.length != b.left.length || a.right.length != b.right.length then return false
+  if a.src.length != b.src.length || a.tgt.length != b.tgt.length then return false
+  withReducible <| isDefEq a.atom b.atom
+
+/-- Search (breadth first, at most `maxDepth` exchanges) for a sequence of interchanges turning the
+layer table `src` into `tgt`.  Returns the 0-based upper index of each swap. -/
+def findExchanges (src tgt : Array Layer) (maxDepth : Nat := 6) : MetaM (Option (Array Nat)) := do
+  if src.size != tgt.size then return none
+  let done (ls : Array Layer) : MetaM Bool := do
+    for (a, b) in ls.zip tgt do
+      unless ← a.sameAs b do return false
+    return true
+  let key (ls : Array (Nat × Layer)) : List (Nat × Nat) := ls.toList.map fun (i, ℓ) => (i, ℓ.pos)
+  let start := (List.range src.size).toArray.zip src
+  let mut frontier : Array (Array (Nat × Layer) × Array Nat) := #[(start, #[])]
+  let mut seen : Array (List (Nat × Nat)) := #[key start]
+  for _ in [0:maxDepth + 1] do
+    let mut next := #[]
+    for (ls, path) in frontier do
+      if ← done (ls.map (·.2)) then return some path
+      for i in [0:ls.size - 1] do
+        let some (lb, la) := simSwap ls[i]!.2 ls[i+1]!.2 | continue
+        let ls' := (ls.set! i (ls[i+1]!.1, lb)).set! (i + 1) (ls[i]!.1, la)
+        let k := key ls'
+        if seen.contains k then continue
+        seen := seen.push k
+        next := next.push (ls', path.push i)
+    frontier := next
+  return none
+
+/-- Prove `lhs = rhs` when the two sides have the same layers up to interchanges of independent
+layers (found by `findExchanges`) and coherence. -/
+def proveUpToExchange (lhs rhs : Expr) : MetaM Expr := do
+  let D ← reify lhs
+  let E ← reify rhs
+  let some swaps ← findExchanges D.layers E.layers
+    | throwError "diagram: the two sides do not have the same layers up to interchange \
+        (searched up to 6 exchanges)"
+  let mut cur := lhs
+  let mut pf ← mkEqRefl lhs
+  for i in swaps do
+    let (e', p) ← exchangeLayers cur (i + 1)
+    pf ← mkEqTrans pf p
+    cur := e'
+  mkEqTrans pf (← proveCoherent cur rhs)
+
 end Diagram.Conventional

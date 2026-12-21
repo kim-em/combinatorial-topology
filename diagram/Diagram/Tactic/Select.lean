@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Monoidal.Hopf_
   `n`-th.  `diagram_rw lhs [rule] at i j` (in `Diagram.Tactic.Conventional`) remains available.
 * `diagram_insert lhs [rule] at k w` inserts the right-hand side of a rule with a structural
   left-hand side at boundary `k` (0 = top), on the wires from position `w` (0-based).
+* `diagram_close_interchange` closes a goal whose sides agree up to interchanges and coherence.
 * `diagram_exact h` closes the goal with `h` when the two equations agree up to coherence.
 * `diagram_contract_antipode lhs` contracts the antipode pattern `Δ ≫ 𝒮 ▷ X ≫ μ` or
   `Δ ≫ X ◁ 𝒮 ≫ μ` (`HopfObj.antipode_left` / `antipode_right`) to `ε ≫ η`, wherever it can be
@@ -92,5 +93,13 @@ elab_rules : tactic
           {os.map fun (nm, o) => m!"{o.sel.map (· + 1)} ({nm})"}; choose one with `occ n`"
     let (new, pf, _) ← rewriteAuto e pick.2.rule
     replaceSide rhs new pf
+
+/-- `diagram_close_interchange` closes an equation whose two sides have the same layers up to
+interchanges of independent layers (at most six) and coherence. -/
+elab "diagram_close_interchange" : tactic => withMainContext do
+  let g ← getMainGoal
+  let (l, r) ← goalSides g
+  g.assign (← proveUpToExchange l r)
+  replaceMainGoal []
 
 end Diagram.Tactic

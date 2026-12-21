@@ -77,9 +77,7 @@ theorem antipode_comul₂ (A : C) [HopfObj A] :
   diagram_rw lhs [braiding_tensorUnit_left]                   -- crossing the unit is trivial
   diagram_rw lhs [ComonObj.counit_comul A]                    -- ε absorbed by its Δ
   diagram_contract_antipode                                   -- p₁ S q₂ = ε · 1
-  diagram_exchange lhs at 1                                   -- order ε, η, η
-  diagram_exchange lhs at 2
-  diagram_close
+  diagram_close_interchange                                   -- ε, η, η commute
 
 /-- `𝒮 ≫ Δ = Δ ≫ β ≫ (𝒮 ⊗ 𝒮)`: both sides are the convolution inverse of `Δ` in
 `Conv A (A ⊗ A)`. -/
@@ -145,8 +143,6 @@ example (A : C) [HopfObj A] :
   diagram_rw lhs [braiding_tensorUnit_left]
   diagram_rw lhs [ComonObj.counit_comul A]
   diagram_rw lhs [HopfObj.antipode_right A]
-  diagram_exchange lhs at 1
-  diagram_exchange lhs at 2
-  diagram_close
+  diagram_close_interchange
 
 end Diagram.Reproofs.R7

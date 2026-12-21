@@ -72,8 +72,7 @@ theorem mul_antipode₂ (A : C) [HopfObj A] :
   diagram_rw lhs [← BraidedCategory.braiding_naturality_right] -- ε y before the crossing
   diagram_rw lhs [braiding_tensorUnit_right]                  -- crossing the unit is trivial
   diagram_contract_antipode                                   -- x₁ S x₂ = ε x · 1
-  diagram_exchange lhs at 1                                   -- order the two counits
-  diagram_close
+  diagram_close_interchange                                   -- the two counits commute
 
 /-- `μ ≫ 𝒮 = (𝒮 ⊗ 𝒮) ≫ β ≫ μ`: both sides are the convolution inverse of `μ`. -/
 theorem mul_antipode (A : C) [HopfObj A] :
