@@ -2,6 +2,7 @@ module
 
 public import Diagram.Typing.Label
 public import Diagram.Theory.Shape.DenseSparse
+public import Diagram.Internal.Cod
 
 /-!
 # Diagram.Typing.Decode — sparse codes as dense diagrams over the label level
@@ -29,72 +30,87 @@ namespace Diagram.Typing
 
 open Diagram.Core Diagram.Theory.Shape
 
+/-! ## Total functions out of partial ones -/
+
+/-- A function on `Fin n` whose values all exist. -/
+def optFn {α : Type} {n : Nat} (f : Fin n → Option α) : Option (Fin n → α) :=
+  if h : ∀ i, (f i).isSome then some (fun i => (f i).get (h i)) else none
+
+theorem optFn_eq_some {α : Type} {n : Nat} {f : Fin n → Option α} {g : Fin n → α} :
+    optFn f = some g ↔ ∀ i, f i = some (g i) := by
+  unfold optFn
+  constructor
+  · intro h
+    split at h
+    · cases h; intro i; simp
+    · cases h
+  · intro h
+    split
+    · congr 1; funext i; simp [h i]
+    · rename_i hn; exact absurd (fun i => by rw [h i]; rfl) hn
+
+/-! ## One level of decoding, for any level operations and any label level -/
+
+section Lift
+
+variable {D R : Type} [Inhabited D] (o : LevelOps D R) (L : Level)
+  (dO : D → Option L.Obj) (dM : D → R → Option L.Mor)
+
+/-- Decode a diagram of the next level: the zigzag of its decoded slices and legs. -/
+def decZ (d : DiagN D R) : Option (Zigzag L) :=
+  match slicesAux o d.source d.cospans with
+  | .error _ => none
+  | .ok sl => do
+    let k := d.cospans.length
+    let reg ← optFn fun i : Fin (k + 1) => dO (sl.getD (2 * i.val) default)
+    let sing ← optFn fun j : Fin k => dO (sl.getD (2 * j.val + 1) default)
+    let fwd ← optFn fun j : Fin k => dM (sl.getD (2 * j.val) default) d.cospans[j].fwd
+    let bwd ← optFn fun j : Fin k => dM (sl.getD (2 * (j.val + 1)) default) d.cospans[j].bwd
+    pure { len := k, reg, sing, fwd, bwd }
+
+/-- Decode a sparse rewrite of the next level out of `d`, through its dense bodies: the
+singular map is `denseMap`, the regular map its Wraith dual, the singular components the
+decoded singular witnesses (identities on `keep` heights), the regular components
+identities (sparse rewrites are globular). -/
+def decZM (d : DiagN D R) (cones : List (Cone R)) : Option (ZMap L) :=
+  match decZ o L dO dM d, spliceFwd o 0 cones d.cospans, slicesAux o d.source d.cospans,
+      sparseToDense o.idR d.cospans cones with
+  | some X, .ok cs', .ok sl, some bs =>
+    match decZ o L dO dM ⟨d.source, cs'⟩ with
+    | some Y =>
+      if h : (bs.flatMap ConeBody.source).length = X.len ∧ bs.length = Y.len then do
+        let sm : Fin X.len → Fin Y.len := fun j => Fin.cast h.2 (denseMap bs (Fin.cast h.1.symm j))
+        let singC ← optFn fun j : Fin X.len =>
+          dM (sl.getD (2 * j.val + 1) default) ((bs.flatMap ConeBody.sing).getD j.val o.idR)
+        pure { dom := X, cod := Y, sing := sm, reg := regDual sm, singC,
+               regC := fun i => L.id (X.reg (regDual sm i)) }
+      else none
+    | none => none
+  | _, _, _, _ => none
+
+end Lift
+
 variable (sig : Signature) (pg : Gen → FrameLabel → Option Gen)
 
 /-- The labels of a code: `Zⁿ` of the label level. -/
 abbrev LL (n : Nat) : Level := (labLevel sig pg).iter n
 
-/-- Even-indexed (regular) and odd-indexed (singular) slices. -/
-def evens {α : Type} : List α → List α
-  | [] => []
-  | [a] => [a]
-  | a :: _ :: rest => a :: evens rest
-
-def odds {α : Type} : List α → List α
-  | [] => []
-  | [_] => []
-  | _ :: b :: rest => b :: odds rest
+/-- Level-zero decoding: a point is itself, `Rew0.id` the identity, `Rew0.step a b l` the
+typed incidence `(a, l, b)`. -/
+def dec0M (c : Cell0) (r : Rew0) : Option LMor :=
+  match r with
+  | .id => some (c, none, c)
+  | .step a b l => some (a, l, b)
 
 /-- Decoders for diagrams and rewrites in dimension `n`. -/
 def dec : (n : Nat) →
     (Diag n → Option (LL sig pg n).Obj) × (Diag n → Rew n → Option (LL sig pg n).Mor)
-  | 0 =>
-    (fun c => some (show Cell0 from c),
-     fun c r => match (show Rew0 from r) with
-      | .id => some (show LMor from ((show Cell0 from c), none, (show Cell0 from c)))
-      | .step a b l => some (show LMor from (a, l, b)))
+  | 0 => (fun c => some (show Cell0 from c), fun c r => dec0M (show Cell0 from c) (show Rew0 from r))
   | n + 1 =>
-    let dD := (dec n).1
-    let dR := (dec n).2
-    let decZ : Diag (n + 1) → Option (Zigzag (LL sig pg n)) := fun d =>
-      let d' : DiagN (Diag n) (Rew n) := d
-      match slicesAux (ops sig n) d'.source d'.cospans with
-      | .error _ => none
-      | .ok sl => do
-        let regs ← (evens sl).mapM dD
-        let sings ← (odds sl).mapM dD
-        let fwds ← ((evens sl).zip d'.cospans).mapM fun (r, c) => dR r c.fwd
-        let bwds ← (((evens sl).drop 1).zip d'.cospans).mapM fun (r, c) => dR r c.bwd
-        if h : regs.length = d'.cospans.length + 1 ∧ sings.length = d'.cospans.length ∧
-            fwds.length = d'.cospans.length ∧ bwds.length = d'.cospans.length then
-          some { len := d'.cospans.length
-                 reg := fun i => regs.get (Fin.cast h.1.symm i)
-                 sing := fun j => sings.get (Fin.cast h.2.1.symm j)
-                 fwd := fun j => fwds.get (Fin.cast h.2.2.1.symm j)
-                 bwd := fun j => bwds.get (Fin.cast h.2.2.2.symm j) }
-        else none
-    (fun d => (decZ d).map fun X => show (LL sig pg (n + 1)).Obj from X,
-     fun d r =>
-      let d' : DiagN (Diag n) (Rew n) := d
-      let cones : List (Cone (Rew n)) := r
-      match decZ d, spliceFwd (ops sig n) 0 cones d'.cospans,
-          slicesAux (ops sig n) d'.source d'.cospans,
-          sparseToDense (ops sig n).idR d'.cospans cones with
-      | some X, .ok cs', .ok sl, some bs =>
-        match decZ (Diag.mk d'.source cs') with
-        | some Y => do
-          let comps ← ((odds sl).zip (bs.flatMap ConeBody.sing)).mapM fun (s, w) => dR s w
-          if h : (bs.flatMap ConeBody.source).length = X.len ∧ bs.length = Y.len ∧
-              comps.length = X.len then
-            let sm : Fin X.len → Fin Y.len := fun j =>
-              Fin.cast h.2.1 (denseMap bs (Fin.cast h.1.symm j))
-            some (show (LL sig pg (n + 1)).Mor from
-              ({ dom := X, cod := Y, sing := sm, reg := regDual sm
-                 singC := fun j => comps.get (Fin.cast h.2.2.symm j)
-                 regC := fun i => (LL sig pg n).id (X.reg (regDual sm i)) } : ZMap (LL sig pg n)))
-          else none
-        | none => none
-      | _, _, _, _ => none)
+    letI := Diagram.Internal.instInhabitedDiag n
+    (fun d => decZ (ops sig n) (LL sig pg n) (dec n).1 (dec n).2 (show DiagN (Diag n) (Rew n) from d),
+     fun d r => decZM (ops sig n) (LL sig pg n) (dec n).1 (dec n).2
+       (show DiagN (Diag n) (Rew n) from d) (show List (Cone (Rew n)) from r))
 
 /-- Decode a diagram. -/
 def decD (n : Nat) (d : Diag n) : Option (LL sig pg n).Obj := (dec sig pg n).1 d

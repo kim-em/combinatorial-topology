@@ -11,6 +11,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/Label.lean` | `labLevel sig pg`: the label level. Objects are `Cell0`; morphisms are `(a, label, b)`, and a step has to pass K0's `checkLabel` and also carry a port that `pg` types by `a`'s generator. `lawful_labLevel` proves it is an N3 `Lawful` (rigid) level whenever `LabelLawful` holds. `labelLawful?` decides that, and `labelLawful?_sound` proves the decision correct. |
 | `Diagram/Typing/Decode.lean` | `decD`/`decR`: sparse codes to dense `Zⁿ(labLevel)` (`sparseToDense` at each level). |
 | `Diagram/Typing/Nbhd.lean` | Embedding trees `Emb`, `restrict`, `pullback`, and the minimal neighbourhood `nbhd` of a point, defined at every level. |
+| `Diagram/Typing/Sound.lean` | Decode soundness: `ObjSound`/`MorSound`, `decZ_sound` (one level), level zero, `decD_sound_one`. |
 | `Diagram/Typing/Typed.lean` | Boolean equality `eqOps` and `eqOps_sound`; `nf` (N3 normal form, empty sink); `idTo`; `sides`, `PointTyped`, `LocalTyped`, `pointOK`, `checkLocal`; `pointOK_iff`, `checkLocal_iff`. |
 | `Tests/Typing/Local.lean` | Kernel `decide` checks on K1's monoid. Typed: `x`, `f`, `m`, `e`, `(m f);m`, `f m`, `assoc`, plus `labelLawful?`. Rejected: `m`'s cone with the wrong generator, the wrong orientation, or a mislabelled port. |
 
@@ -43,9 +44,24 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
 
 ## 4. Not yet done (K2 obligations still open)
 
-1. **Decode soundness**: if the K0 check succeeds, the decoded diagram is `ObjOK`. This
-   includes proving the cone checker against `ZMap.OK`'s left, right, inner and empty
-   conditions.
+1. **Decode soundness** (in progress, `Diagram/Typing/Sound.lean`): if the K0 check succeeds,
+   the decoded diagram is `ObjOK`.
+   - Done:
+     - `decZ_sound`: one level, for diagrams, given `ObjSound` and `MorSound` below.
+     - `objSound0` and `morSound0`: level zero, for any `pg` that agrees with K0's typed
+       ports (`PortsAgree`; `sigPortGen` does).
+     - `decD_sound_one`: 1-diagrams.
+     - `Signature.rulesTyped` / `comp_checkR` (K0, `Core/Rules.lean`): the level-0 gap.
+       A hand-written table must type each composite by its source generator. Under that,
+       level-0 composition is closed.
+   - Remaining: `MorSound` one level up, i.e. that the dense map `decZM` of a checked
+     sparse rewrite is `ZMap.OK`. It needs:
+     - the whole-rewrite dense map with identity bodies;
+     - the slices of a spliced diagram (block boundaries and target singular slices);
+     - decoding commuting with composition (`compS` against `ZMap.comp`, beyond the singular
+       maps of K1's `compS_dense`);
+     - the converse of `coneZMap_ok`, if needed.
+   Then it is induction on the dimension.
 2. **Neighbourhood correctness**: `nbhd` yields the minimal neighbourhood (Dorn's `A//p`).
 3. **Invariance under permitted degeneracies** (identity levels, weak units).
 4. **Formation rules preserve `LocalTyped`** (composition, identity, whiskering, attach), and

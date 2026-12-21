@@ -16,6 +16,10 @@ public import FCT.Truss.LabelledCoarsening
 public import FCT.Truss.BundleCoarsening
 public import FCT.Truss.LabelledBundleCoarsening
 public import FCT.Truss.BaseChange
+public import FCT.Truss.TowerCoarsening
+public import FCT.Truss.TopNormalisation
+public import FCT.Truss.TopReflection
+public import FCT.Truss.TowerNormalForm
 
 /-!
 # Fresh truss theory
@@ -25,14 +29,21 @@ bordisms (`FCT.Truss.Bordism`, `FCT.Truss.OpenBordism`); singular determination,
 (`FCT.Truss.Determination`); composition, duality and the bordism category `TBord`
 (`FCT.Truss.Composition`); composition of labelled bordisms and the category `LTBord C` of
 labelled 1-trusses (`FCT.Truss.LabelledComposition`); 1-truss bundles and towers
-(`FCT.Truss.Tower`), and towers in snoc form, a top bundle over a lower tower (`FCT.Truss.SnocTower`); bundles as functors into `TBord` (`FCT.Truss.BundleFunctor`) and labelled
-bundles as functors into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`);
+(`FCT.Truss.Tower`) and in snoc form, a top bundle over a lower tower (`FCT.Truss.SnocTower`);
+bundles as functors into `TBord` (`FCT.Truss.BundleFunctor`) and labelled bundles as functors
+into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`);
 coarsenings, their retained-set classification and the one-level labelled normal form
-(`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); and bundle coarsenings over a fixed
-base, their retained-family classification and the fixed-base labelled normal form
+(`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); bundle coarsenings over a fixed base,
+their retained-family classification and the fixed-base labelled normal form
 (`FCT.Truss.BundleCoarsening`, `FCT.Truss.LabelledBundleCoarsening`), with base change of normal
-forms along arbitrary base maps (`FCT.Truss.BaseChange`).  Design decisions (universes, variance, label
-strictness, boundary data, stored singular maps) are recorded in the module docstrings and in
-`docs/ReferenceResults.md` §4.  This is an independent development: it imports only Mathlib and
-cites Wei's Lean development and Dorn–Douglas as references.
+forms along arbitrary base maps (`FCT.Truss.BaseChange`); and coarsenings of towers,
+with the top-then-lower factorisation as a theorem (`FCT.Truss.TowerCoarsening`); the top
+normaliser of a labelled tower, Wei's Construction 2.41 and Lemmas 2.42–2.43
+(`FCT.Truss.TopNormalisation`); Prop. 2.44 and Thm. 2.45 as an instance of
+`Diagram.Theory.Reflection` (`FCT.Truss.TopReflection`); and normal forms of labelled towers,
+Construction 2.48 (`FCT.Truss.TowerNormalForm`).  Design
+decisions (universes, variance, label strictness, boundary data, stored singular maps) are
+recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
+independent development: it imports only Mathlib and the Mathlib-only
+`Diagram.Theory.Reflection`, and cites Wei's Lean development and Dorn–Douglas as references.
 -/
