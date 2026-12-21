@@ -45,6 +45,13 @@ public import Diagram.Typing.ConeNbhd
 public import Diagram.Typing.ConeCode
 public import Diagram.Typing.ConeAtomic
 public import Diagram.Typing.PointKind
+public import Diagram.Typing.ConeNbhd3
+public import Diagram.Typing.CodeWin
+public import Diagram.Typing.ConeWin1
+public import Diagram.Typing.CodeWin2
+public import Diagram.Typing.ConeWin2
+public import Diagram.Typing.ConeCode3
+public import Diagram.Typing.ConeAtomic3
 public import Diagram.Typing.ShiftComp
 public import Diagram.Typing.AttachUp
 public import Diagram.Typing.CheckCtx
