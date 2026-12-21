@@ -3,6 +3,7 @@ import Diagram.Tactic.Convolution
 import Mathlib.CategoryTheory.Monoidal.Hopf_
 import Tests.MathlibProofs.Check
 import Tests.MathlibProofs.Audit
+import Tests.Reproofs.R2BimonCompatibility
 
 /-!
 # R7 re-proof: `HopfObj.antipode_comul₁`, `antipode_comul₂`, `antipode_comul`
@@ -14,8 +15,8 @@ Breitner (#26430).  Baseline: `Tests/MathlibProofs/R7AntipodeComul.lean`.
 
 The source asks (`Hopf_.lean:200`) for "a version of `slice_lhs` that zooms through
 whiskerings": here every move names its law and its occurrence is found, under whatever
-whiskers, and exposed by interchanges of independent layers.  The bimonoid law is used through
-`mul_comul_unfolded` (the class law `BimonObj.mul_comul` with the shuffle unfolded), not through
+whiskers, and exposed by interchanges of independent layers.  The bimonoid law is used through the
+reconstructed R2 theorem `DiagramTests.Reproofs.R2.compatibility`, not through
 `Bimon.compatibility`, which is denylisted.
 
 Strands: `Δ x = p ⊗ q`, `Δ p = p₁ ⊗ p₂`, `Δ q = q₁ ⊗ q₂`.
@@ -23,7 +24,8 @@ Strands: `Δ x = p ⊗ q`, `Δ p = p₁ ⊗ p₂`, `Δ q = q₁ ⊗ q₂`.
 
 open CategoryTheory MonoidalCategory
 open scoped MonObj ComonObj HopfObj
-open Diagram.Conventional (tensorμ_eq mul_comul_unfolded)
+open DiagramTests.Reproofs (R2.compatibility)
+open Diagram.Conventional (tensorμ_unfold)
 
 universe v₁ u₁
 
@@ -44,7 +46,7 @@ theorem antipode_comul₁ (A : C) [HopfObj A] :
       (α_ A A (A ⊗ A)).inv ≫
       (μ[A] ⊗ₘ μ[A]) =
     ε[A] ≫ (λ_ (𝟙_ C)).inv ≫ (η[A] ⊗ₘ η[A]) := by
-  diagram_rw lhs [← mul_comul_unfolded A]   -- the shuffle is `μ ≫ Δ`
+  diagram_rw lhs [R2.compatibility A] -- the shuffle is `μ ≫ Δ`
   diagram_contract_antipode                 -- `Δ ≫ 𝒮 ▷ A ≫ μ` is `ε ≫ η`
   diagram_rw lhs [BimonObj.one_comul A]
   diagram_rw lhs [MonObj.tensorObj.one_def]
@@ -77,7 +79,7 @@ theorem antipode_comul₂ (A : C) [HopfObj A] :
   diagram_rw lhs [braiding_tensorUnit_left]                   -- crossing the unit is trivial
   diagram_rw lhs [ComonObj.counit_comul A]                    -- ε absorbed by its Δ
   diagram_contract_antipode                                   -- p₁ S q₂ = ε · 1
-  diagram_close_interchange                                   -- ε, η, η commute
+  diagram_close                                   -- ε, η, η commute
 
 /-- `𝒮 ≫ Δ = Δ ≫ β ≫ (𝒮 ⊗ 𝒮)`: both sides are the convolution inverse of `Δ` in
 `Conv A (A ⊗ A)`. -/
@@ -86,7 +88,7 @@ theorem antipode_comul (A : C) [HopfObj A] :
   diagram_convolution around Δ[A]
   all_goals
     diagram_rw lhs [MonObj.tensorObj.mul_def]
-    diagram_rw lhs [tensorμ_eq]
+    diagram_rw lhs [tensorμ_unfold]
     diagram_rw rhs [MonObj.tensorObj.one_def]
   case left => diagram_exact antipode_comul₁ A
   case right => diagram_exact antipode_comul₂ A
@@ -143,6 +145,6 @@ example (A : C) [HopfObj A] :
   diagram_rw lhs [braiding_tensorUnit_left]
   diagram_rw lhs [ComonObj.counit_comul A]
   diagram_rw lhs [HopfObj.antipode_right A]
-  diagram_close_interchange
+  diagram_close
 
 end Diagram.Reproofs.R7

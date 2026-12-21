@@ -1,5 +1,6 @@
 import Diagram.Tactic.Conventional
 import Diagram.Tactic.Action
+import Diagram.Tactic.Braided
 import Diagram.Tactic.Select
 import Diagram.Tactic.Convolution
 

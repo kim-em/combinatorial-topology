@@ -51,7 +51,7 @@ example (A X : C) [HopfObj A] :
 /-- Insertion of a structural identity, then its removal: `diagram_insert` on an empty
 selection (`(ρ_ A).inv = Δ ≫ A ◁ ε`). -/
 example (A : C) [HopfObj A] : 𝒮[A] = 𝒮[A] := by
-  diagram_insert lhs [← ComonObj.comul_counit A] at 1 0
+  diagram_insert lhs [← ComonObj.comul_counit A] at 1 wire 0
   diagram_rw lhs [ComonObj.comul_counit A]
   diagram_close
 
