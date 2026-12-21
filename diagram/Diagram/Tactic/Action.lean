@@ -75,36 +75,140 @@ def findActingCat? (e : Expr) : Option Expr :=
         x.getAppNumArgs ≥ 1
     | _ => false).map fun x => x.getAppArgs[0]!
 
+/-! ### Terms with explicit arguments
+
+The object-level syntax (`Layer`, `Path`, `Term`) and the displayed operations (`⊙ₗ`, `⊵ₗ`,
+`⊴ₗ`, `≫` in `D`) are built with explicit arguments from a context `ACtx` read once per pair
+`(C, D)`: the instance arguments shared by every constant, and the displayed operations applied to
+their instances.  Every builder returns the ends of what it builds, so no unification is needed
+(`mkAppNamed`, which unifies, was the bulk of the time of an action step). -/
+
+/-- The instance arguments of the action syntax and the displayed operations for `C` acting on
+`D`. -/
+structure ACtx where
+  C : Expr
+  D : Expr
+  /-- `C, [Category C], [MonoidalCategory C], D, [Category D], [MonoidalLeftAction C D]` -/
+  pre : Array Expr
+  /-- The universes of the constants of `Diagram.Conventional.Action`. -/
+  lv : List Level
+  /-- `actionObj`, `actionHomLeft` and `actionHomRight`, applied to their category and instance
+  arguments. -/
+  obj : Expr
+  homL : Expr
+  homR : Expr
+
+/-- The contexts built so far, keyed by `(C, D)`. -/
+initialize actxCache : IO.Ref (Array ACtx) ← IO.mkRef #[]
+
+/-- The context for `C` acting on `D` (cached; rebuilt if its instances are not in scope). -/
+def actx (C D : Expr) : MetaM ACtx := do
+  let lctx ← getLCtx
+  let inScope (K : ACtx) : Bool := !(K.pre.any fun x => x.hasAnyFVar (!lctx.contains ·))
+  if let some K := (← actxCache.get).find? fun K => K.C == C && K.D == D && inScope K then
+    return K
+  let nil ← mkAppOptM ``Path.nil #[C, none, none, D, none, none]
+  let six : Array (Option Expr) := #[C, D, none, none, none, none]
+  let obj ← mkAppOptM ``MonoidalLeftActionStruct.actionObj six
+  let homL ← mkAppOptM ``MonoidalLeftActionStruct.actionHomLeft six
+  let homR ← mkAppOptM ``MonoidalLeftActionStruct.actionHomRight six
+  let K : ACtx := { C, D, pre := nil.getAppArgs, lv := nil.getAppFn.constLevels!, obj, homL, homR }
+  actxCache.modify fun a => (if a.size > 64 then #[] else a).push K
+  return K
+
+/-- A constant of `Diagram.Conventional.Action` applied to the instance arguments. -/
+def ACtx.cst (K : ACtx) (n : Name) : Expr := mkAppN (mkConst n K.lv) K.pre
+
+/-- The context of the morphism `e` of `D` (for `C` acting on `D`). -/
+def actxOf (C e : Expr) : MetaM ACtx := do
+  let (X, _) ← homEnds e
+  actx C (← inferType X)
+
+/-- The object-level `Layer` term of `ℓ`, with its ends. -/
+def ALayer.toTermE (K : ACtx) (ℓ : ALayer) : MetaM (Expr × Expr × Expr) := do
+  let core ← match ℓ.core with
+    | .atom g =>
+      let (d, d') ← homEnds g
+      pure (mkApp3 (K.cst ``Layer.atom) d d' g, d, d')
+    | .scalar φ d =>
+      let (c, c') ← homEnds φ
+      pure (mkApp4 (K.cst ``Layer.scalar) c c' φ d, mkApp2 K.obj c d, mkApp2 K.obj c' d)
+  return ℓ.pfx.foldr (fun c (t, d, d') =>
+    (mkApp4 (K.cst ``Layer.under) c d d' t, mkApp2 K.obj c d, mkApp2 K.obj c d')) core
+
+/-- The displayed expression of `ℓ` (definitionally its denotation), with its ends. -/
+def ALayer.toExprE (K : ACtx) (ℓ : ALayer) : MetaM (Expr × Expr × Expr) := do
+  let core ← match ℓ.core with
+    | .atom g => let (d, d') ← homEnds g; pure (g, d, d')
+    | .scalar φ d =>
+      let (c, c') ← homEnds φ
+      pure (mkApp4 K.homL c c' φ d, mkApp2 K.obj c d, mkApp2 K.obj c' d)
+  return ℓ.pfx.foldr (fun c (t, d, d') =>
+    (mkApp4 K.homR c d d' t, mkApp2 K.obj c d, mkApp2 K.obj c d')) core
+
+/-- The context of a layer, read off its atom or scalar, if it acts (an atom outside any
+`c ⊴ₗ -` needs none). -/
+def ALayer.actx? (ℓ : ALayer) : MetaM (Option ACtx) := do
+  match ℓ.core, ℓ.pfx with
+  | .atom _, [] => return none
+  | .atom g, c :: _ => return some (← actx (← inferType c) (← inferType (← homEnds g).1))
+  | .scalar φ d, _ => return some (← actx (← inferType (← homEnds φ).1) (← inferType d))
+
+/-- The displayed expression of a layer, with its ends. -/
+def ALayer.toExprE' (ℓ : ALayer) : MetaM (Expr × Expr × Expr) := do
+  match ← ℓ.actx? with
+  | some K => ℓ.toExprE K
+  | none =>
+    let .atom g := ℓ.core | unreachable!
+    let (d, d') ← homEnds g
+    return (g, d, d')
+
 /-- The object-level `Layer` term. -/
 def ALayer.toTerm (C : Expr) (ℓ : ALayer) : MetaM Expr := do
-  let core ← match ℓ.core with
-    | .atom g => mkAppNamed ``Layer.atom [(`C, C), (`g, g)]
-    | .scalar φ d => mkAppNamed ``Layer.scalar [(`C, C), (`φ, φ), (`d, d)]
-  ℓ.pfx.foldrM (fun c acc => mkAppNamed ``Layer.under [(`C, C), (`c, c), (`ℓ, acc)]) core
+  let K ← match ← ℓ.actx?, ℓ.core with
+    | some K, _ => pure K
+    | none, .atom g => actxOf C g
+    | none, .scalar _ d => actx C (← inferType d)
+  return (← ℓ.toTermE K).1
 
 /-- The displayed expression of a layer (definitionally its denotation). -/
-def ALayer.toExpr (ℓ : ALayer) : MetaM Expr := do
-  let core ← match ℓ.core with
-    | .atom g => pure g
-    | .scalar φ d => mkAppM ``MonoidalLeftActionStruct.actionHomLeft #[φ, d]
-  ℓ.pfx.foldrM (fun c acc => mkAppM ``MonoidalLeftActionStruct.actionHomRight #[c, acc]) core
+def ALayer.toExpr (ℓ : ALayer) : MetaM Expr := return (← ℓ.toExprE').1
 
 /-- Source and target objects of a morphism. -/
 def ends (e : Expr) : MetaM (Expr × Expr) := homEnds e
 
 /-- The object-level `Path` term for a list of layers ending at `d`. -/
+def mkPathK (K : ACtx) (d : Expr) (ls : List ALayer) : MetaM Expr := do
+  let ts ← ls.mapM (·.toTermE K)
+  return ts.foldr (fun (t, d₁, d₂) acc => mkAppN (K.cst ``Path.cons) #[d₁, d₂, d, t, acc])
+    (mkApp (K.cst ``Path.nil) d)
+
+/-- The object-level `Path` term for a list of layers ending at `d`. -/
 def mkPath (C d : Expr) (ls : List ALayer) : MetaM Expr := do
-  let nil ← mkAppNamed ``Path.nil [(`C, C), (`d, d)]
-  ls.foldrM (fun ℓ acc => do
-    mkAppNamed ``Path.cons [(`C, C), (`ℓ, ← ℓ.toTerm C), (`p, acc)]) nil
+  mkPathK (← actx C (← inferType d)) d ls
+
+/-- The composition and identities of `D`, applied to their category arguments (cached). -/
+initialize dCatCache : IO.Ref (Array (Expr × Expr × Expr)) ← IO.mkRef #[]
+
+def dCat (D : Expr) : MetaM (Expr × Expr) := do
+  let lctx ← getLCtx
+  if let some (_, c, i) := (← dCatCache.get).find? fun (D', c, _) =>
+      D' == D && !(c.hasAnyFVar (!lctx.contains ·)) then
+    return (c, i)
+  let c ← mkAppOptM ``CategoryStruct.comp #[D, none]
+  let i ← mkAppOptM ``CategoryStruct.id #[D, none]
+  dCatCache.modify fun a => (if a.size > 64 then #[] else a).push (D, c, i)
+  return (c, i)
 
 /-- The displayed composite of layers from `d` (definitionally the path's denotation). -/
 def mkDisplay (d : Expr) (ls : List ALayer) : MetaM Expr := do
+  let (comp, id) ← dCat (← inferType d)
   match ls with
-  | [] => mkAppM ``CategoryStruct.id #[d]
+  | [] => return mkApp id d
   | _ =>
-    let es ← ls.mapM ALayer.toExpr
-    es.dropLast.foldrM (fun f acc => mkAppM ``CategoryStruct.comp #[f, acc]) es.getLast!
+    let es ← ls.mapM ALayer.toExprE'
+    let (e, _, Z) := es.getLast!
+    return es.dropLast.foldr (fun (f, X, Y) acc => mkAppN comp #[X, Y, Z, f, acc]) e
 
 /-- A class projection applied to a concrete instance (one that reduces to a structure literal at
 instance transparency, e.g. a `letI := Mod.scalarRestriction f M` pending during the construction
@@ -115,35 +219,42 @@ def unfoldPendingInstance? (e : Expr) : MetaM (Option Expr) := do
   if e'.getAppFn == e.getAppFn then return none
   return some e'
 
-/-- Reify a morphism of `D` into a `Term` and the list of layers of its path. -/
-partial def reifyTerm (C e : Expr) : MetaM (Expr × List ALayer) := do
+/-- Reify a morphism `e : d ⟶ d'` of `D` into a `Term` and the list of layers of its path. -/
+partial def reifyTermK (K : ACtx) (e d d' : Expr) : MetaM (Expr × List ALayer) := do
   let e ← instantiateMVars e
   let fn := e.getAppFn
   let args := e.getAppArgs
   match fn with
   | .const ``CategoryStruct.comp _ =>
     if args.size == 7 then
-      let (s, ls) ← reifyTerm C args[5]!
-      let (t, lt) ← reifyTerm C args[6]!
-      return (← mkAppNamed ``Term.comp [(`C, C), (`s, s), (`t, t)], ls ++ lt)
+      let m := args[3]!
+      let (s, ls) ← reifyTermK K args[5]! d m
+      let (t, lt) ← reifyTermK K args[6]! m d'
+      return (mkAppN (K.cst ``Term.comp) #[d, m, d', s, t], ls ++ lt)
   | .const ``CategoryStruct.id _ =>
     if args.size == 3 then
-      return (← mkAppNamed ``Term.id [(`C, C), (`d, args[2]!)], [])
+      return (mkApp (K.cst ``Term.id) args[2]!, [])
   | .const ``MonoidalLeftActionStruct.actionHomRight _ =>
     if args.size ≥ 4 then
       let c := args[args.size - 4]!
-      let (t, lt) ← reifyTerm C args.back!
-      return (← mkAppNamed ``Term.under [(`C, C), (`c, c), (`t, t)],
+      let (x, y) := (args[args.size - 3]!, args[args.size - 2]!)
+      let (t, lt) ← reifyTermK K args.back! x y
+      return (mkAppN (K.cst ``Term.under) #[c, x, y, t],
         lt.map fun ℓ => { ℓ with pfx := c :: ℓ.pfx })
   | .const ``MonoidalLeftActionStruct.actionHomLeft _ =>
     if args.size ≥ 2 then
       let ℓ : ALayer := ⟨[], .scalar args[args.size - 2]! args.back!⟩
-      return (← mkAppNamed ``Term.layer [(`C, C), (`ℓ, ← ℓ.toTerm C)], [ℓ])
+      return (mkApp3 (K.cst ``Term.layer) d d' (← ℓ.toTermE K).1, [ℓ])
   | _ => pure ()
   if let some e' ← unfoldPendingInstance? e then
-    return ← reifyTerm C e'
+    return ← reifyTermK K e' d d'
   let ℓ : ALayer := ⟨[], .atom e⟩
-  return (← mkAppNamed ``Term.layer [(`C, C), (`ℓ, ← ℓ.toTerm C)], [ℓ])
+  return (mkApp3 (K.cst ``Term.layer) d d' (← ℓ.toTermE K).1, [ℓ])
+
+/-- Reify a morphism of `D` into a `Term` and the list of layers of its path. -/
+def reifyTerm (C e : Expr) : MetaM (Expr × List ALayer) := do
+  let (d, d') ← homEnds e
+  reifyTermK (← actx C (← inferType d)) e d d'
 
 /-- A reified morphism of `D`. -/
 structure AReified where
@@ -155,18 +266,20 @@ structure AReified where
 
 /-- Reify `e`, checking that the denotation of the term is `e` (definitionally). -/
 def reifyA (C e : Expr) : MetaM AReified := do
-  let (t, ls) ← reifyTerm C e
-  let den ← mkAppM ``Term.denote #[t]
+  let (X, Y) ← ends e
+  let K ← actx C (← inferType X)
+  let (t, ls) ← reifyTermK K e X Y
+  let den := mkApp3 (K.cst ``Term.denote) X Y t
   unless ← isDefEq den e do
     throwError "action reifier: denotation{indentExpr den}\nis not definitionally{indentExpr e}"
-  let (X, Y) ← ends e
   return ⟨C, X, Y, t, ls⟩
 
 /-- `e = path.denote` for the reified path, from `Term.denote_toPath`. -/
 def AReified.pathProof (R : AReified) (e : Expr) : MetaM Expr := do
-  let p ← mkEqSymm (← mkAppM ``Term.denote_toPath #[R.term])
-  let path ← mkPath R.C R.tgt R.layers
-  mkExpectedTypeHint p (← mkEq e (← mkAppM ``Path.denote #[path]))
+  let K ← actx R.C (← inferType R.src)
+  let p ← mkEqSymm (mkAppN (K.cst ``Term.denote_toPath) #[R.src, R.tgt, R.term])
+  let path ← mkPathK K R.tgt R.layers
+  mkExpectedTypeHint p (← mkEq e (mkApp3 (K.cst ``Path.denote) R.src R.tgt path))
 
 /-- Split the layers into before / block `i..j` / after (1-based, inclusive). -/
 def splitA (ls : List ALayer) (i j : Nat) : MetaM (List ALayer × List ALayer × List ALayer) := do
@@ -178,7 +291,7 @@ def splitA (ls : List ALayer) (i j : Nat) : MetaM (List ALayer × List ALayer ×
 def midObj (R : AReified) (before : List ALayer) : MetaM Expr := do
   match before.getLast? with
   | none => return R.src
-  | some ℓ => return (← ends (← ℓ.toExpr)).2
+  | some ℓ => return (← ℓ.toExprE').2.2
 
 /-- Given `q : qOld.denote = qNew.denote` for the block, produce the new side and the proof
 `e = display` via `Path.denote_congr_mid`. -/
