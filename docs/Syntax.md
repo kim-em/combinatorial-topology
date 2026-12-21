@@ -17,6 +17,10 @@ side        ::= "lhs" | "rhs"                    -- conventional only; default "
 command     ::= "select" selector
               | "apply" "←"? rule ("at" selector)?
               | "exchange" ("at" selector)?
+              | "exchange" ident+ "past" selector  -- action mode only (D1)
+              | "exchange" "under" "action" ("at" selector)?  -- action mode only (D1)
+              | "apply" "←"? rule "under" "action" ("at" selector)?  -- action mode only (D1)
+              | "collect" "scalars" ("at" selector)?  -- action mode only (D1)
               | "slide" ident+ "at" selector
               | "start" term                     -- internal only, must be the first step
               | "attach" ident "at" boundary ("#" num)?  -- internal only; "#k": k-th occurrence, 1-based
@@ -103,12 +107,48 @@ deterministic bounded search (`Diagram.Internal.Expand.expandCandidates`, at mos
 `k`-th. Persisted scripts store the heights, the direction, the path and `k`. The elaborated
 term is a literal code that the kernel rechecks without searching.
 
+### Conventional mode over an action (D1, approved by the manager)
+
+Interface change (additive): a block whose goal contains a `MonoidalLeftAction` operation
+(PLAN §8.2 C1(b), `Diagram.Tactic.Action`) is in *action mode*. Its layers are the action
+layers of `reifyA`: scalars `φ ⊵ₗ d`, atoms of `D`, and their `c ⊴ₗ -` stacks. Every existing
+monoidal script and replay is unchanged. In action mode:
+
+| Command | Judgment | Precondition | Postcondition |
+|---|---|---|---|
+| `apply r (at s)?` | `InterpEq` step | layers of `s` (or the selection) display as the source of `r`; without either, exactly one range of layers does | side rewritten (`rwA`), redisplayed |
+| `exchange at s` | `InterpEq` step | `s` is `i..i+1`: a scalar directly under the common `c ⊴ₗ -` stack, next to a layer strictly inside it | the two swap (`action_exchange`); redisplayed |
+| `exchange f… past s` | `InterpEq` step | `s` is one layer; exactly one neighbour is a scalar `φ ⊵ₗ d` whose `φ` mentions every `f` and that can be exchanged with it | as `exchange at` on that pair |
+| `collect scalars (at s)?` | `InterpEq` step | the layers of `s`, or else the unique maximal range of 2 or more layers that are scalars, `c ⊴ₗ` scalars or `αₗ`, from `c ⊙ₗ d` to `c' ⊙ₗ d` | one scalar `Φ ⊵ₗ d` with `Φ` a morphism of `C` (`collectA`, proved by action coherence) |
+| `apply r under action (at s)?` | `InterpEq` step | exactly one scalar layer (or the scalar layer `s`) whose `φ` contains an occurrence of the source of `r` that interchanges can expose | `φ` rewritten by the pattern-directed monoidal rewrite (`scalarEditA`); redisplayed |
+| `exchange under action (at s)?` | `InterpEq` step | exactly one pair of adjacent independent layers inside the scalars (or inside the scalar layer `s`) | the pair swaps by `whisker_exchange` inside `φ` |
+| `close` | `InterpEq` | the two sides have the same layers, or the same string diagram in the collage bicategory | closed by `action_close` |
+
+`slide` is rejected in action mode (`unsupported/slide`). The four action-only forms are
+rejected in a monoidal block (`unsupported/action`). Selectors are resolved on the action layers:
+a pattern `(t) #k` is matched factor by factor against consecutive layers by `isDefEq`, so `_` is
+a wildcard; `(A ⊴ₗ γ[B,M])` names the inner action of R4. In `exchange f… past s` the word
+`past` is the last identifier of the list.
+
+Rationale: R4's `mul_smul` is edited on the right side under the action (PLAN §8.4). The block
+replaces the numeric `action_* … at i j` steps of the re-proof:
+`rhs exchange f past (A ⊴ₗ γ[B,M])`, `rhs apply (ModObj.assoc_flip M)`, `lhs collect scalars`,
+`lhs apply (IsMonHom.mul_hom f) under action`, `lhs exchange under action`, `close`.
+The `reassociate` and `collect scalars f f` of the §8.4 sketch are not needed, because the action
+redisplay reassociates.
+
 ## 3. Elaboration targets (conventional mode)
 
 | Script command | Layer tactic (C0, `Diagram/Tactic/Conventional.lean`) |
 |---|---|
 | `side apply [←] r at i..j` | `diagram_rw side [← r] at i j` |
 | `side exchange at i..(i+1)` | `diagram_exchange side at i` |
+| action mode: `side apply [←] r at i..j` | `action_rw side [← r] at i j` |
+| action mode: `side exchange at i..(i+1)`, `side exchange f… past s` | `action_exchange side at i` |
+| action mode: `side collect scalars at i..j` | `action_collect side at i j` |
+| action mode: `side apply [←] r under action at k` | `action_scalar_rw` at scalar `k`, pattern-directed inside it |
+| action mode: `side exchange under action at k` | `action_scalar_exchange side at k i` |
+| action mode: `close` | `action_close` |
 | `close` | `diagram_close` |
 
 The action fragment uses the `action_*` counterparts with the same index conventions. A named
@@ -144,6 +184,14 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `move/no-colimit` | internal: `contract` has no (found, or proved absent) colimit | `the singular heights have no colimit …` (the reason) |
 | `move/no-expansion` | internal: `expand` has no candidate | the reason (`no component …`, `single component …`, …) |
 | `type/untyped` | internal: the move cell fails the typing gate | `the {move} is not locally typed: it is not a homotopy of the presentation` |
+| `select/no-match` | action: `exchange f… past s` with no neighbouring scalar mentioning `f…` | `no scalar layer next to layer {k} mentions {f…}` |
+| `select/no-match` | action: `apply r` with no matching range | `no layers of {side} match the {source/target} of {rule}` |
+| `select/no-match` | action: `apply r under action` with no scalar containing the source | `no scalar of {side} contains the {source/target} of {rule}` |
+| `select/no-match` | action: `exchange under action` with no independent pair | `no two adjacent layers inside a scalar of {side} are independent` |
+| `select/ambiguous` | action: several candidate windows, neighbours, ranges or scalars | `… matches {m} times (layers {ranges}); add `at s` to choose` (and the analogous messages) |
+| `unsupported/action` | an action-only command in a monoidal block | `` `{command}` is not supported in monoidal mode yet `` |
+| `unsupported/slide` | `slide` in an action block | `` `slide` is not supported in action mode yet `` |
+| `unsupported/syntax` | `exchange f… s` without `past` | ``expected `exchange f… past s` `` |
 | `unsupported/<feature>` | command or mode not implemented | `{command} is not supported in {mode} mode yet` |
 
 The C0 layer tactics should adopt these codes in their messages (currently `diagram: …` /

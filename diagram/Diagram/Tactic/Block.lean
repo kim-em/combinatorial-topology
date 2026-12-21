@@ -4,6 +4,8 @@ public meta import Diagram.Tactic.Select
 public import Diagram.Tactic.Select
 public meta import Diagram.Tactic.Template.Registry
 public import Diagram.Tactic.Template.Registry
+public meta import Diagram.Tactic.Action
+public import Diagram.Tactic.Action
 
 /-!
 # The conventional `diagram` block (`docs/Syntax.md`, PLAN §8.2 C3)
@@ -28,6 +30,23 @@ values `aᵢ` for its explicit parameters, in order (on the same line as `using`
 | `side? exchange at s` | `exchangeLayers` (as `diagram_exchange side at i`); `s` is `i..i+1`, or `i` |
 | `side? slide f… at s` | the pattern-directed rewrite by a naturality law of `T` for the atom selected by `s`, whose instance mentions `f…`, at an occurrence that includes the atom |
 | `close` | `proveCoherentModExchange` (as `diagram_close`) |
+
+**Action mode** (interface request D1-1).  When the goal contains a `MonoidalLeftAction`
+operation, the layers are those of `Diagram.Tactic.Action.reifyA` and the steps lower to the
+action tactics:
+
+| Step | Lowered to |
+|---|---|
+| `side? apply ←? r (at s)?` | `rwA` on the range of `s` (or the selection), else on the unique window matching the rule |
+| `side? exchange at s` | `exchangeA` (as `action_exchange side at i`) |
+| `side? exchange f… past s` | `exchangeA` at the layer of `s` and its unique neighbouring scalar `φ ⊵ₗ d` mentioning `f…` |
+| `side? collect scalars (at s)?` | `collectA` on the range of `s`, else on the unique maximal collectable range |
+| `side? apply ←? r under action (at s)?` | `scalarEditA` with the pattern-directed rewrite of `φ`, in the unique scalar where `r` applies (or the scalar layer `s`) |
+| `side? exchange under action (at s)?` | `scalarEditA` with `exchangeLayers` at the unique exchangeable pair inside `φ` (or in the scalar layer `s`) |
+| `close` | `action_close` |
+
+`exchange … past`, `collect scalars` and `… under action` are rejected in a monoidal block
+(`unsupported/action`), and `slide` in an action block (`unsupported/slide`).
 
 So every step is C2's step: a coherence factorisation, `congrArg` on an explicit one-hole
 whiskering context, the rule, and a redisplay by `monoidal` (or `bicategory`).  No new proof
@@ -81,6 +100,21 @@ syntax (name := convExchange) (diagSide)? &"exchange" (" at " diagConvSel)? : di
 /-- `side? slide f… at s`: slide the named morphisms through the selected atom. -/
 syntax (name := convSlide) (diagSide)? &"slide " (colGt ident)+ " at " diagConvSel :
   diagramConvStep
+/-- `side? exchange f… past s`: exchange the scalar mentioning `f…` with the layer `s` (action
+mode). -/
+syntax (name := convExchangePast) (diagSide)? &"exchange " (colGt ident)+ diagConvSel :
+  diagramConvStep
+-- (`past` is the last identifier: a non-reserved keyword after `ident+` would be read as one
+-- more identifier.)
+/-- `side? collect scalars (at s)?`: merge a range of scalar layers into one (action mode). -/
+syntax (name := convCollect) (diagSide)? &"collect" &" scalars" (" at " diagConvSel)? :
+  diagramConvStep
+/-- `side? apply ←? r under action (at s)?`: rewrite inside a scalar `φ ⊵ₗ d` (action mode). -/
+syntax (name := convApplyUnder) (diagSide)? "apply " ("← ")? diagConvRule &" under" &" action"
+  (" at " diagConvSel)? : diagramConvStep
+/-- `side? exchange under action (at s)?`: exchange two layers inside a scalar (action mode). -/
+syntax (name := convExchangeUnder) (diagSide)? &"exchange" &" under" &" action"
+  (" at " diagConvSel)? : diagramConvStep
 /-- `close`: the two sides agree up to coherence. -/
 syntax (name := convClose) &"close" : diagramConvStep
 
@@ -331,6 +365,247 @@ def runClose : TacticM Unit := withMainContext do
 /-- Is a side syntax `rhs`? -/
 def sideOf (s : Option (TSyntax ``diagSide)) : Bool := isRhs s
 
+/-! ## Action mode -/
+
+section ActionMode
+
+open Diagram.Tactic.Action (ALayer reifyA rwA exchangeA collectA scalarEditA findActingCat?)
+
+/-- The acting category, if the main goal is over a `MonoidalLeftAction`. -/
+def actingCat? : TacticM (Option Expr) := do
+  return findActingCat? (← instantiateMVars (← (← getMainGoal).getType))
+
+/-- The action layers of a side. -/
+def sideLayersA (C : Expr) (rhs : Bool) : TacticM (List ALayer) := do
+  return (← reifyA C (← sideExpr rhs)).layers
+
+/-- The `≫`-factors of a pattern. -/
+partial def compFactors (e : Expr) : List Expr :=
+  if e.isAppOfArity ``CategoryTheory.CategoryStruct.comp 7 then
+    compFactors e.appFn!.appArg! ++ compFactors e.appArg!
+  else [e]
+
+/-- Resolve a selector against the action layers of a side.  A pattern `(t) #k` matches
+consecutive layers factor by factor (`isDefEq`, so `_` is a wildcard). -/
+def resolveSelA (cx : Ctx) (C : Expr) (rhs : Bool) (s : TSyntax `diagConvSel) :
+    TacticM (Nat × Nat) := withRef s do
+  let ls := (← sideLayersA C rhs).toArray
+  let n := ls.size
+  let range (i j : Nat) : TacticM (Nat × Nat) := do
+    unless 1 ≤ i ∧ i ≤ j ∧ j ≤ n do
+      fail "select/out-of-range" m!"layer range {i}..{j} out of bounds ({n} layers on \
+        {sideName rhs})"
+    return (i, j)
+  match s with
+  | `(diagConvSel| $i:num) => range i.getNat i.getNat
+  | `(diagConvSel| $i:num .. $j:num) => range i.getNat j.getNat
+  | `(diagConvSel| ($t) $[#$k]?) =>
+    let p ← elabTerm (← substGenerators cx t) none (mayPostpone := true)
+    Term.synthesizeSyntheticMVars (postpone := .yes)
+    let ps := compFactors (← instantiateMVars p)
+    let mut ranges : Array (Nat × Nat) := #[]
+    for a in [0:n] do
+      if a + ps.length > n then break
+      let st ← saveState
+      let ok ← (ps.zip (List.range ps.length)).allM fun (q, d) => do
+        match ls[a + d]? with
+        | some ℓ => try isDefEq (← ℓ.toExpr) q catch _ => pure false
+        | none => pure false
+      st.restore
+      if ok then ranges := ranges.push (a + 1, a + ps.length)
+    let show_ := ranges.toList.map fun (a, b) => if a == b then s!"{a}" else s!"{a}..{b}"
+    match k, ranges.toList with
+    | none, [r] => return r
+    | none, [] => fail "select/no-match" m!"pattern {t} does not occur on {sideName rhs}"
+    | none, rs => fail "select/ambiguous" m!"pattern {t} matches {rs.length} times (layers \
+        {", ".intercalate show_}); add #k to choose"
+    | some k, rs =>
+      match rs[k.getNat - 1]? with
+      | some r => if k.getNat ≥ 1 then return r else
+          fail "select/out-of-range" m!"pattern {t} has no match #{k.getNat}"
+      | none => fail "select/out-of-range" m!"pattern {t} has no match #{k.getNat} \
+          ({rs.length} matches on {sideName rhs})"
+  | _ => throwUnsupportedSyntax
+
+/-- Run the move `move` (on the side expression) and replace the side. -/
+def runMoveA (C : Expr) (rhs : Bool) (move : Expr → Expr → TermElabM (Expr × Expr)) :
+    TacticM Unit := withMainContext do
+  let (new, pf) ← move C (← sideExpr rhs)
+  replaceSide rhs new pf
+
+/-- The candidates among `cs` on which `move` succeeds (state restored after each). -/
+def succeedingA {α} (C : Expr) (rhs : Bool) (cs : List α)
+    (move : α → Expr → Expr → TermElabM (Expr × Expr)) : TacticM (List α) := withMainContext do
+  let e ← sideExpr rhs
+  cs.filterM fun c => do
+    let st ← saveState
+    let ok ← try discard <| move c C e; pure true catch _ => pure false
+    st.restore
+    pure ok
+
+/-- Show ranges `i..j`. -/
+def showRanges (rs : List (Nat × Nat)) : String :=
+  ", ".intercalate (rs.map fun (a, b) => if a == b then s!"{a}" else s!"{a}..{b}")
+
+/-- `apply` in action mode. -/
+def runApplyA (cx : Ctx) (C : Expr) (sel : Selection) (rhs symm : Bool)
+    (r : TSyntax `diagConvRule) (s? : Option (TSyntax `diagConvSel)) : TacticM Unit :=
+    withMainContext do
+  let range? ← match s? with
+    | some s => some <$> resolveSelA cx C rhs s
+    | none => pure <| match sel with
+      | some (side, i, j) => if side == rhs then some (i, j) else none
+      | none => none
+  let h ← elabBlockRule cx r symm
+  Term.synthesizeSyntheticMVars (postpone := .yes)
+  let what := if symm then "target" else "source"
+  let (i, j) ← match range? with
+    | some r => pure r
+    | none =>
+      let n := (← sideLayersA C rhs).length
+      let ws := (List.range n).flatMap fun a => (List.range (n - a)).map fun d => (a + 1, a + 1 + d)
+      match ← succeedingA C rhs ws (fun (i, j) C e => rwA C e i j h) with
+      | [w] => pure w
+      | [] => fail "select/no-match" m!"no layers of {sideName rhs} match the {what} of {r}"
+      | ws => fail "select/ambiguous" m!"the {what} of {r} matches {ws.length} times (layers \
+          {showRanges ws}); add `at s` to choose"
+  withCode "select/no-match" m!"layers {i}..{j} do not match the {what} of {r}" <|
+    runMoveA C rhs fun C e => rwA C e i j h
+
+/-- `exchange at s` in action mode. -/
+def runExchangeA (cx : Ctx) (C : Expr) (sel : Selection) (rhs : Bool)
+    (s? : Option (TSyntax `diagConvSel)) : TacticM Unit := withMainContext do
+  let n := (← sideLayersA C rhs).length
+  let (i, j) ← match s?, sel with
+    | some s, _ =>
+      let (i, j) ← resolveSelA cx C rhs s
+      if i == j then
+        unless i + 1 ≤ n do
+          fail "select/out-of-range" m!"layer range {i}..{i+1} out of bounds ({n} layers on \
+            {sideName rhs})"
+        pure (i, i + 1)
+      else pure (i, j)
+    | none, some (side, i, j) =>
+      if side == rhs then pure (i, j) else
+        fail "select/no-match" m!"`exchange` needs a selection on {sideName rhs}"
+    | none, none => fail "select/no-match" m!"`exchange` needs two adjacent layers: \
+        `exchange at i..i+1`, or a selection"
+  unless j == i + 1 do
+    fail "select/no-match" m!"`exchange` needs two adjacent layers, not {i}..{j}"
+  withCode "select/no-match" m!"layers {i}..{j} are not independent" <|
+    runMoveA C rhs fun C e => exchangeA C e i
+
+/-- `exchange f… past s`. -/
+def runExchangePast (cx : Ctx) (C : Expr) (rhs : Bool) (fs : Array Ident)
+    (s : TSyntax `diagConvSel) : TacticM Unit := withMainContext do
+  let (k, k') ← resolveSelA cx C rhs s
+  unless k == k' do
+    throwErrorAt s "diagram [select/no-match]: `exchange … past` selects one layer, not \
+      layers {k}..{k'}"
+  let ls := (← sideLayersA C rhs).toArray
+  let ms ← fs.mapM fun f => do instantiateMVars (← elabTerm f none)
+  let mentions (q : Nat) : Bool :=
+    match ls[q - 1]?.map (·.core) with
+    | some (Diagram.Tactic.Action.Core.scalar φ _) => ms.all fun m => (φ.find? (· == m)).isSome
+    | _ => false
+  let nbrs := ([k - 1, k + 1].filter fun q => 1 ≤ q ∧ q ≤ ls.size ∧ q != k).filter mentions
+  let names := " ".intercalate (fs.toList.map (·.getId.toString))
+  -- keep the neighbours that can actually be exchanged with layer `k`
+  let nbrs' ← succeedingA C rhs nbrs fun q C e => exchangeA C e (min k q)
+  let nbrs := if nbrs'.isEmpty then nbrs else nbrs'
+  let q ← match nbrs with
+    | [q] => pure q
+    | [] => fail "select/no-match" m!"no scalar layer next to layer {k} mentions {names}"
+    | _ => fail "select/ambiguous" m!"both neighbours of layer {k} are scalars mentioning \
+        {names}; use `exchange at i..i+1`"
+  let i := min k q
+  withCode "select/no-match" m!"layers {i}..{i+1} are not independent" <|
+    runMoveA C rhs fun C e => exchangeA C e i
+
+/-- `collect scalars`. -/
+def runCollect (cx : Ctx) (C : Expr) (rhs : Bool) (s? : Option (TSyntax `diagConvSel)) :
+    TacticM Unit := withMainContext do
+  let (i, j) ← match s? with
+    | some s => resolveSelA cx C rhs s
+    | none =>
+      let n := (← sideLayersA C rhs).length
+      let ws := (List.range n).flatMap fun a =>
+        (List.range (n - a)).filterMap fun d => if d ≥ 1 then some (a + 1, a + 1 + d) else none
+      let ok ← succeedingA C rhs ws (fun (i, j) C e => collectA C e i j)
+      let maximal := ok.filter fun (i, j) =>
+        !ok.any fun (i', j') => i' ≤ i ∧ j ≤ j' ∧ (i', j') != (i, j)
+      match maximal with
+      | [w] => pure w
+      | [] => fail "select/no-match" m!"no two adjacent layers of {sideName rhs} are \
+          collectable scalars"
+      | ws => fail "select/ambiguous" m!"{ws.length} ranges of scalars can be collected \
+          (layers {showRanges ws}); add `at s` to choose"
+  withCode "select/no-match" m!"layers {i}..{j} cannot be collected into one scalar" <|
+    runMoveA C rhs fun C e => collectA C e i j
+
+/-- The scalar layers of a side (1-based), or the one selected by `s`. -/
+def scalarLayers (cx : Ctx) (C : Expr) (rhs : Bool) (s? : Option (TSyntax `diagConvSel)) :
+    TacticM (List Nat) := do
+  let ls := (← sideLayersA C rhs).toArray
+  let cands := (List.range ls.size).filterMap fun q =>
+    match ls[q]?.map (·.core) with | some (Diagram.Tactic.Action.Core.scalar ..) => some (q + 1) | _ => none
+  match s? with
+  | none => return cands
+  | some s =>
+    let (k, k') ← resolveSelA cx C rhs s
+    unless k == k' ∧ cands.contains k do
+      throwErrorAt s "diagram [select/no-match]: layer {k} is not a scalar `φ ⊵ₗ d`"
+    return [k]
+
+/-- `apply r under action`. -/
+def runApplyUnder (cx : Ctx) (C : Expr) (rhs symm : Bool) (r : TSyntax `diagConvRule)
+    (s? : Option (TSyntax `diagConvSel)) : TacticM Unit := withMainContext do
+  let h ← elabBlockRule cx r symm
+  Term.synthesizeSyntheticMVars (postpone := .yes)
+  let edit (k : Nat) (C e : Expr) : TermElabM (Expr × Expr) :=
+    scalarEditA C e k fun φ => do
+      let (φ', pf, _) ← rewriteAuto φ h
+      pure (φ', pf)
+  let ks ← scalarLayers cx C rhs s?
+  let what := if symm then "target" else "source"
+  let k ← match ← succeedingA C rhs ks edit with
+    | [k] => pure k
+    | [] => fail "select/no-match" m!"no scalar of {sideName rhs} contains the {what} of {r}"
+    | ks => fail "select/ambiguous" m!"the {what} of {r} occurs in {ks.length} scalars \
+        (layers {showRanges (ks.map fun k => (k, k))}); add `at s` to choose"
+  runMoveA C rhs (edit k)
+  Term.synthesizeSyntheticMVarsNoPostponing
+
+/-- `exchange under action`. -/
+def runExchangeUnder (cx : Ctx) (C : Expr) (rhs : Bool) (s? : Option (TSyntax `diagConvSel)) :
+    TacticM Unit := withMainContext do
+  let ks ← scalarLayers cx C rhs s?
+  let ls := (← sideLayersA C rhs).toArray
+  let mut cands : List (Nat × Nat) := []
+  for k in ks do
+    if let some (Diagram.Tactic.Action.Core.scalar φ _) := ls[k - 1]?.map (·.core) then
+      let n ← try pure (← reify φ).layers.size catch _ => pure 0
+      cands := cands ++ (List.range (n - 1)).map fun i => (k, i + 1)
+  let edit (c : Nat × Nat) (C e : Expr) : TermElabM (Expr × Expr) :=
+    scalarEditA C e c.1 fun φ => exchangeLayers φ c.2
+  match ← succeedingA C rhs cands edit with
+  | [c] => runMoveA C rhs (edit c)
+  | [] => fail "select/no-match" m!"no two adjacent layers inside a scalar of {sideName rhs} are \
+      independent"
+  | cs => fail "select/ambiguous" m!"{cs.length} exchanges inside scalars of {sideName rhs} \
+      (scalar layer, inner layer: {cs}); add `at s` to choose the scalar"
+
+/-- `close` in action mode. -/
+def runCloseA : TacticM Unit := withMainContext do
+  withCode "coherence/failed" m!"the two sides are not equal up to coherence of the action" do
+    evalTactic (← `(tactic| action_close))
+
+/-- Reject an action-only command in a monoidal block. -/
+def actionOnly {α} (what : String) : TacticM α :=
+  fail "unsupported/action" m!"`{what}` is not supported in monoidal mode yet"
+
+end ActionMode
+
 /-- Elaborate a conventional block. -/
 @[tactic diagramConventional] def evalDiagramConventional : Tactic := fun stx => withMainContext do
     let t : Ident := ⟨stx[3]⟩
@@ -359,27 +634,74 @@ def sideOf (s : Option (TSyntax ``diagSide)) : Bool := isRhs s
     unless last.raw.getKind == ``convClose do
       throwErrorAt last "diagram [unsupported/open-block]: a conventional block ends with `close`"
     let mut sel : Selection := none
+    let C? ← actingCat?
     for st in steps do
       sel ← withRef st do
-        match st with
-        | `(diagramConvStep| $[$side]? select $s) =>
-          let rhs := sideOf side
-          let (i, j) ← withMainContext (resolveSel cx rhs s)
-          pure (some (rhs, i, j))
-        | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[at $s]?) =>
-          runApply cx sel (sideOf side) rev.isSome r s
-          pure none
-        | `(diagramConvStep| $[$side]? exchange $[at $s]?) =>
-          runExchange cx sel (sideOf side) s
-          pure none
-        | `(diagramConvStep| $[$side]? slide $fs* at $s) =>
-          runSlide cx (sideOf side) fs s
-          pure none
-        | `(diagramConvStep| close) =>
-          unless st == last do
-            throwError "diagram [unsupported/open-block]: `close` must be the last step"
-          runClose
-          pure none
-        | _ => throwUnsupportedSyntax
+        let k := st.raw.getKind
+        let side? : Option (TSyntax ``diagSide) :=
+          if st.raw[0].getNumArgs == 0 then none else some ⟨st.raw[0][0]⟩
+        let optSel (n : Syntax) : Option (TSyntax `diagConvSel) :=
+          if n.getNumArgs == 0 then none else some ⟨n[1]⟩
+        let rhs := sideOf side?
+        if k == ``convApplyUnder || k == ``convExchangeUnder || k == ``convExchangePast ||
+            k == ``convCollect then
+          let some C := C? | actionOnly <|
+            if k == ``convApplyUnder then "apply … under action"
+            else if k == ``convExchangeUnder then "exchange under action"
+            else if k == ``convExchangePast then "exchange … past" else "collect scalars"
+          if k == ``convApplyUnder then
+            runApplyUnder cx C rhs (st.raw[2].getNumArgs != 0) ⟨st.raw[3]⟩ (optSel st.raw[6])
+          else if k == ``convExchangeUnder then
+            runExchangeUnder cx C rhs (optSel st.raw[4])
+          else if k == ``convExchangePast then
+            let ids : Array Ident := st.raw[2].getArgs.map (⟨·⟩)
+            unless ids.size ≥ 2 && ids.back!.getId == `past do
+              throwErrorAt st "diagram [unsupported/syntax]: expected `exchange f… past s`"
+            runExchangePast cx C rhs ids.pop ⟨st.raw[3]⟩
+          else
+            runCollect cx C rhs (optSel st.raw[3])
+          return none
+        match C? with
+        | some C =>
+          match st with
+          | `(diagramConvStep| $[$side]? select $s) =>
+            let rhs := sideOf side
+            let (i, j) ← withMainContext (resolveSelA cx C rhs s)
+            pure (some (rhs, i, j))
+          | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[at $s]?) =>
+            runApplyA cx C sel (sideOf side) rev.isSome r s
+            pure none
+          | `(diagramConvStep| $[$side]? exchange $[at $s]?) =>
+            runExchangeA cx C sel (sideOf side) s
+            pure none
+          | `(diagramConvStep| $[$_side]? slide $_fs* at $_s) =>
+            fail "unsupported/slide" m!"`slide` is not supported in action mode yet"
+          | `(diagramConvStep| close) =>
+            unless st == last do
+              throwError "diagram [unsupported/open-block]: `close` must be the last step"
+            runCloseA
+            pure none
+          | _ => throwUnsupportedSyntax
+        | none =>
+          match st with
+          | `(diagramConvStep| $[$side]? select $s) =>
+            let rhs := sideOf side
+            let (i, j) ← withMainContext (resolveSel cx rhs s)
+            pure (some (rhs, i, j))
+          | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[at $s]?) =>
+            runApply cx sel (sideOf side) rev.isSome r s
+            pure none
+          | `(diagramConvStep| $[$side]? exchange $[at $s]?) =>
+            runExchange cx sel (sideOf side) s
+            pure none
+          | `(diagramConvStep| $[$side]? slide $fs* at $s) =>
+            runSlide cx (sideOf side) fs s
+            pure none
+          | `(diagramConvStep| close) =>
+            unless st == last do
+              throwError "diagram [unsupported/open-block]: `close` must be the last step"
+            runClose
+            pure none
+          | _ => throwUnsupportedSyntax
 
 end Diagram.Tactic.Block
