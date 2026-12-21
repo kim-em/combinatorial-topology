@@ -1,3 +1,5 @@
+module
+
 /-!
 # Diagram.Core.Normalize.Closure — forward closure of a retained family
 
@@ -14,6 +16,8 @@ The specification (`m ≤ result`, closedness, leastness) is proved in
 This is PLAN §7.2 N2 "over a base close the retained family under the required
 forward actions until fixed, using the number of unmarked pairs as fuel".
 -/
+
+@[expose] public section
 
 namespace Diagram.Core.Normalize
 

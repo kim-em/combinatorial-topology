@@ -1,6 +1,8 @@
-import Diagram.Core.Normalize.Closure
-import Mathlib.Data.List.Count
-import Mathlib.Order.Basic
+module
+
+public import Diagram.Core.Normalize.Closure
+public import Mathlib.Data.List.Count
+public import Mathlib.Order.Basic
 
 /-!
 # Diagram.Theory.Normalize.Closure — correctness of the forward closure
@@ -17,6 +19,8 @@ graph on the nodes `0 … n-1`, `n = m.length`:
 Termination is by fuel `m.count false`: `count_false_closeStep_lt` shows a round
 that changes the marks strictly decreases the number of unmarked nodes.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 

@@ -1,5 +1,7 @@
-import Mathlib.Order.Fin.Basic
-import Mathlib.Data.Fintype.Card
+module
+
+public import Mathlib.Order.Fin.Basic
+public import Mathlib.Data.Fintype.Card
 
 /-!
 # Diagram.Theory.Normalize.Coarsening — coarsenings of open 1-trusses
@@ -29,6 +31,8 @@ Main results:
 * `eq_id_of_isCoarsening`: an endo-coarsening of `Pos k` is the identity
   (rigidity), so mutually factoring coarsenings have equal targets.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 
