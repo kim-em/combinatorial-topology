@@ -2,6 +2,7 @@ module
 
 public import FCT.Truss.BundleCoarsening
 public import FCT.Truss.LabelledCoarsening
+public import FCT.Truss.LabelledBundleFunctor
 
 /-!
 # Labelled bundle coarsenings and the fixed-base normal form
@@ -15,7 +16,8 @@ Thm. 2.37 of the normalisation chapter).
 
 ## Main declarations
 
-* `Bundle.fibreLabel p L x`: the restriction of `L` to the fibre over `x`.
+* `Bundle.fibreLabel p L x` (from `FCT.Truss.LabelledBundleFunctor`): the restriction of `L` to
+  the fibre over `x`.
 * `Bundle.nonTriv p L x := NonTriv (p.fibre x) (p.fibreLabel L x)`: the **nontrivially labelled
   family** (Wei `BundleFibre.lean` `nonTrivFam`).
 * `Bundle.closure p R`: the **forward closure**, `t ∈ closure R y` iff `t = σ_{xy}(s)` for some
@@ -68,9 +70,6 @@ variable {B : Type u} [PartialOrder B] {E : Type u} [PartialOrder E] {E' : Type 
 
 /-! ### Fibre labels, nontrivial families, closures -/
 
-/-- The restriction of a labelling to the fibre over `x`. -/
-def fibreLabel (p : Bundle B E) (L : E ⥤ C) (x : B) : {e : E // p.proj e = x} ⥤ C :=
-  (show Monotone (Subtype.val : {e : E // p.proj e = x} → E) from fun _ _ h => h).functor ⋙ L
 
 /-- The **nontrivially labelled family**: fibrewise, the singular elements with an incoming face
 arrow *in the fibre* that is not labelled by an identity. -/
@@ -147,10 +146,8 @@ variable {c : Hom p p'} {L : E ⥤ C} {L' : E' ⥤ C}
 /-- A labelled bundle map is labelled on each fibre. -/
 theorem IsLabelled.fib (h : c.IsLabelled L L') (x : B) :
     (c.fib x).IsLabelled (p.fibreLabel L x) (p'.fibreLabel L' x) := by
-  have e : (c.fib x).faceFunctor ⋙
-      (show Monotone (Subtype.val : {e : E' // p'.proj e = x} → E') from fun _ _ h => h).functor =
-      (show Monotone (Subtype.val : {e : E // p.proj e = x} → E) from fun _ _ h => h).functor ⋙
-        c.functor :=
+  have e : (c.fib x).faceFunctor ⋙ (p'.fibreIncl x).monotone.functor =
+      (p.fibreIncl x).monotone.functor ⋙ c.functor :=
     CategoryTheory.Functor.ext (fun _ => rfl) fun _ _ _ => Subsingleton.elim _ _
   unfold OneTrussStr.Hom.IsLabelled fibreLabel
   rw [← Functor.assoc, e, Functor.assoc, h]

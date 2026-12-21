@@ -9,6 +9,7 @@ public import FCT.Truss.Composition
 public import FCT.Truss.LabelledComposition
 public import FCT.Truss.Tower
 public import FCT.Truss.BundleFunctor
+public import FCT.Truss.LabelledBundleFunctor
 public import FCT.Truss.Coarsening
 public import FCT.Truss.LabelledCoarsening
 public import FCT.Truss.BundleCoarsening
@@ -22,7 +23,8 @@ bordisms (`FCT.Truss.Bordism`, `FCT.Truss.OpenBordism`); singular determination,
 (`FCT.Truss.Determination`); composition, duality and the bordism category `TBord`
 (`FCT.Truss.Composition`); composition of labelled bordisms and the category `LTBord C` of
 labelled 1-trusses (`FCT.Truss.LabelledComposition`); 1-truss bundles and towers
-(`FCT.Truss.Tower`); bundles as functors into `TBord` (`FCT.Truss.BundleFunctor`);
+(`FCT.Truss.Tower`); bundles as functors into `TBord` (`FCT.Truss.BundleFunctor`) and labelled
+bundles as functors into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`);
 coarsenings, their retained-set classification and the one-level labelled normal form
 (`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); and bundle coarsenings over a fixed
 base, their retained-family classification and the fixed-base labelled normal form

@@ -1,4 +1,6 @@
-import Diagram.Core.Address
+module
+
+public import Diagram.Core.Address
 
 /-!
 # Diagram.Typing.Point — points of a code and their labels
@@ -12,6 +14,8 @@ atomic cone of `g`: the boundary of the cone along `fl.path`, evaluated at the c
 of `fl`.  This *types* the ports: an incidence into `g` labelled `fl` must come from that
 generator (`Diagram.Typing.Label`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Typing
 

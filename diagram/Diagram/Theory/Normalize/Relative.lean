@@ -1,9 +1,12 @@
-import Diagram.Theory.Normalize.Relative.Correct
-import Diagram.Theory.Normalize.Relative.Glob
-import Diagram.Theory.Normalize.Relative.AgreeN2
-import Diagram.Theory.Normalize.Relative.NfEq
-import Diagram.Theory.Normalize.Relative.Memo
-import Diagram.Theory.Normalize.Relative.IsoNormal
+module
+
+public import Diagram.Theory.Normalize.Relative.Correct
+public import Diagram.Theory.Normalize.Relative.Glob
+public import Diagram.Theory.Normalize.Relative.AgreeN2
+public import Diagram.Theory.Normalize.Relative.NfEq
+public import Diagram.Theory.Normalize.Relative.Memo
+public import Diagram.Theory.Normalize.Relative.IsoNormal
+public import Diagram.Theory.Normalize.Relative.Direction
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -29,7 +32,13 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   level: the isomorphism test and inverses one dimension up (`isoOps_isUnit_iff`,
   `isoOps_inv`), leastness (`isoNorm_least`), uniqueness and idempotence up to
   isomorphism (`isoNorm_unique`, `isoNorm_idem`), and the comparison with the
-  identity-normal form (`rigid_eq_iso`, `rigid_ne_iso`, `rigid_eq_iso_iff`).
+  identity-normal form (`rigid_eq_iso`, `rigid_ne_iso`, `rigid_eq_iso_iff`);
+* `Relative/Direction.lean` (B3) — in dimension 1, HRV's least incoming degeneracies
+  and N2's terminal outgoing coarsenings are parameterised by the same admissible
+  retained sets with arrows reversed (`direction`, `deg_eq_degR`), the coarsening is
+  the Wraith dual of the degeneracy (`transport_rPos`, `transport_sPos`), and
+  relative normalisation is N2 with the hit heights as retention constraints
+  (`normZ_eq_terminalRel`, `relNorm_one_eq`).
 
 ## Deviations from HRV
 

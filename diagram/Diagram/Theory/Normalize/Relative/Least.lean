@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Sound
+module
+
+public import Diagram.Theory.Normalize.Relative.Sound
 
 /-!
 # Leastness of the construction at `L.zz`
@@ -15,6 +17,8 @@ that both leg composites `legA h`, `legB h` are, up to units, the same degenerac
 at `h` are units, and `h` was deleted.  This replaces HRV's pullback argument
 (Prop `degeneracy-pullback`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 
