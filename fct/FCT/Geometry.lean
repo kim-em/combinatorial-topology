@@ -33,6 +33,7 @@ public import FCT.Geometry.FlatLink
 public import FCT.Geometry.SphereLink
 public import FCT.Geometry.Desuspension
 public import FCT.Geometry.DualCellFlat
+public import FCT.Geometry.Singularity
 
 /-!
 # Geometric FCT
@@ -76,5 +77,6 @@ standard (`FCT.Geometry.SphereLink`, importing only Tau Ceti); and a standard pa
 PL sphere desuspends to a standard pair (`FCT.Geometry.Desuspension`, importing only Tau Ceti); and
 flatness at one point of a dual cell with a spherical upper link is flatness at its vertex, by a PL
 push map of the open star (`FCT.Geometry.DualCellFlat`, importing only Tau Ceti), which gives the
-necessity half of Prop 3.28 (`FCT.Geometry.TangleLinks`).
+necessity half of Prop 3.28 (`FCT.Geometry.TangleLinks`); and the singularity clause of Prop 3.33:
+the reduced brace of a tangle is a singularity (`FCT.Geometry.Singularity`).
 -/
