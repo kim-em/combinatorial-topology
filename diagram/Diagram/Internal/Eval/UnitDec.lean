@@ -528,4 +528,234 @@ theorem dec_square (hL : LabelLawful sig) {src : Cell0} {a b o₁ o₂ : List (C
 
 end DecSquare
 
+/-! ## The degeneracy that inserts a unit strand -/
+
+section Strand
+
+variable (L : Level)
+
+/-- Insert the unit at `k`, when the lengths fit. -/
+def insD (X Y : Zigzag L) (k : Nat) : ZMap L :=
+  if h : Y.len = X.len + 1 then insDeg L X Y h k else ZMap.id X
+
+variable {L}
+
+theorem insD_eq {X Y : Zigzag L} (h : Y.len = X.len + 1) (k : Nat) :
+    insD L X Y k = insDeg L X Y h k := dif_pos h
+
+theorem insD_dom (X Y : Zigzag L) (k : Nat) : (insD L X Y k).dom = X := by
+  unfold insD; split <;> rfl
+
+theorem regDual_cast {n m : Nat} (h : n = m) (i : Fin (m + 1)) :
+    (regDual (Fin.cast h) i).val = i.val :=
+  regDual_val_id (Fin.cast h) (fun _ => rfl) i (by have := i.isLt; omega)
+
+/-- The degeneracy of 2-diagrams that inserts a unit strand at the positions `ps` (interleaved:
+regular slice `i` at `ps[2i]`, singular slice `j` at `ps[2j+1]`). -/
+def strandDeg (D₀ D : Zigzag L.zz) (h : D₀.len = D.len) (ps : List Nat) : ZMap L.zz where
+  dom := D₀
+  cod := D
+  sing := Fin.cast h
+  reg := regDual (Fin.cast h)
+  singC j := insD L (D₀.sing j) (D.sing (Fin.cast h j)) (ps.getD (2 * j.val + 1) 0)
+  regC i := insD L (D₀.reg (regDual (Fin.cast h) i)) (D.reg i) (ps.getD (2 * i.val) 0)
+
+/-- **Inserting a unit strand is a degeneracy**, when it is one in every slice and it commutes
+with every leg. -/
+theorem strandDeg_deg (hL : Lawful L) {O : NormOps L} (hO : O.Correct) {D₀ D : Zigzag L.zz}
+    (h₀ : D₀.OK) (h₁ : D.OK) (h : D₀.len = D.len) (ps : List Nat)
+    (hreg : ∀ i : Fin (D.len + 1), ∃ hm, TopDeg (insDeg L (D₀.reg (regDual (Fin.cast h) i))
+      (D.reg i) hm (ps.getD (2 * i.val) 0)))
+    (hsing : ∀ j : Fin D₀.len, ∃ hm, TopDeg (insDeg L (D₀.sing j) (D.sing (Fin.cast h j)) hm
+      (ps.getD (2 * j.val + 1) 0)))
+    (hleft : ∀ j : Fin D₀.len, ZMap.comp (D₀.fwd j)
+      (insD L (D₀.sing j) (D.sing (Fin.cast h j)) (ps.getD (2 * j.val + 1) 0)) =
+      ZMap.comp (insD L (D₀.reg j.castSucc) (D.reg (Fin.cast h j).castSucc) (ps.getD (2 * j.val) 0))
+        (D.fwd (Fin.cast h j)))
+    (hright : ∀ j : Fin D₀.len, ZMap.comp (D₀.bwd j)
+      (insD L (D₀.sing j) (D.sing (Fin.cast h j)) (ps.getD (2 * j.val + 1) 0)) =
+      ZMap.comp (insD L (D₀.reg j.succ) (D.reg (Fin.cast h j).succ) (ps.getD (2 * (j.val + 1)) 0))
+        (D.bwd (Fin.cast h j))) :
+    NormOps.DegZ (NormOps.DegZ O.Deg) (strandDeg D₀ D h ps) := by
+  have hmono : StrictMono (Fin.cast h) := fun a b hab => hab
+  have hsC : ∀ j, ∃ hm, insD L (D₀.sing j) (D.sing (Fin.cast h j)) (ps.getD (2 * j.val + 1) 0) =
+      insDeg L (D₀.sing j) (D.sing (Fin.cast h j)) hm (ps.getD (2 * j.val + 1) 0) ∧
+      TopDeg (insDeg L (D₀.sing j) (D.sing (Fin.cast h j)) hm (ps.getD (2 * j.val + 1) 0)) :=
+    fun j => by obtain ⟨hm, hT⟩ := hsing j; exact ⟨hm, insD_eq hm _, hT⟩
+  have hrC : ∀ i, ∃ hm, insD L (D₀.reg (regDual (Fin.cast h) i)) (D.reg i) (ps.getD (2 * i.val) 0) =
+      insDeg L (D₀.reg (regDual (Fin.cast h) i)) (D.reg i) hm (ps.getD (2 * i.val) 0) ∧
+      TopDeg (insDeg L (D₀.reg (regDual (Fin.cast h) i)) (D.reg i) hm (ps.getD (2 * i.val) 0)) :=
+    fun i => by obtain ⟨hm, hT⟩ := hreg i; exact ⟨hm, insD_eq hm _, hT⟩
+  refine ⟨⟨h₀, h₁, hmono.monotone, rfl, fun j => ?_, fun i => ?_, fun j => insD_dom _ _ _,
+    fun j => ?_, fun i => insD_dom _ _ _, fun i => ?_, ?_, ?_, ?_, ?_⟩, hmono, fun j => ?_,
+    fun i => ?_, ?_⟩
+  · obtain ⟨hm, e, hT⟩ := hsC j; show L.zz.MorOK (insD L _ _ _); rw [e]; exact hT.ok
+  · obtain ⟨hm, e, hT⟩ := hrC i; show L.zz.MorOK (insD L _ _ _); rw [e]; exact hT.ok
+  · obtain ⟨hm, e, hT⟩ := hsC j; show L.zz.tgt (insD L _ _ _) = _; rw [e]; rfl
+  · obtain ⟨hm, e, hT⟩ := hrC i; show L.zz.tgt (insD L _ _ _) = _; rw [e]; rfl
+  · intro i j hr hs
+    change Fin.cast h j = i at hs
+    subst hs
+    change regDual (Fin.cast h) (Fin.cast h j).castSucc = j.castSucc at hr
+    show ZMap.comp (D₀.fwd j) (insD L (D₀.sing j) (D.sing (Fin.cast h j)) (ps.getD (2 * j.val + 1) 0)) =
+      ZMap.comp (insD L (D₀.reg (regDual (Fin.cast h) (Fin.cast h j).castSucc))
+        (D.reg (Fin.cast h j).castSucc) (ps.getD (2 * (Fin.cast h j).castSucc.val) 0))
+        (D.fwd (Fin.cast h j))
+    rw [hr, show 2 * (Fin.cast h j).castSucc.val = 2 * j.val from rfl]
+    exact hleft j
+  · intro i j hr hs
+    change Fin.cast h j = i at hs
+    subst hs
+    change regDual (Fin.cast h) (Fin.cast h j).succ = j.succ at hr
+    show ZMap.comp (D₀.bwd j) (insD L (D₀.sing j) (D.sing (Fin.cast h j)) (ps.getD (2 * j.val + 1) 0)) =
+      ZMap.comp (insD L (D₀.reg (regDual (Fin.cast h) (Fin.cast h j).succ))
+        (D.reg (Fin.cast h j).succ) (ps.getD (2 * (Fin.cast h j).succ.val) 0))
+        (D.bwd (Fin.cast h j))
+    rw [hr, show 2 * (Fin.cast h j).succ.val = 2 * (j.val + 1) from rfl]
+    exact hright j
+  · intro j j' hj e
+    change Fin.cast h j = Fin.cast h j' at e
+    have := congrArg Fin.val e
+    change j.val = j'.val at this
+    omega
+  · intro i e
+    exfalso
+    have := congrArg Fin.val e
+    change (regDual (Fin.cast h) i.castSucc).val = (regDual (Fin.cast h) i.succ).val at this
+    have a := regDual_cast h i.castSucc
+    have b := regDual_cast h i.succ
+    simp only [Fin.coe_castSucc, Fin.val_succ] at a b
+    omega
+  · obtain ⟨hm, e, hT⟩ := hsC j
+    show NormOps.DegZ O.Deg (insD L _ _ _)
+    rw [e]; exact TopDeg.degZ hL hO hT
+  · obtain ⟨hm, e, hT⟩ := hrC i
+    show NormOps.DegZ O.Deg (insD L _ _ _)
+    rw [e]; exact TopDeg.degZ hL hO hT
+  · intro t ht
+    exact absurd rfl (ht (Fin.cast h.symm t))
+
+theorem insD_square {F₀ F : ZMap L} {X₀ X Y₀ Y : Zigzag L} {p q : Nat} (e1 : F₀.dom = X₀)
+    (e2 : F.dom = X) (e3 : F₀.cod = Y₀) (e4 : F.cod = Y) (hmR : F.dom.len = F₀.dom.len + 1)
+    (hmS : F.cod.len = F₀.cod.len + 1)
+    (hsq : ZMap.comp F₀ (insDeg L F₀.cod F.cod hmS q) = ZMap.comp (insDeg L F₀.dom F.dom hmR p) F) :
+    ZMap.comp F₀ (insD L Y₀ Y q) = ZMap.comp (insD L X₀ X p) F := by
+  subst e1 e2 e3 e4; rw [insD_eq hmS, insD_eq hmR]; exact hsq
+
+end Strand
+
+/-! ## Deleting a unit strand keeps the normal form -/
+
+section NF
+
+variable {sig : Signature}
+
+/-- **Deleting a unit strand keeps the normal form**: if no cone of a checked 2-code touches
+the weak unit, the code with the unit strand deleted (`erase2`) decodes to a diagram with the
+same normal form. -/
+theorem nf_erase2 (hL : LabelLawful sig) {src : Cell0} {a b : List (Cospan (Rew 0))}
+    {cs : List (Cospan (Rew 1))} (hA : AvoidD cs)
+    (hd : (Diag.mk (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs : Diag 2).check sig = .ok ())
+    {D D₀ : (LL sig 2).Obj}
+    (hD : decD sig 2 (Diag.mk (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs) = some D)
+    (hD₀ : decD sig 2 (Diag.mk (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (erase2 a.length cs)) = some D₀) :
+    nf sig 2 D = nf sig 2 D₀ := by
+  let _ := Diagram.Internal.instInhabitedDiag 1
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  have hd₀ := check_erase2 hA hd
+  have hd' := hd
+  change ((ops sig 1).checkD (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) >>= fun _ =>
+    walkCheck (ops sig 1) 0 (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs) = Except.ok () at hd'
+  obtain ⟨u, hsrc, hw⟩ := bind_ok.mp hd'
+  cases u
+  obtain ⟨sl, hsl, hok⟩ := (walk_ok_iff (fwdSound_ops sig 1) 0 _ _).mp ⟨hsrc, hw⟩
+  obtain ⟨sl₀, hsl₀, -, -, hmark, hpos⟩ := slices_erase2 cs src a b sl hA hsl
+  have hslen : sl.length = 2 * cs.length + 1 := (slicesAux_spec hsl).1
+  obtain ⟨sl', hsl', hk, hreg, hsing, hfwd, hbwd⟩ := decZ_some (o := ops sig 1) (L := LL sig 1)
+    (dO := (dec sig 1).1) (dM := (dec sig 1).2)
+    (d := (show DiagN (Diag 1) (Rew 1) from
+      Diag.mk (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs)) hD
+  obtain ⟨sl'', hsl'', hk₀, hreg₀, hsing₀, hfwd₀, hbwd₀⟩ := decZ_some (o := ops sig 1)
+    (L := LL sig 1) (dO := (dec sig 1).1) (dM := (dec sig 1).2)
+    (d := (show DiagN (Diag 1) (Rew 1) from
+      Diag.mk (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (erase2 a.length cs))) hD₀
+  obtain rfl := Except.ok.inj (hsl.symm.trans hsl')
+  obtain rfl := Except.ok.inj (hsl₀.symm.trans hsl'')
+  have hkD : D.len = cs.length := hk
+  have hkD₀ : D₀.len = cs.length := hk₀.trans (length_erase2 _ _)
+  have hlenD : D₀.len = D.len := hkD₀.trans hkD.symm
+  obtain ⟨X, hX, h⟩ := (sound_ops hL 2).obj _ hd
+  obtain rfl : D = X := Option.some.inj (hD.symm.trans hX)
+  obtain ⟨X₀, hX₀, h₀⟩ := (sound_ops hL 2).obj _ hd₀
+  obtain rfl : D₀ = X₀ := Option.some.inj (hD₀.symm.trans hX₀)
+  have hLL := lawful_labLevel hL
+  refine nf_deg hL 2 (strandDeg_deg (L := labLevel sig) hLL (labOps_correct hL 0) h₀ h hlenD
+    (pos2 a.length cs) (fun i => ?_) (fun j => ?_) (fun j => ?_) (fun j => ?_))
+  · have hi : i.val ≤ cs.length := by have := i.isLt; omega
+    have h2 := hreg₀ (regDual (Fin.cast hlenD) i)
+    rw [regDual_cast] at h2
+    obtain ⟨hl, -, hT⟩ := marked_topDeg hL (hmark (2 * i.val) (by omega)) (hok.reg_ok i.val hi)
+      (hreg i) h2
+    exact ⟨hl, hT⟩
+  · have hj : j.val < cs.length := by have := j.isLt; omega
+    have hc := codOK_ops sig 1 _ _ _ (hok.reg_ok j.val (by omega)) (hok.fwd_ok j.val hj)
+    obtain ⟨hl, -, hT⟩ := marked_topDeg hL (hmark (2 * j.val + 1) (by omega)) hc
+      (hsing (Fin.cast hlenD j)) (hsing₀ j)
+    exact ⟨hl, hT⟩
+  · have hj : j.val < cs.length := by have := j.isLt; omega
+    obtain ⟨src', a', b', e1, e2, hpa⟩ := hmark (2 * j.val) (by omega)
+    change sl.getD (2 * j.val) default = (⟨src', a' ++ u0 :: b'⟩ : DiagN Cell0 Rew0) at e1
+    change sl₀.getD (2 * j.val) default = (⟨src', a' ++ b'⟩ : DiagN Cell0 Rew0) at e2
+    have hA' := (hA cs[j.val] (List.getElem_mem hj)).1
+    have hks := hok.fwd_ok j.val hj
+    rw [e1] at hks
+    obtain ⟨o₁, o₂, e3, hq, -⟩ := checkR_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hA' hks
+    rw [e3] at hks
+    have hr := hok.reg_ok j.val (by omega)
+    rw [e1] at hr
+    have hF := hfwd (Fin.cast hlenD j)
+    change decR sig 1 (sl.getD (2 * j.val) default) (cs[j.val]).fwd =
+      some (D.fwd (Fin.cast hlenD j)) at hF
+    rw [e1] at hF
+    have hF₀ := hfwd₀ j
+    change decR sig 1 (sl₀.getD (2 * j.val) default)
+      ((erase2 a.length cs)[j.val]'(by rw [length_erase2]; exact hj)).fwd = some (D₀.fwd j) at hF₀
+    obtain ⟨eg, ep⟩ := erase2_get cs a.length j.val hj
+    rw [eg, e2] at hF₀
+    change decR sig 1 _ (dropC ((pos2 a.length cs).getD (2 * j.val) 0) (cs[j.val]).fwd) = _ at hF₀
+    rw [← hpa] at hF₀
+    obtain ⟨hmR, hmS, -, -, hsq⟩ := dec_square hL hA' hr hks hq hF hF₀
+    rw [ep, ← hpa, ← show o₁.length = posF 0 a'.length (cf cs[j.val]) from hq]
+    exact insD_square (h₀.fwd_src j) (h.fwd_src _) (h₀.fwd_tgt j) (h.fwd_tgt _) hmR hmS hsq
+  · have hj : j.val < cs.length := by have := j.isLt; omega
+    obtain ⟨src', a', b', e1, e2, hpa⟩ := hmark (2 * (j.val + 1)) (by omega)
+    change sl.getD (2 * (j.val + 1)) default = (⟨src', a' ++ u0 :: b'⟩ : DiagN Cell0 Rew0) at e1
+    change sl₀.getD (2 * (j.val + 1)) default = (⟨src', a' ++ b'⟩ : DiagN Cell0 Rew0) at e2
+    have hA' := (hA cs[j.val] (List.getElem_mem hj)).2
+    have hks := hok.bwd_ok j.val hj
+    rw [e1] at hks
+    obtain ⟨o₁, o₂, e3, hq, -⟩ := checkR_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hA' hks
+    rw [e3] at hks
+    have hr := hok.reg_ok (j.val + 1) (by omega)
+    rw [e1] at hr
+    have hF := hbwd (Fin.cast hlenD j)
+    change decR sig 1 (sl.getD (2 * (j.val + 1)) default) (cs[j.val]).bwd =
+      some (D.bwd (Fin.cast hlenD j)) at hF
+    rw [e1] at hF
+    have hF₀ := hbwd₀ j
+    change decR sig 1 (sl₀.getD (2 * (j.val + 1)) default)
+      ((erase2 a.length cs)[j.val]'(by rw [length_erase2]; exact hj)).bwd = some (D₀.bwd j) at hF₀
+    obtain ⟨eg, -⟩ := erase2_get cs a.length j.val hj
+    rw [eg, e2] at hF₀
+    change decR sig 1 _ (dropC ((pos2 a.length cs).getD (2 * j.val + 2) 0) (cs[j.val]).bwd) = _ at hF₀
+    rw [show 2 * j.val + 2 = 2 * (j.val + 1) by omega, ← hpa] at hF₀
+    obtain ⟨hmR, hmS, -, -, hsq⟩ := dec_square hL hA' hr hks hq hF hF₀
+    have hp := hpos j.val hj
+    rw [show 2 * j.val + 2 = 2 * (j.val + 1) by omega, ← hpa,
+      ← show o₁.length = posF 0 a'.length (cb cs[j.val]) from hq] at hp
+    rw [← hp, ← hpa]
+    exact insD_square (h₀.bwd_src j) (h.bwd_src _) (h₀.bwd_tgt j) (h.bwd_tgt _) hmR hmS hsq
+
+end NF
+
 end Diagram.Internal.Eval
