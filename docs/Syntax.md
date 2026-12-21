@@ -99,7 +99,9 @@ height. `expand at target h₀ h₁ forward|backward [in p] [#k]` is the inverse
 singular heights it splits the component at singular height `h₁` of the singular slice
 `S_{h₀}` into its own cospan, after (`forward`) or before (`backward`) the rest; with two
 regular heights it removes a matching pair of equal cones. A path for `expand` lists singular
-heights only, and the move is propagated outwards by factorisation.
+heights only, and the move is propagated outwards (as in homotopy-rs) by factorising both legs,
+by anticontraction when one leg factors, or by inserting a bubble when neither does and both are
+homotopies.
 
 Heights are `Height` names, 0-based, as in `docs/Conventions.md` §4 (source at `r0`). They
 are not layers, so they do not follow the 1-based layer convention. Both moves act at either

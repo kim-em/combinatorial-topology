@@ -52,8 +52,14 @@ candidate is pruned *after* it is chosen, so the recorded indices are the same i
 **Anticontraction.**  When the two legs have no pair of factorisations but one leg factors,
 the expansion propagates by anticontraction (homotopy-rs `antipushout`, `factorize2`): the
 other leg is split through a join `J` (`factorizeSink`), and an antipushout `S' ← X → J` of
-the expansion and the join gives two source cospans over the expanded one.  Bubble insertion
-(neither leg factors) is not implemented.
+the expansion and the join gives two source cospans over the expanded one.
+
+**Bubble insertion.**  When neither arm applies and both legs of the cospan are homotopies
+(no generator above the dimension of the slices, homotopy-rs `Rewrite::is_homotopy`), the
+cospan `R → S ← R'` is replaced by the bubble `R → S ← S' → S ← R'` (singular slices
+identities, homotopy-rs `expand_propagate`, the last arm).  The arm makes one recorded choice
+(index 0), so a branch of another arm does not replay as a bubble.  homotopy-rs makes the move
+the identity when a bubble cospan is redundant; here that is no expansion.
 
 ## Checker
 
@@ -584,11 +590,44 @@ def anticontractCone {n : Nat} (c : Cospan (Rew n)) (R S R' : Diag n) (e : Rew n
     let (X, ib, if_) ← (antipushout sig n J S' S incl e).head?
     computedBody sig [R, J, X, S', R'] 0 [⟨f', ib⟩, ⟨if_, h⟩] c [incl, e]
 
+/-- The largest dimensions of the generators in the sources and in the targets of a rewrite
+(homotopy-rs `max_generator(Source)`, `max_generator(Target)`); `none` for an identity. -/
+def maxDims : (n : Nat) → Rew n → Option Nat × Option Nat
+  | 0, r => match (show Rew0 from r) with
+    | .id => (none, none)
+    | .step a b _ => (some a.gen.dim, some b.gen.dim)
+  | n + 1, r =>
+    let omax (l : List (Option Nat)) : Option Nat := l.foldl (fun m x => match m, x with
+      | some a, some b => some (max a b)
+      | none, x => x
+      | m, none => m) none
+    let cm (x : Cospan (Rew n)) : Option Nat :=
+      omax [(maxDims n x.fwd).1, (maxDims n x.fwd).2, (maxDims n x.bwd).2, (maxDims n x.bwd).1]
+    let cs : List (Cone (Rew n)) := r
+    (omax ((cs.flatMap (·.body.source)).map cm), omax (cs.map (cm ·.body.target)))
+
+/-- A homotopy (homotopy-rs `Rewrite::is_homotopy`): no generator in its targets has dimension
+above `n`. -/
+def isHomotopy (n : Nat) (r : Rew n) : Bool :=
+  match (maxDims n r).2 with
+  | some d => d ≤ n
+  | none => true
+
+/-- A redundant rewrite: every target point it reaches is zero-oriented (homotopy-rs
+`Rewrite::is_redundant`; the same test as `Contract.redundant`). -/
+def redundantR : (n : Nat) → Rew n → Bool
+  | 0, r => match (show Rew0 from r) with
+    | .id => true
+    | .step _ b _ => b.ori == .zero
+  | n + 1, r => (show List (Cone (Rew n)) from r).all fun c =>
+      (c.body.sing ++ c.body.reg).all (redundantR n)
+
 /-- Lift an expansion `e : S' → Sᵢ` of the singular slice `Sᵢ` of `d` to `d`, by factorising
 both legs of cospan `i` through `e`.  When no pair of factorisations exists, but one leg
-factors, the expansion propagates by anticontraction (`anticontractCone`).  The choice of arm
-does not depend on the strategy: a replayed branch factors both legs exactly when the search
-found such a pair. -/
+factors, the expansion propagates by anticontraction (`anticontractCone`); when neither arm
+applies and both legs are homotopies, by inserting a bubble.  The choice of arm does not
+depend on the strategy: a replayed branch factors both legs exactly when the search found such
+a pair, and a bubble is replayed only from its own recorded choice. -/
 def expandPropagate (S : Strategy) {n : Nat} (d : Diag (n + 1)) (i : Nat) (e : Rew n) :
     ND (Rew (n + 1)) := do
   let some c := (Diag.cospans d)[i]? | ND.fail
@@ -608,8 +647,17 @@ def expandPropagate (S : Strategy) {n : Nat} (d : Diag (n + 1)) (i : Nat) (e : R
     match anticontractCone sig c R S₀ R' e fwdFactors h with
     | some body => pure (cone body)
     | none => ND.fail
+  let bubble : ND (Rew (n + 1)) := do
+    let src : List (Cospan (Rew n)) := [⟨c.fwd, e⟩, ⟨e, c.bwd⟩]
+    if src.any (fun x => decide (x.fwd = x.bwd) && redundantR n x.fwd) then ND.fail
+    else if isHomotopy n c.fwd && isHomotopy n c.bwd then
+      let _ ← S.choose [()]
+      pure (cone { source := src, target := c, reg := [c.fwd, e, c.bwd], sing := [Rew.id n, Rew.id n] })
+    else ND.fail
   fun br => match both br with
-    | [] => anti true br ++ anti false br
+    | [] => match anti true br ++ anti false br with
+      | [] => bubble br
+      | rs => rs
     | rs => rs
 
 /-- A base move: split at `(Sᵢ, Sⱼ)` or remove a matching pair at `(Rᵢ, Rⱼ)`. -/
