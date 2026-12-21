@@ -382,6 +382,76 @@ def contractInB (bias : Option Bias) :
 def contractIn (n : Nat) (d : Diag (n + 1)) (path : List Height) (i len : Nat) : CM (Rew (n + 1)) :=
   contractInB sig none n d path i len
 
+/-! ## Smoothing (homotopy-rs `contract_base`, the `expand` part)
+
+After a contraction with target cospan `T = ⟨F, B⟩`, homotopy-rs attaches `⟨contract, smooth⟩`
+instead of `⟨contract, id⟩`: `smooth : t'' → t'` removes redundant structure from the contracted
+target `t'`.  A rewrite is *redundant* when every point it reaches is zero-oriented (an identity
+is redundant).
+
+* **coarse**: when `F = B` and `F` is redundant, the cospan is removed (a unit cone);
+* **cone-wise**: over each height of the apex, a forward and a backward cone with the same body
+  that is redundant are removed together; the rest of the legs form the new cospan.
+
+Like the contraction itself this is a proposal: the move checks `smooth` as an expansion of the
+contracted target (`Expand.checkExpand`) and gates the whole move cell. -/
+
+/-- A redundant rewrite (homotopy-rs `Rewrite::is_redundant`): every target point it reaches is
+zero-oriented. -/
+def redundant : (n : Nat) → Rew n → Bool
+  | 0, r => match (show Rew0 from r) with
+    | .id => true
+    | .step _ b _ => b.ori == .zero
+  | n + 1, r => (show List (Cone (Rew n)) from r).all fun c =>
+      (c.body.sing ++ c.body.reg).all (redundant n)
+
+/-- The target heights of a sparse cone list. -/
+def coneTargets {R : Type} (cs : List (Cone R)) : List Nat :=
+  (cs.foldl (fun (acc : List Nat × Int) c =>
+    (acc.1 ++ [(c.index + acc.2).toNat], acc.2 + 1 - c.body.source.length)) ([], 0)).1
+
+/-- Cone-wise smoothing of the legs `F`, `B` of a cospan: `(F', B', smooth)` with
+`F = F' ≫ smooth` and `B = B' ≫ smooth` (when it succeeds). -/
+def smoothCones {m : Nat} (F B : Rew (m + 1)) : Rew (m + 1) × Rew (m + 1) × Rew (m + 1) :=
+  let _ : DecidableEq (Rew m) := instDecEqRew m
+  let fs : List (Cone (Rew m)) := show List (Cone (Rew m)) from F
+  let bs : List (Cone (Rew m)) := show List (Cone (Rew m)) from B
+  let ft := fs.zip (coneTargets fs)
+  let bt := bs.zip (coneTargets bs)
+  let hs := ((ft.map (·.2) ++ bt.map (·.2)).mergeSort (· ≤ ·)).eraseDups
+  let step := fun (acc : List (Cone (Rew m)) × List (Cone (Rew m)) × List (Cone (Rew m)) × Int)
+      (h : Nat) =>
+    let (f', b', s, off) := acc
+    match (ft.find? (·.2 = h)).map (·.1), (bt.find? (·.2 = h)).map (·.1) with
+    | some fc, some bc =>
+      if fc.body = bc.body && redundant (m + 1) (show Rew (m + 1) from [fc]) then
+        (f', b', s ++ [⟨(h + off).toNat, fc.body⟩], off + fc.body.source.length - 1)
+      else (f' ++ [fc], b' ++ [bc], s, off)
+    | some fc, none => (f' ++ [fc], b', s, off)
+    | none, some bc => (f', b' ++ [bc], s, off)
+    | none, none => acc
+  let (f', b', s, _) := hs.foldl step ([], [], [], 0)
+  (show Rew (m + 1) from f', show Rew (m + 1) from b', show Rew (m + 1) from s)
+
+/-- **The smoothing** of the cospan `T` at height `i` of a contracted diagram (homotopy-rs
+`contract_base`): a rewrite into it, the identity when nothing is redundant. -/
+def smoothing : (n : Nat) → Nat → Cospan (Rew n) → Rew (n + 1)
+  | n, i, T =>
+    let _ : DecidableEq (Rew n) := instDecEqRew n
+    if T.fwd = T.bwd && redundant n T.fwd then
+      show List (Cone (Rew n)) from [⟨i, { source := [], target := T, reg := [T.fwd], sing := [] }⟩]
+    else match n, T with
+      | 0, _ => Rew.id 1
+      | m + 1, T =>
+        let (f', b', s) := smoothCones T.fwd T.bwd
+        if (show List (Cone (Rew m)) from s).isEmpty then Rew.id (m + 2)
+        else if (show List (Cone (Rew m)) from f').isEmpty && (show List (Cone (Rew m)) from b').isEmpty then
+          show List (Cone (Rew (m + 1))) from
+            [⟨i, { source := [], target := T, reg := [s], sing := [] }⟩]
+        else
+          show List (Cone (Rew (m + 1))) from
+            [⟨i, { source := [⟨f', b'⟩], target := T, reg := [T.fwd, T.bwd], sing := [s] }⟩]
+
 /-! ## The checker -/
 
 /-- The certificate data of a proposed contraction `w` of cospans `i … i+len-1` of `t`: the

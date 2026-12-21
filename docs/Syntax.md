@@ -24,7 +24,7 @@ command     ::= "select" selector
               | "slide" ident+ "at" selector
               | "start" term                     -- internal only, must be the first step
               | "attach" ident "at" boundary ("#" num)?  -- internal only; "#k": k-th occurrence, 1-based
-              | "contract" "at" end height num ("bias" bias)? ("in" height+)?  -- internal only (K4)
+              | "contract" "at" end height num ("bias" bias)? "smooth"? ("in" height+)?  -- internal only (K4)
               | "expand" "at" end height height ("forward" | "backward") ("in" height+)? ("#" num)?
                                                  -- internal only (K5); "#k": k-th checked candidate, 1-based
 terminal    ::= "close"                          -- conventional
@@ -65,6 +65,7 @@ block and after each rewriting step. "Before" and "after" refer to the displayed
 | `attach g at b #k` | `Cell` | as above; the boundary of `g` occurs at least `k` times in boundary `b` | current cell := attachment at the `k`-th occurrence |
 | `contract at target sI len [in p]` | `Cell` | cospans `I … I+len-1` (`len ≥ 2`) of the target's slice at path `p` have a checked contraction `w` that is a homotopy | current cell := cell followed by the cospan `⟨w, id⟩`; its target is contracted |
 | `contract at source sI len [in p]` | `Cell` | as above, for the source | current cell := the cospan `⟨id, w⟩` followed by the cell; its source is contracted |
+| `contract at b sI len smooth` | `Cell` | as above, at the top level (no path); the contraction and its smoothing `s : b'' → b'` pass their checkers | current cell := cell followed by `⟨w, s⟩` (target) or `⟨s, w⟩` followed by the cell (source); the boundary is contracted and smoothed |
 | `contract at b sI 2 bias β [in p]` | `Cell` | as above, with the biased colimit: `β` orders the unordered components of `s_I` above (`higher`), below (`lower`) or level with (`same`) those of `s_{I+1}` | as above |
 | `expand at target h₀ h₁ d [in p] [#k]` | `Cell` | the target's slice at `p` has exactly one (or, with `#k`, at least `k`) checked expansions at `(h₀, h₁)` in direction `d` | current cell := cell followed by the cospan `⟨id, w⟩`; its target is expanded |
 | `expand at source h₀ h₁ d [in p] [#k]` | `Cell` | as above, for the source | current cell := the cospan `⟨w, id⟩` followed by the cell; its source is expanded |
@@ -118,6 +119,18 @@ determined, the bias changes nothing. The checker certifies the colimit of the s
 diagram together with the bias's precedence edges (`Diagram.Theory.Contract.DDiag.biasPrec`). This
 is a different problem from the unbiased one, so a biased contraction does not pass the unbiased
 checker. A bias with `len ≠ 2` is `unsupported/bias`.
+
+Interface change (additive): an optional `smooth` on `contract`. Existing scripts are unchanged,
+and `contract` without `smooth` keeps its meaning. `contract … smooth` also smooths the
+contracted boundary, as homotopy-rs does after every contraction (`contract_base`): the move cell
+is `⟨w, s⟩` instead of `⟨w, id⟩`, where `s : t'' → t'` removes redundant structure (a rewrite is
+redundant when every point it reaches is zero-oriented; identities are redundant). Coarse
+smoothing removes the contracted cospan when its legs are equal and redundant. Cone-wise
+smoothing removes a forward and a backward cone over the same height that are equal and
+redundant (`Diagram.Internal.Contract.smoothing`). `s` must pass the expansion checker
+(`checkExpand`) on the contracted boundary, and the whole move cell passes the gates below. When
+nothing is redundant, `s = id` and the step is the plain contraction. Smoothing at a path is
+`unsupported/smooth`.
 
 Each move passes, in order: its checker (`checkContract`, `checkContract0`, `Rew.check` below
 the top level; `checkExpand`), `Diag.check` of the move cell, the typing gate `checkLocal` of
@@ -224,6 +237,7 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `select/ambiguous` | internal: `expand` has several checked candidates, no `#k` | `the expansion has {m} checked candidates; add #k to choose` |
 | `move/no-colimit` | internal: `contract` has no (found, or proved absent) colimit | `the singular heights have no colimit …` (the reason) |
 | `unsupported/colimit` | internal: `contract` meets two distinct labels of maximal dimension (a least upper bound, if any, depends on the signature) | `two distinct labels share the maximal dimension: …` |
+| `unsupported/smooth` | internal: `contract … smooth` with an `in` path | `smoothing is supported for a contraction at the top level only (no `in` path)` |
 | `unsupported/bias` | internal: `contract … bias` with other than two cospans | `a bias is supported for a contraction of two cospans only` |
 | `move/no-expansion` | internal: `expand` has no candidate | the reason (`no component …`, `single component …`, …) |
 | `type/untyped` | internal: the move cell fails the typing gate | `the {move} is not locally typed: it is not a homotopy of the presentation` |

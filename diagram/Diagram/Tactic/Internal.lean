@@ -452,13 +452,15 @@ syntax (name := internalStart) &"start " term : diagramInternalStep
 syntax (name := internalAttach) &"attach " ident " at " ident (" #" num)? : diagramInternalStep
 /-- `finish t`: close the goal; the current target must be `t`. -/
 syntax (name := internalFinish) &"finish " term : diagramInternalStep
-/-- `contract at target|source sI len [bias higher|lower|same] [in h …]`: contract cospans
+/-- `contract at target|source sI len [bias higher|lower|same] [smooth] [in h …]`: contract cospans
 `I … I+len-1` of the target or the source (or of its slice at the path, outermost height
 first) to one height (K4; internal only).  A bias (two cospans only) orders the components of
 `s_I` above (`higher`), below (`lower`) or level with (`same`) those of `s_{I+1}` where the
-singular heights leave them unordered. -/
+singular heights leave them unordered.  With `smooth` the contracted boundary is also smoothed
+(homotopy-rs: redundant cospans and redundant cone pairs are removed; top level only). -/
 syntax (name := internalContract) &"contract " " at " ident ident num
-  (ppSpace &"bias" ppSpace (&"higher" <|> &"lower" <|> &"same"))? (" in " ident+)? : diagramInternalStep
+  (ppSpace &"bias" ppSpace (&"higher" <|> &"lower" <|> &"same"))? (ppSpace &"smooth")? (" in " ident+)? :
+  diagramInternalStep
 /-- `expand at target|source h₀ h₁ forward|backward [in h …] [#k]`: expand the target or the
 source at `(h₀, h₁)`
 (split a singular height, or remove a matching pair; K5; internal only).  `#k` picks the
@@ -689,8 +691,9 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
             | "lower" => some .lower
             | _ => some .same
           else none
-        let path ← parsePathStx step.raw[6]
-        match Moves.contractStep P c path i len b bias with
+        let smooth := step.raw[6].getNumArgs > 0
+        let path ← parsePathStx step.raw[7]
+        match Moves.contractStep P c path i len b bias smooth with
         | .ok d => cur := some d
         | .error e => throwErrorAt step "diagram [{e.code}]: {e.msg}"
       | ``internalExpand =>

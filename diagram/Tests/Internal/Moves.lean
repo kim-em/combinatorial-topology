@@ -12,6 +12,9 @@ import Diagram.Tactic.Block
   orders them, `same` merges them (unsupported: two labels of maximal dimension).  The biased
   checker accepts exactly the contraction of its own bias.  Contracting and splitting the other
   way round swaps the scalars.
+* **Smoothing** (`contract … smooth`), on the two examples cross-checked against homotopy-rs
+  (`DiagramN::contract`): two weak units contract and smooth to the identity (coarse), and a weak
+  point next to a bead is smoothed away (cone-wise).  Without `smooth` the contraction keeps them.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
   range, at the target and at the source.
@@ -281,6 +284,71 @@ example : Cell Sc 3 (diagram% Sc (φ ; ψ ; φ)) (diagram% Sc (φ ; ψ ; φ)) :=
     contract at target s0 3 bias lower
     finish diagram% Sc (φ ; ψ ; φ)
 
+/-! ## Smoothing
+
+Both examples are homotopy-rs tests (`homotopy-core`, `DiagramN::contract` with its smoothing),
+built there with the same codes: `coarse_two_weak_units` gives a target of size 0, and
+`conewise_weak_point_next_to_bead` gives `a ⊗ β`. -/
+
+diagram_signature Sm where
+  object x
+  arrow a b : x -> x
+  cell β : b => b
+
+/-- Two weak units on the wire `a`. -/
+def units : Diag 2 := Diag.mk (diagram% Sm (a)) [⟨Rew.id 1, Rew.id 1⟩, ⟨Rew.id 1, Rew.id 1⟩]
+
+/-- Coarse: the contracted cospan `⟨id, id⟩` is redundant and is removed. -/
+def unitsSmooth : Cell Sm 3 units (Diag.identity (diagram% Sm (a))) := by
+  diagram internal using Sm
+    start units
+    contract at target s0 2 smooth
+    finish Diag.identity (diagram% Sm (a))
+
+/-- Without `smooth`, the target is the weak unit. -/
+def unitsPlain : Cell Sm 3 units (Diag.weakUnit (diagram% Sm (a))) := by
+  diagram internal using Sm
+    start units
+    contract at target s0 2
+    finish Diag.weakUnit (diagram% Sm (a))
+
+/-- A weak point inserted between `a` and `b`, then the bead `β` on `b`. -/
+def ins : Rew 1 := show List (Cone (Rew 0)) from
+  [⟨1, { source := [], target := ⟨Rew.id 0, Rew.id 0⟩, reg := [Rew.id 0], sing := [] }⟩]
+
+def aβ : Diag 2 := diagram% Sm (a β)
+
+def pointBead : Diag 2 := Diag.mk (diagram% Sm (a b)) ([⟨ins, ins⟩] ++ (Diag.cospans aβ).take 1)
+
+#guard isOk (Diag.check Sm.sig pointBead)
+
+/-- Cone-wise: the two insertion cones of the weak point are equal and redundant; they are removed
+and the target is `a ⊗ β`. -/
+def pointBeadSmooth : Cell Sm 3 pointBead aβ := by
+  diagram internal using Sm
+    start pointBead
+    contract at target s0 2 smooth
+    finish aβ
+
+-- without `smooth` the weak point stays: one cospan whose apex has three points
+#guard match contractStep Sm (Diag.identity pointBead) [] 0 2 with
+  | .ok d => match d.tgt Sm.sig with
+    | .ok t => (Diag.cospans t).length == 1 && t != aβ
+    | .error _ => false
+  | .error _ => false
+-- at the source, the mirror image
+#guard match contractStep Sm (Diag.identity pointBead) [] 0 2 .source none true with
+  | .ok d => Diag.src d == aβ && (Diag.cospans d).length == 1
+  | .error _ => false
+-- nothing to smooth: the same cell as without `smooth`
+#guard (contractStep Beads (Diag.identity beads) [] 0 2 .target none true).toOption ==
+  (contractStep Beads (Diag.identity beads) [] 0 2).toOption
+-- the cells are homotopies
+#guard Diagram.Typing.checkLocalF Sm 3 unitsSmooth.code
+#guard Diagram.Typing.checkLocalF Sm 3 pointBeadSmooth.code
+-- top level only
+#guard code (contractStep Beads (Diag.identity beads) [.regular 0] 0 2 .target none true) = "unsupported/smooth"
+
 /-! ## Grammar: internal mode only -/
 
 /-- Does `s` parse in category `cat`? -/
@@ -293,6 +361,7 @@ run_cmd do
             "expand at target s0 s1 forward", "expand at target r1 r0 backward in s0 #2",
             "contract at source s0 2", "expand at source s0 s1 backward #1",
             "contract at target s0 2 bias higher", "contract at source s1 2 bias same in s0 r2",
+            "contract at target s0 2 smooth", "contract at source s0 2 bias lower smooth",
             "attach α at target #1", "start beads", "finish beads"] do
     unless ← parses `diagramInternalStep s do throwError "not an internal step: {s}"
   unless ← parses `tactic "diagram internal using Beads\n  start beads\n  contract at target s0 2\n  expand at target s0 s0 forward #1\n  finish beads'" do

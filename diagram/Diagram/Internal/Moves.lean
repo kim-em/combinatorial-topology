@@ -86,9 +86,10 @@ def biasName : Bias → String
   | .lower => "lower"
 
 /-- The step line of a contraction. -/
-def contractLine (path : List Height) (i len : Nat) (bias : Option Bias := none) : String :=
+def contractLine (path : List Height) (i len : Nat) (bias : Option Bias := none)
+    (smooth : Bool := false) : String :=
   s!"contract at target s{i} {len}{match bias with | some b => s!" bias {biasName b}" | none => ""}\
-    {pathText path}"
+    {if smooth then " smooth" else ""}{pathText path}"
 
 /-- The step line of an expansion (`k` is 1-based; `none` omits `#k`). -/
 def expandLine (path : List Height) (pt : Height × Height) (forward : Bool) (k : Option Nat) :
@@ -184,21 +185,49 @@ def contractRew (sig : Signature) (bias : Option Bias := none) :
       if certifyContract sig bias (m + 1) t path i len w then pure w
       else throw ⟨"move/no-colimit", "the proposed contraction does not pass its checker"⟩
 
-/-- **The `contract` step** on the boundary `b` of the current cell `c`. -/
+/-- The smoothing of a contraction `w` of `t` (`Contract.smoothing`, homotopy-rs
+`contract_base`) and the smoothed diagram: `(smooth, t'')` with `smooth : t'' → t'`, checked as an
+expansion of the contracted `t'` (`Expand.checkExpand`).  Top level only. -/
+def smoothRew (sig : Signature) : (n : Nat) → Diag n → Rew n → List Height → MM (Rew n × Diag n)
+  | 0, _, _, _ => throw ⟨"type/dimension", "a point has no cospans to contract"⟩
+  | m + 1, t, w, path => do
+    unless path.isEmpty do
+      throw ⟨"unsupported/smooth", "smoothing is supported for a contraction at the top level only (no `in` path)"⟩
+    let t' ← liftCore "the contracted diagram" (Rew.check sig w t)
+    match (show List (Cone (Rew m)) from w) with
+    | [cone] =>
+      let sm : Rew (m + 1) := Contract.smoothing m cone.index cone.body.target
+      let _ : DecidableEq (Rew (m + 1)) := instDecEqRew (m + 1)
+      if sm = Rew.id (m + 1) then pure (sm, t')
+      else
+        unless Expand.checkExpand sig t' sm do
+          throw ⟨"move/no-colimit", "the smoothing of the contraction does not pass its checker"⟩
+        match (ops sig (m + 1)).bwd sm t' with
+        | .ok t'' => pure (sm, t'')
+        | .error e => throw ⟨"shape/commute", s!"the smoothing has no source: {repr e}"⟩
+    | _ => throw ⟨"move/no-colimit", "the contraction is not one cone"⟩
+
+/-- **The `contract` step** on the boundary `b` of the current cell `c`; with `smooth`, the
+contracted boundary is also smoothed (`smoothRew`). -/
 def contractStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Height)
-    (i len : Nat) (b : Boundary := .target) (bias : Option Bias := none) : MM (Diag (n + 1)) := do
+    (i len : Nat) (b : Boundary := .target) (bias : Option Bias := none) (smooth : Bool := false) :
+    MM (Diag (n + 1)) := do
+  if smooth && !path.isEmpty then
+    throw ⟨"unsupported/smooth", "smoothing is supported for a contraction at the top level only (no `in` path)"⟩
   match b with
   | .target =>
     let t ← liftCore "the current target" (c.tgt P.sig)
     let w ← contractRew P.sig bias n t path i len
-    homotopyGate P (Diag.mk t [⟨w, Rew.id n⟩]) "contraction"
-    extendChecked P c ⟨w, Rew.id n⟩
+    let sm ← if smooth then (·.1) <$> smoothRew P.sig n t w path else pure (Rew.id n)
+    homotopyGate P (Diag.mk t [⟨w, sm⟩]) "contraction"
+    extendChecked P c ⟨w, sm⟩
   | .source =>
     let s := Diag.src c
     let w ← contractRew P.sig bias n s path i len
-    let s' ← liftCore "the contracted source" (Rew.check P.sig w s)
-    homotopyGate P (Diag.mk s' [⟨Rew.id n, w⟩]) "contraction"
-    extendCheckedSrc P c s' ⟨Rew.id n, w⟩
+    let (sm, s') ← if smooth then smoothRew P.sig n s w path
+      else do pure (Rew.id n, ← liftCore "the contracted source" (Rew.check P.sig w s))
+    homotopyGate P (Diag.mk s' [⟨sm, w⟩]) "contraction"
+    extendCheckedSrc P c s' ⟨sm, w⟩
 
 /-! ## Expansion -/
 
