@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Relative.Glob
-import Diagram.Theory.Normalize.Relative.IsoNormal
+module
+
+public import Diagram.Theory.Normalize.Relative.Glob
+public import Diagram.Theory.Normalize.Relative.IsoNormal
 
 /-!
 # Normalisation preserves globularity, with isomorphisms as units
@@ -30,6 +32,8 @@ gives it in every dimension for any correct operations.  For HRV's iso-normal fo
 `normalisation-invariant` and Proposition `normalisation-globular`;
 `isoGlob_gmor_iff` and `isoGlob_rn_iff` unfold the predicates to isomorphisms.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

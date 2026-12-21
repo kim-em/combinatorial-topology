@@ -1,8 +1,10 @@
-import Diagram.Typing.Point
-import Diagram.Typing.Label
-import Diagram.Typing.Decode
-import Diagram.Typing.Nbhd
-import Diagram.Typing.Typed
+module
+
+public import Diagram.Typing.Point
+public import Diagram.Typing.Label
+public import Diagram.Typing.Decode
+public import Diagram.Typing.Nbhd
+public import Diagram.Typing.Typed
 
 /-! # K2: reference typing
 

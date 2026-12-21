@@ -1,11 +1,13 @@
-import Diagram.Theory.Normalize.Relative.Correct
-import Diagram.Theory.Normalize.Relative.Glob
-import Diagram.Theory.Normalize.Relative.GlobIso
-import Diagram.Theory.Normalize.Relative.AgreeN2
-import Diagram.Theory.Normalize.Relative.NfEq
-import Diagram.Theory.Normalize.Relative.Memo
-import Diagram.Theory.Normalize.Relative.IsoNormal
-import Diagram.Theory.Normalize.Relative.Direction
+module
+
+public import Diagram.Theory.Normalize.Relative.Correct
+public import Diagram.Theory.Normalize.Relative.Glob
+public import Diagram.Theory.Normalize.Relative.GlobIso
+public import Diagram.Theory.Normalize.Relative.AgreeN2
+public import Diagram.Theory.Normalize.Relative.NfEq
+public import Diagram.Theory.Normalize.Relative.Memo
+public import Diagram.Theory.Normalize.Relative.IsoNormal
+public import Diagram.Theory.Normalize.Relative.Direction
 
 /-!
 # N3: HRV relative normalisation (certified)

@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Factor
+module
+
+public import Diagram.Theory.Normalize.Relative.Factor
 
 /-!
 # Deleting cospans of units: `Zigzag.restrict` and `insMap`
@@ -9,6 +11,8 @@ a simple degeneracy (HRV Lemma `degeneracy-cocartesian`: it inserts cospans of
 isomorphisms).  Its regular components are the composites `chain` of the deleted
 cospans, which are units.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

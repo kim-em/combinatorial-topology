@@ -1,4 +1,6 @@
-import Diagram.Typing.Decode
+module
+
+public import Diagram.Typing.Decode
 
 /-!
 # Diagram.Typing.Nbhd — minimal neighbourhoods of points in dense diagrams
@@ -23,6 +25,8 @@ regular height the window is that single slice; at a singular height `j` it is t
 This uses the point `p` itself in every restriction (the reading of `anc.tex:7660`, not the
 `//ip_g` typo flagged in note 06).
 -/
+
+@[expose] public section
 
 namespace Diagram.Typing
 

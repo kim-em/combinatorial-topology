@@ -1,8 +1,15 @@
-import Diagram.Internal.Cell
-import Diagram.Internal.Spec
-import Diagram.Tactic.Template.Compile
-import Diagram.Theory.Template.Free
-import Mathlib.Tactic.ToExpr
+module
+
+public meta import Diagram.Internal.Cell
+public import Diagram.Internal.Cell
+public meta import Diagram.Internal.Spec
+public import Diagram.Internal.Spec
+public meta import Diagram.Tactic.Template.Compile
+public import Diagram.Tactic.Template.Compile
+public meta import Diagram.Theory.Template.Free
+public import Diagram.Theory.Template.Free
+public meta import Mathlib.Tactic.ToExpr
+public import Mathlib.Tactic.ToExpr
 
 /-!
 # Internal mode: `diagram_signature` and `diagram internal using` (PLAN §8.1–8.2, K1)
@@ -49,6 +56,8 @@ ambiguous attachment without `#k` is an error, never a silent choice; `target.ta
 structurally).  The resulting term is a literal code whose validity and boundaries the kernel
 rechecks.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.Internal
 

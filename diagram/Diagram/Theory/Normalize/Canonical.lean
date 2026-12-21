@@ -1,8 +1,10 @@
-import Diagram.Theory.Normalize.Bundle
-import Diagram.Theory.Normalize.Orbit
-import Mathlib.Data.Fintype.Perm
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.List.Lex
+module
+
+public import Diagram.Theory.Normalize.Bundle
+public import Diagram.Theory.Normalize.Orbit
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Fintype.Prod
+public import Mathlib.Data.List.Lex
 
 /-!
 # Diagram.Theory.Normalize.Canonical — canonical codes and decisions (PLAN §7.2 N4)
@@ -35,6 +37,8 @@ base elements and incidences.
   endo-coarsening is the identity, `eq_id_of_isCoarsening`).  `nfCode_eq_iff`
   reduces `CoarseningEquiv` to equality of `codeZ S (nf Z)`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 
