@@ -573,13 +573,53 @@ def Canon.stop (C : Canon) (k : Nat) : Nat :=
 written), so that the several readings of one step normalise it once. -/
 initialize reifyCache : IO.Ref (Array (Expr × LDiagram)) ← IO.mkRef #[]
 
+register_option diagram.compiledReader : Bool := {
+  defValue := true
+  descr := "diagram tactics: read layers with the compiled normaliser (DiagramCoherence) before \
+    Mathlib's `BicategoryLike.eval`"
+}
+
+register_option diagram.compiledReader.check : Bool := {
+  defValue := false
+  descr := "diagram tactics: check that the compiled layer reader agrees with Mathlib's \
+    `BicategoryLike.eval` (for debugging the reader)"
+}
+
+/-- The layers of a morphism (after splitting `⊗ₘ`), read by Mathlib's `BicategoryLike.eval`. -/
+def mathlibLayers (e : Expr) : MetaM (List RawLayer) := do
+  if ← isTwoCell e then normalLayersBicat e else normalLayers (← split e).1
+
+/-- The layers of a morphism: by the compiled normaliser of `DiagramCoherence` (the normal form of
+its coherence prover), falling back to Mathlib's `BicategoryLike.eval`. -/
+def readLayers (e : Expr) : MetaM (List RawLayer) := do
+  let opts ← getOptions
+  unless diagram.compiledReader.get opts do return ← mathlibLayers e
+  let two ← isTwoCell e
+  let r ← perfNode "compiledReader" <|
+    if two then Diagram.Coherence.Bicat.layers? e else Diagram.Coherence.layers? e
+  let some ls := r | mathlibLayers e
+  let ls := ls.map fun ℓ =>
+    ({ left := ℓ.left, atom := ℓ.atom, src := ℓ.src, tgt := ℓ.tgt, right := ℓ.right } : RawLayer)
+  if diagram.compiledReader.check.get opts then
+    let ms ← mathlibLayers e
+    let key (ℓ : RawLayer) := (ℓ.left, ℓ.atom, ℓ.src, ℓ.tgt, ℓ.right)
+    unless ls.map key == ms.map key do
+      let fmt (ℓ : RawLayer) : MessageData := m!"{ℓ.left} {ℓ.atom} {ℓ.src} {ℓ.tgt} {ℓ.right}"
+      let msg := m!"diagram: the compiled layer reader disagrees with Mathlib on{indentExpr e}\n\
+        compiled:{indentD (MessageData.joinSep (ls.map fmt) Format.line)}\n\
+        Mathlib:{indentD (MessageData.joinSep (ms.map fmt) Format.line)}"
+      -- printed directly, since callers may catch errors and fall back
+      IO.eprintln s!"COMPILED-READER-MISMATCH {← msg.toString}"
+      throwError msg
+  return ls
+
 /-- Read a morphism as a layered diagram. -/
 def reify (e : Expr) : MetaM LDiagram := perfNode "reify" do
   if let some C ← reifyCanon? e then return C.D
   let e ← instantiateMVars e
   if let some (_, D) := (← reifyCache.get).find? (·.1 == e) then return D
   let (X, Y) ← homEnds e
-  let layers ← if ← isTwoCell e then normalLayersBicat e else normalLayers (← split e).1
+  let layers ← readLayers e
   let D : LDiagram := { src := X, tgt := Y, layers := layers.toArray }
   unless e.hasMVar do
     reifyCache.modify fun c => (if c.size ≥ 8 then c.extract 1 c.size else c).push (e, D)
