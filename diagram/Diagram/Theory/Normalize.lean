@@ -8,6 +8,7 @@ import Diagram.Theory.Normalize.Tower
 import Diagram.Theory.Normalize.Orbit
 import Diagram.Theory.Normalize.Canonical
 import Diagram.Theory.Normalize.Dense
+import Diagram.Theory.Normalize.DenseNF
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -69,11 +70,16 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   (singulars whose component data is not an identity or not constant).
   `normalizeD_universal`, `dropped_redundant`; `nfD` is the normalised dense
   diagram, with `typed_nfD` and `singC_nfD`.
+* `DenseNF`: **validity** — `desc_ok` (a coarsened zigzag map is valid),
+  `Dense.nfD_ok` (`nfD` of a valid dense 2-diagram is valid), with no laws of `L`;
+  **stage 2** — `Dense.base` reclassifies `nfD` as a base interval labelled in
+  `Level.zz L` (components kept), `Dense.stage2` normalises it
+  (`stage2_universal`, `stage2_ret_eq_false_iff`), `Dense.nfFull` is the full
+  strict normal form, `Dense.nfFull_ok` its validity.
 
-## Not yet here (towers, N3, dense validity)
+## Not yet here (towers, N3)
 
-Validity (`ZMap.OK`) of `nfD`'s legs and stage 2 for dense diagrams need the
-category laws of `L`.  Terminality of the *composite* tower normaliser among all tower coarsenings
+Terminality of the *composite* tower normaliser among all tower coarsenings
 (and recursion beyond height 2) needs the reflection/successor theorems of W2.2; HRV relative normalisation (N3) and canonical codes with residual
 symmetry (N4) are separate packets.
 -/

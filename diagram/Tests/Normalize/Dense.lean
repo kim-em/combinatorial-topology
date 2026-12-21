@@ -1,4 +1,4 @@
-import Diagram.Theory.Normalize.Dense
+import Diagram.Theory.Normalize.DenseNF
 import Tests.Normalize.Oracle
 
 /-!
@@ -52,5 +52,11 @@ example : (normalizeD (dense (false, true)) (typed_dense _)).ret ⟨2, by decide
 example : (((nfD (dense (false, true)) (typed_dense _)).fwd ⟨0, by decide⟩).singC ⟨0, by decide⟩ :
     Bool × Bool) = (false, true) := by
   rfl
+
+/-! Stage 2.  With identity components every fibre normalises to the empty zigzag and
+both legs to identities, so stage 2 deletes the base singular.  With the pinned
+component the base singular survives. -/
+example : (nfFull (dense (true, true)) (typed_dense _)).len = 0 := by decide
+example : (nfFull (dense (false, true)) (typed_dense _)).len = 1 := by decide
 
 end Tests.Normalize

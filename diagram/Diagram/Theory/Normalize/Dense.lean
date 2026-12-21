@@ -35,8 +35,8 @@ of `Tower`), keeping the components.
   regulars.  `typed_nfD`: it is typed.  `singC_nfD`: the components at
   retained singulars are the original ones.
 
-Not here: validity (`ZMap.OK`) of the output legs, which needs the category laws of
-`L`; stage 2 (normalising the base with these components as labels).
+Validity (`ZMap.OK`) of the output legs and stage 2 (normalising the base with
+these components as labels) are in `Diagram.Theory.Normalize.DenseNF`.
 -/
 
 namespace Diagram.Theory.Normalize
