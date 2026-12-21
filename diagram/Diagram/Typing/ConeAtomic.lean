@@ -707,6 +707,167 @@ theorem sing_cast {L : Level} {A B : Zigzag L} (h : A = B) (i : Fin A.len) :
     A.sing i = B.sing (Fin.cast (congrArg Zigzag.len h) i) := by
   subst h; rfl
 
+/-- The number of cones in the forward leg of a cospan. -/
+theorem conesOf_length {R : Type} : ∀ (p : Nat) (fs : List (Seg R)), (conesOf p fs).length = nCones fs
+  | _, [] => rfl
+  | p, .keep :: fs => conesOf_length (p + 1) fs
+  | p, .cone b :: fs => by
+    show (conesOf (p + b.source.length) fs).length + 1 = nCones fs + 1
+    rw [conesOf_length]
+
+/-- **Both legs of a cospan of a typed 2-diagram have the same number of cones**, under the
+hypotheses of `cone_atomic`. -/
+theorem cone_count (hL : LabelLawful P.sig) (hN : ConesNondeg P) (hC : ConesNormal P)
+    {d : Diag 2} (hd : d.check P.sig = .ok ()) (ht : LocalTyped P 2 d)
+    {sl : List (Diag 1)} (hsl : d.slices P.sig = .ok sl)
+    (hU : ∀ s ∈ sl, ∀ x ∈ (show DiagN Cell0 Rew0 from s).cospans, x ≠ ⟨.id, .id⟩)
+    {j : Nat} {c : Cospan (Rew 1)} (hc : d.cospans[j]? = some c) :
+    (show List (Cone Rew0) from c.bwd).length = (show List (Cone Rew0) from c.fwd).length := by
+  let _ := Diagram.Internal.instInhabitedDiag 1
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  obtain ⟨D, hD, hDok⟩ := decD_sound hL 2 hd
+  have hT := (localTyped_iff_D P 2 hD).mp ht
+  obtain ⟨sl', hsl', hkD, -, -, hfwd, hbwd⟩ := decZ_some (o := ops P.sig 1) (L := LL P.sig 1)
+    (dO := (dec P.sig 1).1) (dM := (dec P.sig 1).2)
+    (d := (show DiagN (Diag 1) (Rew 1) from d)) hD
+  change slicesAux (ops P.sig 1) _ _ = _ at hsl
+  rw [hsl] at hsl'
+  obtain rfl := Except.ok.inj hsl'
+  obtain ⟨sl'', hsl'', hok⟩ := checkD_slices (o := ops P.sig 1) (fwdSound_ops P.sig 1) hd
+  rw [hsl] at hsl''
+  obtain rfl := Except.ok.inj hsl''
+  have hlen := (slicesAux_spec hsl).1
+  obtain ⟨hjl, hcj⟩ := List.getElem?_eq_some_iff.mp hc
+  have hj : j < D.len := by rw [hkD]; exact hjl
+  have mem : ∀ i, i < sl.length → sl.getD i default ∈ sl := fun i hi => by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    exact List.getElem_mem hi
+  have cA : Diag.check (n := 1) P.sig (sl.getD (2 * j) default) = .ok () :=
+    hok.reg_ok j (by omega)
+  have cB : Diag.check (n := 1) P.sig (sl.getD (2 * (j + 1)) default) = .ok () :=
+    hok.reg_ok (j + 1) (by omega)
+  have hfA : (ops P.sig 1).checkR c.fwd (sl.getD (2 * j) default) =
+      .ok (sl.getD (2 * j + 1) default) := by
+    have := hok.fwd_ok j hjl
+    rw [hcj] at this
+    exact this
+  have hfB : (ops P.sig 1).checkR c.bwd (sl.getD (2 * (j + 1)) default) =
+      .ok (sl.getD (2 * j + 1) default) := by
+    have := hok.bwd_ok j hjl
+    rw [hcj] at this
+    exact this
+  have cS : Diag.check (n := 1) P.sig (sl.getD (2 * j + 1) default) = .ok () :=
+    codOK_ops P.sig 1 _ _ _ cA hfA
+  have dA : decR P.sig 1 (sl.getD (2 * j) default) c.fwd = some (D.fwd ⟨j, hj⟩) := by
+    have := hfwd ⟨j, hj⟩
+    simp only at this
+    rw [hcj] at this
+    exact this
+  have dB : decR P.sig 1 (sl.getD (2 * (j + 1)) default) c.bwd = some (D.bwd ⟨j, hj⟩) := by
+    have := hbwd ⟨j, hj⟩
+    simp only at this
+    rw [hcj] at this
+    exact this
+  have uA := hU _ (mem (2 * j) (by omega))
+  have uB := hU _ (mem (2 * (j + 1)) (by omega))
+  have uS := hU _ (mem (2 * j + 1) (by omega))
+  obtain ⟨slA, fsA, -, hfsA, hsegA, -, hdA, hdSA, hlenA, -, -, -, -, hrcA⟩ := decR1_facts hfA dA
+  obtain ⟨slB, fsB, -, hfsB, hsegB, -, hdB, hdSB, hlenB, -, -, -, -, -⟩ := decR1_facts hfB dB
+  have hcodA : (D.fwd ⟨j, hj⟩).cod = D.sing ⟨j, hj⟩ := hDok.fwd_tgt ⟨j, hj⟩
+  have hcodB : (D.bwd ⟨j, hj⟩).cod = D.sing ⟨j, hj⟩ := hDok.bwd_tgt ⟨j, hj⟩
+  have hlAB : fsA.length = fsB.length := by rw [hlenA, hlenB, hcodA, hcodB]
+  have ufA := uf1_dec cA hdA uA
+  have ufB := uf1_dec cB hdB uB
+  have ufS := uf1_dec cS hdSA uS
+  -- the cone at a point with a cone on either side
+  have pt : ∀ t' (b : ConeBody Rew0), (fsA[t']? = some (.cone b) ∨ fsB[t']? = some (.cone b)) →
+      ∃ ht' : t' < (D.sing ⟨j, hj⟩).len, ∃ eA eB pA pB,
+        pullbackZ (NbOps.base (labLevel P.sig)) (D.fwd ⟨j, hj⟩)
+          (.win t' (t' + 1) [.pt, .pt, .pt]) = some (eA, pA) ∧
+        pullbackZ (NbOps.base (labLevel P.sig)) (D.bwd ⟨j, hj⟩)
+          (.win t' (t' + 1) [.pt, .pt, .pt]) = some (eB, pB) ∧
+        pB.cod = pA.cod ∧ ∃ a, coneOf P ((D.sing ⟨j, hj⟩).sing ⟨t', ht'⟩).gen = some ⟨2, a⟩ ∧
+          decD P.sig 2 a = some (legsZ pA pB) := by
+    intro t' b hb
+    have ht' : t' < (D.sing ⟨j, hj⟩).len := by
+      rcases hb with hb | hb
+      · have := (List.getElem?_eq_some_iff.mp hb).1
+        rw [hlenA, hcodA] at this
+        exact this
+      · have := (List.getElem?_eq_some_iff.mp hb).1
+        rw [hlenB, hcodB] at this
+        exact this
+    have hle : (PtOps.iter (labLevel P.sig) 2).le D [.singular j, .singular t']
+        [.singular j, .singular t'] :=
+      (le_sing_iff (P := P) (n := 1) D j _).mpr ⟨hj, le1_sing _ t' ht'⟩
+    obtain ⟨-, -, -, -, -, N, hNr, -⟩ := (pointTypedD_iff P 2 D _).mp (hT _ hle)
+    obtain ⟨hj', eA, eB, pA, pB, hpA, hpB, hcAB, hNe⟩ := nbRes2_sing hDok hNr
+    refine ⟨ht', eA, eB, pA, pB, hpA, hpB, hcAB, ?_⟩
+    have hNl : N = legsZ pA pB := hNe
+    subst hNl
+    obtain ⟨hl1, hl2, ⟨hh1, hX1⟩, ⟨hh2, hX2⟩, -⟩ := pullbackZ_base hpA
+    obtain ⟨hl1', hl2', ⟨hh1', hX1'⟩, -⟩ := pullbackZ_base hpB
+    have hu := uf2_legs (hX1 ▸ uf1_win ufA hh1) (hX1' ▸ uf1_win ufB hh1') (hX2 ▸ uf1_win ufS hh2)
+      (by
+        rcases hb with hb | hb
+        · exact Or.inl (cone_win_ne_id cA hfA dA hfsA hb hpA)
+        · exact Or.inr (cone_win_ne_id cB hfB dB hfsB hb hpB))
+    exact (cone_point hL hC hDok hT hj ht' hNr rfl hu).2
+  obtain ⟨-, -, hkS, -⟩ := decZ_some (o := ops P.sig 0) (L := LL P.sig 0)
+    (dO := (dec P.sig 0).1) (dM := (dec P.sig 0).2) (d := sl.getD (2 * j + 1) default) hdSA
+  have getD_some : ∀ i, i < sl.length → sl[i]? = some (sl.getD i default) := fun i hi => by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+  -- a kept cospan beside a cone is impossible
+  have noKeep : ∀ (t' : Nat) (b : ConeBody Rew0),
+      (fsA[t']? = some (Seg.keep : Seg Rew0) ∧ fsB[t']? = some (Seg.cone b)) ∨
+        (fsA[t']? = some (Seg.cone b) ∧ fsB[t']? = some (Seg.keep : Seg Rew0)) → False := by
+    intro t' b h
+    obtain ⟨ht', -, -, -, -, -, -, -, a, ha, -⟩ :=
+      pt t' b (h.elim (fun h => Or.inr h.2) (fun h => Or.inl h.1))
+    have htS : t' < (DiagN.cospans (D := Cell0) (R := Rew0) (sl.getD (2 * j + 1) default)).length := by
+      have : t' < (D.fwd ⟨j, hj⟩).cod.len := by rw [hcodA]; exact ht'
+      rw [hkS] at this
+      exact this
+    have hxS : (DiagN.cospans (D := Cell0) (R := Rew0) (sl.getD (2 * j + 1) default))[t']? =
+        some (DiagN.cospans (D := Cell0) (R := Rew0) (sl.getD (2 * j + 1) default))[t'] :=
+      List.getElem?_eq_getElem htS
+    obtain ⟨i, r, hr, hx⟩ : ∃ i r, sl[2 * i]? = some r ∧
+        (DiagN.cospans (D := Cell0) (R := Rew0) (sl.getD (2 * j + 1) default))[t'] ∈
+          (show DiagN Cell0 Rew0 from r).cospans := by
+      rcases h with ⟨hkA, -⟩ | ⟨-, hkB⟩
+      · obtain ⟨h1, h2⟩ := List.getElem?_eq_some_iff.mp hkA
+        have e := (segsOK_at hsegA t' h1).1 h2
+        exact ⟨j, _, getD_some _ (by omega), List.mem_of_getElem? (e.trans hxS)⟩
+      · obtain ⟨h1, h2⟩ := List.getElem?_eq_some_iff.mp hkB
+        have e := (segsOK_at hsegB t' h1).1 h2
+        exact ⟨j + 1, _, getD_some _ (by omega), List.mem_of_getElem? (e.trans hxS)⟩
+    obtain hid | ⟨x0, y0, g, sp, tp, hxe, -, -, -, e, he, -⟩ :=
+      slice_word hL hN hC hd ht hsl hr hx
+    · exact uS _ (List.getElem_mem htS) hid
+    · have hcc := (cospan_check_dec cS hdSA (t := t') (by rw [hcodA]; exact ht') hxS).1
+      rw [hxe] at hcc
+      rcases checkR0_cases hcc with ⟨h1, -⟩ | ⟨l, h1, -⟩
+      · cases h1
+      · obtain ⟨-, hg, -⟩ := Rew0.step.inj h1
+        have hcell : (D.sing ⟨j, hj⟩).sing ⟨t', ht'⟩ = g :=
+          (sing_cast hcodA _).symm.trans hg.symm
+        rw [hcell, he] at ha
+        have := congrArg (Option.map Sigma.fst) ha
+        simp at this
+  have halign : ∀ (t' : Nat) (h1 : t' < fsA.length) (h2 : t' < fsB.length),
+      (fsA[t'] = .keep ↔ fsB[t'] = .keep) := by
+    intro t' h1 h2
+    rcases hA : fsA[t'] with _ | bA <;> rcases hB : fsB[t'] with _ | bB
+    · simp
+    · exact (noKeep t' bB (Or.inl ⟨by rw [List.getElem?_eq_getElem h1, hA],
+        by rw [List.getElem?_eq_getElem h2, hB]⟩)).elim
+    · exact (noKeep t' bA (Or.inr ⟨by rw [List.getElem?_eq_getElem h1, hA],
+        by rw [List.getElem?_eq_getElem h2, hB]⟩)).elim
+    · simp
+  have e := nCones_take_eq fsA fsB hlAB halign fsA.length
+  rw [List.take_length, hlAB, List.take_length] at e
+  rw [← conesOf_segsOf hfsA, ← conesOf_segsOf hfsB, conesOf_length, conesOf_length, e]
+
 /-- **Cones of typed 2-diagrams are atomic.** In a checked, locally typed 2-diagram with no
 weak unit in any slice, over a presentation whose atomic cones are normal and not degenerate,
 every cone `k` of a forward leg raises a cell whose generator `g` has an atomic 2-cone `a`;
