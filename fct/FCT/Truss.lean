@@ -16,6 +16,7 @@ public import FCT.Truss.LabelledCoarsening
 public import FCT.Truss.BundleCoarsening
 public import FCT.Truss.LabelledBundleCoarsening
 public import FCT.Truss.TowerCoarsening
+public import FCT.Truss.TopNormalisation
 
 /-!
 # Fresh truss theory
@@ -32,7 +33,9 @@ coarsenings, their retained-set classification and the one-level labelled normal
 (`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); bundle coarsenings over a fixed base,
 their retained-family classification and the fixed-base labelled normal form
 (`FCT.Truss.BundleCoarsening`, `FCT.Truss.LabelledBundleCoarsening`); and coarsenings of towers,
-with the top-then-lower factorisation as a theorem (`FCT.Truss.TowerCoarsening`).  Design
+with the top-then-lower factorisation as a theorem (`FCT.Truss.TowerCoarsening`); the top
+normaliser of a labelled tower, Wei's Construction 2.41 and Lemmas 2.42–2.43
+(`FCT.Truss.TopNormalisation`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and cites Wei's Lean development and
