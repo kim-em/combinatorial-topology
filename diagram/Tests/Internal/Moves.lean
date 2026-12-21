@@ -1,5 +1,6 @@
 import Diagram.Tactic.Internal
 import Diagram.Widget
+import Diagram.Tactic.Block
 
 /-! # Internal-mode steps `contract` and `expand` (K4, K5)
 
@@ -8,8 +9,8 @@ import Diagram.Widget
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
   range, `at source`.
-* **Grammar**: the steps parse in `diagram internal` blocks only; they are not tactics, and
-  conventional mode has no such command.
+* **Grammar**: the steps parse in `diagram internal` blocks only: they are not steps of the
+  conventional block (`diagram conventional using T`) and not tactics.
 * **Editor**: `movesAt` and the widget's `candidatesAt` offer exactly the gated steps.
 -/
 
@@ -120,8 +121,7 @@ def contracted : Diag 3 := match contractStep Beads (Diag.identity beads) [] 0 2
   | .ok d => d
   | .error _ => default
 
-#guard code (expandStep Beads contracted [] (.singular 0, .singular 0) true (some 1)) = "ok"
-#guard code (expandStep Beads contracted [] (.singular 0, .singular 0) true (some 2)) = "select/out-of-range"
+-- `#1` and `#2` are exercised by the blocks above and below
 #guard code (expandStep Beads contracted [] (.singular 0, .singular 0) true (some 0)) = "select/out-of-range"
 
 /-- error: diagram [unsupported/boundary]: contraction and expansion act `at target` only -/
@@ -171,7 +171,14 @@ run_cmd do
     unless ← parses `diagramInternalStep s do throwError "not an internal step: {s}"
   unless ← parses `tactic "diagram internal using Beads\n  start beads\n  contract at target s0 2\n  expand at target s0 s0 forward #1\n  finish beads'" do
     throwError "the internal block does not parse"
-  -- they are not tactics, and conventional mode (layer tactics, `diagram?`) does not take them
+  -- conventional mode (`diagram conventional using T`, `Diagram.Tactic.Block`) does not take them:
+  -- they are not conventional steps, and a conventional block containing one does not parse
+  -- (while the same block with a conventional step does)
+  for s in ["contract at target s0 2", "expand at target s0 s1 forward", "lhs contract at target s0 2"] do
+    if ← parses `diagramConvStep s then throwError "a conventional step: {s}"
+  unless ← parses `tactic "diagram conventional using Beads\n  select 1\n  close" do
+    throwError "the conventional block does not parse"
+  -- nor are they tactics, or steps of the conventional editor marker `diagram?`
   for s in ["contract at target s0 2", "expand at target s0 s1 forward",
             "diagram conventional using Beads\n  contract at target s0 2\n  close",
             "diagram?\n  contract at target s0 2"] do

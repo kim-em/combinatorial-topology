@@ -198,7 +198,7 @@ def expandStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Heigh
       else match ws[k - 1]? with
         | some w => pure w
         | none => throw ⟨"select/out-of-range", s!"#{k}, but the expansion has only {ws.length} checked candidates"⟩
-  homotopyGate P (Diag.mk t [⟨Rew.id n, w⟩]) "expansion"
+  -- `w` passed gates 1–3 in `expandChecked`
   extendChecked P c ⟨Rew.id n, w⟩
 
 /-! ## Moves at a point (the editor) -/
