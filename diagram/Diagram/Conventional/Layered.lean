@@ -197,6 +197,58 @@ def splitBlock (D : LDiagram) (i j : Nat) : MetaM (List Layer × List Layer × L
   let ls := D.layers.toList
   return (ls.take (i - 1), (ls.drop (i - 1)).take (j - i + 1), ls.drop j)
 
+/-- The non-structural atoms of a rule side, left to right (the left factor of `⊗ₘ` first, as
+in `split`); associators, unitors and identities are skipped. -/
+partial def patternAtoms (e : Expr) : MetaM (Array Expr) := do
+  let e ← instantiateMVars e
+  let structural (i : Expr) : Bool :=
+    match i.getAppFn.constName? with
+    | some n => n == ``MonoidalCategoryStruct.associator ||
+        n == ``MonoidalCategoryStruct.leftUnitor || n == ``MonoidalCategoryStruct.rightUnitor ||
+        n == ``MonoidalCoherence.iso
+    | none => false
+  match e.getAppFnArgs with
+  | (``CategoryStruct.comp, #[_, _, _, _, _, f, g]) =>
+    return (← patternAtoms f) ++ (← patternAtoms g)
+  | (``monoidalComp, #[_, _, _, _, _, _, _, f, g]) =>
+    return (← patternAtoms f) ++ (← patternAtoms g)
+  | (``MonoidalCategoryStruct.whiskerLeft, #[_, _, _, _, _, _, f]) => patternAtoms f
+  | (``MonoidalCategoryStruct.whiskerRight, #[_, _, _, _, _, f, _]) => patternAtoms f
+  | (``MonoidalCategoryStruct.tensorHom, #[_, _, _, _, _, _, _, f, g]) =>
+    return (← patternAtoms f) ++ (← patternAtoms g)
+  | (``CategoryStruct.id, _) => return #[]
+  | (``Iso.hom, #[_, _, _, _, i]) => return if structural i then #[] else #[e]
+  | (``Iso.inv, #[_, _, _, _, i]) => return if structural i then #[] else #[e]
+  | _ => return #[e]
+
+/-- Instantiate the metavariables of a rule side by unifying its atoms, in order, with the atoms
+of the selected layers (all or nothing).  Used when the rule side has a different structural
+shape than the selection, e.g. `f ⊗ₘ g` against `f ▷ _ ≫ _ ◁ g`. -/
+def unifyAtoms (l : Expr) (atoms : List Expr) : MetaM Bool := do
+  let ps ← patternAtoms l
+  unless ps.size == atoms.length do return false
+  commitWhen do
+    for (p, a) in ps.toList.zip atoms do
+      unless ← isDefEq p a do return false
+    return true
+
+/-- Synthesise the instance metavariables of a rule that matching did not determine (e.g. the
+`[BimonObj N]` of `Δ[N]` on the side that was not matched, or a hypothesis such as
+`[IsCommMonObj A]` that occurs in neither side), and fail if any metavariable remains. -/
+def synthRemainingInstances (h : Expr) : MetaM Unit := do
+  for m in (← getMVars (← inferType h)) ++ (← getMVars h) do
+    if ← m.isAssigned then continue
+    let ty ← instantiateMVars (← m.getType)
+    if ty.hasExprMVar then continue
+    if (← isClass? ty).isNone then continue
+    let some inst ← synthInstance? ty
+      | throwError "diagram: the rule needs an instance of{indentExpr ty}\nwhich cannot be \
+          synthesized here"
+    unless ← isDefEq (.mvar m) inst do
+      throwError "diagram: instance mismatch for{indentExpr ty}"
+  if (← instantiateMVars h).hasExprMVar then
+    throwError "diagram: rule has uninstantiated metavariables{indentExpr (← instantiateMVars h)}"
+
 /-- Given a rule `h : l = r` (fully elaborated), rewrite the block of layers `i..j` of `e`.
 The block is factored as `Lt ◁ (block') ▷ Rt` for the widest common whiskering compatible with the
 input wires of `l`; the factorisation is proved by coherence, the rule is applied under the
@@ -217,9 +269,10 @@ def rewriteBlock (e : Expr) (i j : Nat) (h : Expr) : MetaM (Expr × Expr) := do
     let (iX, _) ← homEnds inner.head!
     let (_, iY) ← homEnds inner.getLast!
     let innerE ← glue iX iY inner
-    unless ← isDefEq l innerE do
+    unless (← isDefEq l innerE) || (← unifyAtoms l (block.map (·.atom))) do
       throwError "diagram: could not instantiate the rule{indentExpr l}\nagainst the selected \
         layers{indentExpr innerE}"
+  synthRemainingInstances h
   let l ← instantiateMVars l
   let r ← instantiateMVars r
   let h ← instantiateMVars h
