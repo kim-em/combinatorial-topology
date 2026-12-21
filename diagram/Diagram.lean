@@ -9,5 +9,7 @@ import Diagram.Widget
 import Diagram.Tactic.Template.Mathlib
 import Diagram.Tactic.Template.Internal
 import Diagram.Tactic.Template.Palette
+import Diagram.Internal
+import Diagram.Tactic.Internal
 
 /-! Mathlib-only diagram calculus, tactics and InfoView editor. -/
