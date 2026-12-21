@@ -179,6 +179,7 @@ theorem segsWidth_map (fs : List (Seg R)) : segsWidth (fs.map (smap ρ)) = segsW
   | nil => rfl
   | cons f fs ih => simp only [List.map_cons, segsWidth, smap_width, ih]
 
+omit [Inhabited D] in
 theorem segSing_go_map (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl) {q : Nat} {gs : R} :
     ∀ (ss : List R) (u : Nat) (out : List R), segSing.go o sl q gs u ss = .ok out →
       segSing.go o (sl.map φ) q (ρ gs) u (ss.map ρ) = .ok (out.map ρ)
@@ -194,6 +195,7 @@ theorem segSing_go_map (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl) 
     simp only [List.map_cons, segSing.go, nthE_map φ hy, H.comp _ _ _ _ g.1 g.2 hx,
       segSing_go_map H hg ss (u + 1) rest hrest, bind, Except.bind, pure, Except.pure]
 
+omit [Inhabited D] in
 theorem blockSing_map (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl) :
     ∀ (fs : List (Seg R)) (q : Nat) (gss out : List R), blockSing o sl q fs gss = .ok out →
       blockSing o (sl.map φ) q (fs.map (smap ρ)) (gss.map ρ) = .ok (out.map ρ)
@@ -218,6 +220,7 @@ theorem blockSing_map (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl) :
         blockSing_map H hg fs (q + f.width) gss rest hrest, bind, Except.bind, pure, Except.pure,
         List.map_append]
 
+omit [Inhabited D] in
 theorem regsOf_map1 (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl) (p : Nat) :
     ∀ (j : Nat) (c : Cospan R) (s : R) (out : List R), regsOf o sl p j [c] [s] = .ok out →
       regsOf o (sl.map φ) p j ([c].map (cmap ρ)) ([s].map ρ) = .ok (out.map ρ)
@@ -235,6 +238,7 @@ theorem regsOf_map1 (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl) (p 
       H.comp _ _ _ _ g.1 g.2 ha, H.comp _ _ _ _ g'.1 g'.2 hb, bind, Except.bind, pure,
       Except.pure]
 
+omit [Inhabited D] in
 theorem regsOf_map (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl) (p : Nat) :
     ∀ (j : Nat) (cs : List (Cospan R)) (ss out : List R), regsOf o sl p j cs ss = .ok out →
       regsOf o (sl.map φ) p j (cs.map (cmap ρ)) (ss.map ρ) = .ok (out.map ρ)
@@ -255,8 +259,7 @@ theorem regsOf_map (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl) (p :
     simp only [List.map_cons]
     rw [regsOf.eq_2 _ _ _ _ _ _ _ _ hn'']
     simp only [nthE_map φ hy, cmap, H.comp _ _ _ _ g.1 g.2 ha,
-      regsOf_map H hg p (j + 1) cs ss rest hrest, bind, Except.bind, pure, Except.pure,
-      List.map_cons]
+      regsOf_map H hg p (j + 1) cs ss rest hrest, bind, Except.bind, pure, Except.pure]
   | j, [], _, out, h => by simp [regsOf, raise] at h
   | j, _ :: _, [], out, h => by simp [regsOf, raise] at h
 
@@ -330,6 +333,7 @@ theorem mergeSegs_cone_iff {sl : List D} {cs : List (Cospan R)} {p : Nat} {fs gs
       simp only [hreg, hr, pure, Except.pure]
       rfl
 
+omit [Inhabited D] in
 theorem mergeSegs_map (H : CtxOK o φ ρ Q) {sl : List D} (hg : GoodSl o Q sl)
     (cs : List (Cospan R)) :
     ∀ (p : Nat) (fs gs out : List (Seg R)), mergeSegs o sl cs p fs gs = .ok out →
@@ -793,5 +797,74 @@ theorem compS_append {x w : DiagN D R} (hq : walkEnd o x.source x.cospans = .ok 
   simp only [hk, conesOf_append_keeps]
 
 end Reindex
+
+/-! ## Whiskering one level up -/
+
+section Base
+
+variable {D R : Type} [Inhabited D] {o : LevelOps D R}
+
+theorem shiftC_inj (k : Nat) : ∀ r s : List (Cone R), shiftC k r = shiftC k s → r = s := by
+  refine List.map_injective_iff.mpr ?_
+  intro x y h
+  obtain ⟨i, b⟩ := x; obtain ⟨j, b'⟩ := y
+  simp only [Cone.mk.injEq] at h
+  rw [Nat.add_right_cancel h.1, h.2]
+
+/-- **Left whiskering by `w` is a context operation**: compose with `w` and move the cones up. -/
+theorem ctxOK_left (hf : FwdSound o) {w : DiagN D R} (hw : (succOps o).checkD w = .ok ()) :
+    CtxOK (succOps o) (fun x => ⟨w.source, w.cospans ++ x.cospans⟩) (shiftC w.cospans.length)
+      (fun x => walkEnd o w.source w.cospans = .ok x.source) where
+  fwd r x y h := by
+    change (do let cs ← spliceFwd o 0 r x.cospans; pure { x with cospans := cs }) = _ at h
+    obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    simp only [succOps, spliceFwd_prepend o hcs w.cospans, bind, Except.bind, pure, Except.pure]
+  bwd r x y h := bwd_prepend h w.source w.cospans
+  checkR r x y _ hq h := checkR_prepend h hq
+  checkD x hx hq := checkD_append hf hw hq hx
+  qR r x y _ h := by
+    obtain ⟨-, -, -, -, hy⟩ := checkR_parts h
+    rw [hy]
+  comp x f g h _ hq hc := compS_prepend hq hc
+  injR := shiftC_inj _
+  idR := rfl
+
+/-- **Right whiskering by `w` is a context operation**: compose with `w`, cones unchanged. -/
+theorem ctxOK_right (hf : FwdSound o) (hb : BwdComplete o) {w : DiagN D R}
+    (hw : (succOps o).checkD w = .ok ()) :
+    CtxOK (succOps o) (fun x => ⟨x.source, x.cospans ++ w.cospans⟩) (fun r => r)
+      (fun x => walkEnd o x.source x.cospans = .ok w.source) where
+  fwd r x y h := by
+    change (do let cs ← spliceFwd o 0 r x.cospans; pure { x with cospans := cs }) = _ at h
+    obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    simp only [succOps, spliceFwd_append o r 0 _ w.cospans _ hcs, bind, Except.bind, pure,
+      Except.pure]
+  bwd r x y h := by
+    have := bwd_append h w.cospans
+    change (do let cs ← spliceBwd o 0 r x.cospans; pure { x with cospans := cs }) = _ at h
+    obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    exact this
+  checkR r x y _ hq h := by
+    obtain ⟨slw, hslw, -⟩ := checkD_slices hf hw
+    obtain ⟨-, -, -, -, hy⟩ := checkR_parts h
+    have e : y.source = x.source := by rw [hy]
+    rw [e]
+    exact checkR_append h hq hslw
+  checkD x hx hq := checkD_append hf hx hq hw
+  qR r x y _ h := by
+    rw [walkEnd_checkR hf hb h]
+  comp x f g h _ hq hc := by
+    obtain ⟨slw, hslw, -⟩ := checkD_slices hf hw
+    exact compS_append hq hslw hc
+  injR _ _ h := h
+  idR := rfl
+
+end Base
 
 end Diagram.Typing
