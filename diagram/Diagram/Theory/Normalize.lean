@@ -9,6 +9,8 @@ import Diagram.Theory.Normalize.Orbit
 import Diagram.Theory.Normalize.Canonical
 import Diagram.Theory.Normalize.Dense
 import Diagram.Theory.Normalize.DenseNF
+import Diagram.Theory.Normalize.DenseIdem
+import Diagram.Theory.Normalize.DenseReflection
 import Diagram.Theory.Normalize.TowerReflection
 
 /-!
@@ -77,6 +79,17 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   `Level.zz L` (components kept), `Dense.stage2` normalises it
   (`stage2_universal`, `stage2_ret_eq_false_iff`), `Dense.nfFull` is the full
   strict normal form, `Dense.nfFull_ok` its validity.
+* `DenseIdem`: **idempotence** — `Dense.nfD_idem` (stage 1) and
+  **`Dense.nfFull_idem`**: `nfFull (nfFull D) = nfFull D` for valid `D`.  The
+  content is that stage 1 retains every singular of its own output and of the full
+  normal form (`ret_normalizeD_nfD`, `ret_normalizeD_nfFull`).
+* `DenseReflection`: the dense analogue of `TowerReflection`.  `DenseC` is the
+  class of pin-respecting dense tower coarsenings; under the compatibility
+  hypothesis `CompatTop` there is a Galois insertion `denseGI`, and
+  **`isTop_nfFullC_iff`**: `nfFull` is terminal iff `CompatTop` holds (likewise
+  `exists_isTop_iff_compat`).  `CompatTop` fails in general:
+  `Example.no_isTop` exhibits a valid dense 2-diagram with **no** terminal
+  pin-respecting dense tower coarsening.
 
 * `TowerReflection`: the Galois insertion `towerGI` (Transfer Prop. 2.44) in the
   `Tower2` encoding.  Its content is the compatibility lemma
@@ -88,6 +101,8 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
 
 Recursion beyond height 2 (Construction 2.48) and HRV relative normalisation (N3)
 are not done.  For dense 2-diagrams each stage is terminal for its own class of
-coarsenings; terminality of the composite `Dense.nfFull` among all pin-respecting
-dense tower coarsenings (the dense analogue of `normalize2_isTop`) is not proved.
+coarsenings, but the composite `Dense.nfFull` is terminal among all pin-respecting
+dense tower coarsenings only under `CompatTop`, which can fail
+(`DenseReflection`).  A class of dense coarsenings with a terminal object in
+general is not yet identified.
 -/

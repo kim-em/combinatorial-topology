@@ -150,3 +150,31 @@ open Diagram.Theory.Normalize
 /-- info: 'Diagram.Theory.Normalize.Dense.stage2_ret_eq_false_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Dense.stage2_ret_eq_false_iff
+
+/-- info: 'Diagram.Theory.Normalize.Dense.nfD_idem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.nfD_idem
+
+/-- info: 'Diagram.Theory.Normalize.Dense.nfFull_idem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.nfFull_idem
+
+/-- info: 'Diagram.Theory.Normalize.Dense.ret_normalizeD_nfFull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.ret_normalizeD_nfFull
+
+/-- info: 'Diagram.Theory.Normalize.Dense.isTop_nfFullC_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.isTop_nfFullC_iff
+
+/-- info: 'Diagram.Theory.Normalize.Dense.exists_isTop_iff_compat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.exists_isTop_iff_compat
+
+/-- info: 'Diagram.Theory.Normalize.Dense.Example.no_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.Example.no_isTop
+
+/-- info: 'Diagram.Theory.Normalize.Dense.Example.D_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.Example.D_ok
