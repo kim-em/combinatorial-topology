@@ -20,6 +20,7 @@ public import Diagram.Typing.DegInv
 public import Diagram.Typing.Decide
 public import Diagram.Typing.Formation
 public import Diagram.Typing.ConeSpec
+public import Diagram.Typing.CheckExt
 public import Diagram.Typing.WhiskerDec
 public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
@@ -38,6 +39,6 @@ map-level pullback theory (`Pullback`) and invariance of local typing under dege
 `Whisker`, `WhiskerDec`; left whiskering in `WhiskerL`, `WhiskerDecL`; the horizontal composite in `Tensor`; attaching at the target in `Attach`; whiskering along the `m`-boundary in every dimension in
 `WhiskerAt`, `WhiskerDecAt`; whiskered codes are checked in `CheckLift`,
 `CheckWhisker`; embeddings of 1-diagrams in `Embed`; typed boundaries in `Boundary`; what compilation records
-about atomic cones in `ConeSpec`; attach and
+about atomic cones in `ConeSpec`; checks over extended signatures in `CheckExt`; attach and
 tensor from checks alone in `AttachTyped`).
 See `docs-notes/K2-typing.md`. -/
