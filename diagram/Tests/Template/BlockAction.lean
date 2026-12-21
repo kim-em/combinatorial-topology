@@ -107,6 +107,16 @@ example : MulSmul f M := by
     rhs select (A ⊴ₗ _)
     close
 
+/--
+error: diagram [unsupported/occurrence]: `#k` is not supported in action mode; use a pattern selector `at (t) #k`
+-/
+#guard_msgs in
+example : MulSmul f M := by
+  unfold MulSmul
+  diagram conventional using ModuleObject
+    rhs apply (ModObj.assoc_flip M) #1
+    close
+
 /-- error: diagram [unsupported/slide]: `slide` is not supported in action mode yet -/
 #guard_msgs in
 example : MulSmul f M := by

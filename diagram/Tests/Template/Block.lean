@@ -207,6 +207,78 @@ example {A B : C} [HopfObj A] [HopfObj B] (f : A ⟶ B) [IsBimonHom f] :
     lhs slide f at 1
     close
 
+/-! ## Occurrence tie-break `apply r #k` (interface request D1-2)
+
+In R6's `mul_antipode₂`, after `mul_assoc_flip` the source `μ ▷ A ≫ μ` of `mul_assoc` occurs
+twice: at the non-consecutive layers `{4, 8}` (exposable by interchanges) and at `8..9`.  The
+first is meant; a bare `apply` is ambiguous. -/
+
+/-- The goal of `mul_antipode₂` after its first move. -/
+abbrev MulAntipode₂ (A : C) [HopfObj A] : Prop :=
+    (Δ[A] ⊗ₘ Δ[A]) ≫ (α_ A A (A ⊗ A)).hom ≫ A ◁ (α_ A A A).inv ≫ A ◁ (β_ A A).hom ▷ A ≫
+      (α_ A (A ⊗ A) A).inv ≫ (α_ A A A).inv ▷ A ≫ μ[A] ▷ A ▷ A ≫ (α_ A A A).hom ≫
+      A ◁ (β_ A A).hom ≫ A ◁ (𝒮[A] ⊗ₘ 𝒮[A]) ≫ A ◁ μ[A] ≫ μ[A] =
+    (ε[A] ⊗ₘ ε[A]) ≫ (λ_ (𝟙_ C)).hom ≫ η[A]
+
+/-- `#1` is the occurrence `{4, 8}`; the proof then runs to `close`. -/
+example (A : C) [HopfObj A] : MulAntipode₂ A := by
+  unfold MulAntipode₂
+  diagram conventional using HopfMonoid
+    lhs apply (MonObj.mul_assoc_flip A)
+    lhs apply (MonObj.mul_assoc A) #1
+    lhs apply ← (BraidedCategory.hexagon_forward A A A)
+    lhs apply (BraidedCategory.braiding_naturality_right)
+    lhs apply (HopfObj.antipode_right A)
+    lhs apply (MonObj.mul_one A)
+    lhs apply ← (BraidedCategory.braiding_naturality_right)
+    lhs apply braiding_tensorUnit_right
+    lhs apply (HopfObj.antipode_right A)
+    close
+
+/--
+error: diagram [select/ambiguous]: pattern μ ▷ A ≫ μ matches 2 times (layers {4, 8}, 8..9); add #k to choose
+-/
+#guard_msgs in
+example (A : C) [HopfObj A] : MulAntipode₂ A := by
+  unfold MulAntipode₂
+  diagram conventional using HopfMonoid
+    lhs apply (MonObj.mul_assoc_flip A)
+    lhs apply (MonObj.mul_assoc A)
+    close
+
+/-- error: diagram [select/out-of-range]: (MonObj.mul_assoc A) has no occurrence #3 (2 occurrences on lhs) -/
+#guard_msgs in
+example (A : C) [HopfObj A] : MulAntipode₂ A := by
+  unfold MulAntipode₂
+  diagram conventional using HopfMonoid
+    lhs apply (MonObj.mul_assoc_flip A)
+    lhs apply (MonObj.mul_assoc A) #3
+    close
+
+/--
+error: diagram [unsupported/occurrence]: `apply r #k` with a selection is not supported in conventional mode yet; the selection already fixes the occurrence
+-/
+#guard_msgs in
+example (A : C) [HopfObj A] : MulAntipode₂ A := by
+  unfold MulAntipode₂
+  diagram conventional using HopfMonoid
+    lhs apply (MonObj.mul_assoc_flip A) #1 at 8..9
+    close
+
+/-- `#2` picks `8..9`, the other occurrence: it undoes the first move, and the antipode can then
+not be exposed (the wrong occurrence is a checked, located failure). -/
+example (A : C) [HopfObj A] : MulAntipode₂ A := by
+  unfold MulAntipode₂
+  fail_if_success
+    diagram conventional using HopfMonoid
+      lhs apply (MonObj.mul_assoc_flip A)
+      lhs apply (MonObj.mul_assoc A) #2
+      lhs apply ← (BraidedCategory.hexagon_forward A A A)
+      lhs apply (BraidedCategory.braiding_naturality_right)
+      lhs apply (HopfObj.antipode_right A)
+      close
+  exact HopfObj.mul_antipode₂ A
+
 end Hopf
 
 end Diagram.Tests.Template.Block
