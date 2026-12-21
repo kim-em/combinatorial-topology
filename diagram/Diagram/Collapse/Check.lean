@@ -78,18 +78,26 @@ def dimOK (m : Nat) (d : Diag m) : Bool :=
     | some c => decide (c.gen.dim ≤ stratum p)
     | none => false
 
+/-- The atomic cone of a generator in a cone table indexed by generator id (`coneOf`, for any
+table). -/
+def coneIn (cones : List (Option (Σ n, Diag n))) (g : Gen) : Option (Σ n, Diag n) :=
+  match cones[g.id]? with
+  | some (some c) => if c.1 = g.dim then some c else none
+  | _ => none
+
 /-- H's comparison at one point `p` of a dense `m`-diagram `X`, against the atomic cone of the
-generator of `c`. -/
-def hcPointOK (P : CheckedPres) (m : Nat) (X : (LL P.sig m).Obj) (p : List Height) (c : Cell0) : Bool :=
+generator of `c`, for a signature and a cone table. -/
+def hcPointOK (cones : List (Option (Σ n, Diag n))) (m : Nat) (X : (LL sig m).Obj)
+    (p : List Height) (c : Cell0) : Bool :=
   c.ori == .pos &&
-  match coneOf P c.gen with
+  match coneIn cones c.gen with
   | none => false
   | some ⟨k, cg⟩ =>
-    match decD P.sig k cg, (NbOps.iter (labLevel P.sig) m).nbhd X p with
+    match decD sig k cg, (NbOps.iter (labLevel sig) m).nbhd X p with
     | some Gd, some e =>
-      match (NbOps.iter (labLevel P.sig) m).restrict X e with
-      | some N => sameChains (chainSet labOps (graphOf P.sig m N) m)
-          (chainSet labOps (graphOf P.sig k Gd) k)
+      match (NbOps.iter (labLevel sig) m).restrict X e with
+      | some N => sameChains (chainSet labOps (graphOf sig m N) m)
+          (chainSet labOps (graphOf sig k Gd) k)
       | none => false
     | _, _ => false
 
@@ -100,28 +108,31 @@ def hcTopPoints (m : Nat) (X : (LL sig (m + 1)).Obj) : List (List Height × Cell
     (targetPoints sig m [X.fwd j, X.bwd j]).map fun (p, c) => (.singular j.val :: p, c)
 
 /-- **H's typechecker** on dense diagrams (recursive mode). -/
-def hcCheckD (P : CheckedPres) : (m : Nat) → (LL P.sig m).Obj → Bool
+def hcCheckD (cones : List (Option (Σ n, Diag n))) : (m : Nat) → (LL sig m).Obj → Bool
   | 0, c => (c : Cell0).gen.dim == 0 && (c : Cell0).ori == .pos
   | m + 1, X =>
-    hcCheckD P m (X.reg 0) &&
-    (List.finRange X.len).all (fun j => hcCheckD P m (X.reg j.succ)) &&
-    (hcTopPoints P.sig m X).all fun (p, c) => hcPointOK P (m + 1) X p c
+    hcCheckD cones m (X.reg 0) &&
+    (List.finRange X.len).all (fun j => hcCheckD cones m (X.reg j.succ)) &&
+    (hcTopPoints sig m X).all fun (p, c) => hcPointOK sig cones (m + 1) X p c
 
-/-- **H's typechecker** on a code: decode, check dimensions, check. -/
-def hcCheck (P : CheckedPres) (m : Nat) (d : Diag m) : Bool :=
-  dimOK P.sig m d &&
-  match decD P.sig m d with
-  | some X => hcCheckD P m X
+/-- **H's typechecker** on a code, for a signature and a cone table. -/
+def hcCheckW (cones : List (Option (Σ n, Diag n))) (m : Nat) (d : Diag m) : Bool :=
+  dimOK sig m d &&
+  match decD sig m d with
+  | some X => hcCheckD sig cones m X
   | none => false
+
+/-- **H's typechecker** on a code of a checked presentation. -/
+def hcCheck (P : CheckedPres) (m : Nat) (d : Diag m) : Bool := hcCheckW P.sig P.cones m d
 
 /-- All points H's typechecker compares, at every depth of the recursion, as points of the
 whole diagram (for the coverage test). -/
-def hcCovered (P : CheckedPres) : (m : Nat) → (LL P.sig m).Obj → List (List Height)
+def hcCovered : (m : Nat) → (LL sig m).Obj → List (List Height)
   | 0, _ => [[]]
   | m + 1, X =>
     ((List.finRange (X.len + 1)).flatMap fun i =>
-      (hcCovered P m (X.reg i)).map fun p => .regular i.val :: p) ++
-    (hcTopPoints P.sig m X).map (·.1)
+      (hcCovered m (X.reg i)).map fun p => .regular i.val :: p) ++
+    (hcTopPoints sig m X).map (·.1)
 
 /-- **The filtered check**: H's comparison as a proposal filter, with the reference witness
 `checkLocal` required for every acceptance. -/

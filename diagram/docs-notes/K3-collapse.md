@@ -122,6 +122,25 @@ by `decide +kernel`, which gives `gate_ii_fails`. Why it is accepted:
 - every labelled collapsed chain of `eff` is a chain of `e`, so the set comparison forgets that
   there are two `f`s.
 
+**Against homotopy-rs itself.** We built homotopy-core at `c51f0cd7` in a scratch copy and
+assembled `eff` from `e`'s own cone: two copies of the source cospan, two copies of the singular
+slice, and either labelling of the middle `x`. H's `check(true)` accepts it as well-formed, and H's
+`typecheck` **rejects** it (`IllTyped`). The difference is in the labels:
+- H labels the two target `x`s of `e` differently, `(Target, 0, {[r₀]})` and `(Target, 0, {[r₁]})`;
+- K1 identifies them into `e`'s single port `(source, 1, [[]])`.
+
+With H's labels (`sigH`, `eH` in Tests/Collapse/Compare.lean), our port also accepts `e` and
+rejects both labellings of `eff`, so `hcCheck` agrees with H here. The counterexample therefore
+shows that **H's comparison over K1's label model** does not entail `LocalTyped`. It does not show
+that homotopy-rs accepts `eff`. In H, multiplicity is protected exactly as far as its labels keep
+the boundary points apart. Whether H itself has a multiplicity counterexample, from coordinates
+that its own `label_identifications` merges, is still open.
+
+The replication is approximate in one place. Our dense maps store only composites that satisfy the
+ZMap laws, but H's stored cone slices need not equal them. For example, H's unit-cone slice
+`(Source, 0, {[r₀]})` differs from the target leg `(Source, 1, {[]})`. Our explosion uses the target
+leg there.
+
 **What is not lost.** Negative orientation on the center, on the `f`s or on the `x`s, a
 mislabelled port, and swapped input ports of `m` are all rejected by H, as by K2. Orientation is
 not in the chain labels, but it is caught by the orientation test at target points and by the

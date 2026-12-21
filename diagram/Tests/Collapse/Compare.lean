@@ -11,6 +11,9 @@ H's typechecker (`hcCheck`, collapsed chains compared as sets) against K2's refe
   passes K0's check and decodes; H accepts it; `LocalTyped` fails.  The two `f`s carry the same
   port label of `e`, and all `x`s carry `e`'s single `x` port, so every labelled collapsed
   chain of `eff` already occurs for `e`: set deduplication forgets the multiplicity.
+  homotopy-rs itself rejects `eff`, because its labels keep `e`'s two target `x`s apart; our port
+  with H's labels rejects it too (`sigH`, below).  The counterexample is about H's comparison
+  over K1's label model.
 * Orientation and port order are not lost: wrong orientations (central or not), a mislabelled
   port and swapped input ports of `m` are rejected by H as by K2.
 * Coverage: H never compares the regular points of singular slices, nor singular points that are
@@ -103,6 +106,43 @@ example : sameChains (chainSet labOps (G 2 eff) 2) (chainSet labOps (G 2 Mon.e) 
 /-- The filter with reference witness rejects it. -/
 example : filteredCheck Mon 2 eff = false := by decide +kernel
 
+/-! ## Against homotopy-rs itself: the counterexample needs K1's labels
+
+Built in homotopy-core at `c51f0cd7` from `e`'s own cone, H's `eff` passes `check(true)` and
+is **rejected** by `typecheck` (`IllTyped`), with either labelling of the middle `x`.  H labels
+the two target `x`s of `e` differently, `(Target, 0, {[r₀]})` and `(Target, 0, {[r₁]})`, while K1
+identifies them into the one port `(source, 1, [[]])` of `e`.  With H's labels our port rejects
+`eff` too and still accepts `e`: the divergence is in the label model, not in `hcCheck`. -/
+
+def lS1 : FrameLabel := ⟨⟨.source, 1⟩, [[]]⟩
+def lT1 : FrameLabel := ⟨⟨.target, 1⟩, [[]]⟩
+def lR0 : FrameLabel := ⟨⟨.target, 0⟩, [[.regular 0]]⟩
+def lR1 : FrameLabel := ⟨⟨.target, 0⟩, [[.regular 1]]⟩
+def lF : FrameLabel := ⟨⟨.target, 0⟩, [[.singular 0]]⟩
+def xeH (l : FrameLabel) : Rew 0 := (Rew0.step gx ge (some l) : Rew0)
+def feH : Rew 0 := (Rew0.step gf ge (some lF) : Rew0)
+
+/-- `e` with `k` outputs, with H's labels (the regular slices of the backward cone are `regs`). -/
+def eH (regs : List FrameLabel) (k : Nat) : Diag 2 :=
+  (⟨(⟨(gx : Diag 0), []⟩ : DiagN (Diag 0) (Rew 0)),
+    [⟨([⟨0, ⟨[], ⟨xeH lS1, xeH lT1⟩, [xeH lS1], []⟩⟩] : List (Cone (Rew 0))),
+      ([⟨0, ⟨List.replicate k fcs, ⟨xeH lS1, xeH lT1⟩, regs.map xeH, List.replicate k feH⟩⟩] :
+        List (Cone (Rew 0)))⟩]⟩ : DiagN (Diag 1) (Rew 1))
+
+/-- `Mon`'s signature with H's ports for `e` and the two composites `x → f → e`. -/
+def sigH : Signature :=
+  { gens := Mon.sig.gens.map fun g => if g.gen.id = 3 then
+      ⟨⟨3, 2⟩, true, [(lS1, ⟨0, 0⟩), (lT1, ⟨0, 0⟩), (lR0, ⟨0, 0⟩), (lR1, ⟨0, 0⟩), (lF, ⟨1, 1⟩)]⟩ else g
+    rules := [⟨some ⟨⟨.source, 0⟩, [[]]⟩, ⟨1, 1⟩, some lF, ⟨3, 2⟩, some lR0⟩,
+              ⟨some ⟨⟨.target, 0⟩, [[]]⟩, ⟨1, 1⟩, some lF, ⟨3, 2⟩, some lR1⟩] ++ Mon.sig.rules }
+
+def conesH : List (Option (Σ n, Diag n)) := Mon.cones.set 3 (some ⟨2, eH [lR0, lR1] 1⟩)
+
+/-- With H's labels: `e` is accepted, both labellings of `eff` are rejected, as in homotopy-rs. -/
+example : hcCheckW sigH conesH 2 (eH [lR0, lR1] 1) = true ∧
+    hcCheckW sigH conesH 2 (eH [lR0, lR1, lR1] 2) = false ∧
+    hcCheckW sigH conesH 2 (eH [lR0, lR0, lR1] 2) = false := by decide +kernel
+
 /-! ## Orientation and port order are not lost -/
 
 /-- Relabel the 0-cells and frame labels of a rewrite. -/
@@ -149,7 +189,7 @@ example : ¬ LocalTyped Mon 2 negM ∧ ¬ LocalTyped Mon 2 negF ∧ ¬ LocalType
 /-- The points of a code that H never compares, with K2's verdict on each. -/
 def uncovered (m : Nat) (d : Diag m) : List (List Height × Bool) :=
   match decD Mon.sig m d with
-  | some X => ((Diagram.Typing.points Mon.sig m d).filter fun p => p ∉ hcCovered Mon m X).map
+  | some X => ((Diagram.Typing.points Mon.sig m d).filter fun p => p ∉ hcCovered Mon.sig m X).map
       fun p => (p, pointOK Mon m d p)
   | none => []
 
