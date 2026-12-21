@@ -18,6 +18,7 @@ public import FCT.Truss.Coarsening
 public import FCT.Truss.LabelledCoarsening
 public import FCT.Truss.BundleCoarsening
 public import FCT.Truss.LabelledBundleCoarsening
+public import FCT.Truss.BaseChange
 public import FCT.Truss.TowerCoarsening
 public import FCT.Truss.TopNormalisation
 public import FCT.Truss.TopReflection
@@ -40,7 +41,8 @@ into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`);
 coarsenings, their retained-set classification and the one-level labelled normal form
 (`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); bundle coarsenings over a fixed base,
 their retained-family classification and the fixed-base labelled normal form
-(`FCT.Truss.BundleCoarsening`, `FCT.Truss.LabelledBundleCoarsening`); and coarsenings of towers,
+(`FCT.Truss.BundleCoarsening`, `FCT.Truss.LabelledBundleCoarsening`), with base change of normal
+forms along arbitrary base maps (`FCT.Truss.BaseChange`); and coarsenings of towers,
 with the top-then-lower factorisation as a theorem (`FCT.Truss.TowerCoarsening`); the top
 normaliser of a labelled tower, Wei's Construction 2.41 and Lemmas 2.42–2.43
 (`FCT.Truss.TopNormalisation`); Prop. 2.44 and Thm. 2.45 as an instance of
