@@ -1,5 +1,7 @@
-import Mathlib.Order.Fin.Basic
-import Mathlib.Data.List.Count
+module
+
+public import Mathlib.Order.Fin.Basic
+public import Mathlib.Data.List.Count
 
 /-!
 # Diagram.Theory.Shape.Level — the mathematical model
@@ -27,6 +29,8 @@ regular heights; length `0` is allowed.  `comp f g` is `f ≫ g`.  Morphisms are
 data plus a separate validity predicate, so the five relations of §2.2 stay
 apart: `=` on `Obj` is structural equality of dense models only.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Shape
 

@@ -1,4 +1,6 @@
-import Diagram.Core.Check
+module
+
+public import Diagram.Core.Check
 
 /-!
 # Diagram.Core.Examples — the K0 example codes
@@ -23,6 +25,8 @@ The composition table lists `(x →f) ≫ (f → m)` for each pair, which is exa
 the geometry of `∂m`: e.g. the target end of the first input wire is the middle
 region.  K1 will compute these tables from boundaries; here they are data.
 -/
+
+@[expose] public section
 
 namespace Diagram.Core.Examples
 
