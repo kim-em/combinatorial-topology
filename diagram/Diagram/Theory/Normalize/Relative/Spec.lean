@@ -14,7 +14,7 @@ normalisation property** (HRV Prop `lemma:normalisation-correctness`):
 * `norm_least`: `d` factors through every degeneracy into `T` through which the
   whole sink factors — `d` is the least element of `Deg_S(T)`.
 
-From these and rigidity we derive, generically: uniqueness of the least element,
+From these (and `deg_rigid`: mutually inverse degeneracies are identities) we derive, generically: uniqueness of the least element,
 idempotence, and that normalisation commutes with post-composition by a degeneracy.
 -/
 
@@ -38,6 +38,8 @@ structure NormOps.Correct (O : NormOps L) : Prop where
   deg_id : ∀ a, L.ObjOK a → O.Deg (L.id a)
   deg_comp : ∀ d e, O.Deg d → O.Deg e → L.tgt d = L.src e → O.Deg (L.comp d e)
   deg_cancel : ∀ g d, L.MorOK g → O.Deg d → L.tgt g = L.src d → O.Deg (L.comp g d) → O.Deg g
+  deg_rigid : ∀ u v, O.Deg u → O.Deg v → L.tgt u = L.src v → L.tgt v = L.src u →
+    L.comp u v = L.id (L.src u) → L.comp v u = L.id (L.src v) → u = L.id (L.src u)
   deg_mono : ∀ g₁ g₂ d, L.MorOK g₁ → L.MorOK g₂ → O.Deg d → L.tgt g₁ = L.src d →
     L.tgt g₂ = L.src d → L.comp g₁ d = L.comp g₂ d → g₁ = g₂
   fac_comp : ∀ g d, L.MorOK g → O.Deg d → L.tgt g = L.src d → O.fac d (L.comp g d) = g
@@ -68,6 +70,7 @@ theorem NormOps.rigidBase_correct (hL : Lawful L) (isId : L.Mor → Bool)
     rw [hde, hL.id_comp e he.1]; exact he
   deg_cancel g d hg hd h hgd := by
     rw [comp_of_isid hL hg hd.2 h] at hgd; exact hgd
+  deg_rigid _ _ hu _ _ _ _ _ := hu.2
   deg_mono g₁ g₂ d h₁ h₂ hd e₁ e₂ e := by
     rwa [comp_of_isid hL h₁ hd.2 e₁, comp_of_isid hL h₂ hd.2 e₂] at e
   fac_comp g d hg hd h := comp_of_isid hL hg hd.2 h
@@ -99,7 +102,7 @@ theorem fac_spec {f d : L.Mor} (hd : O.Deg d) (h : Factors L f d) :
   rw [hO.fac_comp g d hg hd hgt]
   exact ⟨hg, hgt, rfl⟩
 
-/-- Degeneracies factoring through each other are equal (rigidity). -/
+/-- Degeneracies factoring through each other are equal (`deg_rigid`). -/
 theorem deg_antisymm {d₁ d₂ : L.Mor} (h₁ : O.Deg d₁) (h₂ : O.Deg d₂)
     (a : Factors L d₁ d₂) (b : Factors L d₂ d₁) : d₁ = d₂ := by
   obtain ⟨u, hu, hut, hud⟩ := a
@@ -117,7 +120,9 @@ theorem deg_antisymm {d₁ d₂ : L.Mor} (h₁ : O.Deg d₁) (h₂ : O.Deg d₂)
     (by rw [hL.tgt_comp _ _ (by rw [hut, sv]), hvt]) (hL.tgt_id _) e1
   have m2 := hO.deg_mono _ _ _ (hL.comp_ok _ _ hv hu (by rw [hvt, su])) (hL.id_ok _ (hL.src_ok _ o₂)) h₂
     (by rw [hL.tgt_comp _ _ (by rw [hvt, su]), hut]) (hL.tgt_id _) e2
-  have hrig := hL.rigid u v hu hv (by rw [hut, sv]) (by rw [hvt, su]) (by rw [m1, su]) (by rw [m2, sv])
+  have Du := hO.deg_cancel u d₂ hu h₂ hut (by rw [hud]; exact h₁)
+  have Dv := hO.deg_cancel v d₁ hv h₁ hvt (by rw [hvd]; exact h₂)
+  have hrig := hO.deg_rigid u v Du Dv (by rw [hut, sv]) (by rw [hvt, su]) (by rw [m1, su]) (by rw [m2, sv])
   have hsu : L.src u = L.src d₂ := (tgt_of_isid hL hrig).symm.trans hut
   rw [← hud, hrig, hsu, hL.id_comp _ o₂]
 

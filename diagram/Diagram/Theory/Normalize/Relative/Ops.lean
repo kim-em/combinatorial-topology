@@ -5,7 +5,7 @@ import Diagram.Theory.Normalize.Relative.Category
 
 `NormOps L` packages, for one level `L`, the operations of the relative normaliser:
 
-* `isId f` — the identity test (HRV's isomorphism test, under rigidity);
+* `isId f` — the identity test (HRV's isomorphism test when isomorphisms are identities);
 * `norm T S` — the degeneracy `d : N → T` of HRV Construction `constr:normalisation`
   (`2205.08952/arxiv.tex:1296–1351`) for the sink `S` of maps into `T`;
   `N = L.src d`;

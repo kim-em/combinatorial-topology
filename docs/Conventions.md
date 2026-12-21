@@ -198,6 +198,7 @@ unchanged; a failed step rolls back atomically.
 | `decode/version` | unknown schema or protocol version |
 | `decode/budget` | dimension, count or byte budget exceeded before allocation |
 | `decode/out-of-bounds` | index outside its `Fin` range |
+| `decode/duplicate-name` | a presentation or signature declares a name twice, or uses a reserved name (K1) |
 | `shape/monotone` | a singular map is not monotone, or its regular dual is wrong |
 | `shape/endpoint` | DD/HRV endpoint condition violated |
 | `shape/commute` | a required triangle or square does not commute |

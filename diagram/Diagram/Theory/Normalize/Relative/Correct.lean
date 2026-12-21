@@ -35,6 +35,9 @@ theorem NormOps.Correct.zz (hL : Lawful L) (hO : O.Correct) : O.zz.Correct where
   deg_id X hX := zz_deg_id hL hO X hX
   deg_comp d e hd he h := zz_deg_comp hL hO d e hd he h
   deg_cancel g d hg hd h hgd := zz_deg_cancel hL hO g d hg hd h hgd
+  deg_rigid u v hu hv h1 h2 e1 e2 :=
+    zz_rigid_of hL O.Deg (fun f g hf hg _ _ => hO.deg_rigid f g hf hg) u v hu.ok hv.ok
+      ⟨hu.singC, hu.regC⟩ ⟨hv.singC, hv.regC⟩ h1 h2 e1 e2
   deg_mono g₁ g₂ d h₁ h₂ hd e₁ e₂ e := zz_deg_mono hL hO g₁ g₂ d h₁ h₂ hd e₁ e₂ e
   fac_comp g d hg hd h := zz_fac_comp hL hO g d hg hd h
   norm_deg _ _ hT hS := normZ_deg hL hO hT hS
@@ -53,12 +56,14 @@ section Thin
 
 variable (P : Type) [PartialOrder P] [DecidableEq P]
 
-theorem thinOps_correct : (thinOps P).Correct := by
-  apply NormOps.rigidBase_correct (Lawful.ofPartialOrder P)
-  intro f _
+theorem thin_isId_iff (f : (Level.ofPreorder P).Mor) (_ : (Level.ofPreorder P).MorOK f) :
+    (thinOps P).isId f = true ↔ f = (Level.ofPreorder P).id ((Level.ofPreorder P).src f) := by
   rcases f with ⟨a, b⟩
   change decide (a = b) = true ↔ (a, b) = (a, a)
   simp [eq_comm]
+
+theorem thinOps_correct : (thinOps P).Correct :=
+  NormOps.rigidBase_correct (Lawful.ofPartialOrder P) _ (thin_isId_iff P)
 
 omit [DecidableEq P] in
 theorem thin_lawful (n : ℕ) : Lawful ((Level.ofPreorder P).iter n) := (Lawful.ofPartialOrder P).iter n
