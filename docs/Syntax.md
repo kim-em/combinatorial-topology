@@ -208,6 +208,7 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `type/parallel` | internal: boundary mismatch on attach/finish | `boundary {b} is {actual}, expected {expected}` |
 | `select/ambiguous` | internal: `expand` has several checked candidates, no `#k` | `the expansion has {m} checked candidates; add #k to choose` |
 | `move/no-colimit` | internal: `contract` has no (found, or proved absent) colimit | `the singular heights have no colimit …` (the reason) |
+| `unsupported/colimit` | internal: `contract` meets two distinct labels of maximal dimension (a least upper bound, if any, depends on the signature) | `two distinct labels share the maximal dimension: …` |
 | `move/no-expansion` | internal: `expand` has no candidate | the reason (`no component …`, `single component …`, …) |
 | `type/untyped` | internal: the move cell fails the typing gate | `the {move} is not locally typed: it is not a homotopy of the presentation` |
 | `select/no-match` | action: `exchange f… past s` with no neighbouring scalar mentioning `f…` | `no scalar layer next to layer {k} mentions {f…}` |

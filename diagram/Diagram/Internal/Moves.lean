@@ -141,7 +141,9 @@ def contractErr : Contract.CErr → MoveErr
   | .noDeltaColimit .. => ⟨"move/no-colimit",
       "the singular heights have no colimit (proved: two separating cocones)"⟩
   | .deltaUnknown => ⟨"move/no-colimit", "no colimit of the singular heights was found (absence not proved)"⟩
-  | .nonUniqueMax => ⟨"move/no-colimit", "the labels have no least upper bound: two distinct maximal labels"⟩
+  | .nonUniqueMax => ⟨"unsupported/colimit",
+      "two distinct labels share the maximal dimension: every upper bound lies above that dimension, \
+        and whether a least one exists depends on the signature (not computed)"⟩
   | .notConnected => ⟨"move/no-colimit", "the contraction diagram is not connected"⟩
   | .labelInconsistency => ⟨"move/no-colimit", "the cocone does not commute on labels"⟩
   | .emptyFibre k => ⟨"move/no-colimit", s!"an empty fibre over height {k} with different legs"⟩
