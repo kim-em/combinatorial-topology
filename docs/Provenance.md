@@ -45,3 +45,15 @@ encoding was adopted.
 
 No algorithm from H is used. No snippet from W, H or Q appears in this repository's `fct/FCT/Truss/`
 sources.
+
+## `diagram/`: contraction and expansion (K4, K5)
+
+Ideas and algorithm structure from H (`homotopy-core/src/contraction.rs`, `scaffold.rs`) and RV
+(arXiv:1902.03831 §3, `section3-contraction.tex`). No code was copied; the Lean is a fresh
+implementation over this repository's codes, and only its checkers are trusted.
+
+| ID | Native location | Origin | What was used | Modifications |
+|---|---|---|---|---|
+| K4-1 | `Diagram.Internal.Contract.colimitSucc`, `explodeEdges` | H `contraction.rs` `colimit_recursive`, `scaffold.rs` `explode`; RV Def. `zigzagcolimit` | The recursive scheme: explode the graph one level, solve the singular ordinals, restrict to each colimit height, recurse, concatenate. The edge kinds of the explosion (legs, sparse identities, regular and singular slices). | The `Δ` step ranges over all nodes (RV), not only sinks (H). Windows are cut by the Wraith dual of each node's cocone map (RV's restriction) instead of reverse reachability. Empty fibres force equal legs. No bias, no smoothing. |
+| K4-2 | `Diagram.Internal.Contract.colimit0` | H `contraction.rs` `colimit_base`, `collapse.rs` | Unique point of maximal dimension as apex; identity edges collapse; labels read off the edges into the apex. | Only the identity part of the collapse. Legs are propagated by composing labels with the signature's table, and disagreement is an error. Orientation counting is not ported: points of the top dimension must coincide. |
+| K4-3 | `Diagram.Theory.Contract.DDiag.solve` | H `contraction.rs` (condensation, priorities, `Ambiguous`) | SCC condensation of the singular ordinal constraints. | Own certificates and proofs: tightness gives the colimit (`colim_of_tight`); two edge-closed sets separating two elements prove that none exists (`noColim_of_cert`), via the two cocones into `[2]`. |
