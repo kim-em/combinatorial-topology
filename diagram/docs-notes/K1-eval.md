@@ -845,6 +845,36 @@ in each leg; a contraction is a forward cone with a backward keep.
 *Tests* (`Tests/Internal/EvalResolve3H.lean`). The EH contraction and half braid, a generator
 next to a contraction, and the associator resolve as expected, by `decide +kernel`.
 
+## 8r. The resolution theorem in dimension 3, from the one-cospan lemma
+
+`Eval/ResolveTyped3.lean`.
+
+`ConeClassified P d` (K2's `cone3_classify`, #260, conditional on `PassiveCov` and `MergeCover`)
+says every cone of every cospan is a disjoint merge cone. With the reader (§8q) every cospan is
+then read as a step whose cones are canonical (`decodeStep_of_classified`, under `Tagged`,
+`Tagged3`, `Tagged3Bwd`).
+
+`StepsLand` is the one-cospan lemma, the analogue of `height_of_typed`. From heights typed on the
+source word that code the regular slice below cospan `j`, the step read off it is typed
+(`MStep.OK`), and its next heights code the regular slice above. `resolve3H_of_land` chains it
+from the top, as `hchain_of_typed` does. `Cell.resolve3H?_isSome_of_typed` is the resolution
+theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-diagram
+(`wEnd`, `resolveH`; the 2-dimensional theorem gives these for typed, unit-free sources), and
+`StepsLand`.
+
+**Open: `StepsLand`.** For each segment of a classified cospan it must derive `MCospOK`:
+* the slice bookkeeping: cone sources are the slice cospans at their index (checker, as
+  `succ_fwd_source`), the keep sides carry the merged heights (cone target equals the slice above
+  at the keep's position), the heights after all segments code the slice above, and both slices
+  are typed with the same final word (the 2-dimensional theorem on the slices, globularity);
+* `Sorts` of both cones, a Schedule-style argument over the pieces: an inserted event moves only
+  past events of items to its right, which lie right of its target block at every stage, by
+  `DisjointOf`;
+* `cells` and `apply`: each 3-cell is typed on `canon` (its block in `W₀` is `d.w`, recorded by the
+  apex cone of the target, which the checker matches with the slice letters), and partners with
+  equal targets have equal items up to heights, so `canon'` of the forward cone is `canon` of the
+  backward cone.
+
 ## 9. Not done (next deliveries)
 
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
