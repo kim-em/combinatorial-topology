@@ -14,6 +14,7 @@ neighbourhoods, `LocalTyped`). Sources: homotopy-rs (H) at `c51f0cd7`, `collapse
 | `Diagram/Collapse/Chains.lean` | H's comparison data: strata, the center (`center`, `centerOK`), chains to the center (`chainsTo`), collapsed chains (`collapseChain`, Rust's `dedup_by`), label vectors (`chainLabels`), the set `chainSet`, `sameChains`, and `chainsOK` (collapsed chains are chains of the quotient). |
 | `Diagram/Collapse/Check.lean` | H's typechecker on dense diagrams: `targetsOf`, `targetPoints`, `dimOK`, `hcPointOK`, `hcCheckD`, `hcCheck`; `hcCovered` (the points H compares); `filteredCheck` and `filteredCheck_sound`. |
 | `Tests/Collapse/Compare.lean` | Gate (ii) on the monoid: H accepts the typed generators and composites; the counterexample `eff`; mutants for orientation and port order; coverage. |
+| `Tests/Collapse/Reverse.lean`, `scripts/k3-search.py` | Gate (iii): the bounded counterexample search and a kernel-checked sample. |
 | `Tests/Collapse/Quotient.lean` | Kernel checks on K1's monoid: certificates of `m`, `(m f);m`, `f m`; rejected certificates; the non-sequential batch and the non-confluence of single steps on `e`; independence of keep rule and sibling order. |
 
 ## 2. The specification (gate i)
@@ -155,7 +156,37 @@ and `keep` segments are identities. On `m`, `(m f);m` and the associator every s
 `filteredCheck = hcCheck && checkLocal`, with `filteredCheck_sound` from `checkLocal_iff`. A
 rejection by `hcCheck` alone is a sound refutation only if the reverse implication (gate iii) holds.
 
-## 5. Open
+## 5. Gate (iii): reverse implication and complexity — search done, no counterexample
 
-- Gate (iii): the reverse implication (`LocalTyped → hcCheck`) and the complexity gain. Do the
-  bounded counterexample search first.
+**Bounded search** (`scripts/k3-search.py`). The space is every composite 2-cell of K1's monoid with
+at most three layers of at most three atoms from `f`, `m`, `e`, and widths at most three:
+- 2569 expressions, of which 2548 elaborate (the other 21 are not composable);
+- plus the associator and the degenerate diagrams `weakUnit f`, `identity m`, `weakUnit m`,
+  `weakUnit e`.
+
+On every one, the K0 check, `hcCheck` and `checkLocal` all return `true`. So there is no
+counterexample to `LocalTyped → hcCheck` (and none to gate (ii)) in this space. Each class is
+re-checked in the kernel on a sample (`Tests/Collapse/Reverse.lean`).
+
+**Timings** (`#eval`, our ports, not homotopy-rs). Over the 2548 composites `hcCheck` takes 51 s
+in total and `checkLocal` 549 s, about 11× more. On the associator the times are 2.3 s and 127 s,
+and on `weakUnit m` 0.01 s and 1.7 s. On a few tiny diagrams `hcCheck` is up to 2× slower. This is
+evidence for a complexity gain, not a complexity theorem.
+
+**Not proved.** The reverse implication in general. Its natural route is:
+1. collapse is invariant under identity padding, so `chainSet (Id^{m-k} ⟦g⟧) = chainSet ⟦g⟧`;
+2. normal forms that agree give equal chain sets;
+3. coverage, i.e. points that H skips are typed whenever the covered ones are.
+
+Each step depends on H's batch semantics (§3), which is not a sequence of single collapses, so (1)
+needs an argument about snapshots. Until this is proved, a rejection by `hcCheck` is not a
+refutation. The quotient remains a proposal filter, and every acceptance needs `checkLocal`
+(`filteredCheck`).
+
+## 6. Open
+
+- The reverse implication (above), and a search over richer signatures: braidings, generators with
+  identified boundary points other than `e`, and 3-cells with whiskering, which the `diagram%`
+  elaborator does not yet support.
+- Whether homotopy-rs, under its own label identifications, has a multiplicity counterexample like
+  `eff` (§4).
