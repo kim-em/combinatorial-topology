@@ -102,21 +102,42 @@ variable (P : CheckedPres)
 def mNext (m m' : MergeG) (hs : List (List Event)) : List (List Event) :=
   hs.take m.j ++ ((m'.src P).getD [] ++ hs.drop (m.j + m.n))
 
-/-- **A merge cospan is typed** on the heights `hs` on `w`: a forward cone `m` and a backward
-cone `m'` at the same index; the source heights of `m` are those of `hs` at its index; both
+/-- **A merge cospan is typed** on the heights `hs` on `w`: a forward cone `m` at position `m.j`
+and a backward cone `m'`; the source heights of `m` are those of `hs` at its position; both
 sorts are valid; the 3-cells are typed on the canonical order of `m`, on the word below the cone,
-and end at the canonical order of `m'`; and the heights after the cospan are typed. -/
-def MCospOK (a b : Nat) (w : Word) (hs : List (List Event)) (m m' : MergeG) : Prop :=
-  seqOK P a b w (flat hs) ∧ m.back = false ∧ m'.back = true ∧ m'.j = m.j ∧
-    m.j + m.n ≤ hs.length ∧ m.src P = some ((hs.drop m.j).take m.n) ∧ (m'.src P).isSome ∧
-    m.Sorts P ∧ m'.Sorts P ∧
-    seq3OK P a b (seqApply P w (flat (hs.take m.j))) (m.canon P) (m.cells P) ∧
-    seq3Apply P (m.canon P) (m.cells P) = m'.canon P ∧
-    seqOK P a b w (flat (mNext P m m' hs))
+and end at the canonical order of `m'`; and the heights after the cospan are typed and end at the
+same word. The index of `m'` is not used: in a cospan with several cones it is its position in the
+regular slice above (`Eval.MergeSeg`). -/
+structure MCospOK (a b : Nat) (w : Word) (hs : List (List Event)) (m m' : MergeG) : Prop where
+  ok : seqOK P a b w (flat hs)
+  back : m.back = false
+  back' : m'.back = true
+  len : m.j + m.n ≤ hs.length
+  src : m.src P = some ((hs.drop m.j).take m.n)
+  src' : (m'.src P).isSome
+  sorts : m.Sorts P
+  sorts' : m'.Sorts P
+  cells : seq3OK P a b (seqApply P w (flat (hs.take m.j))) (m.canon P) (m.cells P)
+  apply : seq3Apply P (m.canon P) (m.cells P) = m'.canon P
+  next : seqOK P a b w (flat (mNext P m m' hs))
+  tgt : seqApply P w (flat (mNext P m m' hs)) = seqApply P w (flat hs)
+
+theorem mCospOK_iff (a b : Nat) (w : Word) (hs : List (List Event)) (m m' : MergeG) :
+    MCospOK P a b w hs m m' ↔ seqOK P a b w (flat hs) ∧ m.back = false ∧ m'.back = true ∧
+      m.j + m.n ≤ hs.length ∧ m.src P = some ((hs.drop m.j).take m.n) ∧ (m'.src P).isSome ∧
+      m.Sorts P ∧ m'.Sorts P ∧
+      seq3OK P a b (seqApply P w (flat (hs.take m.j))) (m.canon P) (m.cells P) ∧
+      seq3Apply P (m.canon P) (m.cells P) = m'.canon P ∧
+      seqOK P a b w (flat (mNext P m m' hs)) ∧
+      seqApply P w (flat (mNext P m m' hs)) = seqApply P w (flat hs) :=
+  ⟨fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ =>
+      ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩,
+    fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ =>
+      ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩⟩
 
 instance (a b : Nat) (w : Word) (hs : List (List Event)) (m m' : MergeG) :
-    Decidable (MCospOK P a b w hs m m') := by
-  unfold MCospOK; infer_instance
+    Decidable (MCospOK P a b w hs m m') :=
+  decidable_of_iff _ (mCospOK_iff P a b w hs m m').symm
 
 /-- The code of a merge cospan. -/
 def mCode (m m' : MergeG) : Option (Cospan (Rew 2)) :=
@@ -134,8 +155,8 @@ variable {a b : Nat} {w : Word} {hs : List (List Event)} {m m' : MergeG}
 include h
 
 /-- The source heights of `m'`. -/
-theorem src' : m'.src P = some ((m'.src P).getD []) := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp h.2.2.2.2.2.2.1
+theorem src'_eq : m'.src P = some ((m'.src P).getD []) := by
+  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp h.src'
   rw [hx]; rfl
 
 omit h in
@@ -152,17 +173,17 @@ theorem flat_next : flat (mNext P m m' hs) = flat (hs.take m.j) ++
   simp only [mNext, flat_append]
 
 theorem ok₁ : seqOK P a b w (flat (hs.take m.j)) :=
-  ((seqOK_append P).mp ((MCospOK.flat_split (hs := hs) (m := m)) ▸ h.1)).1
+  ((seqOK_append P).mp ((MCospOK.flat_split (hs := hs) (m := m)) ▸ h.ok)).1
 
 theorem okX : seqOK P a b (seqApply P w (flat (hs.take m.j))) (flat ((hs.drop m.j).take m.n)) :=
-  ((seqOK_append P).mp ((seqOK_append P).mp ((MCospOK.flat_split (hs := hs) (m := m)) ▸ h.1)).2).1
+  ((seqOK_append P).mp ((seqOK_append P).mp ((MCospOK.flat_split (hs := hs) (m := m)) ▸ h.ok)).2).1
 
 theorem ok₂ : seqOK P a b (seqApply P (seqApply P w (flat (hs.take m.j)))
     (flat ((hs.drop m.j).take m.n))) (flat (hs.drop (m.j + m.n))) :=
-  ((seqOK_append P).mp ((seqOK_append P).mp ((MCospOK.flat_split (hs := hs) (m := m)) ▸ h.1)).2).2
+  ((seqOK_append P).mp ((seqOK_append P).mp ((MCospOK.flat_split (hs := hs) (m := m)) ▸ h.ok)).2).2
 
 theorem okX' : seqOK P a b (seqApply P w (flat (hs.take m.j))) (flat ((m'.src P).getD [])) :=
-  ((seqOK_append P).mp ((seqOK_append P).mp ((MCospOK.flat_next (P := P) (hs := hs) (m := m) (m' := m')) ▸ h.2.2.2.2.2.2.2.2.2.2.2)).2).1
+  ((seqOK_append P).mp ((seqOK_append P).mp ((MCospOK.flat_next (P := P) (hs := hs) (m := m) (m' := m')) ▸ h.next)).2).1
 
 end MCospOK
 
@@ -188,11 +209,11 @@ include G in
 theorem mid_tgt (h : MCospOK P a b w hs m m') :
     seqApply P (seqApply P w (flat (hs.take m.j))) (flat ((m'.src P).getD [])) =
       seqApply P (seqApply P w (flat (hs.take m.j))) (flat ((hs.drop m.j).take m.n)) := by
-  have s := G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.2.2.2.2.2.1
-    h.2.2.2.2.2.2.2.1
-  have s' := G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.src'
-    h.2.2.2.2.2.2.2.2.1
-  rw [← s'.tgt h.okX', ← h.2.2.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2.1.apply_tgt, s.tgt h.okX]
+  have s := G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.src
+    h.sorts
+  have s' := G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.src'_eq
+    h.sorts'
+  rw [← s'.tgt h.okX', ← h.apply, h.cells.apply_tgt, s.tgt h.okX]
 
 include G in
 theorem next_tgt (h : MCospOK P a b w hs m m') :
@@ -206,23 +227,23 @@ noncomputable def mergeMid (h : MCospOK P a b w hs m m') :
         h.okX rfl ⟶
       G.evalSeqTo a b (seqApply P w (flat (hs.take m.j))) _ (flat ((m'.src P).getD []))
         h.okX' (G.mid_tgt h) :=
-  have s := G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.2.2.2.2.2.1
-    h.2.2.2.2.2.2.2.1
-  have s' := G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.src'
-    h.2.2.2.2.2.2.2.2.1
-  have hc := h.2.2.2.2.2.2.2.2.2.1
+  have s := G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.src
+    h.sorts
+  have s' := G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.src'_eq
+    h.sorts'
+  have hc := h.cells
   (s.iso h.okX rfl).hom ≫
     G.evalSeq3 (m.canon P) (s.ok h.okX) ((s.tgt h.okX).trans rfl) (m.cells P) hc ≫
-    eqToHom (G.evalSeqTo_congr h.2.2.2.2.2.2.2.2.2.2.1 _ (s'.ok h.okX') _
+    eqToHom (G.evalSeqTo_congr h.apply _ (s'.ok h.okX') _
       ((s'.tgt h.okX').trans (G.mid_tgt h))) ≫
     (s'.iso h.okX' (G.mid_tgt h)).inv
 
 /-- **The value of a merge cospan**: the sort of the forward cone, its 3-cells, and the inverse
 of the sort of the backward cone, in the context of the heights below and above. -/
 noncomputable def mergeVal (h : MCospOK P a b w hs m m') (hF : seqApply P w (flat hs) = F) :
-    G.evalSeqTo a b w F (flat hs) h.1 hF ⟶
-      G.evalSeqTo a b w F (flat (mNext P m m' hs)) h.2.2.2.2.2.2.2.2.2.2.2
-        ((G.next_tgt h).trans hF) :=
+    G.evalSeqTo a b w F (flat hs) h.ok hF ⟶
+      G.evalSeqTo a b w F (flat (mNext P m m' hs)) h.next
+        (h.tgt.trans hF) :=
   have hF₂ : seqApply P (seqApply P (seqApply P w (flat (hs.take m.j)))
       (flat ((hs.drop m.j).take m.n))) (flat (hs.drop (m.j + m.n))) = F := by
     rw [← hF, (MCospOK.flat_split (hs := hs) (m := m)), seqApply_append, seqApply_append]

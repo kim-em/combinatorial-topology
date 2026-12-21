@@ -6,6 +6,8 @@ import Tests.Internal.EvalResolve
 import Tests.Internal.EvalNormal
 import Tests.Internal.EvalRegMin
 import Tests.Internal.EvalMergeVal
+import Tests.Internal.EvalMergeSeg
+import Diagram.Internal.Eval.ResolveTyped3
 
 /-!
 # Axiom audit of K1-eval
@@ -356,6 +358,14 @@ open Diagram.Internal.Eval
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.decodeStep_code
 
+/-- info: 'Diagram.Internal.Eval.decodeStep_of_classified' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.decodeStep_of_classified
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_typed
+
 /-- info: 'Diagram.Internal.Eval.resolve3H_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.resolve3H_sound
@@ -387,6 +397,22 @@ open Diagram.Internal.Eval
 /-- info: 'K1EvalMergeValTest.okθ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1EvalMergeValTest.okθ
+
+/-- info: 'Diagram.Internal.Eval.Gens3.mstepVal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3.mstepVal
+
+/-- info: 'K1EvalMergeSegTest.okC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalMergeSegTest.okC
+
+/-- info: 'Diagram.Internal.Eval.readMergeG_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.readMergeG_isSome
+
+/-- info: 'Diagram.Internal.Eval.decodeStep_code' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.decodeStep_code
 
 /-- info: 'Diagram.Internal.Eval.Gens2G.blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
