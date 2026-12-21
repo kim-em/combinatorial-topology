@@ -13,6 +13,8 @@ import Diagram.Typing.Typed
   split (`h ≫ e = f`).
 * **Anticontraction**: when only one leg factors, the expansion propagates by an antipushout
   (homotopy-rs `antipushout`); the result passes `checkExpand` and replays from its branch.
+* **Typing in dimension 4**: the move cells of these expansions are homotopies, also
+  through the tactic.
 * **Factorisation**: level-zero labels are solved from the composition table; an impossible
   reordering has no factorisation.
 * **Replay**: every candidate is rebuilt from its branch alone, and a wrong branch fails. -/
@@ -175,6 +177,36 @@ def srcOf3 (d : Diag 3) (r : Rew 3) : Except CoreError (Diag 3) := (ops Beads.si
   expandReplay Beads.sig cross [.singular 0] (.singular 0, .singular 0) true br == some r
 -- neither leg of `twice` factors through `beads' → side`: no anticontraction either
 #guard expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) true = []
+
+/-! ## Typing in dimension 4
+
+The move cells of the expansions inside a 3-diagram are homotopies (`checkLocalF`, the typing
+gate), and the `expand … in s0` step passes all its gates. -/
+
+/-- The move cell of an expansion `r` of the target `d`. -/
+def cell4 (d : Diag 3) (r : Rew 3) : Diag 4 := Diag.mk d [⟨Rew.id 3, r⟩]
+
+#guard prop.all fun (r, _) => checkLocalF Beads 4 (cell4 twice r)
+#guard antiHalf.all fun (r, _) => checkLocalF Beads 4 (cell4 half r)
+#guard antiCross.all fun (r, _) => checkLocalF Beads 4 (cell4 cross r)
+#guard antiCrossF.all fun (r, _) => checkLocalF Beads 4 (cell4 cross r)
+-- the step: propagation (`twice`) and anticontraction (`half`, `cross`); the other split of
+-- `twice` and `half` does not propagate
+#guard [twice, half, cross].map (fun d => [true, false].map fun fw =>
+  match Diagram.Internal.Moves.expandStep Beads (Diag.identity d) [.singular 0]
+    (.singular 0, .singular 0) fw none with
+  | .ok _ => "ok"
+  | .error e => e.code) =
+  [["move/no-expansion", "ok"], ["move/no-expansion", "ok"], ["ok", "ok"]]
+
+/-- The split inside `twice`, through the tactic (the path `in s0` ends at the line break). -/
+def twiceSplit : Cell Beads 4 twice (Diag.weakUnit beads) := by
+  diagram internal using Beads
+    start twice
+    expand at target s0 s0 backward in s0
+    finish Diag.weakUnit beads
+
+#guard checkLocalF Beads 4 twiceSplit.code
 
 /-! ## Factorisation -/
 
