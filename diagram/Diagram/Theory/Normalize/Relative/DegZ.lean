@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Spec
+module
+
+public import Diagram.Theory.Normalize.Relative.Spec
 
 /-!
 # Degeneracies at `L.zz`
@@ -10,6 +12,8 @@ left-cancellable (HRV `lemma:degeneracy-closure`) and monic (HRV
 `lemma:degeneracy-monomorphism`); the identity test and the factoring operation
 are correct.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

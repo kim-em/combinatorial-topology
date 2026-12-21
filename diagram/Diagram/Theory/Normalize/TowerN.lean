@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Total
-import Diagram.Theory.Reflection
+module
+
+public import Diagram.Theory.Normalize.Total
+public import Diagram.Theory.Reflection
 
 /-!
 # Diagram.Theory.Normalize.TowerN — towers of any height, the recursion, and its condition
@@ -38,6 +40,8 @@ through `Diagram.Theory.Reflection` one level at a time.
     pin is nontrivially labelled.  `Tests.Normalize.TowerN` shows that compatibility,
     and terminality itself, fail in the law-free model in general.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize
 
