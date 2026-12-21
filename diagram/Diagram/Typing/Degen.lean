@@ -380,4 +380,179 @@ theorem nbRes_sing (Z : Zigzag L) (j : Nat) (h : j < Z.len) (q : List Height) :
     · omega
   all_goals (obtain ⟨i, hi⟩ := i; dsimp only at hi; obtain rfl : i = 0 := (by omega); rfl)
 
+/-! ## A weak unit normalises like an identity -/
+
+/-- The degeneracy of the identity zigzag on `N` into the weak unit on `N`. -/
+def unitDeg {L : Level} (N : L.Obj) : ZMap L where
+  dom := Zigzag.identity N
+  cod := Zigzag.weakUnit N
+  sing := Fin.elim0
+  reg := regDual Fin.elim0
+  singC := Fin.elim0
+  regC := fun _ => L.id N
+
+theorem unitDeg_deg {L : Level} (hL : Lawful L) {O : NormOps L} (hO : O.Correct) {N : L.Obj}
+    (hN : L.ObjOK N) : NormOps.DegZ O.Deg (unitDeg N) where
+  ok :=
+    { dom_ok := ⟨fun _ => hN, fun j => j.elim0, fun j => j.elim0, fun j => j.elim0,
+        fun j => j.elim0, fun j => j.elim0, fun j => j.elim0, fun j => j.elim0⟩
+      cod_ok := ⟨fun _ => hN, fun _ => hN, fun _ => hL.id_ok _ hN, fun _ => hL.id_ok _ hN,
+        fun _ => hL.src_id _, fun _ => hL.tgt_id _, fun _ => hL.src_id _, fun _ => hL.tgt_id _⟩
+      mono := fun j => j.elim0
+      reg_eq := rfl
+      singC_ok := fun j => j.elim0
+      regC_ok := fun _ => hL.id_ok _ hN
+      singC_src := fun j => j.elim0
+      singC_tgt := fun j => j.elim0
+      regC_src := fun _ => hL.src_id _
+      regC_tgt := fun _ => hL.tgt_id _
+      left := fun _ j => j.elim0
+      right := fun _ j => j.elim0
+      inner := fun j => j.elim0
+      empty := fun _ _ => rfl }
+  strict := fun j => j.elim0
+  singC := fun j => j.elim0
+  regC := fun _ => hO.deg_id _ hN
+  unhit := fun _ _ => by
+    change O.Deg (L.comp (L.id N) (L.id N))
+    rw [show L.comp (L.id N) (L.id N) = L.id N by
+      have := hL.id_comp (L.id N) (hL.id_ok _ hN); rwa [hL.src_id] at this]
+    exact hO.deg_id _ hN
+
+/-- **A weak unit has the normal form of the identity.** -/
+theorem nf_weakUnit (hL : LabelLawful sig) (n : Nat) {N : (LL sig n).Obj}
+    (hN : (LL sig n).ObjOK N) :
+    nf sig (n + 1) (Zigzag.weakUnit N) = nf sig (n + 1) (Zigzag.identity N) :=
+  nf_deg hL (n + 1) (δ := unitDeg N)
+    (unitDeg_deg ((lawful_labLevel hL).iter n) (labOps_correct hL n) hN)
+
+/-! ## Invariance under inserting identity levels at the top -/
+
+/-- A degeneracy that inserts identity levels at the top level only: the components are
+identities, and every singular height of the codomain that is not hit is an identity level. -/
+structure TopDeg {L : Level} (δ : ZMap L) : Prop where
+  ok : δ.OK
+  strict : StrictMono δ.sing
+  singC : ∀ j, δ.singC j = L.id (δ.dom.sing j)
+  regC : ∀ i, δ.regC i = L.id (δ.dom.reg (δ.reg i))
+  unhitF : ∀ t, (∀ k, δ.sing k ≠ t) → δ.cod.fwd t = L.id (δ.cod.reg t.castSucc)
+  unhitB : ∀ t, (∀ k, δ.sing k ≠ t) → δ.cod.bwd t = L.id (δ.cod.reg t.succ)
+
+section TopDeg
+
+variable {L : Level} (hL : Lawful L) {δ : ZMap L} (hδ : TopDeg δ)
+include hL hδ
+
+theorem TopDeg.reg_eq (i : Fin (δ.cod.len + 1)) : δ.cod.reg i = δ.dom.reg (δ.reg i) := by
+  rw [← hδ.ok.regC_tgt i, hδ.regC i, hL.tgt_id]
+
+theorem TopDeg.reg_castSucc (k : Fin δ.dom.len) : δ.reg (δ.sing k).castSucc = k.castSucc := by
+  rw [hδ.ok.reg_eq]; exact regDual_castSucc_hit hδ.strict k
+
+theorem TopDeg.reg_succ (k : Fin δ.dom.len) : δ.reg (δ.sing k).succ = k.succ := by
+  rw [hδ.ok.reg_eq]; exact regDual_succ_hit hδ.strict k
+
+theorem TopDeg.sing_eq (k : Fin δ.dom.len) : δ.cod.sing (δ.sing k) = δ.dom.sing k := by
+  rw [← hδ.ok.singC_tgt k, hδ.singC k, hL.tgt_id]
+
+theorem TopDeg.fwd_eq (k : Fin δ.dom.len) : δ.cod.fwd (δ.sing k) = δ.dom.fwd k := by
+  have e := hδ.ok.left _ k (hδ.reg_castSucc hL k) rfl
+  rw [hδ.singC k, hδ.regC, hδ.reg_castSucc hL k] at e
+  have h1 := hL.comp_id _ (hδ.ok.dom_ok.fwd_ok k)
+  rw [hδ.ok.dom_ok.fwd_tgt] at h1
+  have h2 := hL.id_comp _ (hδ.ok.cod_ok.fwd_ok (δ.sing k))
+  rw [hδ.ok.cod_ok.fwd_src, hδ.reg_eq hL, hδ.reg_castSucc hL k] at h2
+  rw [← h1, e, h2]
+
+theorem TopDeg.bwd_eq (k : Fin δ.dom.len) : δ.cod.bwd (δ.sing k) = δ.dom.bwd k := by
+  have e := hδ.ok.right _ k (hδ.reg_succ hL k) rfl
+  rw [hδ.singC k, hδ.regC, hδ.reg_succ hL k] at e
+  have h1 := hL.comp_id _ (hδ.ok.dom_ok.bwd_ok k)
+  rw [hδ.ok.dom_ok.bwd_tgt] at h1
+  have h2 := hL.id_comp _ (hδ.ok.cod_ok.bwd_ok (δ.sing k))
+  rw [hδ.ok.cod_ok.bwd_src, hδ.reg_eq hL, hδ.reg_succ hL k] at h2
+  rw [← h1, e, h2]
+
+theorem TopDeg.unhit_sing (t : Fin δ.cod.len) (ht : ∀ k, δ.sing k ≠ t) :
+    δ.cod.sing t = δ.cod.reg t.castSucc ∧ δ.cod.reg t.succ = δ.cod.reg t.castSucc := by
+  have a := hδ.ok.cod_ok.fwd_tgt t
+  have b := hδ.ok.cod_ok.bwd_tgt t
+  rw [hδ.unhitF t ht, hL.tgt_id] at a
+  rw [hδ.unhitB t ht, hL.tgt_id] at b
+  exact ⟨a.symm, b.trans a.symm⟩
+
+end TopDeg
+
+/-- `resSing` on an identity level is the weak unit on the restriction. -/
+theorem resSing_id (L : Level) (n : Nat) (A : (L.iter n).Obj) (q : List Height) :
+    resSing (NbOps.iter L n) A A A ((L.iter n).id A) ((L.iter n).id A) q =
+      ((NbOps.iter L n).nbhd A q).bind fun e =>
+        ((NbOps.iter L n).restrict A e).map Zigzag.weakUnit := by
+  unfold resSing
+  rcases (NbOps.iter L n).nbhd A q with _ | e
+  · rfl
+  simp only [Option.bind_some]
+  rcases hr : (NbOps.iter L n).restrict A e with _ | N
+  · rcases (NbOps.iter L n).pullback ((L.iter n).id A) e with _ | ⟨eA, fA⟩
+    · rfl
+    simp only [Option.bind_some]
+    rcases (NbOps.iter L n).restrict A eA <;> simp
+  · simp only [pullback_id_iter L n A e N hr, Option.bind_some, hr, Option.map_some]
+    congr 1
+    refine zigzag_ext rfl (fun i => ?_) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+    by_cases h : i.val = 0 <;> simp [h, Zigzag.weakUnit]
+
+/-! ### The comparison of two points -/
+
+variable (P : CheckedPres)
+
+/-- The restricted neighbourhood of a point. -/
+def nbRes (m : Nat) (D : (LL P.sig m).Obj) (p : List Height) : Option (LL P.sig m).Obj :=
+  ((NbOps.iter (labLevel P.sig) m).nbhd D p).bind ((NbOps.iter (labLevel P.sig) m).restrict D)
+
+/-- The reference side at a label. -/
+def refSide (m : Nat) (c : Cell0) : Option (LL P.sig m).Obj := do
+  let ⟨k, cg⟩ ← coneOf P c.gen
+  let G ← decD P.sig k cg
+  idTo P.sig k m G
+
+theorem pointTypedD_iff (m : Nat) (D : (LL P.sig m).Obj) (p : List Height) :
+    PointTypedD P m D p ↔ ∃ c, labD P.sig m D p = some c ∧ c.ori = .pos ∧
+      ∃ G, refSide P m c = some G ∧ ∃ N, nbRes P m D p = some N ∧ nf P.sig m N = nf P.sig m G := by
+  unfold PointTypedD sidesD refSide nbRes
+  rcases labD P.sig m D p with _ | c
+  · simp
+  simp only [Option.bind_eq_bind, Option.bind_some, Option.some.injEq, exists_eq_left']
+  rcases coneOf P c.gen with _ | ⟨k, cg⟩
+  · simp
+  simp only [Option.bind_some]
+  rcases decD P.sig k cg with _ | G
+  · simp
+  simp only [Option.bind_some]
+  rcases idTo P.sig k m G with _ | G'
+  · simp
+  simp only [Option.bind_some, Option.some.injEq, exists_eq_left']
+  rcases (NbOps.iter (labLevel P.sig) m).nbhd D p with _ | e
+  · simp
+  simp only [Option.bind_some]
+  rcases (NbOps.iter (labLevel P.sig) m).restrict D e with _ | N
+  · simp
+  simp
+
+/-- Two points are equally typed when they carry the same label and their restricted
+neighbourhoods have the same normal form. -/
+theorem pointTypedD_congr {m : Nat} {D D' : (LL P.sig m).Obj} {p p' : List Height}
+    (hl : labD P.sig m D p = labD P.sig m D' p')
+    (hn : ∀ G, (∃ N, nbRes P m D p = some N ∧ nf P.sig m N = G) ↔
+      (∃ N, nbRes P m D' p' = some N ∧ nf P.sig m N = G)) :
+    PointTypedD P m D p ↔ PointTypedD P m D' p' := by
+  rw [pointTypedD_iff, pointTypedD_iff, hl]
+  refine exists_congr fun c => and_congr_right fun _ => and_congr_right fun _ =>
+    exists_congr fun G => and_congr_right fun _ => hn _
+
+theorem pointTypedD_eq {m : Nat} {D D' : (LL P.sig m).Obj} {p p' : List Height}
+    (hl : labD P.sig m D p = labD P.sig m D' p') (hn : nbRes P m D p = nbRes P m D' p') :
+    PointTypedD P m D p ↔ PointTypedD P m D' p' :=
+  pointTypedD_congr P hl (fun _ => by rw [hn])
+
 end Diagram.Typing
