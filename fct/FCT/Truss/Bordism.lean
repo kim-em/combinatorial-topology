@@ -250,13 +250,12 @@ theorem not_isBordism_point_disappears (R : Coord 3 1 → Coord 1 1 → Prop) :
 /-- A nonconstant family over the two-element chain: two points merging, `𝕋(5, 1) ⇸ 𝕋(3, 1)`, the
 bordism of the unique map `Fin 2 → Fin 1` of the augmented simplex category. -/
 def mergeRel (a : Coord 5 1) (b : Coord 3 1) : Prop :=
-  match a.idx.val with
-  | 0 => b.idx.val ≤ 1
-  | 4 => 1 ≤ b.idx.val
-  | _ => b.idx.val = 1
+  if a.idx.val = 0 then b.idx.val ≤ 1
+  else if a.idx.val = 4 then 1 ≤ b.idx.val
+  else b.idx.val = 1
 
 instance : DecidableRel mergeRel := fun a b => by
-  unfold mergeRel; split <;> infer_instance
+  unfold mergeRel; infer_instance
 
 theorem isBordism_merge : IsBordism (str 5 1) (str 3 1) mergeRel := by decide
 
