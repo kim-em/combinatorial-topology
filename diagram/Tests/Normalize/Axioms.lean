@@ -1,5 +1,7 @@
 import Diagram.Theory.Normalize
 import Tests.Normalize.Bundle
+import Tests.Normalize.Canonical
+import Tests.Normalize.Dense
 
 /-!
 # Tests.Normalize.Axioms — axiom audit of the N1/N2 theorems
@@ -60,6 +62,62 @@ open Diagram.Theory.Normalize
 /-- info: 'Diagram.Theory.Normalize.normalize2_universal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms normalize2_universal
+
+/-- info: 'Diagram.Theory.Normalize.leastCode_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms leastCode_eq_iff
+
+/-- info: 'Diagram.Theory.Normalize.nfCode_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms nfCode_eq_iff
+
+/-- info: 'Diagram.Theory.Normalize.FB.code_injective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms FB.code_injective
+
+/-- info: 'Diagram.Theory.Normalize.FB.nf_relabel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms FB.nf_relabel
+
+/-- info: 'Diagram.Theory.Normalize.FB.nf_eq_of_coarsens' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms FB.nf_eq_of_coarsens
+
+/-- info: 'Diagram.Theory.Normalize.FB.canon_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms FB.canon_eq_iff
+
+/-- info: 'Diagram.Theory.Normalize.FB.iso_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms FB.iso_of_equivalent
+
+/-- info: 'Diagram.Theory.Normalize.Dense.normalizeD_universal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.normalizeD_universal
+
+/-- info: 'Diagram.Theory.Normalize.Dense.dropped_redundant' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.dropped_redundant
+
+/-- info: 'Diagram.Theory.Normalize.Dense.singC_nfD' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Dense.singC_nfD
+
+/-- info: 'Diagram.Theory.Normalize.triv_stage1_of_triv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms triv_stage1_of_triv
+
+/-- info: 'Diagram.Theory.Normalize.towerC_isTop_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms towerC_isTop_iff
+
+/-- info: 'Diagram.Theory.Normalize.normalize2_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms normalize2_isTop
+
+/-- info: 'Diagram.Theory.Normalize.eq_stage1_of_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms eq_stage1_of_isTop
 
 /-- info: 'Tests.Normalize.agree_thin_3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

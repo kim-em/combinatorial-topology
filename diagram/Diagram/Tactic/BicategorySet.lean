@@ -1,4 +1,7 @@
-import Diagram.Tactic.Bicategory
+module
+
+public meta import Diagram.Tactic.Bicategory
+public import Diagram.Tactic.Bicategory
 
 /-!
 # `diagram_rw … at {i, j, …}` on 2-cells of a bicategory (U2, additive to T1)
@@ -13,6 +16,8 @@ left to the monoidal elaborator (`throwUnsupportedSyntax`).
 
 Kept in its own file so that it touches none of C0/C1/T1's files.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.BicatTactic
 
@@ -74,3 +79,5 @@ def gatherLayersBicat (e : Expr) (sel : List Nat) : MetaM (Expr × Expr × Nat �
     replaceSide rhs new (← mkEqTrans p₁ p₂)
 
 end Diagram.Tactic.BicatTactic
+
+end

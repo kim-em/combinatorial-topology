@@ -1,5 +1,9 @@
-import Diagram.Conventional.Layered
-import Mathlib.Tactic.Linter.UnusedTactic
+module
+
+public meta import Diagram.Conventional.Layered
+public import Diagram.Conventional.Layered
+public meta import Mathlib.Tactic.Linter.UnusedTactic
+public import Mathlib.Tactic.Linter.UnusedTactic
 
 /-!
 # Tactics for selected rewrites on layered diagrams (conventional mode, monoidal categories)
@@ -16,6 +20,8 @@ Every step produces an ordinary proof term (`Eq.mpr` of a chain of `Eq.trans`), 
 After each step the edited side is put in canonical layered form, so that layer `k` is the
 `k`-th `≫`-factor of the displayed side.
 -/
+
+public meta section
 
 namespace Diagram.Tactic
 

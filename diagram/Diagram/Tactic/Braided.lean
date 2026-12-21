@@ -1,5 +1,9 @@
-import Diagram.Tactic.Conventional
-import Diagram.Conventional.Braided
+module
+
+public meta import Diagram.Tactic.Conventional
+public import Diagram.Tactic.Conventional
+public meta import Diagram.Conventional.Braided
+public import Diagram.Conventional.Braided
 
 /-!
 # Tactics for crossings, insertions and non-contiguous selections
@@ -22,6 +26,8 @@ layered form, so that layer `k` is the `k`-th displayed `≫`-factor.
 `diagram_close` (in `Diagram.Tactic.Conventional`) also accepts sides that differ by interchange of
 independent layers.
 -/
+
+public meta section
 
 namespace Diagram.Tactic
 

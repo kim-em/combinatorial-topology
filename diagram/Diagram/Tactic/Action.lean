@@ -1,6 +1,11 @@
-import Diagram.Conventional.Action
-import Diagram.Tactic.Conventional
-import Diagram.Tactic.ActionCoherence
+module
+
+public meta import Diagram.Conventional.Action
+public import Diagram.Conventional.Action
+public meta import Diagram.Tactic.Conventional
+public import Diagram.Tactic.Conventional
+public meta import Diagram.Tactic.ActionCoherence
+public import Diagram.Tactic.ActionCoherence
 
 /-!
 # Tactics for diagrams over a left action (`MonoidalLeftAction C D`)
@@ -21,6 +26,8 @@ from the object-level theorems in `Diagram.Conventional.Action`:
   (rewrite *under an action*);
 * `action_close` — close when both sides agree.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.Action
 
