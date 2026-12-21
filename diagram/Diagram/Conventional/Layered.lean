@@ -431,13 +431,22 @@ def Canon.stop (C : Canon) (k : Nat) : Nat :=
 
 /-! ## Reification -/
 
+/-- Recently normalised morphisms that are not canonical displays (typically the goal as
+written), so that the several readings of one step normalise it once. -/
+initialize reifyCache : IO.Ref (Array (Expr × LDiagram)) ← IO.mkRef #[]
+
 /-- Read a morphism as a layered diagram. -/
 def reify (e : Expr) : MetaM LDiagram := perfNode "reify" do
   if let some C ← reifyCanon? e then return C.D
+  let e ← instantiateMVars e
+  if let some (_, D) := (← reifyCache.get).find? (·.1 == e) then return D
   let (X, Y) ← homEnds e
   let (e', _) ← split e
   let layers ← normalLayers e'
-  return { src := X, tgt := Y, layers := layers.toArray }
+  let D : LDiagram := { src := X, tgt := Y, layers := layers.toArray }
+  unless e.hasMVar do
+    reifyCache.modify fun c => (if c.size ≥ 8 then c.extract 1 c.size else c).push (e, D)
+  return D
 
 /-- Read a morphism as a layered diagram, and prove `e = denote (reify e)`. -/
 def reifyWithProof (e : Expr) : MetaM (LDiagram × Expr × Expr) := do
@@ -827,12 +836,22 @@ def rewriteSplit (e : Expr) (D : LDiagram) (before block after : List Layer) (sr
   let (lX, _) ← homEnds l
   let ruleW ← patternWires lX
   -- Windowed (local) proofs when `e` is a canonical display; on failure, retry globally.
-  let C? ← reifyCanon? e
   let s₀ ← saveState
+  -- A goal that is not yet a canonical display is first canonicalised (one global coherence
+  -- proof), so that the step itself is windowed.
+  let (e₀, p₀?, C?) ← do
+    if let some C ← reifyCanon? e then pure (e, none, some C) else
+    try
+      let (d, p) ← canonicalize e
+      match ← reifyCanon? d with
+      | some C => pure (d, some p, some C)
+      | none => pure (e, none, none)
+    catch _ => pure (e, none, none)
   if let some C := C? then
-    let (res?, _) ← rewriteSplitLoop e D before block after srcW maxLeft maxRight h onlyLeft ruleW
-      (some C)
-    if let some res := res? then return res
+    let (res?, _) ← rewriteSplitLoop e₀ C.D before block after srcW maxLeft maxRight h onlyLeft
+      ruleW (some C)
+    if let some (e', p) := res? then
+      return (e', ← match p₀? with | some p₀ => mkEqTrans p₀ p | none => pure p)
     trace[Diagram.perf] "rewriteSplit: windowed attempt failed, retrying globally"
     s₀.restore
   let (res?, errs) ← rewriteSplitLoop e D before block after srcW maxLeft maxRight h onlyLeft ruleW
