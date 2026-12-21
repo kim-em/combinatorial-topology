@@ -6,12 +6,14 @@ public import Diagram.Typing.ColAtomicShape
 public import Diagram.Typing.ColCovTyped
 public import Diagram.Typing.ConeAtomic3
 public import Diagram.Typing.ColDense
-public import Diagram.Internal.Eval.ColItemEv
+public import Diagram.Internal.Eval.ColItemTyped3
 
 /-!
 # Diagram.Internal.Eval.ColItemTyped — every active column of a typed cone is an item (K2)
 
-STUB (owner: dense agent D). Statement fixed; proof to be supplied.
+The column's stripped neighbourhood is a degeneracy onto the atomic cone of its label
+(`colAtomic_full`): a 3-cell gives a `cell` item (`colItem_cell`), a 2-cell an `ev` item
+(`colItem_ev`), and the identity of an identity is impossible at an active column.
 -/
 
 @[expose] public section
@@ -133,8 +135,13 @@ theorem colItem_of_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU : Co
     rintro Z rfl; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   obtain ⟨hc1, hNf, hNb, hNr0, hNr1⟩ := tr _ hNe
   have hcB : (if b then pB else pA).cod = pA.cod := by cases b <;> simp [hcodAB]
+  have hgok : (if b then pB else pA).OK := by
+    cases b
+    · have := hδok.cod_ok.fwd_ok ⟨0, by omega⟩; rw [hNf] at this; exact this
+    · have := hδok.cod_ok.bwd_ok ⟨0, by omega⟩; rw [hNb] at this; exact this
   rcases hcase with ⟨gl, a, hlab, hcone, hda⟩ | ⟨A2, hsrcA, hrest⟩
-  · sorry
+  · exact colItem_cell hL hC hB3 hD b hA hcR hF hfs htb hsA hp hgok hlab hcone hda hδok hc1 hNf
+      hNb hRg hSg
   · have trA : ∀ (Z : Zigzag (LL P.sig 2)), Z = Zigzag.identity A2 → ∀ x, Z.reg x = A2 := by
       rintro Z rfl x; rfl
     have hd0 : δ.dom.len = 0 := by rw [show δ.dom = Zigzag.identity A2 from hsrcA]; rfl
@@ -151,11 +158,7 @@ theorem colItem_of_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU : Co
         · exact (hδok.regC_tgt _).trans hNr1
         · have := hun.2; rw [hNb] at this; exact this
     rcases hrest with ⟨gl, a2, hlab, hdim, hcone, hda⟩ | ⟨B, rfl⟩
-    · have hgok : (if b then pB else pA).OK := by
-        cases b
-        · have := hδok.cod_ok.fwd_ok ⟨0, by omega⟩; rw [hNf] at this; exact this
-        · have := hδok.cod_ok.bwd_ok ⟨0, by omega⟩; rw [hNb] at this; exact this
-      exact colItem_ev hL hC b hA hcR hF hfs htb hsA hp hgok hcone (by rw [hαd]; exact hda)
+    · exact colItem_ev hL hC b hA hcR hF hfs htb hsA hp hgok hcone (by rw [hαd]; exact hda)
         hα hαc hγ
     · exfalso
       obtain ⟨hgc1, -, ⟨slS2, hslS2, tF, tB⟩, -⟩ := pb2_win hL hA hcR hF hfs htb hp
