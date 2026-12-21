@@ -53,6 +53,7 @@ public import Diagram.Internal.Eval.Resolve3Typed
 public import Diagram.Internal.Eval.TreeCheck
 public import Diagram.Internal.Eval.Sides
 public import Diagram.Internal.Eval.SpliceInv
+public import Diagram.Internal.Eval.MergeCoverTyped
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
