@@ -14,6 +14,7 @@ public import FCT.Truss.SnocTower
 public import FCT.Truss.BundleFunctor
 public import FCT.Truss.Concordance
 public import FCT.Truss.ConcordanceComp
+public import FCT.Truss.TrsConc
 public import FCT.Truss.LabelledBundleFunctor
 public import FCT.Truss.Relabel
 public import FCT.Truss.Coarsening
@@ -40,7 +41,9 @@ labelled 1-trusses (`FCT.Truss.LabelledComposition`), with change of labels alon
 (`FCT.Truss.Tower`) and in snoc form, a top bundle over a lower tower (`FCT.Truss.SnocTower`);
 bundles as functors into `TBord` (`FCT.Truss.BundleFunctor`), concordances as natural
 transformations (`FCT.Truss.Concordance`) and their composition over the prism
-`B × [2]` (`FCT.Truss.ConcordanceComp`), and labelled bundles as functors
+`B × [2]` (`FCT.Truss.ConcordanceComp`); the categories of (labelled) concordances and the
+classification equivalences `TrsConc_1(B) ≌ Fun(B, TBord)` and
+`TrsConc_1(B, C) ≌ Fun(B, TBord_{/C})` (`FCT.Truss.TrsConc`); and labelled bundles as functors
 into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`);
 coarsenings, their retained-set classification and the one-level labelled normal form
 (`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); bundle coarsenings over a fixed base,
