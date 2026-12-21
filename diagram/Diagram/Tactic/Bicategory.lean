@@ -1,6 +1,11 @@
-import Diagram.Conventional.Bicategory
-import Diagram.Tactic.Braided
-import Diagram.Tactic.Select
+module
+
+public meta import Diagram.Conventional.Bicategory
+public import Diagram.Conventional.Bicategory
+public meta import Diagram.Tactic.Braided
+public import Diagram.Tactic.Braided
+public meta import Diagram.Tactic.Select
+public import Diagram.Tactic.Select
 
 /-!
 # The diagram tactics on 2-cells of a bicategory (T1 breadth)
@@ -15,6 +20,8 @@ Implementation: each elaborator below handles bicategory goals and throws
 `unsupportedSyntax` otherwise, so that the monoidal elaborators (`Diagram.Tactic.Conventional`,
 `Diagram.Tactic.Braided`) run unchanged.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.BicatTactic
 
