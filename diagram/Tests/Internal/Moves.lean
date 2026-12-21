@@ -22,7 +22,8 @@ import Diagram.Tactic.Block
   range, at the target and at the source.
 * **Grammar**: the steps parse in `diagram internal` blocks only: they are not steps of the
   conventional block (`diagram conventional using T`) and not tactics.
-* **Editor**: `movesAt` and the widget's `candidatesAt` offer exactly the gated steps.
+* **Editor**: `movesAt` and the widget's `candidatesAt` offer exactly the gated steps, at the
+  target and at the source, and a refused contraction of two cospans with each bias that passes.
 -/
 
 open Lean Elab Command
@@ -428,6 +429,30 @@ run_cmd do
     | .ok d' => decide (d' = d)
     | .error _ => false
 
+-- at the source
+#guard (movesAt Beads (Diag.identity beads) [1, 1] .source).map (·.1) = ["contract at source s0 2"]
+#guard (movesAt Beads contracted [1, 1] .source).map (·.1) = ["contract at source s0 2"]
+/-- The identity on the contracted beads: its source can be split again. -/
+def contractedId : Diag 3 := match contracted.tgt Beads.sig with
+  | .ok t => Diag.identity t
+  | .error _ => default
+#guard (movesAt Beads contractedId [1, 1] .source).map (·.1) =
+  ["expand at source s0 s0 forward", "expand at source s0 s0 backward"]
+#guard (movesAt Beads contractedId [1, 1] .source).all fun (line, d) =>
+  [(expandLine [] (.singular 0, .singular 0) true none .source, expandStep Beads contractedId [] (.singular 0, .singular 0) true none .source),
+   (expandLine [] (.singular 0, .singular 0) false none .source, expandStep Beads contractedId [] (.singular 0, .singular 0) false none .source)].any fun
+    | (l, .ok d') => l == line && decide (d' = d)
+    | (_, .error _) => false
+-- a contraction refused without a bias is offered with each bias that passes (`same` is
+-- refused: `unsupported/colimit`)
+#guard (movesAt Sc (Diag.identity scalars) [1, 1]).map (·.1) =
+  ["contract at target s0 2 bias higher", "contract at target s0 2 bias lower"]
+#guard (movesAt Sc (Diag.identity scalars) [1, 1] .source).map (·.1) =
+  ["contract at source s0 2 bias higher", "contract at source s0 2 bias lower"]
+#guard (movesAt Sc (Diag.identity scalars) [1, 1]).all fun (line, d) =>
+  [Diagram.Theory.Contract.Bias.higher, .lower].any fun b =>
+    line == contractLine [] 0 2 (some b) && (contractStep Sc (Diag.identity scalars) [] 0 2 .target (some b)).toOption == some d
+
 /-- The identity on `beads`, in the editor. -/
 def v : ViewData := { title := "t", sig := Beads.sig, gens := gensOf Beads, diag := ⟨3, Diag.identity beads⟩,
                       cones := Beads.cones }
@@ -435,7 +460,12 @@ def ctx : InternalEditCtx := { marker := default, insertAt := default, indent :=
                                goalTgt := beads', closeText? := some "beads'", closed := false, P? := some Beads }
 
 -- at the top slice: the contraction (and no attachment of a 3-cell: there is none)
-#guard ((candidatesAt v ctx [0, 1, 1]).map (·.line)) = #["contract at target s0 2"]
+-- (the identity's top slice is also its bottom slice: the source moves too)
+#guard ((candidatesAt v ctx [0, 1, 1]).map (·.line)) = #["contract at target s0 2", "contract at source s0 2"]
+#guard ((candidatesAt v ctx [0, 1, 1]).map (·.boundary?)) = #[some "target", some "source"]
+-- at the bottom slice of the contraction: the source moves only
+#guard ((candidatesAt { v with diag := ⟨3, contracted⟩ } ctx [0, 1, 1]).map (·.line)) =
+  #["contract at source s0 2"]
 #guard (candidatesAt v ctx [0, 1, 1]).all fun c => c.ok && c.kind == "contract"
 -- without the presentation the homotopy moves are not offered
 #guard (candidatesAt v { ctx with P? := none } [0, 1, 1]).isEmpty
