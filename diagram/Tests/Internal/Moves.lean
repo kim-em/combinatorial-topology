@@ -8,6 +8,10 @@ import Diagram.Tactic.Block
   other order (`beads ⇛ beads'`), or in the same order (`beads ⇛ beads`).
 * **At the source**: the same moves on the source build the interchange backwards
   (`beads' ⇛ beads`); moves at both ends combine; an iterated boundary is refused.
+* **Bias**: two scalars `φ ; ψ` have no unbiased contraction (proved); `bias higher` / `lower`
+  orders them, `same` merges them (unsupported: two labels of maximal dimension).  The biased
+  checker accepts exactly the contraction of its own bias.  Contracting and splitting the other
+  way round swaps the scalars.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
   range, at the target and at the source.
@@ -225,6 +229,58 @@ example : Cell Beads 3 beads beads := by
     contract at target r0 2
     finish beads
 
+/-! ## Bias -/
+
+diagram_signature Sc where
+  object x
+  cell φ ψ : id x => id x
+
+def scalars : Diag 2 := diagram% Sc (φ ; ψ)
+
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2) = "move/no-colimit"
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2 .target (some .higher)) = "ok"
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2 .target (some .lower)) = "ok"
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2 .source (some .lower)) = "ok"
+#guard code (contractStep Sc (Diag.identity scalars) [] 0 2 .target (some .same)) = "unsupported/colimit"
+-- a bias is for two cospans only
+#guard code (contractStep Sc (Diag.identity (diagram% Sc (φ ; ψ ; φ))) [] 0 3 .target (some .higher)) =
+  "unsupported/bias"
+-- where the order is determined, the bias changes nothing
+#guard (contractStep Beads (Diag.identity beads) [] 0 2 .target (some .higher)).toOption ==
+  (contractStep Beads (Diag.identity beads) [] 0 2).toOption
+
+/-- The two biased contractions of the scalars. -/
+def wOf (b : Diagram.Theory.Contract.Bias) : Rew 2 :=
+  match Diagram.Internal.Contract.contractInB Sc.sig (some b) 1 scalars [] 0 2 with
+  | .ok w => w
+  | .error _ => default
+
+#guard wOf .higher != wOf .lower
+-- the biased checker accepts the contraction of its own bias only; the unbiased one neither
+#guard Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .higher) (some .higher)
+#guard Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .lower) (some .lower)
+#guard !Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .higher) (some .lower)
+#guard !Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .higher)
+#guard !Diagram.Internal.Contract.checkContract Sc.sig scalars 0 2 (wOf .lower)
+
+/-- `φ` past `ψ`: contract with `φ` above, then split `ψ` off first. -/
+def swap : Cell Sc 3 (diagram% Sc (φ ; ψ)) (diagram% Sc (ψ ; φ)) := by
+  diagram internal using Sc
+    start diagram% Sc (φ ; ψ)
+    contract at target s0 2 bias higher
+    expand at target s0 s0 backward
+    finish diagram% Sc (ψ ; φ)
+
+#guard Diagram.Typing.checkLocalF Sc 3 swap.code
+
+/-- error: diagram [unsupported/bias]: a bias is supported for a contraction of two cospans only -/
+#guard_msgs in
+example : Cell Sc 3 (diagram% Sc (φ ; ψ ; φ)) (diagram% Sc (φ ; ψ ; φ)) := by
+  diagram internal using Sc
+    start diagram% Sc (φ ; ψ ; φ)
+    contract at target s0 3 bias lower
+    finish diagram% Sc (φ ; ψ ; φ)
+
 /-! ## Grammar: internal mode only -/
 
 /-- Does `s` parse in category `cat`? -/
@@ -236,6 +292,7 @@ run_cmd do
   for s in ["contract at target s0 2", "contract at target s1 3 in s0 r2",
             "expand at target s0 s1 forward", "expand at target r1 r0 backward in s0 #2",
             "contract at source s0 2", "expand at source s0 s1 backward #1",
+            "contract at target s0 2 bias higher", "contract at source s1 2 bias same in s0 r2",
             "attach α at target #1", "start beads", "finish beads"] do
     unless ← parses `diagramInternalStep s do throwError "not an internal step: {s}"
   unless ← parses `tactic "diagram internal using Beads\n  start beads\n  contract at target s0 2\n  expand at target s0 s0 forward #1\n  finish beads'" do

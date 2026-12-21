@@ -432,4 +432,75 @@ theorem solve_noColim {a b : Elem} {Sa Sb : List Elem} (h : D.solve = .noColim a
 
 end DDiag
 
+/-! ## Precedence from a bias (homotopy-rs `Bias`) -/
+
+/-- A contraction bias (homotopy-rs `Bias`): where the components of a node go, relative to
+the others, when the singular ordinal constraints leave them unordered. -/
+inductive Bias where
+  | higher
+  | same
+  | lower
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The opposite bias. -/
+def Bias.flip : Bias → Bias
+  | .higher => .lower
+  | .same => .same
+  | .lower => .higher
+
+/-- The sort key of a (possibly absent) bias, as homotopy-rs orders `Option<Bias>`: none, then
+`higher`, `same`, `lower`. -/
+def biasKey : Option Bias → Nat
+  | none => 0
+  | some .higher => 1
+  | some .same => 2
+  | some .lower => 3
+
+namespace DDiag
+
+variable (D : DDiag)
+
+/-- **The precedence edges of a bias** (homotopy-rs `colimit_recursive`, the linearisation).
+Each node `x` carries a bias `tag x`.  The components of the constraint preorder of `D` are
+ranked by their *priority* (the longest chain of components below) and then by their bias,
+the common tag of their elements in `sink` nodes (none if those differ).  Components with the
+same priority and the same bias are merged into one height; components with the same priority
+must otherwise both have a bias (`none` is returned: the bias does not order them).
+
+The result is a list of precedence edges: both ways inside each group of merged components,
+and from each group to the next.  This is a definition of the biased problem, not a
+certificate: the colimit of `{D with prec}` is then checked as usual (`checkTight`). -/
+def biasPrec (tag : Nat → Option Bias) (sink : Nat → Bool) : Option (List (Elem × Elem)) :=
+  let es := D.elems
+  let cls := es.map fun a => (a, D.closure a)
+  let clOf (a : Elem) : List Elem := ((cls.find? (·.1 == a)).map (·.2)).getD [a]
+  let reach (a b : Elem) : Bool := decide (b ∈ clOf a)
+  let reps := (es.zipIdx.filter fun (a, i) =>
+    !((es.take i).any fun b => reach a b && reach b a)).map (·.1)
+  let below (r : Elem) : List Elem := reps.filter fun r' => reach r' r && !reach r r'
+  -- a component is processed after every component strictly below it
+  let sorted := reps.mergeSort fun a b => (below a).length ≤ (below b).length
+  let prio : List (Elem × Nat) := sorted.foldl (fun acc r =>
+    acc ++ [(r, ((below r).map fun r' => ((acc.find? (·.1 == r')).map (·.2 + 1)).getD 0).foldl max 0)]) []
+  let prioOf (r : Elem) : Nat := ((prio.find? (·.1 == r)).map (·.2)).getD 0
+  let biasOf (r : Elem) : Option Bias :=
+    match (es.filter fun a => sink a.1 && reach a r && reach r a).map (tag ·.1) with
+    | t :: ts => if ts.all (· == t) then t else none
+    | [] => none
+  let key (r : Elem) : Nat × Nat := (prioOf r, biasKey (biasOf r))
+  let tie := reps.any fun r => reps.any fun r' =>
+    r != r' && prioOf r == prioOf r' && ((biasOf r).isNone || (biasOf r').isNone)
+  if tie then none
+  else
+    let ordered := reps.mergeSort fun a b => (key a).1 < (key b).1 ∨ ((key a).1 = (key b).1 ∧ (key a).2 ≤ (key b).2)
+    let groups := ordered.splitBy fun a b => key a == key b
+    let inside := groups.flatMap fun g => (g.zip g.tail).flatMap fun (a, b) => [(a, b), (b, a)]
+    let between := (groups.zip groups.tail).filterMap fun (g, g') =>
+      match g.head?, g'.head? with
+      | some a, some b => some (a, b)
+      | _, _ => none
+    some (inside ++ between)
+
+end DDiag
+
 end Diagram.Theory.Contract

@@ -452,11 +452,13 @@ syntax (name := internalStart) &"start " term : diagramInternalStep
 syntax (name := internalAttach) &"attach " ident " at " ident (" #" num)? : diagramInternalStep
 /-- `finish t`: close the goal; the current target must be `t`. -/
 syntax (name := internalFinish) &"finish " term : diagramInternalStep
-/-- `contract at target|source sI len [in h …]`: contract cospans `I … I+len-1` of the target
-or the source (or of its slice at the path, outermost height first) to one height (K4; internal
-only). -/
-syntax (name := internalContract) &"contract " " at " ident ident num (" in " ident+)? :
-  diagramInternalStep
+/-- `contract at target|source sI len [bias higher|lower|same] [in h …]`: contract cospans
+`I … I+len-1` of the target or the source (or of its slice at the path, outermost height
+first) to one height (K4; internal only).  A bias (two cospans only) orders the components of
+`s_I` above (`higher`), below (`lower`) or level with (`same`) those of `s_{I+1}` where the
+singular heights leave them unordered. -/
+syntax (name := internalContract) &"contract " " at " ident ident num
+  (ppSpace &"bias" ppSpace (&"higher" <|> &"lower" <|> &"same"))? (" in " ident+)? : diagramInternalStep
 /-- `expand at target|source h₀ h₁ forward|backward [in h …] [#k]`: expand the target or the
 source at `(h₀, h₁)`
 (split a singular height, or remove a matching pair; K5; internal only).  `#k` picks the
@@ -680,8 +682,15 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
           | .singular i => pure i
           | .regular _ => throwErrorAt step.raw[3] "diagram [select/no-match]: `contract` starts at the singular height of its first cospan (`sN`)"
         let len := step.raw[4].isNatLit?.getD 0
-        let path ← parsePathStx step.raw[5]
-        match Moves.contractStep P c path i len b with
+        let bias : Option Diagram.Theory.Contract.Bias :=
+          if step.raw[5].getNumArgs == 2 then
+            match atomText step.raw[5][1] with
+            | "higher" => some .higher
+            | "lower" => some .lower
+            | _ => some .same
+          else none
+        let path ← parsePathStx step.raw[6]
+        match Moves.contractStep P c path i len b bias with
         | .ok d => cur := some d
         | .error e => throwErrorAt step "diagram [{e.code}]: {e.msg}"
       | ``internalExpand =>

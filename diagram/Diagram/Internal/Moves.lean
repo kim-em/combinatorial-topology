@@ -11,10 +11,12 @@ The steps `contract at b …` and `expand at b …` of `diagram internal using P
 (`docs/Syntax.md` §1, internal only) extend the current cell by one cospan on its boundary
 `b`, the target `t` or the source `s`:
 
-* **contract** `s_i len [in path]`: `w : t → t'` is the contraction of cospans `i … i+len-1` of
+* **contract** `s_i len [bias β] [in path]`: `w : t → t'` is the contraction of cospans `i … i+len-1` of
   the slice of `t` at `path` (`Contract.contractIn`).  The cell gets the last cospan
   `⟨w, id⟩`; its new target is `t'`.  At the source, `w : s → s'` and the cell gets the first
-  cospan `⟨id, w⟩`; its new source is `s'`.
+  cospan `⟨id, w⟩`; its new source is `s'`.  A bias (two cospans) resolves components that the
+  singular heights leave unordered (`Contract.contractGraph`); the checker is then the biased
+  one.
 * **expand** `h₀ h₁ fwd? [in path] [#k]`: `w : t' → t` is an expansion at `(h₀, h₁)` of the
   slice at `path` (`Expand.expandCandidates`).  The cell gets the last cospan `⟨id, w⟩`; its
   new target is `t'`.  At the source, `w : s' → s` and the cell gets the first cospan
@@ -50,6 +52,7 @@ Heights are written `sN` (singular) and `rN` (regular), 0-based, as `Height`
 namespace Diagram.Internal.Moves
 
 open Diagram.Core Diagram.Internal Diagram.Typing
+open Diagram.Theory.Contract (Bias)
 
 /-- A rejected move: an error code of `docs/Syntax.md` §4 and its message. -/
 structure MoveErr where
@@ -76,9 +79,16 @@ def parseHeight (s : String) : Option Height :=
 def pathText (path : List Height) : String :=
   if path.isEmpty then "" else " in " ++ " ".intercalate (path.map heightName)
 
+/-- The name of a bias. -/
+def biasName : Bias → String
+  | .higher => "higher"
+  | .same => "same"
+  | .lower => "lower"
+
 /-- The step line of a contraction. -/
-def contractLine (path : List Height) (i len : Nat) : String :=
-  s!"contract at target s{i} {len}{pathText path}"
+def contractLine (path : List Height) (i len : Nat) (bias : Option Bias := none) : String :=
+  s!"contract at target s{i} {len}{match bias with | some b => s!" bias {biasName b}" | none => ""}\
+    {pathText path}"
 
 /-- The step line of an expansion (`k` is 1-based; `none` omits `#k`). -/
 def expandLine (path : List Height) (pt : Height × Height) (forward : Bool) (k : Option Nat) :
@@ -147,38 +157,45 @@ def contractErr : Contract.CErr → MoveErr
   | .notConnected => ⟨"move/no-colimit", "the contraction diagram is not connected"⟩
   | .labelInconsistency => ⟨"move/no-colimit", "the cocone does not commute on labels"⟩
   | .emptyFibre k => ⟨"move/no-colimit", s!"an empty fibre over height {k} with different legs"⟩
+  | .biasAmbiguous => ⟨"move/no-colimit",
+      "the bias does not order the singular heights: two unordered components of equal priority, \
+        one of them with no bias or a mixed one"⟩
+  | .biasArity => ⟨"unsupported/bias", "a bias is supported for a contraction of two cospans only"⟩
   | .invalid msg => ⟨"move/no-colimit", msg⟩
   | .core e => ⟨"shape/commute", s!"{repr e}"⟩
 
-/-- Gate 1 of a contraction `w` of the slice at `path` of `t`. -/
-def certifyContract (sig : Signature) : (n : Nat) → Diag n → List Height → Nat → Nat → Rew n → Bool
+/-- Gate 1 of a contraction `w` of the slice at `path` of `t` (with a bias: the biased
+colimit, `Contract.checkContract … bias`). -/
+def certifyContract (sig : Signature) (bias : Option Bias := none) :
+    (n : Nat) → Diag n → List Height → Nat → Nat → Rew n → Bool
   | 0, _, _, _, _, _ => false
   | 1, t, [], i, len, w => Contract.checkContract0 sig t i len w
-  | _ + 2, t, [], i, len, w => Contract.checkContract sig t i len w
+  | _ + 2, t, [], i, len, w => Contract.checkContract sig t i len w bias
   | _ + 1, t, _ :: _, _, _, w => isOk (Rew.check sig w t)
 
 /-- The checked contraction of cospans `i … i+len-1` of the slice at `path` of `t`. -/
-def contractRew (sig : Signature) : (n : Nat) → Diag n → List Height → Nat → Nat → MM (Rew n)
+def contractRew (sig : Signature) (bias : Option Bias := none) :
+    (n : Nat) → Diag n → List Height → Nat → Nat → MM (Rew n)
   | 0, _, _, _, _ => throw ⟨"type/dimension", "a point has no cospans to contract"⟩
   | m + 1, t, path, i, len =>
-    match Contract.contractIn sig m t path i len with
+    match Contract.contractInB sig bias m t path i len with
     | .error e => throw (contractErr e)
     | .ok w =>
-      if certifyContract sig (m + 1) t path i len w then pure w
+      if certifyContract sig bias (m + 1) t path i len w then pure w
       else throw ⟨"move/no-colimit", "the proposed contraction does not pass its checker"⟩
 
 /-- **The `contract` step** on the boundary `b` of the current cell `c`. -/
 def contractStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Height)
-    (i len : Nat) (b : Boundary := .target) : MM (Diag (n + 1)) := do
+    (i len : Nat) (b : Boundary := .target) (bias : Option Bias := none) : MM (Diag (n + 1)) := do
   match b with
   | .target =>
     let t ← liftCore "the current target" (c.tgt P.sig)
-    let w ← contractRew P.sig n t path i len
+    let w ← contractRew P.sig bias n t path i len
     homotopyGate P (Diag.mk t [⟨w, Rew.id n⟩]) "contraction"
     extendChecked P c ⟨w, Rew.id n⟩
   | .source =>
     let s := Diag.src c
-    let w ← contractRew P.sig n s path i len
+    let w ← contractRew P.sig bias n s path i len
     let s' ← liftCore "the contracted source" (Rew.check P.sig w s)
     homotopyGate P (Diag.mk s' [⟨Rew.id n, w⟩]) "contraction"
     extendCheckedSrc P c s' ⟨Rew.id n, w⟩

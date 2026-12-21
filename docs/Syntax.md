@@ -24,7 +24,7 @@ command     ::= "select" selector
               | "slide" ident+ "at" selector
               | "start" term                     -- internal only, must be the first step
               | "attach" ident "at" boundary ("#" num)?  -- internal only; "#k": k-th occurrence, 1-based
-              | "contract" "at" end height num ("in" height+)?  -- internal only (K4)
+              | "contract" "at" end height num ("bias" bias)? ("in" height+)?  -- internal only (K4)
               | "expand" "at" end height height ("forward" | "backward") ("in" height+)? ("#" num)?
                                                  -- internal only (K5); "#k": k-th checked candidate, 1-based
 terminal    ::= "close"                          -- conventional
@@ -36,13 +36,14 @@ selector    ::= layer | layer ".." layer         -- 1-based, inclusive
 layer       ::= num
 boundary    ::= ("source" | "target") ("." ("source" | "target"))*
 end         ::= "source" | "target"
+bias        ::= "higher" | "lower" | "same"
 height      ::= "s" nat | "r" nat                -- singular / regular `Height`, 0-based (one identifier, e.g. s0, r2)
 ```
 
 Comments, blank lines and surrounding ordinary tactics are preserved verbatim. Words reserved
 for later extensions (not yet accepted): `focus`, `whisker`, `insert_unit`, `normalize`,
-`contract`, `expand`, `slice`, `bias`, `via`. `contract` and `expand` are accepted in internal
-mode only (§2, "homotopy moves"); they remain reserved in conventional mode.
+`contract`, `expand`, `slice`, `bias`, `via`. `contract`, `expand` and `bias` (in `contract`) are
+accepted in internal mode only (§2, "homotopy moves"); they remain reserved in conventional mode.
 A `height` (`s0`, `r2`) is an internal height name, 0-based like `Height`, not one of the 1-based
 layers users see (`layer`, `docs/Conventions.md` §7).
 
@@ -64,6 +65,7 @@ block and after each rewriting step. "Before" and "after" refer to the displayed
 | `attach g at b #k` | `Cell` | as above; the boundary of `g` occurs at least `k` times in boundary `b` | current cell := attachment at the `k`-th occurrence |
 | `contract at target sI len [in p]` | `Cell` | cospans `I … I+len-1` (`len ≥ 2`) of the target's slice at path `p` have a checked contraction `w` that is a homotopy | current cell := cell followed by the cospan `⟨w, id⟩`; its target is contracted |
 | `contract at source sI len [in p]` | `Cell` | as above, for the source | current cell := the cospan `⟨id, w⟩` followed by the cell; its source is contracted |
+| `contract at b sI 2 bias β [in p]` | `Cell` | as above, with the biased colimit: `β` orders the unordered components of `s_I` above (`higher`), below (`lower`) or level with (`same`) those of `s_{I+1}` | as above |
 | `expand at target h₀ h₁ d [in p] [#k]` | `Cell` | the target's slice at `p` has exactly one (or, with `#k`, at least `k`) checked expansions at `(h₀, h₁)` in direction `d` | current cell := cell followed by the cospan `⟨id, w⟩`; its target is expanded |
 | `expand at source h₀ h₁ d [in p] [#k]` | `Cell` | as above, for the source | current cell := the cospan `⟨w, id⟩` followed by the cell; its source is expanded |
 | `finish t` | `Cell` | the current cell's target is `t` structurally (`StructEq`) | the requested `Cell` is constructed |
@@ -103,6 +105,19 @@ are not layers, so they do not follow the 1-based layer convention. Both moves a
 end of the cell. `at target` appends a cospan and changes the target; `at source` prepends the
 mirror image of the same move cell and changes the source, so a cell can be built from both
 ends. An iterated boundary (`at source.target`) is rejected with `unsupported/boundary`.
+
+Interface change (additive): an optional `bias` on `contract`. Existing scripts are unchanged.
+A contraction of two cospans can carry a bias, `contract at target sI 2 bias higher|lower|same`
+(homotopy-rs `Bias`, as for a forward drag of height `I`). When the singular heights of the two
+cospans leave components unordered (two scalars `φ ; ψ`, for example, have no colimit), the bias
+places the components of `s_I` above (`higher`) or below (`lower`) those of `s_{I+1}`, or merges
+them at one height (`same`). Components are ranked by priority, the longest chain of components
+below them, and then by bias. A tie between components of equal priority that the bias does not
+break (a component of mixed origin) is still `move/no-colimit`. Where the order is already
+determined, the bias changes nothing. The checker certifies the colimit of the singular ordinal
+diagram together with the bias's precedence edges (`Diagram.Theory.Contract.DDiag.biasPrec`). This
+is a different problem from the unbiased one, so a biased contraction does not pass the unbiased
+checker. A bias with `len ≠ 2` is `unsupported/bias`.
 
 Each move passes, in order: its checker (`checkContract`, `checkContract0`, `Rew.check` below
 the top level; `checkExpand`), `Diag.check` of the move cell, the typing gate `checkLocal` of
@@ -209,6 +224,7 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `select/ambiguous` | internal: `expand` has several checked candidates, no `#k` | `the expansion has {m} checked candidates; add #k to choose` |
 | `move/no-colimit` | internal: `contract` has no (found, or proved absent) colimit | `the singular heights have no colimit …` (the reason) |
 | `unsupported/colimit` | internal: `contract` meets two distinct labels of maximal dimension (a least upper bound, if any, depends on the signature) | `two distinct labels share the maximal dimension: …` |
+| `unsupported/bias` | internal: `contract … bias` with other than two cospans | `a bias is supported for a contraction of two cospans only` |
 | `move/no-expansion` | internal: `expand` has no candidate | the reason (`no component …`, `single component …`, …) |
 | `type/untyped` | internal: the move cell fails the typing gate | `the {move} is not locally typed: it is not a homotopy of the presentation` |
 | `select/no-match` | action: `exchange f… past s` with no neighbouring scalar mentioning `f…` | `no scalar layer next to layer {k} mentions {f…}` |
