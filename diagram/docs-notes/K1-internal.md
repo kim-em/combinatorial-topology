@@ -16,6 +16,7 @@ T0's single template registry.
 | `Diagram/Internal/Lens.lean` | Block select/replace (`Diag.block`, `Diag.replaceBlock`) and its lens laws. |
 | `Diagram/Internal/Dense.lean` | One-level agreement of the sparse checker and composite with the dense model. |
 | `Diagram/Internal/Cod.lean` | `BwdComplete` and `CodOK` at every level of `ops sig`, and the unconditional `check_iff_zigzag`. |
+| `Diagram/Internal/ConeMap.lean` | The dense map `coneZMap` of a sparse cone; `coneZMap_ok` (the cone checker against `ZMap.OK`); `IdOK`/`LeftUnit` at every level of `ops sig`. |
 | `Diagram/Tactic/Internal.lean` | `diagram_signature`, `diagram_signature P from T`, `diagram% P (…)`, and the `diagram internal using P` tactic. It registers into T0's `templateExt`. |
 | `Tests/Internal/*.lean` | `Walk`, `Monoid`, `EckmannHilton`, `Registry`, `Rejection`, `Proofs`. |
 
@@ -61,8 +62,12 @@ is a separate relation, which K1 does not define.
   a valid dense zigzag (`Zigzag.OK`) over `opsLevel (ops sig n)`. Every way of producing a
   code (attach, compose, lens replace) ends in a checked code, so this covers all of them.
 
-Open: the cone checker has not been proved against the left/right/inner/empty conditions of
-`ZMap.OK`.
+- `coneZMap_ok`, `ops_checkR_coneZMap_ok` (`Diagram/Internal/ConeMap.lean`): every cone of a
+  checked rewrite has a valid dense map (`ZMap.OK`) from its source window to its target
+  cospan. This covers the left/right/inner/empty conditions. The supporting facts are
+  `IdOK` and `LeftUnit` (`[] ≫ r = r` for checked `r`) at every level of `ops sig`.
+  Not done: the converse (that `ZMap.OK` implies `checkCone`), and the whole-rewrite dense
+  map with identity bodies (`sparseToDense`).
 
 ## 4. Deferrals
 
