@@ -23,7 +23,6 @@ computed frame labels and atomic double cones (`Presentation`), formation operat
 the block lens laws (`Lens`) and the one-level agreement of the sparse checker and
 composite with the dense model (`Dense`, `Cod`), and the cone checker against `ZMap.OK`
 (`ConeMap`), closure of checked rewrites under sparse composition (`CompCheck`), and the
-(`ConeMap`), closure of checked rewrites under sparse composition (`CompCheck`), and the
 proposers and checkers of contraction (`Contract`, K4) and expansion (`Expand`, K5).
 The elaborator (`diagram_signature`, `diagram internal using`) is `Diagram.Tactic.Internal`.
 -/
