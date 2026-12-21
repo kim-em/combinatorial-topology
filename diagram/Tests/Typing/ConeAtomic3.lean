@@ -1,0 +1,61 @@
+import Diagram.Typing.ConeAtomic3
+
+/-! # K2 atomic cones of typed 3-diagrams: axiom audit -/
+
+open Diagram.Typing
+
+/-- info: 'Diagram.Typing.nbRes_sing_legs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms nbRes_sing_legs
+
+/-- info: 'Diagram.Typing.checkR_win' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkR_win
+
+/-- info: 'Diagram.Typing.decZ_win' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms decZ_win
+
+/-- info: 'Diagram.Typing.decR1_win' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms decR1_win
+
+/-- info: 'Diagram.Typing.code2_win' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms code2_win
+
+/-- info: 'Diagram.Typing.conesOf_keepOut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms conesOf_keepOut
+
+/-- info: 'Diagram.Typing.decRS_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms decRS_facts
+
+/-- info: 'Diagram.Typing.win1_shift' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms win1_shift
+
+/-- info: 'Diagram.Typing.pb2_parts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms pb2_parts
+
+/-- info: 'Diagram.Typing.cone_win_ne_id2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_win_ne_id2
+
+/-- info: 'Diagram.Typing.comp_whisk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms comp_whisk
+
+/-- info: 'Diagram.Typing.cone3_code' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone3_code
+
+/-- info: 'Diagram.Typing.uf_pb2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms uf_pb2
+
+/-- info: 'Diagram.Typing.cone_atomic3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cone_atomic3
