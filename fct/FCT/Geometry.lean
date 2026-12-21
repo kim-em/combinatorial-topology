@@ -31,6 +31,7 @@ public import FCT.Geometry.StarTransport
 public import FCT.Geometry.TangleLinks
 public import FCT.Geometry.FlatLink
 public import FCT.Geometry.SphereLink
+public import FCT.Geometry.Desuspension
 
 /-!
 # Geometric FCT
@@ -70,5 +71,6 @@ make a CMD a tangle (`FCT.Geometry.TangleLinks`); and the necessity half of Prop
 the link of a vertex at which a pair is locally flat is a standard sphere pair, read from the
 conical germ of the chart (`FCT.Geometry.FlatLink`, importing only Tau Ceti); standard sphere pairs
 are locally flat at their marked points, so links of marked vertices of standard pairs are
-standard (`FCT.Geometry.SphereLink`, importing only Tau Ceti).
+standard (`FCT.Geometry.SphereLink`, importing only Tau Ceti); and a standard pair on a join with a
+PL sphere desuspends to a standard pair (`FCT.Geometry.Desuspension`, importing only Tau Ceti).
 -/
