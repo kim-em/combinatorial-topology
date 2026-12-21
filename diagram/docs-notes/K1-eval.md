@@ -8,7 +8,7 @@ events, and the binary interchanger.
 established for stated models of dimension `n ≤ 2` and for checked 2-cells that resolve into
 heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in its slices
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
-with no weak unit and no identity level (§8a). Soundness of N4 for general cells and `n = 3` are
+with no weak unit in any slice, with or without identity levels (§8a, §8b). Soundness of N4 for general cells and `n = 3` are
 not established. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
@@ -25,6 +25,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Place.lean` | `Placed` (the cones of the two legs of a cospan on common gaps), `split_first`, `placed_of_splice`. |
 | `Diagram/Internal/Eval/Chain.lean` | `shiftEvs_shiftEvs`, `shift_atomCone`, `AtomPair`, `AtomPair.bdry`, `height_of_placed`. |
 | `Diagram/Internal/Eval/ResolveTyped.lean` | `AtomCone`/`atomConeB`. `atom2_of_coneOf`, `atom1_of_coneOf`, `letter?_inv`, `wEnd_slice`. `slices_source`, `checkR_cones`. `Resolvable`, `RaisesTwo`, `slice_letters`, `height_of_typed`, `hchain_of_typed`. `unitFree`, `unitFree_sound`, `Cell.resolveH?_isSome_of_typed`. |
+| `Diagram/Internal/Eval/IdLevel.lean` | `insDeg`, `insDeg_topDeg`, `slicesAux_idLevel`, `drop_idLevel`, `heightsCode_dropLevel`, `evalCellH_heq_of_flat`, `Cell.dropLevel`, `Cell.dropLevels`, `evalCellH_eq_of_equivalent_unitFree`. |
 | `Diagram/Internal/Eval/Normal.lean` | `levelFree`, `uf2_dec`, `nfZ_eq_nf`, `decD_of_decV`, `eq_of_equivalent`, `Cell.ext_code`, `evalCellH_eq_of_equivalent`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
@@ -32,7 +33,7 @@ exactly (§8).
 | `Tests/Internal/EvalHeight.lean` | The contracted beads (RV Example 1): one height, read back by `resolveH`, with the value of the uncontracted diagram. |
 | `Tests/Internal/EvalGComp.lean` | The trees `(m ▷ f) ; m` and `f ◁ m`, their events and codes; the whiskering law on `f ◁ m ▷ f`. |
 | `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. The presentation checks, a `Split` height, and `(f m) ; m` resolved through an `HChain` built by hand and by the resolution theorem (`fmm_resolves`). |
-| `Tests/Internal/EvalNormal.lean` | The interchanger on `f f f f`: both sides unit-free and level-free, and not `Equivalent` (`interchange_not_equivalent`). |
+| `Tests/Internal/EvalNormal.lean` | The interchanger on `f f f f`: both sides unit-free and level-free, and not `Equivalent` (`interchange_not_equivalent`). A code with an identity level is `Equivalent` to the code without it, and cells with these codes have equal values (`leftI_eval`). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -224,6 +225,22 @@ On this class N4 equivalence is equality of codes, and evaluation identifies mor
 interchanger on `f f f f` has equal values in every strict 2-category, and its two sides are not
 `Equivalent` (`Tests/Internal/EvalNormal.lean`). The five relations of PLAN §2.2 stay apart here.
 
+## 8b. Identity levels
+
+`Eval/IdLevel.lean`. An identity level is a cospan `⟨[], []⟩` of a 2-code. Both legs are the
+identity rewrite, so the slices of a code with an identity level are those of the code without
+it, with the slice at the level repeated twice (`slicesAux_idLevel`). Removing the level keeps
+the check (`drop_idLevel`). On dense diagrams, the map that skips the inserted height, with
+identity components, is a top-level degeneracy (`insDeg_topDeg`), so the two decodings have the
+same normal form (`nf_deg`).
+
+On a tagged presentation an identity level is the code of the empty height only
+(`heightsCode_dropLevel`). The empty height applies no event, so a resolution of the cell with
+the level gives a resolution of the cell without it, with the same events and the same value
+(`evalCellH_heq_of_flat`, `Cell.dropLevel`). Removing every level gives a level-free cell
+(`Cell.dropLevels`). With §8a: N4 equivalence implies equal evaluation for checked cells with no
+weak unit in any slice (`evalCellH_eq_of_equivalent_unitFree`).
+
 ## 9. Not done (next deliveries)
 
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
@@ -233,10 +250,9 @@ interchanger on `f f f f` has equal values in every strict 2-category, and its t
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - Order independence for heights of more than two events (any linear order of the events of a
   height has the value of `flat`). The two-event case is `evalSeq_interchange`.
-- **Soundness for normalisation (step 4), general cells:** N4 `Equivalent` implies equal
-  evaluation when identity levels or weak units occur. The normal class is §8a. Identity levels:
-  show that the code with its levels dropped decodes to the normal form, and that empty heights
-  evaluate to identities. Weak units: evaluate through the normal form.
+- **Soundness for normalisation (step 4), weak units:** N4 `Equivalent` implies equal
+  evaluation when weak units occur in slices. Unit-free cells, with or without identity levels,
+  are §8a and §8b. Weak units: evaluate through the normal form.
 - **`n = 3`:** the Gray interchanger (step 5).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the

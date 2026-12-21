@@ -5,11 +5,20 @@ public import Diagram.Internal.Eval.Normal
 /-!
 # Diagram.Internal.Eval.IdLevel — identity levels and N4 (PLAN §7.1 K1, §7.2 N4)
 
-Inserting one identity level is a top-level degeneracy.
+An identity level is a cospan `⟨[], []⟩` of a 2-code. Removing one changes neither the check,
+nor the normal form of the decoding, nor the value.
 
 * `insDeg`: for a dense zigzag `D` that is `D₀` with an identity level inserted at height `k`,
   the zigzag map `D₀ → D` that skips `k`, with identity components, is a `TopDeg`
   (`insDeg_topDeg`). So `D` and `D₀` have the same normal form.
+* `drop_idLevel`: removing an identity level from a checked 2-code gives a checked code whose
+  slices are the old ones less the two copies at that level, and whose decoding has the same
+  normal form.
+* `Cell.dropLevel`, `Cell.dropLevels`: on a tagged presentation an identity level is the code of
+  the empty height, so removing it keeps the applied events and the value of a resolution.
+  Removing all of them gives a level-free cell.
+* `evalCellH_eq_of_equivalent_unitFree`: N4 equivalence implies equal evaluation for checked
+  cells with no weak unit in any slice; identity levels are allowed.
 -/
 
 @[expose] public section
