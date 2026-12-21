@@ -13,6 +13,7 @@ public import Diagram.Theory.Normalize.Dense
 public import Diagram.Theory.Normalize.DenseNF
 public import Diagram.Theory.Normalize.DenseIdem
 public import Diagram.Theory.Normalize.DenseReflection
+public import Diagram.Theory.Normalize.DenseLawful
 public import Diagram.Theory.Normalize.TowerReflection
 public import Diagram.Theory.Normalize.LBundle
 public import Diagram.Theory.Normalize.Total
@@ -92,9 +93,17 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   class of pin-respecting dense tower coarsenings; under the compatibility
   hypothesis `CompatTop` there is a Galois insertion `denseGI`, and
   **`isTop_nfFullC_iff`**: `nfFull` is terminal iff `CompatTop` holds (likewise
-  `exists_isTop_iff_compat`).  `CompatTop` fails in general:
+  `exists_isTop_iff_compat`).  For the pinned (law-free) encoding `CompatTop` fails:
   `Example.no_isTop` exhibits a valid dense 2-diagram with **no** terminal
-  pin-respecting dense tower coarsening.
+  pin-respecting dense tower coarsening.  Its pin is spurious once the laws hold.
+* `DenseLawful`: over a lawful level (`Relative.Lawful`) pins are unnecessary.  The
+  laws make regular components constant across every deletable target singular
+  (`regC_eq_of_triv`), so every top coarsening of a valid dense 2-diagram gives a
+  valid diagram (`Dense.nfOf_ok`), and Lemma 2.42 holds with no hypothesis
+  (`Dense.triv_stage1_of_triv_lawful`).  Hence the Galois insertion `denseGIL` and
+  **`Dense.nfFullLC_isTop`**: the lawful normal form `nfFullL` (stage 1 without pins,
+  then stage 2) is terminal among all dense tower coarsenings, and valid
+  (`nfFullL_ok`).
 
 * `TowerReflection`: the Galois insertion `towerGI` (Transfer Prop. 2.44) in the
   `Tower2` encoding.  Its content is the compatibility lemma
@@ -122,12 +131,13 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   model `Compat` can fail, and terminal coarsenings need not exist
   (`not_exists_isTop_one`/`_two`; examples in `Tests.Normalize.TowerN`).
 
-## Not yet here (Lemma 2.42 for lawful labels, dense composite terminality)
+## Not yet here (Lemma 2.42 for lawful towers of height at least 3, N3)
 
-`Compat` is not proved for any class of towers of height at least 2 with cross
-labels: the law-free counterexamples show it needs the laws.  For dense 2-diagrams,
-validity and idempotence of both stages are proved (`DenseNF`, `DenseIdem`) and each
-stage is terminal for its own class of coarsenings, but the composite `Dense.nfFull`
-is terminal among all pin-respecting dense tower coarsenings only under `CompatTop`,
-which can fail (`DenseReflection`).
+For dense 2-diagrams over a lawful level the composite normal form `Dense.nfFullL` is
+terminal among all dense tower coarsenings, with no hypothesis (`DenseLawful`); the
+pinned `Dense.nfFull` is terminal only under `CompatTop`, which can fail
+(`DenseReflection`).  For `TowerN`, `Compat` is not proved for any class of towers of
+height at least 2 with cross labels: the per-position cross-label encoding fails it even
+for lawful labels, so lawful towers need bordism-style (`ZMap`) arrow labels, as in the
+dense case.
 -/

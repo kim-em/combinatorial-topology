@@ -17,6 +17,7 @@ T0's single template registry.
 | `Diagram/Internal/Dense.lean` | One-level agreement of the sparse checker and composite with the dense model. |
 | `Diagram/Internal/Cod.lean` | `BwdComplete` and `CodOK` at every level of `ops sig`, and the unconditional `check_iff_zigzag`. |
 | `Diagram/Internal/ConeMap.lean` | The dense map `coneZMap` of a sparse cone; `coneZMap_ok` (the cone checker against `ZMap.OK`); `IdOK`/`LeftUnit` at every level of `ops sig`. |
+| `Diagram/Internal/CompCheck.lean` | `compOK_succOps`: the sparse composite `compS` of two checked rewrites exists and is checked, one level up from `CompOK` and `CompAssoc`. Segment form of a checked rewrite (`SegsOK`), cone witnesses as chains (`Chain`), the slices of a codomain (`slice_keep`, `slice_cone`). |
 | `Diagram/Tactic/Internal.lean` | `diagram_signature`, `diagram_signature P from T`, `diagram% P (…)`, and the `diagram internal using P` tactic. It registers into T0's `templateExt`. |
 | `Tests/Internal/*.lean` | `Walk`, `Monoid`, `EckmannHilton`, `Registry`, `Rejection`, `Proofs`. |
 
@@ -68,6 +69,20 @@ is a separate relation, which K1 does not define.
   `IdOK` and `LeftUnit` (`[] ≫ r = r` for checked `r`) at every level of `ops sig`.
   Not done: the converse (that `ZMap.OK` implies `checkCone`), and the whole-rewrite dense
   map with identity bodies (`sparseToDense`).
+- `compOK_succOps` (`Diagram/Internal/CompCheck.lean`): if `f : d → e` and `g : e → e'` are
+  checked sparse rewrites out of a well-formed `d`, then `compS d f g` succeeds and is a
+  checked rewrite `d → e'`. It holds one level up from a level with `CompOK` (composites of
+  checked rewrites exist and check), `CompAssoc` (associativity on checked rewrites),
+  `FwdSound`, `BwdComplete` and `CodOK`. The proof goes through `mergeSegs` on segments:
+  `checkR_segsOK`/`checkR_of_segsOK` translate between a checked rewrite and its segment form
+  `SegsOK`; `checkCone_iff` turns a cone check into a `Chain` of witnesses; `chain_post`
+  postcomposes a cone's chain with a lower witness (`segSing`, using `CompAssoc`);
+  `blockSing_chain` walks the `f`-block under one `g`-cone; `regsOf_chain` recomputes the
+  regular witnesses; identity bodies become `keep` segments. `slice_keep`/`slice_cone`
+  describe the slices of a codomain: regular slices at segment boundaries are the domain's,
+  the singular slice at a cone is its target slice.
+  Not done: `CompAssoc` one level up (so `CompOK` at every level), and `CompOK`/`CompAssoc`
+  at level zero, which are properties of the label table (K2's `LabelLawful`).
 
 ## 4. Deferrals
 
