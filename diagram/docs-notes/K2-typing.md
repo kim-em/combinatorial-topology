@@ -512,7 +512,7 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    opposite a keep is typed. Regular slices of singular slices are typed
    (`localTypedD_sing_reg`), and coverage follows from typing (`passiveCov_of_typed`), also for
    the set of active columns of any cone (`covSet_typed`). Every cone is classified as a merge
-   (`cone3_classify_typed`; §3): K1-eval's `ConeClassified` under `LabelLawful`, `ConesNormal`,
+   (`cone3_classify_typed`, §1): K1-eval's `ConeClassified` under `LabelLawful`, `ConesNormal`,
    `ConesUF` (decidable, `conesUF?`), the declared boundaries of 3-generators (`hB3`), the checks,
    `LocalTyped` and `UF3`. `MergeCover` is discharged by `mergeCover_of_typed`.
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
