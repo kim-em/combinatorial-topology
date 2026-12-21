@@ -237,6 +237,133 @@ theorem cospan_eq_dec {r₁ r₂ : DiagN Cell0 Rew0} (h₁ : Diag.check (n := 1)
     ⟨r₂.cospans[i₂].fwd, r₂.cospans[i₂].bwd⟩
   exact congrArg₂ Cospan.mk eF eB
 
+theorem regAt_winZ {X : Zigzag (labLevel sig)} {lo n : Nat} {hh : lo + n ≤ X.len} {i : Nat}
+    (hi : i ≤ n) : regAt (winZ X lo n hh) i = regAt X (lo + i) := by
+  unfold regAt winZ
+  simp only [show i < n + 1 by omega, show lo + i < X.len + 1 by omega, dite_true]
+
+theorem fwdAt_winZ {X : Zigzag (labLevel sig)} {lo n : Nat} {hh : lo + n ≤ X.len} {i : Nat}
+    (hi : i < n) : fwdAt (winZ X lo n hh) i = fwdAt X (lo + i) := by
+  unfold fwdAt winZ
+  simp only [show i < n by omega, show lo + i < X.len by omega, dite_true]
+
+theorem bwdAt_winZ {X : Zigzag (labLevel sig)} {lo n : Nat} {hh : lo + n ≤ X.len} {i : Nat}
+    (hi : i < n) : bwdAt (winZ X lo n hh) i = bwdAt X (lo + i) := by
+  unfold bwdAt winZ
+  simp only [show i < n by omega, show lo + i < X.len by omega, dite_true]
+
+/-- **The pullback of a decoded 1-rewrite at one of its cones is not an identity**: an
+identity there would make the cone an identity body, which the checker rejects. -/
+theorem cone_win_ne_id {r s : DiagN Cell0 Rew0} {cones : List (Cone Rew0)}
+    (hr : Diag.check (n := 1) sig r = .ok ()) (hcR : (ops sig 1).checkR cones r = .ok s)
+    {f : ZMap (labLevel sig)} (hf : decR sig 1 r cones = some f) {fs : List (Seg Rew0)}
+    (hfs : segsOf 0 r.cospans.length cones = some fs) {t : Nat} {b : ConeBody Rew0}
+    (ht : fs[t]? = some (.cone b)) {E' : Emb} {g : ZMap (labLevel sig)}
+    (hp : pullbackZ (NbOps.base (labLevel sig)) f (.win t (t + 1) [.pt, .pt, .pt]) =
+      some (E', g)) : g ≠ ZMap.id g.dom := by
+  let _ := Diagram.Internal.instInhabitedDiag 0
+  intro hid
+  have hs : Diag.check (n := 1) sig s = .ok () := codOK_ops sig 1 _ _ _ hr hcR
+  obtain ⟨sl, fs', hsl, hfs', hseg, -, hdr, hds, hlen, -, hreg, -, hsc, -⟩ := decR1_facts hcR hf
+  rw [hfs] at hfs'
+  obtain rfl := Option.some.inj hfs'
+  obtain ⟨htl, hft⟩ := List.getElem?_eq_some_iff.mp ht
+  obtain ⟨hcone, hE, htake, hbound⟩ := (segsOK_at hseg t htl).2 b hft
+  simp only [Nat.zero_add] at hcone htake hbound
+  rw [hid] at hp
+  generalize g.dom = X at hp
+  obtain ⟨hlo, hhi, ⟨hh1, hX1⟩, ⟨hh2, hX2⟩, -, hS, -⟩ := pullbackZ_base hp
+  change X = _ at hX1
+  change X = _ at hX2
+  have hst : (f.reg ⟨t, hlo⟩).val = segStart fs t := hreg t hlo
+  have hst1 : (f.reg ⟨t + 1, hhi⟩).val = segStart fs t + b.source.length := by
+    rw [hreg (t + 1) hhi, segStart_succ fs t htl, hft]; rfl
+  have hX1len : X.len = 1 := by rw [hX2]; show t + 1 - t = 1; omega
+  have hw : b.source.length = 1 := by
+    have : X.len = (f.reg ⟨t + 1, hhi⟩).val - (f.reg ⟨t, hlo⟩).val := by rw [hX1]; rfl
+    omega
+  -- the source cospan is the target cospan
+  have e0 : regAt f.dom (f.reg ⟨t, hlo⟩).val = regAt f.cod t := by
+    have a := regAt_winZ (X := f.dom) (hh := hh1) (i := 0) (Nat.zero_le _)
+    have b' := regAt_winZ (X := f.cod) (hh := hh2) (i := 0) (Nat.zero_le _)
+    rw [← hX1, Nat.add_zero] at a
+    rw [← hX2, Nat.add_zero] at b'
+    rw [← a, ← b']
+  have e1 : regAt f.dom ((f.reg ⟨t, hlo⟩).val + 1) = regAt f.cod (t + 1) := by
+    have a := regAt_winZ (X := f.dom) (hh := hh1) (i := 1) (by omega)
+    have b' := regAt_winZ (X := f.cod) (hh := hh2) (i := 1) (by omega)
+    rw [← hX1] at a
+    rw [← hX2] at b'
+    rw [← a, ← b']
+  have ef : fwdAt f.dom (f.reg ⟨t, hlo⟩).val = fwdAt f.cod t := by
+    have a := fwdAt_winZ (X := f.dom) (hh := hh1) (i := 0) (by omega)
+    have b' := fwdAt_winZ (X := f.cod) (hh := hh2) (i := 0) (by omega)
+    rw [← hX1, Nat.add_zero] at a
+    rw [← hX2, Nat.add_zero] at b'
+    rw [← a, ← b']
+  have eb : bwdAt f.dom (f.reg ⟨t, hlo⟩).val = bwdAt f.cod t := by
+    have a := bwdAt_winZ (X := f.dom) (hh := hh1) (i := 0) (by omega)
+    have b' := bwdAt_winZ (X := f.cod) (hh := hh2) (i := 0) (by omega)
+    rw [← hX1, Nat.add_zero] at a
+    rw [← hX2, Nat.add_zero] at b'
+    rw [← a, ← b']
+  have hcs := cospan_eq_dec hr hs hdr hds e0 e1 ef eb (by omega) (by omega)
+  rw [hst] at hcs
+  replace hcs := hcs.trans hE
+  have hw' : List.length (α := Cospan (Rew 0)) b.source = 1 := hw
+  have key : ∀ {α : Type} (l : List α) k x, l[k]? = some x → (l.drop k).take 1 = [x] := by
+    intro α l k x h
+    obtain ⟨hk, rfl⟩ := List.getElem?_eq_some_iff.mp h
+    rw [List.drop_eq_getElem_cons hk]
+    rfl
+  have hsrc : b.source = [b.target] := by
+    rw [← htake, hw']
+    exact key _ _ _ hcs
+  -- the singular witness is the identity
+  obtain ⟨-, ts, -, -, -, -, hch⟩ := checkCone_iff.mp hcone
+  have hsl1 := (Chain.lengths hch).1
+  have hsl1' : b.sing.length = 1 := hsl1.trans hw'
+  have hsing0 := chain_sing_ok hch 0 (lt_of_lt_of_eq Nat.zero_lt_one hsl1'.symm)
+  simp only [Nat.add_zero] at hsing0
+  obtain ⟨hp0, -, hsc0⟩ := hS ⟨0, by show 0 < X.len; omega⟩
+  simp only [Nat.add_zero] at hp0 hsc0
+  have hlt' : segStart fs t < f.dom.len := by have := hh1; omega
+  have hd0 := hsc _ hlt'
+  have hfl := flatSing_at (Rew0.id) fs (segsOK_sings hseg) t 0 htl (by rw [hft]; show 0 < b.source.length; omega)
+  rw [Nat.add_zero, hft] at hfl
+  rw [List.getD_eq_getElem?_getD (l := flatSing _ fs), hfl] at hd0
+  obtain ⟨sl₀, hsl₀, -, -, hsing₀, -⟩ := decZ_some (o := ops sig 0) (L := LL sig 0)
+    (dO := (dec sig 0).1) (dM := (dec sig 0).2) (d := r) hdr
+  rw [hsl] at hsl₀
+  obtain rfl := Except.ok.inj hsl₀
+  have hxs : sl.getD (2 * segStart fs t + 1) default = f.dom.sing ⟨segStart fs t, by omega⟩ :=
+    Option.some.inj (hsing₀ ⟨segStart fs t, by omega⟩)
+  have hXs : X.sing ⟨0, by omega⟩ = f.dom.sing ⟨segStart fs t, by omega⟩ := by
+    subst hX1
+    show f.dom.sing _ = _
+    congr 1
+    exact Fin.ext (by simp [hst])
+  have hfc : f.singC ⟨(f.reg ⟨t, hlo⟩).val, hp0⟩ = f.singC ⟨segStart fs t, by omega⟩ := by
+    congr 1
+    exact Fin.ext hst
+  have hidc : (ZMap.id X).singC ⟨0, by show 0 < X.len; omega⟩ =
+      (labLevel sig).id (sl.getD (2 * segStart fs t + 1) default) := by
+    exact congrArg (labLevel sig).id (hXs.trans hxs.symm)
+  rw [← hfc, ← hsc0, hidc] at hd0
+  simp only [Seg.sings, List.getElem?_eq_getElem (show 0 < b.sing.length by omega),
+    Option.getD_some] at hd0
+  have hid0 := dec0M_id (sig := sig) hsing0 hd0
+  have hsg : b.sing = [Rew0.id] := by
+    apply List.ext_getElem (by simp [hsl1'])
+    intro i h1 h2
+    obtain rfl : i = 0 := by simp at h2; omega
+    exact hid0.trans rfl
+  obtain ⟨hni, -⟩ := checkCone_iff.mp hcone
+  have hidR : (ops sig 0).idR = Rew0.id := rfl
+  revert hni
+  simp [isIdentityBody, isIdBody, hsrc, hsg, hidR]
+  exact ⟨rfl, rfl⟩
+
 end Window
 
 end Diagram.Typing
