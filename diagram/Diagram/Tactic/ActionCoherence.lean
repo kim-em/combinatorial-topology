@@ -4,6 +4,8 @@ public meta import Diagram.Conventional.Collage
 public import Diagram.Conventional.Collage
 public meta import Diagram.Tactic.MathlibCompat
 public import Diagram.Tactic.MathlibCompat
+public import Diagram.Conventional.CoherenceLemmas
+public meta import DiagramCoherence
 
 /-!
 # Coherence for left actions, through the collage bicategory
@@ -150,11 +152,19 @@ def proveActionCoherent (C l r : Expr) : MetaM Expr := do
   let K ← ActCtx.mk' C D
   let tl ← mor2D K l
   let tr ← mor2D K r
-  let m ← mkFreshExprMVar (← mkEq tl tr)
-  try MathlibCompat.closeByBicategory m.mvarId!
-  catch ex => throwError "action coherence: the two sides are not equal up to coherence of the \
-    action:{indentExpr l}\nand{indentExpr r}\n{ex.toMessageData}"
-  let pf ← mkAppM ``Collage.eqD #[← instantiateMVars m]
+  -- The compiled prover first (`DiagramCoherence.Bicategory`, unless the option
+  -- `diagram.compiledCoherence` of `Diagram.Conventional.Layered` is off), `bicategory` as the
+  -- fallback.
+  let compiled := (← getOptions).getBool `diagram.compiledCoherence true
+  let q ← match ← if compiled then Diagram.Coherence.Bicat.prove? tl tr else pure none with
+    | some q => pure q
+    | none =>
+      let m ← mkFreshExprMVar (← mkEq tl tr)
+      try MathlibCompat.closeByBicategory m.mvarId!
+      catch ex => throwError "action coherence: the two sides are not equal up to coherence of \
+        the action:{indentExpr l}\nand{indentExpr r}\n{ex.toMessageData}"
+      instantiateMVars m
+  let pf ← mkAppM ``Collage.eqD #[q]
   let ty ← mkEq l r
   unless ← isDefEq (← inferType pf) ty do
     throwError "action coherence: internal error, the translation of{indentExpr l}\nor\

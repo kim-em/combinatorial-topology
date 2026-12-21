@@ -2,6 +2,7 @@ import Diagram.Tactic.Internal
 import Diagram.Internal.Lens
 import Diagram.Internal.Dense
 import Diagram.Internal.Cod
+import Diagram.Internal.ConeMap
 
 /-! Ruling (5) of K1: the block lens, the one-level checker/dense agreement and the
 sparse/dense composition agreement — concrete instances and an axiom audit. -/
@@ -62,5 +63,25 @@ example : Diag.check LMon.sig (Diag.replaceBlock (diagram% LMon ((m f) ; m)) 0 1
 /-- info: 'Diagram.Internal.check_iff_zigzag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms check_iff_zigzag
+
+/-- The forward leg of `m`'s atomic cone (the 1-rewrite from `f f` to its singular slice, one
+cone) has a valid dense map (`ZMap.OK`): the checker's acceptance, by `decide`, feeds the cone
+theorem. -/
+example : ∃ sl, slicesAux (ops LMon.sig 0) (Diag.src (diagram% LMon (f f)))
+    (Diag.cospans (diagram% LMon (f f))) = .ok sl ∧
+    ∀ c ∈ (show List (Cone (Rew 0)) from
+      (match Diag.cospans LMon.m with | c :: _ => c.fwd | [] => Rew.id 1)), ∃ ts,
+      (ops LMon.sig 0).checkR c.body.target.fwd (sl.getD (2 * c.index) default) = .ok ts ∧
+      (coneZMap (ops LMon.sig 0) sl c ts).OK :=
+  ops_checkR_coneZMap_ok LMon.sig 0
+    (d' := match Diag.slices LMon.sig LMon.m with | .ok (_ :: s :: _) => s | _ => LMon.f)
+    (by decide) (by decide)
+
+/-- info: 'Diagram.Internal.coneZMap_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms coneZMap_ok
+/-- info: 'Diagram.Internal.ops_checkR_coneZMap_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms ops_checkR_coneZMap_ok
 
 end K1ProofsTest

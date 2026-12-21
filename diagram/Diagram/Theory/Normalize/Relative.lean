@@ -2,6 +2,7 @@ module
 
 public import Diagram.Theory.Normalize.Relative.Correct
 public import Diagram.Theory.Normalize.Relative.Glob
+public import Diagram.Theory.Normalize.Relative.GlobIso
 public import Diagram.Theory.Normalize.Relative.AgreeN2
 public import Diagram.Theory.Normalize.Relative.NfEq
 public import Diagram.Theory.Normalize.Relative.Memo
@@ -34,12 +35,19 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   `isoOps_inv`), leastness (`isoNorm_least`), uniqueness and idempotence up to
   isomorphism (`isoNorm_unique`, `isoNorm_idem`), and the comparison with the
   identity-normal form (`rigid_eq_iso`, `rigid_ne_iso`, `rigid_eq_iso_iff`);
-* `Relative/Direction.lean` (B3) — in dimension 1, HRV's least incoming degeneracies
-  and N2's terminal outgoing coarsenings are parameterised by the same admissible
-  retained sets with arrows reversed (`direction`, `deg_eq_degR`), the coarsening is
-  the Wraith dual of the degeneracy (`transport_rPos`, `transport_sPos`), and
-  relative normalisation is N2 with the hit heights as retention constraints
-  (`normZ_eq_terminalRel`, `relNorm_one_eq`);
+* `Relative/GlobIso.lean` — the globularity results with isomorphisms as units, for
+  any correct normaliser (`GlobInvU.iter`) and for `isoOps` (`isoNorm_globular`,
+  `isoAbsNorm_globular`); regular slices are normal forms up to a unit, and an
+  absolute normal form moves along an isomorphism (`normUpTo_comp_unit`);
+* `Relative/Direction.lean` (B3) — at the top stage over any lawful level with
+  trivial units, HRV's least incoming degeneracies and N2's terminal outgoing
+  coarsenings are parameterised by the same admissible retained sets with arrows
+  reversed (`direction`), the coarsening is the Wraith dual of the degeneracy
+  (`transport_rPos`, `transport_sPos`), and relative normalisation is N2 with the hit
+  heights as retention constraints.  Iterated level by level this holds in every
+  dimension (`iter_norm_eq_normalizeRel`, `relNorm_succ_eq`, `direction_iter`); in
+  dimension 1 every degeneracy is a re-insertion map (`deg_eq_degR`) and
+  `relNorm_one_eq` compares with N2 on `T` itself;
 * `Relative/DenseCmp.lean` (B4) — in dimension 2, HRV's parallel stage is N2's dense
   stage 1 without pins (`hrv_reg_keep`, `hrv_sing_keep`): N2 retains at least as much
   (`hrv_reg_le_normalizeD`), the same when no pin fires (`hrv_reg_eq_normalizeD`), and
