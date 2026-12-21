@@ -111,6 +111,10 @@ theorem walk_erase2 : ∀ (cs : List (Cospan (Rew 1))) (i : Nat) (src : Cell0)
     · contradiction
     exact ih
 
+theorem pos2_zero : ∀ (P : Nat) (cs : List (Cospan (Rew 1))), (pos2 P cs).getD 0 0 = P
+  | _, [] => rfl
+  | _, _ :: _ => rfl
+
 /-- **The slices of a 2-code survive deleting a unit strand**: each is the old slice with the
 unit deleted at the strand's position. -/
 theorem slices_erase2 [Inhabited (Diag 1)] : ∀ (cs : List (Cospan (Rew 1))) (src : Cell0)
@@ -118,11 +122,13 @@ theorem slices_erase2 [Inhabited (Diag 1)] : ∀ (cs : List (Cospan (Rew 1))) (s
     slicesAux (ops sig 1) (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs = .ok sl →
     ∃ sl₀, slicesAux (ops sig 1) (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (erase2 a.length cs) = .ok sl₀ ∧
       sl₀.length = sl.length ∧ (pos2 a.length cs).length = sl.length ∧
-      ∀ i, i < sl.length → Marked (sl.getD i default) (sl₀.getD i default)
-        ((pos2 a.length cs).getD i 0)
+      (∀ i, i < sl.length → Marked (sl.getD i default) (sl₀.getD i default)
+        ((pos2 a.length cs).getD i 0)) ∧
+      ∀ (j : Nat) (hj : j < cs.length), posF 0 ((pos2 a.length cs).getD (2 * j + 2) 0) (cb cs[j]) =
+        (pos2 a.length cs).getD (2 * j + 1) 0
   | [], src, a, b, sl, _, h => by
     obtain rfl := (Except.ok.inj h).symm
-    refine ⟨[⟨src, a ++ b⟩], rfl, rfl, rfl, fun i hi => ?_⟩
+    refine ⟨[⟨src, a ++ b⟩], rfl, rfl, rfl, fun i hi => ?_, fun j hj => absurd hj (by simp)⟩
     obtain rfl : i = 0 := by have : i < 1 := hi; omega
     exact ⟨src, a, b, rfl, rfl, rfl⟩
   | c :: cs, src, a, b, sl, hA, h => by
@@ -134,11 +140,12 @@ theorem slices_erase2 [Inhabited (Diag 1)] : ∀ (cs : List (Cospan (Rew 1))) (s
     simp only [pure, Except.pure, Except.ok.injEq] at h3
     subst h3
     obtain ⟨o₁, o₂, rfl, hq, hs₀⟩ := fwd_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hAf hs
-    obtain ⟨a', b', rfl, hP', -, hr₀⟩ := bwd_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hAb hr'
-    obtain ⟨tl₀, htl₀, hlen, hplen, hm⟩ := slices_erase2 cs src a' b' tl hA htl
+    obtain ⟨a', b', rfl, hP', hF, hr₀⟩ := bwd_drop (o := ops sig 0) fwd0_u0 bwd0_u0 hAb hr'
+    obtain ⟨tl₀, htl₀, hlen, hplen, hm, hE⟩ := slices_erase2 cs src a' b' tl hA htl
     have eP : posB 0 (posF 0 a.length (cf c)) (cb c) = a'.length := by rw [hP', hq]; rfl
     refine ⟨⟨src, a ++ b⟩ :: ⟨src, o₁ ++ o₂⟩ :: tl₀, ?_,
-      by show tl₀.length + 1 + 1 = tl.length + 1 + 1; rw [hlen], ?_, fun i hi => ?_⟩
+      by show tl₀.length + 1 + 1 = tl.length + 1 + 1; rw [hlen], ?_, fun i hi => ?_,
+      fun j hj => ?_⟩
     · simp only [erase2, eP, slicesAux]
       exact bind_ok.mpr ⟨_, hs₀, bind_ok.mpr ⟨_, hr₀, bind_ok.mpr ⟨_, htl₀, rfl⟩⟩⟩
     · simp only [pos2, eP, List.length_cons, hplen]
@@ -150,6 +157,16 @@ theorem slices_erase2 [Inhabited (Diag 1)] : ∀ (cs : List (Cospan (Rew 1))) (s
       | i + 2, hi =>
         simp only [List.getD_cons_succ]
         exact hm i (by have : i + 2 < tl.length + 2 := hi; omega)
+    · simp only [pos2, eP]
+      match j, hj with
+      | 0, _ =>
+        show posF 0 ((pos2 a'.length cs).getD 0 0) (cb c) = posF 0 a.length (cf c)
+        rw [pos2_zero]
+        exact hF.trans hq
+      | j + 1, hj =>
+        show posF 0 ((pos2 a'.length cs).getD (2 * j + 2) 0) (cb (cs[j]'(by simp at hj; omega))) =
+          (pos2 a'.length cs).getD (2 * j + 1) 0
+        exact hE j (by simp at hj; omega)
 
 /-- **The target of a 2-code survives deleting a unit strand.** -/
 theorem walkEnd_erase2 : ∀ (cs : List (Cospan (Rew 1))) (src : Cell0)
@@ -186,5 +203,28 @@ theorem check_erase2 {src : Cell0} {a b : List (Cospan (Rew 0))} {cs : List (Cos
     walkCheck (ops sig 1) 0 (⟨src, a ++ b⟩ : DiagN Cell0 Rew0) (erase2 a.length cs)) = Except.ok ()
   exact bind_ok.mpr ⟨(), checkD_drop (o := ops sig 0) fwd0_u0 bwd0_u0
     (Diagram.Internal.fwdSound_ops0 sig) hsrc, walk_erase2 cs 0 src a b hA hw⟩
+
+theorem length_erase2 : ∀ (P : Nat) (cs : List (Cospan (Rew 1))), (erase2 P cs).length = cs.length
+  | _, [] => rfl
+  | P, c :: cs => by simp only [erase2, List.length_cons, length_erase2 _ cs]
+
+/-- The cospans of `erase2`, by position. -/
+theorem erase2_get : ∀ (cs : List (Cospan (Rew 1))) (P j : Nat) (hj : j < cs.length),
+    (erase2 P cs)[j]'(by rw [length_erase2]; exact hj) =
+      ⟨Rew.mk (dropC ((pos2 P cs).getD (2 * j) 0) (cf cs[j])),
+        Rew.mk (dropC ((pos2 P cs).getD (2 * j + 2) 0) (cb cs[j]))⟩ ∧
+      (pos2 P cs).getD (2 * j + 1) 0 = posF 0 ((pos2 P cs).getD (2 * j) 0) (cf cs[j])
+  | [], _, _, hj => absurd hj (by simp)
+  | c :: cs, P, 0, _ => by
+    simp only [erase2, pos2, List.getElem_cons_zero, Nat.mul_zero, Nat.zero_add,
+      List.getD_cons_zero, List.getD_cons_succ, pos2_zero]
+    exact ⟨by first | rfl | trivial, by first | rfl | trivial⟩
+  | c :: cs, P, j + 1, hj => by
+    have ih := erase2_get cs (posB 0 (posF 0 P (cf c)) (cb c)) j (by simp at hj; omega)
+    simp only [erase2, pos2, List.getElem_cons_succ]
+    rw [show 2 * (j + 1) = 2 * j + 1 + 1 by omega, show 2 * j + 1 + 1 + 2 = 2 * j + 2 + 1 + 1 by omega,
+      show 2 * j + 1 + 1 + 1 = 2 * j + 1 + 1 + 1 by omega]
+    simp only [List.getD_cons_succ]
+    exact ih
 
 end Diagram.Internal.Eval
