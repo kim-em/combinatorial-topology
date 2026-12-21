@@ -82,7 +82,7 @@ theorem exists_of_map_eq_sPos {k m : ℕ} {c : Pos k → Pos m} (hc : IsCoarseni
   refine ⟨_, hj, hp.symm, Fin.ext ?_⟩
   simp only [rIdx, sIdx_val, hp, h, sPos_val]; omega
 
-theorem OBundle.vtx_inj (O : OBundle) {b b' : Fin O.n} {x : Pos (O.len b)} {x' : Pos (O.len b')}
+theorem OBundle.vtx_inj_heq (O : OBundle) {b b' : Fin O.n} {x : Pos (O.len b)} {x' : Pos (O.len b')}
     (h : O.vtx b x = O.vtx b' x') : b = b' ∧ HEq x x' := by
   have := (O.vdec_vtx b x).symm.trans ((congrArg O.vdec h).trans (O.vdec_vtx b' x'))
   exact Sigma.mk.inj_iff.mp this
@@ -482,19 +482,19 @@ theorem coarseQ_open : (coarseQ c hL hF).Open := by
   have hcb := (c.fib b).isCoarsening
   cases t' with
   | fwd b' j' =>
-    obtain ⟨rfl, hp⟩ := (coarseO c).vtx_inj ha'
+    obtain ⟨rfl, hp⟩ := (coarseO c).vtx_inj_heq ha'
     obtain ⟨j, hj, rfl, rfl⟩ := exists_of_map_eq_sPos hcb (eq_of_heq hp).symm
     refine ⟨_, [B.enc (.fwd b' j)], ⟨B.total_src _, B.total_tgt _⟩, ?_⟩
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     exact coarseQ_path_fwd c hL hF b' j hj
   | bwd b' j' =>
-    obtain ⟨rfl, hp⟩ := (coarseO c).vtx_inj ha'
+    obtain ⟨rfl, hp⟩ := (coarseO c).vtx_inj_heq ha'
     obtain ⟨j, hj, rfl, rfl⟩ := exists_of_map_eq_sPos hcb (eq_of_heq hp).symm
     refine ⟨_, [B.enc (.bwd b' j)], ⟨B.total_src _, B.total_tgt _⟩, ?_⟩
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     exact coarseQ_path_bwd c hL hF b' j hj
   | sc a j' =>
-    obtain ⟨e, hp⟩ := (coarseO c).vtx_inj ha'
+    obtain ⟨e, hp⟩ := (coarseO c).vtx_inj_heq ha'
     change B.tgt a = b at e
     subst e
     obtain ⟨j0, hj0, rfl, e0⟩ := exists_of_map_eq_sPos hcb (eq_of_heq hp).symm
@@ -509,7 +509,7 @@ theorem coarseQ_open : (coarseQ c hL hF).Open := by
     rw [coarseQ_path_sc c hL hF a _ hb]
     exact congrArg (fun j' => [(coarseO c).enc (.sc a j')]) (c.rIdx_back _ j')
   | rc a i' =>
-    obtain ⟨e, hp⟩ := (coarseO c).vtx_inj ha'
+    obtain ⟨e, hp⟩ := (coarseO c).vtx_inj_heq ha'
     change B.tgt a = b at e
     subst e
     have hp := (eq_of_heq hp).symm

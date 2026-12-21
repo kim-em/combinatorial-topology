@@ -126,7 +126,7 @@ theorem pull_typed (q : GMap T T') {F : ZBundle T' M} (hF : F.Typed) : (pull q F
   ⟨fun e => pathMap_dom F hF _ _ _ (q.isPath e), fun e => pathMap_cod F hF _ _ _ (q.isPath e)⟩
 
 theorem pull_ok (hL : Lawful M) (q : GMap T T') {F : ZBundle T' M} (hF : F.OK) : (pull q F).OK where
-  fib_ok x := hF.fib_ok _
+  fib_ok _ := hF.fib_ok _
   map_ok e := pathMap_ok hL hF _ _ _ (q.isPath e)
   dom e := pathMap_dom F hF.typed _ _ _ (q.isPath e)
   cod e := pathMap_cod F hF.typed _ _ _ (q.isPath e)
