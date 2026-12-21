@@ -10,8 +10,8 @@ import Diagram.Typing.Typed
 2. opposing counit and unit (`[1] ← [0] → [1]` in `Δ`) has no colimit, with a proved
    certificate;
 3. with a wire in between (`[2] ← [1] → [2]`) it contracts, to three heights;
-4. two endomorphisms on a wire fuse: the contraction exists and the endpoints type check, but
-   the contraction cell is not locally typed (K2), so it is not a homotopy.
+4. two endomorphisms on a wire do not fuse: with frame labels the cocone does not commute
+   (RV's untyped text has a colimit that only the type checker blocks).
 
 Proposer outputs are evaluated (`#guard`); the checker is also run by the kernel
 (`decide +kernel`) on the literal witness. -/
@@ -103,7 +103,9 @@ theorem separated_check : checkContract UC.sig separated 0 2 separatedW = true :
 
 RV's untyped construction fuses them.  With frame labels the cocone does not commute: the middle
 wire meets the first `α` at its target port and the second at its source port, so the two
-candidate legs of the wire disagree and no contraction is proposed. -/
+candidate legs of the wire disagree and no contraction is proposed.  homotopy-rs refuses too
+(its test `inverses_2d`; error `Orientation`: two positive copies of the top generator in one
+subslice), so RV's text is looser than both implementations. -/
 
 diagram_signature Endo where
   object x
