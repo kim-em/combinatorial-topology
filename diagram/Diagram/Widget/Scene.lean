@@ -1,5 +1,6 @@
 import Diagram.Tactic.Conventional
 import Diagram.Tactic.Action
+import Diagram.Conventional.Bicategory
 
 /-!
 # Versioned scene schema for the diagram editor
@@ -13,7 +14,7 @@ and numbers: no live metavariable, expression or proof ever reaches the client (
 
 ```text
 Scene      := { schema: "diagram.scene", version: 2, docVersion: Nat, goals: [GoalScene] }
-GoalScene  := { index, mode: "monoidal" | "action", goal: String, fingerprint: String,
+GoalScene  := { index, mode: "monoidal" | "action" | "bicategory", goal: String, fingerprint: String,
                 sides: [Side], error?: String }
 Side       := SubDiagram & { name: "lhs" | "rhs", structural?: SubDiagram, scalars: [ScalarView] }
 SubDiagram := { wires: [Wire], boundaries: [[WireId]], layers: [Layer], error?: String }
@@ -258,6 +259,19 @@ def monoidalSub (e : Expr) : MetaM SubDiagram := do
              braid? := ← braidData ℓ.atom (tagC ℓ.src) wiresOf : RawSceneLayer }
   numberSub (tagC (← objWires D.src)) ls
 
+/-! ## Goals between 2-cells of a bicategory (T1 `Diagram.Conventional.Bicat`) -/
+
+/-- The canonical diagram of a 2-cell of a bicategory: wires are atomic 1-cells.  The layer
+numbering is that of the bicategory `diagram_*` tactics (T1). -/
+def bicategorySide (name : String) (e : Expr) : MetaM Side := do
+  let D ← Bicat.reify e
+  let tagC (ws : List Expr) := ws.map (·, "C")
+  let ls ← D.layers.toList.mapM fun ℓ => do
+    let term ← Bicat.layerExpr ℓ
+    return { atom := ℓ.atom, term, kind := "atom", left := tagC ℓ.left, src := tagC ℓ.src,
+             tgt := tagC ℓ.tgt, right := tagC ℓ.right : RawSceneLayer }
+  return Side.ofSub name (← numberSub (tagC (← Bicat.boundaryWires D 0)) ls)
+
 /-! ## The literal view: structural morphisms and unit wires -/
 
 /-- The wires of an object as written, keeping the unit objects (sort `"U"`). -/
@@ -401,14 +415,17 @@ def sceneOfGoal (index : Nat) (g : MVarId) : MetaM GoalScene := g.withContext do
   let goal ← ppOneLine ty
   let fingerprint := fingerprintOf goal
   let C? ← actingCategory? g
-  let mode := if C?.isSome then "action" else "monoidal"
   let some (_, l, r) := (← whnfR ty).eq?
-    | return { index, mode, goal, fingerprint, error? := some "the goal is not an equation" }
+    | return { index, mode := if C?.isSome then "action" else "monoidal", goal, fingerprint,
+               error? := some "the goal is not an equation" }
+  let bicat ← if C?.isSome then pure false else
+    try Diagram.Tactic.MathlibCompat.isBicategoryCell l catch _ => pure false
+  let mode := if C?.isSome then "action" else if bicat then "bicategory" else "monoidal"
   let mkSide (name : String) (e : Expr) : MetaM Side := do
     try
       match C? with
       | some C => actionSide name C e
-      | none => monoidalSide name e
+      | none => if bicat then bicategorySide name e else monoidalSide name e
     catch ex => return { name, error? := some (← ex.toMessageData.toString) }
   return { index, mode, goal, fingerprint, sides := #[← mkSide "lhs" l, ← mkSide "rhs" r] }
 

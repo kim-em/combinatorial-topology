@@ -22,6 +22,8 @@ scene schema are both at **version 2** (`Diagram/Widget/Scene.lean` header).
 | **Multi-goal panes** | `Pane` | Every goal is a resizable, scrollable pane, laid out side by side. **all / 1 / 2 …** focuses one goal. |
 | **Zoom / pan / slice** | `ViewControls`, `sliceSub` | Zoom with **− / + / 1:1** or Ctrl+wheel. Pan by scrolling, or by Alt-drag or middle-drag. **slice i..j** shows only the selected layers, keeping their numbers, and **show all layers** undoes it. |
 
+| **Bicategory goals** (T1) | `bicategorySide`, `goalMode` | Equations between 2-cells of a bicategory get `mode = "bicategory"`. Their scene uses T1's `Bicat.reify`, with 1-cells as wires. The editor offers the same `diagram_*` vocabulary, elaborated by T1's bicategory tactics: exchange, `rw … at i j`, the named pattern `diagram_rw s [r]`, insert and close. `Tests/Widget/EditsBicat.lean` drives T1's `rightZigzag_idempotent_of_left_triangle` this way. Sets (`at {…}`), `slide`, the literal view and T0's palette are still monoidal-only. |
+
 The marker is exempt from Mathlib's unused-tactic linter.
 
 ## 2. Protocol changes (v1 → v2)
@@ -117,4 +119,6 @@ Check everything in U0 §5, and in addition:
   show only their endpoints, with no per-lemma trace.
 - **The `calc` relation** of a step whose proof is a plain term relies on the term's
   `expectedType?`.
+- **Bicategory goals** have no literal (structural) view and no region labels. The objects
+  between the wires are not drawn yet.
 - **No snapshot tokens**, as in U0. Requests are stateless.

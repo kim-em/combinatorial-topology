@@ -1,6 +1,7 @@
 import Diagram.Widget.Scene
 import Diagram.Tactic.Select
 import Diagram.Tactic.Braided
+import Diagram.Tactic.Bicategory
 import Diagram.Tactic.Template.Palette
 import Diagram.Tactic.Template.Mathlib
 
@@ -83,6 +84,15 @@ structure Selection where
 /-- `{a, b, c}` -/
 private def setText (ls : Array Nat) : String := "{" ++ ", ".intercalate (ls.toList.map toString) ++ "}"
 
+/-- The editing mode of a goal: `"action"`, `"bicategory"` or `"monoidal"`. -/
+def goalMode (g : MVarId) : MetaM String := g.withContext do
+  if (← actingCategory? g).isSome then return "action"
+  try
+    let (l, _) ← Diagram.Tactic.goalSides g
+    if ← Diagram.Tactic.MathlibCompat.isBicategoryCell l then return "bicategory"
+  catch _ => pure ()
+  return "monoidal"
+
 /-- Render an action as one tactic line, given the rule table and the mode. -/
 def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) :
     Except String String := do
@@ -92,7 +102,8 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     let some r := rules[a.rule]? | throw s!"no rule number {a.rule} in the palette"
     return (if a.symm then "← " else "") ++ r
   let monoidalOnly (what : String) : Except String Unit := do
-    unless mode == "monoidal" do throw s!"`{what}` is only available for monoidal goals"
+    unless mode == "monoidal" || mode == "bicategory" do
+      throw s!"`{what}` is only available for monoidal and bicategory goals"
   let range : Except String Unit := do
     unless 1 ≤ a.i ∧ a.i ≤ a.j do throw s!"bad layer range {a.i}..{a.j}"
   match a.kind with
@@ -103,7 +114,7 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     range
     return s!"{pre}_rw {a.side} [{← rule}] at {a.i} {a.j}"
   | "rewriteSet" =>
-    monoidalOnly "diagram_rw … at {…}"
+    unless mode == "monoidal" do throw "`diagram_rw … at {…}` is only available for monoidal goals"
     let some ls := a.layers? | throw "no layers"
     unless 2 ≤ ls.size ∧ ls.all (1 ≤ ·) ∧ (List.range (ls.size - 1)).all (fun k => ls[k]! < ls[k+1]!) do
       throw "a layer set must be strictly increasing, with at least two layers"
@@ -113,7 +124,7 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     let occ := match a.occ? with | some n => s!" occ {n}" | none => ""
     return s!"diagram_rw {a.side} [{← rule}]{occ}"
   | "slide" =>
-    monoidalOnly "diagram_slide"
+    unless mode == "monoidal" do throw "`diagram_slide` is only available for monoidal goals"
     unless 1 ≤ a.i do throw "layer indices start at 1"
     return s!"diagram_slide {a.side} at {a.i}"
   | "insert" =>
@@ -224,7 +235,7 @@ end Registry
 not in the vocabulary, the rule index is wrong, or the step does not elaborate. -/
 def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
     TermElabM (Except String CheckResult) := do
-  let mode := if (← actingCategory? g).isSome then "action" else "monoidal"
+  let mode ← goalMode g
   match a.toTactic mode rules with
   | .error e => return .error e
   | .ok text =>
@@ -254,7 +265,10 @@ def patternOcc? (g : MVarId) (side : String) (text : String) (symm : Bool) (sel 
     try
       let h ← elabRuleText text symm
       let (l, r) ← Diagram.Tactic.goalSides g
-      let (_, occs) ← Diagram.Conventional.findOccurrences (if side == "rhs" then r else l) h
+      let e := if side == "rhs" then r else l
+      let (_, occs) ← if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
+          Diagram.Conventional.Bicat.findOccurrences e h
+        else Diagram.Conventional.findOccurrences e h
       match occs.findIdx? (·.sel.map (· + 1) == sel.toList) with
       | none => return none
       | some n => return some (if occs.size == 1 then none else some (n + 1))
@@ -265,7 +279,10 @@ def selectedAtoms (g : MVarId) (side : String) (sel : Array Nat) : MetaM (List E
   g.withContext do
     try
       let (l, r) ← Diagram.Tactic.goalSides g
-      let D ← Diagram.Conventional.reify (if side == "rhs" then r else l)
+      let e := if side == "rhs" then r else l
+      let D ← if ← Diagram.Tactic.MathlibCompat.isBicategoryCell e then
+          Diagram.Conventional.Bicat.reify e
+        else Diagram.Conventional.reify e
       return sel.toList.filterMap fun k => D.layers[k - 1]?.map (·.atom)
     catch _ => return []
 
@@ -283,7 +300,7 @@ selection, registered laws only when the palette (or, outside its scope, the ind
 selection) proposes them. -/
 def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection) :
     TermElabM (Array (EditAction × CheckResult)) := do
-  let mode := if (← actingCategory? g).isSome then "action" else "monoidal"
+  let mode ← goalMode g
   let side := sel.side
   let base : EditAction := { kind := "", side, i := 0, j := 0, rule := 0, symm := false }
   let markerRs : Array (Nat × Bool) :=
@@ -297,7 +314,7 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
       for (r, symm) in markerRs do
         cands := cands.push { base with kind := "scalarRewrite", scalar? := k, i, j, rule := r, symm }
   | none, some b =>
-    if mode == "monoidal" then
+    if mode == "monoidal" || mode == "bicategory" then
       for (r, symm) in markerRs do
         cands := cands.push { base with kind := "insert", i := b, j := b, wire? := sel.wire?,
                                         rule := r, symm }
@@ -308,7 +325,7 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
       | _, _ => lawsForAtoms nMarker atoms (some ls.size)
     let rs := markerRs ++ lawRs.filter (!markerRs.contains ·)
     -- named patterns first: the rule's unique (or `occ n`-th) occurrence is the selection
-    if mode == "monoidal" && !ls.isEmpty then
+    if (mode == "monoidal" || mode == "bicategory") && !ls.isEmpty then
       let patRs := markerRs ++ (← lawsForAtoms nMarker atoms (some ls.size)).filter
         (!markerRs.contains ·)
       for (r, symm) in patRs do
