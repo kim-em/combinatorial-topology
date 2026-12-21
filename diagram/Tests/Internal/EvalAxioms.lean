@@ -397,6 +397,14 @@ open Diagram.Internal.Eval
 #guard_msgs in
 #print axioms K1EvalMergeSegTest.okC
 
+/-- info: 'Diagram.Internal.Eval.readMergeG_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.readMergeG_isSome
+
+/-- info: 'Diagram.Internal.Eval.decodeStep_code' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.decodeStep_code
+
 /-- info: 'Diagram.Internal.Eval.Gens2G.blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2G.blk

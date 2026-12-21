@@ -29,7 +29,9 @@ exactly (§8).
 | `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
 | `Diagram/Internal/Eval/Ichg.lean` | `whiskerRight₃Iso`, `grayPair₁`, `grayPair₂`. `Five` (a word cut into `U s₁ M s₂ V` around two events), `five_of_swap`, `Five.ok₁`, `Five.ok₂`, `Five.tgt₁`, `Five.tgt₂`, `Five.e₀`, `Five.e₁`, `Five.α`. `Gens1.evalW_eq₃`. `Gens2G.evalSeq_pair`, `Gens2G.pair₁`, `Gens2G.pair₂`, `Gens2G.ichg`, `Gens2G.evalSeqTo_split₃`, `Gens2G.ichgIn`. |
 | `Diagram/Internal/Eval/Ctr.lean` | `flat_append`. `Ctr`, `Ctr.y'`, `Ctr.src`, `Ctr.tgt`, `Ctr.apply`, `Ctr.OK`. Codes: `Ctr.fwdAt`, `Ctr.bwdAt`, `Ctr.sing`, `Ctr.mid`, `Ctr.body`, `Ctr.code`. `swap_in`, `Ctr.OK.split`, `Ctr.OK.flat_eq`, `Ctr.OK.apply_ok`, `Ctr.OK.apply_tgt`, `Ctr.OK.five`. `Gens2G.ctrIsoLf`, `Gens2G.ctrIso`. |
-| `Diagram/Internal/Eval/Resolve3H.lean` | `singles`, `flat_singles`, `events?`, `events?_eq`, `events?_singles`. `Step3` (`gen`, `cosp`), `legApply`, `legUnapply`, `legOK`, `Step3.next`, `Step3.OK`, `Steps3OK`, `steps3Apply`, `legCode`, `Step3.code`, `steps3Code`, with the typing lemmas. `Gens2G.legIso`, `Gens3.evalStep`, `Gens3.evalSteps`. `readCtr`, `readLeg`, `decodeStep`, `decodeStep_sound`, `code_lf_ne`, `readCtr_code`, `readEv3_legCode`, `readLeg_code`, `decodeStep_code`. `resolve3H`, `resolve3H_sound`, `resolve3H_complete`, `steps3Code_inj`. `Resolution3H`, `Cell.resolve3H?`, `Resolution3H.ext_tagged`, `evalCell3H`, `evalCell3H_unique`. |
+| `Diagram/Internal/Eval/Resolve3H.lean` | `MStep.Read`, `Step3OK`, `Steps3OK`, `steps3Apply`, `steps3Code`, with the typing lemmas. `Gens3.evalSteps`. `decodeStep`, `decodeStep_sound`, `mapM_bind`, `MStep.code_eq`, `decodeStep_code`. `resolve3H`, `resolve3H_sound`, `resolve3H_complete`, `steps3Code_inj`. `Resolution3H`, `Cell.resolve3H?`, `Resolution3H.ext_tagged`, `evalCell3H`, `evalCell3H_unique`. |
+| `Diagram/Internal/Eval/MergeSeg.lean` | `MergeG.keep`, `pairGo`, `pairBwd`, `pairCones`, `MStep`, `segsNext`, `SegsOK`, `MStep.segs`, `MStep.next`, `MStep.OK`, `MStep.code`, with the typing lemmas. `pairCones_single`, `pairCones_fwd`, `pairCones_bwd`, `MStep.code_single`. `Gens3.segsVal`, `Gens3.mstepVal`. |
+| `Diagram/Internal/Eval/ReadMerge.lean` | `mapM_length`, `mapM_cons_some`, `mem_of_mapM`. `Tagged3Bwd`/`tagged3BwdB`. `itemCands`, `prodCands`, `mcands`, `readMergeG`, `readMergeG_sound`. `mem_prodCands`, `atom3_none_of_atom2`, `shL`, `readCone_shiftList`, `piece_target`, `readHeight_splice`, `mem_itemCands`, `readMergeG_isSome`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
@@ -584,7 +586,9 @@ whose target is not the merged height) are not read.
 
 ## 8l. Reading 3-diagrams with interchanger steps
 
-`Eval/Resolve3H.lean`.
+`Eval/Resolve3H.lean`. *Superseded by §8q*: the steps described here (`gen`, and `cosp` with
+`Option Ctr` legs) are now special cases of the cospan steps of §8p, and were removed. The
+history is kept for the values: a contraction leg was `ctrIso` (`Eval.Ctr`, still present).
 
 The regular slices of a homotopy.io 3-diagram are lists of heights, since an interchanger passes
 through a slice with two events at one height. A step (`Step3`) is either a 3-generator applied
@@ -779,9 +783,8 @@ sort of `m'`, in the context of the heights below and above the cone (`inCtx`). 
 With the associator on heights 0 and 2 and a passive `m` on height 1, the sort is valid.
 
 **Support boundary.** The sort and 3-cell conditions are checked, not derived. That they hold
-for every cone of a checked, locally typed 3-diagram is part of the resolution theorem. A merge
-cospan is not yet a `Step3`. Reading it back from its code (needed for `decodeStep_code`, hence
-uniqueness) means recovering the items, and each 3-cell's heights, from the cone code.
+for every cone of a checked, locally typed 3-diagram is part of the resolution theorem. Merge
+cospans are steps since §8p/§8q.
 
 ## 8p. Cospans with several cones per leg
 
@@ -810,6 +813,37 @@ pure contraction, and the other leg keeps its merged height: its partner is its 
 contraction (a forward cone and a backward keep) and the expansion of the half braid (the
 mirror case), with codes `contract true`/`contract false` and the expected heights. Four beads:
 two forward cones, one paired with a backward expansion, the other kept at position 1 above.
+
+## 8q. Cospan steps as the steps of a 3-diagram, and the reader
+
+`Eval/ReadMerge.lean`, `Eval/Resolve3H.lean`.
+
+*The reader* (`readMergeG b k`). The items of a merge cone are read off the target of its code:
+each item's generator is at its offset in `W₀` (`readHeight_splice`, under `Tagged`, `Tagged3`
+and the new check `Tagged3Bwd`, that the backward cone of each atomic 3-cone reads as its
+generator). The kind of an item is its generator's dimension (`atom3_none_of_atom2`). The source
+heights of the items are not at a fixed place in the code: whether an event at a block boundary
+belongs to the block on its left or right shows only in the singular witnesses (two scalars `α`
+at one offset on heights 0 and 1, merged in either order, differ only in the index of a cone of
+`sing[0]`). So the reader *searches*: every passive event gets a height below `n`, every 3-cell
+an increasing list of heights (`sublistsLen`), and the first candidate whose code is `k` and
+which is disjoint is returned. `readMergeG_sound`: the result has code `k` and is disjoint.
+`readMergeG_isSome`: the code of any disjoint merge cone has a reading.
+
+*Canonical cones* (`MStep.Read`, decidable). A step's cones must be the readings of their own
+codes. This makes the reading of a step from its code exact (`decodeStep_code`) with no
+hypothesis at all, so resolution is complete without tagging, and a checked 3-cell has at most
+one resolution on a presentation tagged in dimension 2 (`Resolution3H.ext_tagged`, which needs
+`Tagged` only for the heights of the source). It is no restriction for the resolution theorem:
+a classified cone is the code of some disjoint merge cone, so it has a reading, which is again a
+disjoint merge cone with that code. The facts the theorem derives hold for every such cone.
+
+*Steps* (`Eval/Resolve3H.lean`). Steps are `MStep`s: `Step3OK` is `MStep.OK` and `MStep.Read`;
+the value of a step is `Gens3.mstepVal`. A 3-generator in context is the step of one 3-cell cone
+in each leg; a contraction is a forward cone with a backward keep.
+
+*Tests* (`Tests/Internal/EvalResolve3H.lean`). The EH contraction and half braid, a generator
+next to a contraction, and the associator resolve as expected, by `decide +kernel`.
 
 ## 9. Not done (next deliveries)
 
