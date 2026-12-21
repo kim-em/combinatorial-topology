@@ -30,8 +30,13 @@ text from the client). It recomputes the candidate and returns a versioned `Text
 that appends the step to the block. The document then re-elaborates, and the real elaborator
 rechecks the whole block.
 
-Contraction and homotopy moves (PLAN §9.2 item 4, K4/K5) have no checked implementation in the
-library yet, so they are not offered.
+- **Contract, expand.** At a point of the top (`target`) slice, the homotopy moves
+  `contract at target …` and `expand at target …` (K4, K5) whose location contains the point
+  are offered (`Diagram.Internal.Moves.movesAt`): every prefix of the point's coordinates in
+  the target is a path, contractions of the intervals whose singular heights contain the next
+  coordinate, and expansions at the next two coordinates. Only moves that pass the gate the
+  tactic runs (checker, `Diag.check`, typing gate `checkLocal`) are listed, each with its `#k`
+  when an expansion has several checked candidates.
 -/
 
 public meta section
@@ -59,6 +64,9 @@ structure InternalEditCtx where
   goalTgt : Diag n
   closeText? : Option String
   closed : Bool
+  /-- The presentation, for the homotopy moves (their typing gate needs it); without it only
+  `attach` and `finish` are offered. -/
+  P? : Option CheckedPres := none
 
 /-- Edit contexts, by view token (bounded like the view store). -/
 initialize editStore : IO.Ref (Array (Nat × InternalEditCtx)) ← IO.mkRef #[]
@@ -107,7 +115,8 @@ def evalInternalMarker : Tactic := fun stx => do
                            diag := ⟨st.n + 1, cur⟩, cones := st.P.cones }
   let token ← storeView data
   storeEdit token { marker, insertAt := lastRange.end, indent := firstRange.start.character,
-                    n := st.n, goalTgt := st.t, closeText?, closed := st.closed }
+                    n := st.n, goalTgt := st.t, closeText?, closed := st.closed,
+                    P? := some st.P }
   let props : EditViewProps := { view := token, title := data.title, dim := st.n + 1, closed := st.closed }
   Widget.savePanelWidgetInfo DiagramView.javascriptHash (pure (toJson props)) stx[0]
 
@@ -179,6 +188,15 @@ def candidatesAt (v : ViewData) (ctx : InternalEditCtx) (occ : List Nat) : Array
             | .error e => (false, some s!"{repr e}", none)
           out := out.push { line, kind := "attach", gen? := some g.name, boundary? := some (bdryName b),
                             ok := res.1, error? := res.2.1, after? := res.2.2 }
+    -- homotopy moves at a point of the target slice: the elaborator's own gated steps
+    if occ.head? == some top then
+      if let some P := ctx.P? then
+        for (line, d) in Diagram.Internal.Moves.movesAt P cur (occ.drop 1) do
+          let t := match d.tgt v.sig with
+            | .ok e => describeN v.sig names dims n e
+            | .error _ => "?"
+          out := out.push { line, kind := if line.startsWith "contract" then "contract" else "expand",
+                            ok := true, after? := some s!"{describeN v.sig names dims n d.src} ⇒ {t}" }
     -- close: the target is the goal's target
     if let some ct := ctx.closeText? then
       if h : ctx.n = n then
