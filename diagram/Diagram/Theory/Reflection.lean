@@ -15,8 +15,9 @@ the fixed-base normal form of the top bundle.  Prop. 2.44 (`TopReflection.reflec
 normaliser (N2) can instantiate it.
 
 Outgoing coarsenings are epimorphisms out of a fixed source, so both categories are thin and
-it suffices to work with preorders.  `R ≤ R'` means that `R'` factors through `R` (`R'` is
-coarser), and *normalising* means `IsTop`.  In this language Prop. 2.44 is a
+it suffices to work with preorders.  Neither side needs to be antisymmetric: outgoing
+coarsenings with isomorphic targets are equivalent, not equal.  `R ≤ R'` means that `R'` factors
+through `R` (`R'` is coarser), and *normalising* means `IsTop`.  In this language Prop. 2.44 is a
 `GaloisInsertion Φ Λ`, and this file proves everything that follows from it.
 
 * `Reflection.isTop_iff`: **the successor theorem, relative form.**  `R` is terminal iff
@@ -42,7 +43,7 @@ namespace Diagram.Theory
 
 universe u v
 
-variable {P : Type u} [Preorder P] {Q : Type v} [PartialOrder Q] {Φ : P → Q} {Λ : Q → P}
+variable {P : Type u} [Preorder P] {Q : Type v} [Preorder Q] {Φ : P → Q} {Λ : Q → P}
 
 namespace Reflection
 
@@ -52,7 +53,7 @@ theorem isTop_u_iff (gi : GaloisInsertion Φ Λ) {J : Q} : IsTop (Λ J) ↔ IsTo
   · intro h J'
     calc J' ≤ Φ (Λ J') := gi.le_l_u J'
       _ ≤ Φ (Λ J) := gi.gc.monotone_l (h _)
-      _ = J := gi.l_u_eq J
+      _ ≤ J := gi.gc.l_u_le J
   · intro h R
     exact gi.gc.le_u (gi.gc.monotone_l le_rfl |>.trans (h _))
 
@@ -64,7 +65,7 @@ theorem isTop_iff (gi : GaloisInsertion Φ Λ) {R : P} :
   constructor
   · intro h
     refine ⟨fun J => ?_, h _⟩
-    calc J = Φ (Λ J) := (gi.l_u_eq J).symm
+    calc J ≤ Φ (Λ J) := gi.le_l_u J
       _ ≤ Φ R := gi.gc.monotone_l (h _)
   · rintro ⟨h, hR⟩ R'
     exact (gi.gc.le_u (h _)).trans hR
