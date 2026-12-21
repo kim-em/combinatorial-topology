@@ -760,6 +760,15 @@ async function main() {
     await doMove('attach assoc at target')
     const topFrame = viewer.locator('[data-testid=frames] [data-testid=frame-2]')
     await topFrame.locator('g.nslice-vertex').first().waitFor({ timeout: 120000 })
+    // every point from a vertex's dot to its label picks the vertex, not a wire's hit area
+    // (whatever the fonts: Playwright clicks the centre of the vertex's bounding box)
+    const stolen = await viewer.evaluate(v => [...v.querySelectorAll('[data-testid=frames] g.nslice-vertex')].flatMap(g => {
+      const c = g.querySelector('circle').getBoundingClientRect(), t = g.querySelector('text').getBoundingClientRect()
+      const b = g.getBoundingClientRect(), y = c.y + c.height / 2, pts = [[b.x + b.width / 2, b.y + b.height / 2]]
+      for (let x = c.x + c.width / 2; x <= t.x + 1; x += 0.5) pts.push([x, y])
+      return pts.filter(([x, y]) => document.elementFromPoint(x, y)?.closest('g.nslice-vertex') !== g).map(() => g.dataset.occ)
+    }))
+    assert.deepEqual(stolen, [], 'no wire hit area covers a vertex between its dot and its label')
     await topFrame.locator('g.nslice-vertex').first().click()
     await doMove('finish monR')
     assert.deepEqual(lean.errors(ie.uri), [], 'the edited fixture has no errors')
