@@ -1,6 +1,6 @@
 module
 
-public import FCT.Geometry.CommonSubdivision
+public import FCT.Geometry.LinearHomeo
 public import FCT.Geometry.MarkedPair
 
 /-!
@@ -240,6 +240,61 @@ lemma isPLOn_norm {d : ℕ} (s : Set (Fin d → ℝ)) : TauCeti.IsPLOn (fun v : 
       exact hℓ k v
   · exact le_antisymm (hle o v hv.2) (hge o v)
 
+/-! ### Reweighting and linear decompositions -/
+
+namespace OrdReal
+
+variable {R : Type*} [PartialOrder R] [Fintype R]
+
+lemma sum_coords (x : OrdReal R) : ∑ σ, coords x σ = 1 :=
+  AbstractSimplicialComplex.Realization.sum_eq_one_of_support_subset _ x (Finset.subset_univ _)
+
+/-- A continuous linear map of coordinates is the weighted sum of its values at the vertices. -/
+lemma clm_coords_eq_sum [DecidableEq R] {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [TopologicalSpace V] (L : (R → ℝ) →L[ℝ] V) (x : OrdReal R) :
+    L (coords x) = ∑ σ, coords x σ • L (coords (AbstractSimplicialComplex.vertex (orderComplex R) σ)) := by
+  have hv (σ : R) : coords (AbstractSimplicialComplex.vertex (orderComplex R) σ) =
+      Pi.single σ 1 := by
+    funext τ
+    unfold coords
+    rw [AbstractSimplicialComplex.vertex_val, Finsupp.single_apply, Pi.single_apply, eq_comm]
+  simp_rw [hv]
+  conv_lhs => rw [pi_eq_sum_univ (coords x)]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  rw [map_smul]
+  congr 2
+  funext τ
+  rw [Pi.single_apply]
+  simp only [eq_comm]
+
+lemma sum_mul_pos (x : OrdReal R) {ρ : R → ℝ} (hρ : ∀ σ, 0 < ρ σ) :
+    0 < ∑ τ, coords x τ * ρ τ :=
+  lt_of_lt_of_le (mul_pos (lt_of_le_of_ne (coords_nonneg x (leastVertex x))
+    (Ne.symm (Finsupp.mem_support_iff.1 (leastVertex_mem x)))) (hρ _))
+    (Finset.single_le_sum (fun τ _ => mul_nonneg (coords_nonneg x τ) (hρ τ).le)
+      (Finset.mem_univ _))
+
+/-- The point of `|Δ R|` with the weights of `x` multiplied by `ρ > 0` and renormalised. -/
+noncomputable def reweight (x : OrdReal R) (ρ : R → ℝ) (hρ : ∀ σ, 0 < ρ σ) : OrdReal R :=
+  ofWeights (Finsupp.equivFunOnFinite.symm fun σ => coords x σ * ρ σ / ∑ τ, coords x τ * ρ τ)
+    (fun σ => div_nonneg (mul_nonneg (coords_nonneg x σ) (hρ σ).le) (sum_mul_pos x hρ).le)
+    (by
+      rw [Finsupp.sum_fintype _ _ fun _ => rfl]
+      simp only [Finsupp.coe_equivFunOnFinite_symm]
+      simp_rw [div_eq_mul_inv]
+      rw [← Finset.sum_mul, mul_inv_cancel₀ (sum_mul_pos x hρ).ne'])
+    ((support_isChain x).mono fun σ hσ => by
+      have hσ' := Finsupp.mem_support_iff.1 hσ
+      simp only [Finsupp.coe_equivFunOnFinite_symm] at hσ'
+      exact Finsupp.mem_support_iff.2 fun h0 => hσ' (by
+        rw [show coords x σ = 0 from h0, zero_mul, zero_div]))
+
+lemma coords_reweight (x : OrdReal R) (ρ : R → ℝ) (hρ : ∀ σ, 0 < ρ σ) (σ : R) :
+    coords (reweight x ρ hρ) σ = coords x σ * ρ σ / ∑ τ, coords x τ * ρ τ := rfl
+
+end OrdReal
+
 /-! ### Rays from the apex of a cell -/
 
 section Rays
@@ -339,6 +394,106 @@ lemma eq_of_smul_sub_eq {x x' : OrdReal P} (hx : x ∈ spanned (Ioi z)) (hx' : x
   have ht' : t = 1 := by simp at hz; linarith
   rw [ht', sub_self, zero_smul, one_smul, zero_add] at hwc
   exact coords_injective (hcw.trans hwc).symm
+
+/-- **Every ray from the apex meets the link**, when the apex is interior to the image of the
+closed cell. -/
+lemma exists_ray (hint : a (coords vz) ∈ interior (a '' (coords '' spanned (Ici z))))
+    {q : Fin d → ℝ} (hq : q ≠ 0) :
+    ∃ x ∈ spanned (Ioi z), ∃ s : ℝ, 0 < s ∧ a (coords x) - a (coords vz) = s • q := by
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hint)
+  have hq' : 0 < ‖q‖ := norm_pos_iff.2 hq
+  set δ := ε / (2 * ‖q‖) with hδ
+  have hδ0 : 0 < δ := div_pos hε (by positivity)
+  have hmem : a (coords vz) + δ • q ∈ Metric.ball (a (coords vz)) ε := by
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+      abs_of_pos hδ0, hδ, div_mul_eq_mul_div, mul_div_mul_right _ _ hq'.ne']
+    linarith
+  obtain ⟨_, ⟨w, hw, rfl⟩, hwq⟩ := hball hmem
+  set t₀ := coords w z with ht₀
+  set m := 1 - t₀ with hm
+  have hS : ∀ y : OrdReal P, y.val.support ⊆ insert z w.val.support →
+      ∑ p ∈ insert z w.val.support, coords y p = 1 := fun y hy =>
+    AbstractSimplicialComplex.Realization.sum_eq_one_of_support_subset _ y hy
+  have hvzS : (vz).val.support ⊆ insert z w.val.support := by
+    rw [AbstractSimplicialComplex.vertex_val]
+    exact Finsupp.support_single_subset.trans (by simp)
+  have hm0 : m ≠ 0 := by
+    intro h0
+    have hwz : coords w = coords vz := by
+      funext p
+      rw [coords_vertex_apply]
+      split_ifs with hp
+      · rw [hp]; linarith
+      · by_contra hne
+        have hpos : 0 < coords w p := lt_of_le_of_ne (coords_nonneg w p) (Ne.symm hne)
+        have h1 := hS w (Finset.subset_insert _ _)
+        have h2 : coords w z + coords w p ≤ ∑ q ∈ insert z w.val.support, coords w q := by
+          rw [← Finset.sum_pair (Ne.symm hp)]
+          refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun q _ _ => coords_nonneg w q
+          intro q hq
+          rcases Finset.mem_insert.1 hq with rfl | hq
+          · exact Finset.mem_insert_self _ _
+          · rw [Finset.mem_singleton] at hq
+            subst hq
+            exact Finset.mem_insert_of_mem (Finsupp.mem_support_iff.2 hne)
+        linarith
+    rw [hwz] at hwq
+    have h' : δ • q = 0 := by
+      have := congrArg (· - a (coords vz)) hwq
+      simpa using this.symm
+    rw [smul_eq_zero] at h'
+    exact h'.elim hδ0.ne' hq
+  let v : P →₀ ℝ := m⁻¹ • w.val.erase z
+  have hv (p : P) : v p = if p = z then 0 else m⁻¹ * coords w p := by
+    simp only [v, smul_apply, smul_eq_mul, Finsupp.erase_apply, coords]
+    split_ifs <;> simp
+  have hid (p : P) : coords w p = t₀ * coords vz p + m * v p := by
+    rw [hv, coords_vertex_apply]
+    split_ifs with hp
+    · rw [hp]; ring
+    · field_simp; ring
+  have hvsupp : v.support ⊆ w.val.support.erase z := by
+    intro p hp
+    have hp' := Finsupp.mem_support_iff.1 hp
+    rw [hv] at hp'
+    split_ifs at hp' with hpz
+    · exact absurd rfl hp'
+    · refine Finset.mem_erase.2 ⟨hpz, Finsupp.mem_support_iff.2 fun h0 => hp' ?_⟩
+      change m⁻¹ * w.val p = 0
+      rw [h0, mul_zero]
+  have hvS : v.support ⊆ insert z w.val.support :=
+    hvsupp.trans ((Finset.erase_subset _ _).trans (Finset.subset_insert _ _))
+  have h0 (p : P) : 0 ≤ v p := by
+    rw [hv]
+    split_ifs
+    · exact le_refl 0
+    · have : 0 < m := by
+        have := coords_le_one w z
+        exact lt_of_le_of_ne (by linarith) (Ne.symm hm0)
+      exact mul_nonneg (inv_nonneg.2 this.le) (coords_nonneg w p)
+  have h1 : v.sum (fun _ r => r) = 1 := by
+    rw [Finsupp.sum_of_support_subset v hvS _ fun _ _ => rfl]
+    have hw1 := hS w (Finset.subset_insert _ _)
+    have hz1 := hS vz hvzS
+    simp_rw [hid, Finset.sum_add_distrib, ← Finset.mul_sum, hz1, mul_one] at hw1
+    have : m * ∑ p ∈ insert z w.val.support, v p = m := by linarith
+    exact mul_left_cancel₀ hm0 (this.trans (mul_one m).symm)
+  have hch : IsChain (· ≤ ·) (v.support : Set P) :=
+    (support_isChain w).mono (Finset.coe_subset.2 (hvsupp.trans (Finset.erase_subset _ _)))
+  let x := ofWeights v h0 h1 hch
+  have hx : x ∈ spanned (Ioi z) := by
+    intro p hp
+    have hp' := Finset.mem_erase.1 (hvsupp hp)
+    exact lt_of_le_of_ne (hw (Finset.mem_coe.2 hp'.2)) (Ne.symm hp'.1)
+  refine ⟨x, hx, δ / m, div_pos hδ0 (lt_of_le_of_ne (by linarith [coords_le_one w z])
+    (Ne.symm hm0)), ?_⟩
+  have hcw : coords w = t₀ • coords vz + m • coords x := funext fun p => hid p
+  rw [hcw, map_add, map_smul, map_smul, add_comm] at hwq
+  have : m • (a (coords x) - a (coords vz)) = δ • q := by
+    rw [smul_sub, hm, sub_smul, one_smul]
+    rw [hm] at hwq
+    linear_combination (norm := module) hwq
+  rw [div_eq_inv_mul, mul_smul, ← this, smul_smul, inv_mul_cancel₀ hm0, one_smul]
 
 end Rays
 
