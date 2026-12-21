@@ -97,6 +97,8 @@ inductive PresErrorKind where
   | nonGlobular (which : Boundary)
   /-- The computed label table is not a function. -/
   | labelConflict (r₁ r₂ : LabelRule)
+  /-- One port class carries two different generators. -/
+  | portConflict (l : FrameLabel) (g₁ g₂ : Gen)
   /-- The atomic double cone fails to check (should not happen for a supported boundary). -/
   | cone (e : CoreError)
   /-- The atomic double cone has the wrong boundary. -/
@@ -121,6 +123,7 @@ def PresErrorKind.code : PresErrorKind → String
   | .boundary _ _ => "shape/commute"
   | .nonGlobular _ => "type/parallel"
   | .labelConflict _ _ => "type/frame"
+  | .portConflict _ _ _ => "type/frame"
   | .cone _ => "shape/commute"
   | .coneBoundary _ => "type/parallel"
   | .center => "type/port"
@@ -318,16 +321,29 @@ def labTable (sig : Signature) (n : Nat) (s t : Diag n) : Except CoreError LabTa
   let cls := (altPairs ++ idPairs).foldl (fun cls (u, v) => mergeClasses cls u v) cls0
   pure (all.map fun (k, nd) => (k, classLabel ((cls.find? (·.contains nd)).getD [nd])))
 
-/-- Dedupe labels. -/
-def dedupLabels : List FrameLabel → List FrameLabel
-  | [] => []
-  | l :: ls => let r := dedupLabels ls; if r.contains l then r else l :: r
+/-- Typed ports from `(label, generator at the point)` pairs: deduplicated, rejecting a label
+that carries two generators. -/
+def typedPorts : List (FrameLabel × Gen) → Except PresErrorKind (List (FrameLabel × Gen))
+  | [] => pure []
+  | (l, g) :: ls => do
+    let r ← typedPorts ls
+    match r.find? (·.1 == l) with
+    | some (_, g') => if g' = g then pure r else .error (.portConflict l g g')
+    | none => pure ((l, g) :: r)
+
+/-- The generator at a coordinate of the boundary pair `(s, t)`. -/
+def cellAt (ps pt : List Pt) (b : Boundary) (c : List Height) : Except PresErrorKind Gen :=
+  match (match b with | .source => ps | .target => pt).find? (fun (p : Pt) => p.coord == c) with
+  | some p => pure p.cell.gen
+  | none => .error (.internal { kind := .address 0 0, dim := 0 })
 
 /-- Compile one positive-dimensional cell: entry, rows and atomic double cone. -/
 def compileCell (sig : Signature) (g : Gen) (n : Nat) (s t : Diag n) :
     Except PresErrorKind (GenEntry × List LabelRule × Diag (n + 1)) := do
   let tbl ← liftE .internal (labTable sig n s t)
-  let ports := dedupLabels (tbl.map (·.2))
+  let ps ← liftE .internal (points sig n s)
+  let pt ← liftE .internal (points sig n t)
+  let ports ← typedPorts (← tbl.mapM fun ((b, c), l) => do pure (l, ← cellAt ps pt b c))
   let es ← liftE .internal (edges sig n s)
   let et ← liftE .internal (edges sig n t)
   let rs ← liftE .internal (rowsOf g (tbl.get .source) es)

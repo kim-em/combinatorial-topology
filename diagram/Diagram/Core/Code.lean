@@ -45,13 +45,14 @@ structure FrameLabel where
   deriving DecidableEq, Repr, Inhabited
 
 /-- One generator of a signature, with its admissible incoming frame labels
-(the *ports*).  K1 computes `ports` from the generator's boundary; K0 takes them as
-given data and checks against them.  An unframed (merely oriented) generator has
-`framed = false` and its incidences carry no label. -/
+(the *ports*), each typed by the generator that sits at it in the boundary.  K1 computes
+`ports` from the generator's boundary; K0 takes them as given data and checks against them:
+an incidence `a → b` labelled `l` needs `(l, a.gen)` among `b`'s ports.  An unframed
+(merely oriented) generator has `framed = false` and its incidences carry no label. -/
 structure GenEntry where
   gen : Gen
   framed : Bool := true
-  ports : List FrameLabel := []
+  ports : List (FrameLabel × Gen) := []
   deriving DecidableEq, Repr
 
 /-- A row of the label composition table: an incidence `a → mid` labelled `first`

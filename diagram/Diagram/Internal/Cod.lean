@@ -39,7 +39,7 @@ theorem bwdComplete_ops0 (sig : Signature) : BwdComplete (ops0 sig) := by
       rcases h1 : findGen sig x.gen with e | _ <;> simp [h1, bind, Except.bind] at h
       rcases h2 : findGen sig y.gen with e | _ <;> simp [h2] at h
       by_cases h3 : x.gen.dim < y.gen.dim <;> simp [h3, raise, pure, Except.pure] at h
-      rcases h4 : checkLabel sig y.gen l with e | _ <;> simp [h4] at h
+      rcases h4 : checkLabel sig x.gen y.gen l with e | _ <;> simp [h4] at h
       subst h
       simp [ops0]
 
@@ -56,7 +56,7 @@ theorem codOK_ops0 (sig : Signature) : CodOK (ops0 sig) := by
       rcases h1 : findGen sig x.gen with e | _ <;> simp [h1, bind, Except.bind] at h
       rcases h2 : findGen sig y.gen with e | e2 <;> simp [h2] at h
       by_cases h3 : x.gen.dim < y.gen.dim <;> simp [h3, raise, pure, Except.pure] at h
-      rcases h4 : checkLabel sig y.gen l with e | _ <;> simp [h4] at h
+      rcases h4 : checkLabel sig x.gen y.gen l with e | _ <;> simp [h4] at h
       subst h
       simp [ops0, h2, bind, Except.bind, pure, Except.pure]
 

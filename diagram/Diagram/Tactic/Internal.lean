@@ -209,6 +209,7 @@ def SpecError.message : SpecError → String
     | .boundary b ce => s!"the {bname b} of `{e.name}` is ill formed: {repr ce}"
     | .nonGlobular b => s!"the boundaries of `{e.name}` are not parallel: their {bname b}s differ"
     | .labelConflict r₁ r₂ => s!"the frame labels of `{e.name}` are ambiguous (unsupported boundary): {repr r₁} vs {repr r₂}"
+    | .portConflict l g₁ g₂ => s!"the port {repr l} of `{e.name}` carries two generators, #{g₁.id} and #{g₂.id}"
     | .cone ce => s!"the atomic double cone of `{e.name}` does not check: {repr ce}"
     | .coneBoundary b => s!"the atomic double cone of `{e.name}` has the wrong {bname b}"
     | .center => s!"the distinguished point of `{e.name}` is not the generator"

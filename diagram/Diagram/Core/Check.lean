@@ -73,8 +73,9 @@ def badArity? (n : Nat) : List (List Height) → Option Nat
   | [] => none
   | c :: cs => if c.length = n then badArity? n cs else some c.length
 
-/-- Validate a frame label on an incidence into `tgt`. -/
-def checkLabel (tgt : Gen) (l : Option FrameLabel) : Except CoreError Unit := do
+/-- Validate a frame label on an incidence `src → tgt`: a well-formed port of `tgt` that
+carries the generator `src`. -/
+def checkLabel (src tgt : Gen) (l : Option FrameLabel) : Except CoreError Unit := do
   let e ← findGen sig tgt
   let bad := fun (le : LabelError) => (raise 0 (.label le tgt l) : Except CoreError Unit)
   if !e.framed then
@@ -91,8 +92,9 @@ def checkLabel (tgt : Gen) (l : Option FrameLabel) : Except CoreError Unit := do
         | some a => bad (.arity (tgt.dim - 1 - fl.path.depth) a)
         | none =>
           if !strictlySorted fl.coords then bad .notCanonical
-          else if e.ports.contains fl then .ok ()
-          else bad .notAPort
+          else match e.ports.find? (·.1 == fl) with
+            | some (_, g) => if g = src then .ok () else bad (.portGenerator g src)
+            | none => bad .notAPort
 
 /-- Level-zero operations of a signature. -/
 def ops0 : LevelOps Cell0 Rew0 where
@@ -114,7 +116,7 @@ def ops0 : LevelOps Cell0 Rew0 where
       let _ ← findGen sig a.gen
       let _ ← findGen sig b.gen
       if a.gen.dim < b.gen.dim then pure () else raise 0 (.dimensionOrder a.gen b.gen)
-      checkLabel sig b.gen l
+      checkLabel sig a.gen b.gen l
       pure b
   comp _ f g := match f, g with
     | .id, g => .ok g

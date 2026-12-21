@@ -35,6 +35,11 @@ Rows `(l, gen v, λv, g) ↦ λu` come from step edges `u → v`. Conflicting ro
 `type/frame`. For the monoid, the computed cone of `m` equals K0's hand-written `mult`,
 labels included (`Tests/Internal/Monoid.lean`).
 
+**Typed ports.** Each port is recorded with the generator at its points: `GenEntry.ports :
+List (FrameLabel × Gen)`. A class is joined by identity edges, so all of its points carry the
+same generator. A conflict is rejected with `portConflict` (`type/frame`). K0's `checkLabel`
+checks this generator against the incidence's source (`portGenerator`).
+
 Structural equality of rewrites compares labels exactly (ruling 2). Comparing boundaries only
 is a separate relation, which K1 does not define.
 
