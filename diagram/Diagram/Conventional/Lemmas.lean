@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Tactic.CategoryTheory.MonoidalComp
+public import Mathlib.CategoryTheory.Bicategory.Basic
 
 /-!
 # Object-level lemmas for the conventional (Mathlib) adapter
@@ -68,5 +69,25 @@ theorem exchange_right {W X Y Z : C} (f : W ⟶ X) (g : Y ⟶ Z) :
 theorem exchange_left {W X Y Z : C} (f : W ⟶ X) (g : Y ⟶ Z) :
     W ◁ g ≫ f ▷ Z = f ▷ Y ≫ X ◁ g :=
   whisker_exchange f g
+
+section Bicategory
+
+open Bicategory
+
+universe w' v' u'
+
+variable {B : Type u'} [Bicategory.{w', v'} B] {a b c : B}
+
+/-- `exchange_right` for 2-cells of a bicategory. -/
+theorem bicat_exchange_right {f g : a ⟶ b} {h i : b ⟶ c} (η : f ⟶ g) (θ : h ⟶ i) :
+    η ▷ h ≫ g ◁ θ = f ◁ θ ≫ η ▷ i :=
+  (Bicategory.whisker_exchange η θ).symm
+
+/-- `exchange_left` for 2-cells of a bicategory. -/
+theorem bicat_exchange_left {f g : a ⟶ b} {h i : b ⟶ c} (η : f ⟶ g) (θ : h ⟶ i) :
+    f ◁ θ ≫ η ▷ i = η ▷ h ≫ g ◁ θ :=
+  Bicategory.whisker_exchange η θ
+
+end Bicategory
 
 end Diagram.Conventional

@@ -174,3 +174,37 @@ DerivedAntipodeUnique are at or below theirs. What
 remains above 1.5× has baselines of 5–60 ms (R1 `braiding_leftUnitor`, R2 `compatibility`, R5's
 `f ⊗ₘ g` laws), or uses the action engine (R4: left actions go through `bicategory` on the
 collage, which this prover does not cover yet).
+
+## Follow-up: one engine for monoidal categories and bicategories
+
+T1's bicategory backend (`Diagram/Conventional/Bicategory.lean`) had its own copy of the
+engine. That copy proved every step with a global `bicategory` call. Now
+`Diagram.Conventional.Layered` and `Select` serve both cases, and dispatch on the kind of
+morphism: `isTwoCell`, decided once per category by `isBicategoryCell` and cached. The pieces that
+differ by kind are:
+
+* the constructions: whiskering, `⊗≫`, connectors, wire composition and the exchange lemmas
+  (`bicat_exchange_left/right` in `Lemmas.lean`);
+* the coherence closer: `bicategory` for 2-cells, the compiled prover then `monoidal`
+  otherwise;
+* the reader: `normalLayersBicat`.
+
+The recognisers accept both vocabularies (`isConnector`, `parseLayer?`, `ruleAtoms`, structural
+isomorphisms). `Bicategory.lean` now holds only the entry points used by
+`Diagram.Tactic.Bicategory` and the widget, plus the region-annotated `diagram_show` table.
+So 2-cells get windowed steps, display caches, block exchanges, canonicalise-once and auxiliary
+coherence lemmas. The canonical reader also no longer treats an atom with a reducible head
+(e.g. `leftZigzag`, an `abbrev`) as an atom; Mathlib's reader unfolds it.
+
+| theorem | before s | after s |
+|---|---:|---:|
+| T1Mates `conjugateEquiv_comp` | 3.010 | 1.138 |
+| T1Mates `conjugateEquiv_id` | 0.051 | 0.095 |
+| T1BicatAdjunction `comp_left_triangle_aux` | 0.562 | 0.354 |
+| T1BicatAdjunction `comp_right_triangle_aux` | 0.606 | 0.359 |
+| T1BicatAdjunction `rightZigzag_idempotent_of_left_triangle` | 0.722 | 0.409 |
+
+The monoidal re-proofs are unchanged (within noise). `conjugateEquiv_id` is a single rewrite.
+It now pays for one canonicalisation and a windowed step, two `bicategory` calls instead of one.
+A compiled bicategory prover, by reflection into `FreeBicategory`, would remove most of what is
+left, since the `bicategory` calls are now the bulk of the T1 time.
