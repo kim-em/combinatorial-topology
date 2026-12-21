@@ -35,7 +35,10 @@ rechecks the whole block.
   point are offered (`Diagram.Internal.Moves.movesAt`): every prefix of the point's coordinates
   in that boundary is a path, contractions of the intervals whose singular heights contain the
   next coordinate, and expansions at the next two coordinates. A contraction of two cospans that
-  is refused without a bias is offered with each bias that makes it pass. Only moves that pass
+  is refused without a bias is offered with each bias that makes it pass. `smooth` is offered
+  next to the plain move only where it changes the result: a top-level contraction whose
+  smoothed cell differs, and the smoothed expansions through a path that are not plain
+  candidates. Only moves that pass
   the gate the tactic runs (checker, `Diag.check`, typing gate `checkLocalF`) are listed, each
   with its `#k` when an expansion has several checked candidates.
 -/
