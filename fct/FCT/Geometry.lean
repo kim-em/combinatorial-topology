@@ -30,6 +30,7 @@ public import FCT.Geometry.LocalFlatness
 public import FCT.Geometry.StarTransport
 public import FCT.Geometry.TangleLinks
 public import FCT.Geometry.FlatLink
+public import FCT.Geometry.SphereLink
 
 /-!
 # Geometric FCT
@@ -67,5 +68,7 @@ equally flat, and standard pairs on spans of embeddings of one poset depend only
 (`FCT.Geometry.StarTransport`, importing only Tau Ceti), so standard normalised or reduced links
 make a CMD a tangle (`FCT.Geometry.TangleLinks`); and the necessity half of Prop 3.12 at a vertex:
 the link of a vertex at which a pair is locally flat is a standard sphere pair, read from the
-conical germ of the chart (`FCT.Geometry.FlatLink`, importing only Tau Ceti).
+conical germ of the chart (`FCT.Geometry.FlatLink`, importing only Tau Ceti); standard sphere pairs
+are locally flat at their marked points, so links of marked vertices of standard pairs are
+standard (`FCT.Geometry.SphereLink`, importing only Tau Ceti).
 -/
