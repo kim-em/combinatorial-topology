@@ -1,9 +1,17 @@
-import Diagram.Widget.Scene
-import Diagram.Tactic.Select
-import Diagram.Tactic.Braided
-import Diagram.Tactic.Bicategory
-import Diagram.Tactic.Template.Palette
-import Diagram.Tactic.Template.Mathlib
+module
+
+public meta import Diagram.Widget.Scene
+public import Diagram.Widget.Scene
+public meta import Diagram.Tactic.Select
+public import Diagram.Tactic.Select
+public meta import Diagram.Tactic.Braided
+public import Diagram.Tactic.Braided
+public meta import Diagram.Tactic.Bicategory
+public import Diagram.Tactic.Bicategory
+public meta import Diagram.Tactic.Template.Palette
+public import Diagram.Tactic.Template.Palette
+public meta import Diagram.Tactic.Template.Mathlib
+public import Diagram.Tactic.Template.Mathlib
 
 /-!
 # Typed one-step edits for the diagram editor
@@ -42,6 +50,8 @@ index keys occur in the selection.  Every candidate is still elaborated here bef
 
 Everything in this file is independent of the RPC layer so it can be tested headlessly.
 -/
+
+public meta section
 
 namespace Diagram.Widget
 

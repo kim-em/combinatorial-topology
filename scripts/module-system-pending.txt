@@ -2,11 +2,6 @@
 # `scripts/Audit.lean --pending` allows exactly these. New library files must be modules;
 # C0, K0, U0 and T0 files merged before the M0 conventions were added by I0. Otherwise it only shrinks.
 # Owner of each conversion in brackets. Convert leaves first; `Diagram` (the root) last.
-Diagram.Widget                    # [U0]
-Diagram.Widget.Edit               # [U0]
-Diagram.Widget.Panel              # [U0]
-Diagram.Widget.Scene              # [U0]
-Diagram.Widget.Reader             # [U1] (imports Diagram.Widget.Scene)
 Diagram.Theory.Normalize.Interval      # [N1] imports Theory.Shape.Level (pending); convert after it
 Diagram.Theory.Normalize.Oracle        # [N1] imports Theory.Normalize.Interval (pending)
 Diagram.Theory.Normalize.Bundle        # [N1] imports Theory.Normalize.Interval (pending)

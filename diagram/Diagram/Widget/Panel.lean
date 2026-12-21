@@ -1,5 +1,9 @@
-import Diagram.Widget.Edit
-import Diagram.Widget.Reader
+module
+
+public meta import Diagram.Widget.Edit
+public import Diagram.Widget.Edit
+public meta import Diagram.Widget.Reader
+public import Diagram.Widget.Reader
 
 /-!
 # The diagram editor panel (U0 spike): RPC methods and widget module
@@ -29,6 +33,8 @@ document version, a goal whose fingerprint changed, and a marker range that no l
 marker, and it re-elaborates the step before returning the edit.  The returned edit is versioned,
 so the editor itself refuses it if the document changed in between.
 -/
+
+public meta section
 
 namespace Diagram.Widget
 

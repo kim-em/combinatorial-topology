@@ -1,4 +1,7 @@
-import Diagram.Widget.Scene
+module
+
+public meta import Diagram.Widget.Scene
+public import Diagram.Widget.Scene
 
 /-!
 # Reading existing Lean proofs (PLAN §9.2 "Reading existing Lean proofs", §11.1 *Read*)
@@ -19,6 +22,8 @@ with its source text and the error "not elaborated".  A step whose canonical dia
 after coincide is marked `structuralOnly` (it only moves associators, unitors or whiskers), so the
 reader can group such steps.  This module is read-only: it never edits the document.
 -/
+
+public meta section
 
 namespace Diagram.Widget
 
