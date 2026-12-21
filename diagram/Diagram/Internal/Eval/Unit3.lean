@@ -70,6 +70,14 @@ theorem heq_whisk {a x y b : B} {X X' : a ⟶ x} {Y Y' : y ⟶ b} {S T : x ⟶ y
   obtain rfl : W₂ = W₂' := e2.symm.trans e2'
   rfl
 
+theorem heq_comp {C : Type u₁} [Category.{v₁} C] {X X' Y Y' Z Z' : C} (hX : X = X') (hY : Y = Y')
+    (hZ : Z = Z') {f : X ⟶ Y} {f' : X' ⟶ Y'} {g : Y ⟶ Z} {g' : Y' ⟶ Z'} (hf : HEq f f')
+    (hg : HEq g g') : HEq (f ≫ g) (f' ≫ g') := by
+  subst hX hY hZ
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  rfl
+
 end Whisk
 
 /-! ## One event on a word with a weak unit -/
@@ -266,6 +274,56 @@ theorem evalEv_heq_split {a b x y i : Nat} {A R A₀ R₀ : Word} {s t : Diag 1}
   rw [G.evalEv_split h hst hx₁ hy hsx ht' hv₁ (G.evalW_congr eT _ hA) (G.evalW_congr eD _ hR),
     G.evalEv_split h₀ hst hx₂ hy hsx ht' hv₂ (G.evalW_congr eT _ hA₀) (G.evalW_congr eD _ hR₀)]
   exact heq_whisk _ eA eR _ _ _ _
+
+theorem evalEv_heq_congr {a b : Nat} {w w' : Word} {e e' : Event} (hw : w = w') (he : e = e')
+    (h : evOK P a b w e) (h' : evOK P a b w' e') : HEq (G.evalEv a b w e h) (G.evalEv a b w' e' h') := by
+  subst hw he; rfl
+
+theorem evalSeq_heq_congr {a b : Nat} {w w' : Word} {es es' : List Event} (hw : w = w')
+    (he : es = es') (h : seqOK P a b w es) (h' : seqOK P a b w' es') :
+    HEq (G.evalSeq a b w es h) (G.evalSeq a b w' es' h') := by
+  subst hw he; rfl
+
+theorem evalW_del {a b : Nat} {X X₀ : Word} (d : Del X X₀) (h : wEnd P a X = some b)
+    (h' : wEnd P a X₀ = some b) : G.evalW a X b h = G.evalW a X₀ b h' := by
+  rcases d with rfl | ⟨p, q, rfl, rfl⟩
+  · rfl
+  · exact G.evalW_unit p q h h'
+
+theorem evalW_unit_of {a b : Nat} {w w₀ u v : Word} (e : w = u ++ u0 :: v) (e₀ : w₀ = u ++ v)
+    (h : wEnd P a w = some b) (h' : wEnd P a w₀ = some b) : G.evalW a w b h = G.evalW a w₀ b h' := by
+  subst e e₀; exact G.evalW_unit u v h h'
+
+/-- **Deleting a weak unit keeps the value of an event list.** -/
+theorem evalSeq_unit (hU : BdUnitFree P) {a b : Nat} : ∀ (es : List Event) {u v : Word}
+    (h : seqOK P a b (u ++ u0 :: v) es) (h₀ : seqOK P a b (u ++ v) (erEv P u.length es)),
+    HEq (G.evalSeq a b _ es h) (G.evalSeq a b _ _ h₀)
+  | [], u, v, h, h₀ => by
+    show HEq (𝟙 _) (𝟙 _)
+    rw [G.evalW_unit u v _ (seqOK.src_end P h₀)]
+  | e :: es, u, v, h, h₀ => by
+    obtain ⟨s, t, A, R, A₀, R₀, x, y, hst, hsx, ht, hw, hw₀, hk, hk₀, dA, dR, hA, hy, hR, u', v',
+      e1, e2, hl⟩ := evOK_unit hU h.1
+    have he : e = (A.length, e.2) := Prod.ext hk rfl
+    have hA₀ : wEnd P a A₀ = some x := by rw [← wEnd_del P dA]; exact hA
+    have hR₀ : wEnd P y R₀ = some b := by rw [← wEnd_del P dR]; exact hR
+    have ap : evApply P (u ++ u0 :: v) e = u' ++ u0 :: v' := by
+      rw [hw, he, evApply_split P hst, e1]
+    have ap₀ : evApply P (u ++ v) (erE u.length e) = u' ++ v' := by
+      rw [hw₀, erE_eq hk₀, evApply_split P hst, e2]
+    obtain ⟨-, U, V, f1, f2, -⟩ := seqOK_unit hU (e :: es) h
+    have k1 : seqOK P a b (u' ++ u0 :: v') es := by rw [← ap]; exact h.2
+    have k2 : seqOK P a b (u' ++ v') (erEv P u'.length es) := by rw [← ap₀, hl]; exact h₀.2
+    show HEq (G.evalEv a b _ e h.1 ≫ G.evalSeq a b _ es h.2)
+      (G.evalEv a b _ (erE u.length e) h₀.1 ≫ G.evalSeq a b _ (erEv P (erP P u.length e) es) h₀.2)
+    refine heq_comp (G.evalW_unit u v _ _) (G.evalW_unit_of ap ap₀ _ _)
+      (G.evalW_unit_of f1 f2 _ _) ?_ ?_
+    · refine (G.evalEv_heq_congr hw he _ (evOK_of_split P hst hA hsx hy ht hR)).trans
+        ((G.evalEv_heq_split hst _ (evOK_of_split P hst hA₀ hsx hy ht hR₀) hA hA₀ hy hR hR₀
+          (G.evalW_del dA hA hA₀) (G.evalW_del dR hR hR₀)).trans
+        (G.evalEv_heq_congr hw₀.symm (erE_eq hk₀).symm _ _))
+    · exact (G.evalSeq_heq_congr ap rfl _ k1).trans ((evalSeq_unit hU es k1 k2).trans
+        (G.evalSeq_heq_congr ap₀.symm (by rw [hl]) _ _))
 
 end Gens2
 
