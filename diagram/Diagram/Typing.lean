@@ -44,6 +44,7 @@ public import Diagram.Typing.Words
 public import Diagram.Typing.ConeNbhd
 public import Diagram.Typing.ConeCode
 public import Diagram.Typing.ConeAtomic
+public import Diagram.Typing.PointKind
 public import Diagram.Typing.ShiftComp
 public import Diagram.Typing.AttachUp
 public import Diagram.Typing.CheckCtx
@@ -72,5 +73,6 @@ tensor from checks alone in `AttachTyped`; composing shifts in
 (`UnitDel2`), regular points of regular slices that are 0-cells (`RegMin`), which holds for typed
 2-diagrams (`RegMinTyped`), normal atomic cones (`ConesNormal`),
 cospans of typed 1-diagrams are words (`Words`), and cones of typed 2-diagrams are atomic
-(`ConeNbhd`, `ConeCode`, `ConeAtomic`).
+(`ConeNbhd`, `ConeCode`, `ConeAtomic`); the two kinds of typed point in every dimension
+(`PointKind`).
 See `docs-notes/K2-typing.md`. -/
