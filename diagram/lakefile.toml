@@ -12,4 +12,4 @@ name = "Diagram"
 
 [[lean_lib]]
 name = "Tests"
-globs = ["Tests.+"]
+globs = ["Tests", "Tests.+"]

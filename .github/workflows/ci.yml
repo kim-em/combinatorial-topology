@@ -40,23 +40,16 @@ jobs:
           use-mathlib-cache: "true"
           use-github-cache: "true"
           lake-package-directory: diagram
-      - name: Build Diagram
+      - name: Build Diagram and Tests
         working-directory: diagram
-        run: lake build Diagram
-      - name: Build Tests
-        working-directory: diagram
-        run: |
-          if [ -f Tests.lean ] || [ -d Tests ]; then
-            lake build Tests
-          else
-            echo "No Tests library sources yet; skipping."
-          fi
+        run: lake build Diagram Tests
       - name: Import-closure, module-system and axiom audit
         working-directory: diagram
         run: >
           lake env lean --run ../scripts/Audit.lean
           --roots Diagram,Tests --modules Diagram
-          --forbid TauCeti,FCT,DocRoles --ns Diagram
+          --pending ../scripts/module-system-pending.txt
+          --forbid TauCeti,FCT,DocRoles,Diagram.TauCeti,Diagram.Comparison --ns Diagram
 
   # Tau Ceti integration package. Slower; caches .lake and Lake's artifact cache.
   fct:
@@ -65,6 +58,8 @@ jobs:
     env:
       # Lets `lake build` fetch Tau Ceti artifacts lazily from the mappings fetched below.
       LAKE_ARTIFACT_CACHE: "true"
+      # Materialize cached .olean files in .lake/build so the audit can import them.
+      LAKE_RESTORE_ARTIFACTS: "true"
       LAKE_CACHE_DIR: ${{ github.workspace }}/.lake-artifact-cache
     steps:
       - uses: actions/checkout@v4
@@ -97,4 +92,5 @@ jobs:
         working-directory: fct
         run: >
           lake env lean --run ../scripts/Audit.lean
-          --roots FCT --modules FCT --ns FCT
+          --roots FCT --modules FCT
+          --pending ../scripts/module-system-pending.txt --ns FCT
