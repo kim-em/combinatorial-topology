@@ -1,5 +1,7 @@
 import Diagram.Internal.Eval.Classify3
 import Diagram.Typing.PassiveCovTyped
+import Diagram.Typing.ColCovTyped
+import Diagram.Internal.Eval.SpliceInv
 
 /-! # K2 atomic cones of typed 3-diagrams: axiom audit -/
 
@@ -100,3 +102,19 @@ open Diagram.Typing
 /-- info: 'Diagram.Typing.cone_atomic3_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms cone_atomic3_typed
+
+/-- info: 'Diagram.Typing.colCovSet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms colCovSet
+
+/-- info: 'Diagram.Typing.covSet_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms covSet_typed
+
+/-- info: 'Diagram.Typing.conesOf_blocks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms conesOf_blocks
+
+/-- info: 'Diagram.Typing.splice_eq_spliceC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms splice_eq_spliceC
