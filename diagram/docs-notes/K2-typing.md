@@ -46,6 +46,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/AttachUp.lean` | The code operation `sh j e R N` (replace the `j`-dimensional source by `R`, shift the rewrites above by `e`), `SrcIs`; embeddings in every dimension (`mem_embeddings`, `split_of_embeddings`); `sh_cons` (an embedding `i :: es` is whiskering by `Pre` and `Post` after `sh` along `es`); `WhiskChecks`; `localTyped_sh`, `localTyped_attach`. |
 | `Diagram/Typing/CheckCtx.lean` | Context operations `CtxOK` (φ on objects, ρ on rewrites, side condition `Q`: commute with applying, checking and composing) and their lift one level up (`CtxOK.succ`, via `chain_map`, `checkCone_map`, `mergeSegs_map`, `compS_map`); merges in a wider context (`mergeSegs_reindex`, `mergeSegs_keeps`, `mergeSegs_append_keeps`) and `compS_prepend`, `compS_append`; composing with `w` is a context operation (`ctxOK_left`, `ctxOK_right`). |
 | `Diagram/Typing/WhiskChecks.lean` | Whiskering along the `m`-boundary is a context operation at every level (`ctxOK_LA`, `ctxOK_RA`), so it preserves checks (`whiskChecks`); `localTyped_attach'`. |
+| `Diagram/Typing/AttachSource.lean` | Walks commute with context operations (`walkEnd_ctx`, `sh_fwd`, `sh_bwd`); attaching at the source is composing with the whiskered one-cospan diagram (`attachSource_eq`, `source_ctx`); `localTyped_attachSource`, and `localTyped_attachAt` for either boundary. |
 | `Tests/Typing/Attach.lean` | Kernel checks of an attached diagram and of the embeddings of `f f` in `f f f`; axiom audit of the above. |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
@@ -307,6 +308,16 @@ the style of `NbBnd`) proves, for good embeddings:
   checked `d` along any `emb ∈ embeddings (src g) (tgt d)` gives a typed diagram iff `d` and `g`
   are, given `ConesNondeg P` and `WhiskChecks P`, the statement that whiskering along the
   `m`-boundary preserves checks.
+- `localTyped_attachSource`: attaching a checked one-cospan `g` at the source of a checked `d`
+  along any `emb ∈ embeddings (tgt g) (src d)` gives a typed diagram iff `d` and `g` are. The
+  embedding splits `src d` as `Pre · G' · Post`, with `G'` the target of `g` embedded along
+  `es` in the slice `R`. The diagram `X = sh n' es R g` is checked, and its target is `G'`,
+  because `sh` commutes with applying rewrites (`sh_fwd`, `sh_bwd`, `walkEnd_ctx`). By
+  globularity the source of `X` ends where `Post` starts, so `X` whiskered by `Post` and `Pre`
+  is checked, its target is `src d`, and its source is the one `attachSource` computes, since
+  checked legs can be applied in both directions. So the attached diagram is that whiskered
+  diagram composed with `d` (`attachSource_eq`, `source_ctx`). `localTyped_attachAt` covers
+  both boundaries, for every embedding that `attachEmbeddings` offers.
 - `whiskChecks`: `WhiskChecks P` holds for every presentation, so `localTyped_attach'` needs only
   the checks and `ConesNondeg P`. A context operation (`CtxOK`) is a map `φ` on objects and `ρ`
   on rewrites of one level that commutes with applying, checking and composing rewrites, for
@@ -330,11 +341,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    - Right and left whiskering and `tensor2` are done (`localTyped_whiskerRight0`,
      `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach at the target** is done in
      every dimension from the checks alone (`localTyped_attach'`; §3), with `ConesNondeg P`,
-     which belongs with item 3. Still open: **`attachSource`**. `attachSource d g emb` is
-     `Diag.comp W' d` for the one-cospan diagram `W'` whose target is `src d`. Its source is
-     computed by `fwd`/`bwd` of the shifted legs, so `W' = sh n emb' S (n + 1) g` needs those to
-     commute with whiskering (`CtxOK.fwd`/`CtxOK.bwd`), with the embedding read off the target
-     instead of the source.
+     which belongs with item 3. **Attach at the source** is done too
+     (`localTyped_attachSource`, `localTyped_attachAt`; §3).
 3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
    on examples so far.
    A related obligation: `ConesNondeg P`, that no atomic cone normalises to an identity, which

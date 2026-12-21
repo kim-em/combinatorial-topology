@@ -1,6 +1,7 @@
 import Diagram.Typing.AttachTyped
 import Diagram.Typing.AttachUp
 import Diagram.Typing.WhiskChecks
+import Diagram.Typing.AttachSource
 import Diagram.Tactic.Internal
 
 /-! # K2 attach and tensor from checks: examples and axiom audit
@@ -138,5 +139,18 @@ example : embeddings Mon.sig 1 (Diag.src Mon.m) (Diag.mk (Diag.src Mon.m).src
 /-- info: 'Diagram.Typing.localTyped_attach'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms localTyped_attach'
+
+/-- info: 'Diagram.Typing.attachSource_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms attachSource_eq
+/-- info: 'Diagram.Typing.source_ctx' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms source_ctx
+/-- info: 'Diagram.Typing.localTyped_attachSource' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_attachSource
+/-- info: 'Diagram.Typing.localTyped_attachAt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms localTyped_attachAt
 
 end K2AttachTest

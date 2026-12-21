@@ -29,6 +29,7 @@ public import Diagram.Typing.ShiftComp
 public import Diagram.Typing.AttachUp
 public import Diagram.Typing.CheckCtx
 public import Diagram.Typing.WhiskChecks
+public import Diagram.Typing.AttachSource
 
 /-! # K2: reference typing
 
