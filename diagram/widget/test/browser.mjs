@@ -13,6 +13,7 @@ import { homedir } from 'node:os'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { LeanServer, applyEdits, positionOf } from './lsp.mjs'
+import { readingCopy, READ_R1 } from './reading.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const pkg = join(here, '..', '..')
@@ -171,14 +172,26 @@ async function main() {
 
     const panel = page.locator('[data-testid=diagram-panel]').first()
     const node = (side, k) => panel.locator(`svg[data-side=${side}] g.diagram-node[data-layer="${k}"]`)
+    const nodeIn = (view, k) => panel.locator(`svg[data-view=${view}] g.diagram-node[data-layer="${k}"]`)
     const accept = async (d, tactic) => {
       const btn = panel.locator(`button[data-tactic="${tactic}"]`)
       await btn.waitFor({ timeout: 120000 })
       const v = d.version
+      const fps = async () => (await panel.locator('.diagram-goal').evaluateAll(es => es.map(e => e.dataset.fingerprint))).join(',')
+      const fp0 = await fps()
       await btn.click()
       await waitFor(() => d.version > v, `edit for ${tactic}`)
       await ed.settle(d.uri)
+      // wait for the panel to show the new goal (so the next click is not reset by a late reload)
+      const t0 = Date.now()
+      while (Date.now() - t0 < 60000 && (await fps().catch(() => '')) === fp0) await new Promise(r => setTimeout(r, 100))
       log(`✓ clicked → ${tactic}`)
+    }
+    const selectSet = async (side, ks) => {
+      await node(side, ks[0]).waitFor({ timeout: 120000 })
+      await node(side, ks[0]).click()
+      for (const k of ks.slice(1)) await node(side, k).click({ modifiers: ['Control'] })
+      await waitForText(panel, `Selected ${side} layers {${ks.join(', ')}}`)
     }
     const select = async (side, i, j) => {
       await node(side, i).waitFor({ timeout: 120000 })
@@ -247,6 +260,51 @@ async function main() {
     assert.ok(replay.endsWith(body), 'clicking produced exactly Tests/Widget/ReplayR3.lean')
     log('✓ clicking produced exactly Tests/Widget/ReplayR3.lean')
 
+    // ---- R3 by named patterns: ctrl-click a non-contiguous selection ----
+    console.log('R3 by named patterns, view controls')
+    const r3p = await startDoc(join(here, 'fixtures', 'R3p.lean'))
+    await node('lhs', 5).waitFor({ timeout: 180000 })
+    // zoom: the SVG grows; the structure toggle shows the literal view
+    const w0 = Number(await panel.locator('svg[data-side=lhs]').getAttribute('width'))
+    await panel.locator('[data-testid=zoom-in]').click()
+    const w1 = Number(await panel.locator('svg[data-side=lhs]').getAttribute('width'))
+    assert.ok(w1 > w0 * 1.2, `zoom in: ${w0} → ${w1}`)
+    await panel.locator('[data-testid=zoom-out]').click()
+    log(`✓ zoom: width ${w0} → ${w1} → ${await panel.locator('svg[data-side=lhs]').getAttribute('width')}`)
+    // drag a region over the first two layers (svg coordinates are page coordinates at zoom 1)
+    const box1 = await node('lhs', 1).boundingBox(), box2 = await node('lhs', 2).boundingBox()
+    const svgBox = await panel.locator('svg[data-side=lhs]').boundingBox()
+    await page.mouse.move(svgBox.x + 2, box1.y - 4)
+    await page.mouse.down()
+    await page.mouse.move(svgBox.x + svgBox.width - 2, box2.y + box2.height + 2, { steps: 5 })
+    await page.mouse.up()
+    await waitForText(panel, 'Selected lhs layers 1..2')
+    log('✓ region drag selected layers 1..2')
+    // slice to the selection, then back
+    await panel.locator('[data-testid=slice]').click()
+    assert.equal(await panel.locator('svg[data-side=lhs] g.diagram-node').count(), 2, 'sliced view shows 2 layers')
+    await page.screenshot({ path: join(outDir, 'r3p-sliced.png'), fullPage: true })
+    await panel.locator('[data-testid=unslice]').click()
+    assert.equal(await panel.locator('svg[data-side=lhs] g.diagram-node').count(), 5)
+    log('✓ slice 1..2 and back')
+    // a strand: click the point of wire 0 below layer 1
+    await panel.locator('svg[data-side=lhs] circle.diagram-point[data-boundary="1"][data-pos="0"]').click()
+    await waitForText(panel, 'Selected lhs strand 0 below layer 1')
+    log('✓ strand picked')
+    await selectSet('lhs', [1, 2, 4])
+    await page.screenshot({ path: join(outDir, 'r3p-set.png'), fullPage: true })
+    await accept(r3p, 'diagram_rw lhs [← IsComonHom.hom_comul f]')
+    await select('lhs', 2, 4)
+    await accept(r3p, 'diagram_rw lhs [HopfObj.antipode_left B]')
+    await select('lhs', 1, 2)
+    await accept(r3p, 'diagram_rw lhs [IsComonHom.hom_counit f]')
+    await select('lhs', 1, 1)
+    await accept(r3p, 'diagram_close')
+    assert.deepEqual(lean.errors(r3p.uri), [])
+    const replayP = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayR3p.lean'), 'utf8')
+    assert.ok(replayP.endsWith(r3p.text.split('\n').filter(l => !l.includes('-- editor only')).join('\n')))
+    log('✓ clicking produced exactly Tests/Widget/ReplayR3p.lean (no layer numbers)')
+
     // ---- R4 and R1: rendering ----
     console.log('R4 / R1 rendering in the real InfoView')
     const r4 = await startDoc(join(here, 'fixtures', 'R4.lean'))
@@ -258,11 +316,82 @@ async function main() {
     await select('rhs', 3, 3)
     await accept(r4, 'action_exchange rhs at 3')
     await page.screenshot({ path: join(outDir, 'r4-step1.png'), fullPage: true })
+    await select('rhs', 4, 5)
+    await accept(r4, 'action_rw rhs [ModObj.assoc_flip M] at 4 5')
+    await select('rhs', 1, 5)
+    await accept(r4, 'action_collect rhs at 1 5')
+    await select('lhs', 1, 2)
+    await accept(r4, 'action_collect lhs at 1 2')
+    // the scalar region is a nested sub-diagram: click inside it
+    await nodeIn('lhs-scalar-1', 2).waitFor({ timeout: 120000 })
+    await page.screenshot({ path: join(outDir, 'r4-scalar.png'), fullPage: true })
+    await nodeIn('lhs-scalar-1', 1).click()
+    await nodeIn('lhs-scalar-1', 2).click({ modifiers: ['Shift'] })
+    await waitForText(panel, 'Selected lhs scalar 1 layers 1..2')
+    await accept(r4, 'action_scalar_rw lhs [IsMonHom.mul_hom f] at 1 1 2')
+    await nodeIn('lhs-scalar-1', 1).waitFor({ timeout: 120000 })
+    await nodeIn('lhs-scalar-1', 1).click()
+    await accept(r4, 'action_scalar_exchange lhs at 1 1')
+    await select('lhs', 1, 1)
+    await accept(r4, 'action_close')
+    assert.deepEqual(lean.errors(r4.uri), [])
+    const replay4 = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayR4.lean'), 'utf8')
+    assert.ok(replay4.endsWith(r4.text.split('\n').filter(l => !l.includes('-- editor only')).join('\n')))
+    log('✓ R4 completed by clicking, including the scalar sub-diagram: exactly Tests/Widget/ReplayR4.lean')
     const r1 = await startDoc(join(here, 'fixtures', 'R1.lean'))
     await show(r1, 'diagram? -- step 3')
     await node('rhs', 2).waitFor({ timeout: 180000 })
     await page.screenshot({ path: join(outDir, 'r1-step3.png'), fullPage: true })
     log('✓ R1 intermediate goal rendered')
+    // structural visibility: associators, unitors and the unit wires
+    await panel.locator('[data-testid=structural]').check()
+    const lit = panel.locator('svg[data-side=lhs-structural]')
+    await lit.waitFor({ timeout: 60000 })
+    const dashed = await lit.locator('path[stroke-dasharray="3 3"]').count()
+    const structNodes = await lit.locator('g.diagram-node[data-kind=structural]').count()
+    assert.ok(dashed > 0 && structNodes > 0, `unit wires ${dashed}, structural nodes ${structNodes}`)
+    // a crossing: its front strand is drawn over a background halo
+    assert.ok(await lit.locator('path[stroke-width="7.2"]').count() > 0, 'crossings drawn with a gap')
+    await page.screenshot({ path: join(outDir, 'r1-step3-structure.png'), fullPage: true })
+    log(`✓ structure view: ${dashed} unit-wire segments, ${structNodes} structural layers, crossings`)
+    // clicking a non-structural layer of the literal view selects its canonical layer
+    await lit.locator('g.diagram-node[data-kind=atom]').first().click()
+    await waitForText(panel, 'Selected lhs layers 1..1')
+    await panel.locator('[data-testid=structural]').uncheck()
+
+    // ---- several goals: parallel panes ----
+    console.log('Multiple goals')
+    const mg = await startDoc(join(here, 'fixtures', 'Multi.lean'))
+    await panel.locator('[data-testid=pane-1]').waitFor({ timeout: 180000 })
+    assert.equal(await panel.locator('.diagram-pane').count(), 2)
+    await page.screenshot({ path: join(outDir, 'multi.png'), fullPage: true })
+    await panel.locator('[data-testid=goal-1]').click()
+    assert.equal(await panel.locator('.diagram-pane').count(), 1)
+    await panel.locator('[data-testid=goals-all]').click()
+    // selecting in the second pane asks for moves on goal 2
+    await panel.locator('[data-testid=pane-1] svg[data-side=lhs] g.diagram-node[data-layer="1"]').click()
+    await panel.locator('[data-testid=pane-1] svg[data-side=lhs] g.diagram-node[data-layer="2"]').click({ modifiers: ['Shift'] })
+    await panel.locator('button[data-tactic="diagram_rw lhs [IsComonHom.hom_comul f]"]').waitFor({ timeout: 120000 })
+    log('✓ two goal panes, focus one, checked moves for the second goal')
+    void mg
+
+    // ---- the proof reader on verbatim Mathlib source ----
+    console.log('Proof reader (verbatim Mathlib source)')
+    const rd = await ed.open(readingCopy(...READ_R1).file)
+    await ed.settle(rd.uri)
+    const rpos = positionOf(rd.text, 'rw [braiding_leftUnitor_aux₁]')
+    await ed.setCursor(rd.uri, rpos)
+    const reader = page.locator('[data-testid=diagram-reader]').first()
+    await reader.locator('[data-testid=section-calc]').waitFor({ timeout: 180000 })
+    const nSteps = await reader.locator('[data-testid=section-calc] [data-testid=proof-step]').count()
+    assert.equal(nSteps, 7)
+    await reader.locator('[data-testid=expand-all]').check()
+    await reader.locator('[data-testid=section-calc] [data-testid=calc-relation] svg').first().waitFor()
+    const nSvg = await reader.locator('[data-testid=section-calc] svg').count()
+    assert.ok(nSvg >= 14, `each calc step shows its two sides (${nSvg} diagrams)`)
+    const nStruct = await reader.locator('[data-testid=section-calc] [data-testid=structural-only]').count()
+    await page.screenshot({ path: join(outDir, 'reader-r1.png'), fullPage: true })
+    log(`✓ reader: ${nSteps} calc steps, ${nSvg} diagrams, ${nStruct} marked structural-only`)
 
     const hookErrors = consoleErrors.filter(e => /hook|Invalid|Minified React/i.test(e))
     assert.deepEqual(hookErrors, [], 'no React hook errors (single React copy)')

@@ -21,7 +21,7 @@ namespace Diagram.Tactic.MathlibCompat
 
 open Lean Meta
 open Mathlib.Tactic.BicategoryLike
-open Mathlib.Tactic (Monoidal.Context Monoidal.MonoidalM)
+open Mathlib.Tactic (Monoidal.Context Monoidal.MonoidalM Bicategory.Context)
 
 /-- Raw data of one layer `l₁ ◁ … ◁ (atom ▷ r₁ ▷ … ▷ rₖ)` of a monoidal normal form. -/
 structure RawLayer where
@@ -91,5 +91,45 @@ def closeByBicategory (mvarId : MVarId) : MetaM Unit := do
   unless gs.isEmpty do
     throwError "diagram: `bicategory` left structural goals:{indentD (MessageData.joinSep
       (← gs.mapM fun g => do return m!"{← g.getType}") Format.line)}"
+
+/-! ## Bicategories (T1 breadth)
+
+The same three entry points for 2-cells of a bicategory: the context is Mathlib's
+`Bicategory.Context`, the wires are the atomic 1-cells, and the layers are read off
+`BicategoryLike.eval` exactly as in the monoidal case (a bicategory has no `⊗ₘ`, so there is
+nothing to split). -/
+
+/-- Construct the bicategory context for a 2-cell `e`, failing if `e` is not a 2-cell of a
+bicategory. -/
+def bicategoryContext (e : Expr) : MetaM Bicategory.Context := do
+  let some ctx ← Mathlib.Tactic.Bicategory.mkContext? e
+    | throwError "diagram: {e} is not a 2-cell of a bicategory"
+  return ctx
+
+/-- Is `e` a 2-cell of a bicategory whose hom-category is not itself monoidal? (Such goals are
+handled by the bicategory backend; monoidal goals keep the monoidal one.) -/
+def isBicategoryCell (e : Expr) : MetaM Bool := do
+  let some _ ← (Mathlib.Tactic.Bicategory.mkContext? e : MetaM _) | return false
+  match ← (Mathlib.Tactic.Monoidal.mkContext? e : MetaM _) with
+  | some ctx => return ctx.instMonoidal?.isNone
+  | none => return true
+
+/-- The atomic 1-cells of a 1-cell `f` (`𝟙 a` has none). -/
+def morWires (f : Expr) : MetaM (List Expr) := do
+  let ctx ← bicategoryContext (← mkAppM ``CategoryTheory.CategoryStruct.id #[f])
+  CoherenceM.run (ctx := ctx) do
+    let f ← MkMor₁.ofExpr f
+    return f.toList.map (·.e)
+
+/-- Normalise a 2-cell with Mathlib's `BicategoryLike.eval` (bicategory instance) and read off
+its layers. -/
+def normalLayersBicat (e : Expr) : MetaM (List RawLayer) := do
+  let ctx ← bicategoryContext e
+  CoherenceM.run (ctx := ctx) do
+    let r ← eval `bicategory (← MkMor₂.ofExpr e)
+    r.expr.toList.mapM fun η => do
+      let (l, a, rs) ← whiskerLeftParts η
+      return { left := l.map (·.e), atom := a.e, src := a.src.toList.map (·.e),
+               tgt := a.tgt.toList.map (·.e), right := rs.map (·.e) }
 
 end Diagram.Tactic.MathlibCompat

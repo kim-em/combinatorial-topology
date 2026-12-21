@@ -5,17 +5,18 @@
 //
 //   node test/protocol.mjs            # check
 //   node test/protocol.mjs --update   # rewrite Tests/Widget/Replay*.lean from the run
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import assert from 'node:assert/strict'
 import { LeanServer, applyEdits, positionOf } from './lsp.mjs'
+import { readingCopy, READ_R1, READ_R3 } from './reading.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const pkg = join(here, '..', '..')
 const update = process.argv.includes('--update')
 const NS = 'Diagram.Widget.'
-const P = 1
+const P = 2
 
 const log = (...a) => console.log('  ', ...a)
 
@@ -41,17 +42,21 @@ class Doc {
   }
   async scene(panel) {
     const s = await this.call(panel.pos, NS + 'rpcScene', { protocol: P, goals: panel.goals, marker: panel.marker })
-    assert.equal(s.schema, 'diagram.scene'); assert.equal(s.version, 1); assert.equal(s.protocol, P)
+    assert.equal(s.schema, 'diagram.scene'); assert.equal(s.version, 2); assert.equal(s.protocol, P)
     return s
   }
-  /** Select layers, pick the candidate with tactic text `tactic`, and accept it. */
+  /** Select (`[side, i, j]` for layers `i..j`, or a `Selection` object), pick the candidate with
+   * tactic text `tactic`, and accept it. */
   async step(sel, tactic) {
     const panel = await this.panelAt('diagram?')
     const scene = await this.scene(panel)
     const g = scene.goals[0]
+    const selection = Array.isArray(sel)
+      ? { side: sel[0], layers: Array.from({ length: sel[2] - sel[1] + 1 }, (_, k) => sel[1] + k) }
+      : sel
     const r = await this.call(panel.pos, NS + 'rpcSuggest', {
       protocol: P, goals: panel.goals, marker: panel.marker, goalIndex: 0, fingerprint: g.fingerprint,
-      side: sel[0], i: sel[1], j: sel[2],
+      selection,
     })
     const c = r.candidates.find(c => c.result.tactic === tactic)
     assert.ok(c, `no candidate '${tactic}' for ${sel}; got ${JSON.stringify(r.candidates.map(c => c.result.tactic))}`)
@@ -61,7 +66,7 @@ class Doc {
     })
     assert.equal(pe.edit.textDocument.version, this.version, 'edit is versioned with the current document')
     await this.setText(applyEdits(this.text, pe.edit.edits))
-    log(`✓ ${sel.join(' ')} → ${tactic}  (${r.candidates.length} checked candidate(s))`)
+    log(`✓ ${JSON.stringify(sel)} → ${tactic}  (${r.candidates.length} checked candidate(s))`)
     return { panel, scene, pe, action: c.action }
   }
 }
@@ -102,7 +107,7 @@ async function r3(lean) {
   assert.equal(s0.goals.length, 1)
   assert.deepEqual(s0.goals[0].sides[0].layers.map(l => l.label), ['Δ', 'f', '𝒮', 'f', 'μ'])
   assert.deepEqual(s0.palette, ['IsComonHom.hom_comul f', 'HopfObj.antipode_left B', 'IsComonHom.hom_counit f'])
-  log('✓ scene v1:', s0.goals[0].goal)
+  log('✓ scene v2:', s0.goals[0].goal)
 
   // stale document: the user types (a comment) after the scene was computed
   const action = { kind: 'exchange', side: 'lhs', i: 3, j: 3, rule: 0, symm: false }
@@ -156,20 +161,85 @@ async function r4(lean) {
   assert.equal(g.mode, 'action')
   for (const side of g.sides) for (const b of side.boundaries)
     assert.equal(side.wires.find(w => w.id === b[b.length - 1]).sort, 'D', 'the D-strand is rightmost')
-  log('✓ scene v1 (action):', g.goal)
+  log('✓ scene v2 (action):', g.goal)
   await doc.step(['rhs', 3, 3], 'action_exchange rhs at 3')
   await doc.step(['rhs', 4, 5], 'action_rw rhs [ModObj.assoc_flip M] at 4 5')
   await doc.step(['rhs', 1, 5], 'action_collect rhs at 1 5')
   await doc.step(['lhs', 1, 2], 'action_collect lhs at 1 2')
-  // ordinary Lean typed by the user between editor steps
-  const at = positionOf(doc.text, 'diagram?')
-  const indent = ' '.repeat(at.character)
-  await doc.setText(doc.text.replace(`${indent}diagram?`,
-    `${indent}action_scalar_rw lhs [IsMonHom.mul_hom f] at 1 1 2\n${indent}action_scalar_exchange lhs at 1 1\n${indent}diagram?`))
-  log('✓ typed two ordinary steps')
+  // inside the scalar region: its sub-diagram, with its own layer numbers
+  const s1 = await doc.scene(await doc.panelAt('diagram?'))
+  const sc = s1.goals[0].sides[0].scalars
+  assert.deepEqual(sc.map(v => [v.layer, v.diagram.layers.map(l => l.label)]), [[1, ['μ', 'f']]])
+  log('✓ scalar region of lhs layer 1 is the sub-diagram μ ; f')
+  await doc.step({ side: 'lhs', layers: [1, 2], scalar: 1 }, 'action_scalar_rw lhs [IsMonHom.mul_hom f] at 1 1 2')
+  await doc.step({ side: 'lhs', layers: [1], scalar: 1 }, 'action_scalar_exchange lhs at 1 1')
   await doc.step(['lhs', 1, 1], 'action_close')
   assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
   await checkReplay(lean, doc, 'R4')
+}
+
+async function r3p(lean) {
+  console.log('R3 left branch by named patterns (no layer numbers in the script)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'R3p.lean'))
+  await doc.open()
+  // a non-contiguous selection {Δ, f, f}: the rule's occurrence is exposed by exchanges
+  await doc.step({ side: 'lhs', layers: [1, 2, 4] }, 'diagram_rw lhs [← IsComonHom.hom_comul f]')
+  await doc.step(['lhs', 2, 4], 'diagram_rw lhs [HopfObj.antipode_left B]')
+  await doc.step(['lhs', 1, 2], 'diagram_rw lhs [IsComonHom.hom_counit f]')
+  await doc.step(['lhs', 1, 1], 'diagram_close')
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  assert.ok(!/ at \d/.test(doc.text.split('theorem')[1]), 'no positional ranges in the script')
+  await checkReplay(lean, doc, 'R3p')
+}
+
+async function reader(lean) {
+  console.log('Reading existing proofs (verbatim Mathlib source, read-only)')
+  // R1: the calc chain of braiding_leftUnitor_aux₂
+  const c1 = readingCopy(...READ_R1)
+  assert.ok(c1.body.includes('theorem braiding_leftUnitor_aux₂'), 'the pinned R1 source moved')
+  const d1 = new Doc(lean, c1.file)
+  await d1.open()
+  assert.deepEqual(lean.errors(d1.uri), [], 'the reading copy of R1 elaborates')
+  const at = positionOf(d1.text, 'rw [braiding_leftUnitor_aux₁]')
+  const v1 = await d1.call(at, NS + 'rpcProofSteps', { protocol: P, position: at })
+  assert.equal(v1.schema, 'diagram.proof')
+  const calc = v1.sections.find(s => s.kind === 'calc')
+  assert.ok(calc, 'the calc chain is found')
+  assert.equal(calc.steps.length, 7, 'seven calc steps')
+  for (const st of calc.steps) {
+    assert.ok(st.relation && !st.relation.error && st.relation.sides.every(sd => !sd.error), `calc step ${st.text}: ${JSON.stringify(st.relation)}`)
+    assert.ok(st.relation.sides.every(sd => sd.structural && !sd.structural.error), 'with a literal view')
+  }
+  assert.equal(calc.steps.filter(s => s.current).length, 1, 'the cursor step is marked')
+  assert.ok(calc.steps[3].current)
+  // structural-only steps: the first (inserting α ≫ α⁻¹) changes no canonical layer
+  assert.ok(calc.steps[0].structuralOnly, 'step 1 is structural only')
+  assert.ok(!calc.steps[4].structuralOnly, 'step 5 (naturality) is not')
+  const inner = v1.sections.find(s => s.kind === 'tactics')
+  assert.ok(inner && inner.steps.length === 1 && inner.steps[0].before.length === 1 && inner.steps[0].after.length === 0)
+  log(`✓ R1 calc chain: ${calc.steps.length} steps, structural-only: ${calc.steps.map(s => s.structuralOnly ? 'S' : '·').join('')}`)
+  // R3: the slice_lhs proof of hom_antipode
+  const c3 = readingCopy(...READ_R3)
+  assert.ok(c3.body.includes('theorem hom_antipode'), 'the pinned R3 source moved')
+  const d3 = new Doc(lean, c3.file)
+  await d3.open()
+  assert.deepEqual(lean.errors(d3.uri), [], 'the reading copy of R3 elaborates')
+  const at3 = positionOf(d3.text, 'rw [antipode_left]')
+  const v3 = await d3.call(at3, NS + 'rpcProofSteps', { protocol: P, position: at3 })
+  const branch = v3.sections.find(s => s.kind === 'tactics' && s.steps.length === 6)
+  assert.ok(branch, `the first branch has 6 steps: ${JSON.stringify(v3.sections.map(s => [s.kind, s.steps.length]))}`)
+  for (const st of branch.steps) {
+    assert.ok(!st.error && st.before.length === 1, `step ${st.text}`)
+    assert.ok(st.before[0].sides.every(sd => !sd.error), `before ${st.text}: ${JSON.stringify(st.before[0])}`)
+  }
+  const sl = branch.steps.filter(s => s.text.startsWith('slice_lhs'))
+  assert.equal(sl.length, 5)
+  assert.ok(branch.steps[4].current, 'the cursor is in `slice_lhs 2 4`')
+  // the last slice closes the branch's goal up to ... the after-goal of each slice is shown
+  const lbl = st => st.before[0].sides[0].layers.map(l => l.label).join(' ')
+  log(`✓ R3 branch: ${branch.steps.map(s => s.text.split(' =>')[0]).join(' | ')}`)
+  log(`  before slice 1..2 [← hom_comul]: ${lbl(sl[2])}; after: ${sl[2].after[0].sides[0].layers.map(l => l.label).join(' ')}`)
+  assert.deepEqual(readFileSync(join(pkg, '.lake', 'packages', 'mathlib', READ_R3[1]), 'utf8').split('\n').slice(84, 114).join('\n'), c3.body, 'source untouched')
 }
 
 async function r1(lean) {
@@ -182,7 +252,10 @@ async function r1(lean) {
     const s = await doc.scene(p)
     const g = s.goals[0]
     assert.ok(!g.error && g.sides.every(sd => !sd.error), `step ${k}: ${JSON.stringify(g)}`)
+    for (const sd of g.sides) assert.ok(sd.structural && !sd.structural.error, `step ${k}: literal view`)
+    const lit = g.sides.map(sd => sd.structural.layers.map(l => l.kind === 'structural' ? `(${l.label})` : l.label).join(' ; '))
     log(`✓ step ${k}: ${g.sides.map(sd => sd.layers.map(l => l.label).join(' ; ')).join('  =  ')}`)
+    log(`    with structure: ${lit.join('  =  ')}  [${g.sides.map(sd => sd.structural.wires.filter(w => w.sort === 'U').length)} unit wires]`)
   }
 }
 
@@ -192,6 +265,8 @@ try {
   await r3(lean)
   await r4(lean)
   await r1(lean)
+  await r3p(lean)
+  await reader(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {
   console.error('FAILED:', e)
