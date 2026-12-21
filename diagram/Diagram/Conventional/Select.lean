@@ -121,6 +121,18 @@ def planExpose (ls : Array Layer) (sel : List Nat) : Option ExposePlan := Id.run
   unless idx == List.range' s idx.length do return none
   return some { swaps, layers := cur, start := s }
 
+/-- The exchange normal form of a layer table, simulated (as `exchangeNormalize` proves it):
+exchange adjacent independent layers while the lower one lies strictly left of the upper one. -/
+def simExchangeNormalize (ls : Array Layer) : Array Layer := Id.run do
+  let mut cur := ls
+  for _ in [0:ls.size * ls.size + 1] do
+    let some j := (List.range (cur.size - 1)).find? fun j => cur[j]!.leftOfAbove cur[j + 1]!
+      | return cur
+    match simSwapAt cur j with
+    | some t => cur := t
+    | none => return cur
+  return cur
+
 /-! ## Matching a rule against the goal -/
 
 /-- A candidate occurrence of a rule. -/
@@ -207,7 +219,7 @@ def offsetsMatch (block rule : List Layer) : Bool :=
       b.src.length == r.src.length && b.tgt.length == r.tgt.length
 
 /-- Find the occurrences of the left-hand side of `h : l = r` in `e`. -/
-def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := do
+def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := perfNode "findOccurrences" do
   let D ← reify e
   let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq?
     | throwError "diagram: rule is not an equation: {← inferType h}"
@@ -223,7 +235,11 @@ def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := do
     let R ← reify lInst
     let some plan := planExpose D.layers sel | continue
     let block := (plan.layers.toList.drop plan.start).take R.layers.size
-    if offsetsMatch block R.layers.toList then
+    -- Up to interchange inside the block, so that e.g. `f ⊗ₘ g` matches either order of its two
+    -- layers (the rewrite proves the selection up to interchange, `proveCoherentModExchange`).
+    if offsetsMatch block R.layers.toList ||
+        offsetsMatch (simExchangeNormalize block.toArray).toList
+          (simExchangeNormalize R.layers).toList then
       out := out.push { sel, rule := hInst, plan }
   return (D, out)
 
@@ -239,8 +255,16 @@ def replayPlan (e : Expr) (plan : ExposePlan) (n : Nat) : MetaM (Expr × Expr ×
 
 /-- Rewrite with `h : l = r` at the (unique, or `occ`-th) occurrence of `l` in `e`, exposing the
 occurrence by proved interchanges first.  Returns `(e', proof of e = e', message)`. -/
-def rewriteAuto (e h : Expr) (occ : Option Nat := none) : MetaM (Expr × Expr × MessageData) := do
-  let (_, occs) ← findOccurrences e h
+def rewriteAuto (e h : Expr) (occ : Option Nat := none) (including : List Expr := []) :
+    MetaM (Expr × Expr × MessageData) := do
+  let (D, occs) ← findOccurrences e h
+  -- Keep the occurrences whose selected layers include each named layer.
+  let occs ← if including.isEmpty then pure occs else occs.filterM fun o => do
+    let ls ← o.sel.mapM fun k => D.layers[k]!.toExpr
+    including.allM fun t => ls.anyM fun ℓ => withReducible <| withNewMCtxDepth <| isDefEq ℓ t
+  if !including.isEmpty && occs.isEmpty then
+    throwError "diagram: no occurrence of the rule includes the layer(s){indentD
+      (MessageData.joinSep (including.map (m!"{·}")) Format.line)}"
   let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq? | unreachable!
   let o ← match occ, occs.toList with
     | none, [o] => pure o
@@ -259,8 +283,14 @@ def rewriteAuto (e h : Expr) (occ : Option Nat := none) : MetaM (Expr × Expr ×
   -- Expose the occurrence by proved exchanges, then rewrite the block.  The planned exchanges
   -- are replayed (they move dependent chains in the right order); `gatherLayers` is the
   -- fallback.
-  let (cur, pf, i, j) ← try replayPlan e o.plan o.sel.length
-    catch _ => gatherLayers e (o.sel.map (· + 1))
+  -- With several planned exchanges, `gatherLayers` is tried first: it moves a layer past a whole
+  -- block in one exchange where it can.
+  let gather := gatherLayers e (o.sel.map (· + 1))
+  let replay := replayPlan e o.plan o.sel.length
+  let (cur, pf, i, j) ← if o.plan.swaps.size ≥ 2 then
+      (do let s ← saveState
+          try gather catch _ => s.restore; replay)
+    else try replay catch _ => gather
   let (e', p) ← rewriteBlock cur i j o.rule
   let msg := m!"layers {o.sel.map (· + 1)}, gathered and rewritten at {i}..{j}"
   return (e', ← mkEqTrans pf p, msg)

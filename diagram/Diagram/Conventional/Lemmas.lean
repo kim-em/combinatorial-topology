@@ -26,6 +26,20 @@ theorem split_monoidalComp {W X Y Z : C} [MonoidalCoherence X Y] {f f' : W ⟶ X
     (hf : f = f') (hg : g = g') : f ⊗≫ g = f' ⊗≫ g' := by
   subst hf hg; rfl
 
+/-! Congruence and reassociation steps for windowed rewriting (`Layered.lean`, local steps). -/
+
+theorem chain_congr_left {X Y Z : C} (f : X ⟶ Y) {g g' : Y ⟶ Z} (h : g = g') :
+    f ≫ g = f ≫ g' := by
+  subst h; rfl
+
+theorem chain_congr_right {X Y Z : C} {f f' : X ⟶ Y} (h : f = f') (g : Y ⟶ Z) :
+    f ≫ g = f' ≫ g := by
+  subst h; rfl
+
+theorem chain_assoc_step {W X Y Z : C} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z) {k : X ⟶ Z}
+    (e : g ≫ h = k) : (f ≫ g) ≫ h = f ≫ k := by
+  rw [Category.assoc, e]
+
 variable [MonoidalCategory C]
 
 theorem split_whiskerLeft (W : C) {X Y : C} {f f' : X ⟶ Y} (hf : f = f') :
