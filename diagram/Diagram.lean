@@ -9,6 +9,8 @@ import Diagram.Widget
 import Diagram.Tactic.Template.Mathlib
 import Diagram.Tactic.Template.Internal
 import Diagram.Tactic.Template.Palette
+import Diagram.Tactic.Template.Breadth
+import Diagram.Tactic.Bicategory
 import Diagram.Theory.Comparison
 
 /-! Mathlib-only diagram calculus, tactics and InfoView editor. -/

@@ -227,6 +227,16 @@ def findOccurrences (e h : Expr) : MetaM (LDiagram × Array Occurrence) := do
       out := out.push { sel, rule := hInst, plan }
   return (D, out)
 
+/-- Perform the exchanges of an `ExposePlan` on `e` by proved interchanges.  Returns
+`(e', proof of e = e', i, j)` with `i..j` (1-based) the exposed block of `n` layers. -/
+def replayPlan (e : Expr) (plan : ExposePlan) (n : Nat) : MetaM (Expr × Expr × Nat × Nat) := do
+  let mut cur := e
+  let mut pf ← mkEqRefl e
+  for j in plan.swaps do
+    let (c, p) ← exchangeLayers cur (j + 1)
+    cur := c; pf ← mkEqTrans pf p
+  return (cur, pf, plan.start + 1, plan.start + n)
+
 /-- Rewrite with `h : l = r` at the (unique, or `occ`-th) occurrence of `l` in `e`, exposing the
 occurrence by proved interchanges first.  Returns `(e', proof of e = e', message)`. -/
 def rewriteAuto (e h : Expr) (occ : Option Nat := none) : MetaM (Expr × Expr × MessageData) := do
@@ -246,8 +256,11 @@ def rewriteAuto (e h : Expr) (occ : Option Nat := none) : MetaM (Expr × Expr ×
   -- problems of the elaborated rule are solved).
   unless ← isDefEq h o.rule do
     throwError "diagram: internal error: could not commit the chosen occurrence"
-  -- Expose the occurrence by proved exchanges (`gatherLayers`), then rewrite the block.
-  let (cur, pf, i, j) ← gatherLayers e (o.sel.map (· + 1))
+  -- Expose the occurrence by proved exchanges, then rewrite the block.  The planned exchanges
+  -- are replayed (they move dependent chains in the right order); `gatherLayers` is the
+  -- fallback.
+  let (cur, pf, i, j) ← try replayPlan e o.plan o.sel.length
+    catch _ => gatherLayers e (o.sel.map (· + 1))
   let (e', p) ← rewriteBlock cur i j o.rule
   let msg := m!"layers {o.sel.map (· + 1)}, gathered and rewritten at {i}..{j}"
   return (e', ← mkEqTrans pf p, msg)
