@@ -40,6 +40,8 @@ public import FCT.Geometry.ProperTangle
 public import FCT.Geometry.HalfChart
 public import FCT.Geometry.ProductReal
 public import FCT.Geometry.CornerChart
+public import FCT.Geometry.BoundaryInterval
+public import FCT.Geometry.BoundaryCharts
 
 /-!
 # Geometric FCT
@@ -94,5 +96,9 @@ boundary points: half-cube charts from ambient PL homeomorphisms and their trans
 cells (`FCT.Geometry.HalfChart`), the realisation of a product poset as the product of the
 realisations with product charts (`FCT.Geometry.ProductReal`), and half-cube charts at the
 corner of a product, transported to the dual cell of any point whose closed lower interval is
-such a product (`FCT.Geometry.CornerChart`), all importing only Tau Ceti.
+such a product (`FCT.Geometry.CornerChart`), all importing only Tau Ceti; the closed lower interval
+of a cell of the completion of a fibrewise open tower is that of its retraction times a Boolean
+cube (`FCT.Geometry.BoundaryInterval`); so a compactified tangle has half-cube charts at the
+boundary of its realised marked set and proper flat charts in the closed cube
+(`FCT.Geometry.BoundaryCharts`).
 -/
