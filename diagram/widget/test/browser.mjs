@@ -410,6 +410,18 @@ async function main() {
     assert.deepEqual(lean.errors(bc.uri), [])
     log('✓ bicategory proof finished by clicking: non-contiguous selection, set rewrite, close')
 
+    // ---- template glyphs: cups and caps are turning strands, not boxes (M4) ----
+    console.log('Cups and caps')
+    await startDoc(join(here, 'fixtures', 'Rigid.lean'))
+    await node('lhs', 2).waitFor({ timeout: 180000 })
+    for (const [k, glyph] of [[1, 'cup'], [2, 'cap']]) {
+      const n = node('lhs', k)
+      assert.equal(await n.getAttribute('data-glyph'), glyph, `layer ${k} glyph`)
+      assert.equal(await n.locator('rect').count(), 0, `layer ${k} has no box`)
+    }
+    await page.screenshot({ path: join(outDir, 'rigid.png'), fullPage: true })
+    log('✓ the cup and the cap of a snake are drawn as turning strands (data-glyph, no box)')
+
     // ---- the reader's replacement of a block by a checked diagram-tactic script ----
 
     // ---- several goals: parallel panes ----
