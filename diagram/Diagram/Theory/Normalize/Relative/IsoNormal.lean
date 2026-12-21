@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Correct
+module
+
+public import Diagram.Theory.Normalize.Relative.Correct
 
 /-!
 # HRV's isomorphism-normal form, and its comparison with the identity-normal form
@@ -27,6 +29,8 @@ The comparison (PLAN B4): with `rigidBase` (identity-normal form) and `isoBase`
 * `rigid_eq_iso_iff` — hence the normal forms agree exactly when isomorphisms of
   labels are identities.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

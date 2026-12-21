@@ -1,4 +1,6 @@
-import Diagram.Theory.Normalize.Relative.Lawful
+module
+
+public import Diagram.Theory.Normalize.Relative.Lawful
 
 /-!
 # Mutually inverse pairs in a lawful level
@@ -8,6 +10,8 @@ These are the isomorphisms of HRV, and (with degeneracy components) the units of
 normaliser.  The lemmas are the groupoid algebra used throughout: identities,
 composites, symmetry, cancellation, and factoring through an isomorphism.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

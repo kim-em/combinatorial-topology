@@ -1,5 +1,7 @@
-import Diagram.Typing.Label
-import Diagram.Theory.Shape.DenseSparse
+module
+
+public import Diagram.Typing.Label
+public import Diagram.Theory.Shape.DenseSparse
 
 /-!
 # Diagram.Typing.Decode — sparse codes as dense diagrams over the label level
@@ -20,6 +22,8 @@ normaliser and the dense constructions of K2 apply to codes.
 Decoding is partial (`Option`): it fails exactly when slices or splices fail or the
 lengths do not line up, which a checked code never does.
 -/
+
+@[expose] public section
 
 namespace Diagram.Typing
 

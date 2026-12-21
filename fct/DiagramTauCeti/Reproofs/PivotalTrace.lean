@@ -1,8 +1,10 @@
-import Diagram.Tactic.Select
-import DiagramTauCeti.Pivotal
-import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
-import Tests.MathlibProofs.Check
-import Tests.MathlibProofs.Audit
+module
+
+public import Diagram.Tactic.Select
+public import DiagramTauCeti.Pivotal
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+public import Tests.MathlibProofs.Check
+public import Tests.MathlibProofs.Audit
 
 /-!
 # Re-proofs: the pivotal traces by rotation moves
@@ -33,6 +35,8 @@ Statements identical to Tau Ceti's; the audits forbid the original theorems and 
 proved from them.  In a rigid category without a pivotal structure step 3 is not
 available (negative tests below).
 -/
+
+@[expose] public section
 
 open CategoryTheory MonoidalCategory TauCeti
 open Diagram.Templates
