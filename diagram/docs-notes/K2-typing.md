@@ -51,6 +51,8 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Tests/Typing/ConeApex.lean` | `ConesNondeg` for the monoid from the general theorem; axiom audit. |
 | `Diagram/Typing/Lawful.lean` | The typing theorems with `ConesNondeg P` discharged by `conesNondeg_of_lawful`: `localTypedD_reg_lawful`, `localTyped_src_lawful`, `localTyped_tgt_lawful`, `localTypedD_iff_parts_lawful`, `localTyped_attach2_lawful`, `localTyped_tensor2_of_check_lawful`, `localTyped_attach'_lawful`, `localTyped_attachSource_lawful`, **`localTyped_attachAt_lawful`**, `reg1_typed_lawful`, `word1_lawful`, `slice_word_lawful`, `cone_atomic_lawful`, `cone_count_lawful`. |
 | `Tests/Typing/Lawful.lean` | Axiom audit of the above. |
+| `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`; the reference code `refCodeI`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
+| `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
 | `Diagram/Typing/ConesNormal.lean` | `ConesNormal P`: every atomic cone is checked and its decoding is its own normal form; the decision `conesNormal?` and `conesNormal?_sound`. |
@@ -366,6 +368,22 @@ the style of `NbBnd`) proves, for good embeddings:
   slices and cospans it reaches, so it is unchanged in a wider context with the positions moved
   up (`mergeSegs_reindex`), and kept segments pass through (`compS_prepend`, `compS_append`).
 
+**Orientations** (`Orient`). `LocalTypedI P inv` extends the predicate by a set `inv` of
+invertible generators. A positive point is compared with the iterated identity on its atomic
+cone, as before. A negative point of an invertible generator is compared with the iterated
+identity on the inverse of the cone (`invD`: start at the target, invert and reverse the cospans,
+with `neg` on the labels above each rewrite's dimension). A zero point of an invertible generator
+is compared with the iterated identity on the bubble of the cone (`bubble`), one dimension up;
+the invertibility of the generator is the cancellation evidence. A point of a directed generator
+must be positive. The constructions follow homotopy-rs (Provenance K2-O1 to K2-O3).
+- `checkLocalI_iff`: the checker decides the predicate.
+- `localTypedI_false`: with no invertible generators the predicate is `LocalTyped`, so every
+  theorem about `LocalTyped` is the case `inv = fun _ => false`.
+- `localTypedI_of_localTyped`: typed diagrams stay typed when generators are made invertible.
+
+K0's check rejects the bubble, whose directed identities are incidences between equal
+generators. Invertibility is not yet recorded in K1 declarations.
+
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
@@ -395,7 +413,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    source or target, which collapses to `Id^j` of that boundary. The converse direction for
    dimension 2 is done: cones of typed 2-diagrams without weak units are atomic (`cone_atomic`,
    `slice_word`; §3).
-4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.
-   This fragment rejects them.
+4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
+   §3). Still open: recording invertibility in K1 declarations and the block grammar, and
+   admitting the bubble's directed identities in K0's check.
 5. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
    and it is out of scope.
