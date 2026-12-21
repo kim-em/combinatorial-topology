@@ -7,7 +7,7 @@ folder `diagram/` in VS Code with the Lean 4 extension, after
 
 | File | What it is |
 |---|---|
-| `R2.lean`, `R3.lean`, `R7.lean` | the readable scripts (`diagram conventional` blocks); audited, replayed in CI |
+| `R2.lean`, `R3.lean`, `R4.lean`, `R6.lean`, `R7.lean` | the readable scripts (`diagram conventional` blocks); audited, replayed in CI |
 | `ReadR3.lean`, `ReadR4.lean`, `ReadR6.lean` | the Mathlib proofs verbatim, with the proof reader panel on (item 1) |
 | `EditR3.lean`, `EditR4.lean`, `EditR6.lean` | the saved re-proofs with the editor marker `diagram? […]` before the step to change (item 4) |
 
@@ -72,6 +72,8 @@ R4 (`EditR4.lean`, `mul_smul`; right-side editing under the action):
 3. Invalid edit: replace that line with `action_rw rhs [ModObj.assoc_flip M] at 3 4`. Lean reports
    `action: layers 3..4  A ⊴ₗ γ ≫ f ⊵ₗ M  do not match  ?m ⊴ₗ γ ≫ γ`, because the law needs `f`
    moved first. Ctrl+Z.
+4. Equivalent route: `R4.lean` proves the same law as a block in action mode,
+   `rhs exchange f past (A ⊴ₗ γ[B,M])` … `close`, with no layer numbers.
 
 R6 (`EditR6.lean`, `mul_antipode₂`):
 
@@ -85,6 +87,9 @@ R6 (`EditR6.lean`, `mul_antipode₂`):
    Ctrl+Z.
 4. Insert the offered `diagram_rw lhs [HopfObj.antipode_right A]` and delete `diagram_contract_antipode`.
    The named rule replaces the shortcut, a one-line patch. `diagram_close` still closes the goal.
+5. Equivalent route: `R6.lean` proves `mul_antipode₂` as a block that names both contractions
+   `apply (HopfObj.antipode_right A)`. Its last example checks that `antipode_left` there is
+   refused.
 
 ## Replay without the frontend (item 5)
 
