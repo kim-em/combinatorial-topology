@@ -35,6 +35,7 @@ public import FCT.Truss.BundleMapMismatch
 public import FCT.Truss.StratifiedTruss
 public import FCT.Truss.StratifiedNormalForm
 public import FCT.Truss.StratifiedClosed
+public import FCT.Truss.CoarseningTermination
 
 /-!
 # Fresh truss theory
