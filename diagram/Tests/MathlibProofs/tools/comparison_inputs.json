@@ -2,7 +2,13 @@
  "runs": 3,
  "note": "elaboration ms, minimum over the runs; baseline citations",
  "elab_ms": {
+  "Diagram.Demos.R2.compatibility": 43,
+  "Diagram.Demos.R2.mul_counit": 15,
+  "Diagram.Demos.R2.one_comul": 21,
   "Diagram.Demos.R3.hom_antipode": 59,
+  "Diagram.Demos.R7.antipode_comul": 184,
+  "Diagram.Demos.R7.antipode_comul₁": 62,
+  "Diagram.Demos.R7.antipode_comul₂": 282,
   "Diagram.Reproofs.DerivedAntipodeUnique.antipode_unique": 97,
   "Diagram.Reproofs.DerivedAntipodeUnique.antipode_unique_conv": 12,
   "Diagram.Reproofs.DerivedBraidedModule.isMonHom_tensorHom": 8,
