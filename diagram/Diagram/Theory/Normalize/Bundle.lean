@@ -374,6 +374,16 @@ def normalizeB (B : OBundle) (X : B.Labels L) : BCoarsening B X where
     simp only [LCoarsening.ofFamily, ret_ofBits] at h ⊢
     exact B.closureFam_closed X a j h
 
+/-- `normalizeB` with the forward closure computed once: `B.closureFam X b` reads it by index,
+and the partial application would recompute it for every singular in compiled code.  The
+compiler uses this form (`normalizeB_eq_fast`). -/
+def normalizeBFast (B : OBundle) (X : B.Labels L) : BCoarsening B X :=
+  let m := forwardClosure B.edges (B.seed X)
+  { fib b := LCoarsening.ofFamily (X b) (fun j => mark m (B.node b j)) (B.nonTriv_le_closureFam X b)
+    closed := (normalizeB B X).closed }
+
+@[csimp] theorem normalizeB_eq_fast : @normalizeB = @normalizeBFast := rfl
+
 theorem ret_normalizeB (B : OBundle) (X : B.Labels L) : (normalizeB B X).ret = B.closureFam X := by
   funext b j; simp [BCoarsening.ret, normalizeB, LCoarsening.ofFamily, ret_ofBits]
 
