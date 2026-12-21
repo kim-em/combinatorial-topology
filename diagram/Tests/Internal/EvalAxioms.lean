@@ -229,3 +229,23 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.StrictGray.interchange_hom' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.StrictGray.interchange_hom
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.evalSeq_whisker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.evalSeq_whisker
+
+/-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_toGray' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2.evalSeq_toGray
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.evalSeqTo_ctx' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.evalSeqTo_ctx
+
+/-- info: 'Diagram.Internal.Eval.Model2.toModel3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model2.toModel3
+
+/-- info: 'Diagram.Internal.Eval.bd3Ev?_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.bd3Ev?_spec
