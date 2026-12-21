@@ -368,4 +368,111 @@ theorem bdE_ok (m : Nat) (e : Bool) : ∀ (k : Nat) (X : (LL Q.sig (m + k + 1)).
 
 end Cone
 
+/-! ## The theorem -/
+
+section Main
+
+variable {P : CheckedPres}
+
+/-- The cone of a positive-dimensional generator comes from a declaration of the presentation,
+whose boundary is the cone's source and target. -/
+theorem coneOf_bdry {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some ⟨n + 1, cg⟩) :
+    ∃ decl ∈ P.pres.gens, ∃ s t : Diag n, decl.bdry = some ⟨n, s, t⟩ ∧ cg.src = s ∧
+      cg.tgt P.sig = .ok t := by
+  unfold coneOf at h
+  split at h
+  · rename_i c hgc
+    split at h
+    · obtain rfl := Option.some.inj h
+      obtain ⟨decl, s₀, s₁, hdecl, hd, -⟩ := cones_spec P hgc
+      rcases compileDecl_inv hd with ⟨-, -, -, h0⟩ | ⟨-, -, h0⟩ |
+          ⟨n', s, t, e, rows, d, hb, -, hc, -, h0⟩
+      · simp at h0
+      · cases h0
+      · obtain ⟨hn, h1⟩ := Sigma.mk.inj_iff.mp (Option.some.inj h0)
+        obtain rfl : n = n' := by omega
+        obtain rfl := eq_of_heq h1
+        obtain ⟨-, ⟨ls, lt, fwd, bwd, -, -, rfl⟩, -, ht, -⟩ := compileCell_inv hc
+        exact ⟨decl, List.mem_of_getElem? hdecl, s, t, hb, rfl, (tgt_sig _ _ _).trans ht⟩
+    · cases h
+  · cases h
+
+/-- The cone of a point is the point itself. -/
+theorem coneOf_zero {g : Gen} {cg : Diag 0} (h : coneOf P g = some ⟨0, cg⟩) :
+    cg = Diag.point ⟨g, .pos⟩ := by
+  unfold coneOf at h
+  split at h
+  · rename_i c hgc
+    split at h
+    · rename_i hdim
+      obtain rfl := Option.some.inj h
+      obtain ⟨decl, s₀, s₁, -, hd, -⟩ := cones_spec P hgc
+      rcases compileDecl_inv hd with ⟨-, -, -, h0⟩ | ⟨-, -, h0⟩ |
+          ⟨n', s, t, e, rows, d, -, -, -, -, h0⟩
+      · obtain ⟨-, h1⟩ := Sigma.mk.inj_iff.mp (Option.some.inj h0)
+        obtain rfl := eq_of_heq h1
+        have hg : (⟨g.id, 0⟩ : Gen) = g := by cases g; simp_all
+        rw [hg]
+      · cases h0
+      · simp at h0
+    · cases h
+  · cases h
+
+/-- **Atomic cones are typed**, for every presentation with lawful labels whose declared
+boundaries are typed. Points at regular heights lie over the source or target. The apex is
+typed (`apex_typed`). Every other point lies in the part over an iterated boundary of the source
+or target, which is degenerate (`pointTypedD_end`). -/
+theorem conesTyped_of_boundaries (hL : LabelLawful P.sig) (hB : BoundariesTyped P) :
+    ConesTyped P := by
+  intro g k cg hc
+  cases k with
+  | zero =>
+    obtain rfl := coneOf_zero hc
+    have hd : decD P.sig 0 (Diag.point ⟨g, .pos⟩) = some (Diag.point ⟨g, .pos⟩) := rfl
+    rw [localTyped_iff_D P 0 hd]
+    intro p hp
+    obtain ⟨rfl, -⟩ := hp
+    refine (pointTypedD_iff P 0 _ []).mpr ⟨⟨g, .pos⟩, rfl, rfl, ⟨g, .pos⟩, ?_, ⟨g, .pos⟩, rfl, rfl⟩
+    unfold refSide
+    rw [hc]
+    simp only [decD, dec, idTo, Option.bind_eq_bind, Option.bind_some, ↓reduceDIte]
+    rfl
+  | succ n =>
+    obtain ⟨G, hG, hok⟩ := decD_sound hL (n + 1) (coneOf_check hc)
+    rw [localTyped_iff_D P _ hG]
+    obtain ⟨decl, hdecl, s, t, hb, hs, ht⟩ := coneOf_bdry hc
+    obtain ⟨hst, htt⟩ := hB decl hdecl _ hb
+    have hS0 : LocalTypedD P n ((show Zigzag (LL P.sig n) from G).reg 0) := by
+      have := decD_src hG
+      rw [hs] at this
+      exact (localTyped_iff_D P n this).mp hst
+    have hT0 : LocalTypedD P n ((show Zigzag (LL P.sig n) from G).reg (Fin.last _)) :=
+      (localTyped_iff_D P n (decD_tgt hG ht)).mp htt
+    obtain ⟨⟨s', t', ls, lt, fwd, bwd, sig₀, hf, -, hcg⟩, -⟩ := coneOf_shape hc
+    have hS := (apex_dense P.sig g (n + 1) _ G (hcg ▸ coneOver_apex sig₀ P.sig g n s' ls [] fwd bwd hf)
+      hG).1
+    have hglob := (glob_dec P.sig (n + 1)).1 _ _ hG
+    intro p hp
+    rcases apex_points (n + 1) G hS p hp with rfl | ⟨k, i, q, hk, rfl⟩
+    · exact apex_typed hL hc hG
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + k := ⟨n - k, by omega⟩
+    have hX := (vEnd_glob P.sig m (i == 1) hL k).1 G hok hglob
+    refine pointTypedD_end hL m (bdE_ok m _ k G hok) ?_ (i == 1) (m + k + 1) (by omega) hX
+      (inImg_end hL m k G hok hS i q hp)
+    -- the boundary is typed
+    cases k with
+    | zero =>
+      have h1 : (show Zigzag (LL P.sig m) from G).len = 1 := hS.1
+      show LocalTypedD P m ((show Zigzag (LL P.sig m) from G).reg (endF (i == 1) _))
+      by_cases hi : i = 1
+      · have e1 : endF (i == 1) (show Zigzag (LL P.sig m) from G) = Fin.last _ :=
+          Fin.ext (by simp [endF, endH, hi])
+        rw [e1]; exact hT0
+      · have e1 : endF (i == 1) (show Zigzag (LL P.sig m) from G) = 0 :=
+          Fin.ext (by simp [endF, endH, hi])
+        rw [e1]; exact hS0
+    | succ k => exact bdE_typed hL m _ k _ hS0
+
+end Main
+
 end Diagram.Typing
