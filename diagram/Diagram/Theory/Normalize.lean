@@ -187,6 +187,9 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   model `Compat` can fail, and terminal coarsenings need not exist
   (`not_exists_isTop_one`/`_two`; examples in `Tests.Normalize.TowerN`).
 
+The decision theorem for dense diagrams of every dimension (N4: `Equivalent L n`,
+`equivalent_iff`, `canon_eq_iff`) is in `Diagram.Theory.Decide`.
+
 ## Not yet here
 
 `TowerN` (per-position cross labels) fails `Compat` even for lawful labels

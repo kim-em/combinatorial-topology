@@ -11,6 +11,7 @@ import Tests.Normalize.ZTower
 import Tests.Normalize.HRVAgreeN
 import Diagram.Typing
 import Tests.Internal.Syllepsis
+import Tests.Decide.Equiv
 
 /-!
 # Tests.Normalize.Axioms — axiom audit of the N1/N2 theorems
@@ -484,3 +485,37 @@ open Diagram.Theory.Normalize
 /-- info: 'K1SyllepsisTest.syl_localTyped' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1SyllepsisTest.syl_localTyped
+
+/-! ## N4: decisions (`Diagram.Theory.Decide`) -/
+
+/-- info: 'Diagram.Theory.Decide.equivalent_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Decide.equivalent_iff
+
+/-- info: 'Diagram.Theory.Decide.equivalentFix_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Decide.equivalentFix_iff
+
+/-- info: 'Diagram.Theory.Decide.canon_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Decide.canon_eq_iff
+
+/-- info: 'Diagram.Theory.Decide.Equivalent.source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Decide.Equivalent.source
+
+/-- info: 'Diagram.Theory.Decide.Thin.equivalent_iff_absNorm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Decide.Thin.equivalent_iff_absNorm
+
+/-- info: 'Tests.Decide.Equiv.equiv3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Decide.Equiv.equiv3
+
+/-- info: 'Tests.Decide.Equiv.not_equiv3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Decide.Equiv.not_equiv3
+
+/-- info: 'Tests.Decide.Equiv.equiv3_canon' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Decide.Equiv.equiv3_canon
