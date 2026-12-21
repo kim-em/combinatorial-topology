@@ -12,6 +12,8 @@ export const NSCENE_VERSION = 1
 export interface NGen { id: number; name: string; dim: number }
 export interface NAxis {
   depth: number; dim: number; heights: number; events: number[]; eventLabels: string[]
+  /** per event: it checks with the slices below, at and above it as its boundary */
+  eventsChecked?: boolean[]
   locked?: number
 }
 export interface NPoint { coord: number[]; gen: number; dim: number; ori: string; occ: number[] }

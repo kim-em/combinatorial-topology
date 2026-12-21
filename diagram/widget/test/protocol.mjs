@@ -376,6 +376,8 @@ async function view(lean) {
   const w0 = await slice(w, [])
   assert.equal(w0.dim, 4); assert.ok(!w0.slice, 'no geometry for a 4-diagram')
   assert.deepEqual(w0.axes.map(a => [a.dim, a.heights, a.events, a.eventLabels]), [[4, 3, [1], ['w']]])
+  for (const sc of [s0, w0, await slice(w, [0]), await slice(w, [0, 1])])
+    for (const a of sc.axes) assert.deepEqual(a.eventsChecked, a.events.map(() => true), 'every event checks against its neighbouring frames')
   assert.equal(geom(await slice(w, [0])), geom(await slice(await viewAt('#diagram_view hk'), [])), 'bottom of w is h ; k')
   assert.equal(geom(await slice(w, [2])), geom(await slice(await viewAt('#diagram_view idab'), [])), 'top of w is id (a ; b)')
   const w1 = await slice(w, [1, 1], { maxDim: 2 })

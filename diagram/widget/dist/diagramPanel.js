@@ -404,15 +404,24 @@ function errMsg(e) {
   if (e && typeof e === "object" && "message" in e) return String(e.message);
   return String(e);
 }
+var sceneCache = /* @__PURE__ */ new Map();
+var CACHE_MAX = 512;
+var cacheKey = (view, path, maxDim) => `${JSON.stringify(view)}|${path.join(",")}/${maxDim}`;
 function useNScene(view, path, maxDim = 2) {
   const rs = useRpcSession();
   const [st, setSt] = React.useState({});
-  const key = `${path.join(",")}/${maxDim}`;
+  const key = cacheKey(view, path, maxDim);
+  const cached = sceneCache.get(key);
   React.useEffect(() => {
+    if (sceneCache.has(key)) return;
     let cancelled = false;
     rs.call("Diagram.Widget.rpcSlice", { protocol: PROTOCOL_VERSION, view, path, maxDim }).then((s) => {
       if (cancelled) return;
       const bad = validateNScene(s);
+      if (!bad && !s.error) {
+        if (sceneCache.size >= CACHE_MAX) sceneCache.delete(sceneCache.keys().next().value);
+        sceneCache.set(key, s);
+      }
       setSt(bad ? { error: bad, key } : { scene: s, error: s.error, key });
     }).catch((e) => {
       if (!cancelled) setSt({ error: errMsg(e), key });
@@ -420,7 +429,8 @@ function useNScene(view, path, maxDim = 2) {
     return () => {
       cancelled = true;
     };
-  }, [rs, view, key]);
+  }, [rs, key]);
+  if (cached) return { scene: cached };
   return st.key === key ? st : {};
 }
 function pickedOf(s, b, i) {
@@ -598,6 +608,142 @@ function AxisRow({ a, path, setPath }) {
     ] })
   ] });
 }
+function SliceBody({ view, scene, path, settings, selected, onPick, onLock }) {
+  const free = scene.axes.find((a) => a.locked === void 0);
+  const sliceDim = scene.dim - path.length;
+  if (scene.slice?.truncated) return /* @__PURE__ */ jsx("div", { children: "This slice is too large to send; lock another coordinate." });
+  if (scene.slice) return /* @__PURE__ */ jsx(SliceSvg, { scene, settings, selected, onPick: (p) => onPick(p, scene) });
+  if (sliceDim === 3 && free)
+    return /* @__PURE__ */ jsx("div", { "data-testid": "frames", style: { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "flex-start" }, children: Array.from({ length: free.heights }, (_, h) => {
+      const ev = free.events.indexOf(h);
+      return /* @__PURE__ */ jsx(
+        Frame,
+        {
+          view,
+          path: [...path, h],
+          settings,
+          label: `${heightName(h)}${ev >= 0 ? ` · ${free.eventLabels[ev]}` : ""}`,
+          selected,
+          onOpen: () => onLock?.([...path, h]),
+          onPick: (p) => onPick(p, scene)
+        },
+        `${path.join(".")}:${h}`
+      );
+    }) });
+  return /* @__PURE__ */ jsx("div", { children: "Lock a height on an outer axis to see a slice." });
+}
+function nextEvent(events, h, loop) {
+  const after = events.find((e) => e > h);
+  return after !== void 0 ? after : loop ? events[0] : void 0;
+}
+function prevEvent(events, h, loop) {
+  const before = [...events].reverse().find((e) => e < h);
+  return before !== void 0 ? before : loop ? events[events.length - 1] : void 0;
+}
+var SPEEDS = [0.5, 1, 2, 4];
+function Movie({ view, path, axis, settings, selected, onPick }) {
+  const last = axis.heights - 1;
+  const [h, setH] = React.useState(0);
+  const [playing, setPlaying] = React.useState(false);
+  const [speed, setSpeed] = React.useState(1);
+  const [loop, setLoop] = React.useState(true);
+  React.useEffect(() => {
+    setH(0);
+    setPlaying(false);
+  }, [path.join(","), axis.heights]);
+  React.useEffect(() => {
+    if (!playing) return;
+    const t = setInterval(() => setH((x) => {
+      if (x < last) return x + 1;
+      if (loop) return 0;
+      setPlaying(false);
+      return x;
+    }), 1e3 / speed);
+    return () => clearInterval(t);
+  }, [playing, speed, loop, last]);
+  const { scene, error } = useNScene(view, [...path, h], 2);
+  const shown = React.useRef();
+  if (scene) shown.current = { scene, h };
+  const ev = axis.events.indexOf(h);
+  const go = (x) => {
+    if (x !== void 0) {
+      setPlaying(false);
+      setH(Math.max(0, Math.min(last, x)));
+    }
+  };
+  return /* @__PURE__ */ jsxs("div", { "data-testid": "movie", style: { marginTop: 4 }, children: [
+    /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ jsx("button", { "data-testid": "movie-source", onClick: () => go(0), title: "first frame", children: "source" }),
+      /* @__PURE__ */ jsx("button", { "data-testid": "movie-prev-event", onClick: () => go(prevEvent(axis.events, h, loop)), title: "previous event", children: "⇤" }),
+      /* @__PURE__ */ jsx("button", { "data-testid": "movie-step-prev", onClick: () => go(h - 1), disabled: h === 0, title: "previous frame", children: "‹" }),
+      /* @__PURE__ */ jsx("button", { "data-testid": "movie-play", onClick: () => setPlaying(!playing), title: playing ? "pause" : "play", children: playing ? "pause" : "▶ play" }),
+      /* @__PURE__ */ jsx("button", { "data-testid": "movie-step-next", onClick: () => go(h + 1), disabled: h === last, title: "next frame", children: "›" }),
+      /* @__PURE__ */ jsx("button", { "data-testid": "movie-next-event", onClick: () => go(nextEvent(axis.events, h, loop)), title: "next event", children: "⇥" }),
+      /* @__PURE__ */ jsx("button", { "data-testid": "movie-target", onClick: () => go(last), title: "last frame", children: "target" }),
+      /* @__PURE__ */ jsx(
+        "input",
+        {
+          type: "range",
+          "data-testid": "movie-scrub",
+          min: 0,
+          max: last,
+          value: h,
+          onChange: (e) => go(Number(e.target.value)),
+          style: { width: 160 }
+        }
+      ),
+      /* @__PURE__ */ jsx("select", { "data-testid": "movie-speed", value: speed, onChange: (e) => setSpeed(Number(e.target.value)), title: "frames per second", children: SPEEDS.map((v) => /* @__PURE__ */ jsxs("option", { value: v, children: [
+        v,
+        "×"
+      ] }, v)) }),
+      /* @__PURE__ */ jsxs("label", { children: [
+        /* @__PURE__ */ jsx("input", { type: "checkbox", "data-testid": "movie-loop", checked: loop, onChange: (e) => setLoop(e.target.checked) }),
+        " loop"
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { style: { fontSize: 11, margin: "2px 0" }, children: [
+      "frame ",
+      /* @__PURE__ */ jsx("span", { "data-testid": "movie-frame", children: heightName(h) }),
+      " of ",
+      axis.heights,
+      " along the dim ",
+      axis.dim,
+      " axis",
+      h === 0 && " (source)",
+      h === last && " (target)",
+      ev >= 0 && /* @__PURE__ */ jsxs(Fragment2, { children: [
+        " · event ",
+        /* @__PURE__ */ jsx("span", { "data-testid": "movie-event", children: axis.eventLabels[ev] }),
+        axis.eventsChecked?.[ev] === true && /* @__PURE__ */ jsxs("span", { "data-testid": "movie-event-checked", title: "the server checked this event as a cell from the frame below to the frame above", children: [
+          " (✓ ",
+          heightName(h - 1),
+          " ⇒ ",
+          heightName(h + 1),
+          " checked)"
+        ] }),
+        axis.eventsChecked?.[ev] === false && /* @__PURE__ */ jsx("span", { "data-testid": "movie-event-unchecked", children: " (boundary check failed)" })
+      ] }),
+      /* @__PURE__ */ jsx("span", { style: { opacity: 0.7 }, children: " — the actual slice at this height; no interpolation between frames" }),
+      !scene && shown.current && /* @__PURE__ */ jsxs("span", { "data-testid": "movie-loading", children: [
+        " (fetching; showing ",
+        heightName(shown.current.h),
+        ")"
+      ] })
+    ] }),
+    error && /* @__PURE__ */ jsx("div", { children: error }),
+    shown.current && /* @__PURE__ */ jsx(
+      SliceBody,
+      {
+        view,
+        scene: shown.current.scene,
+        path: [...path, shown.current.h],
+        settings,
+        selected,
+        onPick
+      }
+    )
+  ] });
+}
 function describePicked(s, p) {
   const at = p.occ.map(heightName).join(" ");
   return `${genName(s, p.gen)} (dim ${p.dim}) at ${at}${p.ports.length ? ` · ${p.ports.join(", ")}` : ""}`;
@@ -610,7 +756,7 @@ function DiagramViewer(props) {
   const free = scene?.axes.find((a) => a.locked === void 0);
   const sliceDim = props.dim - path.length;
   const z = (f) => setSettings({ ...settings, zoom: Math.min(3, Math.max(0.4, +(settings.zoom * f).toFixed(2))) });
-  const onPick = (s) => (p) => setPicked({ p, scene: s });
+  const [mode, setMode] = React.useState("explore");
   return /* @__PURE__ */ jsxs("details", { open: true, className: "diagram-viewer", "data-testid": "diagram-viewer", children: [
     /* @__PURE__ */ jsxs("summary", { className: "mv2 pointer", children: [
       "Diagram viewer: ",
@@ -638,7 +784,29 @@ function DiagramViewer(props) {
           Math.round(settings.zoom * 100),
           "%"
         ] }),
-        /* @__PURE__ */ jsx("button", { "data-testid": "zoom-in", onClick: () => z(1.25), title: "zoom in", children: "+" })
+        /* @__PURE__ */ jsx("button", { "data-testid": "zoom-in", onClick: () => z(1.25), title: "zoom in", children: "+" }),
+        /* @__PURE__ */ jsxs("span", { style: { marginLeft: 8 }, children: [
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              "data-testid": "mode-explore",
+              disabled: mode === "explore",
+              onClick: () => setMode("explore"),
+              title: "all heights of the free axis side by side",
+              children: "slices"
+            }
+          ),
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              "data-testid": "mode-movie",
+              disabled: mode === "movie",
+              onClick: () => setMode("movie"),
+              title: "play the free axis one height at a time",
+              children: "movie"
+            }
+          )
+        ] })
       ] }),
       error && /* @__PURE__ */ jsx("div", { "data-testid": "viewer-error", style: { opacity: 0.8 }, children: error }),
       !scene && !error && /* @__PURE__ */ jsx("div", { children: "Loading…" }),
@@ -671,25 +839,29 @@ function DiagramViewer(props) {
         ] }),
         scene.axes.map((a) => /* @__PURE__ */ jsx(AxisRow, { a, path, setPath }, a.depth)),
         /* @__PURE__ */ jsxs("div", { className: "diagram-pane", style: { overflow: "auto", resize: "both", maxHeight: 560, border: "1px solid rgba(128,128,128,0.35)", borderRadius: 4, padding: 4, marginTop: 4 }, children: [
-          scene.slice && !scene.slice.truncated && /* @__PURE__ */ jsx(SliceSvg, { scene, settings, selected: picked?.p.occ, onPick: onPick(scene) }),
-          !scene.slice && sliceDim === 3 && free && /* @__PURE__ */ jsx("div", { "data-testid": "frames", style: { display: "flex", gap: 4, flexWrap: "wrap", alignItems: "flex-start" }, children: Array.from({ length: free.heights }, (_, h) => {
-            const ev = free.events.indexOf(h);
-            return /* @__PURE__ */ jsx(
-              Frame,
-              {
-                view: props.view,
-                path: [...path, h],
-                settings,
-                label: `${heightName(h)}${ev >= 0 ? ` · ${free.eventLabels[ev]}` : ""}`,
-                selected: picked?.p.occ,
-                onOpen: () => setPath([...path, h]),
-                onPick: (p) => setPicked({ p, scene })
-              },
-              `${path.join(".")}:${h}`
-            );
-          }) }),
-          !scene.slice && sliceDim > 3 && /* @__PURE__ */ jsx("div", { children: "Lock a height on an outer axis to see a slice." }),
-          scene.slice?.truncated && /* @__PURE__ */ jsx("div", { children: "This slice is too large to send; lock another coordinate." })
+          mode === "explore" && /* @__PURE__ */ jsx(
+            SliceBody,
+            {
+              view: props.view,
+              scene,
+              path,
+              settings,
+              selected: picked?.p.occ,
+              onPick: (p, sc) => setPicked({ p, scene: sc }),
+              onLock: setPath
+            }
+          ),
+          mode === "movie" && (free ? /* @__PURE__ */ jsx(
+            Movie,
+            {
+              view: props.view,
+              path,
+              axis: free,
+              settings,
+              selected: picked?.p.occ,
+              onPick: (p, sc) => setPicked({ p, scene: sc })
+            }
+          ) : /* @__PURE__ */ jsx("div", { children: "The slice is a point: there is nothing to play." }))
         ] }),
         picked && /* @__PURE__ */ jsxs("div", { "data-testid": "picked", style: { fontSize: 12, margin: "4px 0" }, children: [
           "Selected: ",
