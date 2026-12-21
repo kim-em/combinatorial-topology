@@ -27,8 +27,17 @@ classifier of the tower precomposed with `G`.
   induction hypothesis, `pullbackLFunctorIso`, and the lift into open labelled 1-trusses read in
   `Zig` (`OLTower.liftCompIso`).
 
-Only the object part of functoriality is proved: no coherence for composites `G ∘ H` or for
-identities, and no functor `OLTowers n B C ⥤ OLTowers n B' C` on concordances.
+* **`OLTowers.pullFunctor G : OLTowers n B C ⥤ OLTowers n B' C`**, base change on concordance
+  categories: classify, precompose with `G`, totalize.  `pullFunctorClassifyIso` gives
+  `pull_G ⋙ classify ≅ classify ⋙ (G ⋙ -)`.  `pullFunctorObjIso` says that on objects it is
+  the pullback `OLTower.pull G`, through `clPull`.
+* Coherence: `pullFunctorId : pull_id ≅ 𝟭` and `pullFunctorComp : pull_(G ∘ H) ≅ pull_G ⋙
+  pull_H`, obtained from the precomposition isomorphisms `precompId` and `precompComp` by full
+  faithfulness of `classify` (`isoOfClassifyIso`).
+
+The tower-level pullbacks `T.pull id` and `(T.pull G).pull H` are not equal to `T` and
+`T.pull (G ∘ H)`, so coherence is stated in `OLTowers` (up to invertible concordance), not as
+equations between `clPull`s.
 -/
 
 @[expose] public section
@@ -159,6 +168,85 @@ noncomputable def clPull : (n : ℕ) → {B B' : PartOrd.{0}} → (G : B' →o B
         p.pullbackLFunctorIso G (cl n ⟨t, L, ho.2⟩))
 
 end OLTower
+
+/-! ### The induced functor on concordance categories -/
+
+namespace OLTowers
+
+variable {C : Type w} [Category.{w} C] {n : ℕ} {B B' B'' : Type} [PartialOrder B]
+  [PartialOrder B'] [PartialOrder B'']
+
+/-- `classify` on open labelled towers is fully faithful. -/
+noncomputable def classifyFF : (TrsConc.classify (K₀ := OLTower.classified n B C)
+    (K₁ := OLTower.classified n (Cyl B) C)).FullyFaithful :=
+  Functor.FullyFaithful.ofFullyFaithful _
+
+/-- Precomposition with a monotone map, on classifying functors. -/
+noncomputable abbrev precomp (G : B' →o B) : (B ⥤ ZIter n C) ⥤ (B' ⥤ ZIter n C) :=
+  (Functor.whiskeringLeft _ _ _).obj G.monotone.functor
+
+/-- The pullback of an object of `OLTowers`. -/
+def pullObj (G : B' →o B) (T : OLTowers n B C) : OLTowers n B' C :=
+  ⟨OLTower.pull (B := PartOrd.of B) (B' := PartOrd.of B') G T.obj⟩
+
+/-- **Base change of open labelled towers as a functor** `OLTowers n B C ⥤ OLTowers n B' C`:
+classify, precompose with `G`, totalize.  On objects it is the pullback (`pullFunctorObjIso`). -/
+noncomputable def pullFunctor (G : B' →o B) : OLTowers n B C ⥤ OLTowers n B' C :=
+  TrsConc.classify ⋙ precomp G ⋙ (OLTowers.equivalence n B' C).inverse
+
+/-- Classification intertwines `pullFunctor G` with precomposition. -/
+noncomputable def pullFunctorClassifyIso (G : B' →o B) :
+    pullFunctor (n := n) (C := C) G ⋙ TrsConc.classify ≅ TrsConc.classify ⋙ precomp G :=
+  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (Functor.associator _ _ _) ≪≫
+    Functor.isoWhiskerLeft _ (Functor.isoWhiskerLeft _ (OLTowers.equivalence n B' C).counitIso) ≪≫
+    Functor.isoWhiskerLeft _ (Functor.rightUnitor _)
+
+/-- **On objects, `pullFunctor G` is the pullback of towers**, through `OLTower.clPull`. -/
+noncomputable def pullFunctorObjIso (G : B' →o B) (T : OLTowers n B C) :
+    (pullFunctor G).obj T ≅ pullObj G T :=
+  classifyFF.preimageIso ((pullFunctorClassifyIso G).app T ≪≫
+    (OLTower.clPull n (B := PartOrd.of B) (B' := PartOrd.of B') G T.obj).symm)
+
+/-- A functor into `OLTowers n B' C` is determined up to isomorphism by its classification. -/
+noncomputable def isoOfClassifyIso {A : Type*} [Category A] {F F' : A ⥤ OLTowers n B' C}
+    (e : F ⋙ TrsConc.classify ≅ F' ⋙ TrsConc.classify) : F ≅ F' :=
+  ((classifyFF (n := n) (B := B') (C := C)).whiskeringRight A).preimageIso e
+
+/-- Precomposition with the identity is the identity. -/
+noncomputable def precompId : precomp (n := n) (C := C) (OrderHom.id : B →o B) ≅ 𝟭 _ :=
+  NatIso.ofComponents (fun F => NatIso.ofComponents (fun _ => Iso.refl _) fun f => by
+    erw [Category.comp_id, Category.id_comp]
+    exact congrArg F.map (Subsingleton.elim _ _)) fun _ => by
+    ext
+    erw [Category.comp_id, Category.id_comp]
+    rfl
+
+/-- Precomposition with a composite is the composite of precompositions. -/
+noncomputable def precompComp (G : B' →o B) (H : B'' →o B') :
+    precomp (n := n) (C := C) (G.comp H) ≅ precomp G ⋙ precomp H :=
+  NatIso.ofComponents (fun F => NatIso.ofComponents (fun _ => Iso.refl _) fun f => by
+    erw [Category.comp_id, Category.id_comp]
+    exact congrArg F.map (Subsingleton.elim _ _)) fun _ => by
+    ext
+    erw [Category.comp_id, Category.id_comp]
+    rfl
+
+/-- **Coherence for identities**: pulling back along the identity is isomorphic to the identity
+functor. -/
+noncomputable def pullFunctorId :
+    pullFunctor (n := n) (C := C) (OrderHom.id : B →o B) ≅ 𝟭 _ :=
+  isoOfClassifyIso (pullFunctorClassifyIso _ ≪≫ Functor.isoWhiskerLeft _ precompId ≪≫
+    Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm)
+
+/-- **Coherence for composites**: `pull_(G ∘ H) ≅ pull_G ⋙ pull_H`. -/
+noncomputable def pullFunctorComp (G : B' →o B) (H : B'' →o B') :
+    pullFunctor (n := n) (C := C) (G.comp H) ≅ pullFunctor G ⋙ pullFunctor H :=
+  isoOfClassifyIso (pullFunctorClassifyIso _ ≪≫ Functor.isoWhiskerLeft _ (precompComp G H) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (pullFunctorClassifyIso G).symm _ ≪≫ Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ (pullFunctorClassifyIso H).symm ≪≫ (Functor.associator _ _ _).symm)
+
+end OLTowers
 
 /-! ### Checks -/
 
