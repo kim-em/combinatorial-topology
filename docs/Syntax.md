@@ -150,6 +150,44 @@ deterministic bounded search (`Diagram.Internal.Expand.expandCandidates`, at mos
 `k`-th. Persisted scripts store the heights, the direction, the path and `k`. The elaborated
 term is a literal code that the kernel rechecks without searching.
 
+### Internal mode: invertible generators in `diagram_signature` (decision 13)
+
+Interface change (additive): two new items of `diagram_signature`. Existing signatures are
+unchanged, and a cell is directed unless it is marked.
+
+```
+sigItem ::= …
+          | "invertible" "cell" ident+ ":" dterm ("=>" | "⇒") dterm   -- invertible cells
+          | "invertible" ident+                                       -- mark cells declared above
+```
+
+```
+diagram_signature Walk where
+  object A B
+  arrow f g : A -> B
+  invertible cell alpha : f => g     -- prefix form
+
+diagram_signature Walk' where
+  object A B
+  arrow f g : A -> B
+  cell alpha : f => g
+  invertible alpha                   -- separate line, after the declaration
+```
+
+The two forms mean the same: the generator's `GenDecl.invertible` flag, which `compileDecl`
+copies into its signature entry (`GenEntry.invertible`). Ports, label rows and the atomic cone
+do not depend on it. An invertible generator may also occur with negative orientation (its
+inverse `α⁻¹ : g ⇒ f`) and zero orientation (the cancellation bubbles); a directed one may not.
+Only cells of dimension at least 2 can be invertible for now; invertible arrows are reserved for
+later, with the same prefix.
+
+| Code | When | Message |
+|---|---|---|
+| `select/no-match` | `invertible α` with no `α` declared above | `` `invertible α`: no generator `α` is declared above `` |
+| `decode/duplicate-name` | `α` is marked invertible twice (either form) | `` `α` is already declared invertible `` |
+| `type/dimension` | `invertible A` for an object or a relation | `` `A` is an object; only cells can be invertible `` (`… is a relation; …`) |
+| `unsupported/invertible` | an invertible generator of dimension below 2 | `` `f` has dimension 1; invertible generators of dimension below 2 are not supported yet `` |
+
 ### Conventional mode: occurrence tie-break `apply r #k` (D1, approved by the manager)
 
 Interface change (additive): an optional `#k` after the rule of `apply`. Every existing script and

@@ -72,11 +72,14 @@ inductive GenKind where
   | relation
   deriving DecidableEq, Repr, Inhabited
 
-/-- One generator declaration. -/
+/-- One generator declaration.  `invertible` (decision 13) marks a positive-dimensional cell
+whose inverse and cancellation bubbles may be used; `compileDecl` copies it into the
+`GenEntry`.  It is ignored for 0-cells and relations (the elaborator rejects it there). -/
 structure GenDecl where
   name : String
   kind : GenKind := .cell
   bdry : Option BdryPair := none
+  invertible : Bool := false
 
 /-- Dimension of a declaration. -/
 def GenDecl.dim (g : GenDecl) : Nat :=
@@ -341,8 +344,9 @@ def cellAt (ps pt : List Pt) (b : Boundary) (c : List Height) : Except PresError
   | some p => pure p.cell.gen
   | none => .error (.internal { kind := .address 0 0, dim := 0 })
 
-/-- Compile one positive-dimensional cell: entry, rows and atomic double cone. -/
-def compileCell (sig : Signature) (g : Gen) (n : Nat) (s t : Diag n) :
+/-- Compile one positive-dimensional cell: entry, rows and atomic double cone.  `inv` is
+the declaration's invertibility flag, copied into the entry. -/
+def compileCell (sig : Signature) (g : Gen) (n : Nat) (s t : Diag n) (inv : Bool) :
     Except PresErrorKind (GenEntry × List LabelRule × Diag (n + 1)) := do
   let tbl ← liftE .internal (labTable sig n s t)
   let ps ← liftE .internal (points sig n s)
@@ -353,7 +357,7 @@ def compileCell (sig : Signature) (g : Gen) (n : Nat) (s t : Diag n) :
   let rs ← liftE .internal (rowsOf g (tbl.get .source) es)
   let rt ← liftE .internal (rowsOf g (tbl.get .target) et)
   let rows ← addRows [] (rs ++ rt)
-  let entry : GenEntry := { gen := g, ports }
+  let entry : GenEntry := { gen := g, ports, invertible := inv }
   let sig' : Signature := { gens := sig.gens ++ [entry], rules := sig.rules ++ rows }
   let fwd ← liftE .internal (coneOver g (tbl.get .source) sig n s [])
   let bwd ← liftE .internal (coneOver g (tbl.get .target) sig n t [])
@@ -404,7 +408,7 @@ def compileDecl (sig : Signature) (i : Nat) (decl : GenDecl) :
     match decl.kind with
     | .relation => pure (sig, none)
     | .cell =>
-      let (entry, rows, d) ← compileCell sig g n s t
+      let (entry, rows, d) ← compileCell sig g n s t decl.invertible
       pure ({ gens := sig.gens ++ [entry], rules := sig.rules ++ rows }, some ⟨n + 1, d⟩)
 
 /-- Compile all declarations, in order. -/

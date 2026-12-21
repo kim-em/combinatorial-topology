@@ -430,7 +430,7 @@ signature before it. -/
 theorem compileDecl_cell {sig : Signature} {i : Nat} {decl : GenDecl} {sig' : Signature}
     {n : Nat} {d : Diag (n + 1)} (h : compileDecl sig i decl = .ok (sig', some ⟨n + 1, d⟩)) :
     ∃ s t e rows, decl.bdry = some ⟨n, s, t⟩ ∧ s.check sig = .ok () ∧ t.check sig = .ok () ∧
-      compileCell sig ⟨i, n + 1⟩ n s t = .ok (e, rows, d) ∧
+      compileCell sig ⟨i, n + 1⟩ n s t decl.invertible = .ok (e, rows, d) ∧
       sig' = { gens := sig.gens ++ [e], rules := sig.rules ++ rows } := by
   unfold compileDecl at h
   split at h
@@ -446,7 +446,7 @@ theorem compileDecl_cell {sig : Signature} {i : Nat} {decl : GenDecl} {sig' : Si
     obtain rfl := eq_of_heq hd
     have h1 := liftE_ok' ‹liftE _ (Diag.check sig s) = _›
     have h2 := liftE_ok' ‹liftE _ (Diag.check sig t) = _›
-    exact ⟨s, t, _, _, hb, h1, h2, ‹compileCell _ _ _ _ _ = _›, rfl⟩
+    exact ⟨s, t, _, _, hb, h1, h2, ‹compileCell _ _ _ _ _ _ = _›, rfl⟩
 
 /-- Compiling declaration `i` adds generators with id `i` only. -/
 theorem compileDecl_ids {sig : Signature} {i : Nat} {decl : GenDecl} {sig' : Signature}

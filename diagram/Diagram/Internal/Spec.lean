@@ -26,6 +26,8 @@ structure SpecDecl where
   bdry : Option (ITerm × ITerm) := none
   /-- The declared dimension, if the keyword fixes it (`arrow`: 1). -/
   dim? : Option Nat := none
+  /-- `invertible cell …`, or a later `invertible α` line (decision 13). -/
+  invertible : Bool := false
   deriving Repr, Inhabited
 
 /-- Why a spec was rejected. -/
@@ -63,7 +65,7 @@ def elabSpecAux (acc : List GenDecl) (sig : Signature) (names : List String) (ki
         match asDim a.1 b with
         | some b' => pure (some (⟨a.1, a.2, b'⟩ : BdryPair))
         | none => .error (.dims d.name a.1 b.1)
-    let decl : GenDecl := { name := d.name, kind := d.kind, bdry }
+    let decl : GenDecl := { name := d.name, kind := d.kind, bdry, invertible := d.invertible }
     if let some k := d.dim? then
       if decl.dim ≠ k then .error (.dims d.name k decl.dim)
     match compileDecl sig i decl with
