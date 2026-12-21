@@ -18,6 +18,9 @@ units in their slices (`UF3`). It is taken here as a hypothesis until that lemma
 * `readLeg_of`, `decodeStep_of_classified`: under `Tagged`, `Tagged3` and `Tagged3Bwd`, every
   cospan of a classified 3-code is read as a step (`decodeStep`), whose cones are the readings of
   their codes (`MStep.Read`).
+* `seq3Apply_cellsAux`, `seq3Apply_partner`, `keep_strip`: toward `StepsLand`, the `apply`
+  condition of `MCospOK` for partners whose items agree up to source heights (`MItem.strip`),
+  and for a cone with no 3-cells and its keep.
 * `StepsLand`: the one-cospan lemma, as a named hypothesis. From heights that code the regular
   slice below a cospan, the step read off it is typed (`MStep.OK`), and the heights after it code
   the regular slice above. Proving it means deriving the conditions of `MCospOK` (the sorts, the
@@ -117,6 +120,79 @@ theorem decodeStep_of_classified (hT : Tagged P) (hT3 : Tagged3 P) (hT3b : Tagge
 
 end Decode
 
+/-! ## Toward the one-cospan lemma: the 3-cells end at the partner's canonical order -/
+
+section Apply
+
+variable (P : CheckedPres)
+
+theorem shiftEvs_length (k : Nat) : (es : List Event) → (shiftEvs k es).length = es.length
+  | [] => rfl
+  | _ :: es => by simp [shiftEvs, shiftEvs_length k es]
+
+/-- The 3-cells of items, after `A`, take their source events to their target events. -/
+theorem seq3Apply_cellsAux : (R : List MItem) → (A : List Event) →
+    seq3Apply P (A ++ canonAux P false R) (cellsAux P A.length R) = A ++ canonAux P true R
+  | [], A => by simp [canonAux, cellsAux, seq3Apply]
+  | .ev o i _ :: r, A => by
+    have := seq3Apply_cellsAux r (A ++ [(o, i)])
+    simp only [List.append_assoc, List.singleton_append, List.length_append,
+      List.length_singleton] at this
+    simpa [canonAux, cellsAux] using this
+  | .cell o g _ :: r, A => by
+    rcases hd : bd3Ev? P g with _ | d
+    · simpa [canonAux, cellsAux, hd] using seq3Apply_cellsAux r A
+    · have ih := seq3Apply_cellsAux r (A ++ shiftEvs o d.es')
+      simp only [List.append_assoc, List.length_append, shiftEvs_length] at ih
+      simp only [canonAux, cellsAux, hd, seq3Apply, ev3Apply, ev3ApplyAt, Bool.false_eq_true,
+        ↓reduceIte]
+      have e1 : (A ++ (shiftEvs o d.es ++ canonAux P false r)).take A.length = A := by simp
+      have e2 : (A ++ (shiftEvs o d.es ++ canonAux P false r)).drop (A.length + d.es.length) =
+          canonAux P false r := by
+        rw [← shiftEvs_length o d.es, List.drop_append, List.drop_eq_nil_of_le (by omega),
+          List.nil_append, Nat.add_sub_cancel_left, List.drop_left]
+      rw [e1, e2]
+      exact ih
+
+/-- An item with its source heights forgotten. -/
+def MItem.strip : MItem → MItem
+  | .ev o i _ => .ev o i 0
+  | .cell o g _ => .cell o g []
+
+theorem canonAux_strip (t : Bool) : (R : List MItem) →
+    canonAux P t (R.map MItem.strip) = canonAux P t R
+  | [] => rfl
+  | .ev o i _ :: r => by simp [canonAux, MItem.strip, canonAux_strip t r]
+  | .cell o g _ :: r => by simp [canonAux, MItem.strip, canonAux_strip t r]
+
+/-- **The 3-cells of a forward cone end at the canonical order of a partner** whose items agree
+with its own up to source heights. -/
+theorem seq3Apply_partner {m m' : MergeG} (hb : m.back = false) (hb' : m'.back = true)
+    (h : m.items.map MItem.strip = m'.items.map MItem.strip) :
+    seq3Apply P (m.canon P) (m.cells P) = m'.canon P := by
+  have := seq3Apply_cellsAux P m.items.reverse []
+  simp only [List.nil_append, List.length_nil] at this
+  simp only [MergeG.canon, MergeG.cells, hb, hb', this]
+  rw [← canonAux_strip P true m.items.reverse, ← canonAux_strip P true m'.items.reverse,
+    List.map_reverse, List.map_reverse, h]
+
+theorem keep_strip_aux : (l : List MItem) →
+    l.filterMap (fun | .cell o g _ => some (o, g) | .ev .. => none) = [] →
+    l.map MItem.strip = l.map (fun it => MItem.strip (.ev it.off it.gen 0))
+  | [], _ => rfl
+  | .ev o i h :: l, hg => by
+    simp only [List.filterMap_cons] at hg
+    simp [keep_strip_aux l hg, MItem.strip, MItem.off, MItem.gen]
+  | .cell o g hts :: l, hg => by simp at hg
+
+/-- A forward cone with no 3-cells agrees with its keep up to source heights. -/
+theorem keep_strip {m : MergeG} (hg : m.gens = []) (j : Nat) (b : Bool) :
+    m.items.map MItem.strip = (m.keep j b).items.map MItem.strip := by
+  simp only [MergeG.keep, List.map_map]
+  exact keep_strip_aux m.items hg
+
+end Apply
+
 /-! ## The resolution theorem, from the one-cospan lemma -/
 
 section Chain
@@ -206,8 +282,9 @@ theorem Cell.resolve3H?_isSome_of_typed (hT : Tagged P) (hT3 : Tagged3 P)
       · rename_i L' hr'
         rw [hr] at hr'
         obtain rfl := Option.some.inj hr'
-        rw [dif_pos hfin]
-        rfl
+        split
+        · rfl
+        · contradiction
       · rename_i hr'
         rw [hr] at hr'
         cases hr'

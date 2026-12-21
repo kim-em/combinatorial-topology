@@ -870,10 +870,12 @@ theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-dia
 * `Sorts` of both cones, a Schedule-style argument over the pieces: an inserted event moves only
   past events of items to its right, which lie right of its target block at every stage, by
   `DisjointOf`;
-* `cells` and `apply`: each 3-cell is typed on `canon` (its block in `W₀` is `d.w`, recorded by the
-  apex cone of the target, which the checker matches with the slice letters), and partners with
-  equal targets have equal items up to heights, so `canon'` of the forward cone is `canon` of the
-  backward cone.
+* `cells`: each 3-cell is typed on `canon` (its block in `W₀` is `d.w`, recorded by the apex cone
+  of the target, which the checker matches with the slice letters);
+* `apply`: **reduced** to items agreeing up to heights. `seq3Apply_cellsAux` (no typing needed),
+  `seq3Apply_partner` (partners whose items agree after `MItem.strip`), `keep_strip` (a cone with
+  no 3-cells and its keep). What is left is that partners with equal targets agree after `strip`
+  (from `readHeight_splice` and the dimension of each generator).
 
 ## 9. Not done (next deliveries)
 
