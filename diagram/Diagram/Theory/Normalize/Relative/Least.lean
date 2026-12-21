@@ -10,10 +10,10 @@ The proof applies the factorisation criterion to `d` and `d'`.  Regular and
 singular components factor by leastness one level down.  The singular heights
 retained by `d` are all hit by `d'`: if `d'` misses a height `h`, then no sink map
 hits `h`, and normalisation commuting with post-composition by degeneracies shows
-that both leg composites `legA h`, `legB h` equal the same degeneracy
-`δ = ν ≫ (d'(r_h) ≫ T.fwd h)`; so `dS h = δ` and both legs of `P` at `h` are
-identities, and `h` was deleted.  This replaces HRV's pullback argument
-(Prop `degeneracy-pullback`) for identity-based degeneracies.
+that both leg composites `legA h`, `legB h` are, up to units, the same degeneracy
+`δ = ν ≫ (d'(r_h) ≫ T.fwd h)`; so `dS h` is `δ` up to a unit and both legs of `P`
+at `h` are units, and `h` was deleted.  This replaces HRV's pullback argument
+(Prop `degeneracy-pullback`).
 -/
 
 namespace Diagram.Theory.Normalize.Relative
@@ -40,9 +40,9 @@ theorem comp_sing_hit (g d : ZMap L) (h : g.cod = d.dom) :
   intro t; exact ⟨s t, rfl⟩
 
 theorem normZ_eq (T : Zigzag L) (S : List (ZMap L)) :
-    O.normZ T S = ⟨(O.P T S).restrict (O.σ T S), T, fun k => O.σ T S k, fun i => regDual (O.σ T S) i,
+    O.normZ T S = ⟨(O.P T S).restrict (O.σ T S) O.inv, T, fun k => O.σ T S k, fun i => regDual (O.σ T S) i,
       fun k => L.comp (L.id ((O.P T S).sing (O.σ T S k))) (O.dS T S (O.σ T S k)),
-      fun i => L.comp (L.id ((O.P T S).reg i)) (O.dR T S i)⟩ := by
+      fun i => L.comp (chain (O.P T S) (O.σ T S) O.inv i) (O.dR T S i)⟩ := by
   unfold NormOps.normZ insMap NormOps.dPar
   exact ZMap.comp_mk _ _ _ _ _ _ _ _ _ _ _
 
@@ -122,72 +122,77 @@ theorem normZ_least (d' : ZMap L) (hd' : NormOps.DegZ O.Deg d') (hd'c : d'.cod =
       rw [comp_regCN _ _ gc i]
       simp only [Function.comp]
       rw [hi]
+    obtain ⟨ν, hνd⟩ : ∃ ν, ν = O.norm (N'.reg (Dr h.castSucc)) S₀ := ⟨_, rfl⟩
+    have νdeg : O.Deg ν := by rw [hνd]; exact hO.norm_deg _ _ (hN'.reg_ok _) hS₀
+    have νt : L.tgt ν = N'.reg (Dr h.castSucc) := by rw [hνd]; exact hO.norm_tgt _ _ (hN'.reg_ok _) hS₀
+    have oν := hO.deg_ok _ νdeg
     have hν : ∀ i : Fin (T.len + 1), Dr i = Dr h.castSucc →
-        O.dR T S i = L.comp (O.norm (N'.reg (Dr h.castSucc)) S₀) (Drc i) := by
+        ∃ w, O.IsUnit w ∧ L.tgt w = L.src ν ∧ L.comp w (L.comp ν (Drc i)) = O.dR T S i := by
       intro i hi
       have hS₀' : SinkOK L (L.src (Drc i)) S₀ := by rw [Drs, hi]; exact hS₀
-      have := norm_comp_deg hL hO (hd'.regC i) hS₀'
-      rw [Drt, ← hsink i hi, Drs, hi] at this
-      exact this
-    set ν := O.norm (N'.reg (Dr h.castSucc)) S₀
-    have νdeg : O.Deg ν := hO.norm_deg _ _ (hN'.reg_ok _) hS₀
-    have νt : L.tgt ν = N'.reg (Dr h.castSucc) := hO.norm_tgt _ _ (hN'.reg_ok _) hS₀
+      obtain ⟨w, hw, hwt, hwe⟩ := norm_comp_deg hL hO (hd'.regC i) hS₀'
+      rw [Drt, ← hsink i hi, Drs, hi, ← hνd] at hwe
+      rw [Drs, hi, ← hνd, hL.src_comp _ _ (by rw [νt, Drs, hi])] at hwt
+      exact ⟨w, hw, hwt, hwe⟩
     have edeg := hd'.unhit h hun
     change O.Deg (L.comp (Drc h.castSucc) (T.fwd h)) at edeg
     have eemp := hd'.ok.empty h hp
-    set δ := L.comp ν (L.comp (Drc h.castSucc) (T.fwd h))
     have te : L.src (L.comp (Drc h.castSucc) (T.fwd h)) = N'.reg (Dr h.castSucc) := by
       rw [hL.src_comp _ _ (by rw [Drt, hT.fwd_src]), Drs]
-    have δdeg : O.Deg δ := hO.deg_comp _ _ νdeg edeg (by rw [νt, te])
+    obtain ⟨δ, hδd⟩ : ∃ δ, δ = L.comp ν (L.comp (Drc h.castSucc) (T.fwd h)) := ⟨_, rfl⟩
+    have δdeg : O.Deg δ := by rw [hδd]; exact hO.deg_comp _ _ νdeg edeg (by rw [νt, te])
     have δt : L.tgt δ = T.sing h := by
-      rw [hL.tgt_comp _ _ (by rw [νt, te]), hL.tgt_comp _ _ (by rw [Drt, hT.fwd_src]), hT.fwd_tgt]
-    have oν := hO.deg_ok _ νdeg
-    have hA : O.legA T S h = δ := by
+      rw [hδd, hL.tgt_comp _ _ (by rw [νt, te]), hL.tgt_comp _ _ (by rw [Drt, hT.fwd_src]), hT.fwd_tgt]
+    have δs : L.src δ = L.src ν := by rw [hδd]; exact hL.src_comp _ _ (by rw [νt, te])
+    obtain ⟨w₁, hw₁, hw₁t, hw₁e⟩ := hν _ rfl
+    obtain ⟨w₂, hw₂, hw₂t, hw₂e⟩ := hν _ hp.symm
+    have oX : ∀ i : Fin (T.len + 1), Dr i = Dr h.castSucc → L.MorOK (L.comp ν (Drc i)) :=
+      fun i hi => hL.comp_ok _ _ oν (hd'.ok.regC_ok _) (by rw [νt, Drs, hi])
+    have hA : O.legA T S h = L.comp w₁ δ := by
       unfold NormOps.legA
-      rw [hν _ rfl, hL.assoc _ _ _ oν (hd'.ok.regC_ok _) (hT.fwd_ok h) (by rw [νt, Drs]) (by rw [Drt, hT.fwd_src])]
-    have hB : O.legB T S h = δ := by
+      rw [← hw₁e, hL.assoc _ _ _ hw₁.1 (oX _ rfl) (hT.fwd_ok h) (by rw [hw₁t, hL.src_comp _ _ (by rw [νt, Drs])])
+        (by rw [hL.tgt_comp _ _ (by rw [νt, Drs]), Drt, hT.fwd_src]),
+        hL.assoc _ _ _ oν (hd'.ok.regC_ok _) (hT.fwd_ok h) (by rw [νt, Drs]) (by rw [Drt, hT.fwd_src]), hδd]
+    have hB : O.legB T S h = L.comp w₂ δ := by
       unfold NormOps.legB
-      rw [hν _ hp.symm, hL.assoc _ _ _ oν (hd'.ok.regC_ok _) (hT.bwd_ok h) (by rw [νt, Drs, hp])
-        (by rw [Drt, hT.bwd_src]), ← eemp]
+      rw [← hw₂e, hL.assoc _ _ _ hw₂.1 (oX _ hp.symm) (hT.bwd_ok h)
+        (by rw [hw₂t, hL.src_comp _ _ (by rw [νt, Drs, hp])])
+        (by rw [hL.tgt_comp _ _ (by rw [νt, Drs, hp]), Drt, hT.bwd_src]),
+        hL.assoc _ _ _ oν (hd'.ok.regC_ok _) (hT.bwd_ok h) (by rw [νt, Drs, hp])
+        (by rw [Drt, hT.bwd_src]), ← eemp, hδd]
     have hss : singSink S h.val = [] := by
       apply List.eq_nil_iff_forall_not_mem.mpr
       intro x hx
       obtain ⟨f, hf, t, ht, -⟩ := mem_singSink.mp hx
       have : hitBy S h.val = true := hitBy_iff.mpr ⟨f, hf, t, ht⟩
       rw [hnohit] at this; cases this
-    have hdS : O.dS T S h = δ := by
+    have hsS : O.sSink T S h = [L.comp w₁ δ, L.comp w₂ δ] := by simp only [NormOps.sSink, hA, hB, hss]
+    obtain ⟨w, hw, hwt, hwe⟩ : ∃ w, O.IsUnit w ∧ L.tgt w = L.src δ ∧ L.comp w δ = O.dS T S h := by
       unfold NormOps.dS
-      have hsS : O.sSink T S h = [δ, δ] := by simp only [NormOps.sSink, hA, hB, hss]
-      rw [hsS]
-      apply norm_eq_self hL hO (hT.sing_ok h) (by rw [← hsS]; exact sSink_ok hL hO hT hS h) δdeg δt
-        (by simp)
+      apply norm_of_units hL hO (hT.sing_ok h) (sSink_ok hL hO hT hS h) δdeg δt (by rw [hsS]; simp)
       intro x hx
-      simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at hx
-      subst hx
-      exact factors_self hL (hO.deg_ok _ δdeg)
-    have oδ := hO.deg_ok _ δdeg
-    have hfacid : O.fac δ δ = L.id (L.src δ) := by
-      have := hO.fac_comp (L.id (L.src δ)) δ (hL.id_ok _ (hL.src_ok _ oδ)) δdeg (hL.tgt_id _)
-      rwa [hL.id_comp _ oδ] at this
-    have hf1 : (O.P T S).fwd h = L.id ((O.P T S).reg h.castSucc) := by
-      change O.fac (O.dS T S h) (O.legA T S h) = L.id (L.src (O.dR T S h.castSucc))
-      rw [← legA_src hL hO hT hS, hdS, hA, hfacid]
-    have hf2 : (O.P T S).bwd h = L.id ((O.P T S).reg h.succ) := by
-      change O.fac (O.dS T S h) (O.legB T S h) = L.id (L.src (O.dR T S h.succ))
-      rw [← legB_src hL hO hT hS, hdS, hB, hfacid]
-    have hP := P_ok hL hO hT hS
-    have i1 : O.isId ((O.P T S).fwd h) = true := (hO.isId_iff _ (hP.fwd_ok h)).mpr (by
-      rw [hP.fwd_src]; exact hf1)
-    have i2 : O.isId ((O.P T S).bwd h) = true := (hO.isId_iff _ (hP.bwd_ok h)).mpr (by
-      rw [hP.bwd_src]; exact hf2)
-    simp only [NormOps.keep, i1, i2, hnohit, Bool.and_self, Bool.not_true, Bool.or_false] at hkeep
+      rw [hsS] at hx
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl
+      · exact ⟨w₁, hw₁, hw₁t.trans δs.symm, rfl⟩
+      · exact ⟨w₂, hw₂, hw₂t.trans δs.symm, rfl⟩
+    have hsrc : L.src (O.dS T S h) = L.src w := by rw [← hwe, hL.src_comp _ _ hwt]
+    have i1 : O.IsUnit ((O.P T S).fwd h) := by
+      obtain ⟨o, t, e⟩ := pfwd_spec hL hO hT hS h
+      exact unit_of_comp_units hL hO o hw hw₁ δdeg hwt (hw₁t.trans δs.symm) (t.trans hsrc)
+        (by rw [hwe, e, hA])
+    have i2 : O.IsUnit ((O.P T S).bwd h) := by
+      obtain ⟨o, t, e⟩ := pbwd_spec hL hO hT hS h
+      exact unit_of_comp_units hL hO o hw hw₂ δdeg hwt (hw₂t.trans δs.symm) (t.trans hsrc)
+        (by rw [hwe, e, hB])
+    simp only [NormOps.keep, i1.2, i2.2, hnohit, Bool.and_self, Bool.not_true, Bool.or_false] at hkeep
     cases hkeep
   · -- (ii) regular components
     intro (i : Fin (T.len + 1))
-    rw [ZMap.regCN_val (ZMap.mk ((O.P T S).restrict (O.σ T S)) T _ _ _ _) i]
-    change Factors L (L.comp (L.id (L.src (O.dR T S i))) (O.dR T S i)) (Drc i)
-    rw [hL.id_comp _ (dR_ok hL hO hT hS i)]
-    exact hreg i
+    rw [ZMap.regCN_val (ZMap.mk ((O.P T S).restrict (O.σ T S) O.inv) T _ _ _ _) i]
+    change Factors L (L.comp (chain (O.P T S) (O.σ T S) O.inv i) (O.dR T S i)) (Drc i)
+    have cs := chain_spec hL hO (P_ok hL hO hT hS) σ_strictMono (ins_hid hL hO hT hS) i
+    exact factors_trans hL (dR_ok hL hO hT hS i) (hd'.ok.regC_ok i) ⟨_, cs.1.1, cs.2.2, rfl⟩ (hreg i)
   · -- (iii) singular components
     intro (k : Fin (O.kept T S).length) j hj
     have hσk : O.σ T S k = D j := Fin.ext hj.symm
