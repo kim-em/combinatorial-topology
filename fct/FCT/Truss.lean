@@ -37,6 +37,7 @@ public import FCT.Truss.BundleMapMismatch
 public import FCT.Truss.CofunctorialBordism
 public import FCT.Truss.StratifiedTruss
 public import FCT.Truss.StratifiedNormalForm
+public import FCT.Truss.StratifiedClosed
 
 /-!
 # Fresh truss theory
@@ -77,7 +78,8 @@ maps through cofunctorial bordisms, over a point and over a base
 dense stage 1 `normalizeB` through presentations of labelled bundles
 (`FCT.Truss.DenseComparison`); stratified towers, whose labels are connected-quotient maps, and
 descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
-confluence without termination, the open case of DD 5.69 (`FCT.Truss.StratifiedNormalForm`).  Design
+confluence without termination, the open case of DD 5.69 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
+normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and Mathlib-only `diagram` modules
