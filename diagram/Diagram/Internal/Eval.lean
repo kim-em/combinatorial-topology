@@ -17,6 +17,8 @@ public import Diagram.Internal.Eval.UnitDec
 public import Diagram.Internal.Eval.Unit3
 public import Diagram.Internal.Eval.Unit4
 public import Diagram.Internal.Eval.Unit5
+public import Diagram.Internal.Eval.Encode
+public import Diagram.Internal.Eval.EncodeM
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
@@ -28,5 +30,6 @@ whiskering coherence law (`Eval.GComp`), and the resolution theorem for checked,
 unit-free 2-diagrams (`Eval.Resolve`, `Eval.Place`, `Eval.Chain`, `Eval.ResolveTyped`), and N4
 equivalence on normal codes (`Eval.Normal`) and on codes with identity levels (`Eval.IdLevel`), and deleting a weak-unit strand from a
 2-code (`Eval.Unit1`, `Eval.Unit2`, `Eval.UnitDec`) and from a resolved cell, and N4 equivalence
-on resolved cells with weak units (`Eval.Unit3`, `Eval.Unit4`, `Eval.Unit5`).  See `docs-notes/K1-eval.md`.
+on resolved cells with weak units (`Eval.Unit3`, `Eval.Unit4`, `Eval.Unit5`), and the encoding of
+dense diagrams and globular maps as codes (`Eval.Encode`, `Eval.EncodeM`).  See `docs-notes/K1-eval.md`.
 -/
