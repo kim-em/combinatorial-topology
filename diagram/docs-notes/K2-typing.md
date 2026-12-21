@@ -32,12 +32,22 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/DecWhisker.lean`, `DecLift.lean`, `WhiskerDec.lean` | Decoding commutes with right whiskering: `decZM_append` (first level), the generic lift `LiftHyp`/`LiftHyp.succ`/`LiftHyp.walk`, `hypR`, `decD_whiskerRight0`, `decR_whiskerRight0`; the junction `pr_iff`, the side conditions `vr_of_pr`; for codes `localTyped_whiskerRight0`. |
 | `Diagram/Typing/WhiskerOpL.lean`, `WhiskerL.lean` | Dense left whiskering: `zmapL`, `opL`, the parts `partL_X`/`partL_W` and `coverL`; the tower `opLUp`, side conditions `VLUp`; `localTypedD_whiskerL`. |
 | `Diagram/Typing/DecWhiskerL.lean`, `WhiskerDecL.lean` | Decoding commutes with left whiskering: cones moved up by `shiftC` (`spliceFwd_prepend`, `sparseToDense_prepend`), `decZM_prepend` (first level), `shift1_eq` (`Rew.shift` at the first level), `hypL`, `decD_whiskerLeft0`, `decR_whiskerLeft0`; the junction `pl_iff`, the side conditions `vl_of_pl`; for codes `localTyped_whiskerLeft0`. |
+| `Diagram/Typing/IdEmb.lean`, `WhiskerOpE.lean` | Identity embeddings `idE` at every level (`IdEmbOK`, `idOK_iter`); full windows `fullE` of a zigzag over any level, good, downward closed, restricting and pulling back as windows (`goodZ_fullE`, `down_fullE`, `restrict_fullE_eq`, `pb_fullE_eq`); the whiskering parts over any level (`partRE_X`, `partRE_W`, `partLE_X`, `partLE_W`, `coverRE`, `coverLE`). |
+| `Diagram/Typing/WhiskerAt.lean` | Operations lifted from level `m + 1` (`upOp`, `upV`, `upE`, the tower `upTower`); constant lifts above `m + 1` are degenerate (`constK`, `degK_deg`); dense whiskering along the `m`-boundary, `localTypedD_whiskerL_at`, `localTypedD_whiskerR_at`. |
+| `Diagram/Typing/WhiskerDecAt.lean` | Code whiskering along the `m`-boundary (`whiskerLA`, `whiskerRA`), decoding (`hypLA0`/`hypRA0` at level `m + 1`, `hypLA`/`hypRA` above, `decD_whiskerLA`, `decD_whiskerRA`), code junctions (`JLA`, `JRA`, `pla_iff`, `pra_iff`), and `localTyped_whiskerLA`, `localTyped_whiskerRA`. |
+| `Tests/Typing/WhiskerAt.lean` | Axiom audit of whiskering along the `m`-boundary. |
 | `Diagram/Typing/Tensor.lean` | Boundaries of codes (`decD_tgt`, `check_tgt`, `check_src`, `tgt_whiskerRight0_one`); the horizontal composite `localTyped_tensor2`. |
 | `Diagram/Typing/Attach.lean` | Attaching at the target is composing with the one-cospan diagram over `tgt d` (`attachTarget_eq`, `localTyped_attachTarget`, every dimension); in dimension 2 that diagram is `g` whiskered on both sides (`attachCospan_whisker`, `localTyped_attachTarget2`). |
 | `Diagram/Typing/CheckLift.lean`, `CheckWhisker.lean` | Checking in a context: cone checks move with the slices they read (`chain_transport`, `checkCone_transport`), so checked rewrites stay checked in a right context (`checkR_append`) or, moved up, a left one (`checkR_prepend`); checked diagrams glue and split (`checkD_append`, `checkD_split`); checked rewrites keep the walk end (`walkEnd_checkR`), so every slice of a checked diagram has the same boundary (`walk_glob`); the walk lift `walkCheck_map`. Whiskered 2-diagrams are checked: `check_whiskerRight0_one`, `check_whiskerLeft0_one`. |
 | `Diagram/Typing/Embed.lean` | Embeddings of 1-diagrams are positions (`mem_embeddings1`), so the target splits as `A · p · B` (`split_of_embeddings1`); prefixes and suffixes of checked codes are checked (`check_prefix`, `check_suffix`). |
 | `Diagram/Typing/Boundary.lean` | Boundaries of typed diagrams are typed: `ConesNondeg` (no atomic cone normalises to an identity), decided by `conesNondeg?` (`conesNondeg?_sound`), `refSide_succ_inv`, `localTypedD_reg`; for codes `decD_src`, `localTyped_src`, `localTyped_tgt`, `tgt_glob` (globularity of checked codes), `localTyped_comp_check`. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
+| `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
+| `Diagram/Typing/ConesNormal.lean` | `ConesNormal P`: every atomic cone is checked and its decoding is its own normal form; the decision `conesNormal?` and `conesNormal?_sound`. |
+| `Diagram/Typing/Words.lean` | Cospans of checked typed 1-diagrams are words: a weak unit or the unique cospan of the atomic 1-cone of a positive generator (`word1D`, `word1`); for the regular slices of a typed 2-diagram, `slice_word`. |
+| `Diagram/Typing/ConeNbhd.lean`, `ConeCode.lean` | Windows `winZ`; restrictions and pullbacks along `.pt` windows (`restrictZ_base`, `pullbackZ_base`); the neighbourhood of a singular point of a 2-diagram (`nbRes2_sing`); codes decoding to windows (`code1_win`); the shape of decoded 1-rewrites (`decR1_facts`). |
+| `Diagram/Typing/ConeAtomic.lean` | Cones by index (`conesOf_getElem?`, `nCones_take_eq`), cone checks against a window of slices (`checkCone_down`); the pullback at a cone is not an identity (`cone_win_ne_id`) and is decoded by the one-cone rewrite (`cone_win_code`); the cone at a unit-free point (`cone_point`); `cone_atomic`, `cone_count`. |
+| `Tests/Typing/ConeAtomic.lean` | `conesNormal?` on the monoid presentation (kernel `decide`); axiom audit of the above. |
 | `Tests/Typing/Attach.lean` | Kernel checks of an attached diagram and of the embeddings of `f f` in `f f f`; axiom audit of the above. |
 | `Tests/Typing/Whisker.lean` | Kernel checks of `m` whiskered by `f` on either side and of `m ⊗ m`; axiom audit of whiskering and `tensor2`. |
 | `Tests/Typing/Degen.lean` | Identity levels on `f` and `m` are typed (kernel `decide`); axiom audit of the degeneracy theorems. |
@@ -267,6 +277,44 @@ the style of `NbBnd`) proves, for good embeddings:
   by `conesNondeg?` (every cone's normal form has nonzero length; `conesNondeg?_sound`), and
   `decide` discharges it for the monoid and the Eckmann–Hilton scalars (Tests/Typing/Attach.lean).
 
+**Whiskering along the `m`-boundary, every dimension** (`IdEmb`, `WhiskerOpE`, `WhiskerAt`,
+`WhiskerDecAt`).
+- Over the level `LL m`, the parts of whiskering are full windows `fullE` whose slices carry the
+  identity embedding `idE` (the point at level zero, every height of every slice above). The
+  identity embeddings satisfy the part laws at every level (`idOK_iter`, by `PartOK.zz`), and full
+  windows restrict and pull back as windows (`restrict_fullE_eq`, `pb_fullE_eq`).
+- `localTypedD_whiskerL_at`, `localTypedD_whiskerR_at`: whiskering by a valid typed
+  `(m+1)`-diagram `W` along the `m`-boundary (`opL W`/`opR W` at level `m + 1`, lifted by
+  `upOp`) preserves and reflects local typing at every level `n ≥ m + 1`. The `W` part is the
+  constant lift `constK`, the target of a degeneracy out of the iterated identity (`degK_deg`).
+- For codes, `whiskerLA m w N` composes with `w` at dimension `m + 1` and shifts rewrites by `|w|`
+  at dimension `m + 1` above it; `whiskerRA m w N` composes on the other side. Decoding commutes
+  with both (`decD_whiskerLA`, `decD_whiskerRA`); the dense junctions are the code junctions
+  `JLA`, `JRA` (`pla_iff`, `pra_iff`), using injectivity of decoding at level `m`.
+  `localTyped_whiskerLA`, `localTyped_whiskerRA`: for checked `w`, `d` and checked whiskered code,
+  with the junction, the whiskered code is typed iff `d` is (given `w` typed). At `m = 0` these
+  are the 0-boundary whiskerings again.
+
+- `slice_word`: each cospan of a regular slice of a checked typed 2-diagram is `⟨id, id⟩` or
+  `⟨step x g sp, step y g tp⟩` with `x`, `y`, `g` positive and `g`'s atomic cone the
+  one-cospan 1-diagram `[c]`, given `ConesNondeg P` and `ConesNormal P` (decided by
+  `conesNormal?`). The proof: at the singular point the neighbourhood is the cospan itself;
+  if it is not a weak unit it is unit-free, hence its own normal form (`nf_of_uf`), and so is
+  the atomic cone, so the two agree; decoding is injective on checked codes.
+- `cone_atomic`: in a checked typed 2-diagram with no weak unit in any slice, every cone `k` of
+  a forward leg raises a cell `g` (`k.body.target.fwd = step x g l`) whose atomic cone `a` is
+  2-dimensional, the backward leg has a cone `kb` at the same index, `a.src.cospans` is
+  `k`'s source and `a.cospans = [⟨[k], [kb]⟩]` (indices reset to 0). The proof: the
+  neighbourhood of the point at `k`'s target is the one-cospan diagram of the pullbacks of the
+  two legs (`nbRes2_sing`); it is unit-free (the slices have no weak unit and the pullback at
+  a cone is not an identity), so it equals the decoded atomic cone. The one-cone rewrites
+  `[⟨0, k.body⟩]` decode to the same pullbacks (`cone_win_code`), so injectivity gives `a`'s
+  legs. Forward and backward legs have their cones at the same positions: a kept cospan
+  beside a cone would put a 1-dimensional generator at a point whose reference is a 2-cone.
+  So both legs have the same number of cones (`cone_count`).
+  The weak-unit hypothesis is needed: a cone `[] → ⟨id, id⟩` beside another cone breaks the
+  index matching.
+
 All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry` and no
 `native_decide`.
 
@@ -280,15 +328,16 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      `localTyped_whiskerLeft0`, `localTyped_tensor2`; §3). **Attach** is reduced to the
      one-cospan diagram in context in every dimension, and done in dimension 2
      (`localTyped_attachTarget`, `localTyped_attachTarget2`). Still open: attach in dimension
-     ≥ 3, which needs whiskering along the k-boundary for every k (by k-diagrams, over the base
-     `LL k`): `opL`/`opR` and the parts already work over any base level, but `partL_X` etc.
-     are stated over `NbOps.base B`, whereas the tower at base `m` needs `NbOps.iter _ m`;
-     the decode side needs `hypL0`/`hypR0` over base `m` (`decD_comp`, `decZM_append` and
-     `decZM_prepend` are already generic). In dimension 2 the side hypotheses are discharged
+     ≥ 3. Whiskering along the `m`-boundary is done in every dimension
+     (`localTyped_whiskerLA`, `localTyped_whiskerRA`; §3). What remains is the decomposition:
+     `Rew.shift n (i :: es)` splits level by level, and an embedding `i :: es` presents the
+     target as `Pre · (src g in context es) · Post` at each level, so the attached one-cospan
+     diagram is `g` whiskered at every level. In dimension 2 the side hypotheses are discharged
      (`localTyped_attach2`, `localTyped_tensor2_of_check`), except `ConesNondeg P` (atomic
-     cones do not normalise to identities), which belongs with item 3. Also open:
-     `attachSource`, and checks of whiskered codes in dimension ≥ 3 (they need `compS` to
-     commute with whiskering, since cone checks one level up compose rewrites).
+     cones do not normalise to identities), which belongs with item 3. Also open: deriving the
+     checks of the whiskered codes from the check of the attached code (in dimension ≥ 3 they
+     need `compS` to commute with whiskering, since cone checks one level up compose
+     rewrites), and `attachSource`.
      `attachTarget d g emb` is `Diag.comp d W`, where `W` is the one-cospan diagram that whiskers
      `g` into the context `tgt d`. So attach reduces to composition plus whiskering in a
      context. Dorn's argument (`anc.tex:9392`): a neighbourhood lies in the image of `g` or in
@@ -298,7 +347,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      whiskering at every depth, decoding of shifted rewrites against it (comparable to
      `DecComp`), and the nbhd, restrict and pullback computations on whiskered diagrams.
 3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). This is checked only
-   on examples so far.
+   on examples so far. The converse direction for dimension 2 is done: cones of typed
+   2-diagrams without weak units are atomic (`cone_atomic`, `slice_word`; §3).
    A related obligation: `ConesNondeg P`, that no atomic cone normalises to an identity, which
    `localTyped_src`/`localTyped_tgt` assume.
 4. **Orientation**: `neg`/`zero` points need the reflected cone and the cancellation evidence.

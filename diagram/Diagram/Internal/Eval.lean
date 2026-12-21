@@ -4,11 +4,21 @@ public import Diagram.Internal.Eval.Model
 public import Diagram.Internal.Eval.Eval
 public import Diagram.Internal.Eval.Interchange
 public import Diagram.Internal.Eval.Height
+public import Diagram.Internal.Eval.GComp
+public import Diagram.Internal.Eval.Resolve
+public import Diagram.Internal.Eval.Place
+public import Diagram.Internal.Eval.Chain
+public import Diagram.Internal.Eval.ResolveTyped
+public import Diagram.Internal.Eval.Normal
+public import Diagram.Internal.Eval.IdLevel
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
 
 The second semantics of K1, in dimensions `n ≤ 2`: stated models (`Eval.Model`), and the
-evaluation and resolution of checked cells (`Eval.Eval`), and the binary interchanger
-(`Eval.Interchange`).  See `docs-notes/K1-eval.md`.
+evaluation and resolution of checked cells (`Eval.Eval`), the binary interchanger
+(`Eval.Interchange`), heights of several events (`Eval.Height`), and formation trees with the
+whiskering coherence law (`Eval.GComp`), and the resolution theorem for checked, locally typed,
+unit-free 2-diagrams (`Eval.Resolve`, `Eval.Place`, `Eval.Chain`, `Eval.ResolveTyped`), and N4
+equivalence on normal codes (`Eval.Normal`) and on codes with identity levels (`Eval.IdLevel`).  See `docs-notes/K1-eval.md`.
 -/
