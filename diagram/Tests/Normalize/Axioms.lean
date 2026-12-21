@@ -3,6 +3,8 @@ import Tests.Normalize.Bundle
 import Tests.Normalize.Canonical
 import Tests.Normalize.Dense
 import Tests.Normalize.DenseLawful
+import Tests.Normalize.LBundle
+import Tests.Normalize.TowerN
 
 /-!
 # Tests.Normalize.Axioms — axiom audit of the N1/N2 theorems
@@ -127,6 +129,110 @@ open Diagram.Theory.Normalize
 /-- info: 'Tests.Normalize.agreeB_chain_1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Normalize.agreeB_chain_1
+
+/-- info: 'Diagram.Theory.Normalize.normalizeLB_universal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms normalizeLB_universal
+
+/-- info: 'Diagram.Theory.Normalize.isTerminalLB_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms isTerminalLB_iff
+
+/-- info: 'Diagram.Theory.Normalize.closureFam_aug_least' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms closureFam_aug_least
+
+/-- info: 'Diagram.Theory.Normalize.LBCoarsening.coarseCross_map' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LBCoarsening.coarseCross_map
+
+/-- info: 'Diagram.Theory.Normalize.LBCoarsening.cross_eq_of_deleted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LBCoarsening.cross_eq_of_deleted
+
+/-- info: 'Diagram.Theory.Normalize.LBCoarsening.exists_ofB_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LBCoarsening.exists_ofB_iff
+
+/-- info: 'Diagram.Theory.Normalize.OBundle.nonTriv_aug' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms OBundle.nonTriv_aug
+
+/-- info: 'Diagram.Theory.Normalize.sigDec_sigEnc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sigDec_sigEnc
+
+/-- info: 'Diagram.Theory.Normalize.GBundle.total_tgt_cross' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms GBundle.total_tgt_cross
+
+/-- info: 'Diagram.Theory.Normalize.reclassX_triv_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms reclassX_triv_iff
+
+/-- info: 'Diagram.Theory.Normalize.pin_reclass_eq_false_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms pin_reclass_eq_false_iff
+
+/-- info: 'Tests.Normalize.LBundle.stage2_ret' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.LBundle.stage2_ret
+
+/-- info: 'Tests.Normalize.LBundle.stage3_ret' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.LBundle.stage3_ret
+
+/-- info: 'Diagram.Theory.Normalize.normalizeN_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms normalizeN_isTop
+
+/-- info: 'Diagram.Theory.Normalize.isTop_iff_eq_normalizeN' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms isTop_iff_eq_normalizeN
+
+/-- info: 'Diagram.Theory.Normalize.towerCN_isTop_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms towerCN_isTop_iff
+
+/-- info: 'Diagram.Theory.Normalize.exists_isTop_succ_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms exists_isTop_succ_iff
+
+/-- info: 'Diagram.Theory.Normalize.TowerNC.eq_of_fam' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms TowerNC.eq_of_fam
+
+/-- info: 'Diagram.Theory.Normalize.compat_one_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms compat_one_iff
+
+/-- info: 'Diagram.Theory.Normalize.compat_one_of_seed_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms compat_one_of_seed_le
+
+/-- info: 'Diagram.Theory.Normalize.exists_LBCoarsening_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms exists_LBCoarsening_iff
+
+/-- info: 'Diagram.Theory.Normalize.not_exists_isTop_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms not_exists_isTop_one
+
+/-- info: 'Diagram.Theory.Normalize.not_exists_isTop_two' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms not_exists_isTop_two
+
+/-- info: 'Tests.Normalize.TowerN.T2_not_exists_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.TowerN.T2_not_exists_isTop
+
+/-- info: 'Tests.Normalize.TowerN.T2_not_compat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.TowerN.T2_not_compat
+
+/-- info: 'Tests.Normalize.TowerN.T3_not_exists_isTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Tests.Normalize.TowerN.T3_not_exists_isTop
 
 /-- info: 'Diagram.Theory.Normalize.desc_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

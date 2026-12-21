@@ -15,6 +15,9 @@ public import Diagram.Theory.Normalize.DenseIdem
 public import Diagram.Theory.Normalize.DenseReflection
 public import Diagram.Theory.Normalize.DenseLawful
 public import Diagram.Theory.Normalize.TowerReflection
+public import Diagram.Theory.Normalize.LBundle
+public import Diagram.Theory.Normalize.Total
+public import Diagram.Theory.Normalize.TowerN
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -108,10 +111,33 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
   **`normalize2_isTop`**: the two-stage normaliser is terminal among all tower
   coarsenings of height-2 towers.
 
-## Not yet here (towers beyond height 2, N3)
+* `LBundle`: bundles with **cross labels** (one per base arrow and source position),
+  coarsened with strict pullback of fibre labels, singular functions and cross labels
+  (`LBCoarsening`).  Exact law-free **pins** (`OBundle.pin`, `LBCoarsening.exists_ofB_iff`):
+  a source singular may be deleted only if the cross labels at `r_j`, `s_j`, `r_{j+1}` of
+  every outgoing arrow agree.  `normalizeLB` retains the forward closure of
+  `nonTriv ∪ pin`; `normalizeLB_universal`, `isTerminalLB_iff`.
+* `Total`: the total poset of a bundle as the next base (`GBundle.total`: fibre legs and
+  cross incidences, numbered by kernel-reducible offsets), the classifying level with
+  cross labels `BX M`, and **reclassification** `reclassX`/`reclassCr` of a coarsened
+  bundle with cross labels as `BX M`-labels on the bundle below; `reclassX_triv_iff`,
+  `pin_reclass_eq_false_iff`.
+* `TowerN`: towers of any height (`Tower n L` over a `TShape n`), tower coarsenings
+  (`TowerNC`, a partial order by retained families), the recursive normaliser
+  `normalizeN` (Construction 2.48), and the one-level Galois insertion `towerGIN`.
+  **`normalizeN_isTop`**: under the compatibility condition `Compat` (Lemma 2.42 at every
+  level), `normalizeN` is terminal among all tower coarsenings; `isTop_iff_eq_normalizeN`.
+  At height 2, `compat_one_iff` reduces `Compat` to a seed condition.  In the law-free
+  model `Compat` can fail, and terminal coarsenings need not exist
+  (`not_exists_isTop_one`/`_two`; examples in `Tests.Normalize.TowerN`).
 
-Recursion beyond height 2 (Construction 2.48) and HRV relative normalisation (N3)
-are not done.  For dense 2-diagrams over a lawful level the composite normal form
-`Dense.nfFullL` is terminal (`DenseLawful`); the pinned `Dense.nfFull` is terminal
-only under `CompatTop`, which can fail (`DenseReflection`).
+## Not yet here (Lemma 2.42 for lawful towers of height at least 3, N3)
+
+For dense 2-diagrams over a lawful level the composite normal form `Dense.nfFullL` is
+terminal among all dense tower coarsenings, with no hypothesis (`DenseLawful`); the
+pinned `Dense.nfFull` is terminal only under `CompatTop`, which can fail
+(`DenseReflection`).  For `TowerN`, `Compat` is not proved for any class of towers of
+height at least 2 with cross labels: the per-position cross-label encoding fails it even
+for lawful labels, so lawful towers need bordism-style (`ZMap`) arrow labels, as in the
+dense case.
 -/
