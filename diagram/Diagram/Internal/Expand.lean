@@ -49,8 +49,11 @@ ever explored.  In search mode, failed slice constraints are memoised per cone p
 feasibility table, and infeasible monotone maps are pruned before any recursion.  A
 candidate is pruned *after* it is chosen, so the recorded indices are the same in both modes.
 
-Anticontraction (homotopy-rs `antipushout`) and bubble insertion are not implemented:
-propagation fails when either leg does not factor.
+**Anticontraction.**  When the two legs have no pair of factorisations but one leg factors,
+the expansion propagates by anticontraction (homotopy-rs `antipushout`, `factorize2`): the
+other leg is split through a join `J` (`factorizeSink`), and an antipushout `S' ← X → J` of
+the expansion and the join gives two source cospans over the expanded one.  Bubble insertion
+(neither leg factors) is not implemented.
 
 ## Checker
 
@@ -203,12 +206,236 @@ def factorize (S : Strategy) : (n : Nat) → Diag n → Rew n → Rew n → ND (
   | 0, _, f, g => factorize0 sig S f g
   | n + 1, A, f, g => factorizeSucc sig n S (factorize S n) A f g
 
-/-! ## Base moves -/
+/-! ## Anticontraction (homotopy-rs `antipushout.rs`, `factorize2`)
+
+When only one leg of the cospan over the expanded slice factors through the expansion,
+homotopy-rs propagates by **anticontraction**: the other leg `b` is split as `b = b' ≫ incl`
+(`factorizeSink`, homotopy-rs `factorize2`), and a span `S' ← X → J` is found whose pushout
+is the square `S' → S ← J` of the expansion and `incl` (`antipushout`).  The new source
+then has two cospans over the expanded one.  Everything here is proposal: every rewrite is
+rechecked by `checkExpand` (the whole new cospan), and the square is not assumed to be a
+pushout.
+
+Labels: homotopy-rs builds these rewrites without frame labels.  Here a level-zero arrow is
+labelled by `factorize0` (the composition table), so every proposed rewrite is a labelled
+code that the checker can accept or reject. -/
 
 /-- Target singular heights of a sparse cone list. -/
 def targets {R : Type} (cs : List (Cone R)) : List Nat :=
   (cs.foldl (fun (acc : List Nat × Int) c =>
     (acc.1 ++ [(c.index + acc.2).toNat], acc.2 + 1 - c.body.source.length)) ([], 0)).1
+
+/-- The first solution of a factorisation (homotopy-rs `factorize(..).next()`). -/
+def factorizeFirst {n : Nat} (A : Diag n) (f g : Rew n) : Option (Rew n) :=
+  ((factorize sig searchS n A f g) []).head?.map (·.1)
+
+/-- The dense singular map of a rewrite out of `A` and its singular slices, one per source
+singular height. -/
+def singData {n : Nat} (A : Diag (n + 1)) (r : Rew (n + 1)) : Option (List Nat × List (Rew n)) :=
+  (bodiesOf A r).map fun bs => (bodiesMap 0 bs, bs.flatMap (·.sing))
+
+/-- A cone body whose regular slices are computed (homotopy-rs `Cone::new_unlabelled`):
+`regⱼ = sourceⱼ.fwd ≫ singⱼ` out of the regular slice `sl[2 (p + j)]`, the last is
+`target.bwd`. -/
+def computedBody {n : Nat} (sl : List (Diag n)) (p : Nat) (source : List (Cospan (Rew n)))
+    (target : Cospan (Rew n)) (sing : List (Rew n)) : Option (ConeBody (Rew n)) := do
+  let regs ← (List.range source.length).mapM fun j => do
+    let c ← source[j]?
+    let s ← sing[j]?
+    (Rew.comp sig (sl.getD (2 * (p + j)) default) c.fwd s).toOption
+  pure { source, target, reg := regs ++ [target.bwd], sing }
+
+/-- Strip identity cones. -/
+def sparseCones {n : Nat} (cs : List (Cone (Rew n))) : Rew (n + 1) :=
+  let _ : DecidableEq (Rew n) := instDecEqRew n
+  show List (Cone (Rew n)) from cs.filter fun c => !isIdBody (Rew.id n) c.body
+
+/-- The source singular height of target height `i` for a rewrite with cones `cs` that has no
+cone over `i`. -/
+def srcIndexAt {R : Type} (cs : List (Cone R)) (i : Nat) : Nat :=
+  ((cs.zip (targets cs)).foldl (fun (acc : Int) (c, t) =>
+    if t < i then acc + c.body.source.length - 1 else acc) (i : Int)).toNat
+
+/-- Level zero of `factorizeSink`: rewrites `rᵢ : Aᵢ → T` factor as `pᵢ ≫ q` through the
+join, the unique source of maximal dimension (counted with repetition), else `T`. -/
+def factorizeSink0 (As : List Cell0) (T : Cell0) (rs : List Rew0) :
+    Option (List Rew0 × Rew0 × Cell0) :=
+  let top := (As.map (·.gen.dim)).foldl max 0
+  match (List.range As.length).filter (fun i => (As.getD i default).gen.dim = top) with
+  | [i] =>
+    let J := As.getD i default
+    if J = T then some (rs, .id, T)
+    else do
+      let q ← rs[i]?
+      let ps ← (List.range rs.length).mapM fun k => do
+        let r ← rs[k]?
+        if As.getD k default = J then some .id
+        else ((factorize0 sig searchS r q) []).head?.map (·.1)
+      pure (ps, q, J)
+  | _ => some (rs, .id, T)
+
+/-- Successor level of `factorizeSink` (homotopy-rs `factorize_sink`), given the level below:
+over each target height hit by a cone, the singular slices factor through a join, and the
+target cospan factors through a middle cospan over it. -/
+def factorizeSinkSucc (n : Nat)
+    (rec : List (Diag n) → Diag n → List (Rew n) → Option (List (Rew n) × Rew n × Diag n))
+    (As : List (Diag (n + 1))) (T : Diag (n + 1)) (rs : List (Rew (n + 1))) :
+    Option (List (Rew (n + 1)) × Rew (n + 1) × Diag (n + 1)) := do
+  let css : List (List (Cone (Rew n))) := rs.map fun r => show List (Cone (Rew n)) from r
+  let slA ← As.mapM fun A => (Diag.slices sig A).toOption
+  let slT ← (Diag.slices sig T).toOption
+  let hit := ((css.flatMap targets).mergeSort (· ≤ ·)).eraseDups
+  let mut pCones : List (List (Cone (Rew n))) := css.map fun _ => []
+  let mut qCones : List (Cone (Rew n)) := []
+  let mut mids : List (Nat × Cospan (Rew n)) := []
+  for i in hit do
+    let tc ← (Diag.cospans T)[i]?
+    -- each rewrite's cone over `i`, or its identity at the source height `srcIndexAt`
+    let entries : List (Option (Cone (Rew n)) × Nat) := css.map fun cs =>
+      match (cs.zip (targets cs)).find? (·.2 = i) with
+      | some (c, _) => (some c, c.index)
+      | none => (none, srcIndexAt cs i)
+    for (c?, _) in entries do
+      if let some c := c? then
+        let _ : DecidableEq (Rew n) := instDecEqRew n
+        if c.body.target ≠ tc then none
+    let parts : List (List (Diag n) × List (Rew n)) := (entries.zip slA).map fun ((c?, idx), sl) =>
+      match c? with
+      | some c => ((List.range c.body.source.length).map fun j => sl.getD (2 * (idx + j) + 1) default,
+                   c.body.sing)
+      | none => ([sl.getD (2 * idx + 1) default], [Rew.id n])
+    let (ps, q, _) ← rec (parts.flatMap (·.1)) (slT.getD (2 * i + 1) default) (parts.flatMap (·.2))
+    let mfwd ← factorizeFirst sig (slT.getD (2 * i) default) tc.fwd q
+    let mbwd ← factorizeFirst sig (slT.getD (2 * i + 2) default) tc.bwd q
+    let M : Cospan (Rew n) := ⟨mfwd, mbwd⟩
+    mids := mids ++ [(i, M)]
+    let mut rest := ps
+    let mut newP : List (List (Cone (Rew n))) := []
+    for (((c?, idx), sl), pc) in (entries.zip slA).zip pCones do
+      let src := match c? with
+        | some c => c.body.source
+        | none => [tc]
+      let body ← computedBody sig sl idx src M (rest.take src.length)
+      rest := rest.drop src.length
+      newP := newP ++ [pc ++ [⟨idx, body⟩]]
+    pCones := newP
+    let qb ← computedBody sig slT i [M] tc [q]
+    qCones := qCones ++ [⟨i, qb⟩]
+  let J := Diag.mk (Diag.src T) ((Diag.cospans T).zipIdx.map fun (c, i) =>
+    match mids.find? (·.1 = i) with
+    | some (_, M) => M
+    | none => c)
+  pure (pCones.map (sparseCones (n := n)), sparseCones qCones, J)
+
+/-- **Sink factorisation**: rewrites `rᵢ : Aᵢ → T` factor as `pᵢ ≫ q` with `q : J → T`
+(homotopy-rs `factorize_sink`); the result is `(ps, q, J)`.  For one rewrite this is
+homotopy-rs `factorize2`. -/
+def factorizeSink : (n : Nat) → List (Diag n) → Diag n → List (Rew n) →
+    Option (List (Rew n) × Rew n × Diag n)
+  | 0, As, T, rs => factorizeSink0 sig As T rs
+  | n + 1, As, T, rs => factorizeSinkSucc sig n (factorizeSink n) As T rs
+
+/-- Antipushout spans in `Δ` of a cospan of sizes `a → 1 ← b` (homotopy-rs
+`antipushout_base`): pairs of monotone maps out of the span's apex. -/
+def apBase : Nat → Nat → List (List Nat × List Nat)
+  | 0, 1 => [([], [])]
+  | 1, 0 => [([], [])]
+  | 0, _ => []
+  | _, 0 => []
+  | 1, b => [(List.replicate b 0, List.range b)]
+  | a, 1 => [(List.range a, List.replicate a 0)]
+  | a + 1, b + 1 =>
+    (apBase a (b + 1)).map (fun (h, k) => (h ++ [a], k ++ [b])) ++
+    (apBase (a + 1) b).map (fun (h, k) => (h ++ [a], k ++ [b]))
+termination_by a b => a + b
+
+/-- Antipushout spans of a cospan `f : a → t ← b : g` of singular maps (homotopy-rs
+`monotone::antipushout`), one target height at a time, in lexicographic order. -/
+def apMono (fm gm : List Nat) (t : Nat) : List (List Nat × List Nat) :=
+  let pre (m : List Nat) (j : Nat) : Nat × Nat := ((m.filter (· < j)).length, (m.filter (· = j)).length)
+  (List.range t).foldl (fun acc j =>
+    let (fs, fn) := pre fm j
+    let (gs, gn) := pre gm j
+    acc.flatMap fun (h, k) =>
+      (apBase fn gn).map fun (hj, kj) => (h ++ hj.map (· + fs), k ++ kj.map (· + gs))) [([], [])]
+
+/-- All choices, one from each list (in lexicographic order). -/
+def product {α : Type} : List (List α) → List (List α)
+  | [] => [[]]
+  | xs :: xss => xs.flatMap fun x => (product xss).map (x :: ·)
+
+/-- Level zero of `antipushout`: the apex is the lower of the two points. -/
+def antipushout0 (a b : Cell0) (f g : Rew0) : List (Cell0 × Rew0 × Rew0) :=
+  if a = b then [(a, .id, .id)]
+  else if a.gen.dim = b.gen.dim then []
+  else if a.gen.dim < b.gen.dim then ((factorize0 sig searchS f g) []).map fun (k, _) => (a, .id, k)
+  else ((factorize0 sig searchS g f) []).map fun (h, _) => (b, h, .id)
+
+/-- A rewrite out of `s` into `tgt` with singular map `mono` and singular slices `sing`
+(homotopy-rs `from_monotone_unlabelled`). -/
+def fromMono {n : Nat} (s tgt : Diag (n + 1)) (mono : List Nat) (sing : List (Rew n)) :
+    Option (Rew (n + 1)) := do
+  let sl ← (Diag.slices sig s).toOption
+  let bodies ← (Diag.cospans tgt).zipIdx.mapM fun (c, i) =>
+    let start := (mono.filter (· < i)).length
+    let len := (mono.filter (· = i)).length
+    computedBody sig sl start (((Diag.cospans s).drop start).take len) c ((sing.drop start).take len)
+  let _ : DecidableEq (Rew n) := instDecEqRew n
+  pure (show List (Cone (Rew n)) from denseToSparse (Rew.id n) bodies)
+
+/-- The apex of a span over `a` with singular map `mono` and slices `sᵢ → a` (homotopy-rs
+`construct_source`): over each cospan of `a` hit by `mono`, the legs factor through the first
+and last slice, and adjacent slices are joined by the first antipushout of the level below. -/
+def constructSource {n : Nat} (rec : Diag n → Diag n → Diag n → Rew n → Rew n → List (Diag n × Rew n × Rew n))
+    (a : Diag (n + 1)) (mono : List Nat) (hs : List (Rew n)) (ss : List (Diag n)) :
+    Option (Diag (n + 1)) := do
+  let sl ← (Diag.slices sig a).toOption
+  let blocks ← (Diag.cospans a).zipIdx.mapM fun (c, ti) => do
+    let start := (mono.filter (· < ti)).length
+    let len := (mono.filter (· = ti)).length
+    if len = 0 then pure [] else
+    let first ← factorizeFirst sig (sl.getD (2 * ti) default) c.fwd (hs.getD start default)
+    let mids ← (List.range (len - 1)).mapM fun u => do
+      let si := start + u
+      let (_, h, k) ← (rec (ss.getD si default) (ss.getD (si + 1) default) (sl.getD (2 * ti + 1) default)
+        (hs.getD si default) (hs.getD (si + 1) default)).head?
+      pure [h, k]
+    let last ← factorizeFirst sig (sl.getD (2 * ti + 2) default) c.bwd (hs.getD (start + len - 1) default)
+    let legs := first :: mids.flatten ++ [last]
+    pure ((List.range len).map fun u => (⟨legs.getD (2 * u) default, legs.getD (2 * u + 1) default⟩ : Cospan (Rew n)))
+  pure (Diag.mk (Diag.src a) blocks.flatten)
+
+/-- Successor level of `antipushout`, given the level below. -/
+def antipushoutSucc (n : Nat) (rec : Diag n → Diag n → Diag n → Rew n → Rew n → List (Diag n × Rew n × Rew n))
+    (a b t : Diag (n + 1)) (f g : Rew (n + 1)) : List (Diag (n + 1) × Rew (n + 1) × Rew (n + 1)) :=
+  match singData a f, singData b g, (Diag.slices sig a).toOption, (Diag.slices sig b).toOption,
+      (Diag.slices sig t).toOption with
+  | some (fm, fs), some (gm, gs), some slA, some slB, some slT =>
+    (apMono fm gm (Diag.cospans t).length).flatMap fun (hm, km) =>
+      if hm.isEmpty then
+        -- the apex is the identity on the source of `t`; both legs insert every cospan
+        let s := Diag.identity (Diag.src t)
+        let ins (d : Diag (n + 1)) : Rew (n + 1) := show List (Cone (Rew n)) from
+          (Diag.cospans d).map fun c => ⟨0, { source := [], target := c, reg := [c.bwd], sing := [] }⟩
+        [(s, ins a, ins b)]
+      else
+        let spans := (hm.zip km).map fun (ai, bi) =>
+          rec (slA.getD (2 * ai + 1) default) (slB.getD (2 * bi + 1) default)
+            (slT.getD (2 * fm.getD ai 0 + 1) default) (fs.getD ai default) (gs.getD bi default)
+        (product spans).filterMap fun sp => do
+          let s ← constructSource sig rec a hm (sp.map (·.2.1)) (sp.map (·.1))
+          let h ← fromMono sig s a hm (sp.map (·.2.1))
+          let k ← fromMono sig s b km (sp.map (·.2.2))
+          pure (s, h, k)
+  | _, _, _, _, _ => []
+
+/-- **Antipushout**: for `f : a → t ← b : g`, spans `a ← s → b` proposed as the pushout
+squares over the cospan (homotopy-rs `antipushout`), in deterministic order. -/
+def antipushout : (n : Nat) → Diag n → Diag n → Diag n → Rew n → Rew n → List (Diag n × Rew n × Rew n)
+  | 0, a, b, _, f, g => antipushout0 sig a b f g
+  | n + 1, a, b, t, f, g => antipushoutSucc sig n (antipushout n) a b t f g
+
+/-! ## Base moves -/
 
 /-- Shift a cone's index. -/
 def Cone.shift {R : Type} (c : Cone R) (d : Int) : Cone R := { c with index := (c.index + d).toNat }
@@ -340,18 +567,50 @@ def expandBaseRegular {m : Nat} (d : Diag (m + 2)) (h₀ h₁ : Nat) (forward : 
 
 /-! ## Propagation -/
 
+/-- The anticontraction cone over cospan `c` (slices `R ← S → R'`), when one leg factors:
+`hf ≫ e = c.fwd` (`fwdFactors`) or `hb ≫ e = c.bwd`.  The other leg is split as
+`b' ≫ incl` (`factorizeSink`), and the first antipushout `X` of `e` and `incl` gives the two
+source cospans `R → S' ← X → J ← R'` (or `R → J ← X → S' ← R'`) with singular slices
+`[e, incl]` (or `[incl, e]`).  homotopy-rs `expand_propagate`, the `anticontraction` arms. -/
+def anticontractCone {n : Nat} (c : Cospan (Rew n)) (R S R' : Diag n) (e : Rew n)
+    (fwdFactors : Bool) (h : Rew n) : Option (ConeBody (Rew n)) := do
+  let S' ← ((ops sig n).bwd e S).toOption
+  if fwdFactors then
+    let ([b'], incl, J) ← factorizeSink sig n [R'] S [c.bwd] | none
+    let (X, ib, if_) ← (antipushout sig n S' J S e incl).head?
+    computedBody sig [R, S', X, J, R'] 0 [⟨h, ib⟩, ⟨if_, b'⟩] c [e, incl]
+  else
+    let ([f'], incl, J) ← factorizeSink sig n [R] S [c.fwd] | none
+    let (X, ib, if_) ← (antipushout sig n J S' S incl e).head?
+    computedBody sig [R, J, X, S', R'] 0 [⟨f', ib⟩, ⟨if_, h⟩] c [incl, e]
+
 /-- Lift an expansion `e : S' → Sᵢ` of the singular slice `Sᵢ` of `d` to `d`, by factorising
-both legs of cospan `i` through `e`. -/
+both legs of cospan `i` through `e`.  When no pair of factorisations exists, but one leg
+factors, the expansion propagates by anticontraction (`anticontractCone`).  The choice of arm
+does not depend on the strategy: a replayed branch factors both legs exactly when the search
+found such a pair. -/
 def expandPropagate (S : Strategy) {n : Nat} (d : Diag (n + 1)) (i : Nat) (e : Rew n) :
     ND (Rew (n + 1)) := do
   let some c := (Diag.cospans d)[i]? | ND.fail
   let sl ← ND.lift (Diag.slices sig d)
-  let hf ← factorize sig S n (sl.getD (2 * i) default) c.fwd e
-  let hb ← factorize sig S n (sl.getD (2 * i + 2) default) c.bwd e
-  let body : ConeBody (Rew n) := { source := [⟨hf, hb⟩], target := c, reg := [c.fwd, c.bwd], sing := [e] }
+  let R := sl.getD (2 * i) default
+  let S₀ := sl.getD (2 * i + 1) default
+  let R' := sl.getD (2 * i + 2) default
   let _ : DecidableEq (Rew n) := instDecEqRew n
-  if isIdBody (Rew.id n) body then pure (Rew.id (n + 1))
-  else pure (show Rew (n + 1) from [⟨i, body⟩])
+  let cone (body : ConeBody (Rew n)) : Rew (n + 1) :=
+    if isIdBody (Rew.id n) body then Rew.id (n + 1) else show Rew (n + 1) from [⟨i, body⟩]
+  let both : ND (Rew (n + 1)) := do
+    let hf ← factorize sig S n R c.fwd e
+    let hb ← factorize sig S n R' c.bwd e
+    pure (cone { source := [⟨hf, hb⟩], target := c, reg := [c.fwd, c.bwd], sing := [e] })
+  let anti (fwdFactors : Bool) : ND (Rew (n + 1)) := do
+    let h ← factorize sig S n (if fwdFactors then R else R') (if fwdFactors then c.fwd else c.bwd) e
+    match anticontractCone sig c R S₀ R' e fwdFactors h with
+    | some body => pure (cone body)
+    | none => ND.fail
+  fun br => match both br with
+    | [] => anti true br ++ anti false br
+    | rs => rs
 
 /-- A base move: split at `(Sᵢ, Sⱼ)` or remove a matching pair at `(Rᵢ, Rⱼ)`. -/
 def expandBase {m : Nat} (d : Diag (m + 2)) (pt : Height × Height) (forward : Bool) :

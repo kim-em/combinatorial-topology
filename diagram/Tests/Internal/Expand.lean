@@ -11,6 +11,8 @@ import Diagram.Typing.Typed
   removed; unequal ones are not.
 * **Propagation**: inside the singular slice of a 3-diagram, both legs factor through the
   split (`h ≫ e = f`).
+* **Anticontraction**: when only one leg factors, the expansion propagates by an antipushout
+  (homotopy-rs `antipushout`); the result passes `checkExpand` and replays from its branch.
 * **Factorisation**: level-zero labels are solved from the composition table; an impossible
   reordering has no factorisation.
 * **Replay**: every candidate is rebuilt from its branch alone, and a wrong branch fails. -/
@@ -115,8 +117,64 @@ def prop : List (Rew 3 × List Nat) :=
 
 #guard prop.length = 1
 -- the other split does not propagate: `beads → side` does not factor through `beads' → side`
-#guard expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) true = []
+-- (and neither does the backward leg, so there is no anticontraction; see below)
 #guard prop.all fun (r, _) => (ops Beads.sig 3).bwd r twice == .ok (Diag.weakUnit beads)
+
+/-! ## Anticontraction
+
+`half` is `beads → side ← side` (the contraction `w`, then the identity) and `cross` is
+`beads → side ← beads'` (`w`, then the other contraction `wF`).  Splitting the singular slice by
+`e = w : beads → side` factors the forward leg (`id ≫ e = w`) but not the backward one
+(`side → beads` and `beads' → beads` do not exist), so the factorisation search alone finds
+nothing.  Anticontraction splits the backward leg through its join (`side`, with `incl = id`)
+and takes the antipushout `beads ← beads → side` of `e` and `incl`: the new source has two
+cospans, `beads → beads ← beads` and `beads → side ← …`. -/
+
+def wF : Rew 2 := match splitF with
+  | (w, _) :: _ => w
+  | [] => default
+
+def half : Diag 3 := Diag.mk beads [⟨w, Rew.id 2⟩]
+def cross : Diag 3 := Diag.mk beads [⟨w, wF⟩]
+
+#guard isOk (Diag.check Beads.sig half)
+#guard isOk (Diag.check Beads.sig cross)
+
+-- no pair of factorisations: the backward legs do not factor through `e`
+#guard (factorize Beads.sig searchS 2 side (Rew.id 2) w []).isEmpty
+#guard (factorize Beads.sig searchS 2 beads' wF w []).isEmpty
+
+-- the sink factorisation of `wF` is through `side` itself
+#guard match factorizeSink Beads.sig 2 [beads'] side [wF] with
+  | some ([p], q, J) => J == side && q == Rew.id 2 && Rew.comp Beads.sig beads' p q == .ok wF
+  | _ => false
+-- the antipushout of `e` and the identity is `beads ← beads → side`
+#guard (antipushout Beads.sig 2 beads side side w (Rew.id 2)).head? ==
+  some (beads, Rew.id 2, w)
+
+def antiHalf : List (Rew 3 × List Nat) :=
+  expandCandidates Beads.sig half [.singular 0] (.singular 0, .singular 0) false
+def antiCross : List (Rew 3 × List Nat) :=
+  expandCandidates Beads.sig cross [.singular 0] (.singular 0, .singular 0) false
+/-- The other split: the backward leg `wF` factors, the forward one does not. -/
+def antiCrossF : List (Rew 3 × List Nat) :=
+  expandCandidates Beads.sig cross [.singular 0] (.singular 0, .singular 0) true
+
+/-- The source of an expansion of a 3-diagram. -/
+def srcOf3 (d : Diag 3) (r : Rew 3) : Except CoreError (Diag 3) := (ops Beads.sig 3).bwd r d
+
+#guard antiHalf.map (srcOf3 half ·.1) == [.ok (Diag.mk beads [⟨Rew.id 2, Rew.id 2⟩, ⟨w, Rew.id 2⟩])]
+#guard antiCross.map (srcOf3 cross ·.1) == [.ok (Diag.mk beads [⟨Rew.id 2, Rew.id 2⟩, ⟨w, wF⟩])]
+#guard antiCrossF.map (srcOf3 cross ·.1) == [.ok (Diag.mk beads [⟨w, wF⟩, ⟨Rew.id 2, Rew.id 2⟩])]
+-- every candidate passed `checkExpand`; each replays from its branch
+#guard antiHalf.all fun (r, br) =>
+  expandReplay Beads.sig half [.singular 0] (.singular 0, .singular 0) false br == some r
+#guard antiCross.all fun (r, br) =>
+  expandReplay Beads.sig cross [.singular 0] (.singular 0, .singular 0) false br == some r
+#guard antiCrossF.all fun (r, br) =>
+  expandReplay Beads.sig cross [.singular 0] (.singular 0, .singular 0) true br == some r
+-- neither leg of `twice` factors through `beads' → side`: no anticontraction either
+#guard expandCandidates Beads.sig twice [.singular 0] (.singular 0, .singular 0) true = []
 
 /-! ## Factorisation -/
 
