@@ -1,4 +1,5 @@
 import Diagram.Tactic.Braided
+import Diagram.Tactic.Select
 import Mathlib.CategoryTheory.Monoidal.Bimon_
 import Tests.MathlibProofs.Check
 import Tests.MathlibProofs.Audit
@@ -34,15 +35,15 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory.{v₁} C] [Braide
 @[reassoc]
 theorem one_comul (M : C) [BimonObj M] :
     η[M] ≫ Δ[M] = (λ_ _).inv ≫ (η[M] ⊗ₘ η[M]) := by
-  diagram_rw lhs [BimonObj.one_comul] at 1 2          -- η[M ⊗ M]
-  diagram_rw lhs [MonObj.tensorObj.one_def] at 1 1    -- η, η
+  diagram_rw lhs [BimonObj.one_comul]        -- η[M ⊗ M]
+  diagram_rw lhs [MonObj.tensorObj.one_def]  -- η, η
   diagram_close
 
 @[reassoc]
 theorem mul_counit (M : C) [BimonObj M] :
     μ[M] ≫ ε[M] = (ε[M] ⊗ₘ ε[M]) ≫ (λ_ _).hom := by
-  diagram_rw lhs [BimonObj.mul_counit] at 1 2         -- ε[M ⊗ M]
-  diagram_rw lhs [Comon.tensorObj_counit] at 1 1      -- ε, ε
+  diagram_rw lhs [BimonObj.mul_counit]     -- ε[M ⊗ M]
+  diagram_rw lhs [Comon.tensorObj_counit]  -- ε, ε
   diagram_close
 
 /-- Compatibility of the monoid and comonoid structures, in terms of morphisms in `C`. -/
@@ -55,8 +56,8 @@ theorem compatibility (M : C) [BimonObj M] :
       (μ[M] ⊗ₘ μ[M]) =
     μ[M] ≫ Δ[M] := by
   -- lhs layers: Δ, Δ, β_MM (middle crossing), μ, μ
-  diagram_rw lhs [← tensorμ_unfold] at 3 3            -- Δ, Δ, tensorμ M M M M, μ, μ
-  diagram_rw lhs [← BimonObj.mul_comul] at 1 5        -- μ, Δ
+  diagram_rw lhs [← tensorμ_unfold] at 3 3  -- Δ, Δ, tensorμ M M M M, μ, μ
+  diagram_rw lhs [← BimonObj.mul_comul]     -- μ, Δ
   diagram_close
 
 /-- The same statement, proved from the right: unfold the law and expand `tensorμ`. -/
@@ -67,8 +68,8 @@ example (M : C) [BimonObj M] :
       M ◁ (α_ _ _ _).hom ≫ (α_ _ _ _).inv ≫
       (μ[M] ⊗ₘ μ[M]) =
     μ[M] ≫ Δ[M] := by
-  diagram_rw rhs [BimonObj.mul_comul] at 1 2          -- Δ, Δ, tensorμ, μ, μ
-  diagram_expand rhs                                  -- Δ, Δ, β_MM, μ, μ
+  diagram_rw rhs [BimonObj.mul_comul]  -- Δ, Δ, tensorμ, μ, μ
+  diagram_expand rhs                   -- Δ, Δ, β_MM, μ, μ
   diagram_close
 
 /-- Invalid edits: the inverse crossing is not the middle of `tensorμ`, and `tensorμ` cannot be
@@ -79,7 +80,7 @@ example (M : C) [BimonObj M] :
   fail_if_success diagram_rw lhs [← Diagram.Conventional.tensorδ_unfold] at 3 3
   fail_if_success diagram_rw lhs [← tensorμ_unfold] at 2 3
   diagram_rw lhs [← tensorμ_unfold] at 3 3
-  diagram_rw lhs [← BimonObj.mul_comul] at 1 5
+  diagram_rw lhs [← BimonObj.mul_comul]
   diagram_close
 
 /-! ## Statement checks and dependency audit (PLAN §11.1 item 3) -/

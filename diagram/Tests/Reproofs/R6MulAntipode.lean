@@ -44,8 +44,8 @@ theorem mul_antipode₁ (A : C) [HopfObj A] :
       A ◁ μ[A] ≫
       μ[A] =
     (ε[A] ⊗ₘ ε[A]) ≫ (λ_ (𝟙_ C)).hom ≫ η[A] := by
-  diagram_rw lhs [R2.compatibility A] -- the shuffle `Δ ⊗ Δ ≫ β ≫ μ ⊗ μ` is `μ ≫ Δ`
-  diagram_contract_antipode                 -- `Δ ≫ 𝒮 ▷ A ≫ μ` is `ε ≫ η`
+  diagram_rw lhs [R2.compatibility A]  -- the shuffle `Δ ⊗ Δ ≫ β ≫ μ ⊗ μ` is `μ ≫ Δ`
+  diagram_contract_antipode            -- `Δ ≫ 𝒮 ▷ A ≫ μ` is `ε ≫ η`
   diagram_rw lhs [BimonObj.mul_counit A]
   diagram_rw lhs [Comon.tensorObj_counit]
   diagram_close
@@ -66,16 +66,16 @@ theorem mul_antipode₂ (A : C) [HopfObj A] :
       A ◁ (𝒮[A] ⊗ₘ 𝒮[A]) ≫
       A ◁ μ[A] ≫ μ[A] =
     (ε[A] ⊗ₘ ε[A]) ≫ (λ_ (𝟙_ C)).hom ≫ η[A] := by
-  diagram_rw lhs [MonObj.mul_assoc_flip A]                    -- (x₁y₁ · S y₂) · S x₂
-  diagram_rw lhs [MonObj.mul_assoc A] occ 1                   -- (x₁ · y₁ S y₂) · S x₂
-  diagram_rw lhs [← BraidedCategory.hexagon_forward A A A]    -- x₂ crosses y₁ ⊗ y₂ at once
-  diagram_rw lhs [BraidedCategory.braiding_naturality_right]  -- … so x₂ crosses y before Δ
-  diagram_contract_antipode                                   -- y₁ S y₂ = ε y · 1
-  diagram_rw lhs [MonObj.mul_one]                             -- x₁ · 1 = x₁
-  diagram_rw lhs [← BraidedCategory.braiding_naturality_right] -- ε y before the crossing
-  diagram_rw lhs [braiding_tensorUnit_right]                  -- crossing the unit is trivial
-  diagram_contract_antipode                                   -- x₁ S x₂ = ε x · 1
-  diagram_close                                   -- the two counits commute
+  diagram_rw lhs [MonObj.mul_assoc_flip A]                      -- (x₁y₁ · S y₂) · S x₂
+  diagram_rw lhs [MonObj.mul_assoc A] including μ[A] ▷ A ▷ A    -- (x₁ · y₁ S y₂) · S x₂
+  diagram_rw lhs [← BraidedCategory.hexagon_forward A A A]      -- x₂ crosses y₁ ⊗ y₂ at once
+  diagram_rw lhs [BraidedCategory.braiding_naturality_right]    -- … so x₂ crosses y before Δ
+  diagram_contract_antipode                                     -- y₁ S y₂ = ε y · 1
+  diagram_rw lhs [MonObj.mul_one]                               -- x₁ · 1 = x₁
+  diagram_rw lhs [← BraidedCategory.braiding_naturality_right]  -- ε y before the crossing
+  diagram_rw lhs [braiding_tensorUnit_right]                    -- crossing the unit is trivial
+  diagram_contract_antipode                                     -- x₁ S x₂ = ε x · 1
+  diagram_close                                                 -- the two counits commute
 
 /-- `μ ≫ 𝒮 = (𝒮 ⊗ 𝒮) ≫ β ≫ μ`: both sides are the convolution inverse of `μ`. -/
 theorem mul_antipode (A : C) [HopfObj A] :
