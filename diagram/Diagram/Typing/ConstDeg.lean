@@ -132,4 +132,74 @@ theorem degUp_deg (hL : Lawful B) {W : Zigzag B} (hW : W.OK) (O : NormOps B)
               have := degUp_deg hL hW O hD0 k (X.sing h) (hS h)
               rwa [← hc h] at this }
 
+/-! ## The right-whiskering tower -/
+
+/-- Right whiskering by `W`, at level `k + 1`. -/
+def opRUp (W : Zigzag B) : (k : Nat) → LOp (B.iter (k + 1))
+  | 0 => opR W
+  | k + 1 => (opRUp W k).zz
+
+/-- The identity operation, lifted. -/
+def idOpUp : (k : Nat) → LOp (B.iter (k + 1))
+  | 0 => opId _
+  | k + 1 => (idOpUp k).zz
+
+theorem idOpUp_eq : ∀ (k : Nat), (idOpUp k : LOp (B.iter (k + 1))) = opId _
+  | 0 => rfl
+  | k + 1 => by
+    show (idOpUp k).zz = _
+    rw [idOpUp_eq k]
+    rfl
+
+theorem idOpUp_o (k : Nat) (X : (B.iter (k + 1)).Obj) : (idOpUp k).o X = X := by
+  rw [idOpUp_eq]; rfl
+
+/-- The side conditions of right whiskering, at level `k + 1`. -/
+def VRUp (W : Zigzag B) : (k : Nat) → ((B.iter (k + 1)).Obj → Prop) × ((B.iter (k + 1)).Mor → Prop)
+  | 0 => (VOR W, VMR W)
+  | k + 1 => (VOz (opRUp W k) (VRUp W k).1 (VRUp W k).2, VMz (opRUp W k) (VRUp W k).1 (VRUp W k).2)
+
+/-- The part embeddings of the factor and of `W`, at level `k + 1`. -/
+def peXUp : (k : Nat) → (B.iter (k + 1)).Obj → Emb
+  | 0 => fun X => full 0 X.len
+  | k + 1 => peZ (peXUp k)
+
+def peWUp (W : Zigzag B) : (k : Nat) → (B.iter (k + 1)).Obj → Emb
+  | 0 => fun X => full X.len (X.len + W.len)
+  | k + 1 => peZ (peWUp W k)
+
+/-- The right-whiskering tower, above level 1. -/
+def towerR (W : Zigzag B) : Tower B 1 where
+  F := fun | 0 => opId _ | k + 1 => opRUp W k
+  VO := fun | 0 => fun _ => True | k + 1 => (VRUp W k).1
+  VM := fun | 0 => fun _ => True | k + 1 => (VRUp W k).2
+  hF := fun | 0, h => absurd h (by omega) | _ + 1, _ => rfl
+  hVO := fun | 0, h => absurd h (by omega) | _ + 1, _ => rfl
+  hVM := fun | 0, h => absurd h (by omega) | _ + 1, _ => rfl
+
+/-- The factor part. -/
+def partXT (W : Zigzag B) : TPart (towerR W) where
+  R := fun | 0 => opId _ | k + 1 => idOpUp k
+  pe := fun | 0 => fun _ => .pt | k + 1 => peXUp k
+  hR := fun | 0, h => absurd h (by omega) | _ + 1, _ => rfl
+  hpe := fun | 0, h => absurd h (by omega) | _ + 1, _ => rfl
+
+/-- The `W` part. -/
+def partWT (W : Zigzag B) : TPart (towerR W) where
+  R := fun | 0 => opId _ | k + 1 => constUp W k
+  pe := fun | 0 => fun _ => .pt | k + 1 => peWUp W k
+  hR := fun | 0, h => absurd h (by omega) | _ + 1, _ => rfl
+  hpe := fun | 0, h => absurd h (by omega) | _ + 1, _ => rfl
+
+/-- The side conditions give the side conditions of the degeneracy. -/
+theorem cv_of_vr (hL : Lawful B) (W : Zigzag B) :
+    ∀ k X, (VRUp W k).1 X → CV W k X
+  | 0, _, _ => trivial
+  | k + 1, X, hX => by
+    have hp := (partWT W).ok hL (partR_W W) (k + 2) (by omega)
+    obtain ⟨hXo, hFo, hR, hS, hF, hB⟩ := hX
+    refine ⟨hXo, ?_, fun i => cv_of_vr hL W k _ (hR i), fun j => cv_of_vr hL W k _ (hS j)⟩
+    exact (PbBnd.iter hL (k + 2)).RV _ _ _ hFo (hp.good X ⟨hXo, hFo, hR, hS, hF, hB⟩)
+      (hp.res X ⟨hXo, hFo, hR, hS, hF, hB⟩)
+
 end Diagram.Typing
