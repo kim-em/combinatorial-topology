@@ -85,7 +85,7 @@ checked equivalence of definitions).
 | BD1 | **Definition of bordism.** DD Def 2.40 `defn:1-truss-bord` L2772, Rmk 2.41 (the printed "sing_R(a) ∈ sing T" should be `sing S`). W `Bordism/Defs.lean:75` `OneTrussBordism`; TG `Bordism.lean:210` `Bord1`. | Nonempty Boolean profunctor of face orders; functional on `sing × sing`, cofunctional on `reg × reg`; bimonotone for frame orders. | `IsBordism X Y R` and `Bordism X Y` (Bordism.lean). The functional clauses are split into `sing_exists`/`sing_unique`, `reg_exists`/`reg_unique` so that every field is decidable on `Coord`; `IsBordism.iff` and a `Decidable` instance for coordinate trusses. | IV1 | W2.1 | `N✓` (definition, decidability). `W✓`. `[≡]`. |
 | BD2 | **Dimension monotonicity**: `R a b → dim b ≤ dim a`. DD Lemma 2.49 `lem:truss-trans-dimensions` L2829 (contradiction with bimonotonicity). W `Bordism/NoSingReg.lean`, `Bordism/Covering.lean`. | Bordism. | `IsBordism.dim_le` (Determination.lean), from the singular-row lemma `IsBordism.dim_eq_zero_of_rel` and its dual `dim_eq_one_of_rel`, which composition (BD6) uses directly. | BD1 | W2.1 | `N✓ dim_le`, `W✓`, `DD✓`. `[≡]`. |
 | BD3 | **Endpoint preservation.** DD Lemma 2.50 `lem:truss-trans-endpoints` L2837. W `Bordism/RelateEndpoints.lean`. | Bordism. | Target `IsBordism.rel_end`. | BD1, IV5 | W2.1 | `N–`, `W✓`, `DD✓`. `[≡]`. |
-| BD4 | **Singular (and regular) determination** (matched in §3.2). DD Lemma 2.51 `lem:truss-trans-representations` L2850. W `Bordism/Classification.lean:957` `bordism_determined_by_singular`, `Bordism/BordismCount.lean:600` `singularMorphismToBordism`, `singularMorphism_equiv_bordism`; `RegularClassification.lean:529` `bordism_determined_by_regular`; TG `OpenBordism.lean:722` `openBordEquiv` (open only); TT `IntrinsicBordism.lean:143` `correspondence`, `BordismSpecification.lean:78` `reconstruction`. | DD: `f : (sing T, ≼) → (sing S, ≼)` (monotone, read from the notation) preserving singular endpoints; unique `R` with `sing_R = f`. Dually for `reg`. W uniqueness half: `[Fintype T] [Fintype S] [OneTruss T] [OneTruss S]`, `B : OneTrussBordism T S`, `f : SingularMorphism T S` (frame-monotone, `lower_pres`, `upper_pres`), `∀ x y, B.rel x y ↔ f x = y` on singulars ⟹ `B.rel a b ↔ relFromSingularExact f a b`. | **Uniqueness, all 1-trusses:** `IsBordism.eq_of_sing` (two bordisms that agree on singular rows are equal; one inclusion is `IsBordism.le_of_sing`) and `Bordism.ext_sing` (a bordism is determined by its stored singular map), Determination.lean. Formula-free, so it covers closed and half-open trusses. **Existence, open case:** `Coord.isBordism_openRel`, `Coord.openBordism f`, `openBordism_sing`, with DD's interval formula as `lo f a ≤ b ≤ hi f a` (OpenBordism.lean). **Both halves, open case:** `Coord.eq_openBordism` (a bordism `Open k ⇸ Open l` with singular map `f` is `openBordism f`). Remaining: existence for closed/half-open trusses and the packaged `Bordism X Y ≃ SingMap X Y`. Checks by `decide`: `isBordism_point_appears`, `isBordism_merge`, `not_isBordism_point_disappears`, `not_isBordism_swap`. | BD1–BD3 | W2.1, B0 (sizes 0–3) | `N✓ eq_of_sing` (uniqueness, general), `N✓ eq_openBordism` (open case, both halves); general existence `N–`. `W✓`. `[≡]`. |
+| BD4 | **Singular (and regular) determination** (matched in §3.2). DD Lemma 2.51 `lem:truss-trans-representations` L2850. W `Bordism/Classification.lean:957` `bordism_determined_by_singular`, `Bordism/BordismCount.lean:600` `singularMorphismToBordism`, `singularMorphism_equiv_bordism`; `RegularClassification.lean:529` `bordism_determined_by_regular`; TG `OpenBordism.lean:722` `openBordEquiv` (open only); TT `IntrinsicBordism.lean:143` `correspondence`, `BordismSpecification.lean:78` `reconstruction`. | DD: `f : (sing T, ≼) → (sing S, ≼)` (monotone, read from the notation) preserving singular endpoints; unique `R` with `sing_R = f`. Dually for `reg`. W uniqueness half: `[Fintype T] [Fintype S] [OneTruss T] [OneTruss S]`, `B : OneTrussBordism T S`, `f : SingularMorphism T S` (frame-monotone, `lower_pres`, `upper_pres`), `∀ x y, B.rel x y ↔ f x = y` on singulars ⟹ `B.rel a b ↔ relFromSingularExact f a b`. | **Uniqueness, all 1-trusses:** `IsBordism.eq_of_sing` (two bordisms that agree on singular rows are equal; one inclusion is `IsBordism.le_of_sing`) and `Bordism.ext_sing` (a bordism is determined by its stored singular map), Determination.lean. Formula-free, so it covers closed and half-open trusses. **Existence, open case:** `Coord.isBordism_openRel`, `Coord.openBordism f`, `openBordism_sing`, with DD's interval formula as `lo f a ≤ b ≤ hi f a` (OpenBordism.lean). **Both halves, open case:** `Coord.eq_openBordism` (a bordism `Open k ⇸ Open l` with singular map `f` is `openBordism f`). **Existence, all 1-trusses, and the equivalence:** `SingMap.isBordism_rel`, `SingMap.toBordism`, `Bordism.singEquiv : Bordism X Y ≃ SingMap X Y`, with endpoint preservation `Bordism.sing_lower`/`sing_upper` (DD Lemma 2.50) (SingMap.lean). Checks by `decide`: `isBordism_point_appears`, `isBordism_merge`, `not_isBordism_point_disappears`, `not_isBordism_swap`. | BD1–BD3 | W2.1, B0 (sizes 0–3) | `N✓ eq_of_sing` (uniqueness, general), `N✓ eq_openBordism` (open case, both halves), `N✓ singEquiv` (general, both halves). `W✓`. `[≡]`. |
 | BD5 | **Full matching; Cor 2.53.** DD Cor 2.52 `lem:truss-trans-right-left-lifts`, Cor 2.53 `cor:full-matching` L2871. W `Bordism/Convexity.lean`, `TG BordismRel.lean` (totality, convexity). | Bimonotone profunctor fully matching objects and *either* functional on singulars *or* cofunctional on regulars. | Target `IsBordism.of_fullMatch`. | BD4 | W2.1 | `N–`, `W✓`, `DD✓` (via BD4). `[≡]`. |
 | BD6 | **Composition, identity and the category `TBord`.** DD Obs 2.44 L2799 (no proof), Notn 2.45. W `Bordism/Comp.lean:25,47`, `Id.lean:467` `id_comp`, `Assoc.lean:21` `comp_assoc`, `Category.lean` (`OneTrussType`); W defines the identity as `singularMorphismToBordism id` and proves `id_rel_iff_face_le`. | Bordisms compose relationally; identity is `Hom_{(T,⊴)}`. | `IsBordism.id` (face order of any 1-truss), `IsBordism.comp` (DD Lemma 2.44; uses BD2 for the middle witnesses and bimonotonicity of a factor), `Bordism.id`, `Bordism.comp` with `id_comp`, `comp_id`, `assoc`, and `TBord` (bundled 1-trusses, **all** objects) with `Category.{u} TBord.{u}` (Composition.lean). `sing` composes covariantly and `reg` contravariantly, by definition. Coordinate skeleton: `TBord.isoCoord` (every object is isomorphic to `𝕋(#X, d₀)`, via IV4 and `Bordism.ofIso`). | BD2, IV4 | W2.1 | `N✓ TBord`, `W✓`, `DD∘`. `[≡]`. |
 | BD7 | **Initial and terminal objects.** DD Obs 2.46 `rmk:ebun-initial-terminal` L2808. | — | Targets: `Coord 1 0` terminal, `Coord 1 1` initial. Partial checks `isBordism_point_appears`, `not_isBordism_point_disappears`. | BD4, BD6 | W2.1 | `N–` (checks `N✓`). `DD✓`. |
@@ -305,23 +305,27 @@ theorem Coord.eq_openBordism (f : Fin k →o Fin l) (B : Bordism ...)
 `hi_le_lo` (frame-earlier source elements have frame-earlier target intervals), which is also the
 whole content of bimonotonicity.
 
-**Native specification of the full statement.**
+**Native, proved: existence for all 1-trusses and the equivalence**
+(`fct/FCT/Truss/SingMap.lean`):
 
 ```lean
-/-- Frame-monotone maps of singular elements preserving singular endpoints. -/
-structure SingMap (X : OneTrussStr T) (Y : OneTrussStr S) where
+@[ext] structure SingMap (X : OneTrussStr T) (Y : OneTrussStr S) where
   toFun : {a // X.dim a = 0} → {b // Y.dim b = 0}
-  mono : ∀ a a', X.FLE a a' → Y.FLE (toFun a) (toFun a')
-  lower : ∀ a, IsFrameMin X a → IsFrameMin Y (toFun a)
-  upper : ∀ a, IsFrameMax X a → IsFrameMax Y (toFun a)
-def Bordism.singMap (B : Bordism X Y) : SingMap X Y
-def Bordism.equivSingMap : Bordism X Y ≃ SingMap X Y
+  mono : ∀ s t, X.FLE s.1 t.1 → Y.FLE (toFun s).1 (toFun t).1
+  lower : ∀ s, (∀ t, X.FLE s.1 t) → ∀ t, Y.FLE (toFun s).1 t
+  upper : ∀ s, (∀ t, X.FLE t s.1) → ∀ t, Y.FLE t (toFun s).1
+def Bordism.toSingMap (B : Bordism X Y) : SingMap X Y
+theorem SingMap.isBordism_rel (f : SingMap X Y) : IsBordism X Y f.rel
+noncomputable def Bordism.singEquiv : Bordism X Y ≃ SingMap X Y
 ```
 
-Route: prove it on `Coord` with explicit arithmetic (the formula above is a Nat interval), then
-transport along `classify` (§3.1) and `IsBordism.comap` (Tower.lean). The open case
-`Bordism (Coord.str (2k+1) 1) (Coord.str (2l+1) 1) ≃ (Fin k →o Fin l)` comes first because B0 and
-the zigzag comparison need it. The `decide` checks in Bordism.lean are its first test cases.
+`Bordism.sing_lower`/`sing_upper` (DD Lemma 2.50: a bordism preserves singular endpoints) come
+from totality (`exists_rel_left`) and bimonotonicity. `SingMap.rel` is DD's relation in
+"separation" form: a singular `a` relates to `f a` only, a regular `a` to every `b` with
+`f s ≼ b` for singular `s ≺ a` and `b ≼ f s` for singular `a ≺ s`. With no case split on
+endpoints, it covers closed and half-open trusses: `reg_exists` takes the frame-largest singular
+`s₀` with `f s₀ ≺ b` and its frame successor, or else the frame-least element, which is regular
+by the lower endpoint condition. The planned route through `Coord` and `classify` was not needed.
 
 ### 3.3 Terminality: the universal coarsening of a labelled tower (CN6)
 
