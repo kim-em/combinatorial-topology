@@ -17,7 +17,8 @@ actual ones for the typed invalid edits. What the panels show follows `docs-note
 mismatch there is a finding for U1.
 
 Measurements and the reader checklist (crossing direction, each antipode application, the role
-of `f` in R4) are in `docs/ProofComparison.md`.
+of `f` in R4) are in `docs/ProofComparison.md`. Step-by-step walkthroughs of the scripts, readable
+without Lean, are in `docs/reader-trial/`.
 
 ## Item 1: Read (R3, R4, R6)
 

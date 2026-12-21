@@ -1,6 +1,9 @@
 import Tests.Internal.Eval
 import Tests.Internal.EvalInterchange
 import Tests.Internal.EvalHeight
+import Tests.Internal.EvalGComp
+import Tests.Internal.EvalResolve
+import Tests.Internal.EvalNormal
 
 /-!
 # Axiom audit of K1-eval
@@ -78,3 +81,83 @@ open Diagram.Internal.Eval
 /-- info: 'K1EvalHeightTest.contract_value' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1EvalHeightTest.contract_value
+
+/-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_whisker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Gens2.evalSeq_whisker
+
+/-- info: 'Diagram.Internal.Eval.FTree.OK.seqOK' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms FTree.OK.seqOK
+
+/-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_gen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Gens2.evalSeq_gen
+
+/-- info: 'Diagram.Internal.Eval.Split.seqOK' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Split.seqOK
+
+/-- info: 'Diagram.Internal.Eval.resolveH_of_chain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms resolveH_of_chain
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolveH?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Cell.resolveH?_isSome
+
+/-- info: 'Diagram.Internal.Eval.bdTyped_of_bdTypedB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms bdTyped_of_bdTypedB
+
+/-- info: 'Diagram.Internal.Eval.atomBdry_of_atomBdryB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms atomBdry_of_atomBdryB
+
+/-- info: 'Diagram.Internal.Eval.atom1Letter_of_atom1LetterB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms atom1Letter_of_atom1LetterB
+
+/-- info: 'Diagram.Internal.Eval.placed_of_splice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms placed_of_splice
+
+/-- info: 'Diagram.Internal.Eval.hchain_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms hchain_of_typed
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolveH?_isSome_of_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Cell.resolveH?_isSome_of_typed
+
+/-- info: 'K1EvalResolveTest.fmm_resolves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalResolveTest.fmm_resolves
+
+/-- info: 'Diagram.Internal.Eval.eq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms eq_of_equivalent
+
+/-- info: 'Diagram.Internal.Eval.evalCellH_eq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms evalCellH_eq_of_equivalent
+
+/-- info: 'K1EvalNormalTest.interchange_not_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalNormalTest.interchange_not_equivalent
+
+/-- info: 'Diagram.Internal.Eval.drop_idLevel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.drop_idLevel
+
+/-- info: 'Diagram.Internal.Eval.Cell.dropLevels' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.dropLevels
+
+/-- info: 'Diagram.Internal.Eval.evalCellH_eq_of_equivalent_unitFree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCellH_eq_of_equivalent_unitFree
+
+/-- info: 'K1EvalNormalTest.leftI_eval' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalNormalTest.leftI_eval

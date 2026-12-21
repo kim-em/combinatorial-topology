@@ -103,7 +103,7 @@ theorem mul_antipode (A : C) [HopfObj A] :
       lhs apply (Comon.tensorObj_comul)
       lhs apply tensorμ_unfold
       rhs apply (Comon.tensorObj_counit)
-      lhs apply (BraidedCategory.braiding_naturality)  -- 𝒮 ⊗ 𝒮 up through the crossing
+      lhs apply (BraidedCategory.braiding_naturality)  -- 𝒮 ⊗ 𝒮 below the crossing
       lhs apply (mul_antipode₂ A)
       close
 

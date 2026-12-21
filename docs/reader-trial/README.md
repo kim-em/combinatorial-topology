@@ -1,93 +1,66 @@
-# Classroom-scale reader trial (M4): facilitator guide
+# Reader walkthroughs of the judging demos (M4)
 
-**Status: needs Kim.** Everything a session needs is prepared here. The trial itself needs
-people: recruiting the readers, getting their consent, and running the sessions.
-
-PLAN §11.1 item 6 asks for a reader checklist that identifies three things: the crossing
-direction, each antipode application, and the role of `f` in the module proof. PLAN §11.3
-requires an independent reader to explain the result from the UI before release. This trial
-tests both, with readers who did not write the proofs.
+These files walk through the judging demos for a reader who did not write the proofs. You can
+read them at your own pace, on GitHub or next to the Lean files. PLAN §11.1 item 6 asks a reader
+to identify three things in the proofs: the crossing direction, each antipode application, and
+the role of `f` in the module proof. PLAN §11.3 asks a reader to explain the result from the UI
+before release. The walkthroughs answer both, with a pointer for every answer.
 
 ## Files
 
-| File | For | Content |
+| File | Demo | Mathlib declarations |
 |---|---|---|
-| `README.md` (this file) | facilitator | setup, protocol, what to record |
-| `participant.md` | readers | instructions and the questions (no answers) |
-| `rubric.md` | facilitator | scoring, per question and overall |
-| `answer-key.md` | facilitator only | expected answers, with the UI evidence for each |
-| `../../diagram/Tests/ReaderTrial/Trial.lean` | readers | the trial file: three proofs with their comments removed and the reader panel enabled |
+| [R3.md](R3.md) | a Hopf morphism commutes with the antipodes | `HopfObj.hom_antipode` |
+| [R4.md](R4.md) | restriction of scalars along a monoid morphism | `Mod.scalarRestriction`, `Mod.scalarRestriction_hom` |
+| [R6.md](R6.md) | the antipode reverses products | `HopfObj.mul_antipode₁`, `mul_antipode₂`, `mul_antipode` |
+| [R2.md](R2.md) | the bimonoid laws (used by R6 and R7) | `Bimon.one_comul`, `mul_counit`, `compatibility` |
+| [R7.md](R7.md) | the antipode reverses coproducts (the mirror of R6) | `HopfObj.antipode_comul₁`, `antipode_comul₂`, `antipode_comul` |
+| [self-test.md](self-test.md) | optional, before R4 and R6: questions on comment-free copies of the proofs, with folded answers | — |
 
-CI builds the trial file (it is a `Tests` module). Its proofs are copies of the R6 and R4
-re-proofs, so the answers do not depend on later edits to those files.
+Each walkthrough has the same parts:
 
-## Readers
+1. **What the theorem says:** the statement in words, and the proof strategy.
+2. **Reading the Mathlib proof in the panel:** the click path in the verbatim Mathlib proof
+   (`Tests/Demos/ReadR*.lean`), as file, line and the step to click.
+3. **The script, step by step:** one entry per line of the readable script
+   (`Tests/Demos/R*.lean`). Each entry gives the move the line makes, the diagram after it, and why
+   the step is legitimate.
+4. **Checks:** the statement and audit checks, and the invalid edits that Lean rejects.
+5. **Reader checklist:** the three questions, with the answer and where in the walkthrough it is
+   shown.
 
-- **Number:** 3 to 6 readers, run one at a time.
-- **Background:** they have seen monoidal categories, string diagrams and Hopf monoids (for
-  example in a graduate course), and can read Lean statements. They need not use Lean
-  regularly.
-- **Independence:** readers must not be authors of this repository and must not have seen the
-  re-proofs with their comments (`Tests/Reproofs/R6MulAntipode.lean`,
-  `Tests/Reproofs/R4ScalarRestriction.lean`).
-- **Consent:** get consent before the session for notes and, if used, screen recording. Store
-  results anonymised (`reader-1`, `reader-2`, …).
+## Diagrams without Lean
 
-## Setup (once per machine, about 20 minutes)
+There is no image export of the panel. Each step instead shows the diagram as its **layer
+table**, the decomposition the panel draws, as `diagram_show` (`action_show` for R4) prints it.
+- Layers are listed from top to bottom, in the order the morphisms are applied.
+- Wires are numbered from the left.
+- `f ▷ X` and `X ◁ f` are `f` whiskered on the right and on the left.
+- `φ ⊵ₗ d` is a scalar acting on a module strand (R4).
 
-1. Install VS Code with the Lean 4 extension, and clone the repository.
-2. Run `cd diagram && lake exe cache get && lake build Tests.ReaderTrial.Trial`.
-3. Open `diagram/Tests/ReaderTrial/Trial.lean`. Put the cursor inside `part1` and check that the
-   InfoView shows the **Diagram reader** panel, with one entry per tactic step and diagrams
-   before and after each step.
-4. Close every other file. The reader should not have the re-proof sources open.
+To print a table in Lean, put `diagram_show` (or `action_show`) between two tactic steps of a
+layer-tactic proof, such as the re-proofs in `Tests/Reproofs/`.
 
-## Session protocol (40 to 50 minutes)
+Every link of the form `file:line` is followed by the text of that line. The CI guard
+`compare_metrics.py --check` fails if the line no longer contains that text.
 
-1. **Intro (5 min).** Read the first section of `participant.md` aloud. Show the panel once on
-   `part2a`, step 1 only: where a step is listed, how to see the diagrams before and after, and
-   the *structure* toggle. Do not explain any mathematics.
-2. **Part 1 (20 min)** and **Part 2 (15 min).** The reader answers the questions in
-   `participant.md` aloud and points at the panel. Write down:
-   - the answer;
-   - what they pointed at (panel, diagram, layer label, or the Lean source text);
-   - any help you gave.
+## Opening the files in Lean
 
-   Give no hints for the first 3 minutes of a question. After that, the only allowed hint is
-   "look at the step's before and after diagrams". Record each hint.
-3. **Debrief (5 min).** Ask:
-   - "Which step was hardest to read, and why?"
-   - "Was there anything the diagrams showed that the Lean text did not, or the other way
-     round?"
+Open the folder `diagram/` in VS Code with the Lean 4 extension, after running
+`lake exe cache get && LAKE_RESTORE_ARTIFACTS=true lake build Diagram DiagramWidget Tests`. No Node
+is needed. `Tests/Demos/README.md` has the same setup, and adds the editing walkthrough (§11.1
+item 4: the editor marker `diagram?`, one valid and one invalid edit each for R3, R4 and R6).
+What the panels show follows `docs-notes/U1-editor.md`. A mismatch between a walkthrough and the
+panel is a UI finding.
 
-## What to record
+## Reader checklist at a glance
 
-For each reader, fill in a copy of the sheet below. Return the sheets anonymised as
-`docs/reader-trial/results/reader-N.md`, or send them to the M4 lane, which will summarise
-them against `rubric.md`.
+| Question | R2 | R3 | R4 | R6 | R7 |
+|---|---|---|---|---|---|
+| Crossing direction | [one positive crossing, folded into `tensorμ`](R2.md#reader-checklist) | none | none | [forward hexagon: `x₂` moves right twice](R6.md#reader-checklist) | [reverse hexagon: `S q₂` moves left twice](R7.md#reader-checklist) |
+| Antipode applications | none | [two: `antipode_left B`, `antipode_right A`](R3.md#reader-checklist) | none | [three: `antipode_left`, then `antipode_right` twice](R6.md#reader-checklist) | [three: `antipode_left`, then `antipode_right` twice](R7.md#reader-checklist) |
+| Role of `f` | — | [moved out of each bubble by the bimonoid laws of `f`](R3.md#reader-checklist) | [changes scalars; removed by `one_hom`, doubled by `mul_hom`](R4.md#reader-checklist) | — | — |
 
-```
-reader: reader-N         date:            facilitator:
-background (one line):
-Q   answer (short)   evidence (panel/diagram/source)   hints   minutes   score (rubric)
-1.1
-1.2
-1.3
-1.4
-2.1
-2.2
-2.3
-debrief:
-```
-
-## Pass criterion
-
-The trial passes when, for every PLAN checklist item, at least two thirds of the readers score
-it 2 (correct, from the UI, without a hint). The items are:
-
-- crossing direction: Q1.1;
-- each antipode application: Q1.2 and Q1.3;
-- the role of `f`: Q2.1 and Q2.2.
-
-Any item that fails is a UI finding to fix before release (PLAN §11.3). The scores are not a
-judgement of the readers.
+Measurements for the same proofs (lines, positional selectors, timing) are in
+[`docs/ProofComparison.md`](../ProofComparison.md). Its §2 lists the same checklist items with
+line numbers.

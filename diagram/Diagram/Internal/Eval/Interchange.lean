@@ -116,10 +116,11 @@ theorem evOK_of_split {a x y b i : Nat} {u v : Word} {s t : Diag 1}
     (hst : bd2 P .cell i = some (s, t)) (hu : wEnd P a u = some x) (hsx : s.src.gen.id = x)
     (hs : wEnd P x s.cospans = some y) (ht : wEnd P x t.cospans = some y)
     (hv : wEnd P y v = some b) : evOK P a b (u ++ s.cospans ++ v) (u.length, i) := by
-  refine ⟨s, t, x, y, hst, ?_, hsx, hs, ht, ?_, ?_⟩
+  refine ⟨s, t, x, y, hst, ?_, hsx, hs, ht, ?_, ?_, ?_⟩
   · simpa [List.append_assoc] using hu
   · simp [List.append_assoc]
   · rwa [List.drop_left' (by simp)]
+  · simp [Nat.add_assoc]
 
 theorem evApply_split {i : Nat} {u v : Word} {s t : Diag 1} (hst : bd2 P .cell i = some (s, t)) :
     evApply P (u ++ s.cospans ++ v) (u.length, i) = u ++ t.cospans ++ v := by
