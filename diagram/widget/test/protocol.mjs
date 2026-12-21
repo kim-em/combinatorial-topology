@@ -482,12 +482,104 @@ async function iedit(lean) {
   await checkReplay(lean, doc, 'InternalEdit')
 }
 
+/** The internal editor's homotopy moves (K4, K5): picks offer the checked `contract` / `expand`
+ * steps at the target and at the source, with a bias where the unbiased contraction is refused;
+ * the result is the replay `Tests/Widget/ReplayInternalMoves.lean`. */
+/** Pick helpers for an internal editor fixture: `moves` asks for the candidates at an occurrence
+ * of the block starting with `needle`, `take` inserts the named one, `homotopy` keeps the
+ * contract / expand candidates. */
+function movesHarness(doc) {
+  const panel = async needle => {
+    const pos = positionOf(doc.text, needle)
+    pos.character += 1
+    const ws = await doc.call(pos, 'Lean.Widget.getWidgets', pos)
+    const w = ws.widgets.find(w => w.id === NS + 'DiagramView')
+    assert.ok(w && w.props.edit, `no editing DiagramView at ${needle}`)
+    return { pos, props: w.props }
+  }
+  const moves = async (needle, occ) => {
+    const v = await panel(needle)
+    return { v, r: await doc.call(v.pos, NS + 'rpcInternalSuggest', { protocol: P, view: v.props.view, occ }) }
+  }
+  const homotopy = r => r.candidates.filter(c => c.kind === 'contract' || c.kind === 'expand')
+  const take = async (needle, occ, line) => {
+    const { v, r } = await moves(needle, occ)
+    const i = r.candidates.findIndex(c => c.line === line)
+    assert.ok(i >= 0 && r.candidates[i].ok, `no checked move '${line}' at ${occ}: ${JSON.stringify(r.candidates.map(c => c.line))}`)
+    const te = await doc.call(v.pos, NS + 'rpcInternalEdit', { protocol: P, docVersion: r.docVersion, view: v.props.view, occ, index: i })
+    assert.equal(te.textDocument.version, doc.version, 'a versioned edit')
+    await doc.setText(applyEdits(doc.text, te.edits))
+    log(`✓ pick ${occ.join('.')} → ${line}  (${r.candidates.length} checked move(s))`)
+  }
+  return { moves, take, homotopy }
+}
+
+async function imoves(lean) {
+  console.log('internal editor moves (contract / expand at target and source, bias)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'InternalMoves.lean'))
+  await doc.open()
+  const { moves, take, homotopy } = movesHarness(doc)
+  // the interchange: at the identity both ends are offered; take the target ones
+  const B = 'diagram? internal using Beads\n    start beads'
+  const { r: b0 } = await moves(B, [0, 1, 1])
+  assert.deepEqual(homotopy(b0).map(c => [c.line, c.boundary]),
+    [['contract at target s0 2', 'target'], ['contract at source s0 2', 'source']])
+  await take(B, [0, 1, 1], 'contract at target s0 2')
+  const { r: b1 } = await moves(B, [2, 1, 1])
+  assert.deepEqual(homotopy(b1).map(c => c.line), ['expand at target s0 s0 forward', 'expand at target s0 s0 backward'])
+  await take(B, [2, 1, 1], 'expand at target s0 s0 forward')
+  await take(B, [4, 1, 1], "finish beads'")
+  // the swap from the source: the unbiased contraction is refused and offered with each bias
+  const S = 'diagram? internal using Sc\n    start phiPsi'
+  const { r: s0 } = await moves(S, [0, 1, 1])
+  assert.deepEqual(homotopy(s0).map(c => c.line), [
+    'contract at target s0 2 bias higher', 'contract at target s0 2 bias lower',
+    'contract at source s0 2 bias higher', 'contract at source s0 2 bias lower'])
+  await take(S, [0, 1, 1], 'contract at source s0 2 bias higher')
+  const { r: s1 } = await moves(S, [0, 1, 1])
+  assert.deepEqual(homotopy(s1).map(c => c.line), ['expand at source s0 s0 forward', 'expand at source s0 s0 backward'])
+  await take(S, [0, 1, 1], 'expand at source s0 s0 backward')
+  await take(S, [4, 1, 1], 'finish phiPsi')
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  assert.ok(!/^\s*diagram\? /m.test(doc.text), 'both blocks are closed')
+  await checkReplay(lean, doc, 'InternalMoves')
+}
+
+/** The editor's `smooth` offers (K4, K5): offered only where smoothing changes the result, next to
+ * the plain move; the result is the replay `Tests/Widget/ReplayInternalSmooth.lean`. */
+async function ismooth(lean) {
+  console.log('internal editor smoothing (contract … smooth, expand … smooth in …)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'InternalSmooth.lean'))
+  await doc.open()
+  const { moves, take, homotopy } = movesHarness(doc)
+  // two weak units: the contraction and its smoothing (to the identity), at both ends
+  const U = 'diagram? internal using Sm\n    start units'
+  const { r: u0 } = await moves(U, [0, 1, 1])
+  assert.deepEqual(homotopy(u0).map(c => [c.line, c.boundary]), [
+    ['contract at target s0 2', 'target'], ['contract at target s0 2 smooth', 'target'],
+    ['contract at source s0 2', 'source'], ['contract at source s0 2 smooth', 'source']])
+  await take(U, [0, 1, 1], 'contract at target s0 2 smooth')
+  await take(U, [2, 0, 1], 'finish idA')
+  // the backward split inside `twice`: smoothing removes the redundant propagated cospan; the
+  // forward split has nothing to smooth and is offered once
+  const T = 'diagram? internal using Beads\n    start twice'
+  const { r: t0 } = await moves(T, [0, 1, 1, 1])
+  assert.deepEqual(homotopy(t0).filter(c => c.boundary === 'target').map(c => c.line), [
+    'expand at target s0 s0 forward in s0', 'expand at target s0 s0 backward in s0',
+    'expand at target s0 s0 backward smooth in s0'])
+  await take(T, [0, 1, 1, 1], 'expand at target s0 s0 backward smooth in s0')
+  await take(T, [2, 1, 1, 1], 'finish idBeads')
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  assert.ok(!/^\s*diagram\? /m.test(doc.text), 'both blocks are closed')
+  await checkReplay(lean, doc, 'InternalSmooth')
+}
+
 const lean = new LeanServer(pkg, { log: process.env.LSP_LOG === '1' })
 try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
-  const parts = { r3, r4, r1, r3p, reader, replace, view, iedit }
+  const parts = { r3, r4, r1, r3p, reader, replace, view, iedit, imoves, ismooth }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {

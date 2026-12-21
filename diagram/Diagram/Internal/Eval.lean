@@ -13,6 +13,8 @@ public import Diagram.Internal.Eval.Resolve3
 public import Diagram.Internal.Eval.Ichg
 public import Diagram.Internal.Eval.Ctr
 public import Diagram.Internal.Eval.Resolve3H
+public import Diagram.Internal.Eval.GrayCoh
+public import Diagram.Internal.Eval.CtrG
 public import Diagram.Internal.Eval.HeightSep
 public import Diagram.Internal.Eval.GComp
 public import Diagram.Internal.Eval.Resolve
@@ -31,6 +33,11 @@ public import Diagram.Internal.Eval.Encode
 public import Diagram.Internal.Eval.EncodeM
 public import Diagram.Internal.Eval.Encode2
 public import Diagram.Internal.Eval.NfGlob
+public import Diagram.Internal.Eval.EncodeCheck
+public import Diagram.Internal.Eval.EvalNF
+public import Diagram.Internal.Eval.GSort
+public import Diagram.Internal.Eval.MergeVal
+public import Diagram.Internal.Eval.ResolveTyped3
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
@@ -38,11 +45,12 @@ public import Diagram.Internal.Eval.NfGlob
 The second semantics of K1, in dimensions `n ≤ 2`: stated models (`Eval.Model`), and the
 evaluation and resolution of checked cells (`Eval.Eval`), the binary interchanger
 (`Eval.Interchange`) and its form for any two consecutive disjoint events (`Eval.Order`) and for
-any order of the events of a height (`Eval.Schedule`, `Eval.HeightSep`), Gray categories as the target in dimension 3 with 2-diagrams and 3-events evaluated there and 3-diagrams read as 3-events (`Eval.Gray`, `Eval.GrayEval`, `Eval.Model3`, `Eval.Resolve3`), the interchanger on event lists and the values of contractions, and the reading of 3-diagrams with interchanger steps (`Eval.Ichg`, `Eval.Ctr`, `Eval.Resolve3H`), heights of several events (`Eval.Height`), and formation trees with the
+any order of the events of a height (`Eval.Schedule`, `Eval.HeightSep`), Gray categories as the target in dimension 3 with 2-diagrams and 3-events evaluated there and 3-diagrams read as 3-events (`Eval.Gray`, `Eval.GrayEval`, `Eval.Model3`, `Eval.Resolve3`), the interchanger on event lists and the values of contractions, and the reading of 3-diagrams with interchanger steps (`Eval.Ichg`, `Eval.Ctr`, `Eval.Resolve3H`), Gray coherence for interchangers of events (`Eval.GrayCoh`), merge cones of 3-diagrams and the values of merge cospans (`Eval.CtrG`, `Eval.GSort`, `Eval.MergeVal`), heights of several events (`Eval.Height`), and formation trees with the
 whiskering coherence law (`Eval.GComp`), and the resolution theorem for checked, locally typed,
 unit-free 2-diagrams (`Eval.Resolve`, `Eval.Place`, `Eval.Chain`, `Eval.ResolveTyped`), and N4
 equivalence on normal codes (`Eval.Normal`) and on codes with identity levels (`Eval.IdLevel`), and deleting a weak-unit strand from a
 2-code (`Eval.Unit1`, `Eval.Unit2`, `Eval.UnitDec`) and from a resolved cell, and N4 equivalence
 on resolved cells with weak units (`Eval.Unit3`, `Eval.Unit4`, `Eval.Unit5`), and the encoding of
-dense diagrams and globular maps as codes (`Eval.Encode`, `Eval.EncodeM`, `Eval.Encode2`), with globular normal forms (`Eval.NfGlob`).  See `docs-notes/K1-eval.md`.
+dense diagrams and globular maps as codes (`Eval.Encode`, `Eval.EncodeM`, `Eval.Encode2`), with globular normal forms (`Eval.NfGlob`) and checked
+encodings (`Eval.EncodeCheck`), and evaluation through the normal form (`Eval.EvalNF`).  See `docs-notes/K1-eval.md`.
 -/

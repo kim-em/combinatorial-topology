@@ -4,6 +4,8 @@ import Tests.Internal.EvalHeight
 import Tests.Internal.EvalGComp
 import Tests.Internal.EvalResolve
 import Tests.Internal.EvalNormal
+import Tests.Internal.EvalRegMin
+import Tests.Internal.EvalMergeVal
 
 /-!
 # Axiom audit of K1-eval
@@ -206,6 +208,58 @@ open Diagram.Internal.Eval
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.enc2_nf_spec
 
+/-- info: 'Diagram.Internal.Eval.check_enc2_nf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.check_enc2_nf
+
+/-- info: 'Diagram.Internal.Eval.Cell.nfRes?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.nfRes?_isSome
+
+/-- info: 'Diagram.Internal.Eval.evalNF_heq_evalCellH' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalNF_heq_evalCellH
+
+/-- info: 'Diagram.Internal.Eval.evalNF_heq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalNF_heq_of_equivalent
+
+/-- info: 'Diagram.Typing.UnitDel.unitIns_deg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.unitIns_deg
+
+/-- info: 'Diagram.Typing.UnitDel.unitDel_uf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.unitDel_uf
+
+/-- info: 'Diagram.Typing.UnitDel.unitDelM_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.unitDelM_ok
+
+/-- info: 'Diagram.Typing.UnitDel.unitDelM_nat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.unitDelM_nat
+
+/-- info: 'Diagram.Typing.UnitDel.slices_uf_of_normal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.slices_uf_of_normal
+
+/-- info: 'Diagram.Internal.Eval.unitFree_enc2_nf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.unitFree_enc2_nf
+
+/-- info: 'Diagram.Internal.Eval.Cell.nfRes?_isSome_typed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.nfRes?_isSome_typed
+
+/-- info: 'Diagram.Internal.Eval.evalNFT_heq_evalCellH' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalNFT_heq_evalCellH
+
+/-- info: 'Diagram.Internal.Eval.evalNFT_heq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalNFT_heq_of_equivalent
+
 /-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_swap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2.evalSeq_swap
@@ -321,3 +375,39 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens3.evalSteps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens3.evalSteps
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.sortSteps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.sortSteps
+
+/-- info: 'Diagram.Internal.Eval.Gens3.mergeVal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3.mergeVal
+
+/-- info: 'K1EvalMergeValTest.okθ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalMergeValTest.okθ
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.blk
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.blk_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.blk_append
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.blk_nat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.blk_nat
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.blk_braid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.blk_braid
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.far_comm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.far_comm
+
+/-- info: 'Diagram.Internal.Eval.Ctr.code_toMergeG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Ctr.code_toMergeG

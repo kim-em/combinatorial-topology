@@ -7,23 +7,32 @@ public import Diagram.Typing.Typed
 /-!
 # Diagram.Internal.Moves — contraction and expansion as internal-mode steps (K4, K5)
 
-The steps `contract at target …` and `expand at target …` of `diagram internal using P`
-(`docs/Syntax.md` §1, internal only) extend the current cell by one cospan on its target `t`:
+The steps `contract at b …` and `expand at b …` of `diagram internal using P`
+(`docs/Syntax.md` §1, internal only) extend the current cell by one cospan on its boundary
+`b`, the target `t` or the source `s`:
 
-* **contract** `s_i len [in path]`: `w : t → t'` is the contraction of cospans `i … i+len-1` of
-  the slice of `t` at `path` (`Contract.contractIn`).  The cell gets the cospan `⟨w, id⟩`; its
-  new target is `t'`.
+* **contract** `s_i len [bias β] [in path]`: `w : t → t'` is the contraction of cospans `i … i+len-1` of
+  the slice of `t` at `path` (`Contract.contractIn`).  The cell gets the last cospan
+  `⟨w, id⟩`; its new target is `t'`.  At the source, `w : s → s'` and the cell gets the first
+  cospan `⟨id, w⟩`; its new source is `s'`.  A bias (two cospans) resolves components that the
+  singular heights leave unordered (`Contract.contractGraph`); the checker is then the biased
+  one.
 * **expand** `h₀ h₁ fwd? [in path] [#k]`: `w : t' → t` is an expansion at `(h₀, h₁)` of the
-  slice at `path` (`Expand.expandCandidates`).  The cell gets the cospan `⟨id, w⟩`; its new
-  target is `t'`.  `#k` (1-based) picks among several checked expansions; without `#k`
-  several candidates are an error.
+  slice at `path` (`Expand.expandCandidates`).  The cell gets the last cospan `⟨id, w⟩`; its
+  new target is `t'`.  At the source, `w : s' → s` and the cell gets the first cospan
+  `⟨w, id⟩`; its new source is `s'`.  `#k` (1-based) picks among several checked expansions;
+  without `#k` several candidates are an error.
+
+A move at the source is the move at the target read backwards: its move cell is the mirror
+image of the target move cell on the same boundary, so both are gated the same way.
 
 **The gate.**  The proposers are not trusted.  Each move passes, in order:
 
 1. its checker: `checkContract` (an RV colimit of singular heights, for a contraction of a
    slice of dimension ≥ 2), `checkContract0` (a least upper bound of labels, dimension 1), or
    `Rew.check` (for a contraction below the top level); `checkExpand` for an expansion;
-2. `Diag.check` of the **move cell** `Diag.mk t [cospan]`;
+2. `Diag.check` of the **move cell** (`Diag.mk t [cospan]` at the target,
+   `Diag.mk s' [cospan]` at the source);
 3. the typing gate `checkLocalF P` of the move cell (K2, `Diagram.Typing.LocalTyped`; the fast
    evaluation of N5, equal to `checkLocal` by `checkLocalF_eq`, so no new trust): the move
    is a homotopy of `P`, not just a well-formed diagram;
@@ -43,6 +52,7 @@ Heights are written `sN` (singular) and `rN` (regular), 0-based, as `Height`
 namespace Diagram.Internal.Moves
 
 open Diagram.Core Diagram.Internal Diagram.Typing
+open Diagram.Theory.Contract (Bias)
 
 /-- A rejected move: an error code of `docs/Syntax.md` §4 and its message. -/
 structure MoveErr where
@@ -69,15 +79,28 @@ def parseHeight (s : String) : Option Height :=
 def pathText (path : List Height) : String :=
   if path.isEmpty then "" else " in " ++ " ".intercalate (path.map heightName)
 
+/-- The name of a bias. -/
+def biasName : Bias → String
+  | .higher => "higher"
+  | .same => "same"
+  | .lower => "lower"
+
+/-- The name of a boundary in a step line. -/
+def boundaryName : Boundary → String
+  | .target => "target"
+  | .source => "source"
+
 /-- The step line of a contraction. -/
-def contractLine (path : List Height) (i len : Nat) : String :=
-  s!"contract at target s{i} {len}{pathText path}"
+def contractLine (path : List Height) (i len : Nat) (bias : Option Bias := none)
+    (smooth : Bool := false) (b : Boundary := .target) : String :=
+  s!"contract at {boundaryName b} s{i} {len}{match bias with | some b => s!" bias {biasName b}" | none => ""}\
+    {if smooth then " smooth" else ""}{pathText path}"
 
 /-- The step line of an expansion (`k` is 1-based; `none` omits `#k`). -/
-def expandLine (path : List Height) (pt : Height × Height) (forward : Bool) (k : Option Nat) :
-    String :=
-  s!"expand at target {heightName pt.1} {heightName pt.2} {if forward then "forward" else "backward"}\
-    {pathText path}{match k with | some k => s!" #{k}" | none => ""}"
+def expandLine (path : List Height) (pt : Height × Height) (forward : Bool) (k : Option Nat)
+    (b : Boundary := .target) (smooth : Bool := false) : String :=
+  s!"expand at {boundaryName b} {heightName pt.1} {heightName pt.2} {if forward then "forward" else "backward"}\
+    {if smooth then " smooth" else ""}{pathText path}{match k with | some k => s!" #{k}" | none => ""}"
 
 /-- Lift a core result. -/
 def liftCore {α : Type} (what : String) : Except CoreError α → MM α
@@ -105,13 +128,25 @@ def homotopyGate (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) (what : Strin
   unless checkLocalF P (n + 1) move do
     throw ⟨"type/untyped", s!"the {what} is not locally typed: it is not a homotopy of the presentation"⟩
 
-/-- Gate 4 and the result. -/
-def extendChecked (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (x : Cospan (Rew n)) :
-    MM (Diag (n + 1)) :=
-  let next := appendCospan c x
+/-- Extend a cell by one cospan at its source; `s'` is the new source. -/
+def prependCospan {n : Nat} (c : Diag (n + 1)) (s' : Diag n) (x : Cospan (Rew n)) : Diag (n + 1) :=
+  Diag.mk s' (x :: Diag.cospans c)
+
+/-- Gate 4 and the result, for a cell `next` extended by a move. -/
+def checkExtended (P : CheckedPres) {n : Nat} (next : Diag (n + 1)) : MM (Diag (n + 1)) :=
   match Diag.check P.sig next with
   | .ok () => pure next
   | .error e => throw ⟨"shape/commute", s!"the extended cell does not check: {repr e}"⟩
+
+/-- Gate 4 and the result, at the target. -/
+def extendChecked (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (x : Cospan (Rew n)) :
+    MM (Diag (n + 1)) :=
+  checkExtended P (appendCospan c x)
+
+/-- Gate 4 and the result, at the source; `s'` is the new source. -/
+def extendCheckedSrc (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (s' : Diag n)
+    (x : Cospan (Rew n)) : MM (Diag (n + 1)) :=
+  checkExtended P (prependCospan c s' x)
 
 /-! ## Contraction -/
 
@@ -122,45 +157,96 @@ def contractErr : Contract.CErr → MoveErr
   | .noDeltaColimit .. => ⟨"move/no-colimit",
       "the singular heights have no colimit (proved: two separating cocones)"⟩
   | .deltaUnknown => ⟨"move/no-colimit", "no colimit of the singular heights was found (absence not proved)"⟩
-  | .nonUniqueMax => ⟨"move/no-colimit", "the labels have no least upper bound: two distinct maximal labels"⟩
+  | .nonUniqueMax => ⟨"unsupported/colimit",
+      "two distinct labels share the maximal dimension: every upper bound lies above that dimension, \
+        and whether a least one exists depends on the signature (not computed)"⟩
   | .notConnected => ⟨"move/no-colimit", "the contraction diagram is not connected"⟩
   | .labelInconsistency => ⟨"move/no-colimit", "the cocone does not commute on labels"⟩
   | .emptyFibre k => ⟨"move/no-colimit", s!"an empty fibre over height {k} with different legs"⟩
+  | .orientation g o => ⟨"unsupported/orientation", match o with
+      | some o => s!"the points of maximal dimension are generator {g.id} with several orientations; \
+          they count to orientation {repr o} (homotopy-rs), but an arrow between orientations of one \
+          generator is not a code of the core"
+      | none => s!"the points of maximal dimension are generator {g.id} with several orientations, \
+          and they do not cancel to one orientation (homotopy-rs counting)"⟩
+  | .biasAmbiguous => ⟨"move/no-colimit",
+      "the bias does not order the singular heights: two unordered components of equal priority, \
+        one of them with no bias or a mixed one"⟩
+  | .biasArity => ⟨"unsupported/bias", "a bias is supported for a contraction of two cospans only"⟩
   | .invalid msg => ⟨"move/no-colimit", msg⟩
   | .core e => ⟨"shape/commute", s!"{repr e}"⟩
 
-/-- Gate 1 of a contraction `w` of the slice at `path` of `t`. -/
-def certifyContract (sig : Signature) : (n : Nat) → Diag n → List Height → Nat → Nat → Rew n → Bool
+/-- Gate 1 of a contraction `w` of the slice at `path` of `t` (with a bias: the biased
+colimit, `Contract.checkContract … bias`). -/
+def certifyContract (sig : Signature) (bias : Option Bias := none) :
+    (n : Nat) → Diag n → List Height → Nat → Nat → Rew n → Bool
   | 0, _, _, _, _, _ => false
   | 1, t, [], i, len, w => Contract.checkContract0 sig t i len w
-  | _ + 2, t, [], i, len, w => Contract.checkContract sig t i len w
+  | _ + 2, t, [], i, len, w => Contract.checkContract sig t i len w bias
   | _ + 1, t, _ :: _, _, _, w => isOk (Rew.check sig w t)
 
 /-- The checked contraction of cospans `i … i+len-1` of the slice at `path` of `t`. -/
-def contractRew (sig : Signature) : (n : Nat) → Diag n → List Height → Nat → Nat → MM (Rew n)
+def contractRew (sig : Signature) (bias : Option Bias := none) :
+    (n : Nat) → Diag n → List Height → Nat → Nat → MM (Rew n)
   | 0, _, _, _, _ => throw ⟨"type/dimension", "a point has no cospans to contract"⟩
   | m + 1, t, path, i, len =>
-    match Contract.contractIn sig m t path i len with
+    match Contract.contractInB sig bias m t path i len with
     | .error e => throw (contractErr e)
     | .ok w =>
-      if certifyContract sig (m + 1) t path i len w then pure w
+      if certifyContract sig bias (m + 1) t path i len w then pure w
       else throw ⟨"move/no-colimit", "the proposed contraction does not pass its checker"⟩
 
-/-- **The `contract` step** on the current cell `c`. -/
+/-- The smoothing of a contraction `w` of `t` (`Contract.smoothing`, homotopy-rs
+`contract_base`) and the smoothed diagram: `(smooth, t'')` with `smooth : t'' → t'`, checked as an
+expansion of the contracted `t'` (`Expand.checkExpand`).  Top level only. -/
+def smoothRew (sig : Signature) : (n : Nat) → Diag n → Rew n → List Height → MM (Rew n × Diag n)
+  | 0, _, _, _ => throw ⟨"type/dimension", "a point has no cospans to contract"⟩
+  | m + 1, t, w, path => do
+    unless path.isEmpty do
+      throw ⟨"unsupported/smooth", "smoothing is supported for a contraction at the top level only (no `in` path)"⟩
+    let t' ← liftCore "the contracted diagram" (Rew.check sig w t)
+    match (show List (Cone (Rew m)) from w) with
+    | [cone] =>
+      let sm : Rew (m + 1) := Contract.smoothing m cone.index cone.body.target
+      let _ : DecidableEq (Rew (m + 1)) := instDecEqRew (m + 1)
+      if sm = Rew.id (m + 1) then pure (sm, t')
+      else
+        unless Expand.checkExpand sig t' sm do
+          throw ⟨"move/no-colimit", "the smoothing of the contraction does not pass its checker"⟩
+        match (ops sig (m + 1)).bwd sm t' with
+        | .ok t'' => pure (sm, t'')
+        | .error e => throw ⟨"shape/commute", s!"the smoothing has no source: {repr e}"⟩
+    | _ => throw ⟨"move/no-colimit", "the contraction is not one cone"⟩
+
+/-- **The `contract` step** on the boundary `b` of the current cell `c`; with `smooth`, the
+contracted boundary is also smoothed (`smoothRew`). -/
 def contractStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Height)
-    (i len : Nat) : MM (Diag (n + 1)) := do
-  let t ← liftCore "the current target" (c.tgt P.sig)
-  let w ← contractRew P.sig n t path i len
-  homotopyGate P (Diag.mk t [⟨w, Rew.id n⟩]) "contraction"
-  extendChecked P c ⟨w, Rew.id n⟩
+    (i len : Nat) (b : Boundary := .target) (bias : Option Bias := none) (smooth : Bool := false) :
+    MM (Diag (n + 1)) := do
+  if smooth && !path.isEmpty then
+    throw ⟨"unsupported/smooth", "smoothing is supported for a contraction at the top level only (no `in` path)"⟩
+  match b with
+  | .target =>
+    let t ← liftCore "the current target" (c.tgt P.sig)
+    let w ← contractRew P.sig bias n t path i len
+    let sm ← if smooth then (·.1) <$> smoothRew P.sig n t w path else pure (Rew.id n)
+    homotopyGate P (Diag.mk t [⟨w, sm⟩]) "contraction"
+    extendChecked P c ⟨w, sm⟩
+  | .source =>
+    let s := Diag.src c
+    let w ← contractRew P.sig bias n s path i len
+    let (sm, s') ← if smooth then smoothRew P.sig n s w path
+      else do pure (Rew.id n, ← liftCore "the contracted source" (Rew.check P.sig w s))
+    homotopyGate P (Diag.mk s' [⟨sm, w⟩]) "contraction"
+    extendCheckedSrc P c s' ⟨sm, w⟩
 
 /-! ## Expansion -/
 
 /-- The expansions of the slice at `path` of `t` that pass gate 1, in search order. -/
-def expandRews (sig : Signature) : (n : Nat) → Diag n → List Height → Height × Height → Bool →
-    List (Rew n)
+def expandRews (sig : Signature) (smooth : Bool := false) : (n : Nat) → Diag n → List Height →
+    Height × Height → Bool → List (Rew n)
   | 0, _, _, _, _ => []
-  | _ + 1, t, path, pt, fw => (Expand.expandCandidates sig t path pt fw).map (·.1)
+  | _ + 1, t, path, pt, fw => (Expand.expandCandidates sig t path pt fw (smooth := smooth)).map (·.1)
 
 /-- Why the base move at the top level fails, when it does. -/
 def expandReason : (n : Nat) → Diag n → Height × Height → Bool → Option Expand.EErr
@@ -177,18 +263,42 @@ def expandErrMsg : Expand.EErr → String
   | .unsmoothable => "there is no matching pair of equal cones at that regular height"
   | .wrongLocation => "the two heights must both be singular (split) or both regular (matching pair)"
 
-/-- The **checked** expansions: they pass all gates (1–3), in search order.  `#k` indexes this
-list. -/
-def expandChecked (P : CheckedPres) {n : Nat} (t : Diag n) (path : List Height)
-    (pt : Height × Height) (forward : Bool) : List (Rew n) :=
-  (expandRews P.sig n t path pt forward).filter fun w => homotopyOk P (Diag.mk t [⟨Rew.id n, w⟩])
+/-- The source `t'` of an expansion `w : t' → t`, recovered from its target. -/
+def expandSource (sig : Signature) {n : Nat} (t : Diag n) (w : Rew n) : Option (Diag n) :=
+  match (ops sig n).bwd w t with
+  | .ok t' => some t'
+  | .error _ => none
 
-/-- **The `expand` step** on the current cell `c`, with the 1-based choice `pick`. -/
+/-- The move cell of an expansion `w : t' → t` of the boundary `b`: `Diag.mk t [⟨id, w⟩]` at the
+target, `Diag.mk t' [⟨w, id⟩]` at the source, with `t'` the source of `w`. -/
+def expandMoveCell (sig : Signature) {n : Nat} (b : Boundary) (t : Diag n) (w : Rew n) :
+    Option (Diag (n + 1)) :=
+  match b with
+  | .target => some (Diag.mk t [⟨Rew.id n, w⟩])
+  | .source => (expandSource sig t w).map fun t' => Diag.mk t' [⟨w, Rew.id n⟩]
+
+/-- The **checked** expansions of the boundary `t` (the `b` boundary of the cell): they pass all
+gates (1–3), in search order.  `#k` indexes this list. -/
+def expandChecked (P : CheckedPres) {n : Nat} (t : Diag n) (path : List Height)
+    (pt : Height × Height) (forward : Bool) (b : Boundary := .target) (smooth : Bool := false) :
+    List (Rew n) :=
+  (expandRews P.sig smooth n t path pt forward).filter fun w =>
+    match expandMoveCell P.sig b t w with
+    | some m => homotopyOk P m
+    | none => false
+
+/-- **The `expand` step** on the boundary `b` of the current cell `c`, with the 1-based choice
+`pick`. -/
 def expandStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Height)
-    (pt : Height × Height) (forward : Bool) (pick : Option Nat) : MM (Diag (n + 1)) := do
-  let t ← liftCore "the current target" (c.tgt P.sig)
-  let raw := expandRews P.sig n t path pt forward
-  let ws := expandChecked P t path pt forward
+    (pt : Height × Height) (forward : Bool) (pick : Option Nat) (b : Boundary := .target)
+    (smooth : Bool := false) : MM (Diag (n + 1)) := do
+  if smooth && path.isEmpty then
+    throw ⟨"unsupported/smooth", "smoothing applies to an expansion propagated through a path (`in h …`)"⟩
+  let t ← match b with
+    | .target => liftCore "the current target" (c.tgt P.sig)
+    | .source => pure (Diag.src c)
+  let raw := expandRews P.sig smooth n t path pt forward
+  let ws := expandChecked P t path pt forward b smooth
   let w ← match ws, pick with
     | [], _ =>
       if !raw.isEmpty then
@@ -205,7 +315,11 @@ def expandStep (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (path : List Heigh
         | some w => pure w
         | none => throw ⟨"select/out-of-range", s!"#{k}, but the expansion has only {ws.length} checked candidates"⟩
   -- `w` passed gates 1–3 in `expandChecked`
-  extendChecked P c ⟨Rew.id n, w⟩
+  match b with
+  | .target => extendChecked P c ⟨Rew.id n, w⟩
+  | .source => match expandSource P.sig t w with
+    | some t' => extendCheckedSrc P c t' ⟨w, Rew.id n⟩
+    | none => throw ⟨"shape/commute", "the expansion has no source"⟩
 
 /-! ## Moves at a point (the editor) -/
 
@@ -218,33 +332,78 @@ def sliceSize (sig : Signature) : (n : Nat) → Diag n → List Height → Optio
     | .error _ => none
 
 /-- The checked moves whose location contains the point `coord` (interleaved heights) of the
-target of `c`: for every prefix of `coord` as the path, the contractions of intervals whose
-singular heights contain the next coordinate, and the expansions at the next two coordinates
-(both directions, every checked candidate).  Each is the step line and the resulting cell;
-every one is the result of `contractStep` / `expandStep` on that line. -/
-def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat) :
-    List (String × Diag (n + 1)) := Id.run do
-  let .ok t := c.tgt P.sig | return []
+boundary `b` of `c` (the target, or the source): for every prefix of `coord` as the path, the
+contractions of intervals `i … i+len-1` with `2i ≤ h ≤ 2(i+len)` for the next coordinate `h`
+(the singular range contains `h`, or `h` is one of its two regular ends), and the expansions at
+the next two coordinates (both directions, every checked candidate), below a singular path.  A contraction of two
+cospans that is refused without a bias is retried with each bias (`higher`, `same`, `lower`),
+and each one that passes is offered.
+
+`smooth` is offered only where it changes the result: after each top-level contraction (no
+path), its smoothed version when that passes and gives a different cell; after the expansions
+of one direction through a path, the smoothed candidates that are not plain ones (`#k` indexes
+the smoothed list, as in `expandStep … smooth`).  So a move with nothing to smooth is offered
+once.
+
+Each move is the step line and the resulting cell; every one is the result of `contractStep` /
+`expandStep` on that line.
+
+**Cost.** Contractions are tried at every prefix of `coord`, regular heights included: a
+contraction inside a regular slice is a real move (`contractInB` inserts a cospan with both legs
+the slice's contraction), so the prefixes are not bounded to singular heights.  There are at most
+`n + 1` prefixes; at each, every interval of at least two cospans that meets `h` is tried, which
+is quadratic in the slice size, and every try that passes its checker runs the typing gate. -/
+def movesAt (P : CheckedPres) {n : Nat} (c : Diag (n + 1)) (coord : List Nat)
+    (b : Boundary := .target) : List (String × Diag (n + 1)) := Id.run do
+  let bdry : Option (Diag n) := match b with
+    | .target => (c.tgt P.sig).toOption
+    | .source => some (Diag.src c)
+  let some t := bdry | return []
   let mut out : List (String × Diag (n + 1)) := []
   for k in List.range coord.length do
     let path := (coord.take k).map Height.ofNat
     let h := coord.getD k 0
-    -- contractions of `i … i+len-1` with `2i < h < 2(i+len)`
+    -- contractions of `i … i+len-1` with `2i ≤ h ≤ 2(i+len)`: the singular range contains
+    -- `h`, or `h` is one of its regular ends
     if let some size := sliceSize P.sig n t path then
       for i in List.range size do
         for len in List.range (size + 1 - i) do
-          if len < 2 ∨ ¬ (2 * i < h ∧ h < 2 * (i + len)) then continue
-          if let .ok d := contractStep P c path i len then
-            out := out ++ [(contractLine path i len, d)]
+          if len < 2 ∨ ¬ (2 * i ≤ h ∧ h ≤ 2 * (i + len)) then continue
+          -- the contraction with `bias`, then its smoothing if that differs
+          let offer (out : List (String × Diag (n + 1))) (bias : Option Bias) (d : Diag (n + 1)) :=
+            let out := out ++ [(contractLine path i len bias false b, d)]
+            if !path.isEmpty then out else
+              match contractStep P c path i len b bias true with
+              | .ok d' => if d' == d then out else out ++ [(contractLine path i len bias true b, d')]
+              | .error _ => out
+          match contractStep P c path i len b with
+          | .ok d => out := offer out none d
+          | .error _ =>
+            if len = 2 then
+              for bias in [Bias.higher, .same, .lower] do
+                if let .ok d := contractStep P c path i len b (some bias) then
+                  out := offer out (some bias) d
     -- expansions at the next two coordinates, below a singular path
     if k + 2 ≤ coord.length ∧ path.all (· matches .singular _) then
       let pt := (Height.ofNat h, Height.ofNat (coord.getD (k + 1) 0))
       for fw in [true, false] do
-        let ws := expandChecked P t path pt fw
-        for j in List.range ws.length do
-          let some w := ws[j]? | continue
-          if let .ok d := extendChecked P c ⟨Rew.id n, w⟩ then
-            out := out ++ [(expandLine path pt fw (if ws.length > 1 then some (j + 1) else none), d)]
+        let ws := expandChecked P t path pt fw b
+        -- with a path, the smoothed candidates too (`smooth` needs one)
+        let wsS := if path.isEmpty then [] else expandChecked P t path pt fw b (smooth := true)
+        for (smooth, list) in [(false, ws), (true, wsS)] do
+          let pick (j : Nat) := if list.length > 1 then some (j + 1) else none
+          for j in List.range list.length do
+            let some w := list[j]? | continue
+            -- a smoothed candidate that is also a plain one changes nothing
+            if smooth && ws.contains w then continue
+            -- `w` passed gates 1–3: the last steps of `expandStep`
+            let res : MM (Diag (n + 1)) := match b with
+              | .target => extendChecked P c ⟨Rew.id n, w⟩
+              | .source => match expandSource P.sig t w with
+                | some t' => extendCheckedSrc P c t' ⟨w, Rew.id n⟩
+                | none => throw ⟨"shape/commute", "the expansion has no source"⟩
+            if let .ok d := res then
+              out := out ++ [(expandLine path pt fw (pick j) b smooth, d)]
   return out
 
 end Diagram.Internal.Moves
