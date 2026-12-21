@@ -135,3 +135,97 @@ theorem keepAt_of_winPart_id (hL : LabelLawful sig) {x : DiagN Cell0 Rew0}
   exact keepAt_of_winC_nil hfs (by omega) (id_code hL hck hcr hdr)
 
 end Diagram.Typing
+
+namespace Diagram.Typing
+
+open Diagram.Core Diagram.Theory.Shape Diagram.Theory.Normalize.Relative Diagram.Internal
+
+variable {sig : Signature}
+
+/-- A top degeneracy at a hit height, read in a zigzag equal to its codomain. -/
+theorem topDeg_hit {L : Level} (hL : Lawful L) {α : ZMap L} (hα : TopDeg α) {Z : Zigzag L}
+    (e : α.cod = Z) (i : Fin α.dom.len) (k : Fin Z.len) (hk : k.val = (α.sing i).val) :
+    Z.fwd k = α.dom.fwd i ∧ Z.bwd k = α.dom.bwd i ∧ Z.sing k = α.dom.sing i := by
+  subst e
+  obtain rfl : k = α.sing i := Fin.ext hk
+  exact ⟨hα.fwd_eq hL i, hα.bwd_eq hL i, hα.sing_eq hL i⟩
+
+/-- A top degeneracy at an unhit height, read in a zigzag equal to its codomain. -/
+theorem topDeg_unhit {L : Level} {α : ZMap L} (hα : TopDeg α) {Z : Zigzag L}
+    (e : α.cod = Z) (k : Fin Z.len) (hk : ∀ i, (α.sing i).val ≠ k.val) :
+    Z.fwd k = L.id (Z.reg k.castSucc) ∧ Z.bwd k = L.id (Z.reg k.succ) := by
+  subst e
+  exact ⟨hα.unhitF k (fun i h => hk i (congrArg Fin.val h)),
+    hα.unhitB k (fun i h => hk i (congrArg Fin.val h))⟩
+
+/-- **The outer regular slices of a cone** of a checked 2-rewrite are regular slices of its
+source. -/
+theorem cone_ends (hL : LabelLawful sig) {A S : Diag 2} {cones : Rew 2}
+    (hA : (ops sig 2).checkD A = .ok ()) (hcR : (ops sig 2).checkR cones A = .ok S)
+    {F : ZMap (LL sig 1)} (hF : decR sig 2 A cones = some F) {fs : List (Seg (Rew 1))}
+    (hfs : segsOf 0 (show DiagN (Diag 1) (Rew 1) from A).cospans.length
+      (show List (Cone (Rew 1)) from cones) = some fs)
+    {t : Nat} {body : ConeBody (Rew 1)} (htb : fs[t]? = some (.cone body))
+    {sA : List (Diag 1)}
+    (hsA : slicesAux (ops sig 1) (show DiagN (Diag 1) (Rew 1) from A).source
+      (show DiagN (Diag 1) (Rew 1) from A).cospans = .ok sA)
+    {slS : List (Diag 1)}
+    (hslS : slicesAux (ops sig 1) (show DiagN (Diag 1) (Rew 1) from S).source
+      (show DiagN (Diag 1) (Rew 1) from S).cospans = .ok slS) :
+    slS.getD (2 * t) (instInhabitedDiag 1).default =
+        sA.getD (2 * segStart fs t) (instInhabitedDiag 1).default ∧
+      slS.getD (2 * (t + 1)) (instInhabitedDiag 1).default =
+        sA.getD (2 * (segStart fs t + body.source.length)) (instInhabitedDiag 1).default := by
+  let _ := instInhabitedDiag 1
+  obtain ⟨sl, fs', hsl, hfs', -, -, hdA, hdS, hlen, -, hreg, -, -, hrc⟩ :=
+    decRS_facts (n := 1) hcR hF
+  obtain rfl := Except.ok.inj (hsA.symm.trans hsl)
+  obtain rfl := Option.some.inj (hfs.symm.trans hfs')
+  obtain ⟨G, hG, hGok, -, -⟩ := decR_sound hL 2 hA hcR
+  rw [hF] at hG; obtain rfl := Option.some.inj hG
+  have hL1 := (lawful_labLevel hL).iter 1
+  obtain ⟨htl, hft⟩ := List.getElem?_eq_some_iff.mp htb
+  have hsS : (ops sig 2).checkD S = .ok () := codOK_ops sig 2 _ _ _ hA hcR
+  obtain ⟨slS', hslS', hokS⟩ := checkD_slices (o := ops sig 1) (fwdSound_ops sig 1) hsS
+  obtain rfl := Except.ok.inj (hslS.symm.trans hslS')
+  obtain ⟨slA', hslA', hokA⟩ := checkD_slices (o := ops sig 1) (fwdSound_ops sig 1) hA
+  obtain rfl := Except.ok.inj (hsA.symm.trans hslA')
+  obtain ⟨slS'', hslS'', hkS, hregS, -⟩ := decZ_some (o := ops sig 1) (L := LL sig 1)
+    (dO := (dec sig 1).1) (dM := (dec sig 1).2) (d := (show DiagN (Diag 1) (Rew 1) from S)) hdS
+  obtain rfl := Except.ok.inj (hslS.symm.trans hslS'')
+  obtain ⟨slA'', hslA'', hkA, hregA, -⟩ := decZ_some (o := ops sig 1) (L := LL sig 1)
+    (dO := (dec sig 1).1) (dM := (dec sig 1).2) (d := (show DiagN (Diag 1) (Rew 1) from A)) hdA
+  obtain rfl := Except.ok.inj (hsA.symm.trans hslA'')
+  have key : ∀ (i : Nat) (hi : i < F.cod.len + 1),
+      slS.getD (2 * i) default = sA.getD (2 * segStart fs i) default := by
+    intro i hi
+    have e1 : F.cod.reg ⟨i, hi⟩ = F.dom.reg (F.reg ⟨i, hi⟩) := by
+      rw [← hGok.regC_tgt, hrc, hL1.tgt_id]
+    have d1 := hregS ⟨i, hi⟩
+    have d2 := hregA (F.reg ⟨i, hi⟩)
+    rw [hreg i hi] at d2
+    rw [e1] at d1
+    have c1 := hokS.reg_ok i ((Nat.le_of_lt_succ hi).trans_eq hkS)
+    have h1 := (F.reg ⟨i, hi⟩).isLt
+    rw [hreg i hi] at h1
+    have c2 := hokA.reg_ok (segStart fs i) ((Nat.le_of_lt_succ h1).trans_eq hkA)
+    exact (sound_ops hL 1).injO _ _ _ c1 c2 d1 d2
+  have ht1 : t < F.cod.len + 1 := by omega
+  have ht2 : t + 1 < F.cod.len + 1 := by omega
+  refine ⟨key t ht1, ?_⟩
+  rw [key (t + 1) ht2, segStart_succ fs t htl, hft]; rfl
+
+end Diagram.Typing
+
+namespace Diagram.Typing
+
+open Diagram.Theory.Shape
+
+/-- Equal zigzags have equal parts at equal heights. -/
+theorem zz_parts {L : Level} {X Y : Zigzag L} (e : X = Y) (i : Fin X.len) (k : Fin Y.len)
+    (hk : i.val = k.val) : X.fwd i = Y.fwd k ∧ X.bwd i = Y.bwd k ∧ X.sing i = Y.sing k := by
+  subst e
+  obtain rfl : i = k := Fin.ext hk
+  exact ⟨rfl, rfl, rfl⟩
+
+end Diagram.Typing
