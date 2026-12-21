@@ -14,6 +14,10 @@ Builds on `docs/DiagrammaticCoherence-notes.md` §2.
 | `Pivotal.lean` | Templates `RigidDuals C` (`[RigidCategory C]`) and `Pivotal C` (`[TauCeti.PivotalCategory C]`, `extends RigidDuals C`) with rotation moves. |
 | `Examples/Frobenius.lean` | End-to-end: Frobenius presentation (Tau Ceti data) → template → snakes and spider fusion proved diagrammatically in `FrobSig.Presented FrobRel` → the same equations for every `I : Interpretation FrobSig D` satisfying the relations, in every monoidal `D`. Palette, negative and rejection tests. |
 | `Examples/BraidedRigid.lean` | A commutative monoid in the free *braided* category (`PresentedBraided`), evaluated in any braided `D`; an involution in the free *rigid* category (`PresentedRigid`) whose mate is an involution, evaluated in any rigid `D`. |
+| `Reflect.lean` (`module`) | `diagram_reflect`: a goal of a braided `C` as the same equation in `(sig C id).FreeBraided`, with a checked transport (§5). |
+| `Examples/Reflect.lean` (`module`) | Hexagons, naturality with an opaque arrow, unitors under `monoidal`, `⊗≫` and `tensorμ`, all reflected and closed in the free category; a rejection test. |
+| `Refute.lean` (`module`) | `diagram_refute`: a kernel-checked report that a braided goal is not a consequence of the braided axioms, by `FreeBraided.exponentSum` (§6). |
+| `Examples/Refute.lean` (`module`) | Double crossings, inverse braidings, weighted crossings, occurrence counts of a strand-changing arrow, and the "no invariant" and rejection messages, under `#guard_msgs`. |
 | `Reproofs/PivotalTrace.lean` | Re-proofs of `TauCeti.leftTrace_comm` and `TauCeti.leftTrace_rightAdjointMate` by rotation moves; `#assert_same_statement` identical, `#audit_forbidden` clean, standard axioms; negative tests. |
 
 ## 2. `diagram_presentation`
@@ -109,3 +113,59 @@ re-prove the definitional evaluation, design decision 3).
 3. Already listed in DiagrammaticCoherence-notes §3: `comap` and the rigid-row `map`/`comap`
    (needed to move a rigid template along a substitution), and a free pivotal category
    (DC §4) for an internal-mode pivotal template.
+
+## 5. Reflection into the free braided category (`diagram_reflect`)
+
+PLAN §8.2 C2 asks that, for T integration, the conventional syntax map to tensor signatures and
+their interpretations, with an opaque goal atom interpreted by its original Lean term.
+`diagram_reflect` does this for braided goals.
+
+* **Signature.** `Reflect.sig C arr` is the *tautological* signature of `C`. Its generating
+  objects are the objects of `C`, and its coupons are the indices of a family
+  `arr : ι → Arrow C` of arrows of `C` between formal tensor words. One signature and one functor
+  (`interp C arr`, which is `FreeBraided.lift id _`) serve every goal, so no signature is generated
+  per goal. Reflection takes all arrows (`arr = id`). A finite family, such as `Fin n` indexing the
+  goal's own arrows, is for invariants that need a condition on every coupon (`exponentSum`,
+  §6, uses `listArr L : ℕ → Arrow C` for a list `L`).
+* **Reading.** `≫`, `𝟙`, `◁`, `▷`, `⊗ₘ`, `α_`, `λ_`, `ρ_` and `β_` (both directions) are read as
+  the same operations of the free category. `⊗≫` and `tensorμ` are unfolded. `⊗𝟙` and the
+  isomorphism builders (`≪≫`, `.symm`, `Iso.refl`, `whiskerLeftIso`, `whiskerRightIso`, `⊗ᵢ`) are
+  rewritten by their `@[simps]`/`_hom`/`_inv` lemmas, because Mathlib does not expose the bodies of
+  the `MonoidalCoherence` instances. Every other arrow becomes a coupon `univHom P Q f`,
+  interpreted by `f`.
+* **Transport.** A composite of the congruence lemmas `Reflect.map_*`, built alongside the reading.
+  It works inside a Lean `module` and does not need the body of `FreeBraided.liftMap`, so the
+  pending Tau Ceti `@[expose]` change is not a prerequisite. Once it lands, the transport could be
+  `rfl`, which is cheaper, as a follow-up.
+* **What it does not do.** There is no coherence theorem on the free side. Neither Tau Ceti nor
+  Mathlib proves that the free braided category is the braid groupoid (Joyal–Street). Neither has
+  a free symmetric category, and nothing decides morphisms of `FreeRigid`: `RigidObject.normalize`
+  covers objects only. So reflection moves a goal but does not decide it. Such theorems belong to
+  R/DiagrammaticCoherence §§2–3, not to the tactic layer. What reflection buys is a category whose
+  only equations are the braided axioms. Invariants of it, such as `FreeBraided.exponentSum`,
+  therefore refute an equation soundly (§6). Permutation-braid goals are proved on the `diagram/`
+  side, without reflection, by `diagram_braid` (`diagram/Diagram/Conventional/PermBraid.lean`; see
+  the last section of `diagram/docs-notes/C2-performance.md`).
+
+## 6. Refutation by exponent sums (`diagram_refute`)
+
+`diagram_refute` reports, for a goal `lhs = rhs` of a braided `C`, that the equation is not a
+consequence of the braided axioms, with the invariant that shows it. It never closes the goal.
+
+* **Signature.** A first pass of the §5 reader collects the goal's opaque arrows `L` (deduplicated
+  syntactically). A second pass reads both sides into `(sig C (listArr L)).FreeBraided`, where
+  arrow `k` is the coupon `k`.
+* **Invariants.** Tau Ceti's `FreeBraided.exponentSum w fc hw`, a functor to `ℤ`, where `hw` asks
+  that every coupon preserve the object weight `w`.
+  * Signed crossings (`w = wOne`, `fc = 0` on `L`): `β_ X Y` counts `|X| * |Y|`, its inverse
+    the negative. It is tried only when every arrow of the goal keeps its number of strands
+    (`hw_list`, `bal_cons`).
+  * Occurrences of arrow `k` (`w = wZero`, `fc = occ k`), always balanced (`hw_zero`).
+* **Certificate.** `ne_of_es`: the reflected morphisms differ, from the two exponent sums (built
+  from the `es_*` lemmas) and `decide` on the integers. The term is checked by `addDecl` in a
+  scratch environment before the tactic reports, so the message is backed by the kernel.
+* **Scope.** "Different in the free category" means "not provable from the braided axioms with
+  the arrows as unrelated generators". The equation may still hold in a particular `C`, for
+  example when `C` is symmetric or the arrows satisfy relations. Equal invariants prove nothing:
+  the tactic then says that no invariant separates the sides.
+
