@@ -60,6 +60,7 @@ theorem thinOps_correct : (thinOps P).Correct := by
   change decide (a = b) = true ↔ (a, b) = (a, a)
   simp [eq_comm]
 
+omit [DecidableEq P] in
 theorem thin_lawful (n : ℕ) : Lawful ((Level.ofPreorder P).iter n) := (Lawful.ofPartialOrder P).iter n
 
 theorem thin_correct (n : ℕ) : ((thinOps P).iter n).Correct :=

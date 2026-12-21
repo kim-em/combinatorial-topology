@@ -121,7 +121,6 @@ theorem normZ_least (d' : ZMap L) (hd' : NormOps.DegZ O.Deg d') (hd'c : d'.cod =
       conv_lhs => rw [← ge]
       rw [comp_regCN _ _ gc i]
       simp only [Function.comp]
-      change L.comp ((O.facZ (ZMap.mk N' T D Dr Ds Drc) f).regCN (Dr i).val) (Drc i) = _
       rw [hi]
     have hν : ∀ i : Fin (T.len + 1), Dr i = Dr h.castSucc →
         O.dR T S i = L.comp (O.norm (N'.reg (Dr h.castSucc)) S₀) (Drc i) := by
