@@ -34,6 +34,8 @@ public import FCT.Geometry.SphereLink
 public import FCT.Geometry.Desuspension
 public import FCT.Geometry.DualCellFlat
 public import FCT.Geometry.Singularity
+public import FCT.Geometry.ClosedCone
+public import FCT.Geometry.AmbientDisk
 
 /-!
 # Geometric FCT
@@ -78,5 +80,9 @@ PL sphere desuspends to a standard pair (`FCT.Geometry.Desuspension`, importing 
 flatness at one point of a dual cell with a spherical upper link is flatness at its vertex, by a PL
 push map of the open star (`FCT.Geometry.DualCellFlat`, importing only Tau Ceti), which gives the
 necessity half of Prop 3.28 (`FCT.Geometry.TangleLinks`); and the singularity clause of Prop 3.33:
-the reduced brace of a tangle is a singularity (`FCT.Geometry.Singularity`).
+the reduced brace of a tangle is a singularity (`FCT.Geometry.Singularity`); and the first step of
+Prop 3.34: a closed cell with a spherical upper link is a closed PL cube
+(`FCT.Geometry.ClosedCone`, importing only Tau Ceti), so the realisation of the completion of a
+fibrewise open tower over a point is a closed PL cube with interior its old part
+(`FCT.Geometry.AmbientDisk`).
 -/
