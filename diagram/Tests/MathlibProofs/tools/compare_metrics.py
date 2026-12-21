@@ -36,6 +36,7 @@ import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.normpath(os.path.join(HERE, '..', '..', '..'))       # diagram/
 ROOT = os.path.dirname(PKG)
+sys.dont_write_bytecode = True
 sys.path.insert(0, HERE)
 import baseline_metrics as bm                                       # noqa: E402
 
