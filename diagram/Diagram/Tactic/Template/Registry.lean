@@ -1,4 +1,7 @@
-import Diagram.Theory.Template.Basic
+module
+
+public meta import Diagram.Theory.Template.Basic
+public import Diagram.Theory.Template.Basic
 
 /-!
 # The template registry (PLAN §8.1, T0)
@@ -13,6 +16,8 @@ descendants).  The state is keyed by qualified template name, and `order` record
 order, which is a topological order of the `extends` DAG (a parent must exist before a child is
 compiled, so cycles are impossible by construction).
 -/
+
+public meta section
 
 namespace Diagram.Tactic.Template
 

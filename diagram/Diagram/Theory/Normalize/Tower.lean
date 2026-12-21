@@ -23,9 +23,9 @@ arrow `2J+1` is `r_{J+1} → s_J`) the singular function of its bordism.
   by `normalize_universal`.
 
 `normalize2` composes the two stages.  Each stage is certified terminal for its
-own class of coarsenings.  That the composite is terminal among *all* tower
-coarsenings is the reflection/successor theorem of W2.2 (Transfer Prop. 2.44 and
-Thm. 2.45, `TopReflection`, `SuccNormalising`) and is not proved here.
+own class of coarsenings.  `Diagram.Theory.Normalize.TowerReflection` proves the
+composite terminal among all tower coarsenings (`normalize2_isTop`), by the Galois
+insertion of Transfer Prop. 2.44 (`towerGI`) and `Diagram.Theory.Reflection`.
 -/
 
 namespace Diagram.Theory.Normalize
@@ -84,7 +84,7 @@ def fibObj {T : Tower2 L} (c : BCoarsening T.bundle T.X) (p : Pos T.K) : (BL L).
 
 /-- The coarse singular function of an incidence, as a list of values. -/
 def singList {T : Tower2 L} (c : BCoarsening T.bundle T.X) (a : Fin (2 * T.K)) : List ℕ :=
-  (List.finRange (c.fib (arrSrc a)).m).map fun j => (c.coarseSing a j).val
+  (List.finRange (c.fib (T.bundle.src a)).m).map fun j => (c.coarseSing a j).val
 
 /-- **Reclassification**: the coarse top bundle as a `B(L)`-labelling of the base. -/
 def reclass {T : Tower2 L} (c : BCoarsening T.bundle T.X) : LInt (BL L) T.K where
