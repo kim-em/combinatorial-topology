@@ -12,6 +12,10 @@ public import FCT.Tangle.Splice
 public import FCT.Tangle.GlueTower
 public import FCT.Tangle.Reflection
 public import FCT.Tangle.FixedBoundary
+public import FCT.Tangle.Gaunt
+public import FCT.Tangle.RawClassifier
+public import FCT.Tangle.Recognition
+public import FCT.Tangle.Reconstruction
 
 /-!
 # Globular tangles (Wei Chapter 4)
@@ -20,6 +24,6 @@ The tangle column of PLAN §5.2 W2.4: sides of towers and refinements (`FCT.Tang
 Wei Def 4.1–4.3), globularity (`FCT.Tangle.Globular`, Def 4.13–4.14) and raw globularity
 (`FCT.Tangle.RawGlobular`, Lemma 4.15, with its converse and the functoriality of pullbacks in
 `FCT.Tangle.PullMaps`) and the globular identities (`FCT.Tangle.Identities`, Thm 4.16), and automatic globularity of CMDs
-(`FCT.Tangle.Automatic` and `FCT.Tangle.Penultimate`, Thm 4.17, Cor 4.18), and gluing (Def 4.5–4.6): the concatenation of zigzags (`FCT.Tangle.Glue`), the splice of their maps (`FCT.Tangle.Splice`), and the gluing of classifiers and of towers above a common lower tower (`FCT.Tangle.GlueTower`), and frame reflection (`FCT.Tangle.Reflection`, Def 4.8), and the fixed-boundary categories with their terminal double cones (`FCT.Tangle.FixedBoundary`, Def 4.20, Constr 4.21).  Rows GE12–GE18 of
+(`FCT.Tangle.Automatic` and `FCT.Tangle.Penultimate`, Thm 4.17, Cor 4.18), and gluing (Def 4.5–4.6): the concatenation of zigzags (`FCT.Tangle.Glue`), the splice of their maps (`FCT.Tangle.Splice`), and the gluing of classifiers and of towers above a common lower tower (`FCT.Tangle.GlueTower`), and frame reflection (`FCT.Tangle.Reflection`, Def 4.8), and the fixed-boundary categories with their terminal double cones (`FCT.Tangle.FixedBoundary`, Def 4.20, Constr 4.21), gaunt label categories (`FCT.Tangle.Gaunt`), boundary raw globularity one layer at a time through the snoc classifier (`FCT.Tangle.RawClassifier`), and the recognition of fixed-boundary towers with the double-cone tower and its terminality (`FCT.Tangle.Recognition`, Def 4.20, Constr 4.21, Prop 4.22), and the reconstruction of normal globular singularities as double cones (`FCT.Tangle.Reconstruction`, Prop 4.23).  Rows GE12–GE18 of
 `docs/ReferenceResults.md`.
 -/

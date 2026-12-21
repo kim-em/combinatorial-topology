@@ -13,6 +13,13 @@ import Diagram.Internal.Eval.StepsLand
 import Diagram.Internal.Eval.MergeCells
 import Diagram.Internal.Eval.Resolve3Main
 import Diagram.Internal.Eval.HeightSplice
+import Diagram.Internal.Eval.Window
+import Diagram.Internal.Eval.Resolve3Checked
+import Diagram.Internal.Eval.Resolve3Typed
+import Diagram.Internal.Eval.TreeCheck
+import Diagram.Internal.Eval.Sides
+import Diagram.Internal.Eval.Model3H
+import Diagram.Internal.Eval.Resolve3Final
 
 /-!
 # Axiom audit of K1-eval
@@ -478,3 +485,127 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.MergeG.heightCode_heightAt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.MergeG.heightCode_heightAt
+
+/-- info: 'Diagram.Internal.Eval.slices_heights' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.slices_heights
+
+/-- info: 'Diagram.Internal.Eval.MergeG.window_of_checkCone' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.MergeG.window_of_checkCone
+
+/-- info: 'Diagram.Internal.Eval.next_of_cells' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.next_of_cells
+
+/-- info: 'Diagram.Internal.Eval.book_pairCones' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.book_pairCones
+
+/-- info: 'Diagram.Internal.Eval.stepFacts_of_windows' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.stepFacts_of_windows
+
+/-- info: 'Diagram.Internal.Eval.stepWindows_of_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.stepWindows_of_checked
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_classified' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_classified
+
+/-- info: 'Diagram.Internal.Eval.eval3_wellDefined_of_classified' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.eval3_wellDefined_of_classified
+
+/-- info: 'Diagram.Internal.Eval.source_resolves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.source_resolves
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_typed3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_typed3
+
+/-- info: 'Diagram.Internal.Eval.eval3_wellDefined_of_typed3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.eval3_wellDefined_of_typed3
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_mergeCover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_mergeCover
+
+/-- info: 'Diagram.Internal.Eval.atom2_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.atom2_check
+
+/-- info: 'Diagram.Internal.Eval.ev_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.ev_check
+
+/-- info: 'Diagram.Internal.Eval.seq_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.seq_check
+
+/-- info: 'Diagram.Internal.Eval.FTree.OK.check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.FTree.OK.check
+
+/-- info: 'Diagram.Internal.Eval.whiskerRight0_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.whiskerRight0_check
+
+/-- info: 'Diagram.Internal.Eval.whiskerLeft0_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.whiskerLeft0_check
+
+/-- info: 'Diagram.Internal.Eval.localTyped_whiskerRight0'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.localTyped_whiskerRight0'
+
+/-- info: 'Diagram.Internal.Eval.localTyped_whiskerLeft0'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.localTyped_whiskerLeft0'
+
+/-- info: 'Diagram.Internal.Eval.heightsCode_singletons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.heightsCode_singletons
+
+/-- info: 'Diagram.Internal.Eval.sidesResolve_of_sidesResolveB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.sidesResolve_of_sidesResolveB
+
+/-- info: 'Diagram.Internal.Eval.Model2.eq3_of_sides' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model2.eq3_of_sides
+
+/-- info: 'Diagram.Internal.Eval.Model2.eq3_nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model2.eq3_nonvacuous
+
+/-- info: 'Diagram.Internal.Eval.Model3.rel3_of_sides' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model3.rel3_of_sides
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_final' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_final
+
+/-- info: 'Diagram.Internal.Eval.eval3_wellDefined_final' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.eval3_wellDefined_final
+
+/-- info: 'Diagram.Internal.Eval.sidesResolve4_of_sidesResolve4B' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.sidesResolve4_of_sidesResolve4B
+
+/-- info: 'Diagram.Internal.Eval.Model3.eq4_of_sides' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model3.eq4_of_sides
+
+/-- info: 'Diagram.Internal.Eval.Model3.eq4_nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Model3.eq4_nonvacuous
+
+/-- info: 'Diagram.Internal.Eval.bd3Read_of_bd3ReadB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.bd3Read_of_bd3ReadB

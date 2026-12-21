@@ -204,11 +204,19 @@ theorem isThin_withBot_withTop_iff_isThinInterior [Nonempty P] (d : ℕ)
 
 /-- 3.1 Check: the two-element chain has no interval of rank two, so it is thin in the interior. -/
 theorem isThinInterior_fin_two : IsThinInterior (Fin 2) := by
-  sorry
+  rintro x z ⟨y, hxy, hyz⟩
+  have h1 := hxy.lt
+  have h2 := hyz.lt
+  omega
 
 /-- 3.1 Check: the augmented two-element chain is not thin; `[⊥, 1]` has three elements. -/
 theorem not_isThin_fin_two : ¬ IsThin (WithBot (WithTop (Fin 2))) := by
-  sorry
+  intro h
+  have := h ⊥ ((1 : Fin 2) : WithTop (Fin 2)) ⟨((0 : Fin 2) : WithTop (Fin 2)),
+    ⟨by decide, fun c => by revert c; decide⟩, ⟨by decide, fun c => by revert c; decide⟩⟩
+  rw [Nat.card_eq_fintype_card, ← Set.toFinset_card] at this
+  revert this
+  decide
 
 /-- 3.2 Björner, Prop. 4.5: if the augmented poset is thin and the order complex is shellable,
 the order complex is a combinatorial sphere, and `P` is the face poset of a finite regular CW
