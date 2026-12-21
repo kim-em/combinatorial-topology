@@ -4,4 +4,5 @@
 # Owner of each conversion in brackets. Convert leaves first; `Diagram` (the root) last.
 DiagramTauCeti                       # [TC] root; imports the two Examples below
 DiagramTauCeti.Examples.Frobenius    # [TC] `presentation_transport` needs Tau Ceti's `FreeMonoidal.liftMap` (not @[expose]; TauCeti has no allowImportAll)
+DiagramTauCeti.Examples.TensorBridge # [M4] `diagram_template ... internal` generates defs the compiler rejects in a module (they need @[expose])
 DiagramTauCeti.Examples.BraidedRigid # [TC] as Frobenius, for Tau Ceti's `FreeBraided.liftMap` and `FreeRigid.liftMap`

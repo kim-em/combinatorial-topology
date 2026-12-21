@@ -20,7 +20,9 @@ checked code over the computed signature; no generator is added for any homotopy
   5-cell (`sylCell`).
 
 N3's absolute normaliser over the label level certifies the endpoints: the label table is
-lawful, both braids are normal, and their normal forms differ.  Timings and sizes:
+lawful, both braids are normal, and their normal forms differ.  The 5-cell itself is normal
+(`syl_isNF`) and locally typed (`syl_localTyped`), through the kernel-friendly evaluation
+of `Diagram.Typing` (`decDF_eq`, `nfF_eq`, `checkLocalF_eq`).  Timings and sizes:
 `docs/DiagrammaticCoherence-notes.md` (M3 benchmark).
 -/
 
@@ -130,7 +132,7 @@ def badK : Rew 4 := Rew.mk
 example : isOk ((Diag.mk braid2 [⟨badK, Rew.id 4⟩] : Diag 5).check EH3.sig) = false := by
   decide +kernel
 
-/-! ## Normal forms of the endpoints (N3 over the label level) -/
+/-! ## Normal forms (N3 over the label level) -/
 
 /-- `d` decodes and is its own absolute normal form. -/
 def isNF (n : Nat) (d : Diag n) : Bool :=
@@ -144,18 +146,45 @@ def sameNF (n : Nat) (d e : Diag n) : Bool :=
   | some X, some Y => (eqOps EH3.sig n).eqO X Y
   | _, _ => false
 
+/-! The same Booleans, evaluated with the kernel-friendly decoder, normaliser and equality
+(`decDF_eq`, `nfF_eq`, `eqOpsF_eq`). -/
+
+def isNFF (n : Nat) (d : Diag n) : Bool :=
+  match decDF EH3.sig n d with
+  | some X => (eqOpsF EH3.sig n).eqO (nfF EH3.sig n X) X
+  | none => false
+
+def sameNFF (n : Nat) (d e : Diag n) : Bool :=
+  match (decDF EH3.sig n d).map (nfF EH3.sig n), (decDF EH3.sig n e).map (nfF EH3.sig n) with
+  | some X, some Y => (eqOpsF EH3.sig n).eqO X Y
+  | _, _ => false
+
+theorem isNF_eq (n : Nat) (d : Diag n) : isNF n d = isNFF n d := by
+  simp only [isNF, isNFF, decDF_eq, nfF_eq, eqOpsF_eq]
+
+theorem sameNF_eq (n : Nat) (d e : Diag n) : sameNF n d e = sameNFF n d e := by
+  simp only [sameNF, sameNFF, decDF_eq, nfF_eq, eqOpsF_eq]
+
 example : labelLawful? EH3.sig = true := by decide +kernel
-example : isNF 3 ab3 = true := by decide +kernel
-example : isNF 3 ba3 = true := by decide +kernel
-example : isNF 3 side2 = true := by decide +kernel
-example : isNF 3 (side1 true) = true := by decide +kernel
-example : isNF 4 (braid1 true) = true := by decide +kernel
-example : isNF 4 (braid1 false) = true := by decide +kernel
+example : isNF 3 ab3 = true := (isNF_eq _ _).trans (by decide +kernel)
+example : isNF 3 ba3 = true := (isNF_eq _ _).trans (by decide +kernel)
+example : isNF 3 side2 = true := (isNF_eq _ _).trans (by decide +kernel)
+example : isNF 3 (side1 true) = true := (isNF_eq _ _).trans (by decide +kernel)
+example : isNF 4 (braid1 true) = true := (isNF_eq _ _).trans (by decide +kernel)
+example : isNF 4 (braid1 false) = true := (isNF_eq _ _).trans (by decide +kernel)
 
 /-- The two endpoints of the syllepsis are different normal forms. -/
-example : sameNF 4 (braid1 true) (braid1 false) = false := by decide +kernel
+example : sameNF 4 (braid1 true) (braid1 false) = false := (sameNF_eq _ _ _).trans (by decide +kernel)
 
 /-- Every point of a braid is locally typed (Dorn Ch. 8). -/
 example : LocalTyped EH3 4 (braid1 true) := by decide +kernel
+
+/-! ## The 5-cell itself -/
+
+/-- The syllepsis is its own normal form. -/
+theorem syl_isNF : isNF 5 syl = true := (isNF_eq _ _).trans (by decide +kernel)
+
+/-- Every point of the syllepsis is locally typed. -/
+theorem syl_localTyped : LocalTyped EH3 5 syl := by decide +kernel
 
 end K1SyllepsisTest

@@ -32,9 +32,12 @@ public import FCT.Truss.NormalTower
 public import FCT.Truss.DenseComparison
 public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
+public import FCT.Truss.ZIterFaces
 public import FCT.Truss.BundleMapMismatch
 public import FCT.Truss.CofunctorialBordism
 public import FCT.Truss.StratifiedTruss
+public import FCT.Truss.StratifiedNormalForm
+public import FCT.Truss.StratifiedClosed
 
 /-!
 # Fresh truss theory
@@ -56,7 +59,8 @@ transformations (`FCT.Truss.Concordance`) and their composition over the prism
 classification equivalences `TrsConc_1(B) ≌ Fun(B, TBord)` and
 `TrsConc_1(B, C) ≌ Fun(B, TBord_{/C})` (`FCT.Truss.TrsConc`); and labelled bundles as functors
 into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`); iterated zigzags `ZIter n C` and the
-classification of open labelled towers `OLTowers n B C ≌ (B ⥤ ZIter n C)` (`FCT.Truss.ZIter`);
+classification of open labelled towers `OLTowers n B C ≌ (B ⥤ ZIter n C)` (`FCT.Truss.ZIter`),
+with its point specialisation, faces, slices and explosion (`FCT.Truss.ZIterFaces`);
 coarsenings, their retained-set classification and the one-level labelled normal form
 (`FCT.Truss.Coarsening`, `FCT.Truss.LabelledCoarsening`); bundle coarsenings over a fixed base,
 their retained-family classification and the fixed-base labelled normal form
@@ -73,7 +77,9 @@ maps through cofunctorial bordisms, over a point and over a base
 (`FCT.Truss.CofunctorialBordism`); and the agreement of the fixed-base normal form with diagram's
 dense stage 1 `normalizeB` through presentations of labelled bundles
 (`FCT.Truss.DenseComparison`); stratified towers, whose labels are connected-quotient maps, and
-descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.StratifiedTruss`).  Design
+descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
+confluence without termination, the open case of DD 5.69 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
+normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and Mathlib-only `diagram` modules
