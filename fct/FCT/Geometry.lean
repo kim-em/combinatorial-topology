@@ -20,6 +20,7 @@ public import FCT.Geometry.CMD
 public import FCT.Geometry.FlatMarking
 public import FCT.Geometry.Tangle
 public import FCT.Geometry.UnitTower
+public import FCT.Geometry.RegularBottom
 
 /-!
 # Geometric FCT
