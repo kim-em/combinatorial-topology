@@ -34,6 +34,7 @@ public import Diagram.Typing.AttachTyped
 public import Diagram.Typing.Rigid
 public import Diagram.Typing.RegMin
 public import Diagram.Typing.UnitDel
+public import Diagram.Typing.RegMinTyped
 public import Diagram.Typing.ConesNormal
 public import Diagram.Typing.Words
 public import Diagram.Typing.ConeNbhd
@@ -61,7 +62,8 @@ over extended signatures in `CheckExt`; the apex of atomic cones and non-degener
 `ConeApex`, and the theorems without the non-degeneracy hypothesis in `Lawful`; negative and zero orientations of invertible
 generators in `Orient`; attach and tensor from checks alone in `AttachTyped`; composing shifts in
 `ShiftComp`); unit-free diagrams are normal (`Rigid`), deleting the weak units of a 1-diagram
-(`UnitDel`), regular points of regular slices that are 0-cells (`RegMin`), normal atomic cones (`ConesNormal`),
+(`UnitDel`), regular points of regular slices that are 0-cells (`RegMin`), which holds for typed
+2-diagrams (`RegMinTyped`), normal atomic cones (`ConesNormal`),
 cospans of typed 1-diagrams are words (`Words`), and cones of typed 2-diagrams are atomic
 (`ConeNbhd`, `ConeCode`, `ConeAtomic`).
 See `docs-notes/K2-typing.md`. -/
