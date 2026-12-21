@@ -13,10 +13,13 @@ cd diagram && lake env lean --run ../scripts/Audit.lean \
 It imports every module of the given library roots (`<Root>.lean` and `<Root>/**/*.lean` under
 the current directory, so orphan modules are audited too) and checks:
 
-1. **Import closure.** No module in the transitive import closure has a root component in
-   `--forbid` or in the reference-clone roots `Truss` (Wei) and `DifferentialGeometry` (qinz1yang).
+1. **Import closure.** No module in the transitive import closure has a prefix in `--forbid`
+   (e.g. `TauCeti`, `Diagram.TauCeti`) or in the reference-clone roots `Truss` (Wei) and
+   `DifferentialGeometry` (qinz1yang).
 2. **Module system.** Every enumerated module under a root in `--modules` was compiled as a
-   Lean `module` (see docs/Conventions.md, "Module system").
+   Lean `module` (docs/Conventions.md §2), except those listed in the `--pending` file. A
+   listed module that is now a module, or no longer exists, is also an error, so the list only
+   shrinks.
 3. **Axioms.** Every declaration defined in an enumerated module, and every declaration in a
    namespace given by `--ns`, depends only on `propext`, `Classical.choice` and `Quot.sound`.
    This rejects `sorry` (`sorryAx`), `native_decide` (`Lean.ofReduceBool`) and new axioms.
@@ -42,6 +45,7 @@ structure Config where
   moduleRoots : List String := []
   forbid : List Name := []
   namespaces : List Name := []
+  pending : Option System.FilePath := none
 
 def splitList (s : String) : List String :=
   (s.splitOn ",").filterMap fun t => let t := t.trimAscii.toString; if t.isEmpty then none else some t
@@ -54,6 +58,7 @@ partial def parseArgs : List String → Config → Except String Config
       parseArgs rest { c with forbid := c.forbid ++ (splitList v).map String.toName }
   | "--ns" :: v :: rest, c =>
       parseArgs rest { c with namespaces := c.namespaces ++ (splitList v).map String.toName }
+  | "--pending" :: v :: rest, c => parseArgs rest { c with pending := some v }
   | a :: _, _ => .error s!"unknown argument {a}"
 
 def pathToModule (p : System.FilePath) : Name :=
@@ -100,20 +105,28 @@ partial def reachesBad (c : Name) : CacheM Bool := do
 
 /-- All checks. Names from `.olean`s are mmap-backed, so every message is rendered to a
 `String` here, before `withImportModules` frees the regions. -/
-def audit (cfg : Config) (locals : NameSet) (env : Environment) : IO UInt32 := do
+def audit (cfg : Config) (locals : NameSet) (pending : NameSet) (env : Environment) :
+    IO UInt32 := do
   let mut bad : Array String := #[]
   let mods := env.header.moduleNames
   -- 1. import closure
   let forbidden := cfg.forbid ++ referenceRoots
   for m in mods do
-    if forbidden.contains (rootOf m) then
+    if forbidden.any (·.isPrefixOf m) then
       bad := bad.push s!"import closure contains forbidden module {m}"
   -- 2. module system
+  let checked (m : Name) := cfg.moduleRoots.contains (rootOf m).toString
   for i in [:mods.size] do
     let m := mods[i]!
-    if locals.contains m && cfg.moduleRoots.contains (rootOf m).toString &&
-        !env.header.moduleData[i]!.isModule then
-      bad := bad.push s!"{m} is not a Lean `module` (add a `module` header)"
+    if locals.contains m && checked m then
+      let isMod := env.header.moduleData[i]!.isModule
+      if !isMod && !pending.contains m then
+        bad := bad.push s!"{m} is not a Lean `module` (add a `module` header)"
+      if isMod && pending.contains m then
+        bad := bad.push s!"{m} is now a module: remove it from the pending list"
+  for m in pending do
+    if checked m && !locals.contains m then
+      bad := bad.push s!"pending list names {m}, which is not a module of {cfg.roots}"
   -- 3. axioms
   let inNs (n : Name) := cfg.namespaces.any (·.isPrefixOf n)
   let candidates : Array Name := env.constants.fold (init := #[]) fun acc n _ =>
@@ -143,7 +156,7 @@ def main (args : List String) : IO UInt32 := do
   let cfg ← match parseArgs args {} with
     | .ok c => pure c
     | .error e =>
-      IO.eprintln s!"audit: {e}\nusage: --roots R1,R2 [--modules R1] [--forbid X,Y] [--ns N1,N2]"
+      IO.eprintln s!"audit: {e}\nusage: --roots R1,R2 [--modules R1] [--pending FILE] [--forbid X,Y] [--ns N1,N2]"
       return 2
   if cfg.roots.isEmpty then
     IO.eprintln "audit: no --roots given"
@@ -154,7 +167,14 @@ def main (args : List String) : IO UInt32 := do
     for r in cfg.roots do modules := modules ++ (← enumerate r)
     if modules.isEmpty then throw <| IO.userError s!"no modules found for roots {cfg.roots}"
     let locals := modules.foldl (·.insert ·) ({} : NameSet)
-    unsafe withImportModules (modules.map ({ module := · })) {} (audit cfg locals)
+    let pending ← match cfg.pending with
+      | none => pure ({} : NameSet)
+      | some f => do
+        -- One module name per line; `#` starts a comment.
+        let lines := (← IO.FS.readFile f).splitOn "\n" |>.map fun l =>
+          ((l.splitOn "#").headD "").trimAscii.toString
+        pure <| lines.foldl (init := {}) fun s l => if l.isEmpty then s else s.insert l.toName
+    unsafe withImportModules (modules.map ({ module := · })) {} (audit cfg locals pending)
       (trustLevel := 1024)
   catch e =>
     IO.eprintln s!"audit: {e}"

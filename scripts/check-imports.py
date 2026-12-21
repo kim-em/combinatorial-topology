@@ -32,8 +32,9 @@ DIAGRAM_ALLOWED = {
     "mathlib", "plausible", "LeanSearchClient", "importGraph", "proofwidgets",
     "aesop", "Qq", "batteries", "Cli",
 }
-# Module roots that must never be imported by the Mathlib-only package.
-DIAGRAM_FORBIDDEN_ROOTS = {"TauCeti", "FCT", "DocRoles"}
+# Module prefixes that must never be imported by (or live in) the Mathlib-only package.
+# `Diagram.TauCeti` and `Diagram.Comparison` belong to `fct`.
+DIAGRAM_FORBIDDEN = {"TauCeti", "FCT", "DocRoles", "Diagram.TauCeti", "Diagram.Comparison"}
 # Reference clones (PLAN §2.1 keys W, Q, H): never a dependency of any build.
 REFERENCE_NAMES = {"Truss", "DifferentialGeometry", "homotopy", "homotopy-rs", "homotopy-core"}
 REFERENCE_URL = re.compile(
@@ -88,12 +89,18 @@ def lean_sources(pkg: str):
         yield path
 
 
+def has_prefix(module: str, prefixes: set[str]) -> bool:
+    return any(module == p or module.startswith(p + ".") for p in prefixes)
+
+
 def check_sources(pkg: str, forbidden: set[str]) -> None:
     for path in lean_sources(pkg):
+        mod = ".".join(path.relative_to(ROOT / pkg).with_suffix("").parts)
+        if has_prefix(mod, forbidden):
+            err(f"{path.relative_to(ROOT)}: module {mod} does not belong in {pkg}/")
         text = path.read_text(encoding="utf-8")
         for m in IMPORT_RE.finditer(text):
-            root = m.group(1).split(".")[0]
-            if root in forbidden:
+            if has_prefix(m.group(1), forbidden):
                 line = text.count("\n", 0, m.start()) + 1
                 err(f"{path.relative_to(ROOT)}:{line}: forbidden import {m.group(1)}")
 
@@ -126,7 +133,7 @@ def main() -> int:
         if "diagram" not in frevs:
             err("fct manifest does not list the diagram path dependency")
 
-    check_sources("diagram", DIAGRAM_FORBIDDEN_ROOTS | REFERENCE_ROOTS)
+    check_sources("diagram", DIAGRAM_FORBIDDEN | REFERENCE_ROOTS)
     check_sources("fct", REFERENCE_ROOTS)
 
     if errors:

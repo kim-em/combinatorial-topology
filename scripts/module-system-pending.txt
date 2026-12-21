@@ -1,0 +1,11 @@
+# Library modules not yet converted to the Lean module system (docs/Conventions.md §2).
+# `scripts/Audit.lean --pending` allows exactly these; the list may only shrink.
+# Owner of each conversion in brackets. Convert leaves first; `Diagram` (the root) last.
+Diagram.Conventional.Lemmas       # [C0]
+Diagram.Conventional.Layered      # [C0]
+Diagram.Conventional.Action       # [C0]
+Diagram.Tactic.MathlibCompat      # [C0]
+Diagram.Tactic.Conventional       # [C0]
+Diagram.Tactic.Action             # [C0]
+Diagram                           # [C0] after the files above
+FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
