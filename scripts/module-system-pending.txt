@@ -2,7 +2,7 @@
 # `scripts/Audit.lean --pending` allows exactly these. New library files must be modules;
 # C0, K0, U0 and T0 files merged before the M0 conventions were added by I0. Otherwise it only shrinks.
 # Owner of each conversion in brackets. Convert leaves first; `Diagram` (the root) last.
-Diagram                           # [C0/K0/U0/T0/K1] after the files above
+Diagram                           # [C0/K0/U0/T0/K1/K2] after the files above
 FCT.DiagramSmoke                  # [I0] once `Diagram` is a module
 DiagramTauCeti                       # [TC] imports the pending diagram tactic files below
 DiagramTauCeti.Presentation          # [TC] imports Diagram.Tactic.Template.Command (pending)
