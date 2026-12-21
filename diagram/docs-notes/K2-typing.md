@@ -60,6 +60,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/ConeWin2.lean` | `decR1_facts` in every dimension (`decRS_facts`); windows of 1-rewrites that are `keep` outside them (`KeepOutR`, `win1_shift`); coverage of a 2-level cone body by a column (`Cov3`); the parts of the pullback of a decoded 2-rewrite at a point of a covered cone (`pb2_parts`), which is not an identity (`cone_win_ne_id2`). |
 | `Diagram/Typing/ConeCode3.lean` | Composites commute with whiskering a 1-diagram on both sides (`comp_whisk`); a checked 2-rewrite decoding to that pullback moves up to the cone (`cone3_code`). |
 | `Diagram/Typing/ConeAtomic3.lean` | `UF3`; unit-free pullbacks (`uf_pb2`, `uf3_legs`); **`cone_atomic3`**, atomic cones of typed 3-diagrams in window form. |
+| `Diagram/Typing/KeepDim3.lean` | Points of typed diagrams are labelled in their dimension (`lab_dim_le`); a decoded 2-rewrite is an identity at a kept height (`keep_singC`), so a kept column of a typed 3-diagram is passive (`keep_dim3`); target heights of cones (`coneExcess`, `tgtHt_conesOf`); **`partner3`**, the partner of a cone by target height. |
 | `Tests/Typing/ConeAtomic3.lean` | Axiom audit of the dimension-3 window results above. |
 | `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`; the reference code `refCodeI`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
 | `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
@@ -341,6 +342,15 @@ the style of `NbBnd`) proves, for good embeddings:
   So both legs have the same number of cones (`cone_count`).
   The weak-unit hypothesis is needed: a cone `[] → ⟨id, id⟩` beside another cone breaks the
   index matching.
+- `partner3` (dimension 3, positional): the `cone_count` argument does not lift. A pure
+  contraction opposite a keep is a checked, locally typed 3-diagram without weak units, half an
+  interchanger (`Tests/Typing/HalfInterchanger.lean`), so cones need not pair by index. What
+  holds is by target height `t` (index less the excess of earlier cones, `coneExcess`): the
+  other leg has a cone at `t` with the same target (`cone_cone_target`), or it keeps `t`, and
+  then every point `[sⱼ, sₜ, …]` is labelled in dimension at most 2 (`keep_dim3`): the kept
+  height of the singular slice is a height of the regular slice (`keep_singC`), which is typed
+  in dimension 2 (`lab_dim_le`). So a cone carrying a 3-cell has a partner. This is the form of
+  K1-eval's `ConeClassified` (`tgtHt`).
 - `cone_atomic3` (dimension 3, window form): in a checked, locally typed 3-diagram without
   weak units in its slices or their 1-dimensional slices (`UF3`), let both legs of cospan `j`
   have cones `b`, `b'` at the same target height `t`, covered by a column `u` of the singular
@@ -440,8 +450,8 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    source or target, which collapses to `Id^j` of that boundary. The converse direction for
    dimension 2 is done: cones of typed 2-diagrams without weak units are atomic (`cone_atomic`,
    `slice_word`; §3). In dimension 3 the atomic case is done in window form (`cone_atomic3`; §3).
-   Still open there: deriving the partner cone at the same height and the coverage from typing
-   (the dimension-3 `cone_count`), typing of singular slices, and the classification of every
+   The partner is positional (`partner3`; §3): a contraction opposite a keep is typed. Still
+   open there: the coverage from typing, typing of singular slices, and the classification of every
    cone as a merge (`cone3_classify` against K1-eval's `MergeG`).
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3). Still open: recording invertibility in K1 declarations and the block grammar, and

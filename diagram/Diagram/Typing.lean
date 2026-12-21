@@ -45,6 +45,7 @@ public import Diagram.Typing.CodeWin2
 public import Diagram.Typing.ConeWin2
 public import Diagram.Typing.ConeCode3
 public import Diagram.Typing.ConeAtomic3
+public import Diagram.Typing.KeepDim3
 public import Diagram.Typing.ShiftComp
 public import Diagram.Typing.AttachUp
 public import Diagram.Typing.CheckCtx
