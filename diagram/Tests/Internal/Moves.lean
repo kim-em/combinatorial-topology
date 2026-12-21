@@ -15,8 +15,9 @@ import Diagram.Tactic.Block
 * **Smoothing** (`contract … smooth`), on the two examples cross-checked against homotopy-rs
   (`DiagramN::contract`): two weak units contract and smooth to the identity (coarse), and a weak
   point next to a bead is smoothed away (cone-wise).  Without `smooth` the contraction keeps them.
-* **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs) and contracts to the zero
-  cone `f → α⁰ ← f`; the move cell is `LocalTypedP`.
+* **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs); the cancelling
+  contraction is always smoothed, so it contracts to `id f` (homotopy-rs) at both ends, with or
+  without `smooth`; the move cell is `LocalTypedP`.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
   range, at the target and at the source.
@@ -360,8 +361,10 @@ def pointBeadSmooth : Cell Sm 3 pointBead aβ := by
 negatively oriented; `Diag.check` accepts it only because `α` is invertible): the
 two points of maximal dimension are `α⁺` and `α⁻`.  homotopy-rs counts them to orientation `zero`,
 and so does the core: the apex is `α⁰`, reached from `α⁺` and `α⁻` by cancellation steps.  The
-contraction `α ; α⁻¹ ⇛ α⁰` passes the typing gate (`LocalTypedP`, the zero point against a half of
-the bubble, `zeroRefs`). -/
+contraction cancels (`Contract.cancels`), so it is smoothed even without `smooth`, as homotopy-rs
+smooths every contraction: the coarse smoothing removes the zero cone `f → α⁰ ← f` (which the
+homotopy-rs typechecker rejects), and the move is `α ; α⁻¹ ⇛ id f`, the inverse bubble, as
+homotopy-core's `contract` gives (K2, `wt/briefs/K2-zero-B.md`). -/
 
 diagram_signature Wk where
   object A B
@@ -385,14 +388,37 @@ def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
 #guard match Diagram.Internal.Contract.contractBase Wk.sig loop 0 2 with
   | .ok _ => true
   | .error _ => false
--- the move cell is a homotopy (`LocalTypedP`: the zero point is typed against the half
--- `α ; α⁻¹ ⇛ α⁰` of the bubble), and its target is the zero cone `f → α⁰ ← f`
-#guard match contractStep Wk (Diag.identity loop) [] 0 2 with
-  | .ok m => Diagram.Typing.checkLocalP Wk 3 m &&
-      (match m.tgt Wk.sig with | .ok t => t.cospans.length == 1 && isOk (Diag.check Wk.sig t) | _ => false)
+-- the contraction cancels: its apex reaches `α⁰`
+#guard match Diagram.Internal.Contract.contractIn Wk.sig 1 loop [] 0 2 with
+  | .ok w => Diagram.Internal.Contract.cancels 2 w
   | .error _ => false
--- and with `smooth`
-#guard code (contractStep Wk (Diag.identity loop) [] 0 2 .target none true) = "ok"
+-- the move cell is a homotopy (`LocalTypedP`), and its target is `id f` (no cospans): the zero
+-- cone is smoothed away
+#guard match contractStep Wk (Diag.identity loop) [] 0 2 with
+  | .ok m => Diagram.Typing.checkLocalP Wk 3 m && (Diag.cospans m).length == 1 &&
+      (m.tgt Wk.sig).toOption == some (Diag.identity Wk.f)
+  | .error _ => false
+-- with `smooth`, the same cell
+#guard (contractStep Wk (Diag.identity loop) [] 0 2 .target none true).toOption ==
+  (contractStep Wk (Diag.identity loop) [] 0 2).toOption
+-- at the source, the mirror image: the new source is `id f`
+#guard match contractStep Wk (Diag.identity loop) [] 0 2 .source with
+  | .ok m => Diagram.Typing.checkLocalP Wk 3 m && Diag.src m == Diag.identity Wk.f
+  | .error _ => false
+-- through a path a cancelling contraction is not smoothed yet
+#guard code (contractStep Wk (Diag.identity (Diag.identity loop)) [.regular 0] 0 2) = "unsupported/smooth"
+-- the editor offers it once (plain and smoothed are the same cell)
+#guard ((movesAt Wk (Diag.identity loop) [0, 1]).map (·.1)).filter (·.startsWith "contract") ==
+  ["contract at target s0 2"]
+
+/-- The cancellation in the tactic: `α ; α⁻¹ ⇛ id f`. -/
+def cancel : Cell Wk 3 loop (Diag.identity Wk.f) := by
+  diagram internal using Wk
+    start loop
+    contract at target s0 2
+    finish Diag.identity Wk.f
+
+#guard Diagram.Typing.checkLocalP Wk 3 cancel.code
 
 /-! ## Grammar: internal mode only -/
 
