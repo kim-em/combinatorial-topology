@@ -178,6 +178,97 @@ theorem heightAux_drop (hA : AtomBdry P) {p q : Nat} : ∀ {S T : Nat} {es : Lis
     · have hq : ¬ q < e.1 + T - S := fun h => hp (hag.mp h)
       simp only [hp, hq, ↓reduceIte, and_self]
 
+theorem heightAux_nil {S T : Nat} {F B : List (Cone Rew0)} (h : heightAux P S T [] = some (F, B)) :
+    F = [] ∧ B = [] := by
+  simp only [heightAux, Option.some.injEq, Prod.mk.injEq] at h
+  exact ⟨h.1.symm, h.2.symm⟩
+
+theorem heightAux_cons (hA : AtomBdry P) {S T : Nat} {e : Event} {es : List Event}
+    {F B : List (Cone Rew0)} (h : heightAux P S T (e :: es) = some (F, B)) :
+    ∃ (k kb : Cone Rew0) (F' B' : List (Cone Rew0)), F = { k with index := e.1 } :: F' ∧ B = { kb with index := e.1 + T - S } :: B' ∧
+      k.body.source.length = lenS P e ∧ kb.body.source.length = lenT P e ∧
+      heightAux P (S + lenS P e) (T + lenT P e) es = some (F', B') := by
+  simp only [heightAux] at h
+  rcases ha : atom2 P e.2 with _ | c
+  · simp [ha] at h
+  rcases hb : bd2 P .cell e.2 with _ | ⟨s, t⟩
+  · simp [ha, hb] at h
+  simp only [ha, hb] at h
+  obtain ⟨⟨F', B'⟩, h', hFB⟩ := Option.map_eq_some_iff.mp h
+  simp only [Prod.mk.injEq] at hFB
+  obtain ⟨rfl, rfl⟩ := hFB
+  have hlS : lenS P e = s.cospans.length := by simp [lenS, hb]
+  have hlT : lenT P e = t.cospans.length := by simp [lenT, hb]
+  obtain ⟨s', t', k, kb, hst, hf, hbw, hk, hkb, hs, ht⟩ := hA _ _ ha
+  rw [hb] at hst
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hst)
+  rcases c with ⟨cf', cb'⟩
+  change List (Cone Rew0) at cf' cb'
+  simp only at hf hbw
+  subst hf hbw
+  refine ⟨k, kb, F', B', ?_, ?_, ?_, ?_, ?_⟩
+  · first | (rw [shift_single k hk]; rfl) | (erw [shift_single' k hk]; rfl)
+  · first | (rw [shift_single kb hkb]; rfl) | (erw [shift_single' kb hkb]; rfl)
+  · rw [hlS, ← hs]; rfl
+  · rw [hlT, ← ht]; rfl
+  · rw [hlS, hlT]; exact h'
+
+/-- Every backward cone lies on one side of position `q` of the target word. -/
+def SideB (P : CheckedPres) (q : Nat) : Nat → Nat → List Event → Prop
+  | _, _, [] => True
+  | S, T, e :: es => (e.1 + T - S + lenT P e ≤ q ∨ q < e.1 + T - S) ∧
+      SideB P q (S + lenS P e) (T + lenT P e) es
+
+theorem agree_right {p q : Nat} : ∀ {S T Pf : Nat} {es : List Event}, SortedE P Pf es → S ≤ Pf →
+    p < Pf → q < Pf + T - S → AgreeB P p q S T es
+  | _, _, _, [], _, _, _, _ => trivial
+  | S, T, Pf, e :: es, ⟨h1, h2⟩, hS, hp, hq =>
+    ⟨⟨fun _ => by omega, fun _ => by omega⟩,
+      agree_right h2 (by omega) (by omega) (by omega)⟩
+
+/-- **The two legs of a height agree about the unit**: if the forward cones place the unit at
+the same singular position as the backward cones, then each event is on the same side of the
+unit in the source and the target, and the unit moves by the change of length to its left. -/
+theorem agree_of_posF (hA : AtomBdry P) {p q : Nat} : ∀ {S T Pf Pb : Nat} {es : List Event}
+    {F B : List (Cone Rew0)}, heightAux P S T es = some (F, B) → SortedE P Pf es → SideE P p es →
+    SideB P q S T es → S ≤ Pf → Pf ≤ p → Pb = Pf + T - S → Pb ≤ q →
+    posF Pf (p - Pf) F = posF Pb (q - Pb) B →
+    AgreeB P p q S T es ∧ q + S + SL P p es = p + T + TL P p es
+  | S, T, Pf, Pb, [], F, B, h, _, _, _, hS, hp, hb, hq, hpos => by
+    obtain ⟨rfl, rfl⟩ := heightAux_nil h
+    simp only [posF] at hpos
+    exact ⟨trivial, by simp [SL, TL]; omega⟩
+  | S, T, Pf, Pb, e :: es, F, B, h, ⟨h1, h2⟩, hs, ⟨hb1, hb2⟩, hS, hp, hb, hq, hpos => by
+    obtain ⟨k, kb, F', B', rfl, rfl, hk, hkb, h'⟩ := heightAux_cons hA h
+    simp only [posF] at hpos
+    rw [hk, hkb] at hpos
+    have hs' : SideE P p es := fun x hx => hs x (List.mem_cons_of_mem _ hx)
+    rcases hs e List.mem_cons_self with hL | hR
+    · rw [if_pos (by omega)] at hpos
+      rcases hb1 with hbL | hbR
+      · rw [if_pos (by omega)] at hpos
+        have r1 : p - Pf - (e.1 - Pf) - lenS P e = p - (e.1 + lenS P e) := by omega
+        have r2 : q - Pb - (e.1 + T - S - Pb) - lenT P e = q - (e.1 + T - S + lenT P e) := by omega
+        have r3 : e.1 + T - S - Pb = e.1 - Pf := by omega
+        rw [r1, r2, r3] at hpos
+        have ih := agree_of_posF hA h' h2 hs' hb2 (by omega) hL (Pb := e.1 + T - S + lenT P e)
+          (by omega) (by omega) (Nat.add_left_cancel hpos)
+        refine ⟨⟨⟨fun _ => by omega, fun _ => by omega⟩, ih.1⟩, ?_⟩
+        have := ih.2
+        simp only [SL, TL, if_pos hL]
+        omega
+      · rw [if_neg (by omega)] at hpos
+        omega
+    · rw [if_neg (by omega)] at hpos
+      rcases hb1 with hbL | hbR
+      · rw [if_pos (by omega)] at hpos
+        omega
+      · rw [if_neg (by omega)] at hpos
+        refine ⟨⟨⟨fun _ => hR, fun _ => hbR⟩, agree_right h2 (by omega) (by omega) (by omega)⟩, ?_⟩
+        obtain ⟨a, b⟩ := TL_zero (p := p) h2 (show p < e.1 + lenS P e by omega)
+        simp only [SL, TL, a, b, if_neg (show ¬ (e.1 + lenS P e ≤ p) by omega)]
+        omega
+
 end Code
 
 end Diagram.Internal.Eval
