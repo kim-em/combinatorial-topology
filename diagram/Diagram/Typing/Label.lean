@@ -88,7 +88,7 @@ abbrev labLevel : Level where
 set_option linter.unusedSimpArgs false in
 theorem stepOK_iff {a b : Cell0} {l : Option FrameLabel} :
     stepOK sig pg a l b ↔ ptOK sig a ∧ ptOK sig b ∧ a.gen.dim < b.gen.dim ∧
-      checkLabel sig b.gen l = .ok () ∧ portOK pg a l b := by
+      checkLabel sig a.gen b.gen l = .ok () ∧ portOK pg a l b := by
   unfold stepOK ptOK
   rw [← and_assoc, ← and_assoc, ← and_assoc, and_congr_left_iff]
   intro _
@@ -97,7 +97,7 @@ theorem stepOK_iff {a b : Cell0} {l : Option FrameLabel} :
   rcases h1 : findGen sig a.gen with e | ea <;>
     rcases h2 : findGen sig b.gen with e' | eb <;>
     by_cases h3 : a.gen.dim < b.gen.dim <;>
-    rcases h4 : checkLabel sig b.gen l with e'' | _ <;>
+    rcases h4 : checkLabel sig a.gen b.gen l with e'' | _ <;>
     simp [h1, h2, h3, h4, bind, Except.bind, raise, pure, Except.pure]
 
 theorem stepOK_dim {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig pg a l b) :
@@ -112,7 +112,7 @@ theorem stepOK_ne {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig pg a l b
 a row, and the composite label is valid) and associative. -/
 structure LabelLawful : Prop where
   closed : ∀ a l₁ b l₂ c, stepOK sig pg a l₁ b → stepOK sig pg b l₂ c →
-    ∃ l, sig.compose? l₁ b.gen l₂ c.gen = some l ∧ checkLabel sig c.gen l = .ok () ∧
+    ∃ l, sig.compose? l₁ b.gen l₂ c.gen = some l ∧ checkLabel sig a.gen c.gen l = .ok () ∧
       portOK pg a l c
   assoc : ∀ a l₁ b l₂ c l₃ d, stepOK sig pg a l₁ b → stepOK sig pg b l₂ c → stepOK sig pg c l₃ d →
     labComp sig (labComp sig l₁ b l₂ c) c l₃ d = labComp sig l₁ b (labComp sig l₂ c l₃ d) d
@@ -261,7 +261,7 @@ def cells : List Cell0 :=
 
 /-- Candidate frame labels on an incidence into `b`: none, or a port of `b`'s entry. -/
 def labelsInto (b : Cell0) : List (Option FrameLabel) :=
-  none :: ((sig.find? b.gen).map (fun e => e.ports.map some)).getD []
+  none :: ((sig.find? b.gen).map (fun e => e.ports.map (some ·.1))).getD []
 
 /-- All valid incidences. -/
 def steps : List LMor :=
@@ -295,8 +295,9 @@ theorem mem_cells {a : Cell0} (h : ptOK sig a) : a ∈ cells sig := by
     cases o <;> simp
   · simp [raise] at h1
 
-theorem checkLabel_some {g : Gen} {fl : FrameLabel} (h : checkLabel sig g (some fl) = .ok ()) :
-    ∃ e, sig.find? g = some e ∧ fl ∈ e.ports := by
+theorem checkLabel_some {s g : Gen} {fl : FrameLabel}
+    (h : checkLabel sig s g (some fl) = .ok ()) :
+    ∃ e, sig.find? g = some e ∧ (fl, s) ∈ e.ports := by
   unfold checkLabel findGen at h
   cases hfind : sig.find? g with
   | none => simp [hfind, raise, bind, Except.bind] at h
@@ -316,19 +317,29 @@ theorem checkLabel_some {g : Gen} {fl : FrameLabel} (h : checkLabel sig g (some 
       · simp only [c3] at h
         by_cases c4 : strictlySorted fl.coords = true
         · simp only [c4, Bool.not_true, Bool.false_eq_true, ite_false] at h
-          by_cases c5 : e.ports.contains fl = true
-          · simpa using c5
-          · simp [raise] at h; exact absurd (List.elem_iff.mpr h) (by simpa using c5)
+          cases c5 : e.ports.find? (·.1 == fl) with
+          | none => simp [c5, raise] at h
+          | some p =>
+            obtain ⟨fl', g'⟩ := p
+            have hm := List.mem_of_find?_eq_some c5
+            have hp := List.find?_some c5
+            simp only [beq_iff_eq] at hp
+            subst hp
+            by_cases c6 : g' = s
+            · subst c6; exact hm
+            · simp [c5, c6, raise] at h
         · simp [c4, raise] at h
       · simp [c3, raise] at h
 
-theorem mem_labelsInto {b : Cell0} {l : Option FrameLabel} (h : checkLabel sig b.gen l = .ok ()) :
-    l ∈ labelsInto sig b := by
+theorem mem_labelsInto {a b : Cell0} {l : Option FrameLabel}
+    (h : checkLabel sig a.gen b.gen l = .ok ()) : l ∈ labelsInto sig b := by
   cases l with
   | none => simp [labelsInto]
   | some fl =>
     obtain ⟨e, he, hm⟩ := checkLabel_some h
-    simp [labelsInto, he, hm]
+    simp only [labelsInto, he, Option.map_some, Option.getD_some, List.mem_cons, reduceCtorEq,
+      List.mem_map, Option.some.injEq, false_or]
+    exact ⟨_, hm, rfl⟩
 
 theorem mem_steps {a b : Cell0} {l : Option FrameLabel} (h : stepOK sig pg a l b) : (a, l, b) ∈ steps sig pg := by
   have := (stepOK_iff sig pg).mp h
@@ -342,7 +353,8 @@ def labelLawful? : Bool :=
   (steps sig pg).all (fun f => (steps sig pg).all fun g =>
     if f.2.2 = g.1 then
       (match sig.compose? f.2.1 f.2.2.gen g.2.1 g.2.2.gen with
-        | some l => decide (checkLabel sig g.2.2.gen l = .ok ()) && decide (portOK pg f.1 l g.2.2)
+        | some l => decide (checkLabel sig f.1.gen g.2.2.gen l = .ok ()) &&
+            decide (portOK pg f.1 l g.2.2)
         | none => false) &&
       (steps sig pg).all fun k =>
         if g.2.2 = k.1 then
