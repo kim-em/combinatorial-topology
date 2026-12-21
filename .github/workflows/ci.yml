@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Static package-graph guard: no Lean needed, fails fast.
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Package graph guard
+        run: python3 scripts/check-imports.py
+      - name: Fixture schema
+        run: |
+          python3 scripts/check-fixtures.py
+          python3 scripts/gen-fixture-manifest.py --check
+
+  # Mathlib-only package: Diagram + Tests, with the Mathlib cache.
+  diagram:
+    runs-on: ubuntu-latest
+    needs: guard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "true"
+          lake-package-directory: diagram
+      - name: Build Diagram, DiagramWidget and Tests
+        working-directory: diagram
+        # Every Tests module via the glob (Tests.Reproofs.*, Tests.Fixtures.*, Tests.Widget.*) and
+        # the widget library (committed bundle; no Node needed).
+        run: lake build Diagram DiagramWidget Tests
+      - name: Headless replay of re-proofs and fixtures (fresh lean process)
+        working-directory: diagram
+        run: ../scripts/replay.sh Tests/Reproofs/*.lean Tests/Fixtures/*.lean
+      - name: Import-closure, module-system and axiom audit
+        working-directory: diagram
+        run: >
+          lake env lean --run ../scripts/Audit.lean
+          --roots Diagram,Tests --modules Diagram
+          --pending ../scripts/module-system-pending.txt
+          --forbid TauCeti,FCT,DocRoles,Diagram.TauCeti,Diagram.Comparison --ns Diagram
+
+  # Tau Ceti integration package. Slower; caches .lake and Lake's artifact cache.
+  fct:
+    runs-on: ubuntu-latest
+    needs: guard
+    env:
+      # Lets `lake build` fetch Tau Ceti artifacts lazily from the mappings fetched below.
+      LAKE_ARTIFACT_CACHE: "true"
+      # Materialize cached .olean files in .lake/build so the audit can import them.
+      LAKE_RESTORE_ARTIFACTS: "true"
+      LAKE_CACHE_DIR: ${{ github.workspace }}/.lake-artifact-cache
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Lake artifact cache
+        uses: actions/cache@v4
+        with:
+          path: .lake-artifact-cache
+          key: lake-artifacts-${{ runner.os }}-${{ hashFiles('fct/lean-toolchain', 'fct/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-artifacts-${{ runner.os }}-${{ hashFiles('fct/lean-toolchain', 'fct/lake-manifest.json') }}-
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "true"
+          lake-package-directory: fct
+      - name: Fetch Tau Ceti build mappings (shared channel)
+        working-directory: fct
+        run: >
+          lake cache get --package=TauCeti --service=TauCetiProject-TauCeti-shared
+          --max-revs=1 --mappings-only
+          || echo "::warning::No Tau Ceti cache for this pin; building imported modules from source."
+      - name: Build FCT
+        working-directory: fct
+        run: lake build FCT
+      - name: Import-closure, module-system and axiom audit
+        working-directory: fct
+        run: >
+          lake env lean --run ../scripts/Audit.lean
+          --roots FCT --modules FCT
+          --pending ../scripts/module-system-pending.txt --ns FCT
