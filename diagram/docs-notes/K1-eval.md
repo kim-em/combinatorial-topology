@@ -9,8 +9,8 @@ established for stated models of dimension `n ≤ 2` and for checked 2-cells tha
 heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in its slices
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
-with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and `n = 3` are
-not established. Diagrams with weak units under their cones do not resolve
+with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
+`n = 3` are not established; the target structure for `n = 3` (Gray categories, §8h) is defined. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -23,6 +23,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Order.lean` | `split_of_evOK`, `evOK_data`, `evApply_eq`, `cut_right`, `swap_split`, `swap_ok`, `swap_tgt`, `Gens2.evalSeq_swap`. |
 | `Diagram/Internal/Eval/Schedule.lean` | `Steps` (`refl`, `trans`, `cons`, `swap`). `srcLen`, `tgtLen`, `blkLen`, `off`, `sched`, `off_le`, `off_congr`, `off_update_ge`, `off_update_lt`. `steps_insert`, `steps_sort`. `evOf`, `gapOf`, `baseOf`, `Sep`, `off_none`, `sched_desc`, `sched_rtl`, `steps_sched`. |
 | `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
+| `Diagram/Internal/Eval/Gray.lean` | `GrayCategory` (mixin on a `Category`), notation `⊲ ⊳ ⊲₃ ⊳₃`, `whiskerLeft_of_eq_id`, `whiskerRight_of_eq_id`, `interchange_congr_left/right`, `interchange_id_left`, `interchange_id_right`. `thinHom`, `thinIso`, `thinBicategory`, `thinBicategory_strict`, `StrictGray` and its instance, `StrictGray.interchange_hom`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
@@ -44,6 +45,7 @@ exactly (§8).
 | `Tests/Internal/EvalGComp.lean` | The trees `(m ▷ f) ; m` and `f ◁ m`, their events and codes; the whiskering law on `f ◁ m ▷ f`. |
 | `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. The presentation checks, a `Split` height, and `(f m) ; m` resolved through an `HChain` built by hand and by the resolution theorem (`fmm_resolves`). |
 | `Tests/Internal/EvalNormal.lean` | The interchanger on `f f f f`: both sides unit-free and level-free, and not `Equivalent` (`interchange_not_equivalent`). A code with an identity level is `Equivalent` to the code without it, and cells with these codes have equal values (`leftI_eval`). |
+| `Tests/Internal/EvalGray.lean` | `StrictGray` of a strict 2-category, its identity interchanger, the unit laws in any Gray category, and a Gray structure missing an axiom (negative test). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -366,6 +368,38 @@ of a checked 2-code is therefore the decoding of its encoding (`decD_enc2_nf`). 
 `localTyped_iff_nf`, the encoded normal form is locally typed exactly when the code is
 (`enc2_nf_spec`).
 
+## 8h. Gray categories
+
+`Eval/Gray.lean`. The stated models in dimension 3 are Gray categories (Gordon–Power–Street).
+Dorn's associative 3-categories are unbiased Gray categories (`anc.tex` 9769–10064). Mathlib
+has no Gray categories, and a Mathlib `Bicategory` satisfies the interchange law
+(`whisker_exchange`), so it cannot hold the 2-cells.
+
+`GrayCategory B` is a mixin on a Mathlib category `B`, whose 1-cells compose strictly. It has
+these parts.
+- Each hom `a ⟶ b` is a strict 2-category, a Mathlib `Bicategory` with `Bicategory.Strict`.
+  Its 1-morphisms are the 2-cells of `B` and its 2-morphisms are the 3-cells. Vertical
+  composition of 2-cells, composition of 3-cells, and whiskering of 3-cells by 2-cells
+  (`◁`, `▷`) happen there, and the interchange law holds there.
+- Whiskering by a 1-cell, on 2-cells (`f ⊲ η`, `η ⊳ g`) and on 3-cells (`f ⊲₃ Θ`, `Θ ⊳₃ g`), is
+  a strict 2-functor between hom 2-categories. It is strictly associative and unital in the
+  1-cell. The equations carry `eqToHom` for the associativity and units of `B`, the way
+  `Bicategory.Strict` states them.
+- The interchanger `interchange α β : α ⊳ g ≫ f' ⊲ β ≅ f ⊲ β ≫ α ⊳ g'` is an invertible 3-cell.
+  It is natural in `α` and in `β`, it is compatible with vertical composition in each variable,
+  and it is compatible with whiskering by 1-cells on the left, in the middle and on the right.
+
+The unit laws are theorems, not axioms. The interchanger with an identity on either side is an
+identity (`interchange_id_left`, `interchange_id_right`). The composition axiom at `𝟙 ≫ 𝟙` makes
+the interchanger idempotent up to transport, and an invertible idempotent is an identity. This
+is Dorn's observation that strict unitality forces `𝔐(ir_{α,id}) = id`.
+
+**Relation to Mathlib.** A strict 2-category (`Bicategory` with `Bicategory.Strict`) gives a Gray
+category `StrictGray B` (a type synonym). Its 3-cells are equalities of 2-cells
+(`thinBicategory` on each hom). Its interchanger is the identity given by `whisker_exchange`
+(`StrictGray.interchange_hom`). Every Gray axiom holds because 3-cells are proofs of equalities.
+So models in strict 2-categories (§2, `Model2`) are the special case with identity interchangers.
+
 ## 9. Not done (next deliveries)
 
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
@@ -375,7 +409,8 @@ of a checked 2-code is therefore the decoding of its encoding (`decD_enc2_nf`). 
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - **Weak units under a cone** (§8c support boundary): such codes do not resolve. Evaluating them
   through their normal form is open.
-- **`n = 3`:** the Gray interchanger (step 5).
+- **`n = 3`:** evaluation of 2-diagrams and 3-diagrams in a Gray category (step 5). The target
+  structure is defined (§8h).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
   obligation is vacuous until those sides resolve (`eq3` still quantifies over one-event-per-height
