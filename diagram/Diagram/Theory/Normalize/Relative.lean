@@ -1,6 +1,8 @@
 import Diagram.Theory.Normalize.Relative.Correct
 import Diagram.Theory.Normalize.Relative.Glob
 import Diagram.Theory.Normalize.Relative.AgreeN2
+import Diagram.Theory.Normalize.Relative.NfEq
+import Diagram.Theory.Normalize.Relative.Memo
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -14,23 +16,30 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   factors and is least such (`relNorm_deg`, `relNorm_factors`, `relNorm_least`,
   `relNorm_unique`), idempotence (`relNorm_idem`, `absNorm_idem`) and naturality in
   degeneracies (`relNorm_comp_deg`);
-* `Relative/AgreeN2.lean` — agreement with N2's retained singulars for the empty sink
-  (`keep_rigid_eq_nonTriv`);
+* `Relative/AgreeN2.lean`, `Relative/NfEq.lean` — agreement with N2 for the empty sink:
+  the same singulars are retained (`keep_rigid_eq_nonTriv`) and the normal forms are
+  equal (`normZ_rigid_eq_nf`, `absNorm_eq_nf`);
+* `Relative/Memo.lean` — memoised `relNormFast`, proved equal to `relNorm`
+  (`relNormFast_eq`); benchmark in `Tests/Normalize/RelativeBench.lean`;
 * `Relative/Glob.lean` — HRV Lemma `normalisation-invariant` and Proposition
   `normalisation-globular` (`relNorm_globular`, `absNorm_globular`).
 
 ## Deviations from HRV
 
-* Labels live in a *rigid* lawful level (`Lawful`: isomorphisms are identities,
-  PLAN B4); dimension-0 degeneracies are identities, and the isomorphism test is an
-  identity test.  `Lawful.zz` proves `Z(L)` is again rigid and lawful.
+* Labels live in any lawful level (`Lawful`: a category, on valid typed data;
+  non-identity isomorphisms allowed).  Dimension-0 degeneracies are the identities
+  and HRV's isomorphism test is an identity test, so the output is the
+  *identity-normal* form.  It is HRV's normal form exactly when isomorphisms of
+  labels are identities (PLAN B4 `IsoIsEqToHom`, e.g. HRV's ℕ); B0 `Divergence`
+  shows the two differ otherwise.  `Lawful.zz` proves `Z(L)` is again lawful.
 * `Deg` at a successor is the decomposed form of HRV Lemma
   `degeneracy-decomposition` (`NormOps.DegZ`), not the closure of HRV
   Def. `degeneracy-map`.
 * Leastness is proved by induction on the dimension and an explicit block
   induction over unhit heights (`RegDual.block_induction`), not by HRV's pullback of
-  degeneracies; uniqueness follows from rigidity (`deg_antisymm`).
-* Sinks are lists; no memoisation.
+  degeneracies; uniqueness follows from rigidity of degeneracies (`deg_rigid`,
+  `deg_antisymm`), which holds because dimension-0 degeneracies are identities.
+* Sinks are lists.  Memoisation is per call (`relNormFast`); nothing is cached across calls.
 
 ## Errata in `2205.08952` noted along the way
 

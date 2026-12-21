@@ -4,7 +4,7 @@ import Diagram.Theory.Normalize.Interval
 /-!
 # Agreement with N2 for the empty sink
 
-In dimension 1 over a rigid lawful level, absolute normalisation (`norm T []` at
+In dimension 1 over a lawful level, absolute normalisation (`norm T []` at
 `L.zz` from the rigid base) retains exactly the singular heights that N2's
 `Diagram.Theory.Normalize.normalize` retains: the non-trivially labelled ones
 (`keep_rigid_eq_nonTriv`).  Full equality of the normal forms with N2's `nf` is
@@ -43,7 +43,7 @@ theorem ofZigzag_obj_sPos (T : Zigzag L) (j : Fin T.len) :
 
 include hL in
 /-- **Agreement with N2**: for the empty sink, the cospans retained by HRV
-normalisation over a rigid lawful level are exactly N2's non-trivially labelled
+normalisation over a lawful level are exactly N2's non-trivially labelled
 singulars. -/
 theorem keep_rigid_eq_nonTriv [DecidableEq L.Obj] [DecidableEq L.Mor]
     (hid : ∀ f, L.MorOK f → (isId f = true ↔ f = L.id (L.src f)))

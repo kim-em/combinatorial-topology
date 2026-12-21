@@ -33,8 +33,9 @@ DIAGRAM_ALLOWED = {
     "aesop", "Qq", "batteries", "Cli",
 }
 # Module prefixes that must never be imported by (or live in) the Mathlib-only package.
-# `Diagram.TauCeti` and `Diagram.Comparison` belong to `fct`.
-DIAGRAM_FORBIDDEN = {"TauCeti", "FCT", "DocRoles", "Diagram.TauCeti", "Diagram.Comparison"}
+# `Diagram.TauCeti` (module tree `DiagramTauCeti`) and `Diagram.Comparison` belong to `fct`.
+DIAGRAM_FORBIDDEN = {"TauCeti", "FCT", "DocRoles", "Diagram.TauCeti", "DiagramTauCeti",
+                     "Diagram.Comparison"}
 # Reference clones (PLAN §2.1 keys W, Q, H): never a dependency of any build.
 REFERENCE_NAMES = {"Truss", "DifferentialGeometry", "homotopy", "homotopy-rs", "homotopy-core"}
 REFERENCE_URL = re.compile(

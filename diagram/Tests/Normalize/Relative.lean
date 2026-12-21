@@ -1,5 +1,4 @@
 import Diagram.Theory.Normalize.Relative
-import Diagram.Theory.Normalize.Interval
 
 /-!
 # N3 regression tests: HRV relative normalisation
@@ -128,21 +127,15 @@ example : sum2 (relNorm ℕ 2 Wid [ZMap.id Wid]).dom = sum2 Wid := by decide +ke
 /-- Absolute normalisation is relative normalisation for the empty sink. -/
 example : absNorm ℕ 2 W = relNorm ℕ 2 W [] := rfl
 
-/-! ## Agreement with N2 (`Diagram.Theory.Normalize.nf`) for the empty sink -/
-
-instance : DecidableEq L0.Obj := inferInstanceAs (DecidableEq ℕ)
-instance : DecidableEq L0.Mor := inferInstanceAs (DecidableEq (ℕ × ℕ))
+/-! ## Absolute normal forms (agreement with N2's `nf` is the theorem `absNorm_eq_nf`) -/
 
 
-/-- Valid thin 1-diagrams (legs `reg ≤ sing`) used for the comparison. -/
+/-- Valid thin 1-diagrams (legs `reg ≤ sing`). -/
 def n2Cases : List (Zigzag L0) :=
   [T, M, B, pz [0, 0, 0] [0, 1], pz [0, 1, 1, 2] [1, 1, 2], pz [2, 2, 2, 2] [2, 3, 2],
    pz [0, 0, 1, 1, 0] [0, 1, 1, 1], pz [3] [], pz [1, 1, 1, 1, 1] [1, 1, 1, 1]]
 
-example : n2Cases.all (fun X => decide (sum1 (Diagram.Theory.Normalize.nf X) = sum1 (absNorm ℕ 1 X).dom)) =
-    true := by decide +kernel
-
-/-- … and the expected normal forms. -/
+/-- Their normal forms. -/
 example : n2Cases.map (fun X => sum1 (absNorm ℕ 1 X).dom) =
     [([1, 0, 1], [1, 1]), ([1], []), ([1], []), ([0, 0], [1]), ([0, 1, 2], [1, 2]),
      ([2, 2], [3]), ([0, 1, 0], [1, 1]), ([3], []), ([1], [])] := by decide +kernel
@@ -173,5 +166,52 @@ theorem idM_sink : SinkOK (Level.ofPreorder ℕ).zz M [ZMap.id M] := by
 example := relNorm_factors (P := ℕ) (n := 1) M_ok idM_sink _ (List.mem_singleton_self _)
 
 example := relNorm_idem (P := ℕ) (n := 1) M_ok idM_sink
+
+/-- Agreement with N2 (`absNorm_eq_nf`). -/
+example : (absNorm ℕ 1 M).dom = Diagram.Theory.Normalize.nf M := absNorm_eq_nf ℕ M_ok
+
+/-! ## Labels with a non-identity isomorphism: `ℤ/2` as a one-object category -/
+
+/-- `ℤ/2` (as `Bool` under `xor`) as a one-object level: every map is an isomorphism. -/
+def Z2 : Level where
+  Obj := Unit
+  Mor := Bool
+  src _ := ()
+  tgt _ := ()
+  id _ := false
+  comp f g := xor f g
+  ObjOK _ := True
+  MorOK _ := True
+
+theorem Z2_lawful : Lawful Z2 where
+  src_id _ := rfl
+  tgt_id _ := rfl
+  id_ok _ _ := trivial
+  src_ok _ _ := trivial
+  tgt_ok _ _ := trivial
+  src_comp _ _ _ := rfl
+  tgt_comp _ _ _ := rfl
+  comp_ok _ _ _ _ _ := trivial
+  id_comp f _ := by cases f <;> rfl
+  comp_id f _ := by cases f <;> rfl
+  assoc f g h _ _ _ _ _ := by cases f <;> cases g <;> cases h <;> rfl
+
+def z2Ops : NormOps Z2 := NormOps.rigidBase Z2 (fun f => !f)
+
+theorem z2_correct : z2Ops.Correct :=
+  NormOps.rigidBase_correct Z2_lawful _ (by intro f _; cases f <;> simp [Z2])
+
+/-- The identity-normaliser is correct over `ℤ/2` in every dimension. -/
+example (n : ℕ) : (z2Ops.iter n).Correct := z2_correct.iter Z2_lawful n
+
+/-- One cospan with the non-identity isomorphism on both legs. -/
+def X2 (b : Bool) : Zigzag Z2 := ⟨1, fun _ => (), fun _ => (), fun _ => b, fun _ => b⟩
+
+/-- Identity legs are deleted. -/
+example : (z2Ops.zz.norm (X2 false) []).dom.len = 0 := by decide +kernel
+
+/-- Non-identity isomorphism legs are kept: this is the identity-normal form. HRV's
+isomorphism-based normal form would delete this cospan (B0 `Divergence`). -/
+example : (z2Ops.zz.norm (X2 true) []).dom.len = 1 := by decide +kernel
 
 end Tests.Normalize.Relative

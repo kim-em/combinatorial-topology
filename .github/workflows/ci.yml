@@ -58,7 +58,7 @@ jobs:
           lake env lean --run ../scripts/Audit.lean
           --roots Diagram,Tests --modules Diagram
           --pending ../scripts/module-system-pending.txt
-          --forbid TauCeti,FCT,DocRoles,Diagram.TauCeti,Diagram.Comparison --ns Diagram
+          --forbid TauCeti,FCT,DocRoles,Diagram.TauCeti,DiagramTauCeti,Diagram.Comparison --ns Diagram
 
   # Tau Ceti integration package. Slower; caches .lake and Lake's artifact cache.
   fct:
@@ -94,12 +94,15 @@ jobs:
           lake cache get --package=TauCeti --service=TauCetiProject-TauCeti-shared
           --max-revs=1 --mappings-only
           || echo "::warning::No Tau Ceti cache for this pin; building imported modules from source."
-      - name: Build FCT
+      - name: Build FCT and DiagramTauCeti
         working-directory: fct
-        run: lake build FCT
+        run: lake build FCT DiagramTauCeti
+      - name: Headless replay of the Tau Ceti adapter examples and re-proofs
+        working-directory: fct
+        run: ../scripts/replay.sh DiagramTauCeti/Examples/*.lean DiagramTauCeti/Reproofs/*.lean
       - name: Import-closure, module-system and axiom audit
         working-directory: fct
         run: >
           lake env lean --run ../scripts/Audit.lean
-          --roots FCT --modules FCT
-          --pending ../scripts/module-system-pending.txt --ns FCT
+          --roots FCT,DiagramTauCeti --modules FCT,DiagramTauCeti
+          --pending ../scripts/module-system-pending.txt --ns FCT,Diagram.TauCeti
