@@ -1,5 +1,7 @@
 import Diagram.Tactic.MathlibCompat
 import Diagram.Conventional.Lemmas
+import Diagram.Conventional.CoherenceLemmas
+import DiagramCoherence
 
 /-!
 # Layered (generic-position) string diagrams for morphisms in a monoidal category
@@ -147,12 +149,41 @@ register_option diagram.auxCoherence : Bool := {
   descr := "diagram tactics: prove each coherence step as an auxiliary lemma"
 }
 
+register_option diagram.compiledCoherence : Bool := {
+  defValue := true
+  descr := "diagram tactics: try the compiled coherence prover (DiagramCoherence) before `monoidal`"
+}
+
+register_option diagram.compiledCoherence.kernelCheck : Bool := {
+  defValue := false
+  descr := "diagram tactics: check each compiled coherence proof in the kernel before using it, \
+    falling back to `monoidal` if it is rejected (slow: the check waits for the kernel \
+    environment; for debugging the compiled prover)"
+}
+
 /-- Prove `lhs = rhs` where both sides have the same layered diagram, i.e. they differ only by
 structural isomorphisms and by the splitting of `⊗ₘ`. -/
 def proveCoherent (lhs rhs : Expr) : MetaM Expr := perfNode "proveCoherent" do
   if ← withReducible <| isDefEq lhs rhs then return ← mkEqRefl lhs
   let (l', pl) ← split lhs
   let (r', pr) ← split rhs
+  let aux := diagram.auxCoherence.get (← getOptions)
+  -- The compiled prover first (`DiagramCoherence`), Mathlib's `monoidal` as the fallback when the
+  -- goal is outside its fragment.  Its proofs are well typed by construction (it reads only
+  -- operations over the goal's own instances); the kernel checks them with the theorem.
+  if diagram.compiledCoherence.get (← getOptions) then
+    if let some q ← perfNode "compiled" <| Diagram.Coherence.prove? l' r' then
+      let mut p := q
+      if let some pl := pl then p ← mkEqTrans pl p
+      if let some pr := pr then p ← mkEqTrans p (← mkEqSymm pr)
+      let ty ← mkEq lhs rhs
+      let ok ← if diagram.compiledCoherence.kernelCheck.get (← getOptions) then
+          perfNode "kernel" <| Diagram.Coherence.kernelAccepts ty p
+        else pure true
+      if ok then
+        if aux then return ← perfNode "auxLemma" <| mkAuxTheorem ty p
+        return p
+      trace[Diagram.perf] "compiled coherence proof rejected by the kernel"
   let m ← mkFreshExprMVar (← mkEq l' r')
   try closeByMonoidal m.mvarId!
   catch ex => throwError "diagram: the two sides are not equal up to coherence:{indentExpr lhs}\
@@ -162,7 +193,7 @@ def proveCoherent (lhs rhs : Expr) : MetaM Expr := perfNode "proveCoherent" do
   if let some pr := pr then p ← mkEqTrans p (← mkEqSymm pr)
   -- Coherence proofs are large; checking each as its own auxiliary lemma keeps the proof term of
   -- the theorem small (and identical coherence steps are shared).
-  if diagram.auxCoherence.get (← getOptions) then
+  if aux then
     p ← perfNode "auxLemma" <| mkAuxTheorem (← mkEq lhs rhs) p
   return p
 

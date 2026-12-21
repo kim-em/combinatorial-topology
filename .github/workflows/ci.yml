@@ -56,7 +56,7 @@ jobs:
         working-directory: diagram
         run: >
           lake env lean --run ../scripts/Audit.lean
-          --roots Diagram,Tests --modules Diagram
+          --roots Diagram,DiagramCoherence,Tests --modules Diagram,DiagramCoherence
           --pending ../scripts/module-system-pending.txt
           --forbid TauCeti,FCT,DocRoles,Diagram.TauCeti,DiagramTauCeti,Diagram.Comparison --ns Diagram
 
