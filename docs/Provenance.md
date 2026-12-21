@@ -53,6 +53,18 @@ encoding was adopted.
 No algorithm from H is used. No snippet from W, H or Q appears in this repository's `fct/FCT/Truss/`
 sources.
 
+## `fct/FCT/Geometry/`: cubical completion (G1)
+
+No code was copied from W. Its files `TT/CubicalTower.lean`, `CompactifiedStage.lean` and
+`Compactification.lean` (at `106bcab`) were read for statements; `TT/CompletedBordism.lean`,
+`IntervalCompletion.lean` and `CompletionComposition.lean` were not consulted.
+
+| ID | Native location | Origin | What was used | Modifications |
+|---|---|---|---|---|
+| P27 | `FCT.Truss.STower.completion`, `STower.Completion`, `Bundle.stage`, `stageIncl`, `stageRetr` (Completion.lean); `OneTrussStr.Cpl.retr` (IntervalCompletion.lean) | Wei's thesis Constr 3.4, A.15; W `TT/CubicalTower.lean:13,20,31` (`Completion`, `properties`, `exists_completion`), `TT/CompactifiedStage.lean:13,44` (`closeOver A r`, `Stage`), `TT/Compactification.lean:61` (`retractCell`, docstring: added endpoints go to the neighbouring regular cell) | The stagewise shape: the top bundle is pulled back along the lower retraction and each fibre is completed; the inclusion lies over `i`, the retraction over `r`; the list of properties (closed, `r ∘ i = id`, `i ∘ r ≤ id`, lower set for open towers); the retraction of a new end to the adjacent regular end. | Own encoding: intrinsic fibres (no coordinates, no index formulas), the stage factored as fibrewise completion of the pullback `r^* p`, one canonical construction by recursion on snoc towers instead of an inductive witness, arbitrary base posets and endpoint types. |
+| P28 | `FCT.Truss.IsBordism.cplRel`, `SingMap.cpl`, `cplRel_iff_le`, `cplRel_trans`, `cplRel_retr` (IntervalCompletion.lean) | DD Lemma 2.51 (via P9 and `FCT.Truss.SingMap`) | Completing a bordism by extending its singular map with the new ends sent to the frame ends. | Ours. W extends bordisms by an existence lemma (`exists_bordism`, not consulted); here identity, composition and transitivity of the completed total order all reduce to singular determination (`eq_of_sing`). |
+| P29 | `FCT.Truss.STower.Completion.mem_range_incl_iff`, `retr_preimage_eq_upperClosure`, `retr_preimage_inter_range`, `incl_label`, `STower.completion_marking` (Completion.lean) | W `TT/Compactification.lean:19,28,41` (`mem_range_iff_fixed`, `preimage_eq_upperClosure`, `preimage_inter_range`), `TT/CubicalTower.lean:59,68` (`extends_label`, `marked_stage`) | Statements (A.16) and their short proofs, which were read. The native proofs are the evident ones and have the same structure: `incl_label` rewrites `r ∘ i` to the identity as W's does. | Stated for `STower.Completion`; names chosen independently (`completion_marking` rather than W's `marked_stage`). Apache-2.0, no notice file. |
+
 ## `diagram/`: contraction and expansion (K4, K5)
 
 Ideas and algorithm structure from H (`homotopy-core/src/contraction.rs`, `scaffold.rs`) and RV
