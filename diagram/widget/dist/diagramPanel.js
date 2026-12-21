@@ -798,6 +798,7 @@ function SliceSvg({ scene, settings, small, selected, onPick }) {
     if (!vertex(i) || s.dim > 0 && b.codim[i] === 0) return;
     const sel = sameOcc(p.occ, selected);
     const name = genName(scene, p.gen);
+    const r = (sel ? 8 : 6) * Math.max(z, 0.6), tx = small ? 6 : 9, hr = Math.max(r, tx + 1);
     nodes.push(/* @__PURE__ */ jsxs2(
       "g",
       {
@@ -811,18 +812,30 @@ function SliceSvg({ scene, settings, small, selected, onPick }) {
         style: { cursor: onPick ? "pointer" : void 0 },
         children: [
           /* @__PURE__ */ jsx2("title", { children: `${name} (dim ${p.dim}) at ${p.occ.map(heightName).join(" ")}` }),
+          onPick && /* @__PURE__ */ jsx2(
+            "rect",
+            {
+              className: "nslice-hit",
+              x: X(i) - hr,
+              y: Y(i) - hr,
+              width: 2 * hr,
+              height: 2 * hr,
+              rx: hr / 2,
+              fill: "transparent"
+            }
+          ),
           /* @__PURE__ */ jsx2(
             "circle",
             {
               cx: X(i),
               cy: Y(i),
-              r: (sel ? 8 : 6) * Math.max(z, 0.6),
+              r,
               fill: genColour(p.gen),
               stroke: sel ? FG : "none",
               strokeWidth: 2
             }
           ),
-          /* @__PURE__ */ jsx2("text", { x: X(i) + (small ? 6 : 9), y: Y(i) + 4, fontSize: small ? 9 : 12, fill: FG, children: name })
+          /* @__PURE__ */ jsx2("text", { x: X(i) + tx, y: Y(i) + 4, fontSize: small ? 9 : 12, fill: FG, children: name })
         ]
       },
       `p${i}`
