@@ -258,3 +258,7 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.evalNFT_heq_of_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.evalNFT_heq_of_equivalent
+
+/-- info: 'Diagram.Internal.Eval.Gens2.evalSeq_swap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2.evalSeq_swap
