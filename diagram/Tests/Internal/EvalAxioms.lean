@@ -230,3 +230,11 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Typing.UnitDel.unitDel_uf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Typing.UnitDel.unitDel_uf
+
+/-- info: 'Diagram.Typing.UnitDel.unitDelM_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.unitDelM_ok
+
+/-- info: 'Diagram.Typing.UnitDel.unitDelM_nat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.UnitDel.unitDelM_nat
