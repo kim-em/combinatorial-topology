@@ -340,4 +340,42 @@ theorem IsSection.exists_step [DecidableEq B] (hc : ∀ y, (p.fibre y).IsClosed)
     (fun i hi hki => (show d.1 ≤ v k from hdlt.le).trans (hv.2 k hk i hi hki.le))⟩
   exact (hv.2 i hi j hj (hbelow i hi hik)).trans had
 
+/-! ### Order of sheets -/
+
+/-- **Sheets do not cross**: frame order of singular elements is kept along sheets. -/
+theorem fLE_up (hc : ∀ y, (p.fibre y).IsClosed) {x y : B} (hxy : x ≤ y)
+    {s s' : {e : E // p.proj e = x}} (hs : (p.fibre x).dim s = 0) (hs' : (p.fibre x).dim s' = 0)
+    (hss' : (p.fibre x).FLE s s') (h1 : p.proj (p.up s.1 y) = y) (h2 : p.proj (p.up s'.1 y) = y) :
+    (p.fibre y).FLE ⟨p.up s.1 y, h1⟩ ⟨p.up s'.1 y, h2⟩ := by
+  have hsd : p.dim s.1 = 0 := by rw [dim_mk]; exact hs
+  have hsd' : p.dim s'.1 = 0 := by rw [dim_mk]; exact hs'
+  have hx : p.proj s.1 ≤ y := s.2.symm ▸ hxy
+  have hx' : p.proj s'.1 ≤ y := s'.2.symm ▸ hxy
+  rcases eq_or_ne s s' with rfl | hne
+  · exact le_rfl (α := (p.fibre y).Fr)
+  refine le_of_not_gt (α := (p.fibre y).Fr) fun h => ?_
+  exact (p.arrow hxy).bimono (fLT_of_fLE_of_ne _ hss' hne) h (up_spec hc hsd hx).2
+    (up_spec hc hsd' hx').2
+
+/-- **Elements above a regular element lie between the sheets of its frame neighbours.** -/
+theorem fLE_up_of_le (hc : ∀ y, (p.fibre y).IsClosed) {x y : B} (hxy : x ≤ y)
+    {c a c' : {e : E // p.proj e = x}} (hca : (p.fibre x).FCov c a) (hac : (p.fibre x).FCov a c')
+    (hcd : (p.fibre x).dim c = 0) (hcd' : (p.fibre x).dim c' = 0)
+    {e : {e : E // p.proj e = y}} (hae : a.1 ≤ e.1)
+    (h1 : p.proj (p.up c.1 y) = y) (h2 : p.proj (p.up c'.1 y) = y) :
+    (p.fibre y).FLE ⟨p.up c.1 y, h1⟩ e ∧ (p.fibre y).FLE e ⟨p.up c'.1 y, h2⟩ := by
+  have hsd : p.dim c.1 = 0 := by rw [dim_mk]; exact hcd
+  have hsd' : p.dim c'.1 = 0 := by rw [dim_mk]; exact hcd'
+  have hx : p.proj c.1 ≤ y := c.2.symm ▸ hxy
+  have hx' : p.proj c'.1 ≤ y := c'.2.symm ▸ hxy
+  refine ⟨le_of_not_gt (α := (p.fibre y).Fr) fun h => ?_,
+    le_of_not_gt (α := (p.fibre y).Fr) fun h => ?_⟩
+  · exact (p.arrow hxy).bimono ((p.fibre x).fLT_of_fCov hca) h (up_spec hc hsd hx).2 hae
+  · exact (p.arrow hxy).bimono ((p.fibre x).fLT_of_fCov hac) h hae (up_spec hc hsd' hx').2
+
+/-- The bottom section: the frame-first element over each point. -/
+lemma isSection_fmin (hc : ∀ y, (p.fibre y).IsClosed) (C : Finset B) :
+    p.IsSection C fun x => ((p.fibre x).fmin).1 :=
+  ⟨fun x _ => ((p.fibre x).fmin).2, fun _ _ _ _ hxy => fmin_le_fmin hc hxy⟩
+
 end FCT.Truss.Bundle
