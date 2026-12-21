@@ -28,6 +28,7 @@ public import Diagram.Typing.ConeBdry
 public import Diagram.Typing.Orient
 public import Diagram.Typing.OrientCone
 public import Diagram.Typing.OrientAgree
+public import Diagram.Typing.OrientBubble
 public import Diagram.Typing.WhiskerDec
 public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
@@ -84,7 +85,8 @@ atomic cones in `ConesTyped`; what compilation records about atomic cones in `Co
 over extended signatures in `CheckExt`; the apex of atomic cones and non-degeneracy in
 `ConeApex`, and the theorems without the non-degeneracy hypothesis in `Lawful`; atomic cones
 typed from typed boundaries in `ConeBdry`; negative and zero orientations of invertible
-generators in `Orient`, and the inverse of an atomic cone typed in `OrientCone`; attach and
+generators in `Orient`, and the inverse of an atomic cone typed in `OrientCone`; the bubble typed once checked in
+`OrientBubble`; attach and
 tensor from checks alone in `AttachTyped`; composing shifts in
 `ShiftComp`); unit-free diagrams are normal (`Rigid`), deleting the weak units of a 1-diagram
 (`UnitDel`) and along globular maps (`UnitDelM`), normal 2-diagrams have no weak unit in a slice
