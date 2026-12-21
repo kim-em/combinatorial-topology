@@ -16,6 +16,8 @@ Builds on `docs/DiagrammaticCoherence-notes.md` §2.
 | `Examples/BraidedRigid.lean` | A commutative monoid in the free *braided* category (`PresentedBraided`), evaluated in any braided `D`; an involution in the free *rigid* category (`PresentedRigid`) whose mate is an involution, evaluated in any rigid `D`. |
 | `Reflect.lean` (`module`) | `diagram_reflect`: a goal of a braided `C` as the same equation in `(sig C id).FreeBraided`, with a checked transport (§5). |
 | `Examples/Reflect.lean` (`module`) | Hexagons, naturality with an opaque arrow, unitors under `monoidal`, `⊗≫` and `tensorμ`, all reflected and closed in the free category; a rejection test. |
+| `Refute.lean` (`module`) | `diagram_refute`: a kernel-checked report that a braided goal is not a consequence of the braided axioms, by `FreeBraided.exponentSum` (§6). |
+| `Examples/Refute.lean` (`module`) | Double crossings, inverse braidings, weighted crossings, occurrence counts of a strand-changing arrow, and the "no invariant" and rejection messages, under `#guard_msgs`. |
 | `Reproofs/PivotalTrace.lean` | Re-proofs of `TauCeti.leftTrace_comm` and `TauCeti.leftTrace_rightAdjointMate` by rotation moves; `#assert_same_statement` identical, `#audit_forbidden` clean, standard axioms; negative tests. |
 
 ## 2. `diagram_presentation`
@@ -123,7 +125,8 @@ their interpretations, with an opaque goal atom interpreted by its original Lean
   `arr : ι → Arrow C` of arrows of `C` between formal tensor words. One signature and one functor
   (`interp C arr`, which is `FreeBraided.lift id _`) serve every goal, so no signature is generated
   per goal. Reflection takes all arrows (`arr = id`). A finite family, such as `Fin n` indexing the
-  goal's own arrows, is for invariants that need a condition on every coupon (`exponentSum`).
+  goal's own arrows, is for invariants that need a condition on every coupon (`exponentSum`,
+  §6, uses `listArr L : ℕ → Arrow C` for a list `L`).
 * **Reading.** `≫`, `𝟙`, `◁`, `▷`, `⊗ₘ`, `α_`, `λ_`, `ρ_` and `β_` (both directions) are read as
   the same operations of the free category. `⊗≫` and `tensorμ` are unfolded. `⊗𝟙` and the
   isomorphism builders (`≪≫`, `.symm`, `Iso.refl`, `whiskerLeftIso`, `whiskerRightIso`, `⊗ᵢ`) are
@@ -140,7 +143,28 @@ their interpretations, with an opaque goal atom interpreted by its original Lean
   covers objects only. So reflection moves a goal but does not decide it. Such theorems belong to
   R/DiagrammaticCoherence §§2–3, not to the tactic layer. What reflection buys is a category whose
   only equations are the braided axioms. Invariants of it, such as `FreeBraided.exponentSum`,
-  therefore refute an equation soundly. That is the planned next step: a kernel-checked "not
-  derivable from the braided axioms" for invalid edits such as an unlicensed double crossing.
-  Automatic proof of permutation-braid goals is planned on the `diagram/` side.
+  therefore refute an equation soundly (§6). Automatic proof of permutation-braid goals is
+  planned on the `diagram/` side.
+
+## 6. Refutation by exponent sums (`diagram_refute`)
+
+`diagram_refute` reports, for a goal `lhs = rhs` of a braided `C`, that the equation is not a
+consequence of the braided axioms, with the invariant that shows it. It never closes the goal.
+
+* **Signature.** A first pass of the §5 reader collects the goal's opaque arrows `L` (deduplicated
+  syntactically). A second pass reads both sides into `(sig C (listArr L)).FreeBraided`, where
+  arrow `k` is the coupon `k`.
+* **Invariants.** Tau Ceti's `FreeBraided.exponentSum w fc hw`, a functor to `ℤ`, where `hw` asks
+  that every coupon preserve the object weight `w`.
+  * Signed crossings (`w = wOne`, `fc = 0` on `L`): `β_ X Y` counts `|X| * |Y|`, its inverse
+    the negative. It is tried only when every arrow of the goal keeps its number of strands
+    (`hw_list`, `bal_cons`).
+  * Occurrences of arrow `k` (`w = wZero`, `fc = occ k`), always balanced (`hw_zero`).
+* **Certificate.** `ne_of_es`: the reflected morphisms differ, from the two exponent sums (built
+  from the `es_*` lemmas) and `decide` on the integers. The term is checked by `addDecl` in a
+  scratch environment before the tactic reports, so the message is backed by the kernel.
+* **Scope.** "Different in the free category" means "not provable from the braided axioms with
+  the arrows as unrelated generators". The equation may still hold in a particular `C`, for
+  example when `C` is symmetric or the arrows satisfy relations. Equal invariants prove nothing:
+  the tactic then says that no invariant separates the sides.
 
