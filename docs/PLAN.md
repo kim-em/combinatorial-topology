@@ -226,7 +226,7 @@ Directory `Trusses`, metadata `topic = "math.CT"`, `core = true`. Proposal for t
 
 ### 5.1 Package graph and migration rules
 
-The implementation repository ([kim-em/combinatorial-topology](https://github.com/kim-em/combinatorial-topology)) has two Lake packages. `diagram/` requires only Mathlib and holds `Diagram.Core` through `Diagram.Widget` plus `Tests/`. `fct/` requires `diagram` (by path) and T, and holds the `FCT.*` modules, `Diagram.Comparison` and `Diagram.TauCeti`. Both pin Lean `v4.38.0-rc2` and the Mathlib revision T's `main` requires (§2.1 rows I, T, M), so one Mathlib build serves both. An arrow below means “imports”. Build only the requested target, capping parallelism with `LEAN_NUM_THREADS` (Lake has no `-j`).
+The implementation repository ([kim-em/combinatorial-topology](https://github.com/kim-em/combinatorial-topology)) has two Lake packages. `diagram/` requires only Mathlib and holds `Diagram.Core` through `Diagram.Widget` plus `Tests/`. `fct/` requires `diagram` (by path) and T, and holds the `FCT.*` modules and the `DiagramTauCeti` library (a separate top-level name, since Lake resolves every `Diagram.*` module to the `diagram` package). Both pin Lean `v4.38.0-rc2` and the Mathlib revision T's `main` requires (§2.1 rows I, T, M), so one Mathlib build serves both. An arrow below means “imports”. Build only the requested target, capping parallelism with `LEAN_NUM_THREADS` (Lake has no `-j`).
 
 ```
 Diagram.Core       → Lean/Std                 finite codes, codecs, total checks
@@ -237,8 +237,8 @@ Diagram.Widget     → Tactic + ProofWidgets + local frontend assets
 FCT.Truss          → Mathlib + scoped T APIs  fresh truss theory
 FCT.Geometry       → FCT.Truss + TauCeti     cells, meshes, stratifications, PL pairs
 FCT.Surfaces       → Geometry + native PL filling theorem
-Diagram.Comparison → Theory + FCT.Truss      comparisons of native formalizations
-Diagram.TauCeti    → Conventional + TauCeti  tensor signatures, presentations, pivotal structures
+Diagram.Theory.Comparison → Theory      comparisons of native formalizations (Mathlib-only, in `diagram/`)
+DiagramTauCeti     → Conventional + TauCeti  tensor signatures, presentations, pivotal structures
 ```
 
 Add a Lake package only where optional dependencies would otherwise be fetched transitively. **One-pin gate:** `diagram`, `fct`, T and the §8.4 citations resolve to one Mathlib revision. I0 and R0 verify this at M0 and after every pin move, which follows T. Keep the ordinary build free of T and FCT. Headless replay needs no Node, GPU, Rust or network. No build depends on W, H or Q. Frontend build and distribution follow §9.3. Keep widget registration in a separate import. If a T theorem is needed to give a feature its advertised semantics, expose that feature only through the integration import until its proof is portable.
