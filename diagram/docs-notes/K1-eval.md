@@ -58,6 +58,7 @@ exactly (§8).
 | `Tests/Internal/EvalResolve3.lean` | `Mon` is tagged in dimension 3; the associator cell resolves to one 3-event; its cone shifted by one letter resolves on `f f f f`; unshifted and identity cospans are rejected (kernel `decide`); the cell's value in the Gray model and its independence of the resolution. |
 | `Tests/Internal/EvalCtr.lean` | Contraction codes: the hand-written `EH` contractions, and K4's `contractBase` on beads and on a generator with a two-letter source. A typed contraction of `a ; b` and its merged height; the wrong order is rejected. The contraction values of the `EH` scalars in any Gray category. |
 | `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
+| `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -1046,11 +1047,31 @@ checks on the presentation: `Resolvable` (§8), `Tagged`, `Tagged3`, `Tagged3Bwd
 (`Cell.resolve3H?_isSome_of_typed3`, `eval3_wellDefined_of_typed3`). With K2's `cone3_classify`,
 the classification reduces to `MergeCover` and `hB3` (`Cell.resolve3H?_isSome_of_mergeCover`).
 
+## 8zb. Codes of typed event lists and trees pass the checker
+
+`Eval/TreeCheck.lean`.
+
+* `atom2_check`: the atomic cone of a 2-generator, on its declared source, is checked (from its
+  compilation, `compileCell_inv`, `check_ext`).
+* `ev_check`: the code of an event typed on a checked word is the atomic cone whiskered by the words
+  on its two sides (`check_whiskerRight0_one`, `check_whiskerLeft0_one`), so it checks. Its target
+  is the word after the event (`slices_heights`).
+* `seq_check`: the code of a typed event list checks, with the word after the events as target
+  (`Diag.comp_ok`). `FTree.OK.check`: so does the code of a typed formation tree.
+
+The word is a checked 1-diagram whose source point is positive and has the id of the start point.
+Points are read through their ids, so two decidable checks on the presentation are needed:
+generators with the same id are equal (`GenIdsUnique`, `genIdsUniqueB`), and the declared source
+of every 2-generator starts at a positive point (`SrcPos`, `srcPosB`). With `AtomBdry` and
+`AtomCone`, these are the hypotheses.
+
+Whiskering along the 0-boundary keeps codes checked in every dimension (`whiskerRight0_check`,
+`whiskerLeft0_check`, from K2's `whiskChecks` at `m = 0`). So K2's `localTyped_whiskerRight0`
+and `localTyped_whiskerLeft0` hold with no hypothesis on the check of the whiskered code
+(`localTyped_whiskerRight0'`, `localTyped_whiskerLeft0'`).
+
 ## 9. Not done (next deliveries)
 
-- That a typed tree's code passes the core checker (`Diag.check`). Composition is
-  `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
-  the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - **`n = 3`:** the classification of the cones of a checked, typed 3-cell (`ConeClassified`,
   K2's `cone3_classify`, conditional on `MergeCover`); given it, the resolution theorem is done
   (§8za).

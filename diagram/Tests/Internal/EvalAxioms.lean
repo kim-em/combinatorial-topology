@@ -16,6 +16,7 @@ import Diagram.Internal.Eval.HeightSplice
 import Diagram.Internal.Eval.Window
 import Diagram.Internal.Eval.Resolve3Checked
 import Diagram.Internal.Eval.Resolve3Typed
+import Diagram.Internal.Eval.TreeCheck
 
 /-!
 # Axiom audit of K1-eval
@@ -529,3 +530,35 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_mergeCover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Cell.resolve3H?_isSome_of_mergeCover
+
+/-- info: 'Diagram.Internal.Eval.atom2_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.atom2_check
+
+/-- info: 'Diagram.Internal.Eval.ev_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.ev_check
+
+/-- info: 'Diagram.Internal.Eval.seq_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.seq_check
+
+/-- info: 'Diagram.Internal.Eval.FTree.OK.check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.FTree.OK.check
+
+/-- info: 'Diagram.Internal.Eval.whiskerRight0_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.whiskerRight0_check
+
+/-- info: 'Diagram.Internal.Eval.whiskerLeft0_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.whiskerLeft0_check
+
+/-- info: 'Diagram.Internal.Eval.localTyped_whiskerRight0'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.localTyped_whiskerRight0'
+
+/-- info: 'Diagram.Internal.Eval.localTyped_whiskerLeft0'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.localTyped_whiskerLeft0'
