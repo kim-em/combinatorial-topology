@@ -25,7 +25,7 @@ command     ::= "select" selector
               | "start" term                     -- internal only, must be the first step
               | "attach" ident "at" boundary ("#" num)?  -- internal only; "#k": k-th occurrence, 1-based
               | "contract" "at" end height num ("bias" bias)? "smooth"? ("in" height+)?  -- internal only (K4)
-              | "expand" "at" end height height ("forward" | "backward") ("in" height+)? ("#" num)?
+              | "expand" "at" end height height ("forward" | "backward") "smooth"? ("in" height+)? ("#" num)?
                                                  -- internal only (K5); "#k": k-th checked candidate, 1-based
 terminal    ::= "close"                          -- conventional
               | "finish" term                    -- internal
@@ -69,6 +69,7 @@ block and after each rewriting step. "Before" and "after" refer to the displayed
 | `contract at b sI 2 bias β [in p]` | `Cell` | as above, with the biased colimit: `β` orders the unordered components of `s_I` above (`higher`), below (`lower`) or level with (`same`) those of `s_{I+1}` | as above |
 | `expand at target h₀ h₁ d [in p] [#k]` | `Cell` | the target's slice at `p` has exactly one (or, with `#k`, at least `k`) checked expansions at `(h₀, h₁)` in direction `d` | current cell := cell followed by the cospan `⟨id, w⟩`; its target is expanded |
 | `expand at source h₀ h₁ d [in p] [#k]` | `Cell` | as above, for the source | current cell := the cospan `⟨w, id⟩` followed by the cell; its source is expanded |
+| `expand at b h₀ h₁ d smooth in p [#k]` | `Cell` | as above, with a path; the propagation removes each new source cospan that is redundant | as above |
 | `finish t` | `Cell` | the current cell's target is `t` structurally (`StructEq`) | the requested `Cell` is constructed |
 
 `close` never constructs a cell and `finish` never proves an equation. A step's indices always
@@ -133,6 +134,12 @@ redundant (`Diagram.Internal.Contract.smoothing`). `s` must pass the expansion c
 (`checkExpand`) on the contracted boundary, and the whole move cell passes the gates below. When
 nothing is redundant, `s = id` and the step is the plain contraction. Smoothing at a path is
 `unsupported/smooth`.
+
+Interface change (additive): an optional `smooth` on `expand` with a path. `expand … smooth in p`
+propagates as homotopy-rs does (`expand_propagate` with `normalize`): when both legs of a cospan
+factor and the new source cospan `⟨h, h'⟩` is redundant (`h = h'`, redundant), it is removed (a
+unit cone). Without `smooth` it is kept, and the step is unchanged. `smooth` without a path is
+`unsupported/smooth`, because a top-level expansion does not propagate.
 
 Each move passes, in order: its checker (`checkContract`, `checkContract0`, `Rew.check` below
 the top level; `checkExpand`), `Diag.check` of the move cell, the typing gate `checkLocal` of
@@ -240,7 +247,7 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `move/no-colimit` | internal: `contract` has no (found, or proved absent) colimit | `the singular heights have no colimit …` (the reason) |
 | `unsupported/colimit` | internal: `contract` meets two distinct labels of maximal dimension (a least upper bound, if any, depends on the signature) | `two distinct labels share the maximal dimension: …` |
 | `unsupported/orientation` | internal: `contract` meets one generator of maximal dimension with several orientations (counted as homotopy-rs does; the core has no arrow between orientations of one generator) | `the points of maximal dimension are generator {g} with several orientations; …` |
-| `unsupported/smooth` | internal: `contract … smooth` with an `in` path | `smoothing is supported for a contraction at the top level only (no `in` path)` |
+| `unsupported/smooth` | internal: `contract … smooth` with an `in` path, or `expand … smooth` without one | `smoothing is supported for a contraction at the top level only (no `in` path)`, `smoothing applies to an expansion propagated through a path (`in h …`)` |
 | `unsupported/bias` | internal: `contract … bias` with other than two cospans | `a bias is supported for a contraction of two cospans only` |
 | `move/no-expansion` | internal: `expand` has no candidate | the reason (`no component …`, `single component …`, …) |
 | `type/untyped` | internal: the move cell fails the typing gate | `the {move} is not locally typed: it is not a homotopy of the presentation` |
