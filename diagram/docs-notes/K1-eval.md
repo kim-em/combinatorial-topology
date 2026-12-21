@@ -7,8 +7,9 @@ events, and the binary interchanger.
 **Release label.** The internal mode is still the *free-presentation release*: evaluation is
 established for stated models of dimension `n ≤ 2` and for checked 2-cells that resolve into
 heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in its slices
-resolves (`Cell.resolveH?_isSome_of_typed`, §8). Soundness of N4 normalisation for evaluation
-and `n = 3` are not established. Diagrams with weak units under their cones do not resolve
+resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
+with no weak unit and no identity level (§8a). Soundness of N4 for general cells and `n = 3` are
+not established. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -24,12 +25,14 @@ exactly (§8).
 | `Diagram/Internal/Eval/Place.lean` | `Placed` (the cones of the two legs of a cospan on common gaps), `split_first`, `placed_of_splice`. |
 | `Diagram/Internal/Eval/Chain.lean` | `shiftEvs_shiftEvs`, `shift_atomCone`, `AtomPair`, `AtomPair.bdry`, `height_of_placed`. |
 | `Diagram/Internal/Eval/ResolveTyped.lean` | `AtomCone`/`atomConeB`. `atom2_of_coneOf`, `atom1_of_coneOf`, `letter?_inv`, `wEnd_slice`. `slices_source`, `checkR_cones`. `Resolvable`, `RaisesTwo`, `slice_letters`, `height_of_typed`, `hchain_of_typed`. `unitFree`, `unitFree_sound`, `Cell.resolveH?_isSome_of_typed`. |
+| `Diagram/Internal/Eval/Normal.lean` | `levelFree`, `uf2_dec`, `nfZ_eq_nf`, `decD_of_decV`, `eq_of_equivalent`, `Cell.ext_code`, `evalCellH_eq_of_equivalent`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
 | `Tests/Internal/EvalHeight.lean` | The contracted beads (RV Example 1): one height, read back by `resolveH`, with the value of the uncontracted diagram. |
 | `Tests/Internal/EvalGComp.lean` | The trees `(m ▷ f) ; m` and `f ◁ m`, their events and codes; the whiskering law on `f ◁ m ▷ f`. |
 | `Tests/Internal/EvalResolve.lean` | Checked, locally typed 2-diagrams that `resolve` or `resolveH` reject: an identity level, and a weak unit under a cone. The presentation checks, a `Split` height, and `(f m) ; m` resolved through an `HChain` built by hand and by the resolution theorem (`fmm_resolves`). |
+| `Tests/Internal/EvalNormal.lean` | The interchanger on `f f f f`: both sides unit-free and level-free, and not `Equivalent` (`interchange_not_equivalent`). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -206,6 +209,21 @@ generator (`slice_word`). The geometry has three steps.
   slice at its index, and `atomConeB` checks that the atomic cone's leg starts at the declared
   source point.
 
+## 8a. N4 equivalence on normal codes
+
+`Eval/Normal.lean`. A checked 2-code with no weak unit in any slice and no identity level
+`⟨[], []⟩` (`levelFree`) decodes to a dense diagram that is unit-free in every dimension
+(`uf2_dec`). The legs of a level decode to identities only if both cone lists are empty, by
+injectivity of decoding on checked rewrites. Unit-free diagrams are their own normal forms
+(`nf_of_uf`). K2's normal form `nf` is N4's `nfZ` (`nfZ_eq_nf`, from
+`normZ_rigid_eq_normalizeZ`). So two such codes with `Equivalent` decodings have equal
+decodings, and decoding is injective on checked codes, so they are equal (`eq_of_equivalent`).
+On a tagged presentation, equal codes have equal evaluation (`evalCellH_eq_of_equivalent`).
+
+On this class N4 equivalence is equality of codes, and evaluation identifies more. The
+interchanger on `f f f f` has equal values in every strict 2-category, and its two sides are not
+`Equivalent` (`Tests/Internal/EvalNormal.lean`). The five relations of PLAN §2.2 stay apart here.
+
 ## 9. Not done (next deliveries)
 
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
@@ -215,7 +233,10 @@ generator (`slice_word`). The geometry has three steps.
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - Order independence for heights of more than two events (any linear order of the events of a
   height has the value of `flat`). The two-event case is `evalSeq_interchange`.
-- **Soundness for normalisation (step 4):** N4 `Equivalent` implies equal evaluation.
+- **Soundness for normalisation (step 4), general cells:** N4 `Equivalent` implies equal
+  evaluation when identity levels or weak units occur. The normal class is §8a. Identity levels:
+  show that the code with its levels dropped decodes to the normal form, and that empty heights
+  evaluate to identities. Weak units: evaluate through the normal form.
 - **`n = 3`:** the Gray interchanger (step 5).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the
