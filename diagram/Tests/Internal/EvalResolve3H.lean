@@ -7,12 +7,13 @@ import Tests.Internal.EvalResolve3
 
 * **`EH`.** The interchange contraction `a ; b ⇛ side` and the half braid `a ; b ⇛ b ; a`
   (contract, then expand) resolve into cospan steps (`Cell.resolve3H?`). The half braid is the
-  contraction with the left event first, then the expansion with the right event first. Their
+  contraction with the left event first (a forward cone, kept by the backward leg), then the
+  expansion with the right event first (a backward cone, kept by the forward leg). Their
   values exist in any Gray category, and do not depend on the resolution.
 * **A 3-generator next to an interchanger.** On `a a` with `α ⇛ β`, the 3-generator applied to the
   first bead and then the contraction of the two beads form a checked 3-cell, which resolves into
-  a generator step and a cospan step.
-* **`Mon`.** The associator cell resolves into one generator step, as with `resolve3`.
+  a step of one 3-cell in each leg and a contraction step.
+* **`Mon`.** The associator cell resolves into one step: a 3-cell on two heights, in each leg.
 -/
 
 open Diagram.Core Diagram.Internal Diagram.Internal.Eval CategoryTheory
@@ -29,12 +30,12 @@ def interchangeCell : Cell EH 3 ab side := ⟨interchange, by decide, by decide�
 
 /-- It reads as one cospan: a contraction with the left event first, and an identity. -/
 example : (Cell.resolve3H? interchangeCell).map (fun r => (r.hs, r.L)) =
-    some ([[(0, 1)], [(0, 2)]], [.cosp (some cab) none]) := by decide +kernel
+    some ([[(0, 1)], [(0, 2)]], [⟨[cab.toMergeG], []⟩]) := by decide +kernel
 
 /-- The half braid: the contraction, then the expansion into `b ; a`. -/
 example : (Cell.resolve3H? halfBraidCell).map (fun r => (r.hs, r.L, steps3Apply EH r.hs r.L)) =
     some ([[(0, 1)], [(0, 2)]],
-      [.cosp (some cab) none, .cosp none (some ⟨0, (0, 1), (0, 2), false⟩)],
+      [⟨[cab.toMergeG], []⟩, ⟨[], [⟨0, 2, true, [.ev 0 1 1, .ev 0 2 0]⟩]⟩],
       [[(0, 2)], [(0, 1)]]) := by decide +kernel
 
 /-- `resolve3` does not read the half braid: its cospans are not 3-generators. -/
@@ -65,8 +66,7 @@ noncomputable example (r : Resolution3H halfBraidCell) := evalCell3H (G3 o α β
 /-- It does not depend on the resolution. -/
 example (r r' : Resolution3H halfBraidCell) :
     HEq (evalCell3H (G3 o α β) r) (evalCell3H (G3 o α β) r') :=
-  evalCell3H_unique _ (tagged_of_taggedB EH (by decide +kernel))
-    (tagged3_of_tagged3B EH (by decide +kernel)) r r'
+  evalCell3H_unique _ (tagged_of_taggedB EH (by decide +kernel)) r r'
 
 /-! ## A 3-generator next to an interchanger -/
 
@@ -91,11 +91,22 @@ def genThenCtrCell : Cell Bead3 3 beads (Diag.mk (diagram% Bead3 (a a))
     ((heightsCode Bead3 [[(0, 3), (1, 2)]]).getD [])) := ⟨genThenCtr, by decide +kernel, by decide +kernel⟩
 
 example : (Cell.resolve3H? genThenCtrCell).map (fun r => r.L) =
-    some [.gen (0, 0, 4), .cosp (some ⟨0, (0, 3), (1, 2), true⟩) none] := by decide +kernel
+    some [⟨[⟨0, 1, false, [.cell 0 4 [0]]⟩], [⟨0, 1, true, [.cell 0 4 [0]]⟩]⟩,
+      ⟨[(⟨0, (0, 3), (1, 2), true⟩ : Ctr).toMergeG], []⟩] := by decide +kernel
+
+/-- The backward cones of the atomic 3-cones read as their generators (`Tagged3Bwd`). -/
+example : tagged3BwdB Bead3 = true := by decide +kernel
+example : tagged3BwdB K1EvalMonTest.Mon = true := by decide +kernel
+
+/-- The reader recovers `θ`'s cone, with its source height, from its code. -/
+example : ((ev3Code Bead3 (0, 0, 4)).bind fun c =>
+    (show List (Cone (Rew 1)) from c.fwd).head?.bind (readMergeG Bead3 false)) =
+    some ⟨0, 1, false, [.cell 0 4 [0]]⟩ := by decide +kernel
 
 /-! ## The associator -/
 
 example : (Cell.resolve3H? K1EvalResolve3Test.assocCell).map (fun r => r.L) =
-    some [.gen (0, 0, 4)] := by decide +kernel
+    some [⟨[⟨0, 2, false, [.cell 0 4 [0, 1]]⟩], [⟨0, 2, true, [.cell 0 4 [0, 1]]⟩]⟩] := by
+  decide +kernel
 
 end K1EvalResolve3HTest
