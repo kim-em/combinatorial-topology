@@ -356,14 +356,15 @@ def pointBeadSmooth : Cell Sm 3 pointBead aβ := by
 
 /-! ## Orientations
 
-`α ; α⁻¹` (the second cospan is the first one reversed, with `α` negatively oriented): the
+`α ; α⁻¹` for an invertible `α` (the second cospan is the first one reversed, with `α`
+negatively oriented; `Diag.check` accepts it only because `α` is invertible): the
 two points of maximal dimension are `α⁺` and `α⁻`.  homotopy-rs counts them to orientation `zero`;
 the core has no arrow `α⁺ → α⁰`, so the contraction is reported as unsupported, with the count. -/
 
 diagram_signature Wk where
   object A B
   arrow f g : A -> B
-  cell α : f => g
+  invertible cell α : f => g
 
 /-- Negate the orientation of the 2-dimensional points a 1-rewrite reaches. -/
 def negR (r : Rew 1) : Rew 1 :=

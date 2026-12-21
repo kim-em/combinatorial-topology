@@ -37,24 +37,17 @@ theorem coneOf_dim {g : Gen} {k : Nat} {cg : Diag k} (h : coneOf P g = some ⟨k
     · cases h
   · cases h
 
-/-- A checked 0-rewrite is the identity or a dimension-raising step. -/
+/-- A checked 0-rewrite is the identity or a step between distinct points (a dimension-raising
+incidence, or a cancellation step of an invertible generator). -/
 theorem checkR0_cases {sig : Signature} {r : Rew0} {a b : Cell0}
     (h : (ops0 sig).checkR r a = .ok b) :
-    (r = .id ∧ b = a) ∨ ∃ l, r = .step a b l ∧ a.gen.dim < b.gen.dim := by
+    (r = .id ∧ b = a) ∨ ∃ l, r = .step a b l ∧ a ≠ b := by
   cases r with
   | id => left; exact ⟨rfl, (Except.ok.inj h).symm⟩
   | step a' b' l =>
     right
-    simp only [ops0] at h
-    by_cases h1 : a' = a
-    · subst h1
-      rcases h2 : findGen sig a'.gen with _ | _ <;>
-        rcases h3 : findGen sig b'.gen with _ | _ <;>
-        by_cases h4 : a'.gen.dim < b'.gen.dim <;>
-        rcases h5 : checkLabel sig a'.gen b'.gen l with _ | _ <;>
-        simp [h2, h3, h4, h5, bind, Except.bind, raise, pure, Except.pure] at h
-      exact ⟨l, by rw [h], by rw [← h]; exact h4⟩
-    · simp [h1, bind, Except.bind, raise] at h
+    obtain ⟨rfl, rfl⟩ := checkR0_step_ok sig h
+    exact ⟨l, rfl, checkR_step_ne h⟩
 
 /-- Checked 0-rewrites out of one cell with the same decoding are equal. -/
 theorem dec0M_inj {sig : Signature} {r₁ r₂ : Rew0} {a b₁ b₂ : Cell0}
@@ -64,8 +57,8 @@ theorem dec0M_inj {sig : Signature} {r₁ r₂ : Rew0} {a b₁ b₂ : Cell0}
     rcases checkR0_cases h₂ with ⟨rfl, rfl⟩ | ⟨l₂, rfl, hd₂⟩ <;>
     simp only [dec0M, Option.some.injEq, Prod.mk.injEq] at h
   · rfl
-  · obtain ⟨-, -, rfl⟩ := h; omega
-  · obtain ⟨-, -, rfl⟩ := h; omega
+  · obtain ⟨-, -, rfl⟩ := h; exact absurd rfl hd₂
+  · obtain ⟨-, -, rfl⟩ := h; exact absurd rfl hd₁
   · obtain ⟨-, rfl, rfl⟩ := h; rfl
 
 /-! ## Neighbourhoods in dimension one -/
@@ -178,7 +171,7 @@ theorem dec0M_id {sig : Signature} {r : Rew0} {a b : Cell0} (h : (ops0 sig).chec
   · rfl
   · simp only [dec0M, Option.some.injEq, Prod.mk.injEq] at hd
     obtain ⟨-, -, rfl⟩ := hd
-    omega
+    exact absurd rfl hdim
 
 /-- **Cospans of a checked typed 1-diagram are words**: a weak unit, or the unique cospan of
 the atomic 1-cone of its generator, with positively oriented cells. -/

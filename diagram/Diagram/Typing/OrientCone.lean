@@ -69,7 +69,9 @@ variable {ρ}
 
 /-- **Relabelling at level zero** is a context operation, for an injective relabelling that keeps
 generators. -/
-theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ) :
+theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ)
+    (ho : ∀ c, (∃ e, findGen sig c.gen = .ok e) → oriOK sig (ρ c) = oriOK sig c)
+    (hk : ∀ a b l, (∃ e, findGen sig a.gen = .ok e) → isCancel sig (ρ a) (ρ b) l = isCancel sig a b l) :
     CtxOK (ops0 sig) ρ (r0map ρ) (fun _ => True) where
   fwd r x y h := by
     cases r with
@@ -93,25 +95,16 @@ theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Functi
     cases r with
     | id => simp only [ops0, Except.ok.injEq] at h; subst h; rfl
     | step a b l =>
-      simp only [ops0] at h ⊢
-      by_cases hx : a = x
-      · subst hx
-        simp only [ne_eq, not_true_eq_false, ite_false, r0map, hg] at h ⊢
-        rcases h1 : findGen sig a.gen with _ | _ <;> simp only [h1, bind, Except.bind] at h ⊢
-        · cases h
-        rcases h2 : findGen sig b.gen with _ | _ <;> simp only [h2] at h ⊢
-        · cases h
-        by_cases h3 : a.gen.dim < b.gen.dim
-        · simp only [h3, ite_true] at h ⊢
-          rcases h4 : checkLabel sig a.gen b.gen l with _ | _ <;>
-            simp only [h4] at h ⊢
-          · cases h
-          · obtain rfl := Except.ok.inj h; rfl
-        · simp [h3, raise] at h
-      · simp [hx, raise, bind, Except.bind] at h
-  checkD x _ _ := by
-    simp only [ops0] at *
-    rwa [hg]
+      obtain ⟨hax, hy⟩ := checkR0_step_ok sig h
+      subst x y
+      obtain ⟨-, ⟨ea, hea⟩, ⟨eb, heb⟩, oa, ob, k⟩ := checkR_step_iff'.mp h
+      show (ops0 sig).checkR (.step (ρ a) (ρ b) l) (ρ a) = .ok (ρ b)
+      refine checkR_step_iff'.mpr ⟨rfl, ⟨ea, by rw [hg]; exact hea⟩, ⟨eb, by rw [hg]; exact heb⟩,
+        by rw [ho a ⟨ea, hea⟩]; exact oa, by rw [ho b ⟨eb, heb⟩]; exact ob, ?_⟩
+      rw [hk a b l ⟨ea, hea⟩, hg, hg]; exact k
+  checkD x h _ := by
+    obtain ⟨⟨e, he⟩, hx⟩ := checkD0_iff.mp h
+    exact checkD0_iff.mpr ⟨⟨e, by rw [hg]; exact he⟩, by rw [ho x ⟨e, he⟩]; exact hx⟩
   qR _ _ _ _ _ := Iff.rfl
   comp x f g h _ _ hc := by
     cases f with
@@ -134,10 +127,12 @@ theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Functi
   idR := rfl
 
 /-- **Relabelling at every level** is a context operation. -/
-theorem ctxOK_rl (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ) :
+theorem ctxOK_rl (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ)
+    (ho : ∀ c, (∃ e, findGen sig c.gen = .ok e) → oriOK sig (ρ c) = oriOK sig c)
+    (hk : ∀ a b l, (∃ e, findGen sig a.gen = .ok e) → isCancel sig (ρ a) (ρ b) l = isCancel sig a b l) :
     ∀ n, CtxOK (ops sig n) (rlD ρ n) (rlR ρ n) (fun _ => True)
-  | 0 => ctxOK_r0 sig hg hi
-  | n + 1 => (ctxOK_rl sig hg hi n).succ (fwdSound_ops sig n) (codOK_ops sig n)
+  | 0 => ctxOK_r0 sig hg hi ho hk
+  | n + 1 => (ctxOK_rl sig hg hi ho hk n).succ (fwdSound_ops sig n) (codOK_ops sig n)
 
 end Relabel
 
@@ -291,26 +286,41 @@ theorem findGen_some {g : Gen} {e : GenEntry} (h : findGen sig g = .ok e) :
 theorem fixes_r0 (hfix : ∀ c e, sig.find? c.gen = some e → ρ c = c) :
     Fixes (ops0 sig) ρ (r0map ρ) where
   checkD c h := by
-    change (do let _ ← findGen sig c.gen; pure ()) = _ at h
-    obtain ⟨e, he, -⟩ := bind_ok.mp h
+    obtain ⟨⟨e, he⟩, -⟩ := checkD0_iff.mp h
     exact hfix c e (findGen_some he)
   checkR r x y _ h _ := by
     cases r with
     | id => rfl
     | step a b l =>
-      simp only [ops0] at h
-      by_cases hx : a ≠ x
-      · simp [hx, raise, bind, Except.bind] at h
-      simp only [hx, ↓reduceIte] at h
-      obtain ⟨e₁, h1, h⟩ := bind_ok.mp h
-      obtain ⟨e₂, h2, -⟩ := bind_ok.mp h
+      obtain ⟨hax, hy⟩ := checkR0_step_ok sig h
+      subst x y
+      obtain ⟨-, ⟨e₁, h1⟩, ⟨e₂, h2⟩, -⟩ := checkR_step_iff'.mp h
       simp only [r0map, hfix a e₁ (findGen_some h1), hfix b e₂ (findGen_some h2)]
+
+/-- A relabelling that fixes the generators of the signature keeps orientations allowed. -/
+theorem fix_oriOK (hfix : ∀ c e, sig.find? c.gen = some e → ρ c = c) (c : Cell0)
+    (hc : ∃ e, findGen sig c.gen = .ok e) : oriOK sig (ρ c) = oriOK sig c := by
+  obtain ⟨e, he⟩ := hc; rw [hfix c e (findGen_some he)]
+
+/-- A relabelling that fixes the generators of the signature keeps cancellation steps. -/
+theorem fix_cancel (hg : ∀ c, (ρ c).gen = c.gen) (hfix : ∀ c e, sig.find? c.gen = some e → ρ c = c)
+    (a b : Cell0) (l : Option FrameLabel) (ha : ∃ e, findGen sig a.gen = .ok e) :
+    isCancel sig (ρ a) (ρ b) l = isCancel sig a b l := by
+  obtain ⟨e, he⟩ := ha
+  rw [hfix a e (findGen_some he)]
+  by_cases hb : b.gen = a.gen
+  · rw [hfix b e (by rw [hb]; exact findGen_some he)]
+  · unfold isCancel
+    have : ((ρ b).gen == a.gen) = false := by rw [hg]; simpa using hb
+    have h2 : (b.gen == a.gen) = false := by simpa using hb
+    rw [this, h2]; rfl
 
 theorem fixes_rl (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ)
     (hfix : ∀ c e, sig.find? c.gen = some e → ρ c = c) :
     ∀ n, Fixes (ops sig n) (rlD ρ n) (rlR ρ n)
   | 0 => fixes_r0 hfix
-  | n + 1 => (fixes_rl hg hi hfix n).succ (ctxOK_rl sig hg hi n) (fwdSound_ops sig n)
+  | n + 1 => (fixes_rl hg hi hfix n).succ
+      (ctxOK_rl sig hg hi (fix_oriOK hfix) (fix_cancel hg hfix) n) (fwdSound_ops sig n)
       (codOK_ops sig n)
 
 /-- **A checked code is fixed** by a relabelling that fixes the generators of the signature. -/
@@ -341,6 +351,29 @@ theorem flipG_inj (g : Gen) : Function.Injective (flipG g) := by
   · subst hb; simp only [Cell0.mk.injEq] at h; exact absurd h.1 ha
   · exact h
 
+theorem flipG_cancel (sig : Signature) (g : Gen) (a b : Cell0) (l : Option FrameLabel) :
+    isCancel sig (flipG g a) (flipG g b) l = isCancel sig a b l := by
+  have hz : ∀ c : Cell0, ((flipG g c).ori == .zero) = (c.ori == .zero) := by
+    intro c; unfold flipG; split
+    · obtain ⟨gc, oc⟩ := c; cases oc <;> rfl
+    · rfl
+  simp only [isCancel, flipG_gen, bne, hz]
+
+/-- Flipping `g` keeps orientations allowed when `g` is invertible or not in the signature. -/
+theorem flipG_oriOK {sig : Signature} {g : Gen}
+    (hgs : isInvertible sig g = true ∨ ∀ e ∈ sig.gens, e.gen ≠ g) (c : Cell0)
+    (hc : ∃ e, findGen sig c.gen = .ok e) : oriOK sig (flipG g c) = oriOK sig c := by
+  unfold flipG
+  split
+  · rename_i h
+    rcases hgs with hi | hf
+    · obtain ⟨gc, oc⟩ := c; simp only at h; subst h
+      unfold oriOK; simp only [hi, Bool.or_true]
+    · obtain ⟨e, he⟩ := hc
+      obtain ⟨hm, hq⟩ := findGen_ok he
+      exact absurd (hq.trans h) (hf e hm)
+  · rfl
+
 theorem coneSlices_eq {D R : Type} {co : D → List Height → Except CoreError R} {A B : R → R} :
     ∀ (xs : List D) (pre : List Height) (p : Nat) (reg : Bool) (rs : List R),
       coneSlices co xs pre p reg = .ok rs →
@@ -362,7 +395,8 @@ theorem coneSlices_eq {D R : Type} {co : D → List Height → Except CoreError 
 
 /-- **Negating a cone over a diagram without `g`** above its dimension is relabelling by
 `flipG g`: its only labels above that dimension are `g`'s. -/
-theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) (d : Nat) (hd : d < g.dim) :
+theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) (hfr : ∀ e ∈ sig₀.gens, e.gen ≠ g)
+    (d : Nat) (hd : d < g.dim) :
     ∀ (k : Nat) (x : Diag k) (lab : List Height → Except CoreError FrameLabel) (pre : List Height)
       (r : Rew k), rlD (flipG g) k x = x → coneOver g lab sig₀ k x pre = .ok r →
       oriAbove .neg d k r = rlR (flipG g) k r
@@ -376,7 +410,8 @@ theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) (d : Nat) (hd : d < g.d
     rw [hx']
     simp [hd, flipG]
   | k + 1, x, lab, pre, r, hx, h => by
-    have H := ctxOK_rl sig₀ (flipG_gen g) (flipG_inj g) k
+    have H := ctxOK_rl sig₀ (flipG_gen g) (flipG_inj g) (flipG_oriOK (Or.inr hfr))
+      (fun a b l _ => flipG_cancel sig₀ g a b l) k
     simp only [coneOver] at h
     obtain ⟨sl, hsl, h⟩ := bind_ok.mp h
     split at h
@@ -407,9 +442,9 @@ theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) (d : Nat) (hd : d < g.d
     have hslf := fix_of_map hsl'
     have hco : ∀ y ∈ sl, ∀ pre r, coneOver g lab sig₀ k y pre = .ok r →
         oriAbove .neg d k r = rlR (flipG g) k r :=
-      fun y hy pre r hr => oriAbove_coneOver sig₀ g d hd k y lab pre r (hslf y hy) hr
-    have e1 := oriAbove_coneOver sig₀ g d hd k _ lab _ tf hsrc htf
-    have e2 := oriAbove_coneOver sig₀ g d hd k _ lab _ tb
+      fun y hy pre r hr => oriAbove_coneOver sig₀ g hfr d hd k y lab pre r (hslf y hy) hr
+    have e1 := oriAbove_coneOver sig₀ g hfr d hd k _ lab _ tf hsrc htf
+    have e2 := oriAbove_coneOver sig₀ g hfr d hd k _ lab _ tb
       (hslf last (List.mem_of_getLast? hlast)) htb
     have e3 := coneSlices_eq _ _ _ _ _ hregs hco
     have e4 := coneSlices_eq _ _ _ _ _ hsings hco
@@ -571,14 +606,17 @@ theorem apex_denseC (sig : Signature) (c : Cell0) : ∀ (n : Nat) (d : Diag n) (
 
 /-- Relabelling carries the apex along. -/
 theorem codeApex_rl {ρ : Cell0 → Cell0} (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen)
-    (hi : Function.Injective ρ) (g : Gen) :
+    (hi : Function.Injective ρ)
+    (ho : ∀ c, (∃ e, findGen sig c.gen = .ok e) → oriOK sig (ρ c) = oriOK sig c)
+    (hk : ∀ a b l, (∃ e, findGen sig a.gen = .ok e) → isCancel sig (ρ a) (ρ b) l = isCancel sig a b l)
+    (g : Gen) :
     ∀ (n : Nat) (d : Diag n), CodeApex sig g n d → CodeApexC sig (ρ ⟨g, .pos⟩) n (rlD ρ n d)
   | 0, d, hA => by simp only [CodeApex] at hA; subst hA; rfl
   | n + 1, d, ⟨k, s₁, hcs, hf, hA⟩ => by
-    refine ⟨cmap (rlR ρ n) k, rlD ρ n s₁, ?_, ?_, codeApex_rl sig hg hi g n s₁ hA⟩
+    refine ⟨cmap (rlR ρ n) k, rlD ρ n s₁, ?_, ?_, codeApex_rl sig hg hi ho hk g n s₁ hA⟩
     · show ((show DiagN (Diag n) (Rew n) from d).cospans.map (cmap (rlR ρ n))) = _
       rw [hcs]; rfl
-    · exact (ctxOK_rl sig hg hi n).fwd _ _ _ hf
+    · exact (ctxOK_rl sig hg hi ho hk n).fwd _ _ _ hf
 
 theorem flipG_apex (g : Gen) : flipG g ⟨g, .pos⟩ = ⟨g, .neg⟩ := by simp [flipG]; rfl
 
@@ -588,9 +626,10 @@ theorem bwdComplete_ops (sig : Signature) (n : Nat) : BwdComplete (ops sig n) :=
 variable {P : CheckedPres}
 
 /-- **The inverse of an atomic cone**: the target, with the legs relabelled by `flipG g` and
-swapped. It is checked, it goes from the target of the cone to its source, and its apex is `g`
-negatively oriented. -/
-theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some ⟨n + 1, cg⟩) :
+swapped. When `g` is invertible in the signature it is checked, it goes from the target of the
+cone to its source, and its apex is `g` negatively oriented. -/
+theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some ⟨n + 1, cg⟩)
+    (hinv : isInvertible P.sig g = true) :
     ∃ s t ic, cg.src = s ∧ cg.tgt P.sig = .ok t ∧ invD P.sig cg = .ok ic ∧
       ic.check P.sig = .ok () ∧ ic.src = t ∧ ic.tgt P.sig = .ok s ∧
       CodeApexC P.sig ⟨g, .neg⟩ (n + 1) ic := by
@@ -605,10 +644,11 @@ theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some
   have hsf : rlD (flipG g) n s = s := rl_check (flipG_gen g) (flipG_inj g) hfix hs0
   have htf : rlD (flipG g) n t = t := rl_check (flipG_gen g) (flipG_inj g) hfix ht0
   have hd : n < g.dim := by omega
-  have eF : oriT .neg n F = rlR (flipG g) n F := oriAbove_coneOver sig₀ g n hd n s ls [] F hsf hF
+  have eF : oriT .neg n F = rlR (flipG g) n F := oriAbove_coneOver sig₀ g hfr n hd n s ls [] F hsf hF
   have eB : oriT .neg n Bw = rlR (flipG g) n Bw :=
-    oriAbove_coneOver sig₀ g n hd n t lt [] Bw htf hB
-  have H := ctxOK_rl P.sig (flipG_gen g) (flipG_inj g) n
+    oriAbove_coneOver sig₀ g hfr n hd n t lt [] Bw htf hB
+  have H := ctxOK_rl P.sig (flipG_gen g) (flipG_inj g) (flipG_oriOK (Or.inl hinv))
+    (fun a b l _ => flipG_cancel P.sig g a b l) n
   have hck := coneOf_check h
   change (do (ops P.sig n).checkD s; walkCheck (ops P.sig n) 0 s [⟨F, Bw⟩]) = .ok () at hck
   obtain ⟨⟨⟩, hcs, hw⟩ := bind_ok.mp hck
@@ -653,7 +693,8 @@ theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some
     have : s₁ = S' := Except.ok.inj (hc2.symm.trans f1)
     subst this
     refine ⟨⟨rlR (flipG g) n Bw, rlR (flipG g) n F⟩, rlD (flipG g) n s₁, rfl, g1, ?_⟩
-    have := codeApex_rl P.sig (flipG_gen g) (flipG_inj g) g n s₁ hc3
+    have := codeApex_rl P.sig (flipG_gen g) (flipG_inj g) (flipG_oriOK (Or.inl hinv))
+      (fun a b l _ => flipG_cancel P.sig g a b l) g n s₁ hc3
     rwa [flipG_apex] at this
 
 
@@ -664,9 +705,10 @@ inverse cone itself. Every other point lies in the part over an iterated boundar
 cone's target or source, which is typed (`pointTypedD_end`), and is positively oriented. -/
 theorem invConeTyped (hL : LabelLawful P.sig) (hB : BoundariesTyped P) {inv : Gen → Bool}
     {g : Gen} {n : Nat} {cg : Diag (n + 1)} (hc : coneOf P g = some ⟨n + 1, cg⟩)
-    (hi : inv g = true) {ic : Diag (n + 1)} (h : invD P.sig cg = .ok ic) :
+    (hi : inv g = true) (hinv : isInvertible P.sig g = true) {ic : Diag (n + 1)}
+    (h : invD P.sig cg = .ok ic) :
     LocalTypedI P inv (n + 1) ic := by
-  obtain ⟨s, t, ic', hs, ht, hic, hck, hsrc, htgt, hA⟩ := invD_spec hc
+  obtain ⟨s, t, ic', hs, ht, hic, hck, hsrc, htgt, hA⟩ := invD_spec hc hinv
   rw [h] at hic
   obtain rfl := Except.ok.inj hic
   obtain ⟨D, hD, hok⟩ := decD_sound hL (n + 1) hck

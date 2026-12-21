@@ -344,6 +344,17 @@ def cellAt (ps pt : List Pt) (b : Boundary) (c : List Height) : Except PresError
   | some p => pure p.cell.gen
   | none => .error (.internal { kind := .address 0 0, dim := 0 })
 
+/-- The label rows of cancellation steps (decision 13), for a new cell `g` with typed `ports`.
+A cancellation step `x → ⟨x.gen, zero⟩` of an invertible generator is unlabelled and keeps the
+label of the incidence it is composed with: for each port `l` of `g`, `x → g` labelled `l`
+followed by `g → g⁰` is labelled `l` (if `g` is invertible), and `h → h⁰` followed by `h⁰ → g`
+labelled `l` is labelled `l` (if the generator `h` at port `l` is invertible).  No rows for a
+directed signature. -/
+def cancelRows (sig : Signature) (g : Gen) (ports : List (FrameLabel × Gen)) (inv : Bool) :
+    List LabelRule :=
+  (if inv then ports.map fun (l, _) => ⟨some l, g, none, g, some l⟩ else []) ++
+    (ports.filter fun (_, h) => isInvertible sig h).map fun (l, h) => ⟨none, h, some l, g, some l⟩
+
 /-- Compile one positive-dimensional cell: entry, rows and atomic double cone.  `inv` is
 the declaration's invertibility flag, copied into the entry. -/
 def compileCell (sig : Signature) (g : Gen) (n : Nat) (s t : Diag n) (inv : Bool) :
@@ -356,7 +367,7 @@ def compileCell (sig : Signature) (g : Gen) (n : Nat) (s t : Diag n) (inv : Bool
   let et ← liftE .internal (edges sig n t)
   let rs ← liftE .internal (rowsOf g (tbl.get .source) es)
   let rt ← liftE .internal (rowsOf g (tbl.get .target) et)
-  let rows ← addRows [] (rs ++ rt)
+  let rows ← addRows [] (rs ++ rt ++ cancelRows sig g ports inv)
   let entry : GenEntry := { gen := g, ports, invertible := inv }
   let sig' : Signature := { gens := sig.gens ++ [entry], rules := sig.rules ++ rows }
   let fwd ← liftE .internal (coneOver g (tbl.get .source) sig n s [])

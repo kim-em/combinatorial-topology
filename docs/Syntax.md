@@ -181,6 +181,12 @@ inverse `α⁻¹ : g ⇒ f`) and zero orientation (the cancellation bubbles); a 
 Only cells of dimension at least 2 can be invertible for now; invertible arrows are reserved for
 later, with the same prefix.
 
+In the kernel (`Diag.check`, level zero) a point of a directed generator must be positive
+(`ErrorKind.orientation`, Conventions `type/orientation`), and the only incidence between equal
+generators is the *cancellation step* `α → α⁰` of an invertible `α` (unlabelled; its label rows are
+computed with the other rows, `cancelRows`). Typed checking with the signature's own invertible
+generators is `LocalTypedP` (`checkLocalP`); for a directed signature it is `LocalTyped`.
+
 | Code | When | Message |
 |---|---|---|
 | `select/no-match` | `invertible α` with no `α` declared above | `` `invertible α`: no generator `α` is declared above `` |
