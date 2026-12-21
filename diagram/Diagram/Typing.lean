@@ -12,6 +12,7 @@ public import Diagram.Typing.SoundMor
 public import Diagram.Typing.DecComp
 public import Diagram.Typing.DecInj
 public import Diagram.Typing.SoundAll
+public import Diagram.Typing.PointDec
 
 /-! # K2: reference typing
 
