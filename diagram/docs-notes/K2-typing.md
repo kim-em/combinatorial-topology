@@ -68,6 +68,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/CompKeep.lean`, `ColCov.lean`, `PassiveCovTyped.lean` | Composites segment by segment (`mergeSegs_at`, `comp_keep_keep`, **`comp_keep_seg`**); coverage of a cone by a column from wire and 2-cell bounds (`col_step`, `colCov`); **`passiveCov_of_typed`** and `cone_atomic3_typed`. |
 | `Diagram/Typing/ColCovSet.lean`, `ColCovTyped.lean`, `ColAtomic.lean`, `Diagram/Internal/Eval/SpliceInv.lean` | MergeCover groundwork: coverage by a set of active columns (`KeepOff`, `KeepBlocks`, `col_stepS`, `colCovSet`); **`covSet_typed`**: every cone of a typed unit-free 3-code is covered by its active columns (`actCols`, the heights a target leg does not keep); the named hypothesis `ColAtomic` (per-column atomicity, the stripped neighbourhood of `[sⱼ, sₜ, sᵥ]` is an atomic cone or an identity); K1-eval's `splice` as the positional splice of window segment lists (`blocksSegs`, `conesOf_blocks`, `splice_eq_spliceC`). |
 | `Diagram/Internal/Eval/Classify3.lean` | **`cone3_classify`**: `ConeClassified P d` (K1-eval) for checked, locally typed 3-diagrams, from `partner3`, `keep_dim3` and the named hypothesis `MergeCover` (every cone is the code of a disjoint merge cone whose 3-cells sit at 3-dimensional points of its target height). |
+| `Diagram/Internal/Eval/ColItem.lean`, `PieceLocal.lean`, `ColItemTyped*.lean`, `ColItemEv.lean`, `ColItemAsm.lean`, `MergeSplice*.lean`, `MergeCoverTyped.lean`, `Diagram/Typing/CompWin.lean`, `ColDense.lean`, `ColAssemble.lean` | **MergeCover discharged**. `ColItem`: a column of a cone is an item of a merge cone (its windows are the item's local parts). `PieceLocal`: atomic cones have the declared boundaries; local slice lengths are `regLen`/`singLen` (`cell_local`, `ev_local`). `comp_win`: the window of a composite is the composite of the windows. **`colItem_of_typed`**: every active column of a typed cone is a `cell` or an `ev` item (`colAtomic_full`, `pb2_win`, `topDeg_square`). **`merge_of_items`**: a cone covered by its active columns, each an item, is a disjoint merge cone (splice equation via `splice_eq_spliceC` and `heightCode_heightAt`). **`mergeCover_of_typed`**, **`cone3_classify_typed`**. |
 | `Tests/Typing/ConeAtomic3.lean` | Axiom audit of the dimension-3 window results above. |
 | `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`, `zeroCone`; the reference codes `zeroRefs`/`refsOf`/`refsI`, `sidesR`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
 | `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
@@ -520,11 +521,16 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    (`cone_atomic3`; §3), and the partner is positional (`partner3`; §3): a contraction
    opposite a keep is typed. Regular slices of singular slices are typed
    (`localTypedD_sing_reg`), and coverage follows from typing (`passiveCov_of_typed`), also for
-   the set of active columns of any cone (`covSet_typed`). Still open there: the classification
-   of every cone as a merge. It needs per-column atomicity (`ColAtomic`), because a witness may
-   contract parallel wires, which only the neighbourhood of `[sⱼ, sₜ, sᵥ]` excludes, and that
-   neighbourhood has weak units in its restricted slices. `cone3_classify` derives K1-eval's
-   `ConeClassified` from `MergeCover`, with the positional half proved.
+   the set of active columns of any cone (`covSet_typed`). Every cone is classified as a merge
+   (`cone3_classify_typed`, §1): K1-eval's `ConeClassified` under `LabelLawful`, `ConesNormal`,
+   `ConesUF` (decidable, `conesUF?`), the declared boundaries of 3-generators (`hB3`), the checks,
+   `LocalTyped` and `UF3`. `MergeCover` is discharged by `mergeCover_of_typed`.
+   `ConesUF` does not follow from `ConesNormal`: `Tests/Typing/ConesUFCounter.lean` has a
+   presentation whose atomic cones are all normal while a 3-cone's source slice contains a
+   weak unit (its labels are not lawful). Whether `LabelLawful` plus `ConesNormal` implies
+   `ConesUF` is open; a proof would need lawful labels to force `RegMinD`/`LegsGlob` on declared
+   boundaries, normality of a cone to pass to its boundaries, and `slices_uf_of_normal` one
+   level up.
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3), inverse cones are typed in general (`invConeTyped`), and on checked codes typing agrees
    with the declared invertible generators (`localTypedP_of_localTypedI`). Invertibility is
