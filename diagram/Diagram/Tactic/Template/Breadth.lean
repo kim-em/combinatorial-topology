@@ -21,7 +21,7 @@ patterns.  The strong monoidal functor inherits the lax and oplax laws from the 
 merely lax functor has no `δ`, so no inverse handle is available (`Tests/Breadth/Functor.lean`).
 -/
 
-universe w v u
+universe w v u v₁ v₂ u₁ u₂
 
 namespace Diagram.Templates
 
@@ -38,6 +38,32 @@ diagram_template OplaxMonoidalFunctor from CategoryTheory.Functor.OplaxMonoidal 
 /-- Strong monoidal functors `[F.Monoidal]`: inherits `LaxMonoidalFunctor` and
 `OplaxMonoidalFunctor`; adds the four cancellations of the comparison isomorphisms. -/
 diagram_template StrongMonoidalFunctor from CategoryTheory.Functor.Monoidal
+
+attribute [diagram_law LaxMonoidalFunctor] Functor.LaxMonoidal.associativity_inv
+  Functor.LaxMonoidal.left_unitality_inv Functor.LaxMonoidal.right_unitality_inv
+attribute [diagram_law OplaxMonoidalFunctor] Functor.OplaxMonoidal.associativity_inv
+  Functor.OplaxMonoidal.left_unitality_hom Functor.OplaxMonoidal.right_unitality_hom
+
+/-- Functor boxes: `F.map φ` is the box `φ` drawn inside an `F`-region.  Boxes split and merge
+vertically (`map_comp`, read either way), an empty box is a wire (`map_id`), and boxes around the
+two halves of an isomorphism cancel (`map_hom_inv_id`, `map_inv_hom_id`).  For a strong monoidal
+functor the box is opened horizontally by the comparison maps (`map_whiskerLeft`,
+`map_whiskerRight`, `map_tensor`). -/
+diagram_template FunctorBox {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+    (F : C ⥤ D) where
+  generator box := fun (X Y : C) (φ : X ⟶ Y) => F.map φ
+  law map_comp := @Functor.map_comp _ _ _ _ F
+  law map_id := @Functor.map_id _ _ _ _ F
+  law map_hom_inv_id := fun {X Y : C} (e : X ≅ Y) => e.hom_inv_id_map F
+  law map_inv_hom_id := fun {X Y : C} (e : X ≅ Y) => e.inv_hom_id_map F
+  glyph box "functor_box"
+
+/-- Opening a box of a strong monoidal functor through whiskering and tensoring. -/
+diagram_template StrongFunctorBox {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+    {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] (F : C ⥤ D) [F.Monoidal] where
+  law map_whiskerLeft := Functor.Monoidal.map_whiskerLeft F
+  law map_whiskerRight := @Functor.Monoidal.map_whiskerRight _ _ _ _ _ _ F _
+  law map_tensor := @Functor.Monoidal.map_tensor _ _ _ _ _ _ F _
 
 /-- Symmetric monoidal categories: inherits `BraidedMonoidal`; the crossing is involutive. -/
 diagram_template SymmetricMonoidal from CategoryTheory.SymmetricCategory
