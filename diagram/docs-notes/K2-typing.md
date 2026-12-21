@@ -515,6 +515,12 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
    (`cone3_classify_typed`, §1): K1-eval's `ConeClassified` under `LabelLawful`, `ConesNormal`,
    `ConesUF` (decidable, `conesUF?`), the declared boundaries of 3-generators (`hB3`), the checks,
    `LocalTyped` and `UF3`. `MergeCover` is discharged by `mergeCover_of_typed`.
+   `ConesUF` does not follow from `ConesNormal`: `Tests/Typing/ConesUFCounter.lean` has a
+   presentation whose atomic cones are all normal while a 3-cone's source slice contains a
+   weak unit (its labels are not lawful). Whether `LabelLawful` plus `ConesNormal` implies
+   `ConesUF` is open; a proof would need lawful labels to force `RegMinD`/`LegsGlob` on declared
+   boundaries, normality of a cone to pass to its boundaries, and `slices_uf_of_normal` one
+   level up.
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3), and inverse cones are typed in general (`invConeTyped`). Still open: recording
    invertibility in K1 declarations and the block grammar, admitting the bubble's directed
