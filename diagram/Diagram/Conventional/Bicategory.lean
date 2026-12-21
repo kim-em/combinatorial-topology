@@ -1,4 +1,7 @@
-import Diagram.Conventional.Select
+module
+
+public meta import Diagram.Conventional.Select
+public import Diagram.Conventional.Select
 
 /-!
 # Layered string diagrams for 2-cells of a bicategory (T1 breadth)
@@ -19,6 +22,8 @@ one-hole context, redisplay by coherence.  The data types (`Layer`, `LDiagram`) 
 backend-independent helpers (`splitBlock`, `synthRemainingInstances`, `homEnds`, `Layer.pos`, …)
 are shared with `Diagram.Conventional.Layered`.
 -/
+
+public meta section
 
 namespace Diagram.Conventional.Bicat
 

@@ -1,4 +1,6 @@
-import Diagram.Core.Code
+module
+
+public import Diagram.Core.Code
 
 /-!
 # Diagram.Core.Codec — untyped wire trees
@@ -10,6 +12,8 @@ lists, never on the tree itself, so they are structural and bounded by the
 dimension supplied by the caller.  Decoding checks only shape; validity is
 `Diagram.Core.Check`.
 -/
+
+@[expose] public section
 
 namespace Diagram.Core
 

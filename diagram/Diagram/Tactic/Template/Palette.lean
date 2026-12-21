@@ -1,5 +1,9 @@
-import Diagram.Tactic.Template.Command
-import Diagram.Tactic.Conventional
+module
+
+public meta import Diagram.Tactic.Template.Command
+public import Diagram.Tactic.Template.Command
+public meta import Diagram.Tactic.Conventional
+public import Diagram.Tactic.Conventional
 
 /-!
 # Palette queries (PLAN §8.1, T0 → U0)
@@ -21,6 +25,8 @@ Prefiltering is by index keys (generator heads of the rule side must occur in th
 by layer count, so only plausible rules are tried.  Laws inherited along several paths are tried
 once (by original source) and their other names are reported as `aliases`.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.Template
 

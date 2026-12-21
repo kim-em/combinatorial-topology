@@ -1,4 +1,7 @@
-import Diagram.Conventional.Layered
+module
+
+public meta import Diagram.Conventional.Layered
+public import Diagram.Conventional.Layered
 
 /-!
 # Pattern selection, automatic exposure and insertion for layered diagrams
@@ -20,6 +23,8 @@ chosen occurrence is then gathered by `gatherLayers` (proved exchanges, `Layered
 rewritten by `rewriteBlock`, so no new proof-producing code is involved.  Insertion of structural
 identities is `insertAt` (`diagram_insert`), closing up to interchange is `diagram_close`.
 -/
+
+public meta section
 
 namespace Diagram.Conventional
 

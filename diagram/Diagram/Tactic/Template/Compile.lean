@@ -1,6 +1,11 @@
-import Diagram.Tactic.Template.Registry
-import Diagram.Conventional.Layered
-import Mathlib.CategoryTheory.Monoidal.Action.Basic
+module
+
+public meta import Diagram.Tactic.Template.Registry
+public import Diagram.Tactic.Template.Registry
+public meta import Diagram.Conventional.Layered
+public import Diagram.Conventional.Layered
+public meta import Mathlib.CategoryTheory.Monoidal.Action.Basic
+public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 
 /-!
 # The template compiler (PLAN §8.1, T0)
@@ -25,6 +30,8 @@ Compiles a structure description once into a `Template` record:
   in the child: inherited laws come for free and are checked by the kernel to agree with the
   child's instances.
 -/
+
+public meta section
 
 namespace Diagram.Tactic.Template
 
