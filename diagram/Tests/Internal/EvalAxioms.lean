@@ -145,3 +145,19 @@ open Diagram.Internal.Eval
 /-- info: 'K1EvalNormalTest.interchange_not_equivalent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1EvalNormalTest.interchange_not_equivalent
+
+/-- info: 'Diagram.Internal.Eval.drop_idLevel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.drop_idLevel
+
+/-- info: 'Diagram.Internal.Eval.Cell.dropLevels' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.dropLevels
+
+/-- info: 'Diagram.Internal.Eval.evalCellH_eq_of_equivalent_unitFree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCellH_eq_of_equivalent_unitFree
+
+/-- info: 'K1EvalNormalTest.leftI_eval' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1EvalNormalTest.leftI_eval
