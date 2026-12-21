@@ -150,8 +150,8 @@ The R3 branch of `HopfObj.hom_antipode` (verbatim Mathlib) takes about 0.3 s and
 `diagram_exchange lhs at 3 · diagram_rw lhs [← IsComonHom.hom_comul f] · diagram_rw lhs [antipode_left] · diagram_rw lhs [IsComonHom.hom_counit] · diagram_close`.
 The two structural steps (`simp only [comp_whiskerRight, …]` and `← tensorHom_def`) are dropped.
 
-The R1 `calc` chain is refused with a reason. Its second step, a bare `simp`, inserts a
-`β ≫ β⁻¹` pair, and insertion moves are not searched.
+The R1 `calc` chain was refused with a reason. Its second step, a bare `simp`, inserts a
+`β ≫ β⁻¹` pair, and insertion moves were not searched. (U4, §8: it is now replaced.)
 
 **Cost.** Measured on the R3 goal over the 12 selections of up to 3 layers, on a loaded shared
 host:
@@ -230,3 +230,28 @@ the palette law; `Tests/Widget/Edits.lean` covers the action literal view with `
 - *apply to this file* in a real (copied) Mathlib file: the InfoView applies the edit through
   `applyEdit`.
 - Whether the replacement's indentation suits nested `·` blocks.
+
+## 8. U4: insertion moves (first delivery: inverse pairs and units)
+
+| Feature | Where | Notes |
+|---|---|---|
+| Insertion rules | `Palette.lean` `insertionsAt`, `InsertionRule`, `diagram_insertions s at k` | Every registered law with an empty side, read with that side as source (in its allowed directions), and `← Iso.hom_inv_id e` / `← Iso.inv_hom_id e` for every invertible generator family (`X ≅ Y`, e.g. the braiding). The empty side's ports are unified with a window of the cut's wires; a port may also be the invisible unit `𝟙_ C`, so `β_ X (𝟙_ C)` fits on the single wire `X`. The template's instances are synthesised (or taken from a local instance such as `[ExactPairing X Y]`), and the rule is fully instantiated, so its text does not depend on the placement. |
+| Guards | instance synthesis | No inverse without evidence: a merely lax `μ` is not an isomorphism family and `μ_δ`/`δ_μ` need `[F.Monoidal]`. A template guarded by a pivotal class offers nothing in a rigid-only goal. Unit insertions (`η ▷ M ≫ μ` from `MonoidObject.one_mul` read right to left, the lax unit laws) are offered only where their law applies. |
+| Editor | `Edit.lean` `insertionTable`, `insertionTexts`, `suggestFor`, `planAction` | At a cut or strand, after the marker's rules: the insertion rules whose window holds the strand, each checked as `diagram_insert s [r] at k wire n`. Their texts extend the rule table for that cut only; an index past the table is resolved by the server from the goal. Protocol and scene stay at version 2. |
+| Reader | `Replace.lean` `insertionMovesOn`, `registryRulesFor`, `instantiatedRules` | Per step, the search tiers are: the step's rules; those rules as the original proof instantiated them (read from the proof term, e.g. `braiding_naturality_right X (λ_ (𝟙_ C)).hom`, whose argument is structural and so cannot be matched as a layer); the block's rules; and last the block's rules with the registry's laws on the goal's atoms and at most one insertion. The first two tiers keep R3's replacement unchanged. |
+
+**R1 is replaced.** The reader's *replace the chain* on `braiding_leftUnitor_aux₂` (verbatim
+Mathlib) now returns, in about 0.9 s:
+`diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] at 1 wire 0 · diagram_rw lhs [← Templates.BraidedMonoidal.hexagon_forward] · diagram_rw lhs [← braiding_naturality_right X (λ_ (𝟙_ C)).hom] · diagram_rw lhs [Iso.hom_inv_id] · diagram_close`
+(`widget/test/fixtures/ReplaceR1.txt`), the same four moves as the hand re-proof
+`Tests/Reproofs/R1BraidingLeftUnitor.lean`. The protocol harness applies it to the reading copy and
+writes the widget-free `Tests/Widget/InsertReplayR1.lean`, which `scripts/replay.sh` replays.
+
+Tests: `Tests/Widget/Insert.lean` (R1 proposed, previewed and replayed by planned actions; no
+inverse for a lax `μ`, `μ_δ`/`δ_μ` for a strong one; a pivotal-style pair only with its class;
+units only for a monoid object; an out-of-table index and a misplaced pair refused).
+
+Not in this delivery: the cup/cap palette entry and its glyphs (after #128), the
+`rule/unlicensed` message, and the browser walk-throughs (R1 by gestures, a snake on `Rigid.lean`).
+Snakes are already insertion rules where the pairing is a local instance; for `[RigidCategory C]`
+the partner object is not yet enumerated.

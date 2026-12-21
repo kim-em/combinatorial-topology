@@ -21,9 +21,11 @@ intermediate goals.
 For each target, the moves are searched breadth-first (at most `maxDepth` moves, `maxRuns`
 tactic runs): `diagram_exchange` at every layer, and the named-pattern rewrite
 `diagram_rw s [r]` (an occurrence among several named by C2's `including t`, else `occ n`) for every rule `r` of the step (its `rw`/`simp` lemmas, both
-directions; failing that, those of the whole block).  A move is accepted when the side's
-canonical diagram is the target's.  Steps whose diagrams do not change (associators, unitors,
-whiskering: `structuralOnly` in the reader) need no move and are dropped.  The script ends with
+directions; then the step's rules as the original proof instantiated them, `instantiatedRules`;
+failing that, those of the whole block; and last, those together with the registry's laws on the
+goal's atoms and **one insertion move** per step, `insertionMovesOn`, U4).  A move is accepted
+when the side's canonical diagram is the target's.  Steps whose diagrams do not change
+(associators, unitors, whiskering: `structuralOnly` in the reader) need no move and are dropped.  The script ends with
 `diagram_close`.
 
 The script is then **checked**: it is run, from scratch, on the block's starting goal in the
@@ -86,6 +88,64 @@ where
         return if acc.contains r then acc else acc.push r
     return s.getArgs.foldl (fun acc a => go a acc) acc
 
+/-- At most this many instantiated rules per step (`instantiatedRules`). -/
+def maxInstantiated : Nat := 8
+
+/-- Does the identifier `r` (as written, possibly with `@`) name the constant `c` up to a
+namespace prefix? -/
+def namesConst (r : String) (c : Name) : Bool :=
+  let r := if r.startsWith "@" then (r.drop 1).toString else r
+  let rs := (r.splitOn ".").reverse
+  let cs := c.componentsRev.map toString
+  !r.isEmpty && rs.length ≤ cs.length && cs.take rs.length == rs
+
+/-- The rules of a step **as the original proof instantiated them**: the applications, in the
+proof term the step produced, of the constants its rules name, pretty-printed (at most
+`maxInstantiated`).  A rule such as `← braiding_naturality_right` whose argument the original
+proof matched against a structural morphism (`(λ_ (𝟙_ C)).hom`, which is not a layer) can only be
+found as a named pattern in this form.  `stx` is the step's proof (a `calc` step) or the step
+itself (a tactic step). -/
+partial def instantiatedRules (tis : Array (ContextInfo × TacticInfo)) (stx : Syntax)
+    (rules : Array String) : IO (Array String) := do
+  let names := rules.filter fun r =>
+    !r.isEmpty && r.all fun c => !c.isWhitespace && c != '(' && c != '←'
+  if names.isEmpty then return #[]
+  let inside (ti : TacticInfo) : Bool := match stxRange? stx, stxRange? ti.stx with
+    | some (b, e), some (b', e') => b ≤ b' && e' ≤ e && !ti.goalsBefore.isEmpty
+    | _, _ => false
+  let some (ci, ti) := tis.find? fun (_, ti) => inside ti | return #[]
+  let some g := ti.goalsBefore.head? | return #[]
+  let ci' : ContextInfo := { ci with mctx := ti.mctxAfter }
+  try
+    ci'.runMetaM {} <| g.withContext do
+      let pf ← instantiateMVars (mkMVar g)
+      let apps := Id.run do
+        let mut acc : Array Expr := #[]
+        for sub in go pf #[] do
+          if let some c := sub.getAppFn.constName? then
+            if sub.getAppNumArgs > 0 && !sub.hasLooseBVars && !sub.hasMVar &&
+                names.any (namesConst · c) && !acc.contains sub then
+              acc := acc.push sub
+        return acc
+      let mut out := #[]
+      for a in apps do
+        if out.size ≥ maxInstantiated then break
+        let t := ((← ppExpr a).pretty 100000).trimAscii.toString
+        unless out.contains t || rules.contains t do out := out.push t
+      return out
+  catch _ => return #[]
+where
+  /-- The maximal applications among the subterms of `e`, in pre-order. -/
+  go (e : Expr) (acc : Array Expr) : Array Expr :=
+    match e with
+    | .app .. =>
+      let acc := acc.push e
+      e.getAppArgs.foldl (fun acc a => go a acc) (go e.getAppFn acc)
+    | .lam _ t b _ | .forallE _ t b _ => go b (go t acc)
+    | .letE _ t v b _ => go b (go v (go t acc))
+    | .mdata _ b | .proj _ _ b => go b acc
+    | _ => acc
+
 /-- The canonical signatures of the two sides of a goal, if it is a diagram equation. -/
 def sidesOf (g : MVarId) : MetaM (Option (Array String × Array String × Nat × Nat)) := do
   let s ← try sceneOfGoal 0 g catch _ => return none
@@ -101,6 +161,16 @@ def runLine (g : MVarId) (line : String) : TermElabM (List MVarId) := do
     let gs ← Tactic.run g (Tactic.evalTactic stx)
     Term.synthesizeSyntheticMVarsNoPostponing
     return gs
+
+/-- The insertion moves on one side of `g`: every insertion rule of the registry
+(`insertionTable`) on every cut, after all other moves. -/
+def insertionMovesOn (g : MVarId) (side : String) (nLayers : Nat) : TermElabM (Array String) := do
+  let mut out := #[]
+  for k in [0:nLayers + 1] do
+    for r in ← insertionTable g side k do
+      out := out.push
+        s!"diagram_insert {side} [{if r.symm then "← " else ""}{r.text}] at {k} wire {r.left}"
+  return out
 
 /-- The candidate moves on one side of `g`. -/
 def movesOn (g : MVarId) (side : String) (nLayers : Nat) (rules : Array String) :
@@ -120,25 +190,35 @@ def movesOn (g : MVarId) (side : String) (nLayers : Nat) (rules : Array String) 
   return out
 
 /-- Search moves from `g` until its sides have the signatures `(tl, tr)` (`none`: unchanged).
-Returns the lines and the new goal; the state is left after the last move. -/
+With `insert`, a path may also use one insertion move (`insertionMovesOn`), tried after the
+others.  Returns the lines and the new goal; the state is left after the last move. -/
 partial def reach (g : MVarId) (tl tr : Option (Array String)) (rules : Array String)
-    (closing : Bool := false) : TermElabM (Option (Array String × MVarId)) := do
+    (closing : Bool := false) (insert : Bool := false) :
+    TermElabM (Option (Array String × MVarId)) := do
   let some (l₀, r₀, _, _) ← sidesOf g | return none
   -- `closing`: the two sides must become the same diagram (then `diagram_close` applies)
   let goalOk (l r : Array String) := if closing then l == r else tl.all (· == l) && tr.all (· == r)
   if goalOk l₀ r₀ then return some (#[], g)
-  let mut frontier : Array (Array String × Term.SavedState × MVarId) := #[(#[], ← saveState, g)]
+  -- each entry: the lines so far, the state, the goal, and whether an insertion was used
+  let mut frontier : Array (Array String × Term.SavedState × MVarId × Bool) :=
+    #[(#[], ← saveState, g, false)]
   let mut seen : Std.HashSet (Array String × Array String) := ({} : Std.HashSet _).insert (l₀, r₀)
   let mut runs := 0
   for _ in [0:maxDepth] do
     let mut next := #[]
-    for (lines, st, h) in frontier do
+    for (lines, st, h, used) in frontier do
       st.restore
       let some (l, r, nl, nr) ← sidesOf h | continue
       let mut moves := #[]
       if closing || !tl.all (· == l) then moves := moves ++ (← movesOn h "lhs" nl rules)
       if closing || !tr.all (· == r) then moves := moves ++ (← movesOn h "rhs" nr rules)
-      for m in moves do
+      let nOrdinary := moves.size
+      if insert && !used then
+        if closing || !tl.all (· == l) then moves := moves ++ (← insertionMovesOn h "lhs" nl)
+        if closing || !tr.all (· == r) then moves := moves ++ (← insertionMovesOn h "rhs" nr)
+      for hidx : idx in [:moves.size] do
+        let m := moves[idx]
+        let isIns := idx ≥ nOrdinary
         if runs ≥ maxRuns then return none
         runs := runs + 1
         st.restore
@@ -148,14 +228,34 @@ partial def reach (g : MVarId) (tl tr : Option (Array String)) (rules : Array St
         if goalOk l' r' then return some (lines.push m, h')
         if seen.contains (l', r') then continue
         seen := seen.insert (l', r')
-        next := next.push (lines.push m, ← saveState, h')
+        next := next.push (lines.push m, ← saveState, h', used || isIns)
     frontier := next
   return none
+
+/-- The registered laws (as their names resolve here) whose index keys, in some direction, all
+occur in the atoms of the two sides of `g` (`lawsForAtoms`). -/
+def registryRulesFor (g : MVarId) : MetaM (Array String) := g.withContext do
+  let atoms ← try
+      let (l, r) ← Diagram.Tactic.goalSides g
+      let dl ← Diagram.Conventional.reify l
+      let dr ← Diagram.Conventional.reify r
+      pure ((dl.layers ++ dr.layers).toList.map (·.atom))
+    catch _ => return #[]
+  let laws ← registryLaws
+  let mut out := #[]
+  for (k, _) in ← lawsForAtoms 0 atoms none do
+    let some l := laws[k]? | continue
+    let nm := toString (← unresolveNameGlobal l.decl)
+    unless out.contains nm do out := out.push nm
+  return out
 
 /-- A target of the replacement: the signatures to reach after an original step. -/
 structure Target where
   original : String
   rules : Array String
+  /-- The step's rules as the original proof instantiated them (`instantiatedRules`), tried
+  only when `rules` do not reach the target. -/
+  inst : Array String := #[]
   lhs? : Option (Array String) := none
   rhs? : Option (Array String) := none
   /-- The original step closes the goal. -/
@@ -170,11 +270,21 @@ def scriptFor (g : MVarId) (targets : Array Target) (fallback : Array String) :
   let mut script := #[]
   let mut steps := #[]
   for t in targets do
-    let found ← match ← reach cur t.lhs? t.rhs? t.rules t.closes with
-      | some r => pure (some r)
-      | none => if t.rules == fallback then pure none else
-          -- the step's own rules do not reach its goal: try the rules of the whole block
-          reach cur t.lhs? t.rhs? fallback t.closes
+    -- the step's own rules; then as the original proof instantiated them; then the rules of the
+    -- whole block; then also the registry's laws on the goal's atoms and one insertion (U4)
+    let here ← saveState
+    let union (a b : Array String) := a ++ b.filter (!a.contains ·)
+    let mut tiers : Array (Array String × Bool) := #[(t.rules, false)]
+    unless t.inst.isEmpty do tiers := tiers.push (union t.rules t.inst, false)
+    unless t.rules == fallback do tiers := tiers.push (fallback, false)
+    let mut found := none
+    for h : k in [:tiers.size + 1] do
+      here.restore
+      let (rules, ins) ← if hk : k < tiers.size then pure tiers[k] else
+        pure (union (union fallback t.inst) (← registryRulesFor cur), true)
+      if let some r ← reach cur t.lhs? t.rhs? rules t.closes (insert := ins) then
+        found := some r
+        break
     let some (lines, h) := found
       | return .error s!"no diagram move reaches the goal after `{t.original}`"
     script := script ++ lines
@@ -215,16 +325,17 @@ def tacticTargets (text : FileMap) (tis : Array (ContextInfo × TacticInfo)) (st
     let original := stepText text s
     let some (ci', ti) := infoOf s | return .error s!"`{original}` was not elaborated"
     let rules := let rs := rulesOf text s; if rs.isEmpty then blockRules else rs
+    let inst ← instantiatedRules tis s (rulesOf text s)
     if ti.goalsAfter.length + 1 == n₀ then
       unless k + 1 == all.size do
         return .error s!"`{original}` closes the goal, but the block continues"
-      targets := targets.push { original, rules, closes := true }
+      targets := targets.push { original, rules, inst, closes := true }
     else if ti.goalsAfter.length == n₀ then
       let some g' := ti.goalsAfter.head? | return .error "no goal"
       let sig ← { ci' with mctx := ti.mctxAfter }.runMetaM {} (sidesOf g')
       let some (l, r, _, _) := sig
         | return .error s!"the goal after `{original}` is not a diagram equation"
-      targets := targets.push { original, rules, lhs? := some l, rhs? := some r }
+      targets := targets.push { original, rules, inst, lhs? := some l, rhs? := some r }
     else return .error s!"`{original}` changes the number of goals"
   unless targets.back?.any (·.closes) do return .error "the block does not close its goal"
   return .ok (ci, ti₀.mctxBefore, g, targets)
@@ -263,7 +374,11 @@ def planBlock (text : FileMap) (tis : Array (ContextInfo × TacticInfo))
         if rel.sides.size != 2 || rel.sides.any (·.error?.isSome) then
           return .error s!"`{st.text}` is not a diagram equation"
         let rs := rulesOf text s
-        targets := targets.push { original := st.text, rules := if rs.isEmpty then blockRules else rs,
+        let inst ← match calcStepProof? s with
+          | some pf => instantiatedRules tis pf rs
+          | none => pure #[]
+        targets := targets.push { original := st.text,
+                                  rules := if rs.isEmpty then blockRules else rs, inst,
                                   lhs? := some rel.sides[1]!.signature }
       -- the chain ends at its target: close
       targets := targets.push { original := "(end of chain)", rules := #[], closes := true }

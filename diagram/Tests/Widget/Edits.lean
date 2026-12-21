@@ -95,7 +95,9 @@ example {A B : C} [HopfObj A] [HopfObj B] (f : A ⟶ B) [IsBimonHom f] :
     check (ts.contains "diagram_rw lhs [← Templates.ComonHom.hom_comul] at 1 3") "line 94"
     -- a strand: insert an inverse pair on the wire below layer 1
     let ts ← suggested #["Iso.hom_inv_id (β_ A A)"] { side := "lhs", boundary? := some 1, wire? := some 0 }
-    check (ts == #["diagram_insert lhs [← Iso.hom_inv_id (β_ A A)] at 1 wire 0"]) "line 97"
+    -- (the marker's rule first; after it, U4's insertion rules from the registry, all inserts)
+    check (ts[0]? == some "diagram_insert lhs [← Iso.hom_inv_id (β_ A A)] at 1 wire 0" &&
+      ts.all (·.startsWith "diagram_insert lhs [")) s!"line 97: {ts}"
   run_tac (step (act "rewrite" "lhs" 1 3 (symm := true)) r3Rules
     "diagram_rw lhs [← IsComonHom.hom_comul f] at 1 3")
   run_tac (step (act "rewrite" "lhs" 2 4 (rule := 1)) r3Rules

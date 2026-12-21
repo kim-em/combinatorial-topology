@@ -45,6 +45,13 @@ index keys occur in the selection.  Every candidate is still elaborated here bef
 | `pattern` | the occurrence of the rule that is the selection | `diagram_rw s [r]` (`occ n` if several) |
 | `slide` | layer `i` | `diagram_slide s at i` |
 | `insert` | strand at boundary `i`, wire `n`, rule | `diagram_insert s [r] at i wire n` |
+
+**Insertion rules (U4).**  At a cut or strand, the marker rules are tried as insertions first, then
+the registry's insertion rules of that cut (`Diagram.Tactic.Template.insertionsAt`: laws read with
+their empty side as source, and inverse pairs of invertible generator families, each guarded by
+the instances of its template).  Their texts extend the rule table *for that cut only*: an
+`insert` whose `rule` is past the table indexes `insertionTexts (insertionTable g side i)`, which
+the server recomputes from the goal, so the client still sends only an index.
 | `collect` | layers `i..j` (action) | `action_collect s at i j` |
 | `scalarRewrite` | layers `i..j` inside scalar `k`, rule | `action_scalar_rw s [r] at k i j` |
 | `scalarExchange` | layer `i` inside scalar `k` | `action_scalar_exchange s at k i` |
@@ -300,6 +307,20 @@ def paletteEntries (g : MVarId) (rhs : Bool) (i j : Nat) (table : Array String) 
   let texts ← try paletteRuleTexts g rhs i j catch _ => pure #[]
   return texts.filterMap fun (t, symm) => (table.idxOf? t).map (·, symm)
 
+/-- The insertion rules (`Diagram.Tactic.Template.insertionsAt`) on the cut below layer `b` of
+`side`, or none if the side is not a monoidal diagram. -/
+def insertionTable (g : MVarId) (side : String) (b : Nat) : MetaM (Array InsertionRule) :=
+  g.withContext do
+    try
+      let (l, r) ← Diagram.Tactic.goalSides g
+      insertionsAt (if side == "rhs" then r else l) b
+    catch _ => return #[]
+
+/-- The distinct rule texts of some insertion rules, in order: the extension of the rule table
+for an `insert` at that cut. -/
+def insertionTexts (ins : Array InsertionRule) : Array String :=
+  ins.foldl (init := #[]) fun acc r => if acc.contains r.text then acc else acc.push r.text
+
 end Registry
 
 /-- The tactic line for `a` on goal `g`, checked.  Fails (as `Except.error`) if the action is
@@ -307,6 +328,11 @@ not in the vocabulary, the rule index is wrong, or the step does not elaborate. 
 def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
     TermElabM (Except String CheckResult) := do
   let mode ← goalMode g
+  -- an `insert` past the table refers to the insertion rules of its cut (`insertionTable`)
+  let rules ← if a.kind == "insert" && a.rule ≥ rules.size &&
+      (mode == "monoidal" || mode == "bicategory") then
+      pure (rules ++ insertionTexts (← insertionTable g a.side a.i))
+    else pure rules
   match a.toTactic mode rules with
   | .error e => return .error e
   | .ok text =>
@@ -424,6 +450,14 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
       return r
   let mode ← goalMode g
   let side := sel.side
+  -- a cut or strand: the rule table is extended by the insertion rules of that cut
+  let rules₀ := rules.size
+  let insertions ← match sel.scalar?, sel.boundary? with
+    | none, some b =>
+      if mode == "monoidal" || mode == "bicategory" then insertionTable g side b else pure #[]
+    | _, _ => pure #[]
+  let insTexts := insertionTexts insertions
+  let rules := rules ++ insTexts
   let base : EditAction := { kind := "", side, i := 0, j := 0, rule := 0, symm := false }
   let markerRs : Array (Nat × Bool) :=
     (List.range nMarker).toArray.flatMap fun k => #[(k, false), (k, true)]
@@ -440,6 +474,13 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
       for (r, symm) in markerRs do
         cands := cands.push { base with kind := "insert", i := b, j := b, wire? := sel.wire?,
                                         rule := r, symm }
+      -- then the registry's insertion rules whose window holds the selected strand (U4)
+      for ins in insertions do
+        if let some n := sel.wire? then
+          unless ins.left ≤ n && n < ins.left + ins.width do continue
+        let some k := insTexts.idxOf? ins.text | continue
+        cands := cands.push { base with kind := "insert", i := b, j := b, wire? := some ins.left,
+                                        rule := rules₀ + k, symm := ins.symm }
   | none, none =>
     let atoms ← selectedAtoms g side ls
     let lawRs ← match mode, contiguous? ls with
