@@ -12,6 +12,7 @@ public import FCT.Truss.Tower
 public import FCT.Truss.SnocTower
 public import FCT.Truss.BundleFunctor
 public import FCT.Truss.LabelledBundleFunctor
+public import FCT.Truss.Relabel
 public import FCT.Truss.Coarsening
 public import FCT.Truss.LabelledCoarsening
 public import FCT.Truss.BundleCoarsening
@@ -29,7 +30,8 @@ bordisms (`FCT.Truss.Bordism`, `FCT.Truss.OpenBordism`); singular determination,
 (`FCT.Truss.Determination`) and its existence half, packaged as
 `Bordism X Y ≃ SingMap X Y` (`FCT.Truss.SingMap`); composition, duality and the bordism category `TBord`
 (`FCT.Truss.Composition`); composition of labelled bordisms and the category `LTBord C` of
-labelled 1-trusses (`FCT.Truss.LabelledComposition`); 1-truss bundles and towers
+labelled 1-trusses (`FCT.Truss.LabelledComposition`), with change of labels along `C ⥤ D`
+(`FCT.Truss.Relabel`); 1-truss bundles and towers
 (`FCT.Truss.Tower`) and in snoc form, a top bundle over a lower tower (`FCT.Truss.SnocTower`);
 bundles as functors into `TBord` (`FCT.Truss.BundleFunctor`) and labelled bundles as functors
 into `LTBord C` (`FCT.Truss.LabelledBundleFunctor`);
