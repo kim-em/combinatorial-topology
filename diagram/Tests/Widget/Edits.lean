@@ -150,6 +150,19 @@ example (M : D) [ModObj B M] :
   run_tac step (sact "scalarExchange" 1 1 1) #[] "action_scalar_exchange lhs at 1 1"
   run_tac step (act "close" "lhs" 0 0) #[] "action_close"
 
+/-- U2: the literal view of an action side keeps the unit wires of the acting category (sort `U`):
+`λₗ` is drawn as structure, the `D`-strand passes through it and `𝟙_ C` begins there. -/
+example (M : D) (u : 𝟙_ C ⟶ A) : (λₗ M).inv ≫ u ⊵ₗ M = (λₗ M).inv ≫ u ⊵ₗ M := by
+  run_tac do
+    let s ← sceneOfGoal 0 (← getMainGoal)
+    let some lit := s.sides[0]!.structural? | failure
+    check (lit.error?.isNone) s!"action literal view: {lit.error?}"
+    check (lit.layers.map (·.kind) == #["structural", "scalar"]) "action literal kinds"
+    check (lit.wires.map (·.sort) == #["D", "U", "C"]) "action literal wires"
+    check (lit.boundaries == #[#[0], #[1, 0], #[2, 0]]) s!"boundaries {lit.boundaries}"
+    check (lit.layers.map (·.canon?) == #[some 1, some 2]) "canon"
+  rfl
+
 end Action
 
 /-! ## R1: structural visibility (unitors, associators, unit wires, crossings) -/

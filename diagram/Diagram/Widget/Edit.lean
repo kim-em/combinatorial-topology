@@ -2,6 +2,7 @@ import Diagram.Widget.Scene
 import Diagram.Tactic.Select
 import Diagram.Tactic.Braided
 import Diagram.Tactic.Bicategory
+import Diagram.Tactic.BicategorySet
 import Diagram.Tactic.Template.Palette
 import Diagram.Tactic.Template.Mathlib
 
@@ -114,7 +115,7 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     range
     return s!"{pre}_rw {a.side} [{← rule}] at {a.i} {a.j}"
   | "rewriteSet" =>
-    unless mode == "monoidal" do throw "`diagram_rw … at {…}` is only available for monoidal goals"
+    monoidalOnly "diagram_rw … at {…}"
     let some ls := a.layers? | throw "no layers"
     unless 2 ≤ ls.size ∧ ls.all (1 ≤ ·) ∧ (List.range (ls.size - 1)).all (fun k => ls[k]! < ls[k+1]!) do
       throw "a layer set must be strictly increasing, with at least two layers"
@@ -342,7 +343,7 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
       if mode == "action" && i < j then
         cands := cands.push { base with kind := "collect", i, j }
     | none =>
-      if mode == "monoidal" && ls.size ≥ 2 then
+      if (mode == "monoidal" || mode == "bicategory") && ls.size ≥ 2 then
         for (r, symm) in rs do
           cands := cands.push { base with kind := "rewriteSet", layers? := ls, rule := r, symm }
   cands := cands.push { base with kind := "close" }
