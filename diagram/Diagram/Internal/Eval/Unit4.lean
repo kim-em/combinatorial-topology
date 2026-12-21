@@ -420,6 +420,79 @@ theorem heightAux_avoid (hU : BdUnitFree P) (hA : AtomBdry P) (hC : AtomCone P) 
           simp only; rw [bkb, htg]; exact hnu
       · exact ihB x hx
 
+variable (P) in
+/-- The heights with the weak unit at `p` of the source word deleted, height by height. -/
+def erH : Nat → List (List Event) → List (List Event)
+  | _, [] => []
+  | p, es :: hs => es.map (erE p) :: erH (erPos P p es.reverse) hs
+
+/-- **Deleting a unit strand from a resolved code**: the heights with the unit deleted form the
+code with the strand deleted, and their flat event list is the flat list with the unit deleted. -/
+theorem heights_erase2 (hU : BdUnitFree P) (hA : AtomBdry P) (hC : AtomCone P) :
+    ∀ (cs : List (Cospan (Rew 1))) (i : Nat) (src : Cell0) (a b : List (Cospan (Rew 0)))
+    (hs : List (List Event)),
+    walkCheck (ops P.sig 1) i (⟨src, a ++ u0 :: b⟩ : DiagN Cell0 Rew0) cs = .ok () →
+    heightsCode P hs = some cs →
+    heightsCode P (erH P a.length hs) = some (erase2 a.length cs) ∧
+      erEv P a.length (flat hs) = flat (erH P a.length hs) ∧
+      erPos P a.length (flat hs) = posEnd a.length cs
+  | cs, _, _, a, _, [], _, hc => by
+    simp only [heightsCode, List.mapM_nil, Option.pure_def, Option.some.injEq] at hc
+    subst hc
+    exact ⟨rfl, rfl, rfl⟩
+  | cs, i, src, a, b, es :: hs, h, hc => by
+    obtain ⟨c, cs', hc1, hc2, rfl⟩ := heightsCode_cons hc
+    obtain ⟨⟨F, B⟩, hFB, rfl⟩ := Option.map_eq_some_iff.mp hc1
+    obtain ⟨hAf, hAb⟩ := heightAux_avoid hU hA hC hFB
+    simp only [walkCheck] at h
+    obtain ⟨s, hw1, h1⟩ := bind_ok.mp h
+    obtain ⟨r', hr', h2⟩ := bind_ok.mp h1
+    obtain ⟨u1, hu, h3⟩ := bind_ok.mp h2
+    obtain ⟨s', hs', h4⟩ := bind_ok.mp h3
+    cases u1
+    rw [withCtx_ok] at hw1 hr' hu hs'
+    split at h4
+    · simp [raise, bind, Except.bind] at h4
+    rename_i hss
+    simp only [ne_eq, not_not] at hss
+    subst hss
+    have hsF := hw1
+    obtain ⟨o₁, o₂, rfl, hq, -⟩ := checkR_drop (o := ops P.sig 0) fwd0_u0 bwd0_u0 hAf hw1
+    obtain ⟨a', b', rfl, hP', hF, -⟩ := bwd_drop (o := ops P.sig 0) fwd0_u0 bwd0_u0 hAb hr'
+    -- sorted and sided
+    obtain ⟨outF, hoF⟩ := checkR_splice (o := ops P.sig 0) hsF
+    obtain ⟨outB, hoB⟩ := checkR_splice (o := ops P.sig 0) hs'
+    have hSo : SortedE P 0 es := sortedE_of hA hFB (spliceFwd_sorted _ _ _ _ _ hoF)
+    have hSi : SideE P a.length es := sideE_of hA hFB (by
+      have := spliceFwd_side (o := ops P.sig 0) u0 _ 0 _ _ _ hAf hoF
+      exact fun k hk => by have h' := this k hk; rw [Nat.zero_add] at h'; exact h')
+    have hSb : SideB P a'.length 0 0 es := sideB_of hA hFB (by
+      have := spliceFwd_side (o := ops P.sig 0) u0 _ 0 _ _ _ hAb hoB
+      exact fun k hk => by have h' := this k hk; rw [Nat.zero_add] at h'; exact h')
+    have hpos : posF 0 (a.length - 0) F = posF 0 (a'.length - 0) B := by
+      simp only [Nat.sub_zero]
+      exact hq.symm.trans hF.symm
+    obtain ⟨hag, heq⟩ := agree_of_posF hA hFB hSo hSi hSb (le_refl _) (Nat.zero_le _) rfl
+      (Nat.zero_le _) hpos
+    have hd := heightAux_drop hA hFB hag
+    obtain ⟨hev, hep⟩ := erEv_height hSo hSi
+    have eq' : erPos P a.length es.reverse = a'.length := by rw [hep]; omega
+    have eP : posB 0 (posF 0 a.length F) B = a'.length := by rw [hP', hq]; rfl
+    obtain ⟨ih1, ih2, ih3⟩ := heights_erase2 hU hA hC cs' (i + 1) src a' b' hs h4 hc2
+    refine ⟨?_, ?_, ?_⟩
+    · have ee : erase2 a.length (⟨Rew.mk F, Rew.mk B⟩ :: cs') =
+          ⟨Rew.mk (dropC a.length F), Rew.mk (dropC a'.length B)⟩ :: erase2 a'.length cs' := by
+        show (⟨Rew.mk (dropC a.length F), Rew.mk (dropC (posB 0 (posF 0 a.length F) B) B)⟩ ::
+          erase2 (posB 0 (posF 0 a.length F) B) cs') = _
+        rw [eP]
+      simp only [erH, eq']
+      rw [ee]
+      exact heightsCode_cons_of (by simp only [heightCode, hd, Option.map_some]; rfl) ih1
+    · simp only [flat_cons, erEv_append, hev, erH, eq', ih2]
+    · simp only [flat_cons, erPos_append, eq', ih3]
+      show posEnd a'.length cs' = posEnd (posB 0 (posF 0 a.length F) B) cs'
+      rw [eP]
+
 end Heights
 
 end Diagram.Internal.Eval
