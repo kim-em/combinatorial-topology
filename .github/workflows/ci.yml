@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Static package-graph guard: no Lean needed, fails fast.
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Package graph guard
+        run: python3 scripts/check-imports.py
+
+  # Mathlib-only package: Diagram + Tests, with the Mathlib cache.
+  diagram:
+    runs-on: ubuntu-latest
+    needs: guard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "true"
+          lake-package-directory: diagram
+      - name: Build Diagram
+        working-directory: diagram
+        run: lake build Diagram
+      - name: Build Tests
+        working-directory: diagram
+        run: |
+          if [ -f Tests.lean ] || [ -d Tests ]; then
+            lake build Tests
+          else
+            echo "No Tests library sources yet; skipping."
+          fi
+      - name: Import-closure, module-system and axiom audit
+        working-directory: diagram
+        run: >
+          lake env lean --run ../scripts/Audit.lean
+          --roots Diagram,Tests --modules Diagram
+          --forbid TauCeti,FCT,DocRoles --ns Diagram
+
+  # Tau Ceti integration package. Slower; caches .lake and Lake's artifact cache.
+  fct:
+    runs-on: ubuntu-latest
+    needs: guard
+    env:
+      # Lets `lake build` fetch Tau Ceti artifacts lazily from the mappings fetched below.
+      LAKE_ARTIFACT_CACHE: "true"
+      LAKE_CACHE_DIR: ${{ github.workspace }}/.lake-artifact-cache
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Lake artifact cache
+        uses: actions/cache@v4
+        with:
+          path: .lake-artifact-cache
+          key: lake-artifacts-${{ runner.os }}-${{ hashFiles('fct/lean-toolchain', 'fct/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-artifacts-${{ runner.os }}-${{ hashFiles('fct/lean-toolchain', 'fct/lake-manifest.json') }}-
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "true"
+          lake-package-directory: fct
+      - name: Fetch Tau Ceti build mappings (shared channel)
+        working-directory: fct
+        run: >
+          lake cache get --package=TauCeti --service=TauCetiProject-TauCeti-shared
+          --max-revs=1 --mappings-only
+          || echo "::warning::No Tau Ceti cache for this pin; building imported modules from source."
+      - name: Build FCT
+        working-directory: fct
+        run: lake build FCT
+      - name: Import-closure, module-system and axiom audit
+        working-directory: fct
+        run: >
+          lake env lean --run ../scripts/Audit.lean
+          --roots FCT --modules FCT --ns FCT
