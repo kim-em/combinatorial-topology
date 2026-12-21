@@ -58,6 +58,8 @@ public import Diagram.Typing.CompKeep
 public import Diagram.Typing.ColCov
 public import Diagram.Typing.PassiveCovTyped
 public import Diagram.Typing.ColAtomic
+public import Diagram.Typing.ColCovSet
+public import Diagram.Typing.ColCovTyped
 public import Diagram.Typing.ShiftComp
 public import Diagram.Typing.AttachUp
 public import Diagram.Typing.CheckCtx

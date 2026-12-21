@@ -39,6 +39,7 @@ public import Diagram.Internal.Eval.GSort
 public import Diagram.Internal.Eval.MergeVal
 public import Diagram.Internal.Eval.ResolveTyped3
 public import Diagram.Internal.Eval.Classify3
+public import Diagram.Internal.Eval.SpliceInv
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
