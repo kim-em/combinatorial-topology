@@ -811,6 +811,71 @@ theorem cone_atomic (hL : LabelLawful P.sig) (hN : ConesNondeg P) (hC : ConesNor
         · exact Or.inl (cone_win_ne_id cA hfA dA hfsA hb hpA)
         · exact Or.inr (cone_win_ne_id cB hfB dB hfsB hb hpB))
     exact (cone_point hL hC hDok hT hj ht' hNr rfl hu).2
+  obtain ⟨-, -, hkS, -⟩ := decZ_some (o := ops P.sig 0) (L := LL P.sig 0)
+    (dO := (dec P.sig 0).1) (dM := (dec P.sig 0).2) (d := sl.getD (2 * j + 1) default) hdSA
+  have getD_some : ∀ i, i < sl.length → sl[i]? = some (sl.getD i default) := fun i hi => by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+  -- a kept cospan beside a cone is impossible
+  have noKeep : ∀ (t' : Nat) (b : ConeBody Rew0),
+      (fsA[t']? = some (Seg.keep : Seg Rew0) ∧ fsB[t']? = some (Seg.cone b)) ∨
+        (fsA[t']? = some (Seg.cone b) ∧ fsB[t']? = some (Seg.keep : Seg Rew0)) → False := by
+    intro t' b h
+    obtain ⟨ht', -, -, -, -, -, -, -, a, ha, -⟩ :=
+      pt t' b (h.elim (fun h => Or.inr h.2) (fun h => Or.inl h.1))
+    have htS : t' < (DiagN.cospans (D := Cell0) (R := Rew0) (sl.getD (2 * j + 1) default)).length := by
+      have : t' < (D.fwd ⟨j, hj⟩).cod.len := by rw [hcodA]; exact ht'
+      rw [hkS] at this
+      exact this
+    have hxS : (DiagN.cospans (D := Cell0) (R := Rew0) (sl.getD (2 * j + 1) default))[t']? =
+        some (DiagN.cospans (D := Cell0) (R := Rew0) (sl.getD (2 * j + 1) default))[t'] :=
+      List.getElem?_eq_getElem htS
+    obtain ⟨i, r, hr, hx⟩ : ∃ i r, sl[2 * i]? = some r ∧
+        (DiagN.cospans (D := Cell0) (R := Rew0) (sl.getD (2 * j + 1) default))[t'] ∈
+          (show DiagN Cell0 Rew0 from r).cospans := by
+      rcases h with ⟨hkA, -⟩ | ⟨-, hkB⟩
+      · obtain ⟨h1, h2⟩ := List.getElem?_eq_some_iff.mp hkA
+        have e := (segsOK_at hsegA t' h1).1 h2
+        exact ⟨j, _, getD_some _ (by omega), List.mem_of_getElem? (e.trans hxS)⟩
+      · obtain ⟨h1, h2⟩ := List.getElem?_eq_some_iff.mp hkB
+        have e := (segsOK_at hsegB t' h1).1 h2
+        exact ⟨j + 1, _, getD_some _ (by omega), List.mem_of_getElem? (e.trans hxS)⟩
+    obtain hid | ⟨x0, y0, g, sp, tp, hxe, -, -, -, e, he, -⟩ :=
+      slice_word hL hN hC hd ht hsl hr hx
+    · exact uS _ (List.getElem_mem htS) hid
+    · have hcc := (cospan_check_dec cS hdSA (t := t') (by rw [hcodA]; exact ht') hxS).1
+      rw [hxe] at hcc
+      rcases checkR0_cases hcc with ⟨h1, -⟩ | ⟨l, h1, -⟩
+      · cases h1
+      · obtain ⟨-, hg, -⟩ := Rew0.step.inj h1
+        have hcell : (D.sing ⟨j, hj⟩).sing ⟨t', ht'⟩ = g :=
+          (sing_cast hcodA _).symm.trans hg.symm
+        rw [hcell, he] at ha
+        have := congrArg (Option.map Sigma.fst) ha
+        simp at this
+  have halign : ∀ (t' : Nat) (h1 : t' < fsA.length) (h2 : t' < fsB.length),
+      (fsA[t'] = .keep ↔ fsB[t'] = .keep) := by
+    intro t' h1 h2
+    rcases hA : fsA[t'] with _ | bA <;> rcases hB : fsB[t'] with _ | bB
+    · simp
+    · exact (noKeep t' bB (Or.inl ⟨by rw [List.getElem?_eq_getElem h1, hA],
+        by rw [List.getElem?_eq_getElem h2, hB]⟩)).elim
+    · exact (noKeep t' bA (Or.inr ⟨by rw [List.getElem?_eq_getElem h1, hA],
+        by rw [List.getElem?_eq_getElem h2, hB]⟩)).elim
+    · simp
+  -- the cone `k` and its partner
+  have hk' : (conesOf 0 fsA)[q]? = some k := by rw [conesOf_segsOf hfsA]; exact hk
+  obtain ⟨t, htA, hftA, -, hq⟩ := (conesOf_getElem? 0 fsA q k).mp hk'
+  have htB : t < fsB.length := hlAB ▸ htA
+  obtain ⟨b', hftB⟩ : ∃ b', fsB[t] = .cone b' := by
+    rcases hB : fsB[t] with _ | b'
+    · have := (halign t htA htB).mpr hB
+      rw [hftA] at this
+      cases this
+    · exact ⟨b', rfl⟩
+  have hkb : (conesOf 0 fsB)[q]? = some ⟨0 + segStart fsB t, b'⟩ :=
+    (conesOf_getElem? 0 fsB q ⟨0 + segStart fsB t, b'⟩).mpr
+      ⟨t, htB, hftB, rfl, by rw [← nCones_take_eq fsA fsB hlAB halign t]; exact hq⟩
+  rw [conesOf_segsOf hfsB] at hkb
   sorry
 
 end Main
