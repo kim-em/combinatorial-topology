@@ -867,15 +867,35 @@ theorem. Its hypotheses are `ConeClassified`, the resolution of the source 2-dia
   `succ_fwd_source`), the keep sides carry the merged heights (cone target equals the slice above
   at the keep's position), the heights after all segments code the slice above, and both slices
   are typed with the same final word (the 2-dimensional theorem on the slices, globularity);
-* `Sorts` of both cones, a Schedule-style argument over the pieces: an inserted event moves only
-  past events of items to its right, which lie right of its target block at every stage, by
-  `DisjointOf`;
+* `Sorts` of both cones: **done** for every disjoint merge cone (§8s);
 * `cells`: each 3-cell is typed on `canon` (its block in `W₀` is `d.w`, recorded by the apex cone
   of the target, which the checker matches with the slice letters);
 * `apply`: **reduced** to items agreeing up to heights. `seq3Apply_cellsAux` (no typing needed),
   `seq3Apply_partner` (partners whose items agree after `MItem.strip`), `keep_strip` (a cone with
   no 3-cells and its keep). What is left is that partners with equal targets agree after `strip`
   (from `readHeight_splice` and the dimension of each generator).
+
+## 8s. The sort of a disjoint merge cone
+
+`Eval/MergeSort.lean`.
+
+`MergeG.sorts_of_disjoint`: every disjoint merge cone sorts (`MergeG.Sorts`). The insertion
+sort runs from the end of the flat source order. A *state* gives each piece its stage, the number
+of its local events already applied, and `canonK σ` is the canonical order from the state `σ`:
+the pieces right to left, each with its remaining local events, at their offsets in the word
+where the pieces to its left are at their stages.
+
+* The sort of the empty suffix is `canonK` at the top, where no event remains (`canonK_top`).
+* Inserting the next event of piece `q` into `canonK σ'`, where `σ'` is `σ` with `q` one stage
+  further, gives `canonK σ`, and the insertion is valid (`insK_canonK`). The event moves past the
+  events of the pieces to its right, whose offsets lose the change of length of the event; each
+  of them lies right of the event's target block, because the blocks are disjoint and left to
+  right and the local event lies in its local word (`MPiece.LocOK`, from the typing of the
+  declared boundary, `Bd3.ok`).
+* A height inserts its events left to right (`sort_height`): the stage of a piece at height `k`
+  rises by one exactly when `k` is one of its heights (`MPiece.stage_succ`, the heights being
+  strictly increasing).
+* At the bottom every stage is zero, and `canonK` is `canon` (`canonK_zero`).
 
 ## 9. Not done (next deliveries)
 
