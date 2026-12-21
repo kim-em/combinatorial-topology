@@ -1,6 +1,7 @@
 import Diagram.Theory.Normalize.Relative.Correct
 import Diagram.Theory.Normalize.Relative.Glob
 import Diagram.Theory.Normalize.Relative.AgreeN2
+import Diagram.Theory.Normalize.Relative.NfEq
 
 /-!
 # N3: HRV relative normalisation (certified)
@@ -14,8 +15,9 @@ dimension; the empty sink is absolute normalisation (`absNorm`).
   factors and is least such (`relNorm_deg`, `relNorm_factors`, `relNorm_least`,
   `relNorm_unique`), idempotence (`relNorm_idem`, `absNorm_idem`) and naturality in
   degeneracies (`relNorm_comp_deg`);
-* `Relative/AgreeN2.lean` — agreement with N2's retained singulars for the empty sink
-  (`keep_rigid_eq_nonTriv`);
+* `Relative/AgreeN2.lean`, `Relative/NfEq.lean` — agreement with N2 for the empty sink:
+  the same singulars are retained (`keep_rigid_eq_nonTriv`) and the normal forms are
+  equal (`normZ_rigid_eq_nf`, `absNorm_eq_nf`);
 * `Relative/Glob.lean` — HRV Lemma `normalisation-invariant` and Proposition
   `normalisation-globular` (`relNorm_globular`, `absNorm_globular`).
 

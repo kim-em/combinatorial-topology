@@ -53,12 +53,14 @@ section Thin
 
 variable (P : Type) [PartialOrder P] [DecidableEq P]
 
-theorem thinOps_correct : (thinOps P).Correct := by
-  apply NormOps.rigidBase_correct (Lawful.ofPartialOrder P)
-  intro f _
+theorem thin_isId_iff (f : (Level.ofPreorder P).Mor) (_ : (Level.ofPreorder P).MorOK f) :
+    (thinOps P).isId f = true ↔ f = (Level.ofPreorder P).id ((Level.ofPreorder P).src f) := by
   rcases f with ⟨a, b⟩
   change decide (a = b) = true ↔ (a, b) = (a, a)
   simp [eq_comm]
+
+theorem thinOps_correct : (thinOps P).Correct :=
+  NormOps.rigidBase_correct (Lawful.ofPartialOrder P) _ (thin_isId_iff P)
 
 omit [DecidableEq P] in
 theorem thin_lawful (n : ℕ) : Lawful ((Level.ofPreorder P).iter n) := (Lawful.ofPartialOrder P).iter n
