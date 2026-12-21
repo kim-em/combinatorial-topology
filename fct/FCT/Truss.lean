@@ -29,6 +29,7 @@ public import FCT.Truss.TopNormalisation
 public import FCT.Truss.TopReflection
 public import FCT.Truss.TowerNormalForm
 public import FCT.Truss.NormalTower
+public import FCT.Truss.DenseComparison
 public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
 public import FCT.Truss.BundleMapMismatch
@@ -68,9 +69,12 @@ Construction 2.48 (`FCT.Truss.TowerNormalForm`), with normality and idempotence 
 form (`FCT.Truss.NormalTower`); concordances against DD's bundle maps: their mismatch on all
 maps (`FCT.Truss.BundleMapMismatch`) and their correspondence with regular, singular-bijective
 maps through cofunctorial bordisms, over a point and over a base
-(`FCT.Truss.CofunctorialBordism`).  Design
+(`FCT.Truss.CofunctorialBordism`); and the agreement of the fixed-base normal form with diagram's
+dense stage 1 `normalizeB` through presentations of labelled bundles
+(`FCT.Truss.DenseComparison`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
-independent development: it imports only Mathlib and the Mathlib-only
-`Diagram.Theory.Reflection`, and cites Wei's Lean development and Dorn–Douglas as references.
+independent development: it imports only Mathlib and Mathlib-only `diagram` modules
+(`Diagram.Theory.Reflection`, `Diagram.Theory.Normalize.Relative.RegDual`,
+`Diagram.Theory.Normalize.Bundle`), and cites Wei's Lean development and Dorn–Douglas as references.
 -/
