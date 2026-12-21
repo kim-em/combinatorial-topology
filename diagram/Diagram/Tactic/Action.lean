@@ -1,5 +1,6 @@
 import Diagram.Conventional.Action
 import Diagram.Tactic.Conventional
+import Diagram.Tactic.ActionCoherence
 
 /-!
 # Tactics for diagrams over a left action (`MonoidalLeftAction C D`)
@@ -98,6 +99,15 @@ def mkDisplay (d : Expr) (ls : List ALayer) : MetaM Expr := do
     let es ← ls.mapM ALayer.toExpr
     es.dropLast.foldrM (fun f acc => mkAppM ``CategoryStruct.comp #[f, acc]) es.getLast!
 
+/-- A class projection applied to a concrete instance (one that reduces to a structure literal at
+instance transparency, e.g. a `letI := Mod.scalarRestriction f M` pending during the construction
+of a structure) is unfolded to the field, so that `γ[A,M]` is read as `f ⊵ₗ M ≫ γ[B,M]`.
+Projections of instance *variables* are left alone. -/
+def unfoldPendingInstance? (e : Expr) : MetaM (Option Expr) := do
+  let some e' ← withReducibleAndInstances (unfoldProjInst? (← zetaReduce e)) | return none
+  if e'.getAppFn == e.getAppFn then return none
+  return some e'
+
 /-- Reify a morphism of `D` into a `Term` and the list of layers of its path. -/
 partial def reifyTerm (C e : Expr) : MetaM (Expr × List ALayer) := do
   let e ← instantiateMVars e
@@ -123,6 +133,8 @@ partial def reifyTerm (C e : Expr) : MetaM (Expr × List ALayer) := do
       let ℓ : ALayer := ⟨[], .scalar args[args.size - 2]! args.back!⟩
       return (← mkAppNamed ``Term.layer [(`C, C), (`ℓ, ← ℓ.toTerm C)], [ℓ])
   | _ => pure ()
+  if let some e' ← unfoldPendingInstance? e then
+    return ← reifyTerm C e'
   let ℓ : ALayer := ⟨[], .atom e⟩
   return (← mkAppNamed ``Term.layer [(`C, C), (`ℓ, ← ℓ.toTerm C)], [ℓ])
 
@@ -236,7 +248,10 @@ def rwA (C e : Expr) (i j : Nat) (h : Expr) : MetaM (Expr × Expr) := do
   let blockE ← mkDisplay (← midObj R before) block
   unless ← isDefEq l blockE do
     throwError "action: layers {i}..{j}{indentExpr blockE}\ndo not match{indentExpr l}"
+  synthRemainingInstances h
   let h ← instantiateMVars h
+  if h.hasExprMVar then
+    throwError "action: rule has uninstantiated metavariables{indentExpr (← inferType h)}"
   let l ← instantiateMVars l
   let r ← instantiateMVars r
   let Rl ← reifyA C l
@@ -307,21 +322,25 @@ def collectA (C e : Expr) (i j : Nat) : TermElabM (Expr × Expr) := do
   let newBlock := [ALayer.mk [] (.scalar Φ base)]
   let blockE ← mkDisplay s block
   let newE ← mkDisplay s newBlock
-  let m ← mkFreshExprMVar (← mkEq blockE newE)
-  let gs ← Tactic.run m.mvarId! do
-    evalTactic (← `(tactic| simp only [Category.assoc, MonoidalLeftAction.comp_actionHomLeft,
-      MonoidalLeftAction.comp_actionHomLeft_assoc,
-      MonoidalLeftAction.whiskerLeft_actionHomLeft, MonoidalLeftAction.whiskerLeft_actionHomLeft_assoc,
-      MonoidalLeftAction.actionHomLeft_action, MonoidalLeftAction.actionHomLeft_action_assoc,
-      MonoidalLeftAction.actionHomRight_comp, MonoidalLeftAction.actionHomRight_comp_assoc,
-      MonoidalLeftAction.id_actionHomLeft, MonoidalLeftAction.actionHomRight_id,
-      Iso.hom_inv_id, Iso.inv_hom_id, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc,
-      Category.comp_id, Category.id_comp, MonoidalCategory.whiskerLeft_comp,
-      MonoidalCategory.comp_whiskerRight]))
-  unless gs.isEmpty do
-    throwError "action: could not prove the collected form{indentExpr newE}\nequal to\
-      {indentExpr blockE}\n(the action-coherence closer is `simp`-based)"
-  let qm ← instantiateMVars m
+  -- The equation is closed by coherence in the collage bicategory; the `simp` set with the
+  -- action lemmas (the C0 closer) remains as a fallback.
+  let qm ← try ActionCoherence.proveActionCoherent C blockE newE catch _ => do
+    let m ← mkFreshExprMVar (← mkEq blockE newE)
+    let gs ← Tactic.run m.mvarId! do
+      evalTactic (← `(tactic| simp only [Category.assoc, MonoidalLeftAction.comp_actionHomLeft,
+        MonoidalLeftAction.comp_actionHomLeft_assoc,
+        MonoidalLeftAction.whiskerLeft_actionHomLeft,
+        MonoidalLeftAction.whiskerLeft_actionHomLeft_assoc,
+        MonoidalLeftAction.actionHomLeft_action, MonoidalLeftAction.actionHomLeft_action_assoc,
+        MonoidalLeftAction.actionHomRight_comp, MonoidalLeftAction.actionHomRight_comp_assoc,
+        MonoidalLeftAction.id_actionHomLeft, MonoidalLeftAction.actionHomRight_id,
+        Iso.hom_inv_id, Iso.inv_hom_id, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc,
+        Category.comp_id, Category.id_comp, MonoidalCategory.whiskerLeft_comp,
+        MonoidalCategory.comp_whiskerRight]))
+    unless gs.isEmpty do
+      throwError "action: could not prove the collected form{indentExpr newE}\nequal to\
+        {indentExpr blockE}\nby coherence of the action"
+    instantiateMVars m
   -- `q : blockPath.denote = newPath.denote`
   let blockPath ← mkPath C t block
   let newPath ← mkPath C t newBlock
@@ -406,7 +425,9 @@ elab_rules : tactic
     runSide side fun C e => scalarEditA C e k.getNat fun φ => exchangeLayers φ i.getNat
 
 /-- Close a goal whose two sides have the same layers (up to reassociation of `≫`, `𝟙` and
-distribution of `c ⊴ₗ -` over composites). -/
+distribution of `c ⊴ₗ -` over composites), or failing that, the same string diagram in the collage
+bicategory (coherence of the action: `αₗ`, `λₗ`, `α_`, `λ_`, `ρ_`, functoriality of `⊵ₗ`, `⊴ₗ`,
+`◁`, `▷`; no interchange). -/
 elab "action_close" : tactic => withMainContext do
   let g ← getMainGoal
   let (l, r) ← goalSides g
@@ -421,9 +442,27 @@ elab "action_close" : tactic => withMainContext do
   let dl ← mkDisplay RL.src RL.layers
   let dr ← mkDisplay RR.src RR.layers
   unless ← withReducible (isDefEq dl dr) do
-    throwError "action_close: the two sides have different layers{indentExpr dl}\n{indentExpr dr}"
+    -- Coherence of the action, on the reified (unfolded) displays.
+    let pf ← try ActionCoherence.proveActionCoherent C dl dr catch ex =>
+      throwError "action_close: the two sides have different layers{indentExpr dl}\n\
+        {indentExpr dr}\n{ex.toMessageData}"
+    -- `RL.pathProof l : l = path.denote`, and `path.denote ≡ dl`.
+    let pf ← mkEqTrans (← RL.pathProof l) (← mkEqTrans pf (← mkEqSymm (← RR.pathProof r)))
+    g.assign (← mkExpectedTypeHint pf (← mkEq l r))
+    replaceMainGoal []
+    return
   let pf ← mkEqTrans (← RL.pathProof l) (← mkEqSymm (← RR.pathProof r))
   g.assign (← mkExpectedTypeHint pf (← mkEq l r))
+  replaceMainGoal []
+
+/-- `action_coherence` closes an equation of morphisms of `D` whose two sides have the same string
+diagram in the collage bicategory of the action, using Mathlib's `bicategory`. -/
+elab "action_coherence" : tactic => withMainContext do
+  let g ← getMainGoal
+  let (l, r) ← goalSides g
+  let some C := findActingCat? (← instantiateMVars (← g.getType))
+    | throwError "action_coherence: no `MonoidalLeftAction` operation found in the goal"
+  g.assign (← ActionCoherence.proveActionCoherent C l r)
   replaceMainGoal []
 
 end Diagram.Tactic.Action

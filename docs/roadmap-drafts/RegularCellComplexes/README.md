@@ -56,10 +56,12 @@ develops, and the regular cell complexes stratified in FiniteStratifications.
 - *Spheres* are `Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1` for `d ≥ 0`; the sphere
   of dimension `−1` is empty. A poset "realizes to a sphere" if its order complex is homeomorphic
   to one of these.
-- *Thinness.* For a finite poset `P`, `P̂` is `P` with a new least element `0̂` and a new greatest
-  element `1̂` (Mathlib's `WithBot (WithTop P)`). `P̂` is *thin* if it is graded and every interval
-  `[x, z]` of length `2` has exactly four elements. The intervals involving `0̂` and `1̂` count:
-  thinness of `P̂` is not a condition on the intervals of `P` alone.
+- *Thinness* follows Björner. For a finite poset `P`, `P̂` is `P` with a new least element `0̂` and
+  a new greatest element `1̂` (Mathlib's `WithBot (WithTop P)`). A graded poset is *thin* if every
+  interval `[x, z]` of rank `2` has exactly four elements. Thinness is always asked of `P̂`, and the
+  intervals involving `0̂` and `1̂` count: thinness of `P̂` is not a condition on the intervals of `P`
+  alone. The unaugmented condition used in Douglas–Dorn, Lemma 3.27, is the internal thinness of
+  §3.1, which needs the end-rank conditions beside it.
 - *Shellings* are of finite simplicial complexes; dimension of a face is its cardinality minus
   one, *facets* are maximal faces, *ridges* are faces of dimension `d − 1` in a complex pure of
   dimension `d` (Tau Ceti `PreAbstractSimplicialComplex.IsPure`).
@@ -209,11 +211,19 @@ nonempty union of facets of the boundary of `F_j`. Prove:
   sequence of facets in which consecutive ones share a ridge;
 - **links.** The link of a face of a shellable complex is shellable, and a join of complexes is
   shellable iff each factor is; a simplex and the boundary of a simplex are shellable;
-- **thinness.** For a finite poset `P`, `Δ(P)` is pure of dimension `d` iff `P̂` is graded of rank
-  `d + 2`. In that case `P̂` is thin iff every ridge of `Δ(P)` lies in exactly two facets. A ridge
-  is a maximal chain with one rank removed, and the facets containing it correspond to the
-  elements of the interval of length two in `P̂` between its neighbours; when the removed rank is
-  the first or the last of `P`, that interval has `0̂` or `1̂` as an endpoint.
+- **thinness.** For a nonempty finite poset `P`, `Δ(P)` is pure of dimension `d` iff `P̂` is
+  graded of rank `d + 2`. In that case `P̂` is thin iff every ridge of `Δ(P)` lies in exactly two
+  facets, where for `d = 0` the only ridge is the empty face, so that the condition says that `P`
+  has exactly two elements. A ridge is a maximal chain with one rank removed, and the facets
+  containing it correspond to the elements other than its neighbours of the interval of rank two
+  in `P̂` between them; when the removed rank is the first or the last of `P`, that interval has
+  `0̂` or `1̂` as an endpoint;
+- **internal and end-rank conditions.** Call `P` *internally thin* if every interval `[x, z]` of
+  `P` itself of rank two has exactly four elements. For `P` as above with `d ≥ 1`, `P̂` is thin iff
+  `P` is internally thin and both *end-rank conditions* hold: every element of rank one covers
+  exactly two minimal elements, and every element of corank one is covered by exactly two maximal
+  elements. These are the intervals `[0̂, y]` and `[x, 1̂]` of rank two; for `d ≥ 1` the interval
+  `[0̂, 1̂]` has rank at least three.
 
 *Needs:* Tau Ceti `PreAbstractSimplicialComplex.IsPure`, `IsPure.link`,
 `PreAbstractSimplicialComplex.link`, `join`, `simplex`, `simplexBoundary`,
@@ -223,10 +233,12 @@ nonempty union of facets of the boundary of `F_j`. Prove:
 
 - The boundary of a triangle with its three edges in any order is a shelling. Two triangles
   meeting at a single vertex are not shellable in either order.
-- *End ranks.* For the two-element chain `P = {a < b}`, `P` has no interval of length two, so a
-  test on the intervals of `P` alone passes vacuously, while `Δ(P)` is an edge whose two vertices
-  are ridges in one facet each. In `P̂` the intervals `[0̂, b]` and `[a, 1̂]` have three elements, so
-  `P̂` is not thin.
+- *End ranks.* For the two-element chain `P = {a < b}`, `P` has no interval of rank two, so it is
+  internally thin, while `Δ(P)` is an edge whose two vertices are ridges in one facet each. In `P̂`
+  the intervals `[0̂, b]` and `[a, 1̂]` have three elements, so `P̂` is not thin, and `b` is an
+  element of rank one covering one minimal element.
+- *Rank zero.* For an antichain `P` of `k` elements, `P̂` has the single interval `[0̂, 1̂]` of rank
+  two, with `k + 2` elements: `P̂` is thin iff `k = 2`, when `Δ(P)` is the `0`-sphere.
 - For the face poset of the two-cell circle, `P̂` is thin and `Δ(P)` is the `4`-cycle, in which each
   vertex lies in two edges.
 
@@ -247,11 +259,15 @@ Prove:
   attached along its whole boundary. In dimension `0` the complex is two points, the
   combinatorial `0`-sphere. If instead every ridge lies in at most two facets and some ridge in
   exactly one, the complex is a combinatorial `d`-ball;
-- **cellular posets.** If `P̂` is thin and `Δ(P)` is shellable, then `|Δ(P)|` is a combinatorial
+- **cellular posets (Björner, Prop. 4.5).** If `P̂` is thin and `Δ(P)` is shellable, then `|Δ(P)|` is a combinatorial
   sphere of dimension `rank P̂ − 2`; for every non-minimal `x`, `Δ(P_<x)` is a combinatorial sphere,
   being the link in `Δ(P)` of a saturated chain from `x` to a maximal element of `P`, hence
   shellable by §3.1, with `P̂_≤x` thin; and `P` is the face poset of a regular CW decomposition of
-  `|Δ(P)|` with PL characteristic maps, by §2.2.
+  `|Δ(P)|` with PL characteristic maps, by §2.2;
+- **the unaugmented form.** For `d ≥ 1`, if `P` is internally thin, satisfies both end-rank
+  conditions and `Δ(P)` is shellable, then `Δ(P)` is a combinatorial `d`-sphere and `P` is the
+  face poset of a regular CW decomposition of it. This is the preceding statement through the
+  equivalence of §3.1; internal thinness alone does not suffice (§3.1 Checks).
 
 *Needs:* §§2.2, 3.1; Tau Ceti `IsCombinatorialBall`, `IsCombinatorialSphere`,
 `IsCombinatorialBall.isCombinatorialSphere_manifoldBoundary`, stellar equivalence up to relabeling
@@ -335,4 +351,6 @@ Prove:
 - C. P. Rourke and B. J. Sanderson, *Introduction to Piecewise-Linear Topology*, Springer (1972),
   Chapters 1–3.
 - C. L. Douglas and C. Dorn, *Framed combinatorial topology*, arXiv:2112.14700, §1.3 and Lemma 3.27
-  (use of thin shellable face posets).
+  (use of thin shellable face posets, with the unaugmented thinness condition).
+- A. Björner, *Shellable and Cohen–Macaulay partially ordered sets*, Trans. Amer. Math. Soc. 260
+  (1980), 159–183: shellability of order complexes and its behaviour under links and joins.
