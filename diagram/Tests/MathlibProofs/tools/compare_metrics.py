@@ -4,10 +4,11 @@
 Usage (from diagram/):
   python3 -I Tests/MathlibProofs/tools/compare_metrics.py            # regenerate the document
   python3 -I Tests/MathlibProofs/tools/compare_metrics.py --check    # fail if it is stale (CI)
-  python3 -I Tests/MathlibProofs/tools/compare_metrics.py --measure [RUNS]
+  python3 -I Tests/MathlibProofs/tools/compare_metrics.py --measure [RUNS [FILE...]]
       # re-measure elaboration times and baseline citations into tools/comparison_inputs.json
       # (needs a built package: run with LAKE_RESTORE_ARTIFACTS=true after `lake build` of the
-      # files below), then regenerate the document
+      # files below), then regenerate the document; with FILEs (e.g. Tests/Demos/R7) only
+      # those are re-timed
 
 `--check` and plain generation read only files in the repository: the baseline metrics are those
 of `manifest.json` (R0, `baseline_metrics.py`), the re-proof and demo metrics are recomputed from
@@ -91,7 +92,19 @@ DERIVED = {
 }
 # Readable scripts (`diagram conventional` blocks, Tests/Demos/).
 DEMOS = {
+    'R2.one_comul': [(DM + 'R2', 'one_comul')],
+    'R2.mul_counit': [(DM + 'R2', 'mul_counit')],
+    'R2.compatibility': [(DM + 'R2', 'compatibility')],
     'R3.hom_antipode': [(DM + 'R3', 'hom_antipode')],
+    'R4.one_smul': [(DM + 'R4', 'one_smul')],
+    'R4.mul_smul': [(DM + 'R4', 'mul_smul'), (DM + 'R4', 'scalarRestriction')],
+    'R4.scalarRestriction_hom': [(DM + 'R4', 'scalarRestriction_hom')],
+    'R6.mul_antipode₁': [(DM + 'R6', 'mul_antipode₁')],
+    'R6.mul_antipode₂': [(DM + 'R6', 'mul_antipode₂')],
+    'R6.mul_antipode': [(DM + 'R6', 'mul_antipode')],
+    'R7.antipode_comul₁': [(DM + 'R7', 'antipode_comul₁')],
+    'R7.antipode_comul₂': [(DM + 'R7', 'antipode_comul₂')],
+    'R7.antipode_comul': [(DM + 'R7', 'antipode_comul')],
 }
 # The two long helpers of §11.1 item 6.
 LONG = ['R6.mul_antipode₂', 'R7.antipode_comul₂']
@@ -118,14 +131,83 @@ SHARED = [
      'R4, R6 scripts'),
 ]
 
+# §11.1 item 6 reader checklist: (question, item, file, text that occurs once in the file, theorem).
+# The line number is looked up, so the table follows the scripts.  Readable scripts are preferred;
+# a target without one points at its re-proof.
+CHECKLIST = [
+    ('Crossing direction', 'R2: the middle crossing of the four-strand shuffle is the positive '
+     '`(β_ M M).hom`, folded into `tensorμ M M M M`', DM + 'R2',
+     'lhs apply ← tensorμ_unfold at ((β_ M M).hom)', 'Diagram.Conventional.tensorμ_unfold'),
+    ('Crossing direction', 'R7: the two crossings come right-then-left, so the *reverse* hexagon, '
+     'read backwards, fuses them into one crossing of `q₂` with `p₂ ⊗ q₁`', DM + 'R7', 'hexagon_reverse A A A)        -- q₂',
+     'BraidedCategory.hexagon_reverse'),
+    ('Crossing direction', 'R7: the forward hexagon is refused at the same point',
+     DM + 'R7', 'lhs apply ← (BraidedCategory.hexagon_forward A A A)',
+     'BraidedCategory.hexagon_forward'),
+    ('Crossing direction', 'R7: the result exposes the order `Δ ≫ β ≫ (𝒮 ⊗ 𝒮)`', DM + 'R7',
+     '𝒮[A] ≫ Δ[A] = Δ[A] ≫ (β_ _ _).hom ≫ (𝒮[A] ⊗ₘ 𝒮[A])', 'HopfObj.antipode_comul'),
+    ('Crossing direction', 'R6: the *forward* hexagon, read backwards, fuses the two crossings into '
+     'one crossing of `x₂` with `y₁ ⊗ y₂`', DM + 'R6',
+     'lhs apply ← (BraidedCategory.hexagon_forward A A A)    -- x₂', 'BraidedCategory.hexagon_forward'),
+    ('Crossing direction', 'R6: the result exposes the order `(𝒮 ⊗ 𝒮) ≫ β ≫ μ`',
+     DM + 'R6', 'μ[A] ≫ 𝒮[A] = (𝒮[A] ⊗ₘ 𝒮[A]) ≫ (β_ _ _).hom ≫ μ[A]',
+     'HopfObj.mul_antipode'),
+    ('Antipode application', 'R3 left branch: `Δ ≫ 𝒮 ▷ B ≫ μ` after `f` slid through `Δ`',
+     DM + 'R3', 'lhs apply (HopfObj.antipode_left B)', 'HopfObj.antipode_left'),
+    ('Antipode application', 'R3 right branch: `Δ ≫ A ◁ 𝒮 ≫ μ` after `f` slid through `μ`',
+     DM + 'R3', 'lhs apply (HopfObj.antipode_right A)', 'HopfObj.antipode_right'),
+    ('Antipode application', 'R7 `antipode_comul₁`: `S p · q` after the bimonoid fold',
+     DM + 'R7', 'lhs apply (HopfObj.antipode_left A)           --', 'HopfObj.antipode_left'),
+    ('Antipode application', 'R7 `antipode_comul₂`: `p₂ S q₁` (antipode on the right port)',
+     DM + 'R7', 'lhs apply (HopfObj.antipode_right A)                       -- p₂',
+     'HopfObj.antipode_right'),
+    ('Antipode application', 'R7 `antipode_comul₂`: `p₁ S q₂`', DM + 'R7',
+     'lhs apply (HopfObj.antipode_right A)                       -- p₁', 'HopfObj.antipode_right'),
+    ('Antipode application', 'R7: `antipode_left` on `p₂ S q₁` is refused', DM + 'R7',
+     '      lhs apply (HopfObj.antipode_left A)\n', 'HopfObj.antipode_left'),
+    ('Antipode application', 'R6 `mul_antipode₁`: `S(x y) · (x y)` after the bimonoid fold',
+     DM + 'R6', 'lhs apply (HopfObj.antipode_left A)           --',
+     'HopfObj.antipode_left'),
+    ('Antipode application', 'R6 `mul_antipode₂`: `y₁ S y₂`', DM + 'R6',
+     'lhs apply (HopfObj.antipode_right A)                   -- y₁', 'HopfObj.antipode_right'),
+    ('Antipode application', 'R6 `mul_antipode₂`: `x₁ S x₂`', DM + 'R6',
+     'lhs apply (HopfObj.antipode_right A)                   -- x₁', 'HopfObj.antipode_right'),
+    ('Antipode application', 'R6: `antipode_left` on `y₁ S y₂` is refused', DM + 'R6',
+     '      lhs apply (HopfObj.antipode_left A)\n', 'HopfObj.antipode_left'),
+    ('Antipode application', 'R8: `Δ ≫ 𝒮 ▷ A ≫ μ` after the commutativity move and the R6 fold',
+     RP + 'R8AntipodeAntipode', 'diagram_contract_antipode                       --',
+     'HopfObj.antipode_left'),
+    ('Role of f (R4)', 'the restricted action is `f ⊵ₗ M ≫ γ[B,M]`: `f` changes scalars before '
+     'the `B`-action', DM + 'R4', 'smul := f ⊵ₗ M ≫ γ[B,M]',
+     'Mod.scalarRestriction'),
+    ('Role of f (R4)', '`mul_smul`, right side: the outer `f` is exchanged past the inner action',
+     DM + 'R4', 'rhs exchange f past (A ⊴ₗ γ[B,M])', 'MonoidalLeftAction.action_exchange'),
+    ('Role of f (R4)', '`mul_smul`, left side: the two copies of `f` are combined, under the '
+     'action, by multiplicativity', DM + 'R4',
+     'lhs apply (IsMonHom.mul_hom f) under action', 'IsMonHom.mul_hom'),
+    ('Role of f (R4)', '`one_smul`: `f` preserves the unit', DM + 'R4',
+     'lhs apply (IsMonHom.one_hom f) under action', 'IsMonHom.one_hom'),
+    ('Role of f (R4)', '`scalarRestriction_hom`: `f` is exchanged past `B ⊴ₗ g`, then `g` is a '
+     '`B`-module map', DM + 'R4',
+     'rhs apply ← (IsModHom.smul_hom (A := B) (f := g))',
+     'IsModHom.smul_hom'),
+]
+
+def locate(rel, text):
+    src = '\n'.join(read(rel))
+    k = src.find(text)
+    if k < 0 or src.find(text, k + 1) >= 0:
+        raise SystemExit(f'compare_metrics: checklist text occurs {src.count(text)} times in '
+                         f'{rel}: {text!r}')
+    return src[:k + len(text) - len(text.lstrip())].count('\n') + 1
+
 # Why the regressions of §1.2 occur (checked against the table by hand when it changes).
 REGRESSION_NOTE = (
     'R2: the baselines are one-word `simp` calls over the `@[simp]` bimonoid lemmas, which the '
     're-proofs spell out as the two or three laws used; `compatibility` folds the middle '
-    'crossing into `tensorμ` at a numeric layer (`at 3 3`). R4: the action fragment has no '
-    'pattern-directed steps yet, so the re-proof still uses numeric layer positions '
-    '(`action_* … at i j`); the readable script waits on the action-mode block commands '
-    '(interface request R4). R5: the re-proofs unfold `tensorμ` and track the crossings '
+    'crossing into `tensorμ` at a numeric layer (`at 3 3`). R4: the layer-tactic re-proof addresses '
+    'the action fragment by numeric layer positions (`action_* … at i j`); the readable script '
+    '`Tests/Demos/R4.lean` (§1.5) uses the action-mode block commands and names no layer. R5: the re-proofs unfold `tensorμ` and track the crossings '
     'explicitly (`tensor_associativity` exchanges its two disjoint crossings `at 1`), and the coherence factorisation of each step costs more than Mathlib\'s '
     '`simp`/`monoidal` there; the line count is about even.')
 
@@ -287,7 +369,7 @@ def citations(text):
     n += len(re.findall(r'\b(?:exact|apply)\s+[A-Za-z_]', text))
     return n
 
-def measure(runs):
+def measure(runs, only=()):
     man = json.load(open(MANIFEST, encoding='utf-8'))
     mathlib = os.path.join(PKG, '.lake', 'packages', 'mathlib')
     rev = subprocess.run(['git', '-C', mathlib, 'rev-parse', 'HEAD'], capture_output=True,
@@ -308,6 +390,12 @@ def measure(runs):
         for r, n in b:
             cit[lean_ns(r) + '.' + n] = citations('\n'.join(code_text(body(r, n)[0])))
     time = {}
+    if only:
+        # Re-time only the given files (new scripts); keep the other measurements.
+        old = json.load(open(INPUTS, encoding='utf-8'))
+        time = {k: v for k, v in old['elab_ms'].items()
+                if not any(k.startswith(lean_ns(r) + '.') for r in only)}
+        files = set(only)
     for rel in sorted(files):
         print(f'compare_metrics: timing {rel} ({runs} runs)', file=sys.stderr)
         time.update({k: round(v * 1000) for k, v in timings(rel, runs).items()})
@@ -495,8 +583,21 @@ def render():
               f"{fmt_ms(p['ms'])} |")
     w('')
     w('A script counts its `diagram conventional using …` header lines and one line per step, '
-      'including `close`; it replaces the layer tactics of the re-proof by the frozen grammar of '
-      '`docs/Syntax.md`, with no numeric layer range.')
+      'including `close`; it replaces the layer tactics of the re-proof by the grammar of '
+      '`docs/Syntax.md` §1, with no numeric layer range. R4 uses the action-mode commands '
+      '(`exchange f… past`, `collect scalars`, `… under action`); `Pos / tie` counts the `#k` '
+      'tie-breaks (R6 `mul_antipode₂`: `apply (MonObj.mul_assoc A) #1`; R7 `antipode_comul₂`: '
+      '`at (Δ[A] ≫ A ◁ Δ[A]) #2`).')
+    w('')
+    w('## 2. Reader checklist (§11.1 item 6)')
+    w('')
+    w('Each line is the step a reader should find; the theorem is the one the step cites (for '
+      '`diagram_contract_antipode`, the one it selects).')
+    w('')
+    w('| Question | Item | Script line | Theorem |')
+    w('|---|---|---|---|')
+    for q, item, rel, text, thm in CHECKLIST:
+        w(f"| {q} | {item} | `{rel.split('/', 1)[1]}.lean:{locate(rel, text)}` | `{thm}` |")
     w('')
     if missing:
         raise SystemExit('compare_metrics: no timing for ' + ', '.join(sorted(set(missing))) +
@@ -506,7 +607,8 @@ def render():
 def main():
     args = sys.argv[1:]
     if args[:1] == ['--measure']:
-        measure(int(args[1]) if len(args) > 1 else 3)
+        measure(int(args[1]) if len(args) > 1 else 3,
+                tuple(a[:-len('.lean')] if a.endswith('.lean') else a for a in args[2:]))
     doc = render()
     if args[:1] == ['--check']:
         cur = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else ''
