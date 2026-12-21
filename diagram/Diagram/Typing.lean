@@ -19,6 +19,7 @@ public import Diagram.Typing.Pullback
 public import Diagram.Typing.DegInv
 public import Diagram.Typing.Decide
 public import Diagram.Typing.Formation
+public import Diagram.Typing.ConesTyped
 public import Diagram.Typing.ConeSpec
 public import Diagram.Typing.CheckExt
 public import Diagram.Typing.ConeApex
@@ -28,6 +29,17 @@ public import Diagram.Typing.Tensor
 public import Diagram.Typing.Attach
 public import Diagram.Typing.WhiskerDecAt
 public import Diagram.Typing.AttachTyped
+public import Diagram.Typing.Rigid
+public import Diagram.Typing.ConesNormal
+public import Diagram.Typing.Words
+public import Diagram.Typing.ConeNbhd
+public import Diagram.Typing.ConeCode
+public import Diagram.Typing.ConeAtomic
+public import Diagram.Typing.ShiftComp
+public import Diagram.Typing.AttachUp
+public import Diagram.Typing.CheckCtx
+public import Diagram.Typing.WhiskChecks
+public import Diagram.Typing.AttachSource
 
 /-! # K2: reference typing
 
@@ -39,8 +51,11 @@ map-level pullback theory (`Pullback`) and invariance of local typing under dege
 (`Degen`, `DegInv`), and formation rules that preserve it (`Formation`; right whiskering in
 `Whisker`, `WhiskerDec`; left whiskering in `WhiskerL`, `WhiskerDecL`; the horizontal composite in `Tensor`; attaching at the target in `Attach`; whiskering along the `m`-boundary in every dimension in
 `WhiskerAt`, `WhiskerDecAt`; whiskered codes are checked in `CheckLift`,
-`CheckWhisker`; embeddings of 1-diagrams in `Embed`; typed boundaries in `Boundary`; what compilation records
-about atomic cones in `ConeSpec`; checks over extended signatures in `CheckExt`; the apex of atomic cones and
-non-degeneracy in `ConeApex`; attach and
-tensor from checks alone in `AttachTyped`).
+`CheckWhisker`; embeddings of 1-diagrams in `Embed`; typed boundaries in `Boundary`; typed
+atomic cones in `ConesTyped`; what compilation records about atomic cones in `ConeSpec`; checks
+over extended signatures in `CheckExt`; the apex of atomic cones and non-degeneracy in
+`ConeApex`; attach and tensor from checks alone in `AttachTyped`; composing shifts in
+`ShiftComp`); unit-free diagrams are normal (`Rigid`), normal atomic cones (`ConesNormal`),
+cospans of typed 1-diagrams are words (`Words`), and cones of typed 2-diagrams are atomic
+(`ConeNbhd`, `ConeCode`, `ConeAtomic`).
 See `docs-notes/K2-typing.md`. -/

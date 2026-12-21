@@ -277,13 +277,13 @@ variable (P : CheckedPres)
 abbrev Event := Nat × Nat
 
 /-- Is the event `e` typed on the word `w` from `a` to `b`?  The block of `w` at `e.1` is the
-declared source `s` of `e.2`, the prefix ends at the start point of `s`, and both declared
-boundaries are typed words between the same points. -/
+declared source `s` of `e.2`, the prefix ends at the start point of `s`, both declared
+boundaries are typed words between the same points, and the offset is within the word. -/
 def evOK (a b : Nat) (w : Word) (e : Event) : Prop :=
   ∃ s t x y, bd2 P .cell e.2 = some (s, t) ∧ wEnd P a (w.take e.1) = some x ∧
     s.src.gen.id = x ∧ wEnd P x s.cospans = some y ∧ wEnd P x t.cospans = some y ∧
     (w.drop e.1).take s.cospans.length = s.cospans ∧
-    wEnd P y (w.drop (e.1 + s.cospans.length)) = some b
+    wEnd P y (w.drop (e.1 + s.cospans.length)) = some b ∧ e.1 ≤ w.length
 
 /-- The word after an event. -/
 def evApply (w : Word) (e : Event) : Word :=
@@ -298,7 +298,7 @@ def evOKb (a b : Nat) (w : Word) (e : Event) : Bool :=
     match wEnd P x s.cospans with
     | some y => decide (s.src.gen.id = x) && decide (wEnd P x t.cospans = some y) &&
         decide ((w.drop e.1).take s.cospans.length = s.cospans) &&
-        decide (wEnd P y (w.drop (e.1 + s.cospans.length)) = some b)
+        decide (wEnd P y (w.drop (e.1 + s.cospans.length)) = some b) && decide (e.1 ≤ w.length)
     | none => false
   | _, _ => false
 
@@ -311,12 +311,12 @@ theorem evOKb_iff (a b : Nat) (w : Word) (e : Event) : evOKb P a b w e = true �
       split at h
       · rename_i y hy
         simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-        exact ⟨s, t, x, y, hst, hx, h.1.1.1, hy, h.1.1.2, h.1.2, h.2⟩
+        exact ⟨s, t, x, y, hst, hx, h.1.1.1.1, hy, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
       · simp at h
     · simp at h
-  · rintro ⟨s, t, x, y, hst, hx, h1, hy, h2, h3, h4⟩
+  · rintro ⟨s, t, x, y, hst, hx, h1, hy, h2, h3, h4, h5⟩
     rw [hst, hx]
-    simp only [hy, h1, h2, h3, h4, decide_true, Bool.and_self]
+    simp only [hy, h1, h2, h3, h4, h5, decide_true, Bool.and_self]
 
 instance (a b : Nat) (w : Word) (e : Event) : Decidable (evOK P a b w e) :=
   decidable_of_iff _ (evOKb_iff P a b w e)
@@ -335,12 +335,12 @@ theorem evOK.split {a b : Nat} {w : Word} {e : Event} {s t : Diag 1}
 theorem evOK.src_end {a b : Nat} {w : Word} {e : Event} (h : evOK P a b w e) :
     wEnd P a w = some b := by
   have h0 := h
-  obtain ⟨s, t, x, y, hst, hx, -, hs, -, -, hv⟩ := h
+  obtain ⟨s, t, x, y, hst, hx, -, hs, -, -, hv, -⟩ := h
   rw [evOK.split P hst h0, wEnd_append_of P _ (by rw [wEnd_append_of P _ hx]; exact hs), hv]
 
 theorem evOK.tgt_end {a b : Nat} {w : Word} {e : Event} (h : evOK P a b w e) :
     wEnd P a (evApply P w e) = some b := by
-  obtain ⟨s, t, x, y, hst, hx, -, -, ht, -, hv⟩ := h
+  obtain ⟨s, t, x, y, hst, hx, -, -, ht, -, hv, -⟩ := h
   simp only [evApply, hst]
   rw [wEnd_append_of P _ (by rw [wEnd_append_of P _ hx]; exact ht), hv]
 
@@ -431,7 +431,7 @@ def evalEv (a b : Nat) (w : Word) (e : Event) (h : evOK P a b w e) :
         rw [hy] at hy'; obtain rfl := Option.some.inj hy'
         exact h2
       have hv : wEnd P y (w.drop (e.1 + s.cospans.length)) = some b := by
-        obtain ⟨s', t', x', y', hst', hx', -, hy', -, -, h4⟩ := h
+        obtain ⟨s', t', x', y', hst', hx', -, hy', -, -, h4, -⟩ := h
         rw [hst] at hst'; rw [hx] at hx'
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hst')
         obtain rfl := Option.some.inj hx'
