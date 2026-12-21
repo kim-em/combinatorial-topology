@@ -1,15 +1,17 @@
-import Diagram.Theory.Normalize.Coarsening
-import Diagram.Theory.Normalize.Interval
-import Diagram.Theory.Normalize.Oracle
-import Diagram.Theory.Normalize.Closure
-import Diagram.Theory.Normalize.Bundle
-import Diagram.Theory.Normalize.OracleBundle
-import Diagram.Theory.Normalize.Tower
-import Diagram.Theory.Normalize.Orbit
-import Diagram.Theory.Normalize.Canonical
-import Diagram.Theory.Normalize.Dense
-import Diagram.Theory.Normalize.DenseNF
-import Diagram.Theory.Normalize.TowerReflection
+module
+
+public import Diagram.Theory.Normalize.Coarsening
+public import Diagram.Theory.Normalize.Interval
+public import Diagram.Theory.Normalize.Oracle
+public import Diagram.Theory.Normalize.Closure
+public import Diagram.Theory.Normalize.Bundle
+public import Diagram.Theory.Normalize.OracleBundle
+public import Diagram.Theory.Normalize.Tower
+public import Diagram.Theory.Normalize.Orbit
+public import Diagram.Theory.Normalize.Canonical
+public import Diagram.Theory.Normalize.Dense
+public import Diagram.Theory.Normalize.DenseNF
+public import Diagram.Theory.Normalize.TowerReflection
 
 /-!
 # Diagram.Theory.Normalize — strict normalisation (PLAN §7.2 N1, N2, N4)
@@ -87,7 +89,8 @@ PLAN §2.2 keeps five relations apart.  The normal forms here answer exactly one
 ## Not yet here (towers beyond height 2, N3, dense composite terminality)
 
 Recursion beyond height 2 (Construction 2.48) and HRV relative normalisation (N3)
-are not done.  For dense 2-diagrams each stage is terminal for its own class of
-coarsenings; terminality of the composite `Dense.nfFull` among all pin-respecting
-dense tower coarsenings (the dense analogue of `normalize2_isTop`) is not proved.
+are not done.  For dense 2-diagrams, validity of both stages is proved (`DenseNF`)
+and each stage is terminal for its own class of coarsenings; terminality of the
+composite `Dense.nfFull` among all pin-respecting dense tower coarsenings (the
+dense analogue of `normalize2_isTop`) is not proved.
 -/

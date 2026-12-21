@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Relative.NfEq
-import Diagram.Theory.Normalize.Relative.IsoNormal
+module
+
+public import Diagram.Theory.Normalize.Relative.NfEq
+public import Diagram.Theory.Normalize.Relative.IsoNormal
 
 /-!
 # B3: the direction of normalisation (dimension 1)
@@ -50,6 +52,8 @@ the empty sink this is `normZ_rigid_eq_nf`.  For the iso-normal form, the output
 agree with all of the above exactly when isomorphisms are identities
 (`rigid_eq_iso_iff`).
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

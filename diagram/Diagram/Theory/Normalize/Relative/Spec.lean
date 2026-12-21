@@ -1,5 +1,7 @@
-import Diagram.Theory.Normalize.Relative.Ops
-import Diagram.Theory.Normalize.Relative.Iso
+module
+
+public import Diagram.Theory.Normalize.Relative.Ops
+public import Diagram.Theory.Normalize.Relative.Iso
 
 /-!
 # The specification of a relative normaliser, and its generic consequences
@@ -22,6 +24,8 @@ up to a unit, idempotence (the normal form is normal up to a unit), and that
 normalisation commutes with post-composition by a degeneracy up to a unit.  When
 units are identities (`UnitsTrivial`) all of these hold on the nose.
 -/
+
+@[expose] public section
 
 namespace Diagram.Theory.Normalize.Relative
 

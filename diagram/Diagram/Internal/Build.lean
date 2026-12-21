@@ -1,4 +1,6 @@
-import Diagram.Internal.Presentation
+module
+
+public import Diagram.Internal.Presentation
 
 /-!
 # Diagram.Internal.Build — formation operations on codes (PLAN §7.1 K1)
@@ -17,6 +19,8 @@ Every operation is a total function on codes; validity of its result is a separa
   an `(n+1)`-diagram along an embedding.
 * `ITerm` — the term language of `diagram_signature` boundaries and its evaluation.
 -/
+
+@[expose] public section
 
 namespace Diagram.Internal
 
