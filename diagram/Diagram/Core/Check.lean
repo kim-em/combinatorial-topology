@@ -1,4 +1,6 @@
-import Diagram.Core.Error
+module
+
+public import Diagram.Core.Error
 
 /-!
 # Diagram.Core.Check — slices, application, total checks, composition
@@ -24,6 +26,8 @@ Semantics of the checks (the reference meaning is the dense model in
 * `comp dom f g` — `f ≫ g` for `f` out of `dom`, computed on segments; labels are
   composed by the signature's table and never erased.
 -/
+
+@[expose] public section
 
 namespace Diagram.Core
 
