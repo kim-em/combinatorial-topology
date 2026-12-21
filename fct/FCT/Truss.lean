@@ -33,6 +33,7 @@ public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
 public import FCT.Truss.BundleMapMismatch
 public import FCT.Truss.StratifiedTruss
+public import FCT.Truss.StratifiedNormalForm
 
 /-!
 # Fresh truss theory
@@ -66,7 +67,8 @@ normaliser of a labelled tower, Wei's Construction 2.41 and Lemmas 2.42–2.43
 `Diagram.Theory.Reflection` (`FCT.Truss.TopReflection`); and normal forms of labelled towers,
 Construction 2.48 (`FCT.Truss.TowerNormalForm`), with normality and idempotence of the normal
 form (`FCT.Truss.NormalTower`); stratified towers, whose labels are connected-quotient maps, and
-descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.StratifiedTruss`).  Design
+descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
+confluence without termination, the open case of DD 5.69 (`FCT.Truss.StratifiedNormalForm`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and the Mathlib-only
