@@ -297,3 +297,27 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens2G.ctrIso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2G.ctrIso
+
+/-- info: 'Diagram.Internal.Eval.decodeStep_code' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.decodeStep_code
+
+/-- info: 'Diagram.Internal.Eval.resolve3H_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.resolve3H_sound
+
+/-- info: 'Diagram.Internal.Eval.resolve3H_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.resolve3H_complete
+
+/-- info: 'Diagram.Internal.Eval.Resolution3H.ext_tagged' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Resolution3H.ext_tagged
+
+/-- info: 'Diagram.Internal.Eval.evalCell3H_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCell3H_unique
+
+/-- info: 'Diagram.Internal.Eval.Gens3.evalSteps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3.evalSteps
