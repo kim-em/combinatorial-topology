@@ -2,6 +2,7 @@ module
 
 public import Diagram.Typing.DecLift
 public import Diagram.Typing.ConstDeg
+public import Diagram.Typing.Whisker
 
 /-!
 # Diagram.Typing.WhiskerDec — decoding commutes with right whiskering
@@ -318,5 +319,26 @@ theorem vr_of_pr (hL : LabelLawful sig) (W : Zigzag (labLevel sig)) : ∀ k,
     refine ihM _ (hl.id_ok _ hA) ?_ (pr_id W k _ (hP.1.1 _))
     rw [opRUp_id W k]
     exact hl.id_ok _ hFA
+
+/-! ## Codes -/
+
+/-- **Right whiskering, for codes.** Whiskering a checked code by a checked typed 1-diagram `w`,
+along the 0-boundary where `w` starts, preserves and reflects local typing (when the whiskered
+code checks). -/
+theorem localTyped_whiskerRight0 {P : CheckedPres} (hL : LabelLawful P.sig) {w : Diag 1}
+    (hw : w.check P.sig = .ok ()) (hwt : LocalTyped P 1 w) (n : Nat) {d : Diag (n + 1)}
+    (hd : d.check P.sig = .ok ()) (hφ : (Diag.whiskerRight0 w n d).check P.sig = .ok ())
+    (hj : (Diag.src1 n d).tgt P.sig = .ok w.src) :
+    LocalTyped P (n + 1) (Diag.whiskerRight0 w n d) ↔ LocalTyped P (n + 1) d := by
+  obtain ⟨W, hW, hWok⟩ := decD_sound hL 1 hw
+  obtain ⟨X, hX, hXok⟩ := decD_sound hL (n + 1) hd
+  have hP := (pr_iff hL hW n hd hX).mpr hj
+  have hdec := decD_whiskerRight0 hL hW n hd hX hP
+  obtain ⟨Y, hY, hYok⟩ := decD_sound hL (n + 1) hφ
+  rw [hdec] at hY
+  obtain rfl := Option.some.inj hY
+  have hV := (vr_of_pr hL W n).1 X hXok hYok hP
+  rw [localTyped_iff_D P _ hdec, localTyped_iff_D P _ hX]
+  exact localTypedD_whiskerR hL hWok ((localTyped_iff_D P _ hW).mp hwt) n hV
 
 end Diagram.Typing
