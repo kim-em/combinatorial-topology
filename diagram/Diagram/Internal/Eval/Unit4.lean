@@ -341,4 +341,85 @@ theorem sideB_of (hA : AtomBdry P) {q : Nat} : ∀ {S T : Nat} {es : List Event}
 
 end Events
 
+/-! ## All the heights of a resolved code -/
+
+section Heights
+
+variable {P : CheckedPres}
+
+theorem checkR_splice {D R : Type} {o : LevelOps D R} [Inhabited D] {src : D}
+    {cs : List (Cospan R)} {ks : List (Cone R)} {e : DiagN D R}
+    (h : (succOps o).checkR ks ⟨src, cs⟩ = .ok e) : ∃ out, spliceFwd o 0 ks cs = .ok out := by
+  change (do
+    let sl ← slicesAux o src cs
+    let cs' ← spliceFwd o 0 ks cs
+    checkCones o sl 0 ks
+    pure (⟨src, cs'⟩ : DiagN D R)) = .ok e at h
+  obtain ⟨sl, -, h⟩ := bind_ok.mp h
+  obtain ⟨out, hout, -⟩ := bind_ok.mp h
+  exact ⟨out, hout⟩
+
+/-- The cones of a resolved height avoid the weak unit. -/
+theorem heightAux_avoid (hU : BdUnitFree P) (hA : AtomBdry P) (hC : AtomCone P) :
+    ∀ {S T : Nat} {es : List Event} {F B : List (Cone Rew0)}, heightAux P S T es = some (F, B) →
+    (∀ k ∈ F, AvoidC u0 k) ∧ (∀ k ∈ B, AvoidC u0 k)
+  | S, T, [], F, B, h => by
+    obtain ⟨rfl, rfl⟩ := heightAux_nil h
+    simp
+  | S, T, e :: es, F, B, h => by
+    have h0 := h
+    simp only [heightAux] at h
+    rcases ha : atom2 P e.2 with _ | c
+    · simp [ha] at h
+    rcases hb : bd2 P .cell e.2 with _ | ⟨s, t⟩
+    · simp [ha, hb] at h
+    obtain ⟨k, kb, F', B', rfl, rfl, -, -, h'⟩ := heightAux_cons hA h0
+    obtain ⟨s', t', k', kb', hst, hf, hbw, hk, hkb, hs, ht⟩ := hA _ _ ha
+    rw [hb] at hst
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hst)
+    obtain ⟨ihF, ihB⟩ := heightAux_avoid hU hA hC h'
+    -- the cones of the height are the atomic cones, shifted
+    simp only [ha, hb] at h
+    obtain ⟨⟨F'', B''⟩, -, hFB⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at hFB
+    rcases c with ⟨cf', cb'⟩
+    change List (Cone Rew0) at cf' cb'
+    simp only at hf hbw
+    subst hf hbw
+    have eF := hFB.1
+    have eB := hFB.2
+    erw [shift_single' k' hk] at eF
+    erw [shift_single' kb' hkb] at eB
+    simp only [List.cons_append, List.nil_append, List.cons.injEq] at eF eB
+    have bk : k.body = k'.body := by
+      first | exact (congrArg Cone.body eF.1).symm | exact congrArg Cone.body eF.1
+    have bkb : kb.body = kb'.body := by
+      first | exact (congrArg Cone.body eB.1).symm | exact congrArg Cone.body eB.1
+    obtain ⟨htg, g, l, hg⟩ := hC _ _ _ _ ha hb k' (List.mem_singleton_self _) kb'
+      (List.mem_singleton_self _)
+    have hnu : k'.body.target ≠ u0 := by
+      intro e'; rw [e'] at hg; cases hg
+    obtain ⟨hus, hut⟩ := hU _ _ _ hb
+    refine ⟨?_, ?_⟩
+    · intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · refine ⟨?_, ?_⟩
+        · show u0 ∉ ({ k with index := e.1 } : Cone Rew0).body.source
+          simp only; rw [bk]
+          exact fun hm => hus (hs ▸ hm)
+        · show ({ k with index := e.1 } : Cone Rew0).body.target ≠ u0
+          simp only; rw [bk]; exact hnu
+      · exact ihF x hx
+    · intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · refine ⟨?_, ?_⟩
+        · show u0 ∉ ({ kb with index := e.1 + T - S } : Cone Rew0).body.source
+          simp only; rw [bkb]
+          exact fun hm => hut (ht ▸ hm)
+        · show ({ kb with index := e.1 + T - S } : Cone Rew0).body.target ≠ u0
+          simp only; rw [bkb, htg]; exact hnu
+      · exact ihB x hx
+
+end Heights
+
 end Diagram.Internal.Eval
