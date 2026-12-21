@@ -252,7 +252,7 @@ theorem cut_succ' (F : ZMap (labLevel sig)) (hF : F.OK) (i : Fin F.cod.len) :
     (F.reg i.succ).val = cut F (i.val + 1) := by
   rw [hF.reg_eq, regDual_cut]; rfl
 
-theorem regN_dom_cut {F : ZMap (labLevel sig)} (hF : F.OK) (hG : F.Globular) (i : Fin (F.cod.len + 1)) :
+theorem regN_dom_cut {F : ZMap (labLevel sig)} (hG : F.Globular) (i : Fin (F.cod.len + 1)) :
     regN F.dom (F.reg i).val = F.cod.reg i := by
   rw [regN_fin, (hG i).1]
 
@@ -313,11 +313,11 @@ theorem checkCone_body (hL : LabelLawful sig) {F : ZMap (labLevel sig)} (hF : F.
   have htgt : (body F i).target = ⟨enc0 (F.cod.fwd I), enc0 (F.cod.bwd I)⟩ := by
     simp only [body, List.getD_eq_getElem?_getD,
       List.getElem?_eq_getElem (show i < (encCs F.cod).length by rw [encCs_length]; exact hi)]
-    rfl
+    rw [Option.getD_some, encCs_getElem]
   have hreg0 : regN F.dom a = (F.cod.fwd I).1 := by
-    rw [zfwd_src hF.cod_ok I, ← regN_dom_cut hF hG, hcs]
+    rw [zfwd_src hF.cod_ok I, ← regN_dom_cut hG, hcs]
   have hregm : regN F.dom (a + m) = (F.cod.bwd I).1 := by
-    rw [zbwd_src hF.cod_ok I, ← regN_dom_cut hF hG, hcs']; congr 1; omega
+    rw [zbwd_src hF.cod_ok I, ← regN_dom_cut hG, hcs']; congr 1; omega
   -- the fibre
   have hfib : ∀ u < m, ∃ J : Fin F.dom.len, J.val = a + u ∧ F.sing J = I := fun u hu =>
     ⟨⟨a + u, by omega⟩, rfl, Fin.ext (sing_of_cut hF _ i (by show cut F i ≤ a + u; omega)
@@ -380,7 +380,10 @@ theorem checkCone_body (hL : LabelLawful sig) {F : ZMap (labLevel sig)} (hF : F.
       have := htgt
       simp only [body] at this
       rw [this, e]
-    | succ m' => simp [bodyReg]
+    | succ m' =>
+      show (_ :: _ ++ [_]).getLast? = _
+      rw [List.getLast?_append]
+      rfl
   · -- the chain of witnesses
     have hsrcE : (body F i).source = (List.range m).map
         (fun u => (encCs F.dom).getD (a + u) default) := blk_eq_map F _ (encCs_length _) _ i
@@ -413,7 +416,7 @@ theorem checkCone_body (hL : LabelLawful sig) {F : ZMap (labLevel sig)} (hF : F.
       by_cases h0 : u = 0
       · subst h0
         -- first element of the fibre: `left`
-        have hl := hF.left I J (by apply Fin.ext; rw [hcs]; simp [hJ]; omega) hJI
+        have hl := hF.left I J (by apply Fin.ext; rw [hcs]; simp only [Fin.val_castSucc, hJ]; omega) hJI
         rw [(hG _).2] at hl
         simp only [labLevel] at hl
         rw [lcomp_idl] at hl
@@ -434,18 +437,19 @@ theorem checkCone_body (hL : LabelLawful sig) {F : ZMap (labLevel sig)} (hF : F.
       congr 1
       by_cases hmu : u + 1 = m
       · -- last element of the fibre: `right`
-        have hr := hF.right I J (by apply Fin.ext; rw [hcs']; simp [hJ]; omega) hJI
+        have hr := hF.right I J (by apply Fin.ext; rw [hcs']; simp only [Fin.val_succ, hJ]; omega) hJI
         rw [(hG _).2] at hr
         simp only [labLevel] at hr
         rw [lcomp_idl] at hr
-        simp only [ρN, show u + 1 ≠ 0 by omega, hmu, ↓reduceIte, htgt]
+        have hm0 : m ≠ 0 := by omega
+        simp only [ρN, hmu, hm0, ↓reduceIte, htgt]
         rw [hr]
       · -- inside the fibre: `inner`
         obtain ⟨J', hJ', hJI'⟩ := hfib (u + 1) (by omega)
         have hin := hF.inner J J' (by omega) (by rw [hJI, hJI'])
         simp only [ρN, show u + 1 ≠ 0 by omega, hmu, ↓reduceIte]
         rw [show a + (u + 1) = J'.val by omega, fwdN_fin, singCN_fin]
-        exact hin
+        exact congrArg enc0 hin
 
 /-- **An encoded valid globular map is a checked rewrite** out of the encoded source, with
 the encoded target as codomain. -/

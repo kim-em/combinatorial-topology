@@ -347,6 +347,17 @@ of a checked 2-code is therefore the decoding of its encoding (`decD_enc2_nf`). 
 `localTyped_iff_nf`, the encoded normal form is locally typed exactly when the code is
 (`enc2_nf_spec`).
 
+*Checked encodings.* `Eval/EncodeCheck.lean`. Encoded valid morphisms check from their source
+(`checkR0_enc0`). Over a lawful label table the encoding of a composite is the composite of the
+encodings (`comp0_enc0`). A valid zigzag encodes to a checked 1-code (`checkD1_enc1`). Each cone
+of `encM1 F` is a non-identity dense body at its cut point (`mem_conesOf_compress`). Its
+witnesses form a `Chain` (`chain_of_fun`), because the fibre of the singular map is the block
+(`sing_of_cut`). The cone equations are HRV's `left`, `inner` and `right` with identity regular
+components, and over an empty fibre `empty` makes the two target legs equal. So a valid globular
+map encodes to a checked 1-rewrite with the encoded target as codomain (`checkR1_encM1`). A valid
+2-diagram with globular legs encodes to a checked 2-code (`check_enc2`). In particular the encoded
+normal form of a checked 2-code is checked (`check_enc2_nf`).
+
 ## 9. Not done (next deliveries)
 
 - **General diagrams**: evaluate through the normal form, and show the value is invariant under
