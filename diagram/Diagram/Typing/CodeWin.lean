@@ -165,4 +165,80 @@ theorem checkR_win {d d' : DiagN D R} {cones : List (Cone R)}
   simp only [List.drop_zero, Nat.sub_self, List.take_zero, List.nil_append] at hsp
   exact checkR_of_parts hsw hsp (checkCones_of_mem hck)
 
+/-- Windows of checked codes are checked. -/
+theorem checkD_win (hf : FwdSound o) {d : DiagN D R} (hd : (succOps o).checkD d = .ok ())
+    {sl : List D} (hsl : slicesAux o d.source d.cospans = .ok sl) {P W : Nat}
+    (hPW : P + W ≤ d.cospans.length) :
+    (succOps o).checkD ⟨sl.getD (2 * P) default, (d.cospans.drop P).take W⟩ = .ok () := by
+  obtain ⟨sl', hsl', hok⟩ := checkD_slices hf hd
+  rw [hsl] at hsl'
+  obtain rfl := Except.ok.inj hsl'
+  have hw := slicesAux_win hsl hPW
+  have gd : ∀ i, i < 2 * W + 1 →
+      ((sl.drop (2 * P)).take (2 * W + 1)).getD i default = sl.getD (2 * P + i) default := by
+    intro i hi
+    rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hi,
+      List.getElem?_drop]
+  have hcs : ∀ i (hi : i < ((d.cospans.drop P).take W).length),
+      ((d.cospans.drop P).take W)[i] = d.cospans[P + i]'(by simp at hi; omega) := by
+    intro i hi; simp [List.getElem_take, List.getElem_drop]
+  have hlen : ((d.cospans.drop P).take W).length = W := by simp; omega
+  have hok' : SliceOK o ((sl.drop (2 * P)).take (2 * W + 1)) ((d.cospans.drop P).take W) := by
+    refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
+    · rw [hlen] at hi
+      rw [gd _ (by omega), show 2 * P + 2 * i = 2 * (P + i) by omega]
+      exact hok.reg_ok _ (by omega)
+    · rw [hcs, gd _ (by omega), gd _ (by omega), show 2 * P + 2 * i = 2 * (P + i) by omega,
+        show 2 * P + (2 * i + 1) = 2 * (P + i) + 1 by omega]
+      exact hok.fwd_ok _ _
+    · rw [hcs, gd _ (by omega), gd _ (by omega), show 2 * P + 2 * (i + 1) = 2 * (P + i + 1) by omega,
+        show 2 * P + (2 * i + 1) = 2 * (P + i) + 1 by omega]
+      exact hok.bwd_ok _ _
+  obtain ⟨h1, h2⟩ := (walk_ok_iff hf 0 _ _).mpr ⟨_, hw, hok'⟩
+  change (do o.checkD (sl.getD (2 * P) default); walkCheck o 0 (sl.getD (2 * P) default) ((d.cospans.drop P).take W)) = Except.ok ()
+  rw [h1]
+  exact h2
+
+/-- The window `[lo, lo + n]` of a zigzag over any level. -/
+def zwin {L : Level} (X : Zigzag L) (lo n : Nat) (h : lo + n ≤ X.len) : Zigzag L where
+  len := n
+  reg i := X.reg ⟨lo + i.val, by omega⟩
+  sing j := X.sing ⟨lo + j.val, by omega⟩
+  fwd j := X.fwd ⟨lo + j.val, by omega⟩
+  bwd j := X.bwd ⟨lo + j.val, by omega⟩
+
+theorem winZ_eq_zwin {sig : Signature} (X : Zigzag (labLevel sig)) (lo n : Nat)
+    (h : lo + n ≤ X.len) : winZ X lo n h = zwin X lo n h := rfl
+
+/-- **Windows of codes decode to windows.** -/
+theorem decZ_win {L : Level} {dO : D → Option L.Obj} {dM : D → R → Option L.Mor}
+    {d : DiagN D R} {X : Zigzag L} (hX : decZ o L dO dM d = some X) {sl : List D}
+    (hsl : slicesAux o d.source d.cospans = .ok sl) {P W : Nat} (hPW : P + W ≤ X.len) :
+    decZ o L dO dM ⟨sl.getD (2 * P) default, (d.cospans.drop P).take W⟩ = some (zwin X P W hPW) := by
+  obtain ⟨sl', hsl', hk, hreg, hsing, hfwd, hbwd⟩ := decZ_some hX
+  rw [hsl] at hsl'
+  obtain rfl := Except.ok.inj hsl'
+  have gd : ∀ i, i < 2 * W + 1 →
+      ((sl.drop (2 * P)).take (2 * W + 1)).getD i default = sl.getD (2 * P + i) default := by
+    intro i hi
+    rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hi,
+      List.getElem?_drop]
+  have hcs : ∀ i (hi : i < ((d.cospans.drop P).take W).length),
+      ((d.cospans.drop P).take W)[i] = d.cospans[P + i]'(by simp at hi; omega) := by
+    intro i hi; simp [List.getElem_take, List.getElem_drop]
+  refine decZ_eq o (slicesAux_win hsl (by omega)) _ (by simp [zwin]; omega)
+    (fun i => ?_) (fun j => ?_) (fun j => ?_) (fun j => ?_)
+  · have hi : i.val < W + 1 := i.isLt
+    rw [gd _ (by omega), show 2 * P + 2 * i.val = 2 * (P + i.val) by omega]
+    exact hreg ⟨P + i.val, by omega⟩
+  · have hj : j.val < W := j.isLt
+    rw [gd _ (by omega), show 2 * P + (2 * j.val + 1) = 2 * (P + j.val) + 1 by omega]
+    exact hsing ⟨P + j.val, by omega⟩
+  · have hj : j.val < W := j.isLt
+    rw [hcs, gd _ (by omega), show 2 * P + 2 * j.val = 2 * (P + j.val) by omega]
+    exact hfwd ⟨P + j.val, by omega⟩
+  · have hj : j.val < W := j.isLt
+    rw [hcs, gd _ (by omega), show 2 * P + 2 * (j.val + 1) = 2 * (P + j.val + 1) by omega]
+    exact hbwd ⟨P + j.val, by omega⟩
+
 end Diagram.Typing
