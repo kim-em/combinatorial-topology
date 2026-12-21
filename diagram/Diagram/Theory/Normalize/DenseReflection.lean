@@ -22,7 +22,7 @@ preorder is "retains less at both levels", as for `TowerC`.
   `nfFullC = ⟨normalizeD, stage2⟩`) is terminal **iff** `CompatTop` holds, and
   **`exists_isTop_iff_compat`**: a terminal dense tower coarsening exists at all
   iff `CompatTop` holds.
-* **Compatibility fails in general** (`Example`): over the one-object level with
+* **Compatibility fails for the pinned encoding** (`Example`): over the one-object level with
   morphisms `Bool` under `xor`, the valid dense 2-diagram `Example.D`
   (`Example.D_ok`) with all fibres the weak unit, all legs identities except
   `fwd₁`, which has the non-identity component `true`.  The pin at `r₁` forces
@@ -30,10 +30,11 @@ preorder is "retains less at both levels", as for `TowerC`.
   keeps the base singular `0`.  The coarsening that keeps every top singular
   makes base singular `0` trivial, so it can be deleted.  Hence
   `Example.no_isTop`: **no terminal pin-respecting dense tower coarsening exists**,
-  in particular `nfFull` is not one.  Strict pin-based normalisation of dense
-  2-diagrams with non-identity components is therefore not a terminal object in
-  this class; the obstruction is a pin on a regular fibre that does not propagate
-  to the neighbouring regular fibre of the same base cospan.
+  in particular `nfFull` is not one.  The obstruction is the pin itself: the level
+  is lawful, and over a lawful level the deleted component is determined by the
+  laws, so the pin is spurious.  `Diagram.Theory.Normalize.DenseLawful` drops the
+  pins and proves the lawful normal form terminal (`Dense.nfFullLC_isTop`); on this
+  example see `Tests.Normalize.DenseLawful`.
 -/
 
 @[expose] public section

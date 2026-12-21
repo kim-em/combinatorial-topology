@@ -259,3 +259,23 @@ unchanged: R6, R7 and T1MonoidalFunctor are within noise.
 `Tests/Conventional/CompiledBicatCoherence.lean` runs the prover with no fallback. It covers
 pure coherence, whiskering by composites and identities, `⊗≫`, abbreviations, and one goal
 outside the fragment, which the prover declines.
+
+## Follow-up: no separate bicategory front end
+
+Since #39, the engine has dispatched on the kind of morphism. That left T1's front end as a
+second copy of the tactic layer, with the same code repeated. It is now removed:
+
+* `Diagram/Tactic/Bicategory.lean` had six `@[no_fallback]` elaborators, which repeated
+  `Tactic/Conventional`, `Braided` and `Select` for 2-cells. The file now only imports those
+  modules, as an entry point.
+* `Diagram/Tactic/BicategorySet.lean` was a copy of `gatherLayers` without block exchanges. It
+  is deleted, and `diagramRwSet` in `Braided` serves 2-cells.
+* `Diagram/Conventional/Bicategory.lean` held aliases of the `Diagram.Conventional` functions.
+  It is deleted. The widget (`Scene`, `Edit`) now calls the shared functions directly.
+* `diagram_show` on 2-cells prints the shared layer table. The regions of each atom are appended
+  to it, and `Tests/Breadth/BicatErrors.lean` guards the output.
+
+The widget's literal reader for 2-cells (`literalLayersBicat`) stays separate. It reads 1-cell
+composites as wires, which the monoidal reader cannot do safely, because there objects can
+themselves be 1-cells. The T1 timings are unchanged (`conjugateEquiv_comp` 0.31 s,
+`conjugateEquiv_id` 0.055 s, T1BicatAdjunction 0.10–0.14 s).
