@@ -1,6 +1,7 @@
 module
 
 public import Diagram.Typing.PointDec
+public import Diagram.Theory.Normalize.Relative.DegZ
 
 /-!
 # Diagram.Typing.Degen — local typing is invariant under degeneracies
@@ -94,5 +95,289 @@ theorem localTyped_iff_D (P : CheckedPres) (m : Nat) {d : Diag m} {D : (LL P.sig
   rw [localTyped_iff_dense P m hD]
   unfold LocalTypedD PointTypedD
   simp only [sides_eq_sidesD P m hD]
+
+/-! ## What a restriction records, and pullback along identities -/
+
+theorem mapM_range_inv {α : Type} {g : Nat → Option α} :
+    ∀ n {l : List α}, (List.range n).mapM g = some l →
+      l.length = n ∧ ∀ i (hi : i < l.length), g i = some l[i]
+  | 0, l, h => by
+    simp only [List.range_zero, List.mapM_nil, pure, Option.some.injEq] at h
+    subst h; exact ⟨rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1, l, h => by
+    rw [List.range_succ, List.mapM_append] at h
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, List.mapM_cons, List.mapM_nil,
+      Option.pure_def, Option.some.injEq] at h
+    obtain ⟨l₁, h₁, l₂, ⟨y, hy, a, rfl, rfl⟩, rfl⟩ := h
+    obtain ⟨hlen, hget⟩ := mapM_range_inv n h₁
+    refine ⟨by simp [hlen], fun i hi => ?_⟩
+    rw [List.getElem_append]
+    split
+    · exact hget i _
+    · simp only [List.length_append, List.length_singleton] at hi
+      obtain rfl : i = n := by omega
+      simpa [hlen] using hy
+
+theorem mapM_range_map {α : Type} {g : Nat → Option α} {F : Nat → α} {n : Nat}
+    (h : ∀ i, i < n → g i = some (F i)) : (List.range n).mapM g = some ((List.range n).map F) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ, List.mapM_append, ih (fun i hi => h i (by omega)), List.map_append]
+    simp [h n (by omega)]
+
+variable {L : Level} (O : NbOps L)
+
+theorem restrictZ_spec {X : Zigzag L} {lo hi : Nat} {ss : List Emb} {N : Zigzag L}
+    (h : restrictZ O X (.win lo hi ss) = some N) :
+    lo ≤ hi ∧ hi ≤ X.len ∧ ss.length = 2 * (hi - lo) + 1 ∧ ∃ hN : N.len = hi - lo,
+      (∀ i (hi' : i < N.len + 1), ∃ (hx : lo + i < X.len + 1) (e : Emb), ss[2 * i]? = some e ∧
+        O.restrict (X.reg ⟨lo + i, hx⟩) e = some (N.reg ⟨i, hi'⟩)) ∧
+      (∀ j (hj : j < N.len), ∃ (hx : lo + j < X.len) (e : Emb), ss[2 * j + 1]? = some e ∧
+        O.restrict (X.sing ⟨lo + j, hx⟩) e = some (N.sing ⟨j, hj⟩) ∧
+        (∃ e', O.pullback (X.fwd ⟨lo + j, hx⟩) e = some (e', N.fwd ⟨j, hj⟩)) ∧
+        (∃ e', O.pullback (X.bwd ⟨lo + j, hx⟩) e = some (e', N.bwd ⟨j, hj⟩))) := by
+  unfold restrictZ at h
+  dsimp only at h
+  by_cases hg : hi < lo ∨ X.len < hi ∨ ss.length ≠ 2 * (hi - lo) + 1
+  · rw [if_pos hg] at h; cases h
+  rw [if_neg hg] at h
+  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+  obtain ⟨regs, hregs, sings, hsings, fwds, hfwds, bwds, hbwds, h⟩ := h
+  split at h
+  · rename_i hl
+    simp only [Option.some.injEq] at h
+    subst h
+    obtain ⟨lr, gr⟩ := mapM_range_inv _ hregs
+    obtain ⟨ls, gs⟩ := mapM_range_inv _ hsings
+    obtain ⟨lf, gf⟩ := mapM_range_inv _ hfwds
+    obtain ⟨lb, gb⟩ := mapM_range_inv _ hbwds
+    refine ⟨by omega, by omega, by omega, rfl, fun i hi' => ?_, fun j hj => ?_⟩
+    · simp only at hi'
+      have e := gr i (by omega)
+      split at e
+      · rename_i hx
+        simp only [Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff, nthO] at e
+        obtain ⟨e', he', hr⟩ := e
+        exact ⟨hx, e', he', hr⟩
+      · simp at e
+    · simp only at hj
+      have e1 := gs j (by omega)
+      have e2 := gf j (by omega)
+      have e3 := gb j (by omega)
+      split at e1
+      · rename_i hx
+        simp only [hx, dite_true, Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff,
+          nthO] at e1 e2 e3
+        obtain ⟨x1, hx1, hr⟩ := e1
+        obtain ⟨x2, hx2, r2, hr2, hr2'⟩ := e2
+        obtain ⟨x3, hx3, r3, hr3, hr3'⟩ := e3
+        rw [hx1] at hx2 hx3
+        cases hx2; cases hx3
+        simp only [pure, Option.some.injEq] at hr2' hr3'
+        refine ⟨hx, x1, hx1, hr, ⟨r2.1, ?_⟩, ⟨r3.1, ?_⟩⟩
+        · rw [hr2, Option.some.injEq]
+          exact Prod.ext rfl (by simp [hr2'])
+        · rw [hr3, Option.some.injEq]
+          exact Prod.ext rfl (by simp [hr3'])
+      · simp at e1
+  · cases h
+
+theorem dite_some_beq {c : Prop} [Decidable c] (hc : c) (a b : Nat) :
+    ((if _ : c then some a else none) == some b) = true ↔ a = b := by
+  simp [hc]
+
+theorem eq_some_of_exists {α : Type} {x : Option α} {a : α} (h : ∃ r, x = some r ∧ r = a) :
+    x = some a := by
+  obtain ⟨r, hr, rfl⟩ := h; exact hr
+
+theorem range_filter_eq (m i : Nat) (hi : i < m) (p : Nat → Bool)
+    (hp : ∀ k, k < m → (p k = true ↔ k = i)) : (List.range m).filter p = [i] := by
+  induction m with
+  | zero => omega
+  | succ m ih =>
+    rw [List.range_succ, List.filter_append]
+    by_cases him : i = m
+    · subst him
+      have : (List.range i).filter p = [] := by
+        rw [List.filter_eq_nil_iff]
+        intro k hk
+        have := List.mem_range.mp hk
+        simp [(hp k (by omega)).not.mpr (by omega)]
+      simp [this, (hp i (by omega)).mpr rfl]
+    · rw [ih (by omega) (fun k hk => hp k (by omega))]
+      simp [(hp m (by omega)).not.mpr (Ne.symm him)]
+
+/-- **Pullback along an identity** is the identity on the restriction, one level up. -/
+theorem pullbackZ_id
+    (hO : ∀ A e N, O.restrict A e = some N → O.pullback (L.id A) e = some (e, L.id N))
+    (X : Zigzag L) (E : Emb) (N : Zigzag L) (h : restrictZ O X E = some N) :
+    pullbackZ O (ZMap.id X) E = some (E, ZMap.id N) := by
+  cases E with
+  | pt => simp [restrictZ] at h
+  | win lo hi ss =>
+  obtain ⟨hlh, hhi, hlen, hN, hR, hS⟩ := restrictZ_spec O h
+  unfold pullbackZ
+  dsimp only
+  have hlo : lo < (ZMap.id X).cod.len + 1 := by simp only [ZMap.id]; omega
+  have hhi' : hi < (ZMap.id X).cod.len + 1 := by simp only [ZMap.id]; omega
+  rw [ite_eq_right_of_eq_false _ _ (eq_false (by simp only [ZMap.id]; omega))]
+  simp only [hlo, hhi', ↓reduceDIte, Option.bind_eq_bind, Option.bind_some]
+  rw [ite_eq_right_of_eq_false _ _ (eq_false (by simp only [ZMap.id]; omega))]
+  dsimp only [ZMap.id]
+  apply eq_some_of_exists
+  refine mapM_bind_some (Q := fun j y => ∃ e, ∃ hj : j < N.len, ss[2 * j + 1]? = some e ∧
+    y = (j, e, L.id (N.sing ⟨j, hj⟩))) (S := (· = _)) ?_ ?_
+  · intro j hj
+    obtain ⟨hx, e, he, hr, -⟩ := hS j (by omega)
+    refine ⟨_, ?_, e, by omega, he, rfl⟩
+    simp only [hx, ↓reduceDIte, show ¬ (lo + j < lo ∨ hi ≤ lo + j) by omega, ↓reduceIte,
+      Nat.add_sub_cancel_left, nthO, he, Option.bind_some, hO _ _ _ hr]
+    rfl
+  intro SP hSPlen hSP
+  refine mapM_bind_some (Q := fun i y => ss[2 * i]? = some y) (S := (· = _)) ?_ ?_
+  · intro i hi2
+    rw [range_filter_eq _ i (by omega) _ (fun k hk => by
+      exact (dite_some_beq (by omega) _ _).trans (by omega))]
+    obtain ⟨hx, e, he, hr⟩ := hR i (by omega)
+    refine ⟨e, ?_, he⟩
+    simp only [hx, ↓reduceDIte, nthO, he, Option.bind_some, hO _ _ _ hr]
+    rfl
+  intro RE hRElen hRE
+  refine mapM_bind_some (Q := fun k y => ∃ hk : k < N.len + 1, y = L.id (N.reg ⟨k, hk⟩))
+    (S := (· = _)) ?_ ?_
+  · intro k hk
+    obtain ⟨hx, e, he, hr⟩ := hR k (by omega)
+    refine ⟨_, ?_, by omega, rfl⟩
+    simp only [hx, ↓reduceDIte, nthO, he, Option.bind_some, hO _ _ _ hr]
+    rfl
+  intro RC hRClen hRC
+  obtain ⟨l1, l2, l3⟩ := interleave_spec RE SP (hi - lo) (by omega) (by omega)
+  have hD : (List.range (2 * (hi - lo) + 1)).filterMap (fun x =>
+      if x % 2 = 0 then nthO RE (x / 2) else Option.map (fun x => x.2.1) (nthO SP (x / 2))) = ss := by
+    apply List.ext_getElem?
+    intro x
+    by_cases hx : x < 2 * (hi - lo) + 1
+    · obtain ⟨i, rfl | rfl⟩ : ∃ i, x = 2 * i ∨ x = 2 * i + 1 := ⟨x / 2, by omega⟩
+      · rw [l2 i (by omega)]; exact (hRE i (by omega)).symm
+      · rw [l3 i (by omega)]
+        obtain ⟨e, hj, he, hy⟩ := hSP i (by omega)
+        rw [he, hy]
+    · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by omega)]
+  simp only [hD, h, Option.bind_some]
+  have hfst : ∀ j : Fin SP.length, (SP.get j).1 = j.val := by
+    intro j
+    obtain ⟨e, hj, he, hy⟩ := hSP j.val j.isLt
+    simp [List.get_eq_getElem, hy]
+  rw [dite_cond_eq_true (eq_true ⟨hN, hN, by omega, by omega, fun x hx => by
+    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
+    have := hfst ⟨j, hj⟩
+    simp only [List.get_eq_getElem] at this
+    omega⟩)]
+  refine ⟨_, rfl, Prod.ext rfl ?_⟩
+  dsimp only
+  refine zmap_ext rfl rfl (fun j => ?_) (fun j => ?_) (fun i => ?_) (fun i => ?_)
+  · have hj := j.isLt
+    simp only at hj
+    have := hfst ⟨j.val, by omega⟩
+    simpa using this
+  · have hj := j.isLt
+    simp only at hj
+    obtain ⟨e, hj', he, hy⟩ := hSP j.val (by omega)
+    simp [List.get_eq_getElem, hy]
+  · simp only [hfst, Fin.val_cast, Fin.eta, Fin.cast_eq_self]
+    rw [regDual_self]
+  · have hi3 := i.isLt
+    simp only at hi3
+    obtain ⟨hk, hy⟩ := hRC i.val (by omega)
+    simp [List.get_eq_getElem, hy]
+
+omit O in
+/-- Pullback along an identity is the identity on the restriction, in every dimension. -/
+theorem pullback_id_iter (L : Level) : ∀ (n : Nat) (A : (L.iter n).Obj) (e : Emb)
+    (N : (L.iter n).Obj), (NbOps.iter L n).restrict A e = some N →
+      (NbOps.iter L n).pullback ((L.iter n).id A) e = some (e, (L.iter n).id N)
+  | 0, A, e, N, h => by
+    cases e with
+    | pt => simp only [NbOps.iter, NbOps.base] at h ⊢; cases h; rfl
+    | win => simp [NbOps.iter, NbOps.base] at h
+  | n + 1, A, e, N, h => pullbackZ_id _ (pullback_id_iter L n) A e N h
+
+/-! ## Neighbourhood restrictions, read off locally -/
+
+/-- The restricted neighbourhood of a point at a regular height, from its slice. -/
+def resReg (A : L.Obj) (q : List Height) : Option (Zigzag L) :=
+  (O.nbhd A q).bind fun e => (O.restrict A e).map Zigzag.identity
+
+/-- The restricted neighbourhood of a point at a singular height, from its cospan. -/
+def resSing (A S B : L.Obj) (fA fB : L.Mor) (q : List Height) : Option (Zigzag L) :=
+  (O.nbhd S q).bind fun e =>
+    (O.pullback fA e).bind fun pA => (O.pullback fB e).bind fun pB =>
+      (O.restrict A pA.1).bind fun RA => (O.restrict S e).bind fun SS =>
+        (O.restrict B pB.1).map fun RB =>
+          { len := 1, reg := fun i => if i.val = 0 then RA else RB, sing := fun _ => SS,
+            fwd := fun _ => pA.2, bwd := fun _ => pB.2 }
+
+theorem nbRes_reg (Z : Zigzag L) (i : Nat) (h : i < Z.len + 1) (q : List Height) :
+    (nbhdZ O Z (.regular i :: q)).bind (restrictZ O Z) = resReg O (Z.reg ⟨i, h⟩) q := by
+  simp only [nbhdZ, h, ↓reduceDIte, resReg, Option.bind_eq_bind]
+  rcases O.nbhd (Z.reg ⟨i, h⟩) q with _ | e
+  · rfl
+  simp only [Option.bind_some]
+  unfold restrictZ
+  dsimp only
+  rw [ite_eq_right_of_eq_false _ _ (eq_false (by simp; omega))]
+  simp only [Nat.sub_self, Nat.zero_add, List.range_one, List.range_zero, List.mapM_cons,
+    List.mapM_nil, Nat.add_zero, Nat.mul_zero, nthO, List.getElem?_cons_zero, h, ↓reduceDIte,
+    Option.bind_some, Option.bind_eq_bind, Option.pure_def]
+  rcases O.restrict (Z.reg ⟨i, h⟩) e with _ | N
+  · rfl
+  simp only [Option.bind_some, Option.map_some, List.length_singleton, List.length_nil, and_self,
+    ↓reduceDIte, Option.some.injEq]
+  have h0 : i - i = 0 := Nat.sub_self i
+  exact zigzag_ext (by simp [Zigzag.identity]) (fun j => by simp [Zigzag.identity])
+    (fun j => absurd j.isLt (by simp)) (fun j => absurd j.isLt (by simp))
+    (fun j => absurd j.isLt (by simp))
+
+theorem nbRes_sing (Z : Zigzag L) (j : Nat) (h : j < Z.len) (q : List Height) :
+    (nbhdZ O Z (.singular j :: q)).bind (restrictZ O Z) =
+      resSing O (Z.reg ⟨j, by omega⟩) (Z.sing ⟨j, h⟩) (Z.reg ⟨j + 1, by omega⟩) (Z.fwd ⟨j, h⟩)
+        (Z.bwd ⟨j, h⟩) q := by
+  simp only [nbhdZ, h, ↓reduceDIte, resSing, Option.bind_eq_bind]
+  rcases O.nbhd (Z.sing ⟨j, h⟩) q with _ | e
+  · rfl
+  simp only [Option.bind_some]
+  rcases hA : O.pullback (Z.fwd ⟨j, h⟩) e with _ | ⟨eA, fA⟩
+  · rfl
+  rcases hB : O.pullback (Z.bwd ⟨j, h⟩) e with _ | ⟨eB, fB⟩
+  · rfl
+  simp only [Option.bind_some]
+  unfold restrictZ
+  dsimp only
+  rw [ite_eq_right_of_eq_false _ _ (eq_false (by simp; omega))]
+  have h1 : j + 1 - j = 1 := by omega
+  simp only [h1, Nat.zero_add, List.range_succ, List.range_zero, List.nil_append, List.mapM_append,
+    List.mapM_cons, List.mapM_nil, Nat.add_zero, Nat.mul_zero, Nat.mul_one, nthO,
+    show j < Z.len + 1 by omega, show j + 1 < Z.len + 1 by omega, h, ↓reduceDIte,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, hA, hB, Option.bind_some, Option.bind_eq_bind,
+    Option.pure_def, show (2 : Nat) = 0 + 1 + 1 from rfl]
+  rcases O.restrict (Z.reg ⟨j, by omega⟩) eA with _ | RA
+  · rfl
+  rcases O.restrict (Z.sing ⟨j, h⟩) e with _ | SS
+  · simp
+  rcases O.restrict (Z.reg ⟨j + 1, by omega⟩) eB with _ | RB
+  · simp
+  simp only [Option.bind_some, Option.map_some, List.length_append, List.length_singleton,
+    List.length_nil, ↓reduceDIte, Option.some.injEq]
+  rw [dite_cond_eq_true (eq_true (by simp))]
+  congr 1
+  refine zigzag_ext (by simp) (fun i => ?_) (fun i => ?_) (fun i => ?_) (fun i => ?_)
+  · obtain ⟨i, hi⟩ := i
+    dsimp only at hi
+    rcases i with _ | _ | i
+    · rfl
+    · rfl
+    · omega
+  all_goals (obtain ⟨i, hi⟩ := i; dsimp only at hi; obtain rfl : i = 0 := (by omega); rfl)
 
 end Diagram.Typing
