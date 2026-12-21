@@ -1,0 +1,212 @@
+import Diagram.Tactic.Internal
+import Diagram.Widget
+
+/-! # Internal-mode steps `contract` and `expand` (K4, K5)
+
+* **Interchange of two beads** as a 3-cell: contract the two heights, then split them in the
+  other order (`beads ⇛ beads'`), or in the same order (`beads ⇛ beads`).
+* **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
+  bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
+  range, `at source`.
+* **Grammar**: the steps parse in `diagram internal` blocks only; they are not tactics, and
+  conventional mode has no such command.
+* **Editor**: `movesAt` and the widget's `candidatesAt` offer exactly the gated steps.
+-/
+
+open Lean Elab Command
+open Diagram.Core Diagram.Internal Diagram.Internal.Moves Diagram.Widget
+
+namespace MovesTest
+
+diagram_signature Beads where
+  object x
+  arrow a b : x -> x
+  cell α : a => a
+  cell β : b => b
+
+def beads : Diag 2 := diagram% Beads ((α b) ; (a β))
+def beads' : Diag 2 := diagram% Beads ((a β) ; (α b))
+
+/-! ## Interchange -/
+
+/-- `α` past `β`: contract, then split with `α` moved later. -/
+def interchange : Cell Beads 3 beads beads' := by
+  diagram internal using Beads
+    start beads
+    contract at target s0 2
+    expand at target s0 s0 forward
+    finish beads'
+
+/-- Contract and split back. -/
+def roundTrip : Cell Beads 3 beads beads := by
+  diagram internal using Beads
+    start beads
+    contract at target s0 2
+    expand at target s0 s1 forward
+    finish beads
+
+-- Two cospans each: the contraction and the expansion.
+#guard (Diag.cospans interchange.code).length = 2
+#guard (Diag.cospans roundTrip.code).length = 2
+-- the whole cells are homotopies
+#guard Diagram.Typing.checkLocal Beads 3 interchange.code
+#guard Diagram.Typing.checkLocal Beads 3 roundTrip.code
+
+/-- The same with an explicit `#1`. -/
+example : Cell Beads 3 beads beads' := by
+  diagram internal using Beads
+    start beads
+    contract at target s0 2
+    expand at target s0 s0 forward #1
+    finish beads'
+
+/-! ## Refusals -/
+
+def code {α : Type} : MM α → String
+  | .ok _ => "ok"
+  | .error e => e.code
+
+diagram_signature UC where
+  object x
+  arrow f g : x -> x
+  cell e : f => id x
+  cell u : id x => f
+
+-- opposing counit and unit: proved no colimit
+#guard code (contractStep UC (Diag.identity (diagram% UC (e ; u))) [] 0 2) = "move/no-colimit"
+-- with a wire in between it contracts
+#guard code (contractStep UC (Diag.identity (diagram% UC ((e g) ; (g u)))) [] 0 2) = "ok"
+
+diagram_signature Endo where
+  object x
+  arrow f : x -> x
+  cell α : f => f
+  cell m : f f => f
+
+-- two endomorphisms do not fuse (label inconsistency)
+#guard code (contractStep Endo (Diag.identity (diagram% Endo (α ; α))) [] 0 2) = "move/no-colimit"
+-- out of bounds, and a single cospan
+#guard code (contractStep Beads (Diag.identity beads) [] 1 2) = "select/out-of-range"
+#guard code (contractStep Beads (Diag.identity beads) [] 0 1) = "select/out-of-range"
+#guard code (contractStep Beads (Diag.identity beads) [.regular 9] 0 2) = "select/out-of-range"
+-- `f f` does not merge into one `f`: the ports disagree
+#guard code (contractStep Endo (Diag.identity (diagram% Endo (f f))) [] 0 2) = "move/no-colimit"
+
+/-- `bubble`: one cospan whose legs are the same unit cone, `u` followed by its mirror image.
+Removing the matching pair is a well-formed expansion (it passes `checkExpand`), but neither the
+bubble nor its removal is locally typed (there is no inverse of `u`): the typing gate refuses. -/
+diagram_signature U1 where
+  object x
+  arrow f : x -> x
+  cell u : id x => f
+
+def bubble : Diag 2 :=
+  match Diag.cospans (diagram% U1 (u)) with
+  | [c] => Diag.mk (Diag.src (diagram% U1 (u))) [⟨c.fwd, c.fwd⟩]
+  | _ => default
+
+#guard (Diagram.Internal.Expand.expandCandidates U1.sig bubble [] (.regular 0, .regular 0) true).length = 1
+#guard code (expandStep U1 (Diag.identity bubble) [] (.regular 0, .regular 0) true none) = "type/untyped"
+-- expansion: one component, a missing component, a mixed location, a 1-diagram target
+#guard code (expandStep Beads (Diag.identity (diagram% Beads (α b))) [] (.singular 0, .singular 0) true none) =
+  "move/no-expansion"
+#guard code (expandStep Beads (Diag.identity (diagram% Beads (α b))) [] (.singular 0, .regular 0) true none) =
+  "move/no-expansion"
+#guard code (expandStep Endo (Diag.identity (diagram% Endo (f f))) [] (.singular 0, .singular 0) true none) =
+  "move/no-expansion"
+
+/-- The contracted cell. -/
+def contracted : Diag 3 := match contractStep Beads (Diag.identity beads) [] 0 2 with
+  | .ok d => d
+  | .error _ => default
+
+#guard code (expandStep Beads contracted [] (.singular 0, .singular 0) true (some 1)) = "ok"
+#guard code (expandStep Beads contracted [] (.singular 0, .singular 0) true (some 2)) = "select/out-of-range"
+#guard code (expandStep Beads contracted [] (.singular 0, .singular 0) true (some 0)) = "select/out-of-range"
+
+/-- error: diagram [unsupported/boundary]: contraction and expansion act `at target` only -/
+#guard_msgs in
+example : Cell Beads 3 beads beads := by
+  diagram internal using Beads
+    start beads
+    contract at source s0 2
+    finish beads
+
+/-- error: diagram [select/out-of-range]: #2, but the expansion has only 1 checked candidates -/
+#guard_msgs in
+example : Cell Beads 3 beads beads := by
+  diagram internal using Beads
+    start beads
+    contract at target s0 2
+    expand at target s0 s0 forward #2
+    finish beads
+
+/-- error: diagram [move/no-colimit]: the singular heights have no colimit (proved: two separating cocones) -/
+#guard_msgs in
+example : Cell UC 3 (diagram% UC (e ; u)) (diagram% UC (e ; u)) := by
+  diagram internal using UC
+    start diagram% UC (e ; u)
+    contract at target s0 2
+    finish diagram% UC (e ; u)
+
+/-- error: diagram [select/no-match]: `contract` starts at the singular height of its first cospan (`sN`) -/
+#guard_msgs in
+example : Cell Beads 3 beads beads := by
+  diagram internal using Beads
+    start beads
+    contract at target r0 2
+    finish beads
+
+/-! ## Grammar: internal mode only -/
+
+/-- Does `s` parse in category `cat`? -/
+def parses (cat : Name) (s : String) : CommandElabM Bool := do
+  return (Parser.runParserCategory (← getEnv) cat s).isOk
+
+run_cmd do
+  -- the new steps are steps of the internal block, with every optional part
+  for s in ["contract at target s0 2", "contract at target s1 3 in s0 r2",
+            "expand at target s0 s1 forward", "expand at target r1 r0 backward in s0 #2",
+            "attach α at target #1", "start beads", "finish beads"] do
+    unless ← parses `diagramInternalStep s do throwError "not an internal step: {s}"
+  unless ← parses `tactic "diagram internal using Beads\n  start beads\n  contract at target s0 2\n  expand at target s0 s0 forward #1\n  finish beads'" do
+    throwError "the internal block does not parse"
+  -- they are not tactics, and conventional mode (layer tactics, `diagram?`) does not take them
+  for s in ["contract at target s0 2", "expand at target s0 s1 forward",
+            "diagram conventional using Beads\n  contract at target s0 2\n  close",
+            "diagram?\n  contract at target s0 2"] do
+    if ← parses `tactic s then throwError "accepted outside internal mode: {s}"
+  -- a malformed step
+  for s in ["contract at target s0", "expand at target s0 s1", "expand at target s0 s1 sideways"] do
+    if ← parses `diagramInternalStep s then throwError "accepted: {s}"
+
+/-! ## Editor -/
+
+#guard (movesAt Beads (Diag.identity beads) [1, 1]).map (·.1) = ["contract at target s0 2"]
+#guard (movesAt Beads contracted [1, 1]).map (·.1) =
+  ["expand at target s0 s0 forward", "expand at target s0 s0 backward"]
+#guard (movesAt Beads contracted [1, 3]).map (·.1) =
+  ["expand at target s0 s1 forward", "expand at target s0 s1 backward"]
+-- every offered line is the step's own result
+#guard (movesAt Beads contracted [1, 1]).all fun (_, d) =>
+  [expandStep Beads contracted [] (.singular 0, .singular 0) true none,
+   expandStep Beads contracted [] (.singular 0, .singular 0) false none].any fun
+    | .ok d' => decide (d' = d)
+    | .error _ => false
+
+/-- The identity on `beads`, in the editor. -/
+def v : ViewData := { title := "t", sig := Beads.sig, gens := gensOf Beads, diag := ⟨3, Diag.identity beads⟩,
+                      cones := Beads.cones }
+def ctx : InternalEditCtx := { marker := default, insertAt := default, indent := 4, n := 2,
+                               goalTgt := beads', closeText? := some "beads'", closed := false, P? := some Beads }
+
+-- at the top slice: the contraction (and no attachment of a 3-cell: there is none)
+#guard ((candidatesAt v ctx [0, 1, 1]).map (·.line)) = #["contract at target s0 2"]
+#guard (candidatesAt v ctx [0, 1, 1]).all fun c => c.ok && c.kind == "contract"
+-- without the presentation the homotopy moves are not offered
+#guard (candidatesAt v { ctx with P? := none } [0, 1, 1]).isEmpty
+-- after the contraction, the two splits and, with the goal's target, nothing to close yet
+#guard ((candidatesAt { v with diag := ⟨3, contracted⟩ } ctx [2, 1, 1]).map (·.line)) =
+  #["expand at target s0 s0 forward", "expand at target s0 s0 backward"]
+
+end MovesTest
