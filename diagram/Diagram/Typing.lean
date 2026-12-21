@@ -24,7 +24,9 @@ public import Diagram.Typing.ConeSpec
 public import Diagram.Typing.CheckExt
 public import Diagram.Typing.ConeApex
 public import Diagram.Typing.Lawful
+public import Diagram.Typing.ConeBdry
 public import Diagram.Typing.Orient
+public import Diagram.Typing.OrientCone
 public import Diagram.Typing.WhiskerDec
 public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
@@ -61,8 +63,10 @@ map-level pullback theory (`Pullback`) and invariance of local typing under dege
 `CheckWhisker`; embeddings of 1-diagrams in `Embed`; typed boundaries in `Boundary`; typed
 atomic cones in `ConesTyped`; what compilation records about atomic cones in `ConeSpec`; checks
 over extended signatures in `CheckExt`; the apex of atomic cones and non-degeneracy in
-`ConeApex`, and the theorems without the non-degeneracy hypothesis in `Lawful`; negative and zero orientations of invertible
-generators in `Orient`; attach and tensor from checks alone in `AttachTyped`; composing shifts in
+`ConeApex`, and the theorems without the non-degeneracy hypothesis in `Lawful`; atomic cones
+typed from typed boundaries in `ConeBdry`; negative and zero orientations of invertible
+generators in `Orient`, and the inverse of an atomic cone typed in `OrientCone`; attach and
+tensor from checks alone in `AttachTyped`; composing shifts in
 `ShiftComp`); unit-free diagrams are normal (`Rigid`), deleting the weak units of a 1-diagram
 (`UnitDel`) and along globular maps (`UnitDelM`), normal 2-diagrams have no weak unit in a slice
 (`UnitDel2`), regular points of regular slices that are 0-cells (`RegMin`), which holds for typed

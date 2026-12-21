@@ -42,7 +42,7 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Typing/Embed.lean` | Embeddings of 1-diagrams are positions (`mem_embeddings1`), so the target splits as `A · p · B` (`split_of_embeddings1`); prefixes and suffixes of checked codes are checked (`check_prefix`, `check_suffix`). |
 | `Diagram/Typing/Boundary.lean` | Boundaries of typed diagrams are typed: `ConesNondeg` (no atomic cone normalises to an identity), decided by `conesNondeg?` (`conesNondeg?_sound`), `refSide_succ_inv`, `localTypedD_reg`; for codes `decD_src`, `localTyped_src`, `localTyped_tgt`, `tgt_glob` (globularity of checked codes), `localTyped_comp_check`. |
 | `Diagram/Typing/ConesTyped.lean` | Atomic cones are typed: `ConesTyped`, decided by `conesTyped?` (`conesTyped?_sound`); declared boundaries are typed: `BoundariesTyped`, decided by `boundariesTyped?` (`boundariesTyped?_sound`); points at regular heights are typed when their slice points are (`pointTypedD_reg_up`), so a dense diagram is typed when its regular slices and its points at singular heights are (`localTypedD_of_parts`, and `localTypedD_iff_parts` under `ConesNondeg`). |
-| `Tests/Typing/ConesTyped.lean` | Kernel checks of `ConesTyped` and `BoundariesTyped` on the shipped test signatures: the monoid with its associator, Eckmann–Hilton in dimensions 2 and 3 and with braidings, the walking 2-cell, beads, unit and counit, the adjunction with cusps, and the compiled internal monoid template. Axiom audit. |
+| `Tests/Typing/ConesTyped.lean` | Kernel checks of `ConesTyped` on the shipped test signatures: the monoid with its associator, Eckmann–Hilton in dimensions 2 and 3 and with braidings, the walking 2-cell, beads, unit and counit, the adjunction with cusps, and the compiled internal monoid template. Axiom audit. |
 | `Diagram/Typing/ConeSpec.lean` | What compilation records about atomic cones: `SigExt`, `compileDecl_inv`, `compileAux_spec`, `cones_spec` (each cone comes from its declaration, compiled against a signature the final one extends), `compileCell_inv`, `coneOf_succ`; slicing, points and labels do not read the signature (`slices_sig`, `points_sig`, `labelAt_sig`); `ipoints_of_points`; **`coneOf_shape`**: a positive-dimensional cone is `mk s [⟨coneOver s, coneOver t⟩]`, and its generator labels exactly one point, the positively oriented centre. |
 | `Tests/Typing/ConeSpec.lean` | Axiom audit of the above. |
 | `Diagram/Typing/CheckExt.lean` | Checks survive extending the signature: `OpsExt` (one level accepts more, with the same results), `OpsExt.succ` through `walkCheck_ext`, `checkCones_ext`, `compS_ext`; level zero `opsExt0` (`findGen_ext`, `checkLabel_ext`, `compose?_ext`); `opsExt`, **`check_ext`**, `tgt_sig`; atomic cones are checked over the final signature (`coneOf_check`). |
@@ -53,8 +53,11 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Tests/Typing/Lawful.lean` | Axiom audit of the above. |
 | `Diagram/Typing/RegMinTyped.lean` | Typed 2-diagrams satisfy `RegMin`: the restricted neighbourhood of a point regular in both directions is the twice iterated identity on its label (`nbRes_reg2`); **`regMin_of_localTyped`**. |
 | `Tests/Typing/RegMinTyped.lean` | `regMin_of_localTyped` on the atomic cone of a multiplication, with the hypotheses decided in the kernel. Axiom audit. |
+| `Diagram/Typing/ConeBdry.lean` | Atomic cones are typed in general: decoded diagrams are globular (`Glob`, `glob_dec`); the end regular height as a part (`endH`, `endE`, `partEnd`); the iterated boundary `bdE` and the lifted side conditions (`vEnd`, `vEnd_glob`); points of the lifted part are typed (`pointTypedD_end`); the points of the apex shape (`apex_points`, `inImg_end`); `coneOf_bdry`, `coneOf_zero`; **`conesTyped_of_boundaries`**. Tested in `Tests/Typing/ConeBdry.lean`: `BoundariesTyped` on the shipped signatures, and `ConesTyped` from it on all but the monoid and the adjunction, whose `LabelLawful` is too costly to decide in the kernel. |
 | `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`; the reference code `refCodeI`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
 | `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
+| `Diagram/Typing/OrientCone.lean` | The inverse of an atomic cone is typed. Relabelling codes by an injective map on labels that keeps generators (`rlD`, `rlR`) is a context operation (`ctxOK_rl`), and fixes checked codes whose generators it fixes (`Fixes`, `rl_check`); negating a cone over a diagram without `g` is relabelling by `flipG g` (`oriAbove_coneOver`); cone boundaries are checked over a signature without the generator (`coneOf_fresh`); the inverse cone is checked, from the target to the source, with apex `g` negatively oriented (`invD_spec`, `CodeApexC`, `apex_denseC`); **`invConeTyped`**. |
+| `Tests/Typing/OrientCone.lean` | `invConeTyped` on the walking 2-cell and on a 3-cell of the Eckmann–Hilton scalars, with the hypotheses decided in the kernel. Axiom audit. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
 | `Diagram/Typing/ConesNormal.lean` | `ConesNormal P`: every atomic cone is checked and its decoding is its own normal form; the decision `conesNormal?` and `conesNormal?_sound`. |
@@ -370,6 +373,24 @@ the style of `NbBnd`) proves, for good embeddings:
   slices and cospans it reaches, so it is unchanged in a wider context with the positions moved
   up (`mergeSegs_reindex`), and kept segments pass through (`compS_prepend`, `compS_append`).
 
+**Atomic cones are typed** (`ConeBdry`, Dorn's construction "Adjoining a generating
+`k`-morphism"). `conesTyped_of_boundaries`: for a presentation with lawful labels whose declared
+boundaries are typed (`BoundariesTyped`), every atomic cone is typed (`ConesTyped`).
+- The cone of a point is the point itself (`coneOf_zero`). A positive-dimensional cone comes from
+  a declaration whose boundary is its source and target (`coneOf_bdry`).
+- The apex is typed (`apex_typed`). Every other point of the apex shape is a run of `k` singular
+  heights `S0` followed by a regular height `i ∈ {0, 1}` (`apex_points`).
+- Decoded maps have identity regular components at every depth (`glob_dec`). So every slice at
+  depth `k` of a valid decoded diagram has the same end slice `bdE k`: the first regular slice at
+  each depth above, then the first or last one (`vEnd_glob`).
+- The end regular height, with the identity embedding of its slice, is a part of the identity
+  operation that restricts to the identity zigzag on that slice (`partEnd`). Lifted through the
+  levels, it is the constant part of Dorn's argument. Its image is downward closed, it contains
+  the point (`inImg_end`), and it restricts to the end slice lifted constantly, which is the
+  target of a degeneracy out of the iterated identity (`degK_deg`). So the point is typed when
+  `bdE k` is (`pointTypedD_end`). `bdE k` is an iterated regular slice of the cone's source or
+  target, so it is typed (`bdE_typed`).
+
 **Orientations** (`Orient`). `LocalTypedI P inv` extends the predicate by a set `inv` of
 invertible generators. A positive point is compared with the iterated identity on its atomic
 cone, as before. A negative point of an invertible generator is compared with the iterated
@@ -383,8 +404,23 @@ must be positive. The constructions follow homotopy-rs (Provenance K2-O1 to K2-O
   theorem about `LocalTyped` is the case `inv = fun _ => false`.
 - `localTypedI_of_localTyped`: typed diagrams stay typed when generators are made invertible.
 
+**The inverse of an atomic cone is typed** (`OrientCone`). `invConeTyped`: for a presentation
+with lawful labels whose declared boundaries are typed, the inverse cone of an invertible
+generator is `LocalTypedI`.
+- Relabelling codes by an injective map on labels that keeps generators commutes with applying,
+  checking and composing rewrites (`ctxOK_rl`), and a checked code is fixed when its generators
+  are (`rl_check`). The boundaries of a cone are checked over the signature before the
+  generator (`coneOf_fresh`), so they are fixed by `flipG g`, which reverses the orientation of
+  `g`. Negating a cone over them is relabelling by `flipG g` (`oriAbove_coneOver`).
+- So the inverse cone is the target with the relabelled legs swapped. It is checked, it goes
+  from the target to the source, and its apex is `g` negatively oriented (`invD_spec`).
+- The apex is typed: its neighbourhood is the whole diagram, and its reference code is the
+  inverse cone. Every other point is positively oriented and typed as in `ConeBdry`
+  (`pointTypedD_end`).
+
 K0's check rejects the bubble, whose directed identities are incidences between equal
-generators. Invertibility is not yet recorded in K1 declarations.
+generators, so the bubble's decoding is not known to be valid and the general theorem covers
+the inverse cone only. Invertibility is not yet recorded in K1 declarations.
 
 **Typed 2-diagrams satisfy `RegMin`** (`RegMinTyped`). `regMin_of_localTyped`: over a
 presentation with lawful labels, every regular point of every regular slice of a typed 2-diagram
@@ -409,22 +445,16 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
      is done too (`localTyped_attachSource`, `localTyped_attachAt`; §3). Their `ConesNondeg P`
      hypothesis holds whenever labels are lawful (`conesNondeg_of_lawful`), so
      `localTyped_attachAt_lawful` needs only the checks and `LabelLawful P.sig`.
-3. **Atomic cones are typed** for every K1 presentation (Dorn's crux). Done in part. The kernel
-   decides it for a concrete presentation (`conesTyped?_sound`). For the general theorem,
-   compilation checks that the declared boundaries are well formed but not that they are typed,
-   so the statement assumes typed boundaries (`BoundariesTyped`), as Dorn's does. The kernel
-   decides that hypothesis for a concrete presentation (`boundariesTyped?_sound`). The points at
-   regular heights of a cone are typed by `localTypedD_of_parts`: the regular slices are the
-   source and target. The apex is typed (`apex_typed`): its neighbourhood is the whole cone.
-   `ConesNondeg P` (no atomic cone normalises to an identity, assumed by
-   `localTyped_src`/`localTyped_tgt`) holds for every presentation with lawful labels
-   (`conesNondeg_of_lawful`). Still open are the points whose first regular height is at depth
-   `j ≥ 2`. For these, Dorn's argument restricts the cone to the constant part over `∂ʲ` of the
-   source or target, which collapses to `Id^j` of that boundary. The converse direction for
-   dimension 2 is done: cones of typed 2-diagrams without weak units are atomic (`cone_atomic`,
-   `slice_word`; §3).
+3. ~~**Atomic cones are typed**~~: done for every presentation with lawful labels and typed
+   declared boundaries (`conesTyped_of_boundaries`; §3). Compilation checks that the declared
+   boundaries are well formed but not that they are typed, so the statement assumes
+   `BoundariesTyped`, as Dorn's does. The kernel decides it for a concrete presentation
+   (`boundariesTyped?_sound`), and `ConesTyped` directly (`conesTyped?_sound`). The converse
+   direction for dimension 2 is done: cones of typed 2-diagrams without weak units are atomic
+   (`cone_atomic`, `slice_word`; §3).
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
-   §3). Still open: recording invertibility in K1 declarations and the block grammar, and
-   admitting the bubble's directed identities in K0's check.
+   §3), and inverse cones are typed in general (`invConeTyped`). Still open: recording
+   invertibility in K1 declarations and the block grammar, admitting the bubble's directed
+   identities in K0's check, and then the bubble typed in general.
 5. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
    and it is out of scope.
