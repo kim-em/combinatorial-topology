@@ -10,6 +10,8 @@ import Tests.Normalize.ZTotal
 import Tests.Normalize.ZTower
 import Tests.Normalize.HRVAgreeN
 import Tests.Decide.Equiv
+import Diagram.Typing
+import Tests.Internal.Syllepsis
 
 /-!
 # Tests.Normalize.Axioms — axiom audit of the N1/N2 theorems
@@ -484,3 +486,36 @@ open Diagram.Theory.Normalize
 /-- info: 'Tests.Decide.Equiv.equiv3_canon' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Tests.Decide.Equiv.equiv3_canon
+/-! Kernel-friendly evaluation (N5) and the 5D syllepsis checks. -/
+
+/-- info: 'Diagram.Typing.decDF_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.decDF_eq
+
+/-- info: 'Diagram.Typing.nfF_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.nfF_eq
+
+/-- info: 'Diagram.Typing.eqOpsF_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.eqOpsF_eq
+
+/-- info: 'Diagram.Typing.NbOps.iterC_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.NbOps.iterC_eq
+
+/-- info: 'Diagram.Typing.checkLocalF_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.checkLocalF_eq
+
+/-- info: 'Diagram.Theory.Normalize.Relative.NormOps.iterL_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Theory.Normalize.Relative.NormOps.iterL_eq
+
+/-- info: 'K1SyllepsisTest.syl_isNF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1SyllepsisTest.syl_isNF
+
+/-- info: 'K1SyllepsisTest.syl_localTyped' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms K1SyllepsisTest.syl_localTyped
