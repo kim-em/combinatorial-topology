@@ -20,6 +20,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Model.lean` | Declared boundaries (`bd1`, `bd2`, `bd3`, `atom2`). Letters and words (`letter?`, `wEnd`). `Gens1` and the unbiased composite `evalW`, `evalW_append`. `Model0` (sets), `Model1` (categories). Events (`evOK`, `evApply`, `seqOK`, `seqApply`, `evCode`, `seqCode`). `Gens2`, `evalEv`, `evalEv_eq`, `evalSeq`. `Model2` (strict 2-categories). |
 | `Diagram/Internal/Eval/Eval.lean` | `evalCell1`, `evalCell1_comp`. `readEv`, `Tagged`/`taggedB`, `seqCode_inj`. `decodeEv`, `resolve`, `resolve_sound`, `resolve_complete`. `Resolution`, `Cell.resolve?`, `Resolution.ext_tagged`, `evalCell`, `evalCell_unique`. `Gens2.evalSeq_append`. |
 | `Diagram/Internal/Eval/Interchange.lean` | `strictInterchange` (and `'`, `''` with arbitrary reassociations). Words in five blocks (`take₅_fst` …), `evOK_of_split`, `evApply_split`. `Gens2.evalEv_split`, `evalSeq_pair`, `evalW_eq₃`. `interchange_ok₁`, `interchange_ok₂`, `interchange_tgt`, `Gens2.evalSeq_interchange`. |
+| `Diagram/Internal/Eval/Order.lean` | `split_of_evOK`, `evOK_data`, `evApply_eq`, `cut_right`, `swap_split`, `swap_ok`, `swap_tgt`, `Gens2.evalSeq_swap`. |
 | `Diagram/Internal/Eval/Height.lean` | `heightAux`, `heightCode`, `heightsCode`, `heightCode_single`, `flat`. `readCone`, `readHeight`, `readHeight_heightCode`, `heightsCode_inj`. `decodeHeight`, `resolveH`, `resolveH_sound`, `resolveH_complete`. `ResolutionH`, `Cell.resolveH?`, `ResolutionH.ext_tagged`, `evalCellH`, `evalCellH_unique`. |
 | `Diagram/Internal/Eval/GComp.lean` | `shiftEvs`. `take_whisker`, `drop_whisker`, `evOK.le`, `evOK_whisker`, `evApply_whisker`, `seqOK_whisker`, `seqApply_whisker`. `strictWhiskerWhisker`. `Gens2.evalSeq_congrW`, `Gens2.evalSeq_whisker`. `FTree`, `FTree.events`, `FTree.code`, `FTree.OK`, `FTree.OK.seqOK`, `FTree.OK.resolve`. `Gens2.evalSeq_gen`. |
 | `Diagram/Internal/Eval/Resolve.lean` | Presentation checks `BdTyped`/`bdTypedB`, `AtomBdry`/`atomBdryB` and `Atom1Letter`/`atom1LetterB` (`atom1`). `Split` (a height on disjoint blocks of its slice), `Split.cons'`, `Split.seqOK`. `HChain`, `HChain.src_end`, `decodeHeight_of`, `resolveH_of_chain`, `Cell.resolveH?_isSome`. |
@@ -105,6 +106,11 @@ declared sources of `i₁` and `i₂`, the list `[(|U|, i₁), (|U| + |t₁| + |
 (`interchange_tgt`). `interchange_ok₁` and `interchange_ok₂` show that both lists are typed. The
 proof rewrites each event with `evalEv_split`, which states the value of an event with its prefix
 and suffix values replaced by equal 1-cells (by `subst`), and then applies `strictInterchange''`.
+
+For any word (`Eval/Order.lean`, `Gens2.evalSeq_swap`): if `(k₁, i₁)` then `(k₂, i₂)` is typed on
+`w` and `k₁ + |t₁| ≤ k₂`, it has the value of `(k₃, i₂)` then `(k₁, i₁)`, where
+`k₃ + |t₁| = k₂ + |s₁|`. The swapped list is typed (`swap_ok`), and both end at the same word
+(`swap_tgt`). The typed events cut `w` into `U s₁ M s₂ V` (`swap_split`).
 
 ## 5. Several events per height
 
@@ -358,17 +364,65 @@ map encodes to a checked 1-rewrite with the encoded target as codomain (`checkR1
 2-diagram with globular legs encodes to a checked 2-code (`check_enc2`). In particular the encoded
 normal form of a checked 2-code is checked (`check_enc2_nf`).
 
+## 8f. Evaluation through the normal form
+
+`Eval/EvalNF.lean`. `nfCode d` is the encoded normal form of a 2-code. An `NFRes c` is the encoded
+normal form of the cell `c` as a resolved cell, and `evalNF` is its value.
+
+- *Existence* (`Cell.nfRes?_isSome`). Assume the presentation is `Resolvable`, the cell is locally
+  typed, and it satisfies `RegMin`: the regular points of its regular slices are 0-cells
+  (`regMinB`, decided). Then `Cell.nfRes?` finds one. The encoding is checked (§8e), typed with
+  the code (`enc2_nf_spec`), and has no weak unit in any slice (`unitFree_enc2_nf`, §8g), so the
+  resolution theorem applies.
+- *Agreement* (`evalNF_heq_evalCellH`). Assume a resolved cell over a tagged presentation with
+  `BdUnitFree`, `AtomBdry` and `AtomCone`. Then `evalNF` is the cell's value, as `HEq`. The two
+  boundaries differ by weak units, which evaluate to identities. Weak units are dropped from both
+  cells (`Cell.toUnitFree`). Unit-free resolved cells with equal normal forms have equal codes,
+  whatever their stated boundaries (`evalCellH_heq_of_nf_gen`). The normal form is idempotent
+  (`nf_nf2`).
+- *Locally typed cells* (`Cell.nfRes?_isSome_typed`). `RegMin` follows from local typing
+  (`regMin_of_localTyped`, K2), so every locally typed cell over a `Resolvable` presentation has
+  a resolved encoded normal form `Cell.nfResT` and a value `evalNFT`. Agreement and invariance
+  hold for it (`evalNFT_heq_evalCellH`, `evalNFT_heq_of_equivalent`).
+- *Invariance* (`evalNF_heq_of_equivalent`). N4-equivalent cells have the same encoded normal
+  form, and so the same `evalNF`. This holds over tagged presentations, with no condition on weak
+  units (`evalCellH_heq_of_code`).
+
+`Tests/Internal/EvalResolve.lean` covers a cone over a weak unit. `dUnit` does not resolve, but its
+encoded normal form is `m` and it has an `NFRes` (`dUnit_nfRes`).
+
+## 8g. Normal forms have no weak unit
+
+`Typing/RegMin.lean`, `Typing/UnitDel.lean`, `Typing/UnitDelM.lean`, `Typing/UnitDel2.lean`.
+
+- *The hypothesis.* `RegMinD N`: every regular point of every regular slice of `N` is a 0-cell.
+  `RegMin d` asks it of the decoding of `d`. It is needed: the 2-code of
+  `Tests/Internal/EvalRegMin.lean` is checked and is its own normal form, but has a weak unit in a
+  slice. Its slice `f → f ← x → f ← f` has the 1-cell `f` as a regular point, and maps onto the
+  weak unit on `f`.
+- *Slices.* `unitDel A` deletes the weak units of a 1-diagram. Regular points are constant
+  across a run of units (`reg_run`). `unitIns A : unitDel A → A` re-inserts them and is a
+  degeneracy (`unitIns_deg`).
+- *Legs.* Let `F : A → B` be a valid globular map whose target has 0-cells as regular points.
+  Over a weak unit of `B` lie only weak units of `A`, since a morphism into a 0-cell is an
+  identity (`fibre_unit`). So `F` restricts to `unitDelM F : unitDel A → unitDel B`
+  (`unitDelM_ok`). Its HRV conditions chain those of `F` through the deleted units. An empty
+  fibre of `unitDelM F` over a nonempty fibre of units is an absorbed strand: the two legs of the
+  target agree (`absorbed`). Re-inserting commutes with deleting (`unitDelM_nat`).
+- *2-diagrams.* For `N` valid with globular legs and `RegMinD`, `unitIns2 N : unitDel2 N → N` is
+  a degeneracy (`unitIns2_deg`), so `nf N = nf (unitDel2 N)`. If `N` is normal, the
+  normalisation of `unitDel2 N` is a degeneracy `N → unitDel2 N` into slices without units.
+  Its components are identities (`rigid_iter`), so the slices of `N` have no weak unit
+  (`slices_uf_of_normal`). The normal form keeps `RegMinD` (`regMinD_nf`), and its legs are
+  globular, so the encoded normal form passes `unitFree` (`unitFree_enc2_nf`).
+
 ## 9. Not done (next deliveries)
 
-- **General diagrams**: evaluate through the normal form, and show the value is invariant under
-  the normalisation steps (this meets step 4).
 - That a typed tree's code passes the core checker (`Diag.check`). Composition is
   `Diag.comp_ok`. Whiskering needs a core lemma that `Rew.check` of shifted cones on `u w v` is
   the whiskered result (K2's `localTyped_whiskerRight0` takes this as a hypothesis).
 - Order independence for heights of more than two events (any linear order of the events of a
   height has the value of `flat`). The two-event case is `evalSeq_interchange`.
-- **Weak units under a cone** (§8c support boundary): such codes do not resolve. Evaluating them
-  through their normal form is open.
 - **`n = 3`:** the Gray interchanger (step 5).
 - A 3-dimensional declaration whose sides do not resolve imposes no obligation in `Model2`
   (`eq3` quantifies over resolutions). This is correct for one-event sides. For other sides the

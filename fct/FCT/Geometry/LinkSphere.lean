@@ -2,6 +2,7 @@ module
 
 public import FCT.Geometry.LinearHomeo
 public import FCT.Geometry.MarkedPair
+public import TauCeti.Topology.PL.Product
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
@@ -14,21 +15,33 @@ sends the vertex of `z` into the interior of the image of that cell.  Then the l
 of the unit cube of `ℝᵈ`, PL in both directions (`exists_isPLChart_spanned_Ioi`,
 `standardSpherePair_spanned_Ioi`).  Such a map is a **cell frame** (`HasCellFrame`).
 
-The proof is a pseudo-radial projection from `c = a (vertex z)`.
+Both follow from a general chart from cones (`exists_isPLChart_of_cone`,
+`standardSpherePair_of_cone`).  Let `S` be a set of vertices and `Λ` a map, PL on the coordinate
+image of `spanned S`, such that `(y, t) ↦ t • Λ y` is a bijection of `spanned S × (0, ∞)` onto
+`ℝʳ ∖ 0`.  Then `spanned S` is a PL `(r - 1)`-sphere, and a marked set that is the preimage of a
+coordinate plane `ℝˢ` under `Λ` makes it a standard `(r, s)` sphere pair.  The proof is a
+pseudo-radial projection.
 
-* Every ray from `c` meets the image of the link exactly once (`ray_eq`, `exists_ray`): the closed
-  cell is the cone from `vertex z` on the link, `a` is injective on it, and `c` is interior.
-* The link is subdivided so that the norm `‖a · - c‖` is affine on each simplex
-  (`exists_subdivision_isPLOn`, the subdivision of `RealisedBy.exists_subdivision` for a single PL
-  function).  Then each simplex lies in the cone over one face of the cube: a dual vector norming
-  an interior point norms all its vertices.
-* Sending each vertex `u` of the subdivision to `c + (u - c) / ‖u - c‖` and extending linearly
-  maps each simplex into one facet of the cube.  This map is a reparametrisation of the radial
-  projection within each simplex, hence a bijection onto the cube boundary, linear in barycentric
+* The span is subdivided so that `Λ`, its norm and its distance from `ℝˢ` are affine on each
+  simplex (`exists_subdivision_isPLOn`, the subdivision of `RealisedBy.exists_subdivision` for one
+  PL function, here with values in `ℝʳ × ℝ × ℝ`).  Then each simplex lies in the cone over one face
+  of the cube: a dual vector norming an interior point norms all its vertices.
+* Sending each vertex `u` of the subdivision to `Λ u / ‖Λ u‖` and extending linearly maps each
+  simplex into one facet of the cube.  This map is a reparametrisation of the radial projection
+  within each simplex, hence a bijection onto the cube boundary, linear in barycentric
   coordinates, with a PL inverse (Tau Ceti `isPiecewiseAffineOn_image_of_leftInvOn`).
+* A point lies over `ℝˢ` exactly when the vertices of its support do, because the distance from
+  `ℝˢ` is affine and nonnegative on the simplex; reweighting keeps the support.
+
+For the cell frame, `Λ = a · - a (vertex z)` on `spanned (Ioi z)`: every ray from `a (vertex z)`
+meets the image of the link exactly once (`eq_of_smul_sub_eq`, `exists_ray`), because the closed
+cell is the cone from `vertex z` on the link, `a` is injective on it, and `a (vertex z)` is
+interior.
 
 This is the PL core of the sphere clause of Wei's `distinguished` (Wei `sphere_of_projection`,
-`interior_link`, statements only).  Only `TauCeti` and Mathlib are imported (with the siblings
+`interior_link`, statements only), and gives the link charts of the
+necessity half of Prop 3.12 (`FCT.Geometry.FlatLink`).
+Only `TauCeti` and Mathlib are imported (with the siblings
 `FCT.Geometry.LinearHomeo` and `FCT.Geometry.MarkedPair`).
 -/
 
@@ -499,21 +512,21 @@ lemma exists_ray (hint : a (coords vz) ∈ interior (a '' (coords '' spanned (Ic
 
 end Rays
 
-/-! ### The link as a realisation -/
+/-! ### Spanned sets as realisations -/
 
 section LinkEmbedding
 
 open OrdReal
 
-variable [DecidableEq P] (z : P)
+variable [DecidableEq P] (S : Set P)
 
-/-- The inclusion of the strict upper set of `z`. -/
-def linkIncl : Ioi z →o P := ⟨Subtype.val, fun _ _ h => h⟩
+/-- The inclusion of a set of vertices. -/
+def linkIncl : S →o P := ⟨Subtype.val, fun _ _ h => h⟩
 
-variable {z}
+variable {S}
 
-lemma coords_map_linkIncl (y : OrdReal (Ioi z)) (q : Ioi z) :
-    coords (map (linkIncl z) y) q = coords y q := by
+lemma coords_map_linkIncl (y : OrdReal S) (q : S) :
+    coords (map (linkIncl S) y) q = coords y q := by
   classical
   rw [coords_map]
   change ∑ p ∈ y.val.support, (if p.val = q.val then coords y p else 0) = _
@@ -523,8 +536,8 @@ lemma coords_map_linkIncl (y : OrdReal (Ioi z)) (q : Ioi z) :
   · rfl
   · exact (Finsupp.notMem_support_iff.1 hq).symm
 
-lemma coords_map_linkIncl_of_notMem (y : OrdReal (Ioi z)) {p : P} (hp : p ∉ Ioi z) :
-    coords (map (linkIncl z) y) p = 0 := by
+lemma coords_map_linkIncl_of_notMem (y : OrdReal S) {p : P} (hp : p ∉ S) :
+    coords (map (linkIncl S) y) p = 0 := by
   classical
   rw [coords_map]
   refine Finset.sum_eq_zero fun q _ => ?_
@@ -532,23 +545,23 @@ lemma coords_map_linkIncl_of_notMem (y : OrdReal (Ioi z)) {p : P} (hp : p ∉ Io
   · exact absurd (h ▸ q.2) hp
   · rfl
 
-lemma map_linkIncl_mem (y : OrdReal (Ioi z)) : map (linkIncl z) y ∈ spanned (Ioi z) := by
+lemma map_linkIncl_mem (y : OrdReal S) : map (linkIncl S) y ∈ spanned S := by
   intro p hp
   by_contra h
   exact Finsupp.mem_support_iff.1 hp (coords_map_linkIncl_of_notMem y h)
 
-lemma injective_map_linkIncl : Function.Injective (map (linkIncl z)) := fun y y' h =>
+lemma injective_map_linkIncl : Function.Injective (map (linkIncl S)) := fun y y' h =>
   coords_injective (funext fun q => by
     rw [← coords_map_linkIncl, ← coords_map_linkIncl, h])
 
-lemma exists_map_linkIncl_eq {x : OrdReal P} (hx : x ∈ spanned (Ioi z)) :
-    ∃ y, map (linkIncl z) y = x := by
+lemma exists_map_linkIncl_eq {x : OrdReal P} (hx : x ∈ spanned S) :
+    ∃ y, map (linkIncl S) y = x := by
   classical
-  let w : Ioi z →₀ ℝ := x.val.subtypeDomain (· ∈ Ioi z)
+  let w : S →₀ ℝ := x.val.subtypeDomain (· ∈ S)
   have h1 : w.sum (fun _ r => r) = 1 := by
     exact (Finsupp.sum_subtypeDomain_index (h := fun _ r => r) (fun p hp => hx hp)).trans
       (AbstractSimplicialComplex.Realization.sum_eq_one _ x)
-  have hch : IsChain (· ≤ ·) (w.support : Set (Ioi z)) := by
+  have hch : IsChain (· ≤ ·) (w.support : Set S) := by
     intro q hq q' hq' hne
     have hq₁ : w q ≠ 0 := Finsupp.mem_support_iff.1 (Finset.mem_coe.1 hq)
     have hq₂ : w q' ≠ 0 := Finsupp.mem_support_iff.1 (Finset.mem_coe.1 hq')
@@ -557,19 +570,40 @@ lemma exists_map_linkIncl_eq {x : OrdReal P} (hx : x ∈ spanned (Ioi z)) :
       (fun h => hne (Subtype.ext h))
     exact this
   refine ⟨ofWeights w (fun q => coords_nonneg x q.val) h1 hch, coords_injective (funext fun p => ?_)⟩
-  by_cases hp : p ∈ Ioi z
+  by_cases hp : p ∈ S
   · exact coords_map_linkIncl _ ⟨p, hp⟩
   · rw [coords_map_linkIncl_of_notMem _ hp]
     exact (Finsupp.notMem_support_iff.1 fun h => hp (hx h)).symm
 
-/-- The restriction of ambient coordinates to the strict upper set of `z`. -/
-noncomputable def linkRes : (P → ℝ) →L[ℝ] (Ioi z → ℝ) :=
+/-- The restriction of ambient coordinates to a set of vertices. -/
+noncomputable def linkRes : (P → ℝ) →L[ℝ] (S → ℝ) :=
   ContinuousLinearMap.pi fun q => ContinuousLinearMap.proj q.val
 
-lemma linkRes_coords (y : OrdReal (Ioi z)) : linkRes (coords (map (linkIncl z) y)) = coords y :=
+lemma linkRes_coords (y : OrdReal S) : linkRes (coords (map (linkIncl S) y)) = coords y :=
   funext fun q => coords_map_linkIncl y q
 
 end LinkEmbedding
+
+/-! ### The marked plane as a zero set -/
+
+/-- The coordinates of index at least `s`, the defect from the coordinate plane `ℝˢ`. -/
+noncomputable def planeDefect (r s : ℕ) : (Fin r → ℝ) →L[ℝ] (Fin r → ℝ) :=
+  ContinuousLinearMap.pi fun i => if s ≤ i.val then ContinuousLinearMap.proj i else 0
+
+lemma planeDefect_apply {r s : ℕ} (v : Fin r → ℝ) (i : Fin r) :
+    planeDefect r s v i = if s ≤ i.val then v i else 0 := by
+  unfold planeDefect
+  rw [ContinuousLinearMap.pi_apply]
+  split_ifs <;> rfl
+
+lemma norm_planeDefect_eq_zero_iff {r s : ℕ} {v : Fin r → ℝ} :
+    ‖planeDefect r s v‖ = 0 ↔ v ∈ coordinatePlane r s := by
+  rw [norm_eq_zero, funext_iff]
+  refine forall_congr' fun i => ?_
+  rw [planeDefect_apply, Pi.zero_apply]
+  split_ifs with h
+  · exact ⟨fun h' _ => h', fun h' => h' h⟩
+  · exact ⟨fun _ h' => absurd h' h, fun _ => rfl⟩
 
 /-! ### The pseudo-radial projection -/
 
@@ -577,64 +611,85 @@ section Sphere
 
 open OrdReal
 
-variable [Fintype P] [DecidableEq P] {z : P} {d : ℕ} {a : (P → ℝ) →L[ℝ] (Fin d → ℝ)}
+variable [Fintype P] [DecidableEq P]
 
-local notation "vz" => AbstractSimplicialComplex.vertex (orderComplex P) z
+omit [DecidableEq P] in
+lemma sum_mul_eq_zero_iff {R : Type*} [PartialOrder R] [Fintype R] (x : OrdReal R) {π : R → ℝ}
+    (hπ : ∀ σ, 0 ≤ π σ) : ∑ σ, coords x σ * π σ = 0 ↔ ∀ σ, coords x σ ≠ 0 → π σ = 0 := by
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun σ _ => mul_nonneg (coords_nonneg x σ) (hπ σ)]
+  simp only [Finset.mem_univ, true_implies, mul_eq_zero]
+  exact forall_congr' fun σ => or_iff_not_imp_left
 
-/-- **The link of an interior vertex is a PL sphere.**  If a continuous linear map `a` of ambient
-coordinates is injective on the closed dual cell of `z` and sends `vertex z` into the interior of
-the image of that cell in `ℝᵈ`, then the link `spanned (Ioi z)` has a PL chart onto the boundary of
-the unit cube of `ℝᵈ` (Wei, `sphere_of_projection`, statement only). -/
-theorem exists_isPLChart_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
-    (hint : a (coords vz) ∈ interior (a '' (coords '' spanned (Ici z)))) :
-    ∃ φ : spanned (Ioi z) ≃ₜ diskBoundary d, IsPLChart (spanned (Ioi z)) (diskBoundary d) φ := by
+/-- **Link charts from cones.**  Let `Λ` be PL on the coordinate image of `spanned S`, with values
+in `ℝʳ ∖ 0`, such that `(y, t) ↦ t • Λ y` is a bijection of `spanned S × (0, ∞)` onto `ℝʳ ∖ 0`.
+Then `spanned S` has a PL chart onto the boundary of the unit cube of `ℝʳ`, the pseudo-radial
+projection of `Λ`, which sends `y` into the coordinate plane `ℝˢ` exactly when `Λ y` lies there.
+
+After a subdivision on whose simplices `Λ`, `‖Λ‖` and the distance `‖planeDefect r s Λ‖` from
+`ℝˢ` are affine, each vertex `u` is sent to `Λ u / ‖Λ u‖` and the map is extended linearly. -/
+theorem exists_isPLChart_of_cone {S : Set P} {r : ℕ} {Λ : (P → ℝ) → (Fin r → ℝ)}
+    (hΛ : TauCeti.IsPLOn Λ (coords '' spanned S)) (h0 : ∀ y ∈ spanned S, Λ (coords y) ≠ 0)
+    (hinj : ∀ y ∈ spanned S, ∀ y' ∈ spanned S, ∀ c : ℝ, 0 < c →
+      Λ (coords y) = c • Λ (coords y') → y = y')
+    (hsurj : ∀ q : Fin r → ℝ, q ≠ 0 → ∃ y ∈ spanned S, ∃ c : ℝ, 0 < c ∧ Λ (coords y) = c • q)
+    (s : ℕ) :
+    ∃ φ : spanned S ≃ₜ diskBoundary r, IsPLChart (spanned S) (diskBoundary r) φ ∧
+      ∀ y : spanned S, (φ y : Fin r → ℝ) ∈ coordinatePlane r s ↔
+        Λ (coords (y : OrdReal P)) ∈ coordinatePlane r s := by
   classical
-  set c := a (coords vz) with hc
-  let ι := map (linkIncl z)
-  let push := pushCoords (linkIncl z)
-  have hpush (y : OrdReal (Ioi z)) : push (coords y) = coords (ι y) := pushCoords_coords _ y
-  -- the function to subdivide for: the distance from `c`
-  let f₀ : (Ioi z → ℝ) → ℝ := fun w => ‖a (push w) - c‖
+  let ι := map (linkIncl S)
+  let push := pushCoords (linkIncl S)
+  have hpush (y : OrdReal S) : push (coords y) = coords (ι y) := pushCoords_coords _ y
+  -- the function to subdivide for: `Λ`, its norm and its distance from the plane
+  let f₀ : (S → ℝ) → (Fin r → ℝ) × ℝ × ℝ := fun w =>
+    (Λ (push w), ‖Λ (push w)‖, ‖planeDefect r s (Λ (push w))‖)
   have hf₀ : TauCeti.IsPLOn f₀ (range coords) := by
-    have hA : TauCeti.IsPLOn (fun w => a (push w) - c) univ :=
-      (TauCeti.isPLOn_continuousAffineMap ((a.comp push).toContinuousAffineMap -
-        ContinuousAffineMap.const ℝ _ c) univ).congr fun w _ => by simp
-    exact ((isPLOn_norm univ).comp hA fun _ _ => mem_univ _).mono (subset_univ _)
+    have hL : TauCeti.IsPLOn (fun w => Λ (push w)) (range coords) := by
+      refine hΛ.comp (TauCeti.isPLOn_continuousAffineMap push.toContinuousAffineMap _) ?_
+      rintro _ ⟨y, rfl⟩
+      exact ⟨ι y, map_linkIncl_mem y, (hpush y).symm⟩
+    refine hL.prodMk (((isPLOn_norm univ).comp hL fun _ _ => mem_univ _).prodMk
+      ((isPLOn_norm univ).comp ((TauCeti.isPLOn_continuousAffineMap
+        (planeDefect r s).toContinuousAffineMap univ).comp hL fun _ _ => mem_univ _)
+        fun _ _ => mem_univ _))
   obtain ⟨R, _, _, A, α, hA, hAα, hsum⟩ := exists_subdivision_isPLOn hf₀
   let vR : R → OrdReal R := fun σ => AbstractSimplicialComplex.vertex (orderComplex R) σ
-  let Y : OrdReal R → (Fin d → ℝ) := fun x => a (coords (ι (A x))) - c
-  let u : R → (Fin d → ℝ) := fun σ => Y (vR σ)
-  have hlink (x : OrdReal R) : ι (A x) ∈ spanned (Ioi z) := map_linkIncl_mem _
-  have hY0 (x : OrdReal R) : Y x ≠ 0 := sub_ne_zero_of_mem_spanned_Ioi ha (hlink x)
+  let Y : OrdReal R → (Fin r → ℝ) := fun x => Λ (coords (ι (A x)))
+  let u : R → (Fin r → ℝ) := fun σ => Y (vR σ)
+  have hlink (x : OrdReal R) : ι (A x) ∈ spanned S := map_linkIncl_mem _
+  have hY0 (x : OrdReal R) : Y x ≠ 0 := h0 _ (hlink x)
   let ρ : R → ℝ := fun σ => ‖u σ‖
+  let π : R → ℝ := fun σ => ‖planeDefect r s (u σ)‖
   have hρ (σ : R) : 0 < ρ σ := norm_pos_iff.2 (hY0 _)
   have hρ' (σ : R) : 0 < (ρ σ)⁻¹ := inv_pos.2 (hρ σ)
-  -- `Y` is affine in barycentric coordinates
-  let Λ : (R → ℝ) →L[ℝ] (Fin d → ℝ) := a.comp (push.comp α)
-  have hΛ (x : OrdReal R) : Λ (coords x) = a (coords (ι (A x))) := by
-    simp only [Λ, ContinuousLinearMap.comp_apply, ← hAα, hpush]
+  have hf₀A (x : OrdReal R) : f₀ (coords (A x)) =
+      (Y x, ‖Y x‖, ‖planeDefect r s (Y x)‖) := by
+    simp only [f₀, Y, hpush]
+  -- the three components are affine in barycentric coordinates
+  have hsum' (x : OrdReal R) : (Y x, ‖Y x‖, ‖planeDefect r s (Y x)‖) =
+      ∑ σ, coords x σ • (u σ, ρ σ, π σ) := by
+    rw [← hf₀A, hsum x]
+    refine Finset.sum_subset (Finset.subset_univ _) (fun σ _ hσ => ?_) |>.trans ?_
+    · rw [show x.val σ = 0 from Finsupp.notMem_support_iff.1 hσ, zero_smul]
+    · exact Finset.sum_congr rfl fun σ _ => by rw [hf₀A]; rfl
   have hY (x : OrdReal R) : Y x = ∑ σ, coords x σ • u σ := by
-    have h := clm_coords_eq_sum Λ x
-    simp only [hΛ] at h
-    simp only [Y, u, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, sum_coords, one_smul]
-    rw [h]
-  -- the norm is affine in barycentric coordinates
+    have h := congrArg Prod.fst (hsum' x)
+    simpa [Prod.fst_sum] using h
   have hnorm (x : OrdReal R) : ‖Y x‖ = ∑ σ, coords x σ * ρ σ := by
-    have h := hsum x
-    simp only [f₀, hpush, smul_eq_mul] at h
-    change ‖Y x‖ = ∑ σ ∈ x.val.support, coords x σ * ρ σ at h
-    rw [h]
-    refine Finset.sum_subset (Finset.subset_univ _) fun σ _ hσ => ?_
-    rw [show coords x σ = 0 from Finsupp.notMem_support_iff.1 hσ, zero_mul]
+    have h := congrArg (fun p => p.2.1) (hsum' x)
+    simpa [Prod.snd_sum, Prod.fst_sum] using h
+  have hdef (x : OrdReal R) : ‖planeDefect r s (Y x)‖ = ∑ σ, coords x σ * π σ := by
+    have h := congrArg (fun p => p.2.2) (hsum' x)
+    simpa [Prod.snd_sum] using h
   -- the pseudo-radial map: each vertex is pushed radially to the cube boundary
-  let β : (R → ℝ) →L[ℝ] (Fin d → ℝ) :=
+  let β : (R → ℝ) →L[ℝ] (Fin r → ℝ) :=
     ∑ σ, (ContinuousLinearMap.proj σ).smulRight ((ρ σ)⁻¹ • u σ)
   have hβ (w : R → ℝ) : β w = ∑ σ, w σ • ((ρ σ)⁻¹ • u σ) := by
     simp [β]
   -- every point goes to the cube boundary: a dual vector norming `Y x` norms all its vertices
   have hβ1 (x : OrdReal R) : ‖β (coords x)‖ = 1 := by
     obtain ⟨g, hg1, hgY⟩ := exists_dual_vector'' ℝ (Y x)
-    have hgle (v : Fin d → ℝ) : g v ≤ ‖v‖ := by
+    have hgle (v : Fin r → ℝ) : g v ≤ ‖v‖ := by
       have h1 := g.le_opNorm v
       have h2 : ‖g‖ * ‖v‖ ≤ ‖v‖ := by
         nlinarith [norm_nonneg v, norm_nonneg g]
@@ -672,16 +727,19 @@ theorem exists_isPLChart_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
     refine Finset.sum_congr rfl fun σ _ => ?_
     rw [coords_reweight, smul_smul, smul_smul, mul_div_assoc',
       mul_div_cancel_left₀ _ (sum_mul_pos x hρ').ne']
-  have hinj : Function.Injective (β ∘ coords) := by
+  have hinj' : Function.Injective (β ∘ coords) := by
     intro x x' h
     simp only [Function.comp_apply] at h
     rw [hβY x, hβY x'] at h
-    have hθ := A.injective (injective_map_linkIncl
-      (eq_of_smul_sub_eq ha (hlink _) (hlink _) (sum_mul_pos x hρ') (sum_mul_pos x' hρ') h))
     set μ := ∑ τ, coords x τ * (ρ τ)⁻¹ with hμ
     set μ' := ∑ τ, coords x' τ * (ρ τ)⁻¹ with hμ'
     have hμ0 : 0 < μ := sum_mul_pos x hρ'
     have hμ0' : 0 < μ' := sum_mul_pos x' hρ'
+    have h' : Y (reweight x (fun σ => (ρ σ)⁻¹) hρ') =
+        (μ⁻¹ * μ') • Y (reweight x' (fun σ => (ρ σ)⁻¹) hρ') := by
+      rw [mul_smul, ← h, smul_smul, inv_mul_cancel₀ hμ0.ne', one_smul]
+    have hθ := A.injective (injective_map_linkIncl
+      (hinj _ (hlink _) _ (hlink _) _ (mul_pos (inv_pos.2 hμ0) hμ0') h'))
     have hx (σ : R) : coords x σ = μ * ρ σ * coords (reweight x (fun σ => (ρ σ)⁻¹) hρ') σ := by
       rw [coords_reweight, ← hμ]
       field_simp [(hρ σ).ne', hμ0.ne']
@@ -699,17 +757,17 @@ theorem exists_isPLChart_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
         nlinarith
       exact mul_right_cancel₀ hS.ne' (h1.trans h2.symm)
     exact coords_injective (funext fun σ => by rw [hx, hx', hμμ])
-  have hsurj (q : Fin d → ℝ) (hq : ‖q‖ = 1) : ∃ x, β (coords x) = q := by
+  have hsurj' (q : Fin r → ℝ) (hq : ‖q‖ = 1) : ∃ x, β (coords x) = q := by
     have hq0 : q ≠ 0 := fun h => by rw [h, norm_zero] at hq; exact zero_ne_one hq
-    obtain ⟨x₀, hx₀, s, hs, hxs⟩ := exists_ray ha hint hq0
+    obtain ⟨x₀, hx₀, c, hc, hxs⟩ := hsurj q hq0
     obtain ⟨y₀, rfl⟩ := exists_map_linkIncl_eq hx₀
     set y₁ := A.symm y₀
     set ν := ∑ τ, coords y₁ τ * ρ τ with hν
     have hν0 : 0 < ν := sum_mul_pos y₁ hρ
-    have hYy : Y y₁ = s • q := by
+    have hYy : Y y₁ = c • q := by
       simp only [Y, y₁, Homeomorph.apply_symm_apply]
       exact hxs
-    have hb : β (coords (reweight y₁ ρ hρ)) = (ν⁻¹ * s) • q := by
+    have hb : β (coords (reweight y₁ ρ hρ)) = (ν⁻¹ * c) • q := by
       rw [hβ, mul_smul, ← hYy, hY, Finset.smul_sum]
       refine Finset.sum_congr rfl fun σ _ => ?_
       rw [coords_reweight, ← hν, smul_smul, smul_smul]
@@ -718,25 +776,37 @@ theorem exists_isPLChart_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
     refine ⟨reweight y₁ ρ hρ, ?_⟩
     have h1 := hβ1 (reweight y₁ ρ hρ)
     rw [hb, norm_smul, hq, mul_one, Real.norm_eq_abs,
-      abs_of_pos (mul_pos (inv_pos.2 hν0) hs)] at h1
+      abs_of_pos (mul_pos (inv_pos.2 hν0) hc)] at h1
     rw [hb, h1, one_smul]
+  -- the marked plane is read off the support
+  have hplane (x : OrdReal R) :
+      β (coords x) ∈ coordinatePlane r s ↔ Y x ∈ coordinatePlane r s := by
+    have hπ (σ : R) : 0 ≤ π σ := norm_nonneg _
+    have hw : coords (reweight x (fun σ => (ρ σ)⁻¹) hρ') = fun σ =>
+        coords x σ * (ρ σ)⁻¹ / ∑ τ, coords x τ * (ρ τ)⁻¹ := funext (coords_reweight x _ hρ')
+    rw [hβY, smul_mem_coordinatePlane_iff (sum_mul_pos x hρ').ne', ← norm_planeDefect_eq_zero_iff,
+      ← norm_planeDefect_eq_zero_iff, hdef, hdef, sum_mul_eq_zero_iff _ hπ,
+      sum_mul_eq_zero_iff _ hπ, hw]
+    refine forall_congr' fun σ => imp_congr ?_ Iff.rfl
+    rw [ne_eq, ne_eq, div_eq_zero_iff, mul_eq_zero, not_or, not_or]
+    simp only [(hρ' σ).ne', (sum_mul_pos x hρ').ne', not_false_eq_true, and_true]
   -- the homeomorphisms
-  let Ψ : OrdReal R → diskBoundary d := fun x =>
+  let Ψ : OrdReal R → diskBoundary r := fun x =>
     ⟨β (coords x), mem_sphere_zero_iff_norm.2 (hβ1 x)⟩
   have hΨc : Continuous Ψ := ((β.continuous.comp continuous_coords).subtype_mk _)
-  let Φ₀ : OrdReal R ≃ₜ diskBoundary d := hΨc.homeoOfEquivCompactToT2
-    (f := Equiv.ofBijective Ψ ⟨fun x x' h => hinj (congrArg Subtype.val h), fun q => by
-      obtain ⟨x, hx⟩ := hsurj q (mem_sphere_zero_iff_norm.1 q.2)
+  let Φ₀ : OrdReal R ≃ₜ diskBoundary r := hΨc.homeoOfEquivCompactToT2
+    (f := Equiv.ofBijective Ψ ⟨fun x x' h => hinj' (congrArg Subtype.val h), fun q => by
+      obtain ⟨x, hx⟩ := hsurj' q (mem_sphere_zero_iff_norm.1 q.2)
       exact ⟨x, Subtype.ext hx⟩⟩)
-  let ιs : OrdReal (Ioi z) → spanned (Ioi z) := fun y => ⟨ι y, map_linkIncl_mem y⟩
+  let ιs : OrdReal S → spanned S := fun y => ⟨ι y, map_linkIncl_mem y⟩
   have hιc : Continuous ιs := ι.continuous.subtype_mk _
-  let ι' : OrdReal (Ioi z) ≃ₜ spanned (Ioi z) := hιc.homeoOfEquivCompactToT2
+  let ι' : OrdReal S ≃ₜ spanned S := hιc.homeoOfEquivCompactToT2
     (f := Equiv.ofBijective ιs ⟨fun y y' h => injective_map_linkIncl (congrArg Subtype.val h),
       fun x => by
         obtain ⟨y, hy⟩ := exists_map_linkIncl_eq x.2
         exact ⟨y, Subtype.ext hy⟩⟩)
-  have hι' (y : OrdReal (Ioi z)) : (ι' y : OrdReal P) = ι y := rfl
-  refine ⟨ι'.symm.trans (A.symm.trans Φ₀), ⟨?_, ?_⟩⟩
+  have hι' (y : OrdReal S) : (ι' y : OrdReal P) = ι y := rfl
+  refine ⟨ι'.symm.trans (A.symm.trans Φ₀), ⟨?_, ?_⟩, fun y => ?_⟩
   · -- the forward map: restrict, undo the subdivision, project
     obtain ⟨gA, hgA, hgAeq⟩ := hA.2
     refine ⟨fun w => β (gA (linkRes w)), ?_, fun x => ?_⟩
@@ -751,22 +821,22 @@ theorem exists_isPLChart_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
       change β (gA (linkRes (coords (ι y)))) = β (coords (A.symm y))
       rw [linkRes_coords, hgAeq y (mem_univ _)]
   · -- the inverse map: a left inverse of the pseudo-radial map, then the subdivision
-    let k : (Fin d → ℝ) → (R → ℝ) := Function.extend (β ∘ coords) coords 0
-    have hk (x : OrdReal R) : k (β (coords x)) = coords x := hinj.extend_apply _ _ x
+    let k : (Fin r → ℝ) → (R → ℝ) := Function.extend (β ∘ coords) coords 0
+    have hk (x : OrdReal R) : k (β (coords x)) = coords x := hinj'.extend_apply _ _ x
     have hsp : (coordComplex R).space = range coords := space_coordComplex R
     have hkPA := Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn
       (finite_faces_coordComplex R)
       (TauCeti.isPLOn_continuousAffineMap β.toContinuousAffineMap (coordComplex R).space)
       (g := k) (by rw [hsp]; rintro _ ⟨x, rfl⟩; exact hk x)
-    have himg : (β : (R → ℝ) → (Fin d → ℝ)) '' (coordComplex R).space = diskBoundary d := by
+    have himg : (β : (R → ℝ) → (Fin r → ℝ)) '' (coordComplex R).space = diskBoundary r := by
       rw [hsp, ← range_comp]
       ext q
       constructor
       · rintro ⟨x, rfl⟩
         exact mem_sphere_zero_iff_norm.2 (hβ1 x)
       · intro hq
-        exact hsurj q (mem_sphere_zero_iff_norm.1 hq)
-    rw [show ((β.toContinuousAffineMap : (R → ℝ) → (Fin d → ℝ))) = β from rfl, himg] at hkPA
+        exact hsurj' q (mem_sphere_zero_iff_norm.1 hq)
+    rw [show ((β.toContinuousAffineMap : (R → ℝ) → (Fin r → ℝ))) = β from rfl, himg] at hkPA
     refine ⟨fun q => push (α (k q)), ?_, fun q => ?_⟩
     · exact (TauCeti.isPLOn_continuousAffineMap (push.comp α).toContinuousAffineMap univ).comp
         hkPA.isPLOn fun _ _ => mem_univ _
@@ -775,6 +845,43 @@ theorem exists_isPLChart_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
         hι']
       change push (α (k (β (coords x)))) = coords (ι (A x))
       rw [hk, ← hAα, hpush]
+  · -- the marked plane
+    obtain ⟨x, rfl⟩ := (ι'.symm.trans A.symm).symm.surjective y
+    simp only [Homeomorph.symm_trans_apply, Homeomorph.symm_symm, Homeomorph.trans_apply,
+      Homeomorph.symm_apply_apply, hι']
+    exact hplane x
+
+/-- **Link charts from cones**, as a standard sphere pair: if moreover the marked set `B` is the
+preimage of `ℝˢ` under `Λ`, then `(spanned S, B)` is a standard `(r, s)` sphere pair. -/
+theorem standardSpherePair_of_cone {S : Set P} {B : Set (OrdReal P)} {r s : ℕ}
+    {Λ : (P → ℝ) → (Fin r → ℝ)} (hΛ : TauCeti.IsPLOn Λ (coords '' spanned S))
+    (h0 : ∀ y ∈ spanned S, Λ (coords y) ≠ 0)
+    (hinj : ∀ y ∈ spanned S, ∀ y' ∈ spanned S, ∀ c : ℝ, 0 < c →
+      Λ (coords y) = c • Λ (coords y') → y = y')
+    (hsurj : ∀ q : Fin r → ℝ, q ≠ 0 → ∃ y ∈ spanned S, ∃ c : ℝ, 0 < c ∧ Λ (coords y) = c • q)
+    (hB : ∀ y ∈ spanned S, y ∈ B ↔ Λ (coords y) ∈ coordinatePlane r s) :
+    StandardSpherePair (spanned S) B r s := by
+  obtain ⟨φ, hφ, hm⟩ := exists_isPLChart_of_cone hΛ h0 hinj hsurj s
+  exact ⟨φ, hφ, fun y => (hB y y.2).trans (hm y).symm⟩
+
+variable {z : P} {d : ℕ} {a : (P → ℝ) →L[ℝ] (Fin d → ℝ)}
+
+local notation "vz" => AbstractSimplicialComplex.vertex (orderComplex P) z
+
+/-- **The link of an interior vertex is a PL sphere.**  If a continuous linear map `a` of ambient
+coordinates is injective on the closed dual cell of `z` and sends `vertex z` into the interior of
+the image of that cell in `ℝᵈ`, then the link `spanned (Ioi z)` has a PL chart onto the boundary of
+the unit cube of `ℝᵈ` (Wei, `sphere_of_projection`, statement only). -/
+theorem exists_isPLChart_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))
+    (hint : a (coords vz) ∈ interior (a '' (coords '' spanned (Ici z)))) :
+    ∃ φ : spanned (Ioi z) ≃ₜ diskBoundary d, IsPLChart (spanned (Ioi z)) (diskBoundary d) φ := by
+  obtain ⟨φ, hφ, -⟩ := exists_isPLChart_of_cone (S := Ioi z) (Λ := fun w => a w - a (coords vz))
+    ((TauCeti.isPLOn_continuousAffineMap (a.toContinuousAffineMap -
+      ContinuousAffineMap.const ℝ _ (a (coords vz))) _).congr fun w _ => by simp)
+    (fun y hy => sub_ne_zero_of_mem_spanned_Ioi ha hy)
+    (fun y hy y' hy' c hc h => eq_of_smul_sub_eq ha hy hy' one_pos hc (by rw [one_smul]; exact h))
+    (fun q hq => exists_ray ha hint hq) 0
+  exact ⟨φ, hφ⟩
 
 /-- The same statement as a standard sphere pair with empty marked set. -/
 theorem standardSpherePair_spanned_Ioi (ha : InjOn a (coords '' spanned (Ici z)))

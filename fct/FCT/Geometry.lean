@@ -25,6 +25,13 @@ public import FCT.Geometry.ReducedBrace
 public import FCT.Geometry.ReducedCMD
 public import FCT.Geometry.LinkSphere
 public import FCT.Geometry.ClosedCells
+public import FCT.Geometry.StarChart
+public import FCT.Geometry.LocalFlatness
+public import FCT.Geometry.StarTransport
+public import FCT.Geometry.TangleLinks
+public import FCT.Geometry.FlatLink
+public import FCT.Geometry.SphereLink
+public import FCT.Geometry.Desuspension
 
 /-!
 # Geometric FCT
@@ -54,5 +61,16 @@ transverse signatures and combinatorial manifold diagrams, invariant under label
 (`FCT.Geometry.ReducedBrace`); and iterated local braces with the reduced CMD
 (`FCT.Geometry.ReducedCMD`); and the sphere clause of Prop 3.7: links of interior vertices are PL
 spheres (`FCT.Geometry.LinkSphere`, importing only Tau Ceti), and cells of fibrewise closed towers
-have linear frames (`FCT.Geometry.ClosedCells`).
+have linear frames (`FCT.Geometry.ClosedCells`); and the sufficiency half of Prop 3.12: open stars
+with standard links have flat join charts (`FCT.Geometry.StarChart`, importing only Tau Ceti), so
+standard lower links make realised marked sets flat (`FCT.Geometry.LocalFlatness`); and the
+sufficiency half of Prop 3.28: open stars with the same lower link and spherical upper links are
+equally flat, and standard pairs on spans of embeddings of one poset depend only on the poset
+(`FCT.Geometry.StarTransport`, importing only Tau Ceti), so standard normalised or reduced links
+make a CMD a tangle (`FCT.Geometry.TangleLinks`); and the necessity half of Prop 3.12 at a vertex:
+the link of a vertex at which a pair is locally flat is a standard sphere pair, read from the
+conical germ of the chart (`FCT.Geometry.FlatLink`, importing only Tau Ceti); standard sphere pairs
+are locally flat at their marked points, so links of marked vertices of standard pairs are
+standard (`FCT.Geometry.SphereLink`, importing only Tau Ceti); and a standard pair on a join with a
+PL sphere desuspends to a standard pair (`FCT.Geometry.Desuspension`, importing only Tau Ceti).
 -/
