@@ -430,5 +430,5 @@ the two-element chain; `openBordism` of the empty map `Fin 0 → Fin 1` and of `
 graph is used. `scripts/check-imports.py` and `scripts/Audit.lean` (import closure) pass.
 
 **Axiom audit.** `lake env lean --run ../scripts/Audit.lean --roots FCT --modules FCT --pending
-../scripts/module-system-pending.txt --ns FCT` reports 18 modules and 1346 declarations within
+../scripts/module-system-pending.txt --ns FCT` reports 23 modules and 1789 declarations within
 `propext`, `Classical.choice` and `Quot.sound`. No `sorry`, `native_decide` or `axiom`.
