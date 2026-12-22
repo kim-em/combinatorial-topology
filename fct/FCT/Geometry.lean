@@ -53,6 +53,7 @@ public import FCT.Geometry.ApexCertificate
 public import FCT.Geometry.IntCertificate
 public import FCT.Geometry.CubeHomogeneity
 public import FCT.Geometry.Blocks
+public import FCT.Geometry.KnottedCone
 
 /-!
 # Geometric FCT
@@ -125,5 +126,6 @@ framings of Conj 6.4, collar models of cut boundaries with the standard handle
 (`FCT.Geometry.CompletionFaces`); and, for the `m = 0` case of Conj 5.36, PL homogeneity of finite
 subsets of the open cube (`FCT.Geometry.CubeHomogeneity`); and truss blocks and braces, with
 embedding braces and face blocks, DD Def 2.3.74, 2.3.101 and Constr 2.3.82, 2.3.105
-(`FCT.Geometry.Blocks`).
+(`FCT.Geometry.Blocks`); and the obstruction at the apex of a knotted cone, Wei's Rmk 3.27
+(`FCT.Geometry.KnottedCone`).
 -/
