@@ -141,6 +141,82 @@ example (m : X ⊗ Y ⟶ Z) :
   diagram conventional using BraidedMonoidal
     normalize braided
 
+/-! ## Bundles at pairings, copairings and atoms with several inputs and outputs -/
+
+/-- A pairing absorbs a strand crossing its two inputs, from the right. -/
+example (e : X ⊗ X ⟶ 𝟙_ C) : (β_ (X ⊗ X) Y).hom ≫ Y ◁ e = e ▷ Y ≫ (λ_ Y).hom ≫ (ρ_ Y).inv := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A pairing absorbs an inverse crossing of its inputs, from the right. -/
+example (e : X ⊗ X ⟶ 𝟙_ C) : (β_ Y (X ⊗ X)).inv ≫ Y ◁ e = e ▷ Y ≫ (λ_ Y).hom ≫ (ρ_ Y).inv := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A pairing absorbs a strand crossing its two inputs, from the left. -/
+example (e : X ⊗ X ⟶ 𝟙_ C) : (β_ Y (X ⊗ X)).hom ≫ e ▷ Y = Y ◁ e ≫ (ρ_ Y).hom ≫ (λ_ Y).inv := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A copairing absorbs a strand crossing its two outputs, from the right. -/
+example (c : 𝟙_ C ⟶ X ⊗ X) : c ▷ Y ≫ (β_ (X ⊗ X) Y).hom = (λ_ Y).hom ≫ (ρ_ Y).inv ≫ Y ◁ c := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A copairing absorbs an inverse crossing of its outputs, from the left. -/
+example (c : 𝟙_ C ⟶ X ⊗ X) : Y ◁ c ≫ (β_ (X ⊗ X) Y).inv = (ρ_ Y).hom ≫ (λ_ Y).inv ≫ c ▷ Y := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- An atom with two inputs and two outputs: a crossing of its output bundle is a crossing of its
+input bundle. -/
+example (f : X ⊗ X ⟶ Z ⊗ Z) : f ▷ W ≫ (β_ (Z ⊗ Z) W).hom = (β_ (X ⊗ X) W).hom ≫ W ◁ f := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- The same, with an inverse crossing from the left. -/
+example (f : X ⊗ X ⟶ Z ⊗ Z) : W ◁ f ≫ (β_ (Z ⊗ Z) W).inv = (β_ (X ⊗ X) W).inv ≫ f ▷ W := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A full twist of a strand around an atom with two inputs and two outputs. -/
+example (f : X ⊗ X ⟶ Z ⊗ Z) :
+    f ▷ W ≫ (β_ (Z ⊗ Z) W).hom ≫ (β_ W (Z ⊗ Z)).hom =
+      ((β_ (X ⊗ X) W).hom ≫ (β_ W (X ⊗ X)).hom) ≫ f ▷ W := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-! ## Braids between the atoms -/
+
+/-- A crossing and its inverse cancel below a multiplication: the braids below the atom are
+equal in the braid group (Garside's normal form). -/
+example (m : X ⊗ X ⟶ Y) : (β_ X X).hom ≫ (β_ X X).inv ≫ m = m := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- The braid relation with mixed signs, below a three-input atom. -/
+example (m : X ⊗ X ⊗ X ⟶ Y) :
+    (β_ X X).inv ▷ X ⊗≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).hom ▷ X ⊗≫ m =
+      (α_ X X X).hom ≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).hom ▷ X ⊗≫ X ◁ (β_ X X).inv ⊗≫ m := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- Braids between atoms that do not move: each one is decided in its braid group. -/
+example (m : X ⊗ X ⊗ X ⟶ Y) (d : Y ⟶ X ⊗ X ⊗ X) :
+    (β_ X X).inv ▷ X ⊗≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).hom ▷ X ⊗≫ m ≫ d ⊗≫
+        X ◁ (β_ X X).hom ⊗≫ X ◁ (β_ X X).inv ⊗≫ m =
+      (α_ X X X).hom ≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).hom ▷ X ⊗≫ X ◁ (β_ X X).inv ⊗≫ m ≫ d ⊗≫ m := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- The atoms are sorted by interchange before the braids are compared: the counit goes first on
+both sides. -/
+example (m : X ⊗ X ⟶ Y) (c : Z ⟶ 𝟙_ C) :
+    c ▷ (X ⊗ X) ≫ (λ_ _).hom ≫ (β_ X X).hom ≫ (β_ X X).inv ≫ m =
+      Z ◁ ((β_ X X).inv ≫ (β_ X X).hom) ≫ Z ◁ m ≫ c ▷ Y ≫ (λ_ _).hom := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
 /-! ## Refutations and inconclusive answers -/
 
 -- Exchanging the inputs of a multiplication is a different string diagram.
@@ -162,12 +238,71 @@ example (c c' : X ⟶ 𝟙_ C) : c ▷ X ≫ (λ_ X).hom = X ◁ c' ≫ (ρ_ X).
     decide braided
 
 -- A crossing and its inverse below a multiplication: the same string diagram, different
--- braidings, which the reading does not separate.
+-- braidings, separated by the phases of the crossings.
 /--
-error: diagram [unsupported/decide]: no decision in `braided`: after pushing the atoms through the crossings by naturality, the two sides are the same string diagram, but their braidings are not matched by interchange and Yang–Baxter moves of one sign; equality of such braidings is not decided
+error: diagram [decide/refuted]: the two sides are the same string diagram with different braidings: read in graded modules with the braiding of a bicharacter, their crossings carry different phases (checked by `Diagram.Decide.Coupon.Link.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category on their 1 atoms
 -/
 #guard_msgs in
 example (m : X ⊗ X ⟶ Y) : (β_ X X).hom ≫ m = (β_ X X).inv ≫ m := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- A full twist below a multiplication.
+/--
+error: diagram [decide/refuted]: the two sides are the same string diagram with different braidings: read in graded modules with the braiding of a bicharacter, their crossings carry different phases (checked by `Diagram.Decide.Coupon.Link.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category on their 1 atoms
+-/
+#guard_msgs in
+example (m : X ⊗ Y ⟶ Z) : ((β_ X Y).hom ≫ (β_ Y X).hom) ≫ m = m := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- A crossing and its inverse below a pairing: the charges of its inputs add up to zero.
+/--
+error: diagram [decide/refuted]: the two sides are the same string diagram with different braidings: read in graded modules with the braiding of a bicharacter, their crossings carry different phases (checked by `Diagram.Decide.Coupon.Link.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category on their 1 atoms
+-/
+#guard_msgs in
+example (e : X ⊗ X ⟶ 𝟙_ C) : (β_ X X).hom ≫ e = (β_ X X).inv ≫ e := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- A crossing and its inverse above a copairing.
+/--
+error: diagram [decide/refuted]: the two sides are the same string diagram with different braidings: read in graded modules with the braiding of a bicharacter, their crossings carry different phases (checked by `Diagram.Decide.Coupon.Link.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category on their 1 atoms
+-/
+#guard_msgs in
+example (c : 𝟙_ C ⟶ X ⊗ X) : c ≫ (β_ X X).hom = c ≫ (β_ X X).inv := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- A crossing and its inverse below a multiplication, then a counit.
+/--
+error: diagram [decide/refuted]: the two sides are the same string diagram with different braidings: read in graded modules with the braiding of a bicharacter, their crossings carry different phases (checked by `Diagram.Decide.Coupon.Link.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category on their 2 atoms
+-/
+#guard_msgs in
+example (m : X ⊗ X ⟶ Y) (c : Y ⟶ 𝟙_ C) : (β_ X X).hom ≫ m ≫ c = (β_ X X).inv ≫ m ≫ c := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- A strand linked with the circle of a copairing and a pairing.
+/--
+error: diagram [decide/refuted]: the two sides are the same string diagram with different braidings: read in graded modules with the braiding of a bicharacter, their crossings carry different phases (checked by `Diagram.Decide.Coupon.Link.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category on their 2 atoms
+-/
+#guard_msgs in
+example (c : 𝟙_ C ⟶ X ⊗ X) (e : X ⊗ X ⟶ 𝟙_ C) :
+    (λ_ Y).inv ≫ c ▷ Y ⊗≫ X ◁ (β_ X Y).hom ⊗≫ X ◁ (β_ Y X).hom ⊗≫ e ▷ Y ≫ (λ_ Y).hom =
+      (λ_ Y).inv ≫ c ▷ Y ≫ e ▷ Y ≫ (λ_ Y).hom := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- A commutator of pure braids below a three-input atom: the phases do not see it.
+/--
+error: diagram [unsupported/decide]: no decision in `braided`: after pushing the atoms through the crossings by naturality, the two sides are the same string diagram and their crossings carry the same phases, but their braidings are not matched by interchange and Yang–Baxter moves of one sign, nor braid by braid between their atoms; equality of such braidings is not decided
+-/
+#guard_msgs in
+example (m : X ⊗ X ⊗ X ⟶ Y) :
+    (β_ X X).hom ▷ X ≫ (β_ X X).hom ▷ X ⊗≫ X ◁ (β_ X X).hom ≫ X ◁ (β_ X X).hom ⊗≫
+      (β_ X X).inv ▷ X ≫ (β_ X X).inv ▷ X ⊗≫ X ◁ (β_ X X).inv ≫ X ◁ (β_ X X).inv ≫ m =
+      (α_ X X X).hom ≫ m := by
   diagram conventional using BraidedMonoidal
     decide braided
 
@@ -176,5 +311,11 @@ info: 'Diagram.Decide.Coupon.not_equiv_of_refutes' depends on axioms: [propext, 
 -/
 #guard_msgs in
 #print axioms Diagram.Decide.Coupon.not_equiv_of_refutes
+
+/--
+info: 'Diagram.Decide.Coupon.Link.not_equiv_of_refutes' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Diagram.Decide.Coupon.Link.not_equiv_of_refutes
 
 end Diagram.Tests.DecideCoupons
