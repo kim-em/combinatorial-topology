@@ -465,9 +465,10 @@ def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
   | .error _ => false
 -- through a path the cancelling contraction is smoothed by `smoothIn`: the smoothed boundary is
 -- the bubble `loop → Z ← id f → Z ← loop` through the zero cone `Z = f → α⁰ ← f` (homotopy-core
--- gives the same, and typechecks it).  The move itself is refused (`type/untyped`): the 4-cell
--- move cell is not `LocalTypedP` (K2's zero-point references do not cover it), and the check
--- takes about 6 minutes, so it is not run here.
+-- gives the same, and typechecks it).  The move itself is refused (`type/untyped`), a known
+-- limit of the finite zero-point reference list (`zeroRefs`, low-dimensional neighbourhoods only;
+-- `docs/Syntax.md`): the 4-cell move cell is not `LocalTypedP`, also with the zeroRefs of #297.
+-- The check takes about 5 minutes, so it is not run here.
 #guard match Diagram.Internal.Contract.contractIn Wk.sig 2 (Diag.identity loop) [.regular 0] 0 2 with
   | .ok w => Diagram.Internal.Contract.cancels 3 w &&
       match smoothRew Wk.sig none 0 2 3 (Diag.identity loop) w [.regular 0] with

@@ -209,6 +209,13 @@ to the zero cone `f → α⁰ ← f`, which the homotopy-rs typechecker rejects.
 `α ; α⁻¹ ⇛ id f` is the inverse bubble. Through an `in` path a cancelling contraction is smoothed
 the same way as `contract … smooth in p`.
 
+Known limit: zero points are typed against a finite reference list (`zeroRefs`), which covers
+their neighbourhoods in low dimension only, not higher-dimensional ones. So the gate can refuse a
+move that homotopy-rs accepts. For example, a cancelling contraction through a regular height
+(`contract at target s0 2 in r0` on `id (α ; α⁻¹)`) is smoothed to the bubble
+`α;α⁻¹ → Z ← id f → Z ← α;α⁻¹` exactly as homotopy-core does, and homotopy-core typechecks the
+4-cell move cell, but here the move is `type/untyped`. A refusal errs on the safe side.
+
 | Code | When | Message |
 |---|---|---|
 | `select/no-match` | `invertible α` with no `α` declared above | `` `invertible α`: no generator `α` is declared above `` |
