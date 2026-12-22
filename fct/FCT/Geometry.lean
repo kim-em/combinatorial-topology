@@ -89,6 +89,7 @@ public import FCT.Geometry.BaseCell
 public import FCT.Geometry.CellTower
 public import FCT.Geometry.IntegralTruss
 public import FCT.Geometry.CellBlocks
+public import FCT.Geometry.IntegralFraming
 
 /-!
 # Geometric FCT
@@ -207,5 +208,6 @@ cell, DD Constr 3.3.12 one step (`FCT.Geometry.BaseCell`), and the integral prof
 Constr 3.3.12 (`FCT.Geometry.CellTower`), and the integral truss block of a framed regular
 cell, DD Constr 3.3.27 (`FCT.Geometry.IntegralTruss`), with the posets of framed regular cells
 and truss blocks, DD Thm 3.1.1 on objects, and the shellable cell boundaries of DD Cor 3.3.31
-(`FCT.Geometry.CellBlocks`).
+(`FCT.Geometry.CellBlocks`), and the framing of the integral block with essential surjectivity
+of the cell gradient functor on blocks, DD Thm 3.1.1 (`FCT.Geometry.IntegralFraming`).
 -/
