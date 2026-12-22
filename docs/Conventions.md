@@ -219,6 +219,7 @@ unchanged; a failed step rolls back atomically.
 | `rule/side-condition` | a side condition of the rule is not discharged |
 | `rule/unlicensed` | the move needs a symmetry, inverse, rotation or duality not in the signature |
 | `coherence/failed` | `monoidal`/`bicategory` could not prove the structural residual |
+| `decide/refuted` | `decide` answers the other way: the goal's (in)equivalence or (non-)normality is refuted by the certified decision |
 | `contract/order` | no total condensation order (needs explicit bias) |
 | `contract/colimit` | the candidate is not a colimit |
 | `expand/invalid` | the expansion is not valid at this address |
