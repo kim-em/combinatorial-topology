@@ -1615,27 +1615,32 @@ and after it, of the same shape as the value of a 4-event (`Gens4H.evalEv4H`). I
 `GraySesquiI` only through the values of steps, and not `ιL` or `ιR`.
 
 A 4-step (`Step4`) is a 4-event or an interchanger, with typing, result and code (`Step4.OK`,
-`Step4.apply`, `Step4.code`), and lists of them (`seqS4OK`, `seqS4Apply`, `seqS4Code`). A cospan
-can read both ways, so `resolve4I` tries each reading of each cospan in turn (`step4Cands`: the
-4-event read off it, then the two interchangers at the index of its single forward cone) and
-backtracks; it carries the cospans of the target 3-diagram and checks them at the end. It is
-sound (`resolve4I_sound`), and complete on presentations tagged in dimension 4: if a typed list of
-4-steps has the cospans as its code and ends at the target, it finds one (`resolve4I_complete`;
-each 4-step is among the readings of its code, `mem_step4Cands`). A resolution of a checked
-4-cell into 4-steps (`Resolution4I`) is found by `Cell.resolve4I?` whenever one exists, on a
-presentation tagged in dimensions 2 and 4 (`Cell.resolve4I?_isSome`), and has a value in every
-`Gens4H` (`evalCell4I`, the composite of the values of its 4-steps, `Gens4H.evalSeqS4`).
+`Step4.apply`, `Step4.code`), and lists of them (`seqS4OK`, `seqS4Apply`, `seqS4Code`). The
+readings of a cospan (`step4Cands`) are the 4-event read off it and the two interchangers at the
+index of its single forward cone; on a presentation tagged in dimension 4 every typed 4-step with
+that code is among them (`mem_step4Cands`). A cospan can have more than one typed reading: a
+4-event and an interchanger, or an interchanger with either step first. Their values are not
+known to agree without coherence axioms on the interchangers that `GraySesquiI` does not state,
+so the reader excludes such cospans. A 4-step is unambiguous (`Step4.Unamb`, decidable) if it is
+the only typed reading of its code, and `resolve4I` reads a cospan only as an unambiguous 4-step,
+so it is deterministic. A typed list of unambiguous 4-steps is the only typed list of 4-steps
+with its code (`seqS4_unique`). `resolve4I` is sound (`resolve4I_sound`), and complete on
+presentations tagged in dimension 4: it returns every typed list of unambiguous 4-steps that has
+the cospans as its code and ends at the target (`resolve4I_complete`). A resolution of a checked
+4-cell into 4-steps (`Resolution4I`) consists of unambiguous 4-steps. On a presentation tagged in
+dimensions 2 and 4 there is at most one (`Resolution4I.ext_tagged`), `Cell.resolve4I?` finds it
+(`Cell.resolve4I?_eq`), and its value in a `Gens4H` (`evalCell4I`, the composite of the values of
+its 4-steps, `Gens4H.evalSeqS4`) does not depend on it (`evalCell4I_unique`).
 
 `Tests/Internal/EvalResolve4I.lean` makes the 4-diagram of §8zw a checked 4-cell from `X` to
 `X'`, which resolves into `ichg (0, true)`, and the 4-cell that interchanges and interchanges back
-a checked 4-cell from `X` to `X`, which resolves into both interchangers; both have values in an
-arbitrary `Gens4H`, and the interchanger has a value in an arbitrary `Gens3S`.
+a checked 4-cell from `X` to `X`, which resolves into both interchangers, each the only typed
+reading of its cospan; both have values in an arbitrary `Gens4H`, independent of the resolution,
+and the interchanger has a value in an arbitrary `Gens3S`.
 
-**Support boundary.** A checked 4-cell can have more than one resolution into 4-steps, and their
-values are not shown to agree (`evalCell4H_unique` has no analogue here): that is a coherence
-property of the interchangers of the hom Gray categories and of the naturality 4-cells. Steps
-through an interchanger (overlapping windows), whose value needs the naturality 4-cells of §8zv,
-are not 4-steps.
+**Support boundary.** A 4-cell with a cospan that has two typed readings has no resolution
+into 4-steps here. Steps through an interchanger (overlapping windows), whose value needs the
+naturality 4-cells of §8zv, are not 4-steps.
 
 ## 9. Not done (next deliveries)
 
@@ -1655,8 +1660,8 @@ are not 4-steps.
   steps in 4-diagrams have a code, a reader and a value, and checked 4-cells with 4-events and
   interchangers are read and evaluated (§8zw–§8zx). What remains: the
   coherence axioms of its naturality 4-cells, a typing argument deriving
-  the per-step checks of §8zs–§8zt and §8zw, the independence of the value of a 4-cell from its
-  resolution into 4-steps, steps through an interchanger, a model with
+  the per-step checks of §8zs–§8zt and §8zw, 4-cells with cospans that have more than one typed
+  reading, steps through an interchanger, a model with
   non-trivial 4-cells below the top dimension or with 5-dimensional relations (the one of §8zl has
   trivial cells below dimension 4), and the resolution theorem for typed 4-cells (that every
   checked, typed 4-cell resolves).

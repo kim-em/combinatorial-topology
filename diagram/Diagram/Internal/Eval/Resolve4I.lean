@@ -14,19 +14,25 @@ interchanger of two steps (`Eval.Ichg4`): the two kinds of 4-steps.
   `seqS4OK`, `seqS4Apply`, `seqS4Code`.
 * `step4Cands`: the readings of a cospan to try, a 4-event read off it and the interchangers at
   the index of its single forward cone.
+* `Step4.Unamb`, `seqS4Unamb`: the 4-step is the only typed reading of its cospan (decidable).
+  `seqS4_unique`: on a tagged presentation, a typed list of 4-steps of which every step is the
+  only typed reading of its cospan is the only typed list of 4-steps with that code.
 * `resolve4I`, `resolve4I_sound`, `resolve4I_complete`: the 4-steps of the cospans of a
-  4-diagram, ending at a given list of cospans. The reader backtracks over the readings of each
-  cospan. It is sound, and complete on presentations tagged in dimension 4: if some typed list of
-  4-steps has the cospans as its code and ends at the target, the reader finds one.
+  4-diagram, ending at a given list of cospans. A cospan is read only if exactly one of its
+  readings is typed, so the reader is deterministic. It is sound, and complete on presentations
+  tagged in dimension 4: it finds every typed list of unambiguous 4-steps with the cospans as its
+  code that ends at the target.
 * `Gens4H.evalStep4`, `Gens4H.evalSeqS4`: the value of a 4-step (`Gens4H.evalEv4H` for 4-events,
   `Gens3S.evalIchg4` for interchangers), and of a list of them.
-* `Resolution4I`, `Cell.resolve4I?`, `Cell.resolve4I?_isSome`, `evalCell4I`: resolution and
-  evaluation of checked 4-cells. On a presentation tagged in dimensions 2 and 4, a checked 4-cell
-  with a resolution is resolved by `resolve4I?`.
+* `Resolution4I`, `Cell.resolve4I?`, `Resolution4I.ext_tagged`, `Cell.resolve4I?_eq`,
+  `evalCell4I`, `evalCell4I_unique`: resolution and evaluation of checked 4-cells. On a
+  presentation tagged in dimensions 2 and 4, a checked 4-cell has at most one resolution,
+  `resolve4I?` finds it, and its value does not depend on it.
 
-**Support boundary.** A cospan can have more than one typed reading, so a checked 4-cell can have
-more than one resolution into 4-steps. That their values agree is a coherence property of the
-interchangers and is not proved.
+**Support boundary.** A cospan can have more than one typed reading: as a 4-event and as an
+interchanger, or as an interchanger with either step first. Such a cospan is not read, and a
+4-cell with one has no resolution here. Its readings would have to be shown to have the same
+value, which is a coherence property of the interchangers that is not stated.
 -/
 
 @[expose] public section
@@ -144,9 +150,35 @@ def step4Cands (c : Cospan (Rew 3)) : List Step4 :=
     | [cone] => [.ichg ⟨cone.index, true⟩, .ichg ⟨cone.index, false⟩]
     | _ => [])
 
+/-- **The 4-step is the only typed reading of its cospan**: every reading of its code that is
+typed on `L` and has the same code is this 4-step. -/
+def Step4.Unamb (a b : Nat) (w : Word) (H : List (List Event)) (L : List MStep) (s : Step4) :
+    Prop :=
+  match s.code P H L with
+  | some c => ∀ s' ∈ step4Cands c, s'.OK P a b w H L → s'.code P H L = some c → s' = s
+  | none => True
+
+instance (a b : Nat) (w : Word) (H : List (List Event)) (L : List MStep) (s : Step4) :
+    Decidable (s.Unamb P a b w H L) := by
+  unfold Step4.Unamb; split <;> infer_instance
+
+/-- Is every 4-step of the list the only typed reading of its cospan? -/
+def seqS4Unamb (a b : Nat) (w : Word) (H : List (List Event)) : List MStep → List Step4 → Prop
+  | _, [] => True
+  | L, s :: M => s.Unamb P a b w H L ∧ seqS4Unamb a b w H (s.apply P H L) M
+
+instance (a b : Nat) (w : Word) (H : List (List Event)) :
+    (L : List MStep) → (M : List Step4) → Decidable (seqS4Unamb P a b w H L M)
+  | _, [] => isTrue trivial
+  | L, s :: M =>
+    have : Decidable (seqS4Unamb P a b w H (s.apply P H L) M) :=
+      instDecidableSeqS4Unamb _ _ _ _ _ _
+    inferInstanceAs (Decidable (_ ∧ _))
+
 /-- Resolve the cospans of a 4-diagram, starting from the list of steps `L` from the heights `H`
 on the word `w`, into typed 4-steps, one per cospan, ending at a list of steps with the cospans
-`cT`. Each cospan is tried in each of its readings (`step4Cands`). -/
+`cT`. A cospan is read only if exactly one of its readings (`step4Cands`) is typed with that
+cospan as its code (`Step4.Unamb`), so the reader is deterministic. -/
 def resolve4I (a b : Nat) (w : Word) (H : List (List Event)) (cT : List (Cospan (Rew 2))) :
     List MStep → List (Cospan (Rew 3)) → Option (List Step4)
   | L, [] =>
@@ -154,29 +186,31 @@ def resolve4I (a b : Nat) (w : Word) (H : List (List Event)) (cT : List (Cospan 
     else none
   | L, c :: cs =>
     (step4Cands c).findSome? fun s =>
-      if s.OK P a b w H L ∧ s.code P H L = some c then
+      if s.OK P a b w H L ∧ s.code P H L = some c ∧ s.Unamb P a b w H L then
         (resolve4I a b w H cT (s.apply P H L) cs).map (s :: ·)
       else none
 
-/-- Resolution is sound: the 4-steps are typed, form the code, and end at the target. -/
+/-- Resolution is sound: the 4-steps are typed, form the code, are the only typed readings of
+their cospans, and end at the target. -/
 theorem resolve4I_sound {a b : Nat} {w : Word} {H : List (List Event)}
     {cT : List (Cospan (Rew 2))} : {L : List MStep} → {cs : List (Cospan (Rew 3))} →
     {M : List Step4} → resolve4I P a b w H cT L cs = some M →
     seqOK P a b w (flat H) ∧ Steps3OK P a b w H L ∧ seqS4OK P a b w H L M ∧
-      seqS4Code P H L M = some cs ∧ steps3Code P (seqS4Apply P H L M) = some cT
+      seqS4Code P H L M = some cs ∧ steps3Code P (seqS4Apply P H L M) = some cT ∧
+      seqS4Unamb P a b w H L M
   | L, [], M, h => by
     simp only [resolve4I] at h
     split_ifs at h with hE
     obtain rfl := Option.some.inj h
-    exact ⟨hE.1, hE.2.1, trivial, rfl, hE.2.2⟩
+    exact ⟨hE.1, hE.2.1, trivial, rfl, hE.2.2, trivial⟩
   | L, c :: cs, M, h => by
     simp only [resolve4I] at h
     obtain ⟨s, -, hs⟩ := List.exists_of_findSome?_eq_some h
     split_ifs at hs with hok
     obtain ⟨M', hM', rfl⟩ := Option.map_eq_some_iff.mp hs
-    obtain ⟨hE, -, h2, h3, h4⟩ := resolve4I_sound hM'
-    refine ⟨hE, hok.1.ok, ⟨hok.1, h2⟩, ?_, h4⟩
-    simp only [seqS4Code, hok.2, h3, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+    obtain ⟨hE, -, h2, h3, h4, h5⟩ := resolve4I_sound hM'
+    refine ⟨hE, hok.1.ok, ⟨hok.1, h2⟩, ?_, h4, ⟨hok.2.2, h5⟩⟩
+    simp only [seqS4Code, hok.2.1, h3, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 /-- A typed 4-step is among the readings of its cospan (tagged case). -/
 theorem mem_step4Cands (hT : Tagged4 P) {H : List (List Event)} {L : List MStep} {s : Step4}
@@ -197,30 +231,66 @@ theorem mem_step4Cands (hT : Tagged4 P) {H : List (List Event)} {L : List MStep}
     · rename_i hc
       exact absurd hb (hc _)
 
-/-- Resolution is complete on a tagged presentation: if a typed list of 4-steps has the cospans as
-its code and ends at the target, a resolution is found. -/
+/-- On a tagged presentation, a 4-step that is the only typed reading of its cospan is equal to
+every typed 4-step with the same code. -/
+theorem Step4.Unamb.eq (hT : Tagged4 P) {a b : Nat} {w : Word} {H : List (List Event)}
+    {L : List MStep} {s s' : Step4} {c : Cospan (Rew 3)} (hu : s.Unamb P a b w H L)
+    (hc : s.code P H L = some c) (hs' : s'.OK P a b w H L) (hc' : s'.code P H L = some c) :
+    s' = s := by
+  unfold Step4.Unamb at hu
+  rw [hc] at hu
+  exact hu s' (mem_step4Cands P hT hc') hs' hc'
+
+/-- **The 4-steps are unique** on a tagged presentation: if one typed list of 4-steps from `L`
+with code `cs` consists of the only typed readings of its cospans, every typed list of 4-steps
+from `L` with code `cs` is equal to it. -/
+theorem seqS4_unique (hT : Tagged4 P) {a b : Nat} {w : Word} {H : List (List Event)} :
+    {L : List MStep} → {M M' : List Step4} → {cs : List (Cospan (Rew 3))} →
+    seqS4OK P a b w H L M' → seqS4Code P H L M = some cs → seqS4Code P H L M' = some cs →
+    seqS4Unamb P a b w H L M → M' = M
+  | _, [], [], _, _, _, _, _ => rfl
+  | _, [], _ :: _, _, _, h, h', _ => by
+    simp only [seqS4Code, Option.some.injEq] at h
+    subst h
+    obtain ⟨_, _, _, _, h⟩ := seqS4Code_cons h'
+    exact absurd h (by simp)
+  | _, _ :: _, [], _, _, h, h', _ => by
+    simp only [seqS4Code, Option.some.injEq] at h'
+    subst h'
+    obtain ⟨_, _, _, _, h⟩ := seqS4Code_cons h
+    exact absurd h (by simp)
+  | L, s :: M, s' :: M', cs, hM', h, h', hu => by
+    obtain ⟨c, r, hc, hr, rfl⟩ := seqS4Code_cons h
+    obtain ⟨c', r', hc', hr', he⟩ := seqS4Code_cons h'
+    obtain ⟨rfl, rfl⟩ := List.cons.inj he
+    obtain rfl := hu.1.eq P hT hc hM'.1 hc'
+    rw [seqS4_unique hT hM'.2 hr hr' hu.2]
+
+/-- **Resolution is complete** on a tagged presentation: a typed list of 4-steps that has the
+cospans as its code, consists of the only typed readings of its cospans, and ends at the target
+is what the reader finds. -/
 theorem resolve4I_complete (hT : Tagged4 P) {a b : Nat} {w : Word} {H : List (List Event)}
     {cT : List (Cospan (Rew 2))} (hE : seqOK P a b w (flat H)) : {L : List MStep} →
     {M : List Step4} → {cs : List (Cospan (Rew 3))} → Steps3OK P a b w H L →
     seqS4OK P a b w H L M → seqS4Code P H L M = some cs →
-    steps3Code P (seqS4Apply P H L M) = some cT → ∃ M', resolve4I P a b w H cT L cs = some M'
-  | L, [], cs, hL, _, hc, ht => by
+    steps3Code P (seqS4Apply P H L M) = some cT → seqS4Unamb P a b w H L M →
+    resolve4I P a b w H cT L cs = some M
+  | L, [], cs, hL, _, hc, ht, _ => by
     simp only [seqS4Code, Option.some.injEq] at hc
     simp only [seqS4Apply] at ht
     subst hc
-    exact ⟨[], by simp [resolve4I, hE, hL, ht]⟩
-  | L, s :: M, cs, _, h, hc, ht => by
+    simp [resolve4I, hE, hL, ht]
+  | L, s :: M, cs, hL, h, hc, ht, hu => by
     obtain ⟨c, r, hsc, hr, rfl⟩ := seqS4Code_cons hc
-    obtain ⟨M', hM'⟩ := resolve4I_complete hT hE h.1.apply_ok h.2 hr ht
-    simp only [resolve4I]
-    have hsome : ((step4Cands c).findSome? fun s =>
-        if s.OK P a b w H L ∧ s.code P H L = some c then
-          (resolve4I P a b w H cT (s.apply P H L) r).map (s :: ·)
-        else none).isSome := by
+    have hM := resolve4I_complete hT hE h.1.apply_ok h.2 hr ht hu.2
+    have hsome : (resolve4I P a b w H cT L (c :: r)).isSome := by
+      simp only [resolve4I]
       rw [List.findSome?_isSome_iff]
       refine ⟨s, mem_step4Cands P hT hsc, ?_⟩
-      simp [h.1, hsc, hM']
-    exact Option.isSome_iff_exists.mp hsome
+      simp [h.1, hsc, hu.1, hM]
+    obtain ⟨M', hM'⟩ := Option.isSome_iff_exists.mp hsome
+    obtain ⟨-, -, h1, h2, -, -⟩ := resolve4I_sound P hM'
+    rw [hM', seqS4_unique P hT h1 hc h2 hu]
 
 end Resolve
 
@@ -284,6 +354,8 @@ structure Resolution4I {S T : Diag 3} (c : Cell P 4 S T) where
   ok : seqS4OK P S.src.src.src.gen.id b S.src.src.cospans hs L M
   code : seqS4Code P hs L M = some c.code.cospans
   tgt : steps3Code P (seqS4Apply P hs L M) = some T.cospans
+  /-- Each 4-step is the only typed reading of its cospan. -/
+  unamb : seqS4Unamb P S.src.src.src.gen.id b S.src.src.cospans hs L M
 
 /-- Find a resolution of a checked 4-cell into 4-steps. -/
 def Cell.resolve4I? {S T : Diag 3} (c : Cell P 4 S T) : Option (Resolution4I c) :=
@@ -299,20 +371,33 @@ def Cell.resolve4I? {S T : Diag 3} (c : Cell P 4 S T) : Option (Resolution4I c) 
           some ⟨b, hs, (resolveH_sound P hE).1, (resolveH_sound P hE).2, L,
             (resolve3H_sound P hL).2.1, (resolve3H_sound P hL).2.2, M,
             (resolve4I_sound P hr).2.2.1, (resolve4I_sound P hr).2.2.2.1,
-            (resolve4I_sound P hr).2.2.2.2⟩
+            (resolve4I_sound P hr).2.2.2.2.1, (resolve4I_sound P hr).2.2.2.2.2⟩
         | none => none
       | none => none
     | none => none
   | none => none
 
+/-- On a presentation tagged in dimensions 2 and 4, a checked 4-cell has at most one resolution
+into 4-steps. -/
+theorem Resolution4I.ext_tagged (hT : Tagged P) (hT4 : Tagged4 P) {S T : Diag 3}
+    {c : Cell P 4 S T} (r r' : Resolution4I c) : r = r' := by
+  rcases r with ⟨b, hs, okE, codeE, L, okL, codeL, M, ok, code, tgt, unamb⟩
+  rcases r' with ⟨b', hs', okE', codeE', L', okL', codeL', M', ok', code', tgt', unamb'⟩
+  have hb : b = b' := Option.some.inj ((seqOK.src_end P okE).symm.trans (seqOK.src_end P okE'))
+  subst hb
+  obtain rfl := heightsCode_inj hT codeE codeE'
+  obtain rfl := steps3Code_inj okE okL okL' codeL codeL'
+  obtain rfl := seqS4_unique P hT4 ok' code code' unamb
+  rfl
+
 /-- **Resolution is complete** on a tagged presentation: if a checked 4-cell has a resolution
-into 4-steps, `resolve4I?` finds one. -/
-theorem Cell.resolve4I?_isSome (hT : Tagged P) (hT4 : Tagged4 P) {S T : Diag 3}
-    {c : Cell P 4 S T} (r : Resolution4I c) : (Cell.resolve4I? c).isSome := by
+into 4-steps, `resolve4I?` finds it. -/
+theorem Cell.resolve4I?_eq (hT : Tagged P) (hT4 : Tagged4 P) {S T : Diag 3}
+    {c : Cell P 4 S T} (r : Resolution4I c) : Cell.resolve4I? c = some r := by
   have hb : wEnd P S.src.src.src.gen.id S.src.src.cospans = some r.b := seqOK.src_end P r.okE
   have hE := resolveH_complete hT r.okE r.codeE
   have hL := resolve3H_complete r.okE r.okL r.codeL
-  obtain ⟨M', hr⟩ := resolve4I_complete P hT4 r.okE r.okL r.ok r.code r.tgt
+  have hr := resolve4I_complete P hT4 r.okE r.okL r.ok r.code r.tgt r.unamb
   unfold Cell.resolve4I?
   split
   · rename_i b' hb'
@@ -327,7 +412,7 @@ theorem Cell.resolve4I?_isSome (hT : Tagged P) (hT4 : Tagged4 P) {S T : Diag 3}
         rw [hL] at hL'
         obtain rfl := Option.some.inj hL'
         split
-        · rfl
+        · exact congrArg some (Resolution4I.ext_tagged hT hT4 _ _)
         · rename_i hr'
           rw [hr] at hr'
           exact absurd hr' (by simp)
@@ -353,6 +438,13 @@ noncomputable def evalCell4I {S T : Diag 3} {c : Cell P 4 S T} (r : Resolution4I
           ((seqS4OK.apply_ok r.okL r.ok).apply_ok r.okE) (r.okL.apply_ok r.okE)
           ((seqS4OK.apply_ok r.okL r.ok).apply_tgt.trans rfl) (r.okL.apply_tgt.trans rfl)) :=
   G.evalSeqS4 r.okE rfl r.L r.okL r.M r.ok
+
+
+/-- **Evaluation depends only on the code**: all resolutions of a checked 4-cell into 4-steps
+have the same value (tagged case). -/
+theorem evalCell4I_unique (hT : Tagged P) (hT4 : Tagged4 P) {S T : Diag 3}
+    {c : Cell P 4 S T} (r r' : Resolution4I c) : HEq (evalCell4I G r) (evalCell4I G r') := by
+  rw [Resolution4I.ext_tagged hT hT4 r r']
 
 end Cell4
 

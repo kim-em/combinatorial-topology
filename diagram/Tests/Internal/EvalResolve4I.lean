@@ -7,8 +7,9 @@ import Tests.Internal.EvalIchg4
 On `beads` of `Bead3`, the 4-diagram of the interchanger of `θ` on the first bead and `θ` on the
 second (`K1EvalIchg4Test.C`) is a checked 4-cell from `X` to `X'`. It resolves into the single
 4-step `ichg (0, true)`. The 4-cell that interchanges and then interchanges back resolves into
-the two interchangers. Both have values in every `Gens4H`, and the interchanger has a value in
-every `Gens3S`.
+the two interchangers. Each 4-step is the only typed reading of its cospan, so the resolution is
+unique. Both have values in every `Gens4H`, independent of the resolution, and the interchanger has
+a value in every `Gens3S`.
 -/
 
 open Diagram.Core Diagram.Internal Diagram.Internal.Eval CategoryTheory
@@ -58,9 +59,19 @@ noncomputable example {B : Type u} [Category.{v} B] [GraySesqui.{w₄, w₃, w�
     (r' : Resolution4I backCell) :=
   (evalCell4I G r, evalCell4I G r')
 
-/-- Every resolution is found. -/
-example (r : Resolution4I backCell) : (Cell.resolve4I? backCell).isSome :=
-  Cell.resolve4I?_isSome (tagged_of_taggedB Bead3 (by decide +kernel))
+/-- Each 4-step of `backCell` is the only typed reading of its cospan. -/
+example : seqS4Unamb Bead3 0 0 W H L [.ichg ⟨0, true⟩, .ichg ⟨0, false⟩] := by decide +kernel
+
+/-- Every resolution is the one found. -/
+example (r : Resolution4I backCell) : Cell.resolve4I? backCell = some r :=
+  Cell.resolve4I?_eq (tagged_of_taggedB Bead3 (by decide +kernel))
     (tagged4_of_tagged4B Bead3 (by decide +kernel)) r
+
+/-- The value does not depend on the resolution. -/
+example {B : Type u} [Category.{v} B] [GraySesqui.{w₄, w₃, w₂, v} B]
+    [GraySesquiI.{w₄, w₃, w₂, v} B] (G : Gens4H Bead3 B) (r r' : Resolution4I backCell) :
+    HEq (evalCell4I G r) (evalCell4I G r') :=
+  evalCell4I_unique G (tagged_of_taggedB Bead3 (by decide +kernel))
+    (tagged4_of_tagged4B Bead3 (by decide +kernel)) r r'
 
 end K1EvalResolve4ITest

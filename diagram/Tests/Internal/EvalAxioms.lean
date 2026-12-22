@@ -813,10 +813,22 @@ open Diagram.Internal.Eval
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.resolve4I_complete
 
-/-- info: 'Diagram.Internal.Eval.Cell.resolve4I?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Diagram.Internal.Eval.seqS4_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms Diagram.Internal.Eval.Cell.resolve4I?_isSome
+#print axioms Diagram.Internal.Eval.seqS4_unique
+
+/-- info: 'Diagram.Internal.Eval.Resolution4I.ext_tagged' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Resolution4I.ext_tagged
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve4I?_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve4I?_eq
 
 /-- info: 'Diagram.Internal.Eval.evalCell4I' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.evalCell4I
+
+/-- info: 'Diagram.Internal.Eval.evalCell4I_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCell4I_unique
