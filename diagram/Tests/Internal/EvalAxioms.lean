@@ -23,6 +23,7 @@ import Diagram.Internal.Eval.Resolve3Final
 import Diagram.Internal.Eval.Ev3Whisker
 import Diagram.Internal.Eval.Model4
 import Diagram.Internal.Eval.Resolve4
+import Diagram.Internal.Eval.IchgS
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -693,3 +694,15 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.evalCell4_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.evalCell4_unique
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.pair₁' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.pair₁
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.pair₂' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.pair₂
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.ichg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.ichg

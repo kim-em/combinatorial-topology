@@ -1172,7 +1172,8 @@ and every Gray category is one, with 4-cells the equalities of 3-cells (`StrictG
 
 **Support boundary.** `GraySesqui` has no interchanger of two 2-cells along a 0-cell (a 3-cell,
 natural up to 4-cells). The values of 3-diagrams with interchanger steps or merge cospans need
-it; the 3-slices of the 4-diagrams evaluated here are lists of 3-generator events.
+it; it is the extra structure `GraySesquiI` (§8zk). The 3-slices of the 4-diagrams evaluated
+here are lists of 3-generator events.
 
 ## 8zg. 2-diagrams and 3-events in a Gray-enriched sesquicategory
 
@@ -1254,6 +1255,31 @@ a `Gens4` (`evalCell4`, the value of the list of 4-events) therefore depends onl
 This is the resolution theorem in dimension 4 for the 4-diagrams of §8zi: those whose 3-slices
 are lists of 3-generator events, each read as a 3-event with one forward cone.
 
+## 8zk. The interchanger of 2-cells along a 0-cell
+
+`Eval/GraySesquiI.lean`, `Eval/IchgS.lean`.
+
+`GraySesquiI B` is extra structure on a `GraySesqui B`: the interchanger
+`ι α β : α ⊵ g ≫ f' ⊴ β ≅ f ⊴ β ≫ α ⊵ g'` of two 2-cells along a 0-cell, an invertible 3-cell
+(an isomorphism in the hom Gray category of `a ⟶ c`), and its naturality in 3-cells as
+invertible 4-cells (`ιL`, `ιR`), in place of the naturality equations of a Gray category. The
+laws that hold strictly are those of a Gray interchanger, as equations of 3-cells: the
+interchanger of a composite in each variable (`ι_comp_left`, `ι_comp_right`) and of whiskered
+2-cells (`wl₃_ι`, `ι_wr_left`, `wr₃_ι`). A Gray category is a `GraySesquiI` (`StrictGray4`): `ι`
+is its interchanger, and `ιL`, `ιR` are its naturality equations.
+
+The values of §8k carry over (`Eval/IchgS.lean`): on a word cut as `U s₁ M s₂ V` (`Five`), the
+two orders of two disjoint events have the values `(α ⊵ S₂ ≫ f' ⊴ θ) ⊵ V` and
+`(f ⊴ θ ≫ α ⊵ T₂) ⊵ V` up to reassociation (`Gens2S.pair₁`, `Gens2S.pair₂`), the source and
+target of `ι α θ` whiskered by `V`. `Gens2S.ichg` is the invertible 3-cell between them, and
+`Gens2S.ichgIn` the same with event lists before and after.
+
+**Support boundary.** The coherence axioms of `ιL` and `ιR` (on composites and identities of
+3-cells, on 4-cells, and with whiskering and the interchanger of 3-cells) are not stated; the
+values so far use only `ι`. The values of contractions and merge cospans in a `GraySesquiI`
+(§8k–§8p one dimension up), and the reading of 4-diagrams whose 3-slices have such steps, are not
+written.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
@@ -1261,7 +1287,9 @@ are lists of 3-generator events, each read as a 3-event with one forward cone.
   2-diagrams and 3-events there (§8zg) and the whiskering coherence of 3-events (§8zh) are
   defined, as are 4-events with their values, `Gens4` and `Model4` (§8zi), and the reading
   and evaluation of checked 4-cells whose 3-slices are lists of 3-generator events (§8zj).
-  What remains: 3-slices with interchanger steps or merge cospans (they need the interchanger
-  of 2-cells along a 0-cell in the target, §8zf), interchangers of 4-events, a model with
-  non-trivial 4-cells, and the resolution theorem for typed 4-cells (that every checked, typed
-  4-cell resolves).
+  The interchanger of 2-cells along a 0-cell is the extra structure `GraySesquiI`, and the
+  interchanger of two disjoint events has its value there (§8zk). What remains: the coherence
+  axioms of its naturality 4-cells, the values of contractions and merge cospans in a
+  `GraySesquiI` and 4-diagrams whose 3-slices have such steps, interchangers of 4-events, a
+  model with non-trivial 4-cells, and the resolution theorem for typed 4-cells (that every
+  checked, typed 4-cell resolves).
