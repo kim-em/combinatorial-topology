@@ -15,6 +15,10 @@ public import FCT.Geometry.Realisation
 public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
 public import FCT.Geometry.MarkedPair
+public import FCT.Geometry.EuclideanPair
+public import FCT.Geometry.MorseHeight
+public import FCT.Geometry.CollarModel
+public import FCT.Geometry.CompletionFaces
 public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
 public import FCT.Geometry.FlatMarking
@@ -66,7 +70,8 @@ layers (`FCT.Geometry.ClosedBundle`, `ClosedLayer`, `ClosedEmbedding`, `ClosedLi
 induction (`FCT.Geometry.ClosedRealisation`), which makes Lemma 3.10 unconditional; and the PL
 vocabulary of marked pairs of Wei's Definition 3.11 (standard pairs, flat charts, proper flat
 charts) with its invariance under PL homeomorphisms (`FCT.Geometry.MarkedPair`, importing only
-Tau Ceti); and the invariance of flat realised marked sets under coarsening, the geometric half
+Tau Ceti), and the same vocabulary in real vector spaces (`FCT.Geometry.EuclideanPair`) with PL height
+functions, Morse indices and height reversal (`FCT.Geometry.MorseHeight`, Thm 6.26, partial); and the invariance of flat realised marked sets under coarsening, the geometric half
 of Prop 3.29 (`FCT.Geometry.FlatMarking`); local braces of towers (`FCT.Geometry.LocalBrace`) and Wei's
 transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
 (`FCT.Geometry.CMD`); and Wei's tangles with their invariance under coarsening, Prop 3.29
@@ -112,5 +117,8 @@ refuting thinness without the adjoined bottom and top (`FCT.Geometry.ThinShellab
 Tau Ceti); and ray certificates, vertex vectors whose facets are separated pairwise or in convex
 position, making a linear cone injective on rays (`FCT.Geometry.RayCertificate`, importing only
 Mathlib), which at a cell of total dimension `0` make the lower link a standard sphere pair, by
-invariance of domain on the open cube (`FCT.Geometry.ApexCertificate`), with integer forms of the certificates (`FCT.Geometry.IntCertificate`).
+invariance of domain on the open cube (`FCT.Geometry.ApexCertificate`), with integer forms of the certificates (`FCT.Geometry.IntCertificate`); and, for the relative
+framings of Conj 6.4, collar models of cut boundaries with the standard handle
+(`FCT.Geometry.CollarModel`) and the end faces and lateral wall of a completed tower
+(`FCT.Geometry.CompletionFaces`).
 -/
