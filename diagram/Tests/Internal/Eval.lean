@@ -282,21 +282,27 @@ def monModel : Model2 Mon (MonoidalSingleObj (C ⥤ C)) where
     · rw [bd2_none Mon (by show 7 ≤ _; omega)]; simp
     · rw [hr i (by omega)]; simp)
   eq3 := by
-    intro k i s t hst a b es es' h h' ha hes hes' hw
+    intro k i s t hst a b hs hs' h h' ha hes hes' hw
     rcases mon_bd3 hst with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · obtain rfl : a = 0 := ha.symm.trans (by decide)
-      obtain rfl := seqCode_inj mon_tagged hes (show seqCode Mon [(0, 2), (0, 2)] = some _ by decide)
-      obtain rfl := seqCode_inj mon_tagged hes' (show seqCode Mon [(1, 2), (0, 2)] = some _ by decide)
+      obtain rfl := heightsCode_inj mon_tagged hes
+        (show heightsCode Mon [[(0, 2)], [(0, 2)]] = some _ by decide)
+      obtain rfl := heightsCode_inj mon_tagged hes'
+        (show heightsCode Mon [[(1, 2)], [(0, 2)]] = some _ by decide)
       obtain rfl : b = 0 := Option.some.inj ((seqOK.src_end Mon h).symm.trans (by decide))
       exact assoc_val T
     · obtain rfl : a = 0 := ha.symm.trans (by decide)
-      obtain rfl := seqCode_inj mon_tagged hes (show seqCode Mon [(0, 3), (0, 2)] = some _ by decide)
-      obtain rfl := seqCode_inj mon_tagged hes' (show seqCode Mon [] = some _ by decide)
+      obtain rfl := heightsCode_inj mon_tagged hes
+        (show heightsCode Mon [[(0, 3)], [(0, 2)]] = some _ by decide)
+      obtain rfl := heightsCode_inj mon_tagged hes'
+        (show heightsCode Mon [] = some _ by decide)
       obtain rfl : b = 0 := Option.some.inj ((seqOK.src_end Mon h).symm.trans (by decide))
       exact lunit_val T
     · obtain rfl : a = 0 := ha.symm.trans (by decide)
-      obtain rfl := seqCode_inj mon_tagged hes (show seqCode Mon [(1, 3), (0, 2)] = some _ by decide)
-      obtain rfl := seqCode_inj mon_tagged hes' (show seqCode Mon [] = some _ by decide)
+      obtain rfl := heightsCode_inj mon_tagged hes
+        (show heightsCode Mon [[(1, 3)], [(0, 2)]] = some _ by decide)
+      obtain rfl := heightsCode_inj mon_tagged hes'
+        (show heightsCode Mon [] = some _ by decide)
       obtain rfl : b = 0 := Option.some.inj ((seqOK.src_end Mon h).symm.trans (by decide))
       exact runit_val T
 

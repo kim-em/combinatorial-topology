@@ -77,3 +77,11 @@ end K2ColAtomicTest
 #guard_msgs in
 #print axioms topDeg_square
 
+/-- info: 'Diagram.Typing.unhit_topDeg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms unhit_topDeg
+
+/-- info: 'Diagram.Typing.colAtomic_full' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms colAtomic_full
+
