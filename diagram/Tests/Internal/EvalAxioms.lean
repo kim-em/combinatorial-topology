@@ -30,6 +30,7 @@ import Diagram.Internal.Eval.GrayCohS
 import Diagram.Internal.Eval.BlkS
 import Diagram.Internal.Eval.Ichg4
 import Diagram.Internal.Eval.Resolve4I
+import Diagram.Internal.Eval.ThruVal
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -832,3 +833,7 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.evalCell4I_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.evalCell4I_unique
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.ctrStep_blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.ctrStep_blk
