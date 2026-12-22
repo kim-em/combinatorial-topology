@@ -30,7 +30,7 @@ public import FCT.Truss.TopReflection
 public import FCT.Truss.TowerNormalForm
 public import FCT.Truss.NormalTower
 public import FCT.Truss.DenseComparison
-public import FCT.Truss.DenseTowerComparisonPres
+public import FCT.Truss.DenseTowerComparisonTriv
 public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
 public import FCT.Truss.ZIterFaces
@@ -96,7 +96,8 @@ dense stage 1 `normalizeB` through presentations of labelled bundles
 coarsenings at height one (`FCT.Truss.DenseTowerComparison`), with the total graph of a bundle shape presenting its total poset
 (`FCT.Truss.DenseTowerComparisonTotal`) and the targets of coarsenings at height one densely presented
 (`FCT.Truss.DenseTowerComparisonTarget`), and presentations of towers at every height that determine the dense tower
-(`FCT.Truss.DenseTowerComparisonPres`); stratified towers, whose labels are connected-quotient maps, and
+(`FCT.Truss.DenseTowerComparisonPres`) and carry identities over strictly trivial arrows
+(`FCT.Truss.DenseTowerComparisonTriv`); stratified towers, whose labels are connected-quotient maps, and
 descent of stratifications along coarsenings, DD 5.3.60 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
 confluence without termination, the open case of DD 5.3.60 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
 normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`), termination of coarsening

@@ -42,7 +42,8 @@ describes FCT's tower coarsenings in the cons form that diagram's `TC` recursion
 `FCT.Truss.DenseTowerComparisonTotal` shows that the total graph of a bundle shape presents its
 total poset, the base of the next level.  `FCT.Truss.DenseTowerComparisonTarget` presents the
 targets of height-one coarsenings densely, and `FCT.Truss.DenseTowerComparisonPres` defines
-presentations of towers at every height.
+presentations of towers at every height, and `FCT.Truss.DenseTowerComparisonTriv` shows that they
+carry identities over strictly trivial arrows.
 -/
 
 @[expose] public section
