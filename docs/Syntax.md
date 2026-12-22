@@ -361,11 +361,29 @@ diagrams (atoms identified up to reducible defeq):
   and naturality of the crossings of bundles (`Base`). A refutation reads both sides in the free
   symmetric monoidal category, as terms on the strands and the atoms without outputs, and
   checks that the readings differ (`Coupon.not_equiv_of_refutes`): the sides are different
-  string diagrams. A proof pushes every atom with one output wire up through the crossings of
+  string diagrams. When the string diagrams agree, a second refutation reads both sides in
+  graded modules with the braiding of a bicharacter, which sees over and under
+  (`Diagram.Decide.Coupon.Link`): every strand carries a charge, conserved by the atoms, and a
+  crossing of charges `a`, `b` contributes the phase `a ⊗ b` (`-(b ⊗ a)` if inverse). Different
+  phases are different braidings (`Link.not_equiv_of_refutes`); this separates, for example, a
+  crossing from its inverse below a multiplication, a pairing or above a copairing, and a full
+  twist from the identity. The charges are the most general ones under which no atom without
+  outputs receives a nonzero charge. The phases see each pair of strands' linking, not the
+  non-abelian part of a braid: a commutator of pure braids below an atom is not separated. A
+  proof pushes every atom with one output wire up through the crossings of
   its output, and every other atom with one input wire down through the crossings of its input
   (a unit or a counit absorbs the crossing), by naturality and interchange; the pushed sides are
-  then joined by coherence, interchange or the Yang–Baxter search below. When the sides are the
-  same string diagram but the pushed braidings are not matched, the answer is inconclusive.
+  then joined by coherence, interchange or the Yang–Baxter search below. Before the search, both
+  sides are sorted by interchange (atoms below the crossings they do not touch, the left one of
+  two atoms first); when the sorted sides have the same atoms at the same places, the braids
+  between consecutive atoms are decided one by one in the braid group, as above. When the sides
+  are the same string diagram with the same phases but the braidings are not matched, the answer
+  is inconclusive. The other atoms move by whole bundles: a pairing absorbs a strand crossing
+  its inputs, a copairing one crossing its outputs, and an atom with at least two inputs and two
+  outputs trades a crossing of its outputs above it for one of its inputs below it. The pushed
+  form is not canonical: only bundle crossings that are consecutive crossings of one sign next to
+  the atom are moved, and a crossing that commutes with an atom only after a braid relation
+  stays on its side.
   Otherwise, `braided` is `planar` plus far commutation and Yang–Baxter on the crossings of the
   sign of the first one (`Diagram.Decide.Braid`), and a failure there is inconclusive.
 
