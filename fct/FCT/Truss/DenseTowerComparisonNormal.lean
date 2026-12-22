@@ -11,8 +11,8 @@ its target is normal (`LSTower.isTop_iff_isNormal_tgt`, `FCT.Truss.StratifiedNor
 labels in any category).  So a coarsening of `A` onto a normal tower, for the labels of `A`, is
 FCT's normal form up to unique compatible isomorphism (`LSTower.existsUnique_iso_of_isTop`), and
 its dense tower is diagram's normal form.  Legacy Procedure I (CN7) certifies normality of its
-output for its Boolean output labels; its comparison with CN6 in this form needs normality for the
-original labels.
+output for its Boolean output labels; for the Boolean shadow of category labels that certificate
+is normality for the original labels (`FCT.Truss.DenseTowerComparisonProcI`).
 
 * **`LSTower.Out.isNormal_tgt_iff_dense`**: for a fibrewise-open tower over a finite poset, the
   target of `R` is normal iff `R` corresponds to diagram's normaliser `TC.N`.
