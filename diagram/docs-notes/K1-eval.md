@@ -49,6 +49,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Unit5.lean` | `withWord`, `heightsCode_avoid`, `Cell.dropUnit`. `spliceFwd_nomem`, `spliceBwd_nomem`, `slices_nomem`, `unitFree_of_resolved`. `evalCellH_heq_of_nf_unitFree`, `evalCellH_heq_of_nf`, `evalCellH_eq_of_equivalent_units`. |
 | `Diagram/Internal/Eval/Normal.lean` | `levelFree`, `uf2_dec`, `nfZ_eq_nf`, `decD_of_decV`, `eq_of_equivalent`, `Cell.ext_code`, `evalCellH_eq_of_equivalent`. |
 | `Diagram/Internal/Eval/GraySesqui.lean` | `GraySesqui` (Gray-enriched sesquicategories: hom Gray categories, strict Gray functors of whiskering by 1-cells), notations `⊴ ⊵ ⊴₃ ⊵₃ ⊴₄ ⊵₄`, `StrictGray4`. |
+| `Diagram/Internal/Eval/SesquiEval.lean` | `Gens2S`, `evalEv`, `evalSeq`, `evalSeq_append`, `evalSeq_whisker`, `evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`; `Gens3S`, `evalEv3`, `evalSeq3`. `Gens2G.toSesqui`, `Gens2G.evalSeq_toSesqui`, `Gens2G.evalSeqTo_toSesqui`, `Gens3.toSesqui`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
@@ -65,6 +66,7 @@ exactly (§8).
 | `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
 | `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it passes `bd3ReadB`, so the resolution theorem covers it. The 3-cell `θ` resolves into one merge cospan (a piece with a local height of two events); `θ` beside a passive bead on one source height and on two, disjoint, sorted and read back from their codes. |
 | `Tests/Internal/EvalGraySesqui.lean` | `StrictGray4` of a Gray category: its whiskering is the Gray whiskering and its 4-cells are equalities; a `GraySesqui` missing an axiom (negative test). |
+| `Tests/Internal/EvalSesqui.lean` | `Mon`'s Gray model read in `StrictGray4`: the same values of event lists, and the associator as a 3-event in context. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -1168,6 +1170,19 @@ and every Gray category is one, with 4-cells the equalities of 3-cells (`StrictG
 **Support boundary.** `GraySesqui` has no interchanger of two 2-cells along a 0-cell (a 3-cell,
 natural up to 4-cells). The values of 3-diagrams with interchanger steps or merge cospans need
 it; the 3-slices of the 4-diagrams evaluated here are lists of 3-generator events.
+
+## 8zg. 2-diagrams and 3-events in a Gray-enriched sesquicategory
+
+`Eval/SesquiEval.lean`.
+
+`Gens2S` and `Gens3S` are `Gens2G` and `Gens3` with values in a `GraySesqui`. The values of
+events, event lists, 2- and 3-cells in context and 3-events (`evalEv`, `evalSeq`, `evalSeqTo`,
+`ctx`, `ctx₃`, `evalEv3`, `evalSeq3`) are defined as in `Eval/GrayEval.lean` and
+`Eval/Model3.lean`, one level up: 3-cells are whiskered by 1-cells (`⊴₃`, `⊵₃`) and by 2-cells
+in the hom Gray categories (`⊲`, `⊳`). The composition and whiskering coherence laws of event
+lists (`evalSeq_append`, `evalSeq_whisker`) and `evalSeqTo_ctx` hold with the same proofs. A
+Gray model is a model in `StrictGray4` with the same values of event lists
+(`Gens2G.evalSeq_toSesqui`, `Gens3.toSesqui`).
 
 ## 9. Not done (next deliveries)
 

@@ -20,6 +20,7 @@ import Diagram.Internal.Eval.TreeCheck
 import Diagram.Internal.Eval.Sides
 import Diagram.Internal.Eval.Model3H
 import Diagram.Internal.Eval.Resolve3Final
+import Diagram.Internal.Eval.SesquiEval
 
 /-!
 # Axiom audit of K1-eval
@@ -609,3 +610,19 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.bd3Read_of_bd3ReadB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.bd3Read_of_bd3ReadB
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.evalSeq_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.evalSeq_append
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.evalSeq_whisker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.evalSeq_whisker
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.evalSeqTo_ctx' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.evalSeqTo_ctx
+
+/-- info: 'Diagram.Internal.Eval.Gens2G.evalSeq_toSesqui' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2G.evalSeq_toSesqui
