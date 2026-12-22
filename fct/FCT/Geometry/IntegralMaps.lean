@@ -33,6 +33,9 @@ Main results:
   framed cell complexes of closed trusses over a point is singular.
 * **`ClTruss.gradCell`** is full and faithful (`ClTruss.fullyFaithfulGradCell`); so is its lift
   to collapsible complexes.
+* **`ClTruss.flEquivalence`** (DD Thm 3.1.2): the cell gradient functor is an equivalence from
+  closed trusses over a point with singular maps to collapsible framed regular cell complexes with
+  axel maps, essential surjectivity being `FrCellComplex.exists_iso_gradCell_of_isCollapsible`.
 * **`ClTruss.blockEquivalence`** (DD Thm 3.1.1): the cell gradient functor restricts to an
   equivalence from closed truss blocks with singular maps to framed regular cells with axel
   maps.
@@ -392,6 +395,19 @@ instance (n : ℕ) : (flGradCell.{u} n).Full :=
 /-- The cell gradient functor to collapsible complexes is faithful. -/
 instance (n : ℕ) : (flGradCell.{u} n).Faithful :=
   Functor.Faithful.of_comp_iso (ObjectProperty.liftCompιIso _ _ _)
+
+instance (n : ℕ) : (flGradCell.{u} n).EssSurj where
+  mem_essImage C := by
+    obtain ⟨X, ⟨e⟩⟩ := FrCellComplex.exists_iso_gradCell_of_isCollapsible C.obj C.property
+    exact ⟨X, ⟨ObjectProperty.isoMk _ e⟩⟩
+
+instance (n : ℕ) : (flGradCell.{u} n).IsEquivalence where
+
+/-- **Collapsible framed regular cell complexes are closed trusses** (DD Thm 3.1.2): the cell
+gradient functor is an equivalence from closed `n`-trusses over a point with singular maps to
+collapsible `n`-framed regular cell complexes with axel maps. -/
+def flEquivalence (n : ℕ) : ClTruss.{u} n ≌ FlFrCellComplex.{u} n :=
+  (flGradCell n).asEquivalence
 
 /-- **Closed truss blocks**: closed trusses over a point whose total poset has an initial element
 (DD Def 2.3.74), a full subcategory. -/

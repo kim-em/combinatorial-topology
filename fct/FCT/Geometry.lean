@@ -212,6 +212,6 @@ and truss blocks, DD Thm 3.1.1 on objects, and the shellable cell boundaries of 
 (`FCT.Geometry.CellBlocks`), and the framing of the integral block with essential surjectivity
 of the cell gradient functor on blocks, DD Thm 3.1.1 (`FCT.Geometry.IntegralFraming`), and the
 integral singular maps of axel maps, DD Constr 3.3.28, with fullness of the cell gradient functor
-and the equivalence of truss blocks with framed regular cells, DD Thm 3.1.1
-(`FCT.Geometry.IntegralMaps`).
+and the equivalences of truss blocks with framed regular cells and of closed trusses with
+collapsible framed regular cell complexes, DD Thm 3.1.1–3.1.2 (`FCT.Geometry.IntegralMaps`).
 -/

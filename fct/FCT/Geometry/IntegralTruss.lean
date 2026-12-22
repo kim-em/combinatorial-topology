@@ -431,7 +431,7 @@ theorem IsCellTower.exists_truss : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.Is
           exact iff_of_true (le_of_eq (Subsingleton.elim _ _)) (le_of_eq (Subsingleton.elim _ _)) }⟩⟩
   | n + 1, C, ⟨B, p, h, hs, ⟨hmono, hres⟩, hB⟩ => by
     obtain ⟨F, T, hT, ⟨e⟩⟩ := exists_truss n B hB
-    have hcell : IsCellularMap p := hs.2.2.2.1
+    have hcell : IsCellularMap p := hs.2.2.2
     let q := Bundle.comapIso (cellBundle hs.1 hcell fun c => (hres c).1) e
     refine ⟨PartOrd.of C.X, .snoc T q, ⟨hT, fun x => ?_⟩, ⟨OrderIso.refl _⟩⟩
     exact (Bundle.comapIso_fibre_isClosed _ e x).2 (cellBundle_fibre_isClosed _ _ _ _)
@@ -443,7 +443,7 @@ theorem exists_isBlock {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCollapsible
     (hx₀ : ∃ x₀ : C.X, ∀ y, x₀ ≤ y) :
     ∃ (F : PartOrd.{u}) (T : STower (PartOrd.of PUnit.{u + 1}) n F), T.IsBlock ∧
       Nonempty (F ≃o C.X) := by
-  obtain ⟨F, T, hT, ⟨e⟩⟩ := IsCellTower.exists_truss n C (isCellTower n C hC hx₀)
+  obtain ⟨F, T, hT, ⟨e⟩⟩ := IsCellTower.exists_truss n C (isCellTower n C hC ⟨hx₀.choose⟩)
   obtain ⟨x₀, hx₀⟩ := hx₀
   exact ⟨F, T, ⟨hT, e.symm x₀, fun y => by
     rw [← e.le_iff_le, e.apply_symm_apply]; exact hx₀ _⟩, ⟨e⟩⟩

@@ -6,17 +6,19 @@ public import FCT.Geometry.ProjectedCells
 # The base of a framed cell is a framed regular cell
 
 Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Constr 3.3.12, one step.  Let `C`
-be a collapsible `(n + 1)`-framed regular cell with bottom `x₀`, and `p : C.X → W` the top step of
+be a nonempty collapsible `(n + 1)`-framed regular cell complex, and `p : C.X → W` the top step of
 an integral proframing `cons p T'`.  The base `W`, with the partial order of DD Lemma 3.3.10
-(`FrCellComplex.projectedCell_of_step`) and the gradient framing of `T'`, is a collapsible
-`n`-framed regular cell with bottom `p x₀` (**`FrCellComplex.exists_base`**).  The projection `p`
+(`IsLinearStep.exists_cellular_order`) and the gradient framing of `T'`, is a collapsible
+`n`-framed regular cell complex (**`FrCellComplex.exists_base`**); no bottom element is needed.  The projection `p`
 is cellular, collapses exactly the vectors of top label, and keeps the labels of the other
 vectors (shifted by `Fin.castSucc`).  It restricts to a linear step `Ici c → Ici (p c)` on every
 closed cell (**`IsLinearStep.isLinearStep_Ici`**, the hypotheses of `IsLinearStep.induce`): DD
 Obs 3.3.9 for the first projection, in the form of a restriction of linear steps.
 
-The framing of the base is collapsible on every closed cell `Ici w`: the lower section `γ` is an
-isomorphism of ordered complexes from `Ici w` onto the closed cell `Ici (γ w)` of `C`
+The lowest element `γ w` over `w` is a section cell (DD Lemma 3.3.4 for the restricted step), so
+`γ` is an order isomorphism from `Ici w` onto the closed cell `Ici (γ w)` of `C`.  This gives PL
+cellularity of the base (`IsPLCellular.of_Ici`).  The framing of the base is collapsible on every
+closed cell `Ici w`: `γ` is an isomorphism of ordered complexes from `Ici w` onto `Ici (γ w)`
 (`IsLinearStep.isSimplex_iff_minSec`), carrying the labels of the base, shifted by
 `Fin.castSucc`, to those of `C`; and collapsibility survives isomorphisms
 (`IsCollapsible.of_equiv`) and the removal of an unused top label
@@ -170,18 +172,19 @@ end IsLinearStep
 
 namespace FrCellComplex
 
-/-- **The base of a framed cell is a framed regular cell** (DD Constr 3.3.12, one step, and
-Lemma 3.3.10).  For a collapsible `(n + 1)`-framed regular cell `C` with bottom `x₀` there are a
-collapsible `n`-framed regular cell `B` with bottom `p x₀` and a cellular linear step
+/-- **The base of a framed complex is a framed regular cell complex** (DD Constr 3.3.12, one
+step, and Lemma 3.3.10).  For a nonempty collapsible `(n + 1)`-framed regular cell complex `C`
+there are a collapsible `n`-framed regular cell complex `B` and a cellular linear step
 `p : C.X → B.X` which collapses exactly the vectors of top label and keeps the labels of the
-others, shifted by `Fin.castSucc`. -/
+others, shifted by `Fin.castSucc`.  No bottom element is needed: every closed cell `Ici w` of the
+base is isomorphic to the closed cell of `C` at the lowest element over `w`. -/
 theorem exists_base {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsible)
-    {x₀ : C.X} (hx₀ : ∀ y, x₀ ≤ y) :
+    (hne : Nonempty C.X) :
     ∃ (B : FrCellComplex.{u} n) (p : C.X → B.X) (h : C.X → ℕ), IsLinearStep C.K B.K p h ∧
       (∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b) ∧
       (∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]) (hab' : B.K.IsSimplex ![p a, p b]),
         C.F.lab hab = (B.F.lab hab').castSucc) ∧
-      IsCellularMap p ∧ (∀ w, p x₀ ≤ w) ∧ B.IsCollapsible ∧
+      IsCellularMap p ∧ B.IsCollapsible ∧
       ∃ hmono : Monotone p, ∀ c : C.X,
         IsLinearStep (C.K.induce (Ici c)) (B.K.induce (Ici (p c)))
           ((show MapsTo p (Ici c) (Ici (p c)) from fun _ hx => hmono hx).restrict p _ _)
@@ -205,20 +208,41 @@ theorem exists_base {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsi
     rw [← hTF, CTower.lab_gradFraming,
       CTower.glab_cons_ne _ _ _ _ _ (L.ne_of_isSimplex_pair hab'), CTower.lab_gradFraming]
   have hK := fun σ => C.isFace_iff σ
-  obtain ⟨o, ⟨hcell, hbot, hface, hpl⟩, -, hle, hR⟩ := C.projectedCell_of_step hx₀ hL hlab
+  have hcov := C.covBy_of_fibre hlab
+  obtain ⟨o, hle, -, hcell, hface, -⟩ := hL.exists_cellular_order hK hcov
+  let _ := o
   have hfin : Finite W := Finite.of_surjective p fun w => ⟨_, hL.p_minSec w⟩
-  -- the image of the lower section is an upper set
+  have hres := hL.isLinearStep_Ici hK hcell.1 hface hcov
+  /- The lowest element over `w` is a section cell, so the image of the lower section is an
+  upper set. -/
   have hup : ∀ w u, hL.minSec w ≤ u → hL.minSec (p u) = u := by
     intro w u hu
-    have : u ∈ range hL.minSec := by
-      rcases hR with ⟨-, hr⟩ | ⟨a, -, -, -, hr⟩
-      · rw [hr]; exact mem_univ u
-      · rw [hr]
-        have : hL.minSec w ∈ range hL.minSec := mem_range_self w
-        rw [hr] at this
-        exact le_trans this hu
-    obtain ⟨w', rfl⟩ := this
-    rw [hL.p_minSec]
+    have hinj : InjOn p (Ici (hL.minSec w)) := by
+      obtain ⟨r, hr⟩ := (C.plCellular.Ici (hL.minSec w)).chainPseudomanifold
+        (⟨hL.minSec w, le_rfl⟩ : Ici (hL.minSec w))
+      rcases (hres (hL.minSec w)).injective_or_spacer (isFace_induce_iff hK _)
+        (fun y : Ici (hL.minSec w) => y.2) hr with hi | ⟨a, -, ha, -, hah, -⟩
+      · intro x hx y hy e
+        exact congrArg Subtype.val (hi (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) (Subtype.ext e))
+      · have hpa : p a.1 = w := (congrArg Subtype.val ha).trans (hL.p_minSec w)
+        have h₁ := hL.minSec_le w hpa
+        have h₂ : h (hL.minSec w) = h a.1 + 1 := hah
+        omega
+    have hmu : hL.minSec w ≤ hL.minSec (p u) := by
+      have := hL.minSec_mono hK hcov hu
+      rwa [hL.p_minSec] at this
+    exact hinj hmu hu (hL.p_minSec (p u))
+  /- The closed cells of the base are the closed cells of `C` at lowest elements. -/
+  let eIci : ∀ w : W, Ici w ≃o Ici (hL.minSec w) := fun w =>
+    { toFun := fun z => ⟨hL.minSec z, (hle w z).1 z.2⟩
+      invFun := fun u => ⟨p u, by
+        change o.le w (p u)
+        rw [hle, hup w u u.2]; exact u.2⟩
+      left_inv := fun z => Subtype.ext (hL.p_minSec z)
+      right_inv := fun u => Subtype.ext (hup w u u.2)
+      map_rel_iff' := fun {a b} => (hle a b).symm }
+  have hpl : IsPLCellular W :=
+    IsPLCellular.of_Ici fun w => (C.plCellular.Ici (hL.minSec w)).of_orderIso (eIci w).symm
   have hglab : ∀ {a b a' b' : W} (h₁ : L.IsSimplex ![a, b]) (h₂ : L.IsSimplex ![a', b']),
       a = a' → b = b' → G.lab h₁ = G.lab h₂ := by
     rintro a b _ _ h₁ h₂ rfl rfl; rfl
@@ -231,13 +255,7 @@ theorem exists_base {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsi
       F := G
       cell := fun w => by
         let m := hL.minSec w
-        let e : Ici w ≃ Ici m :=
-          { toFun := fun z => ⟨hL.minSec z, (hle w z).1 z.2⟩
-            invFun := fun u => ⟨p u, by
-              change o.le w (p u)
-              rw [hle, hup w u u.2]; exact u.2⟩
-            left_inv := fun z => Subtype.ext (hL.p_minSec z)
-            right_inv := fun u => Subtype.ext (hup w u u.2) }
+        let e : Ici w ≃ Ici m := (eIci w).toEquiv
         have he : ∀ {k : ℕ} (x : Fin (k + 1) → Ici w),
             (L.induce (Ici w)).IsSimplex x ↔ (C.K.induce (Ici m)).IsSimplex (e ∘ x) := fun x =>
           hL.isSimplex_iff_minSec hK o hle hface (Subtype.val ∘ x)
@@ -256,10 +274,9 @@ theorem exists_base {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsi
           rfl
         have : Nonempty (Ici w) := ⟨⟨w, le_rfl⟩⟩
         exact IsCollapsible.of_map_castSucc (IsCollapsible.of_equiv e he hF (C.cell m)) }
-  have : Nonempty W := ⟨p x₀⟩
-  exact ⟨B, p, h, hL, hlab, fun a b hab hab' => hlab' hab hab', hcell, hbot,
-    CTower.isCollapsible_gradFraming T' hT', hcell.1,
-    hL.isLinearStep_Ici hK hcell.1 hface (C.covBy_of_fibre hlab)⟩
+  have : Nonempty W := ⟨p hne.some⟩
+  exact ⟨B, p, h, hL, hlab, fun a b hab hab' => hlab' hab hab', hcell,
+    CTower.isCollapsible_gradFraming T' hT', hcell.1, hres⟩
 
 end FrCellComplex
 

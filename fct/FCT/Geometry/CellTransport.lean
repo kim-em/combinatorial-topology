@@ -17,6 +17,7 @@ along order isomorphisms.
 * **`IsPLCellular.of_orderIso`**: PL cellularity is invariant under order isomorphisms.
 * **`IsPLCellular.Ici`**: a closed cell `Ici a` of a PL cellular finite poset is PL cellular.  The
   retraction `x ↦ if a ≤ x then x else a` is monotone and is the identity on `Ici a`.
+* `IsPLCellular.of_Ici`: conversely, a poset whose closed cells are PL cellular is PL cellular.
 -/
 
 @[expose] public section
@@ -134,5 +135,31 @@ theorem IsPLCellular.Ici [Finite P] (h : IsPLCellular P) (a : P) : IsPLCellular 
     exact hx
   · rw [hρ x (y.2.trans (le_of_lt hx))]; rfl
   · rw [show (OrderHom.Subtype.val _) z = z.1 from rfl, hρ z.1 z.2]
+
+/-- **PL cellularity is local**: a finite poset is PL cellular when all its closed cells are. -/
+theorem IsPLCellular.of_Ici [Finite P] (h : ∀ a : P, IsPLCellular (Set.Ici a)) :
+    IsPLCellular P := by
+  classical
+  have := Fintype.ofFinite P
+  intro a
+  let ρ : P →o Set.Ici a :=
+    ⟨fun x => if hx : a ≤ x then ⟨x, hx⟩ else ⟨a, le_rfl⟩, fun x y hxy => by
+      by_cases hx : a ≤ x
+      · have hy : a ≤ y := hx.trans hxy
+        simp only [hx, hy, dite_true]; exact hxy
+      · by_cases hy : a ≤ y
+        · simp only [hx, hy, dite_true, dite_false]; exact hy
+        · simp only [hx, hy, dite_false]; exact le_rfl⟩
+  have hρ : ∀ x (hx : a ≤ x), ρ x = ⟨x, hx⟩ := fun x hx => by
+    change (if hx : a ≤ x then _ else _) = _
+    simp only [hx, dite_true]
+  obtain ⟨r, hr⟩ := h a ⟨a, le_rfl⟩
+  refine ⟨r, standardSpherePair_spanned_of_retract (OrderHom.Subtype.val _) ρ
+    (B := Ioi (⟨a, le_rfl⟩ : Set.Ici a)) (fun z hz => hz) (fun x hx => ?_) (fun z _ => ?_)
+    (fun x hx => ?_) hr⟩
+  · rw [mem_Ioi, hρ x (le_of_lt hx)]
+    exact hx
+  · rw [show (OrderHom.Subtype.val _) z = z.1 from rfl, hρ z.1 z.2]
+  · rw [hρ x (le_of_lt hx)]; rfl
 
 end FCT.Geometry
