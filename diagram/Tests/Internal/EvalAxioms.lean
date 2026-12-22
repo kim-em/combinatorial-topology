@@ -29,6 +29,7 @@ import Diagram.Internal.Eval.MergeValS
 import Diagram.Internal.Eval.GrayCohS
 import Diagram.Internal.Eval.BlkS
 import Diagram.Internal.Eval.Ichg4
+import Diagram.Internal.Eval.Resolve4I
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -799,3 +800,23 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.decodeIchg4_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.decodeIchg4_complete
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.evalIchg4' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.evalIchg4
+
+/-- info: 'Diagram.Internal.Eval.resolve4I_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.resolve4I_sound
+
+/-- info: 'Diagram.Internal.Eval.resolve4I_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.resolve4I_complete
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve4I?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve4I?_isSome
+
+/-- info: 'Diagram.Internal.Eval.evalCell4I' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCell4I
