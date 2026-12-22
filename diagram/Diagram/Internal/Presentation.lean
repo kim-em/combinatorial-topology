@@ -348,11 +348,13 @@ def cellAt (ps pt : List Pt) (b : Boundary) (c : List Height) : Except PresError
 A cancellation step `x → ⟨x.gen, zero⟩` of an invertible generator is unlabelled and keeps the
 label of the incidence it is composed with: for each port `l` of `g`, `x → g` labelled `l`
 followed by `g → g⁰` is labelled `l` (if `g` is invertible), and `h → h⁰` followed by `h⁰ → g`
-labelled `l` is labelled `l` (if the generator `h` at port `l` is invertible).  No rows for a
-directed signature. -/
+labelled `l` is labelled `l` (if the generator `h` at port `l` is invertible), and two
+cancellation steps of `g` compose to one (if `g` is invertible).  No rows for a directed
+signature. -/
 def cancelRows (sig : Signature) (g : Gen) (ports : List (FrameLabel × Gen)) (inv : Bool) :
     List LabelRule :=
-  (if inv then ports.map fun (l, _) => ⟨some l, g, none, g, some l⟩ else []) ++
+  (if inv then ports.map (fun (l, _) => ⟨some l, g, none, g, some l⟩) ++ [⟨none, g, none, g, none⟩]
+    else []) ++
     (ports.filter fun (_, h) => isInvertible sig h).map fun (l, h) => ⟨none, h, some l, g, some l⟩
 
 /-- Compile one positive-dimensional cell: entry, rows and atomic double cone.  `inv` is

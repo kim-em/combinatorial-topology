@@ -183,8 +183,10 @@ later, with the same prefix.
 
 In the kernel (`Diag.check`, level zero) a point of a directed generator must be positive
 (`ErrorKind.orientation`, Conventions `type/orientation`), and the only incidence between equal
-generators is the *cancellation step* `α → α⁰` of an invertible `α` (unlabelled; its label rows are
-computed with the other rows, `cancelRows`). Typed checking with the signature's own invertible
+generators is the *cancellation step* `α^o → α^o'` of an invertible `α`, between any two
+orientations `o ≠ o'` (unlabelled; homotopy-rs's `Rewrite0::new(d, apex, None)`; its label rows are
+computed with the other rows, `cancelRows`). Two cancellation steps back to the start compose to
+the identity, as in homotopy-rs. Typed checking with the signature's own invertible
 generators is `LocalTypedP` (`checkLocalP`); for a directed signature it is `LocalTyped`.
 
 In a `diagram internal` block, `attach α⁻¹ at b [#k]` attaches the inverse of an invertible `α`

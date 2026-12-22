@@ -37,7 +37,7 @@ theorem eq_id_of_dim0 {f : LMor} (hf : (labLevel sig).MorOK f) (h : f.2.2.gen.di
     simp only at h k
     rcases k with k | ⟨d, -⟩
     · obtain ⟨hb, -, -, -, hd⟩ := isCancel_iff.mp k
-      rw [hb] at h; simp only at h; omega
+      rw [hb] at h; omega
     · omega
 
 section Fibre

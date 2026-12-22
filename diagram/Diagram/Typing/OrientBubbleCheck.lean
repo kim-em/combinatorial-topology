@@ -140,6 +140,10 @@ theorem dirId_coneOver0 (hinv : isInvertible sig g = true) (hd : 0 < g.dim)
     rcases k with k | ⟨-, k⟩
     · simp [isCancel] at k
     · exact k
+  have hyz : y ≠ ⟨g, .zero⟩ := by
+    rcases k with k | ⟨d, -⟩
+    · simp [isCancel] at k
+    · intro e; subst e; exact Nat.lt_irrefl _ d
   have hy : zeroG g y = y := hfy
   obtain ⟨e, he⟩ := findGen_of_inv hinv
   refine ⟨(Rew0.step ⟨g, .pos⟩ ⟨g, .zero⟩ none : Rew0), rfl, fun h => Rew0.noConfusion h, ?_, ?_⟩
@@ -150,7 +154,7 @@ theorem dirId_coneOver0 (hinv : isInvertible sig g = true) (hd : 0 < g.dim)
     simp [isCancel, hinv, hd]
   · show (ops0 sig).comp y (.step y ⟨g, .pos⟩ (some l)) (.step ⟨g, .pos⟩ ⟨g, .zero⟩ none) =
       .ok (r0map (zeroG g) (.step y ⟨g, .pos⟩ (some l)))
-    simp [ops0, hrow _ _ hlab, r0map, hy, zeroG_apex]
+    simp [ops0, hrow _ _ hlab, r0map, hy, zeroG_apex]; exact hyz
 
 /-- **The directed identity of the apex of a cone** is checked onto the zero-transformed apex,
 and composing the cone with it zero-transforms the cone. -/
@@ -219,7 +223,6 @@ theorem dirId_coneOver (hinv : isInvertible sig g = true)
       have := slicesAux_mapC H _ _ _ hsl'
       rw [hsrc, hcsf, hsl'] at this
       exact fix_of_map (Except.ok.inj this).symm
-    have hkz : ∀ s ∈ sl, KZ g m s := fun s hs => (kz_of_fix zeroG_ne m).2 s (hslf s hs)
     have hys : X.source ∈ sl := by
       rw [← e0]; exact getD_mem_of_lt (by omega)
     have hls : last ∈ sl := List.mem_of_getLast? hlast
@@ -234,12 +237,10 @@ theorem dirId_coneOver (hinv : isInvertible sig g = true)
     have eB : oriT .zero m tb = rlR (zeroG g) m tb :=
       oriAbove_coneOver sig₀ g hσ (o := .zero) (zeroG_apex g) m (by omega) m _ lab _ tb (hslf _ hls) htb
     have kT : (ops sig m).checkR (rlR (zeroG g) m tf) X.source = .ok (rlD (zeroG g) m a') := by
-      have := zero_checkR hinv (hgood _ hys) (hkz _ hys)
-        (kz_coneOver sig₀ m _ lab _ tf (hkz _ hys) htf) h1
+      have := zero_checkR hinv (hgood _ hys) h1
       rwa [hsrc] at this
     have kB : (ops sig m).checkR (rlR (zeroG g) m tb) last = .ok (rlD (zeroG g) m a') := by
-      have := zero_checkR hinv (hgood _ hls) (hkz _ hls)
-        (kz_coneOver sig₀ m _ lab _ tb (hkz _ hls) htb) h2
+      have := zero_checkR hinv (hgood _ hls) h2
       rwa [hslf _ hls] at this
     have fa : (ops sig m).fwd tf X.source = .ok a' := fwdSound_ops sig m _ _ _ h1
     have ba : (ops sig m).bwd tb a' = .ok last := bwdComplete_ops sig m _ _ _ h2
@@ -302,12 +303,10 @@ theorem dirId_coneOver (hinv : isInvertible sig g = true)
         · rename_i hk
           have r0 := regsOf_chain (o := ops sig m) 0 X.cospans 0 sings regs (by simpa using h5)
             (fun h => hk (by rw [h]; rfl))
-          have r1 := regsOf_ext (compExtS sig g m).2 0 0 _ _ _ r0
-          have hgS : GoodSl (opsS sig g m) (fun _ => True) sl :=
-            fun s hs => ⟨(reflS sig g m).checkD s (hgood s hs) (hkz s hs), trivial⟩
-          have r2 := regsOf_map (ctxS hinv m) hgS 0 0 _ _ _ r1
+          have hgS : GoodSl (ops sig m) (fun _ => True) sl := fun s hs => ⟨hgood s hs, trivial⟩
+          have r2 := regsOf_map (ctxZ hinv m) hgS 0 0 _ _ _ r0
           rw [map_fix hslf, hcsf] at r2
-          exact regsOf_ext (compExtS sig g m).1 0 0 _ _ _ r2
+          exact r2
       have hC : isIdentityBody (ops sig m) (bmap (rlR (zeroG g) m) body) = false := by
         rw [isIdentityBody_map H]; exact hid
       have ebody : bmap (rlR (zeroG g) m) body = ⟨X.cospans,
@@ -565,12 +564,11 @@ theorem bubble_check {g : Gen} {n : Nat} {cg : Diag (n + 1)} (hc : coneOf P g = 
     h3 hσt hB h4
   obtain rfl : w0 = w0' := Except.ok.inj (hw0.symm.trans hw0')
   -- zero-transformed legs
-  have hkz := (kz_of_fix (g := g) zeroG_ne n).2
   have i1 : (ops P.sig n).checkR (rlR (zeroG g) n F) s = .ok (rlD (zeroG g) n S') := by
-    have := zero_checkR hinv hcs (hkz s hσs) (kz_coneOver sig₀ n s ls [] F (hkz s hσs) hF) h1
+    have := zero_checkR hinv hcs h1
     rwa [hσs] at this
   have i2 : (ops P.sig n).checkR (rlR (zeroG g) n Bw) t' = .ok (rlD (zeroG g) n S') := by
-    have := zero_checkR hinv h3 (hkz t' hσt) (kz_coneOver sig₀ n t' lt [] Bw (hkz t' hσt) hB) h4
+    have := zero_checkR hinv h3 h4
     rwa [hσt] at this
   -- flipping
   have Hφ := ctxOK_rl P.sig (flipG_gen g) (flipG_inj g) (flipG_oriOK (Or.inl hinv))
