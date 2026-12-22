@@ -103,6 +103,8 @@ marker is a no-op.
 - The editor panel lists only steps that check. A rejected rule (for example swapped antipode
   ports) is left out silently. The explanation comes from Lean when the step is typed (step 3 of
   each item), with the goal and the file unchanged.
-- The editor inserts layer tactics (`diagram_rw … at i j`, `action_* … at i j`), not block steps.
-  `Diagram.Widget.EditAction.toBlockStep` renders monoidal steps as block steps, but there is no
-  panel button for it yet.
+- A marker written as a tactic inserts layer tactics (`diagram_rw … at i j`, `action_* … at i j`).
+  Written as a step of a `diagram conventional` block, the marker inserts block steps instead
+  (`lhs apply (HopfObj.antipode_left B)`; tested on R3 in `widget/test/fixtures/BlockR3.lean`).
+  Block steps exist for monoidal and bicategory goals only: in an action block (R4) the panel
+  offers no step, and the action-mode commands are typed.

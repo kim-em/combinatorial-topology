@@ -39,7 +39,7 @@ class Doc {
     const w = ws.widgets.find(w => w.id === 'Diagram.Widget.DiagramPanel')
     assert.ok(w, `no DiagramPanel widget at ${needle}`)
     const g = await this.call(pos, 'Lean.Widget.getInteractiveGoals', { textDocument: { uri: this.uri }, position: pos })
-    return { pos, marker: w.props.marker, goals: g?.goals ?? [] }
+    return { pos, marker: w.props.marker, block: w.props.block, goals: g?.goals ?? [] }
   }
   async scene(panel) {
     const s = await this.call(panel.pos, NS + 'rpcScene', { protocol: P, goals: panel.goals, marker: panel.marker })
@@ -47,8 +47,8 @@ class Doc {
     return s
   }
   /** Select (`[side, i, j]` for layers `i..j`, or a `Selection` object), pick the candidate with
-   * tactic text `tactic`, and accept it. */
-  async step(sel, tactic) {
+   * tactic text `tactic` (with `block`: whose block step is `tactic`), and accept it. */
+  async step(sel, tactic, block = false) {
     const panel = await this.panelAt('diagram?')
     const scene = await this.scene(panel)
     const g = scene.goals[0]
@@ -59,12 +59,14 @@ class Doc {
       protocol: P, goals: panel.goals, marker: panel.marker, goalIndex: 0, fingerprint: g.fingerprint,
       selection,
     })
-    const c = r.candidates.find(c => c.result.tactic === tactic)
-    assert.ok(c, `no candidate '${tactic}' for ${sel}; got ${JSON.stringify(r.candidates.map(c => c.result.tactic))}`)
+    const text = c => block ? c.block : c.result.tactic
+    const c = r.candidates.find(c => text(c) === tactic)
+    assert.ok(c, `no candidate '${tactic}' for ${sel}; got ${JSON.stringify(r.candidates.map(text))}`)
     const pe = await this.call(panel.pos, NS + 'rpcPrepareEdit', {
       protocol: P, docVersion: scene.docVersion, goals: panel.goals, marker: panel.marker, goalIndex: 0,
-      fingerprint: g.fingerprint, action: c.action,
+      fingerprint: g.fingerprint, action: c.action, ...(block ? { block: true } : {}),
     })
+    assert.equal(pe.tactic, tactic)
     assert.equal(pe.edit.textDocument.version, this.version, 'edit is versioned with the current document')
     await this.setText(applyEdits(this.text, pe.edit.edits))
     log(`✓ ${JSON.stringify(sel)} → ${tactic}  (${r.candidates.length} checked candidate(s))`)
@@ -191,6 +193,37 @@ async function r3p(lean) {
   assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
   assert.ok(!/ at \d/.test(doc.text.split('theorem')[1]), 'no positional ranges in the script')
   await checkReplay(lean, doc, 'R3p')
+}
+
+async function blockR3(lean) {
+  console.log('R3 left branch inside a conventional block (block steps)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'BlockR3.lean'))
+  await doc.open()
+  const p0 = await doc.panelAt('diagram?')
+  assert.equal(p0.block, true, 'the marker inside the block says so')
+  const s0 = await doc.scene(p0)
+  assert.deepEqual(s0.goals[0].sides[0].layers.map(l => l.label), ['Δ', 'f', '𝒮', 'f', 'μ'])
+  // the candidates carry their block steps; `close` has none (the block ends with it)
+  const r = await doc.call(p0.pos, NS + 'rpcSuggest', {
+    protocol: P, goals: p0.goals, marker: p0.marker, goalIndex: 0, fingerprint: s0.goals[0].fingerprint,
+    selection: { side: 'lhs', layers: [3] },
+  })
+  const blocks = r.candidates.map(c => c.block).filter(b => b !== undefined && b !== null)
+  assert.ok(blocks.includes('lhs exchange at 3..4'), JSON.stringify(blocks))
+  await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
+    protocol: P, docVersion: s0.docVersion, goals: p0.goals, marker: p0.marker, goalIndex: 0,
+    fingerprint: s0.goals[0].fingerprint, action: { kind: 'close', side: 'lhs', i: 0, j: 0, rule: 0, symm: false },
+    block: true,
+  }), '`close` as a block step')
+  log('✓ candidates carry their block steps:', JSON.stringify(blocks))
+  await doc.step({ side: 'lhs', layers: [1, 2, 4] }, 'lhs apply ← (IsComonHom.hom_comul f)', true)
+  await doc.step(['lhs', 2, 4], 'lhs apply (HopfObj.antipode_left B)', true)
+  await doc.step(['lhs', 1, 2], 'lhs apply (IsComonHom.hom_counit f)', true)
+  // the goal is now coherent: the user deletes the marker line, and the block's `close` checks
+  await doc.setText(doc.text.replace(/\n *diagram\? \[[^\n]*/, ''))
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  assert.ok(!/ at \d/.test(doc.text.split('theorem')[1]), 'no positional ranges in the script')
+  await checkReplay(lean, doc, 'BlockR3')
 }
 
 async function reader(lean) {
@@ -587,7 +620,7 @@ try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
-  const parts = { r3, r4, r1, r3p, reader, replace, view, iedit, imoves, ismooth }
+  const parts = { r3, r4, r1, r3p, blockR3, reader, replace, view, iedit, imoves, ismooth }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {

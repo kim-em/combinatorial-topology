@@ -75,6 +75,13 @@ block `diagram conventional using T …`.  Kinds outside the block grammar (`rew
 through a crossing, `insert`, `pattern` with `occ`/`including`, the action fragment) are refused, so
 a script that needs them keeps the tactic-line form.
 
+**The marker inside a block.**  Written as a step of a `diagram conventional` block, the marker
+(`diagramBlockMarker`, an extension step of `Diagram.Tactic.Block`) shows the same panel on the
+block's current goal, and the panel's Insert button then writes `toBlockStep`'s line (each
+candidate carries it as `Candidate.block?`).  The step is checked as its tactic line, which is
+what the block lowers it to.  `close` has no block step there: the block already ends with it,
+so the user deletes the marker line to finish.
+
 Everything in this file is independent of the RPC layer so it can be tested headlessly.
 -/
 
@@ -641,6 +648,10 @@ syntax (name := diagramEditorMarker) "diagram?" (" [" term,* "]")? : tactic
 
 -- The marker leaves the goal unchanged on purpose.
 allow_unused_tactic Diagram.Widget.diagramEditorMarker
+
+/-- The marker as a step of a conventional block (`Diagram.Tactic.Block`, extension steps): the
+editor then inserts block steps (`EditAction.toBlockStep`) instead of tactic lines. -/
+syntax (name := diagramBlockMarker) "diagram?" (" [" term,* "]")? : diagramConvStep
 
 /-- Rule texts of a marker, as written in the source. -/
 def markerRules (src : String) (stx : Syntax) : Array String :=

@@ -13,7 +13,8 @@ public import Diagram.Widget.Replace
 Writing `diagram? [rule₀, rule₁, …]` as a tactic step shows the `DiagramPanel` in the InfoView
 while the cursor is on it.  The panel renders the scene of each goal as an SVG string diagram,
 lets the user select layers, asks the server for checked candidate steps, and inserts the chosen
-step as one tactic line before the marker.
+step as one tactic line before the marker.  Written as a step of a `diagram conventional` block,
+the marker inserts block steps instead (`MarkerProps.block`, `EditParams.block?`).
 
 RPC methods (all take the panel's `goals`, so they run in the goals' own `ContextInfo`):
 
@@ -46,6 +47,8 @@ open Lean Server Elab Meta
 /-- Props saved by the marker; the panel also receives the standard `PanelWidgetProps`. -/
 structure MarkerProps where
   marker : Lsp.Range
+  /-- The marker is a step of a conventional block: the panel inserts block steps. -/
+  block : Bool := false
   deriving ToJson, FromJson
 
 /-- The scene document, with the information needed to request edits. -/
@@ -81,6 +84,9 @@ structure SuggestParams where
 structure Candidate where
   action : EditAction
   result : CheckResult
+  /-- The same step in the conventional block grammar (`EditAction.toBlockStep`), if it has one
+  (and is not `close`, which a block already ends with). -/
+  block? : Option String := none
   deriving ToJson, FromJson
 
 structure SuggestResponse where
@@ -96,6 +102,8 @@ structure EditParams where
   goalIndex : Nat
   fingerprint : String
   action : EditAction
+  /-- Insert the block step (`Candidate.block?`) instead of the tactic line. -/
+  block? : Option Bool := none
   deriving RpcEncodable
 
 structure UndoParams where
@@ -134,6 +142,13 @@ def withGoal {α} (goals : Array Widget.InteractiveGoal) (goalIndex : Nat) (mark
   | .ok a => return a
   | .error e => reject e
 
+/-- The block step of an action, for insertion before a marker inside a block.  `close` is
+refused: the block already ends with it (delete the marker instead). -/
+def blockStepOf (a : EditAction) (mode : String) (rules : Array String) : Except String String :=
+  if a.kind == "close" then
+    .error "the block already ends with `close`; delete the marker line to finish"
+  else a.toBlockStep mode rules
+
 @[server_rpc_method]
 def rpcScene (p : SceneParams) : RequestM (RequestTask Scene) := RequestM.asTask do
   checkProtocol p.protocol
@@ -165,7 +180,9 @@ def rpcSuggest (p : SuggestParams) : RequestM (RequestTask SuggestResponse) := R
       return { candidates := #[], error? := some "the goal changed; refresh the scene" }
     let key := s!"{doc.meta.uri}@{doc.meta.version}@{p.marker.start.line}:{p.marker.start.character}#{p.goalIndex}"
     let cs ← suggestFor g rules nMarker p.selection (cacheKey? := some key)
-    return { candidates := cs.map fun (a, r) => { action := a, result := r } }
+    let mode ← goalMode g
+    return { candidates := cs.map fun (a, r) =>
+      { action := a, result := r, block? := blockStepOf a mode rules |>.toOption } }
 
 @[server_rpc_method]
 def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := RequestM.asTask do
@@ -174,15 +191,24 @@ def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := Requ
   if doc.meta.version != p.docVersion then
     reject s!"stale document: the request was made for version {p.docVersion}, \
       the document is at version {doc.meta.version}"
+  let block := p.block?.getD false
   let r ← withGoal p.goals p.goalIndex p.marker fun g rules _ => do
     let fp ← goalFingerprint g
     if fp != p.fingerprint then return .error "the goal changed since the scene was computed"
-    planAction g rules p.action
+    -- the block step lowers to the checked tactic line (`Diagram.Tactic.Block`)
+    let step : Option String ← if block then
+        match blockStepOf p.action (← goalMode g) rules with
+        | .ok t => pure (some t)
+        | .error e => return Except.error e
+      else pure none
+    match ← planAction g rules p.action with
+    | .error e => return Except.error e
+    | .ok res => return Except.ok (step.getD res.tactic)
   match r with
   | .error e => reject e
-  | .ok res =>
-    match planTextEdit doc.meta.uri doc.meta.version doc.meta.text p.marker res.tactic
-        (replace := p.action.kind == "close") with
+  | .ok text =>
+    match planTextEdit doc.meta.uri doc.meta.version doc.meta.text p.marker text
+        (replace := !block && p.action.kind == "close") with
     | .ok e => return e
     | .error e => reject e
 
@@ -248,5 +274,12 @@ def evalDiagramEditorMarker : Tactic.Tactic := fun stx => do
   let some marker := (← getFileMap).lspRangeOfStx? stx | return
   Widget.savePanelWidgetInfo DiagramPanel.javascriptHash
     (pure <| toJson ({ marker } : MarkerProps)) stx
+
+/-- The marker inside a conventional block: the same panel, inserting block steps. -/
+@[tactic diagramBlockMarker]
+def evalDiagramBlockMarker : Tactic.Tactic := fun stx => do
+  let some marker := (← getFileMap).lspRangeOfStx? stx | return
+  Widget.savePanelWidgetInfo DiagramPanel.javascriptHash
+    (pure <| toJson ({ marker, block := true } : MarkerProps)) stx
 
 end Diagram.Widget
