@@ -30,7 +30,7 @@ public import FCT.Truss.TopReflection
 public import FCT.Truss.TowerNormalForm
 public import FCT.Truss.NormalTower
 public import FCT.Truss.DenseComparison
-public import FCT.Truss.DenseTowerComparisonTop
+public import FCT.Truss.DenseTowerComparisonMain
 public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
 public import FCT.Truss.ZIterFaces
@@ -103,7 +103,11 @@ coarsenings at height one (`FCT.Truss.DenseTowerComparison`), with the total gra
 coarsening whose target presents its target (`FCT.Truss.DenseTowerComparisonRec`), which preserves and reflects the order
 (`FCT.Truss.DenseTowerComparisonOrder`, `FCT.Truss.DenseTowerComparisonReflect`), so that, once diagram's
 normaliser corresponds to some outgoing coarsening, the terminal ones are those corresponding to it
-(`FCT.Truss.DenseTowerComparisonTop`); stratified towers, whose labels are connected-quotient maps, and
+(`FCT.Truss.DenseTowerComparisonTop`), with the descent of fibrewise-open towers along bundle coarsenings
+through their snoc classifiers (`FCT.Truss.DenseTowerComparisonClass`) and every diagram tower coarsening
+corresponding to an outgoing coarsening, so that the normaliser is realised (`FCT.Truss.DenseTowerComparisonSurj`), and hence, at every height, the order
+of outgoing coarsenings is diagram's order of tower coarsenings, FCT's terminal coarsening is diagram's normaliser
+and its target is presented by diagram's normal form `NF` (`FCT.Truss.DenseTowerComparisonMain`); stratified towers, whose labels are connected-quotient maps, and
 descent of stratifications along coarsenings, DD 5.3.60 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
 confluence without termination, the open case of DD 5.3.60 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
 normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`), termination of coarsening

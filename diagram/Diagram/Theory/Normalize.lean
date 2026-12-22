@@ -195,6 +195,7 @@ The decision theorem for dense diagrams of every dimension (N4: `Equivalent L n`
 `TowerN` (per-position cross labels) fails `Compat` even for lawful labels
 (`Tests.Normalize.TowerNLawful`); lawful towers use the dense encoding of `ZTower`, whose
 normal form `normalizeZ` is HRV normalisation in every dimension
-(`Relative.normZ_rigid_eq_normalizeZ`).  A comparison with FCT's `LSTower.exists_isTop'` is
-not proved.
+(`Relative.normZ_rigid_eq_normalizeZ`).  The comparison with FCT's `LSTower.exists_isTop'` lives in
+`fct` (`FCT.Truss.DenseTowerComparisonMain`, which imports this library): over `catLevel C` FCT's
+terminal coarsening corresponds to `TC.N` and its target is presented by `NF`.
 -/
