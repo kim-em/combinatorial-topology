@@ -6,6 +6,7 @@ public import FCT.Mesh.Bundle
 public import FCT.Mesh.Limits
 public import FCT.Mesh.Pullback
 public import FCT.Mesh.Compact
+public import FCT.Mesh.Trivialize
 
 /-! Meshes: framed stratified realizations (Dorn–Douglas, *Framed combinatorial topology*,
 Chapter 4, AMS numbering). -/
