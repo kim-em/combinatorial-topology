@@ -28,6 +28,7 @@ command     ::= "select" selector
               | "expand" "at" end height height ("forward" | "backward") "smooth"? ("in" height+)? ("#" num)?
                                                  -- internal only (K5); "#k": k-th checked candidate, 1-based
               | "normalize" profile              -- conventional: with a side; internal: on the current cell (NORM)
+              | "diagram?" ("[" term,* "]")?     -- conventional only, no side: the editor marker (§2)
 terminal    ::= "close"                          -- conventional
               | "normalize" profile              -- conventional, without a side (NORM)
               | "finish" term                    -- internal
@@ -361,11 +362,29 @@ diagrams (atoms identified up to reducible defeq):
   and naturality of the crossings of bundles (`Base`). A refutation reads both sides in the free
   symmetric monoidal category, as terms on the strands and the atoms without outputs, and
   checks that the readings differ (`Coupon.not_equiv_of_refutes`): the sides are different
-  string diagrams. A proof pushes every atom with one output wire up through the crossings of
+  string diagrams. When the string diagrams agree, a second refutation reads both sides in
+  graded modules with the braiding of a bicharacter, which sees over and under
+  (`Diagram.Decide.Coupon.Link`): every strand carries a charge, conserved by the atoms, and a
+  crossing of charges `a`, `b` contributes the phase `a ⊗ b` (`-(b ⊗ a)` if inverse). Different
+  phases are different braidings (`Link.not_equiv_of_refutes`); this separates, for example, a
+  crossing from its inverse below a multiplication, a pairing or above a copairing, and a full
+  twist from the identity. The charges are the most general ones under which no atom without
+  outputs receives a nonzero charge. The phases see each pair of strands' linking, not the
+  non-abelian part of a braid: a commutator of pure braids below an atom is not separated. A
+  proof pushes every atom with one output wire up through the crossings of
   its output, and every other atom with one input wire down through the crossings of its input
   (a unit or a counit absorbs the crossing), by naturality and interchange; the pushed sides are
-  then joined by coherence, interchange or the Yang–Baxter search below. When the sides are the
-  same string diagram but the pushed braidings are not matched, the answer is inconclusive.
+  then joined by coherence, interchange or the Yang–Baxter search below. Before the search, both
+  sides are sorted by interchange (atoms below the crossings they do not touch, the left one of
+  two atoms first); when the sorted sides have the same atoms at the same places, the braids
+  between consecutive atoms are decided one by one in the braid group, as above. When the sides
+  are the same string diagram with the same phases but the braidings are not matched, the answer
+  is inconclusive. The other atoms move by whole bundles: a pairing absorbs a strand crossing
+  its inputs, a copairing one crossing its outputs, and an atom with at least two inputs and two
+  outputs trades a crossing of its outputs above it for one of its inputs below it. The pushed
+  form is not canonical: only bundle crossings that are consecutive crossings of one sign next to
+  the atom are moved, and a crossing that commutes with an atom only after a braid relation
+  stays on its side.
   Otherwise, `braided` is `planar` plus far commutation and Yang–Baxter on the crossings of the
   sign of the first one (`Diagram.Decide.Braid`), and a failure there is inconclusive.
 
@@ -432,12 +451,58 @@ a pattern `(t) #k` is matched factor by factor against consecutive layers by `is
 a wildcard; `(A ⊴ₗ γ[B,M])` names the inner action of R4. In `exchange f… past s` the word
 `past` is the last identifier of the list.
 
-Rationale: R4's `mul_smul` is edited on the right side under the action (PLAN §8.4). The block
-replaces the numeric `action_* … at i j` steps of the re-proof:
+Rationale: R4's `mul_smul` is edited on the right side under the action (PLAN §8.4). In the
+script `Tests/Demos/R4.lean` the block replaces the numeric `action_* … at i j` steps of the
+layer-tactic form (`Tests/Widget/ReplayR4.lean`):
 `rhs exchange f past (A ⊴ₗ γ[B,M])`, `rhs apply (ModObj.assoc_flip M)`, `lhs collect scalars`,
-`lhs apply (IsMonHom.mul_hom f) under action`, `lhs exchange under action`, `close`.
+`lhs apply (IsMonHom.mul_hom f) under action`, `lhs exchange under action`, `close`. The re-proof
+`Tests/Reproofs/R4ScalarRestriction.lean` edits the right side only: after `assoc_flip`,
+`rhs collect scalars` and `rhs apply ← (IsMonHom.mul_hom f) under action` give
+`(μ ≫ f) ⊵ₗ M ≫ γ`, which `close` identifies with the left side.
 The `reassociate` and `collect scalars f f` of the §8.4 sketch are not needed, because the action
 redisplay reassociates.
+
+### Conventional mode: the editor marker `diagram?` as a step
+
+The editor marker `diagram? [r₀, r₁, …]` (`Diagram.Widget.diagramBlockMarker`, declared in
+`Diagram/Widget/Edit.lean`) is also a step of a conventional block. It needs `import
+Diagram.Widget`; without it the block does not parse. It takes no side and no selector, and the
+rule list is optional. The block runs a step of a syntax kind it does not elaborate itself as
+the tactic that kind elaborates to (an *extension step*); the marker is the one such step. An
+extension step must leave the goal unchanged, otherwise the block fails with
+`unsupported/syntax`, and it keeps the current selection.
+
+| Command | Judgment | Precondition | Postcondition |
+|---|---|---|---|
+| `diagram? [rules]` | none | not the last step (a block ends with a terminal; otherwise `unsupported/open-block`) | goal and selection unchanged; the editor panel is attached to the marker |
+
+The marker proves nothing, so a block with the marker checks exactly when it checks without it.
+While the cursor is on the marker, the InfoView shows the diagram editor (`DiagramPanel`) on
+the block's goal at that step, with `block` set in its props. The palette is the marker's
+rules, as written, followed by the laws of the template registry (`ruleTable`). The panel
+offers only the checked candidates that have a block step (`EditAction.toBlockStep`):
+`side exchange at i..i+1`, `side apply ←? r at i..j` and the pattern-directed `side apply ←? r`
+(no chosen occurrence), on monoidal and bicategory goals. A rule that is not an identifier is
+written in parentheses, `(r)`. The other checked candidates are counted under the list; they
+need a tactic line outside the block. `close` is not offered, since the block already ends with
+a terminal; delete the marker line to finish. `toBlockStep` does not cover action-mode goals,
+so there the panel offers no steps.
+
+Each candidate is checked as its tactic line (§3), which is what the block lowers the step to.
+Insert writes the step as a new line above the marker, at the marker's indentation, so the
+marker then shows the goal after the inserted step. Example (`Tests/Demos/EditBlockR3.lean`):
+
+```
+    diagram conventional using HopfMonoid
+      lhs apply ← (IsComonHom.hom_comul f)
+      diagram? [HopfObj.antipode_left B, HopfObj.antipode_right B, IsComonHom.hom_counit f]
+      lhs apply (HopfObj.antipode_left B)
+      lhs apply (IsComonHom.hom_counit f)
+      close
+```
+
+The marker is not accepted in internal blocks. As a tactic outside a block (`diagram? [rules]`
+on its own line), the same marker inserts tactic lines instead (`docs/ClickThrough.md`).
 
 ## 3. Elaboration targets (conventional mode)
 
@@ -459,6 +524,7 @@ redisplay reassociates.
 | `side normalize planar` / `braided` | `planarNormalize` on the side; for a braid of single strands, `braidNormalize?` (Garside's normal form); with beads, `beadNormalize?`; with other atoms, `couponNormalize?` |
 | action mode: `side normalize action` | the side's `reifyA` display (`Term.denote_toPath`) |
 | `decide p?` | `planar`: `decideLayered`; `braided`: `decideBraided`, as for `normalize braided` |
+| `diagram? [rules]` | the marker tactic (`Diagram.Widget.diagramBlockMarker`): goal unchanged |
 
 The action fragment uses the `action_*` counterparts with the same index conventions. A named
 pattern selector is resolved to a layer range first, with explicit tie-breaking
@@ -508,6 +574,7 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `unsupported/action` | an action-only command in a monoidal block | `` `{command}` is not supported in monoidal mode yet `` |
 | `unsupported/slide` | `slide` in an action block | `` `slide` is not supported in action mode yet `` |
 | `unsupported/syntax` | `exchange f… s` without `past` | ``expected `exchange f… past s` `` |
+| `unsupported/syntax` | an extension step (such as `diagram?`) that changes the goal | `an extension step must leave the goal unchanged` |
 | `unsupported/<feature>` | command or mode not implemented | `{command} is not supported in {mode} mode yet` |
 
 The C0 layer tactics should adopt these codes in their messages (currently `diagram: …` /

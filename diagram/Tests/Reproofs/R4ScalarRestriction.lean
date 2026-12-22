@@ -44,7 +44,7 @@ theorem one_smul (M : D) [ModObj B M] :
     lhs apply (ModObj.one_smul M)                    -- (λₗ M).hom
     close
 
-/-- The multiplication law of the restricted action, edited from the right side. -/
+/-- The multiplication law of the restricted action, edited from the right side into the left. -/
 theorem mul_smul (M : D) [ModObj B M] :
     μ[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) =
       (αₗ A A M).hom ≫ A ⊴ₗ (f ⊵ₗ M ≫ γ[B,M]) ≫ (f ⊵ₗ M ≫ γ[B,M]) := by
@@ -52,10 +52,8 @@ theorem mul_smul (M : D) [ModObj B M] :
   diagram conventional using ModuleObject
     rhs exchange f past (A ⊴ₗ γ[B,M])               -- f past the inner action
     rhs apply (ModObj.assoc_flip M)                  -- … ≫ (αₗ B B M).inv ≫ μ ⊵ₗ M ≫ γ
-    -- lhs: the two scalars over `M` are one scalar; apply `mul_hom` under the action
-    lhs collect scalars                              -- (μ ≫ f) ⊵ₗ M ≫ γ
-    lhs apply (IsMonHom.mul_hom f) under action      -- (f ▷ A ≫ B ◁ f ≫ μ) ⊵ₗ M ≫ γ
-    lhs exchange under action                        -- (A ◁ f ≫ f ▷ B ≫ μ) ⊵ₗ M ≫ γ
+    rhs collect scalars                              -- (A ◁ f ≫ f ▷ B ≫ μ) ⊵ₗ M ≫ γ
+    rhs apply ← (IsMonHom.mul_hom f) under action    -- (μ ≫ f) ⊵ₗ M ≫ γ
     close                                            -- coherence of the action
 
 /-- `Mod.scalarRestriction`, rebuilt from the two laws. -/
@@ -74,12 +72,11 @@ lemma scalarRestriction_hom
     IsModHom A g :=
   letI := Mod.scalarRestriction f M
   letI := Mod.scalarRestriction f N
-  { smul_hom := by
-      -- lhs: f ⊵ₗ M, γ, g        rhs: A ⊴ₗ g, f ⊵ₗ N, γ
-      diagram conventional using ModuleObject
-        rhs exchange f past (A ⊴ₗ g)                 -- f ⊵ₗ M ≫ B ⊴ₗ g ≫ γ
-        rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
-        close }
+  -- lhs: f ⊵ₗ M, γ, g        rhs: A ⊴ₗ g, f ⊵ₗ N, γ
+  { smul_hom := by diagram conventional using ModuleObject
+      rhs exchange f past (A ⊴ₗ g)                   -- f ⊵ₗ M ≫ B ⊴ₗ g ≫ γ
+      rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
+      close }
 
 /-- The same, for the rebuilt structure. -/
 lemma scalarRestriction_hom'
@@ -89,11 +86,10 @@ lemma scalarRestriction_hom'
     IsModHom A g :=
   letI := scalarRestriction f M
   letI := scalarRestriction f N
-  { smul_hom := by
-      diagram conventional using ModuleObject
-        rhs exchange f past (A ⊴ₗ g)
-        rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
-        close }
+  { smul_hom := by diagram conventional using ModuleObject
+      rhs exchange f past (A ⊴ₗ g)
+      rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
+      close }
 
 /-! ## Statement checks -/
 
