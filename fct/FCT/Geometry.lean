@@ -66,6 +66,7 @@ public import FCT.Geometry.Proframe
 public import FCT.Geometry.FrameRestrict
 public import FCT.Geometry.FramedComplex
 public import FCT.Geometry.FramedCollapse
+public import FCT.Geometry.Proframing
 
 /-!
 # Geometric FCT
@@ -154,5 +155,6 @@ proframes of simplices with the gradient and integral, DD Obs 3.2.23 (`FCT.Geome
 and their restriction to faces, DD Obs 3.2.20 (`FCT.Geometry.FrameRestrict`), and framed ordered
 simplicial complexes and framed maps, DD §1.2 (`FCT.Geometry.FramedComplex`), and framed elementary
 collapses and framed collapsibility, DD Lemma 1.2.29 and Def 1.2.31
-(`FCT.Geometry.FramedCollapse`).
+(`FCT.Geometry.FramedCollapse`), and proframings of complexes with their gradient framings, DD
+Def 3.2.25 and 3.2.30 (`FCT.Geometry.Proframing`).
 -/
