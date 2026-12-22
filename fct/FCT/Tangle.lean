@@ -56,6 +56,7 @@ public import FCT.Tangle.MorseTangle
 public import FCT.Tangle.MorseReplacement
 public import FCT.Tangle.CurveBoundary
 public import FCT.Tangle.CurveMorse
+public import FCT.Tangle.PointTangle
 
 /-!
 # Globular tangles (Wei Chapter 4)
@@ -74,6 +75,7 @@ boundary charts (`FCT.Tangle.RelativeFraming`, Def 6.1, Conj 6.4) and their repl
 (`FCT.Tangle.MorseTangle`, Def 5.15–5.18), and the Morse replacement conjecture
 (`FCT.Tangle.MorseReplacement`, Conj 6.4), and the compact marked boundary of a curve
 singularity and the curve case of the conjecture (`FCT.Tangle.CurveBoundary`,
-`FCT.Tangle.CurveMorse`).  Rows GE8, GE12–GE21 of
+`FCT.Tangle.CurveMorse`), and zero-dimensional tangles over a point (`FCT.Tangle.PointTangle`,
+Conj 5.36).  Rows GE8, GE12–GE21 of
 `docs/ReferenceResults.md`.
 -/
