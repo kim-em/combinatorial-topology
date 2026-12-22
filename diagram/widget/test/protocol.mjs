@@ -39,7 +39,7 @@ class Doc {
     const w = ws.widgets.find(w => w.id === 'Diagram.Widget.DiagramPanel')
     assert.ok(w, `no DiagramPanel widget at ${needle}`)
     const g = await this.call(pos, 'Lean.Widget.getInteractiveGoals', { textDocument: { uri: this.uri }, position: pos })
-    return { pos, marker: w.props.marker, goals: g?.goals ?? [] }
+    return { pos, marker: w.props.marker, block: w.props.block, goals: g?.goals ?? [] }
   }
   async scene(panel) {
     const s = await this.call(panel.pos, NS + 'rpcScene', { protocol: P, goals: panel.goals, marker: panel.marker })
@@ -47,8 +47,8 @@ class Doc {
     return s
   }
   /** Select (`[side, i, j]` for layers `i..j`, or a `Selection` object), pick the candidate with
-   * tactic text `tactic`, and accept it. */
-  async step(sel, tactic) {
+   * tactic text `tactic` (with `block`: whose block step is `tactic`), and accept it. */
+  async step(sel, tactic, block = false) {
     const panel = await this.panelAt('diagram?')
     const scene = await this.scene(panel)
     const g = scene.goals[0]
@@ -59,12 +59,14 @@ class Doc {
       protocol: P, goals: panel.goals, marker: panel.marker, goalIndex: 0, fingerprint: g.fingerprint,
       selection,
     })
-    const c = r.candidates.find(c => c.result.tactic === tactic)
-    assert.ok(c, `no candidate '${tactic}' for ${sel}; got ${JSON.stringify(r.candidates.map(c => c.result.tactic))}`)
+    const text = c => block ? c.block : c.result.tactic
+    const c = r.candidates.find(c => text(c) === tactic)
+    assert.ok(c, `no candidate '${tactic}' for ${sel}; got ${JSON.stringify(r.candidates.map(text))}`)
     const pe = await this.call(panel.pos, NS + 'rpcPrepareEdit', {
       protocol: P, docVersion: scene.docVersion, goals: panel.goals, marker: panel.marker, goalIndex: 0,
-      fingerprint: g.fingerprint, action: c.action,
+      fingerprint: g.fingerprint, action: c.action, ...(block ? { block: true } : {}),
     })
+    assert.equal(pe.tactic, tactic)
     assert.equal(pe.edit.textDocument.version, this.version, 'edit is versioned with the current document')
     await this.setText(applyEdits(this.text, pe.edit.edits))
     log(`✓ ${JSON.stringify(sel)} → ${tactic}  (${r.candidates.length} checked candidate(s))`)
@@ -193,6 +195,37 @@ async function r3p(lean) {
   await checkReplay(lean, doc, 'R3p')
 }
 
+async function blockR3(lean) {
+  console.log('R3 left branch inside a conventional block (block steps)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'BlockR3.lean'))
+  await doc.open()
+  const p0 = await doc.panelAt('diagram?')
+  assert.equal(p0.block, true, 'the marker inside the block says so')
+  const s0 = await doc.scene(p0)
+  assert.deepEqual(s0.goals[0].sides[0].layers.map(l => l.label), ['Δ', 'f', '𝒮', 'f', 'μ'])
+  // the candidates carry their block steps; `close` has none (the block ends with it)
+  const r = await doc.call(p0.pos, NS + 'rpcSuggest', {
+    protocol: P, goals: p0.goals, marker: p0.marker, goalIndex: 0, fingerprint: s0.goals[0].fingerprint,
+    selection: { side: 'lhs', layers: [3] },
+  })
+  const blocks = r.candidates.map(c => c.block).filter(b => b !== undefined && b !== null)
+  assert.ok(blocks.includes('lhs exchange at 3..4'), JSON.stringify(blocks))
+  await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
+    protocol: P, docVersion: s0.docVersion, goals: p0.goals, marker: p0.marker, goalIndex: 0,
+    fingerprint: s0.goals[0].fingerprint, action: { kind: 'close', side: 'lhs', i: 0, j: 0, rule: 0, symm: false },
+    block: true,
+  }), '`close` as a block step')
+  log('✓ candidates carry their block steps:', JSON.stringify(blocks))
+  await doc.step({ side: 'lhs', layers: [1, 2, 4] }, 'lhs apply ← (IsComonHom.hom_comul f)', true)
+  await doc.step(['lhs', 2, 4], 'lhs apply (HopfObj.antipode_left B)', true)
+  await doc.step(['lhs', 1, 2], 'lhs apply (IsComonHom.hom_counit f)', true)
+  // the goal is now coherent: the user deletes the marker line, and the block's `close` checks
+  await doc.setText(doc.text.replace(/\n *diagram\? \[[^\n]*/, ''))
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  assert.ok(!/ at \d/.test(doc.text.split('theorem')[1]), 'no positional ranges in the script')
+  await checkReplay(lean, doc, 'BlockR3')
+}
+
 async function reader(lean) {
   console.log('Reading existing proofs (verbatim Mathlib source, read-only)')
   // R1: the calc chain of braiding_leftUnitor_aux₂
@@ -241,6 +274,93 @@ async function reader(lean) {
   log(`✓ R3 branch: ${branch.steps.map(s => s.text.split(' =>')[0]).join(' | ')}`)
   log(`  before slice 1..2 [← hom_comul]: ${lbl(sl[2])}; after: ${sl[2].after[0].sides[0].layers.map(l => l.label).join(' ')}`)
   assert.deepEqual(readFileSync(join(pkg, '.lake', 'packages', 'mathlib', READ_R3[1]), 'utf8').split('\n').slice(84, 114).join('\n'), c3.body, 'source untouched')
+}
+
+/** What docs/ClickThrough.md tells Kim to click in Tests/Demos/{Read,Edit}*.lean, and what it says
+ * should appear: the marker's goal and layers, the offered steps for each selection (and the
+ * refused swapped antipode port), and the reader's steps at each cursor. */
+async function demos(lean) {
+  console.log('The judging-demo click-through (docs/ClickThrough.md)')
+  const demo = name => join(pkg, 'Tests', 'Demos', `${name}.lean`)
+  const offers = async (name, needle, layers, side = 'lhs') => {
+    const doc = new Doc(lean, demo(name))
+    await doc.open()
+    assert.deepEqual(lean.errors(doc.uri), [], `${name} elaborates`)
+    const p = await doc.panelAt(needle)
+    const s = await doc.scene(p)
+    const g = s.goals[0]
+    const r = await doc.call(p.pos, NS + 'rpcSuggest', {
+      protocol: P, goals: p.goals, marker: p.marker, goalIndex: 0, fingerprint: g.fingerprint,
+      selection: { side, layers },
+    })
+    return { doc, p, g, labels: g.sides.map(sd => sd.layers.map(l => l.label)),
+             tactics: r.candidates.map(c => c.result.tactic), blocks: r.candidates.map(c => c.block) }
+  }
+  // R3, tactic marker: select Δ, 𝒮, μ (layers 2..4)
+  const e3 = await offers('EditR3', 'diagram? [HopfObj', [2, 3, 4])
+  assert.equal(e3.g.goal, 'f ≫ Δ ≫ 𝒮 ▷ B ≫ μ = ε ≫ η')
+  assert.deepEqual(e3.labels[0], ['f', 'Δ', '𝒮', 'μ'])
+  assert.equal(e3.tactics[0], 'diagram_rw lhs [HopfObj.antipode_left B]')
+  assert.ok(!e3.tactics.some(t => t.includes('antipode_right')), 'the swapped port is not offered')
+  log('✓ EditR3: layers 2..4 offer', e3.tactics[0], '(not antipode_right)')
+  // R3, block marker: the same selection offers the block step
+  const b3 = await offers('EditBlockR3', 'diagram? [HopfObj', [2, 3, 4])
+  assert.equal(b3.p.block, true)
+  assert.equal(b3.blocks[0], 'lhs apply (HopfObj.antipode_left B)')
+  log('✓ EditBlockR3: layers 2..4 offer the block step', b3.blocks[0])
+  // R4 mul_smul: the exchange is offered on the single rhs layer 3 (A ⊴ₗ γ), not on 3..4
+  const e4 = await offers('EditR4', 'diagram? [ModObj', [3], 'rhs')
+  assert.equal(e4.g.mode, 'action')
+  assert.deepEqual(e4.labels[1], ['(αₗ A A M).hom', 'f', 'γ', 'f', 'γ'])
+  assert.deepEqual(e4.tactics, ['action_exchange rhs at 3'])
+  log('✓ EditR4: rhs layer 3 offers', e4.tactics[0])
+  // R6 mul_antipode₂: ctrl-click Δ, 𝒮, μ (layers 1, 3, 4)
+  const e6 = await offers('EditR6', 'diagram? [HopfObj', [1, 3, 4])
+  assert.deepEqual(e6.labels[0], ['Δ', 'ε', '𝒮', 'μ'])
+  assert.equal(e6.tactics[0], 'diagram_rw lhs [HopfObj.antipode_right A]')
+  assert.ok(!e6.tactics.some(t => t.includes('antipode_left')), 'the swapped port is not offered')
+  log('✓ EditR6: layers {1, 3, 4} offer', e6.tactics[0], '(not antipode_left)')
+  // the typed invalid edits (swapped antipode ports; a law before its exchange): coded errors at
+  // the typed line, and the panel's file is otherwise unchanged
+  const invalid = async ({ doc }, line, typed, want) => {
+    const orig = doc.text
+    const k = orig.indexOf(line, orig.indexOf('-- EDIT'))
+    assert.ok(k >= 0, `no line ${line}`)
+    await doc.setText(orig.slice(0, k) + typed + orig.slice(k + line.length))
+    // (the other error is the `#print axioms` check below, which now sees `sorryAx`)
+    const errs = lean.errors(doc.uri).filter(e => !e.message.includes('#guard_msgs'))
+    assert.equal(errs.length, 1, JSON.stringify(errs.map(e => e.message)))
+    assert.equal(errs[0].range.start.line, positionOf(doc.text, typed).line, 'the error is at the typed line')
+    const msg = errs[0].message.replace(/\s+/g, ' ')
+    assert.ok(msg.includes(want), msg)
+    await doc.setText(orig)
+    log(`✓ typed \`${typed}\`: ${msg}`)
+  }
+  await invalid(e3, 'diagram_contract_antipode', 'diagram_rw lhs [HopfObj.antipode_right B]',
+    'diagram: no occurrence of Δ ≫ B ◁ 𝒮 ≫ μ that can be exposed by exchanges of independent layers')
+  await invalid(b3, 'lhs apply (HopfObj.antipode_left B)', 'lhs apply (HopfObj.antipode_right B)',
+    'diagram [select/no-match]')
+  await invalid(e4, 'action_exchange rhs at 3', 'action_rw rhs [ModObj.assoc_flip M] at 3 4',
+    'do not match')
+  await invalid(e6, 'diagram_contract_antipode', 'diagram_rw lhs [HopfObj.antipode_left A]',
+    'diagram: no occurrence of Δ ≫ 𝒮 ▷ A ≫ μ that can be exposed by exchanges of independent layers')
+  // the reader: the section and step at each cursor
+  const reads = [['ReadR3', 'rw [← IsComonHom.hom_comul f]', 6, 'slice_lhs 1 2'],
+                 ['ReadR4', 'slice_rhs 2 3 => rw [action_exchange]', 6, 'slice_rhs 2 3'],
+                 ['ReadR6', 'rw [← BraidedCategory.hexagon_forward]', 34, 'slice_lhs 5 7']]
+  for (const [name, needle, n, cur] of reads) {
+    const doc = new Doc(lean, demo(name))
+    await doc.open()
+    assert.deepEqual(lean.errors(doc.uri), [], `${name} elaborates`)
+    const at = positionOf(doc.text, needle); at.character += 1
+    const v = await doc.call(at, NS + 'rpcProofSteps', { protocol: P, position: at })
+    const sec = v.sections[0]
+    assert.equal(sec.steps.length, n, `${name}: ${sec.steps.length} steps`)
+    const st = sec.steps.find(s => s.current)
+    assert.ok(st.text.startsWith(cur), `${name}: the cursor step is ${st.text}`)
+    assert.ok(!st.structuralOnly && !st.error && st.before.length === 1 && st.after.length === 1)
+    log(`✓ ${name}: ${n} steps, the cursor step \`${cur} …\` with its goals before and after`)
+  }
 }
 
 /** The reader's replacement of a block by a checked diagram-tactic script, applied to the
@@ -587,7 +707,7 @@ try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
-  const parts = { r3, r4, r1, r3p, reader, replace, view, iedit, imoves, ismooth }
+  const parts = { r3, r4, r1, r3p, blockR3, demos, reader, replace, view, iedit, imoves, ismooth }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {
