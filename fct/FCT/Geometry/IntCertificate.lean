@@ -71,6 +71,7 @@ theorem linearIndepOn_of_duals {s : Finset V} (u : V → Fin r → ℤ) (d : V �
   · intro hv'
     exact absurd (Finsupp.mem_support_iff.2 hv) hv'
 
+omit [Fintype V] in
 /-- **The integer convex-position certificate.**  Integer vectors `u`, facets in a vertex set
 `S`, with integer duals on each facet and integer normals `nrm i` of positive height `c i`, equal
 to `c i` on the facet and smaller at the other vertices of `S`, form a ray certificate. -/
