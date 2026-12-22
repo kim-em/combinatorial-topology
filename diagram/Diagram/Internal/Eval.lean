@@ -64,6 +64,8 @@ public import Diagram.Internal.Eval.Resolve4
 public import Diagram.Internal.Eval.GraySesquiI
 public import Diagram.Internal.Eval.IchgS
 public import Diagram.Internal.Eval.Shift4
+public import Diagram.Internal.Eval.GSortS
+public import Diagram.Internal.Eval.MergeValS
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
@@ -78,5 +80,5 @@ equivalence on normal codes (`Eval.Normal`) and on codes with identity levels (`
 2-code (`Eval.Unit1`, `Eval.Unit2`, `Eval.UnitDec`) and from a resolved cell, and N4 equivalence
 on resolved cells with weak units (`Eval.Unit3`, `Eval.Unit4`, `Eval.Unit5`), and the encoding of
 dense diagrams and globular maps as codes (`Eval.Encode`, `Eval.EncodeM`, `Eval.Encode2`), with globular normal forms (`Eval.NfGlob`) and checked
-encodings (`Eval.EncodeCheck`), and evaluation through the normal form (`Eval.EvalNF`), and Gray-enriched sesquicategories as the target in dimension 4, with 2-diagrams and 3-events evaluated there and the whiskering coherence law for 3-events, 4-events with their values and models in dimension 4, the reading and evaluation of checked 4-cells, the interchanger of 2-cells along a 0-cell with its values on events, and a model in dimension 4 with non-trivial 4-cells (`Eval.GraySesqui`, `Eval.SesquiEval`, `Eval.Ev3Whisker`, `Eval.Model4`, `Eval.Resolve4`, `Eval.GraySesquiI`, `Eval.IchgS`, `Eval.Shift4`). See `docs-notes/K1-eval.md`.
+encodings (`Eval.EncodeCheck`), and evaluation through the normal form (`Eval.EvalNF`), and Gray-enriched sesquicategories as the target in dimension 4, with 2-diagrams and 3-events evaluated there and the whiskering coherence law for 3-events, 4-events with their values and models in dimension 4, the reading and evaluation of checked 4-cells, the interchanger of 2-cells along a 0-cell with its values on events, a model in dimension 4 with non-trivial 4-cells, and the values of contractions, sorts, merge cospans and cospan steps of 3-diagrams there (`Eval.GraySesqui`, `Eval.SesquiEval`, `Eval.Ev3Whisker`, `Eval.Model4`, `Eval.Resolve4`, `Eval.GraySesquiI`, `Eval.IchgS`, `Eval.Shift4`, `Eval.GSortS`, `Eval.MergeValS`). See `docs-notes/K1-eval.md`.
 -/
