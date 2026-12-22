@@ -45,6 +45,7 @@ public import FCT.Truss.TowerRelabel
 public import FCT.Truss.LowerEmbedding
 public import FCT.Truss.Endpoints
 public import FCT.Truss.BundleOps
+public import FCT.Truss.Scaffold
 
 /-!
 # Fresh truss theory
@@ -95,7 +96,8 @@ along functors (`FCT.Truss.TowerRelabel`), and lower embeddings of snoc towers, 
 reconstruction from the snoc classifier is natural (`FCT.Truss.LowerEmbedding`); bordisms relate
 endpoints, and the regular and singular points are initial and terminal in `TBord`
 (`FCT.Truss.Endpoints`); and lifts of arrows, duals and suspensions of 1-truss bundles
-(`FCT.Truss.BundleOps`).  Design
+(`FCT.Truss.BundleOps`); and the scaffold order of sections of a 1-truss bundle over a simplex
+(`FCT.Truss.Scaffold`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and Mathlib-only `diagram` modules
