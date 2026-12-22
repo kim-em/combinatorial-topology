@@ -4,13 +4,15 @@ public import Diagram.Internal.Eval.BlkS
 public import Diagram.Internal.Eval.Ichg4Val
 
 /-!
-# Diagram.Internal.Eval.ThruVal — closed forms of contraction steps (PLAN §7.1 K1, `n = 4`)
+# Diagram.Internal.Eval.ThruVal — a 3-cell through a contraction (PLAN §7.1 K1, `n = 4`)
 
 A 3-diagram may apply a 3-generator `θ` to an event and then contract that event's height with
 the height below it, or contract the two heights first and then apply `θ` inside the merged
 height. A 4-cell between the two orders is neither a 4-event nor an interchanger of steps
-(`Eval.Ichg4`); its value is the naturality of the block interchanger (`Gens2S.blkNat`). This
-module gives the closed form of the value of the contraction.
+(`Eval.Ichg4`). Its value is the naturality of the block interchanger (`Gens2S.blkNat`, the
+naturality 4-cell `ιR` in context) in the value of `θ`. This module gives closed forms for the
+values of the four steps involved, on all the heights, and the 4-cell between them. §8zy of the
+notes.
 
 * `GConj`: 2-cells of a Gray category (here, 3-cells of a hom) equal up to transports of their
   1-cells and of their ends, with whiskering lemmas (`GConj.whisk₂`, `GConj.whiskL`,
@@ -23,6 +25,17 @@ module gives the closed form of the value of the contraction.
 * `Gens3S.ctrStep_blk`: **a contraction of two one-event heights**, a step of one merge cospan
   without 3-cells on all the heights, whose forward sort swaps the two events, is the block
   interchanger.
+* `Gens3S.cellStep_pre`, `Gens3S.cellStep_post`: **a step of one 3-cell** with trivial sorts is
+  its 3-event whiskered by the word before it, after the heights below it, or before events of
+  the same height (`Gens3S.evalEv3_lift`, from `Gens3S.evalEv3_whisker`).
+* `Gens3S.thruΦ`, `Gens3S.thru_src`, `Gens3S.thru_tgt`, `Gens3S.thruVal`: **the value of a 3-cell
+  through a contraction**: the 3-cell step then the contraction is the source of `blkNat` in the
+  3-cell, the contraction then the 3-cell step its target, and the 4-cell between them is
+  `blkNat`.
+
+The hypotheses of `thru_src` and `thru_tgt` are decidable facts about the steps (their cones,
+keyed sources, 3-cells and words); they are checked, not derived. The 4-cell has no reading
+from codes yet: it is not a kind of `Eval.Step4`.
 -/
 
 @[expose] public section
@@ -704,6 +717,332 @@ theorem ctrStep_blk {s : MStep} {m m' : MergeG} (e : s.segs = [(m, m')]) (h : s.
     ((G.mergeVal_gconj h' hF e₁ e₂).trans
       ((GConj.of_eqConj (G.mergeMid_sort h' rfl hSK hc hK' hp hE hF')).trans ?_))
   exact G.sortSteps_blk hst₁ hst₂ hU hx hS hT hL hZ hk₁ hk₂ hxy hK hSK hW hE hF' hFZ
+
+omit [GraySesquiI.{w₄, w₃, w₂, v} B] in
+/-- A list of one 3-event has the value of the 3-event. -/
+theorem evalSeq3_single_of {E : List Event} {hE : seqOK P a b w E} {hF : seqApply P w E = F}
+    {L : List Ev3} {e : Ev3} (eL : L = [e]) (h : seq3OK P a b w E L) (he : ev3OK P a b w E e) :
+    EqConj (G.evalSeq3 E hE hF L h) (G.evalEv3 he hF) := by
+  subst eL
+  exact EqConj.comp_id_right _ (EqConj.refl _)
+
+/-- The sort of a merge cone whose keyed source is one event is trivial. -/
+theorem sortIso_triv_single {W : Word} {m : MergeG} {src : List (List Event)}
+    (hsrc : m.src P = some src) (hm : m.Sorts P) {p₁ : KEv} (hK : m.srcK P = [p₁]) :
+    (G.sortIso (a := a) (b := b) W hsrc hm).Triv := by
+  unfold sortIso
+  refine Gens2S.GSteps.Triv.trans (Gens2S.GSteps.triv_ofEq _)
+    (Gens2S.GSteps.Triv.trans ?_ (Gens2S.GSteps.triv_ofEq _))
+  have key : ∀ (K : List KEv) (e : K = [p₁]) (hS : SortOK P K),
+      (Gens2S.sortSteps (G := G.toGens2S) (a := a) (b := b) K W hS).Triv := by
+    rintro K rfl hS; exact Gens2S.GSteps.sortSteps_single_triv _ _ _
+  exact key _ hK _
+
+/-- The cone part of a merge cospan with one 3-cell and trivial sorts: the 3-cell. -/
+theorem mergeMid_cell {m m' : MergeG} (h : MCospOK P a b w hs m m')
+    (hT : (G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.src h.sorts).Triv)
+    (hT' : (G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h.src'_eq
+      h.sorts').Triv)
+    {e : Ev3} (hc : m.cells P = [e])
+    (he : ev3OK P a b (seqApply P w (flat (hs.take m.j))) (m.canon P) e)
+    (hF : seqApply P (seqApply P w (flat (hs.take m.j))) (m.canon P) =
+      seqApply P (seqApply P w (flat (hs.take m.j))) (flat ((hs.drop m.j).take m.n))) :
+    EqConj (G.mergeMid h) (G.evalEv3 he hF) := by
+  unfold mergeMid
+  refine EqConj.comp_id_left _ (hT _ _) |>.trans ?_
+  refine EqConj.comp_id_right _ (EqConj.comp_id (EqConj.eqToHom_id _)
+    (EqConj.inv_id _ (hT' _ _))) |>.trans ?_
+  exact G.evalSeq3_single_of hc _ he
+
+/-- A merge cospan has the value of its cone part in context. -/
+theorem mergeVal_gconj_ctx {m m' : MergeG} (h : MCospOK P a b w hs m m')
+    (hF : seqApply P w (flat hs) = F) {W₀ X₀ Y₀ Z₀ : G.obj a ⟶ G.obj b} {A' : W₀ ⟶ X₀}
+    {B' : Y₀ ⟶ Z₀} {φ ψ : X₀ ⟶ Y₀} {Θ' : φ ⟶ ψ}
+    (hA : EqConj (G.evalSeqTo a b w _ (flat (hs.take m.j)) h.ok₁ rfl) A')
+    (hB : ∀ h₂ hF₂, EqConj (G.evalSeqTo a b (seqApply P (seqApply P w (flat (hs.take m.j)))
+      (flat ((hs.drop m.j).take m.n))) F (flat (hs.drop (m.j + m.n))) h₂ hF₂) B')
+    (hM : GConj (G.mergeMid h) Θ') : GConj (G.mergeVal h hF) (A' ⊲ (Θ' ⊳ B')) := by
+  dsimp only [mergeVal, Gens2S.inCtx]
+  exact GConj.eqToHom_left _ _ (GConj.eqToHom_left _ _ (GConj.whisk₂ hA (hB _ _) hM))
+
+omit [GraySesquiI.{w₄, w₃, w₂, v} B] in
+/-- **A shifted 3-event before events `Epost`** is the 3-event whiskered by the word before it,
+then by the value of `Epost`, up to transports. -/
+theorem evalEv3_lift {x : Nat} {s U Z : Word} {Epost : List Event} (hpre : seqOK P a b w [])
+    (hW : seqApply P w [] = U ++ s ++ []) (hU : wEnd P a U = some x) (hs : wEnd P x s = some b)
+    (hZ : wEnd P x Z = some b) (hpost : seqOK P a b (U ++ Z ++ []) Epost)
+    (hF : seqApply P (U ++ Z ++ []) Epost = F) {E₀ Eb : List Event} {e : Ev3}
+    (h₀ : ev3OK P x b s E₀ e) (hZ₀ : seqApply P s E₀ = Z)
+    (hEb : Eb = [] ++ (shiftEvs U.length E₀ ++ Epost))
+    (hb : ev3OK P a b w Eb (e.shift ([] : List Event).length U.length))
+    (hbF : seqApply P w Eb = F) :
+    GConj (G.evalEv3 hb hbF)
+      ((G.evalW a U x hU ⊴₃ G.evalEv3 h₀ hZ₀) ⊳
+        (eqToHom ((G.evalW_append U Z hU (Gens2G.wEnd_cat hU hZ)).symm.trans
+          (G.evalW_congr (by simp) _ _)) ≫ G.evalSeqTo a b _ F Epost hpost hF)) := by
+  rw [G.evalEv3_whisker hpre hW hU (show wEnd P b [] = some b from rfl) hs hZ hpost hF h₀ hZ₀
+    hEb hb hbF]
+  refine GConj.eqToHom_left _ _ ?_
+  unfold Gens2S.ctx₃
+  have r : G.evalW a U x hU ≫ G.evalW x Z b hZ = G.evalW a (U ++ Z ++ []) b (seqOK.src_end P hpost) :=
+    (G.evalW_append U Z hU (Gens2G.wEnd_cat hU hZ)).symm.trans (G.evalW_congr (by simp) _ _)
+  refine GConj.whiskL_id rfl ((GConj.whiskR (EqConj.refl _)
+    (Θ' := (G.evalW a U x hU ⊴₃ G.evalEv3 h₀ hZ₀) ⊳ eqToHom r) ?_).trans
+    (GConj.whiskR_comp _ _ _).symm)
+  exact (GConj.whisk _ rfl _ rfl (GConj.wr₃_unit (V := G.evalW b [] b rfl) _
+    (eqToHom_refl _ _))).trans (GConj.whiskR_eqToHom _ _).symm
+
+omit [GraySesquiI.{w₄, w₃, w₂, v} B] in
+/-- A 3-cell past a left context is the 3-cell whiskered by the context. -/
+theorem liftL_gconj {U R Z : Word} {x : Nat} (hU : wEnd P a U = some x) {L L' : List Event}
+    (hL : seqOK P x b R L) (hZ : seqApply P R L = Z) (hL' : seqOK P x b R L')
+    (hZ' : seqApply P R L' = Z)
+    (Φ : G.evalSeqTo x b R Z L hL hZ ⟶ G.evalSeqTo x b R Z L' hL' hZ') :
+    GConj (G.liftL hU hL hZ hL' hZ' Φ) (G.evalW a U x hU ⊴₃ Φ) :=
+  GConj.eqToHom_left _ _ (GConj.conj _ _ _)
+
+/-- **A step of one merge cospan with one 3-cell, on all the heights but the first**: the
+3-event whiskered by the word before it, after the value of the heights below. -/
+theorem cellStep_pre {s : MStep} {m m' : MergeG} (e : s.segs = [(m, m')]) (h : s.OK P a b w hs)
+    (h' : MCospOK P a b w hs m m') (hF : seqApply P w (flat hs) = F)
+    (hT : (G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h'.src h'.sorts).Triv)
+    (hT' : (G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h'.src'_eq
+      h'.sorts').Triv)
+    {x : Nat} {U' s' Z' : Word} {E₀ : List Event} {e₀ : Ev3}
+    (hc : m.cells P = [e₀.shift ([] : List Event).length U'.length])
+    (he : ev3OK P a b (seqApply P w (flat (hs.take m.j))) (m.canon P)
+      (e₀.shift ([] : List Event).length U'.length))
+    (hFc : seqApply P (seqApply P w (flat (hs.take m.j))) (m.canon P) =
+      seqApply P (seqApply P w (flat (hs.take m.j))) (flat ((hs.drop m.j).take m.n)))
+    (hU' : wEnd P a U' = some x) (hs' : wEnd P x s' = some b) (hZ' : wEnd P x Z' = some b)
+    (hW : seqApply P (seqApply P w (flat (hs.take m.j))) [] = U' ++ s' ++ [])
+    (h₀ : ev3OK P x b s' E₀ e₀) (hZ₀ : seqApply P s' E₀ = Z')
+    (hEb : m.canon P = [] ++ (shiftEvs U'.length E₀ ++ []))
+    (hpost : seqOK P a b (U' ++ Z' ++ []) [])
+    (hFZ : seqApply P (U' ++ Z' ++ []) [] =
+      seqApply P (seqApply P w (flat (hs.take m.j))) (flat ((hs.drop m.j).take m.n)))
+    (e₂ : flat (hs.drop (m.j + m.n)) = [])
+    {W₀ X₀ Y₀ : G.obj a ⟶ G.obj b} {φ ψ : X₀ ⟶ Y₀} {Θ'' : φ ⟶ ψ}
+    (hΘ : GConj (G.evalW a U' x hU' ⊴₃ G.evalEv3 h₀ hZ₀) Θ'') {A' : W₀ ⟶ X₀}
+    (hA : EqConj (G.evalSeqTo a b w _ (flat (hs.take m.j)) h'.ok₁ rfl) A') :
+    GConj (G.mstepVal s h hF) (A' ⊲ Θ'') := by
+  have hM : GConj (G.mergeMid h') (G.evalW a U' x hU' ⊴₃ G.evalEv3 h₀ hZ₀) :=
+    (GConj.of_eqConj (G.mergeMid_cell h' hT hT' hc he hFc)).trans
+      ((G.evalEv3_lift (Gens2S.nilOK (seqOK.src_end P h'.okX)) hW hU' hs' hZ' hpost hFZ h₀ hZ₀ hEb he
+        hFc).trans (GConj.whiskR_triv _ ⟨(G.evalW_append U' Z' hU' (Gens2G.wEnd_cat hU' hZ')).symm.trans
+          (G.evalW_congr (by simpa [seqApply] using hFZ) _ _),
+          by rw [G.evalSeqTo_nil_of rfl]; simp⟩))
+  have r : G.evalW a U' x hU' ≫ G.evalW x Z' b hZ' = G.evalW a (seqApply P
+      (seqApply P w (flat (hs.take m.j))) (flat ((hs.drop m.j).take m.n))) b
+      (seqOK.src_end P h'.ok₂) :=
+    (G.evalW_append U' Z' hU' (Gens2G.wEnd_cat hU' hZ')).symm.trans
+      (G.evalW_congr (by simpa [seqApply] using hFZ) _ _)
+  have hB : ∀ h₂ hF₂, EqConj (G.evalSeqTo a b (seqApply P (seqApply P w (flat (hs.take m.j)))
+      (flat ((hs.drop m.j).take m.n))) F (flat (hs.drop (m.j + m.n))) h₂ hF₂)
+      (eqToHom (rfl : G.evalW a U' x hU' ≫ G.evalW x Z' b hZ' = _)) := by
+    intro h₂ hF₂
+    rw [G.evalSeqTo_nil_of e₂]
+    exact (EqConj.eqToHom_id _).trans ((EqConj.id r.symm).trans (EqConj.eqToHom_id _).symm)
+  have r₁ : G.evalW a (seqApply P w (flat (hs.take m.j))) b (seqOK.src_end P h'.okX) =
+      G.evalW a U' x hU' ≫ G.evalW x s' b hs' :=
+    (G.evalW_congr (by simpa [seqApply] using hW) _ _).trans
+      (G.evalW_append U' s' hU' (Gens2G.wEnd_cat hU' hs'))
+  refine (GConj.of_eqConj (G.mstepVal_single e h h' hF)).trans
+    ((G.mergeVal_gconj_ctx h' hF (EqConj.comp_eqToHom _ r₁).symm hB hM).trans ?_)
+  refine GConj.whiskL ((EqConj.comp_eqToHom _ r₁).trans hA) ?_
+  exact (GConj.whiskR_eqToHom _ _).trans hΘ
+
+/-- **A step of one merge cospan with one 3-cell, on all the heights**, the 3-cell acting
+before events `Epost`: the 3-event whiskered by the word before it, then by the value of
+`Epost`. -/
+theorem cellStep_post {s : MStep} {m m' : MergeG} (e : s.segs = [(m, m')]) (h : s.OK P a b w hs)
+    (h' : MCospOK P a b w hs m m') (hF : seqApply P w (flat hs) = F)
+    (e₁ : flat (hs.take m.j) = []) (e₂ : flat (hs.drop (m.j + m.n)) = [])
+    (hT : (G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h'.src h'.sorts).Triv)
+    (hT' : (G.sortIso (a := a) (b := b) (seqApply P w (flat (hs.take m.j))) h'.src'_eq
+      h'.sorts').Triv)
+    {x : Nat} {U' s' Z' : Word} {E₀ Epost : List Event} {e₀ : Ev3}
+    (hc : m.cells P = [e₀.shift ([] : List Event).length U'.length])
+    (he : ev3OK P a b (seqApply P w (flat (hs.take m.j))) (m.canon P)
+      (e₀.shift ([] : List Event).length U'.length))
+    (hFc : seqApply P (seqApply P w (flat (hs.take m.j))) (m.canon P) =
+      seqApply P (seqApply P w (flat (hs.take m.j))) (flat ((hs.drop m.j).take m.n)))
+    (hU' : wEnd P a U' = some x) (hs' : wEnd P x s' = some b) (hZ' : wEnd P x Z' = some b)
+    (hW : seqApply P (seqApply P w (flat (hs.take m.j))) [] = U' ++ s' ++ [])
+    (h₀ : ev3OK P x b s' E₀ e₀) (hZ₀ : seqApply P s' E₀ = Z')
+    (hEb : m.canon P = [] ++ (shiftEvs U'.length E₀ ++ Epost))
+    (hpost : seqOK P a b (U' ++ Z' ++ []) Epost)
+    (hFZ : seqApply P (U' ++ Z' ++ []) Epost =
+      seqApply P (seqApply P w (flat (hs.take m.j))) (flat ((hs.drop m.j).take m.n))) :
+    GConj (G.mstepVal s h hF) ((G.evalW a U' x hU' ⊴₃ G.evalEv3 h₀ hZ₀) ⊳
+        (eqToHom ((G.evalW_append U' Z' hU' (Gens2G.wEnd_cat hU' hZ')).symm.trans
+          (G.evalW_congr (by simp) _ _)) ≫ G.evalSeqTo a b _ _ Epost hpost hFZ)) :=
+  (GConj.of_eqConj (G.mstepVal_single e h h' hF)).trans
+    ((G.mergeVal_gconj h' hF e₁ e₂).trans
+      ((GConj.of_eqConj (G.mergeMid_cell h' hT hT' hc he hFc)).trans
+        (G.evalEv3_lift (Gens2S.nilOK (seqOK.src_end P h'.okX)) hW hU' hs' hZ' hpost hFZ h₀ hZ₀
+          hEb he hFc)))
+
+omit [GraySesquiI.{w₄, w₃, w₂, v} B] in
+theorem evalSeqTo_eqConj {W F F' : Word} {es es' : List Event} (e : es = es')
+    (h : seqOK P a b W es) (h' : seqOK P a b W es') (hF : seqApply P W es = F)
+    (hF' : seqApply P W es' = F') :
+    EqConj (G.evalSeqTo a b W F es h hF) (G.evalSeqTo a b W F' es' h' hF') := by
+  subst e
+  obtain rfl : F = F' := hF.symm.trans hF'
+  exact EqConj.refl _
+
+omit [GraySesquiI.{w₄, w₃, w₂, v} B] in
+theorem evalSeqTo_eqConjW {W W' F F' : Word} {es es' : List Event} (hW : W = W') (e : es = es')
+    (h : seqOK P a b W es) (h' : seqOK P a b W' es') (hF : seqApply P W es = F)
+    (hF' : seqApply P W' es' = F') :
+    EqConj (G.evalSeqTo a b W F es h hF) (G.evalSeqTo a b W' F' es' h' hF') := by
+  subst hW; exact G.evalSeqTo_eqConj e h h' hF hF'
+
+/-! ## A 3-cell through a contraction -/
+
+section Thru
+
+variable {i₁ i₂ i₃ : Nat} {S T s₂ t₂ : Diag 1} (hst₁ : bd2 P .cell i₁ = some (S, T))
+  (hst₂ : bd2 P .cell i₂ = some (s₂, t₂)) {U R Z : Word} {x y k : Nat}
+  (hU : wEnd P a U = some x) (hx : S.src.gen.id = x) (hS : wEnd P x S.cospans = some y)
+  (hT : wEnd P x T.cospans = some y) (hL : seqOK P y b R [(k, i₂)])
+  (hZ : seqApply P R [(k, i₂)] = Z) (hL' : seqOK P y b R [(k, i₃)])
+  (hZ' : seqApply P R [(k, i₃)] = Z) {e₀ : Ev3} (h₀ : ev3OK P y b R [(k, i₂)] e₀)
+  (hap : ev3Apply P [(k, i₂)] e₀ = [(k, i₃)])
+
+/-- The 3-cell on the word after the block: the 3-event, ending at its declared event. -/
+noncomputable def thruΦ : G.evalSeqTo y b R Z [(k, i₂)] hL hZ ⟶
+    G.evalSeqTo y b R Z [(k, i₃)] hL' hZ' :=
+  G.evalEv3 h₀ hZ ≫ eqToHom (G.evalSeqTo_congr hap _ _ _ _)
+
+omit [GraySesquiI.{w₄, w₃, w₂, v} B] in
+include hap in
+theorem thruΦ_gconj (V : Word) (hV : wEnd P a V = some y) :
+    GConj (G.evalW a V y hV ⊴₃ G.evalEv3 h₀ hZ)
+      (G.liftL hV hL hZ hL' hZ' (G.thruΦ hL hZ hL' hZ' h₀ hap)) :=
+  ((GConj.wl₃_comp_eqToHom _ _ _).symm).trans (G.liftL_gconj hV hL hZ hL' hZ' _).symm
+
+include hap in
+/-- **The 3-cell first, then the contraction**: the source of the naturality of the block
+interchanger (`Gens2S.blkNat`) in the 3-cell. -/
+theorem thru_src {s₃ t₃ : Diag 1} (hst₃ : bd2 P .cell i₃ = some (s₃, t₃))
+    {hs : List (List Event)} (hE : seqOK P a b (U ++ S.cospans ++ R) (flat hs))
+    (hF : seqApply P (U ++ S.cospans ++ R) (flat hs) = U ++ T.cospans ++ Z) {σ₁ σ₂ : MStep}
+    (hσ : Steps3OK P a b (U ++ S.cospans ++ R) hs [σ₁, σ₂])
+    -- the 3-cell step
+    {m₁ m₁' : MergeG} (e₁ : σ₁.segs = [(m₁, m₁')])
+    (h₁ : MCospOK P a b (U ++ S.cospans ++ R) hs m₁ m₁') {p₁ p₁' : KEv}
+    (hK₁ : m₁.srcK P = [p₁]) (hK₁' : m₁'.srcK P = [p₁'])
+    (hc₁ : m₁.cells P = [e₀.shift ([] : List Event).length (U ++ T.cospans).length])
+    (hb₁ : flat (hs.take m₁.j) = [(U.length, i₁)])
+    (ha₁ : flat (hs.drop (m₁.j + m₁.n)) = [])
+    (hW₁ : seqApply P (seqApply P (U ++ S.cospans ++ R) (flat (hs.take m₁.j))) [] =
+      U ++ T.cospans ++ R ++ [])
+    (hEb₁ : m₁.canon P = [] ++ (shiftEvs (U ++ T.cospans).length [(k, i₂)] ++ []))
+    (hpost₁ : seqOK P a b (U ++ T.cospans ++ Z ++ []) [])
+    (hFZ₁ : seqApply P (U ++ T.cospans ++ Z ++ []) [] =
+      seqApply P (seqApply P (U ++ S.cospans ++ R) (flat (hs.take m₁.j)))
+        (flat ((hs.drop m₁.j).take m₁.n)))
+    -- the contraction
+    {m₂ m₂' : MergeG} (e₂ : σ₂.segs = [(m₂, m₂')])
+    (h₂ : MCospOK P a b (U ++ S.cospans ++ R) (σ₁.next P hs) m₂ m₂') {kx ky : Nat}
+    (hb₂ : flat ((σ₁.next P hs).take m₂.j) = [])
+    (ha₂ : flat ((σ₁.next P hs).drop (m₂.j + m₂.n)) = []) (hxy : ¬ ky ≤ kx)
+    (hK₂ : m₂.srcK P = [((U.length, i₁), kx), ((U.length + T.cospans.length + k, i₃), ky)])
+    (hc₂ : m₂.cells P = []) {q₁ q₂ : KEv} (hK₂' : m₂'.srcK P = [q₁, q₂]) (hq : q₂.2 ≤ q₁.2)
+    (hW₂ : seqApply P (U ++ S.cospans ++ R) (flat ((σ₁.next P hs).take m₂.j)) =
+      U ++ S.cospans ++ R)
+    (hFZ₂ : seqApply P (seqApply P (U ++ S.cospans ++ R) (flat ((σ₁.next P hs).take m₂.j)))
+      (flat (((σ₁.next P hs).drop m₂.j).take m₂.n)) = U ++ T.cospans ++ Z) :
+    EqConj (G.evalSteps hs hE hF [σ₁, σ₂] hσ)
+      (homSrc (G.blkNat hst₁ hU hx hS hT hL hZ hL' hZ' (G.thruΦ hL hZ hL' hZ' h₀ hap)).hom) := by
+  dsimp only [homSrc]
+  rw [G.evalSteps_cons, G.evalSteps_cons]
+  have hU' := Gens2G.wEnd_cat hU hT
+  have hsA : GConj (G.mstepVal σ₁ hσ.1.1 hF) _ :=
+    G.cellStep_pre e₁ hσ.1.1 h₁ hF (G.sortIso_triv_single h₁.src h₁.sorts hK₁)
+      (G.sortIso_triv_single h₁.src'_eq h₁.sorts' hK₁') hc₁ ((hc₁ ▸ h₁.cells).1)
+      (((G.sortIso (a := a) (b := b) _ h₁.src h₁.sorts).tgt h₁.okX).trans rfl)
+      hU' (seqOK.src_end P hL) (Gens2G.tgtZ hL hZ) hW₁ h₀ hZ hEb₁ hpost₁ hFZ₁ ha₁
+      (G.thruΦ_gconj hL hZ hL' hZ' h₀ hap _ hU')
+      (G.evalSeqTo_eqConj hb₁ _ (Gens2G.single_ok hst₁ hU hx hS hT (seqOK.src_end P hL)) _
+        (Gens2G.single_tgt hst₁))
+  have hsB : GConj (G.mstepVal σ₂ hσ.2.1.1 (hσ.1.1.next_tgt.trans hF)) _ :=
+    G.ctrStep_blk e₂ hσ.2.1.1 h₂ _ hb₂ ha₂ hst₁ hst₃ hU hx hS hT hL' hZ' rfl rfl hxy hK₂ hc₂
+      hK₂' hq hW₂ hFZ₂
+  refine EqConj.comp_conj (GConj.eqConj hsA) ?_ _ _
+  exact EqConj.comp_id_right _ (EqConj.refl _) |>.trans (GConj.eqConj hsB)
+
+include hst₂ hap in
+/-- **The contraction first, then the 3-cell**: the target of the naturality of the block
+interchanger (`Gens2S.blkNat`) in the 3-cell. -/
+theorem thru_tgt {hs : List (List Event)} (hE : seqOK P a b (U ++ S.cospans ++ R) (flat hs))
+    (hF : seqApply P (U ++ S.cospans ++ R) (flat hs) = U ++ T.cospans ++ Z) {τ₁ τ₂ : MStep}
+    (hτ : Steps3OK P a b (U ++ S.cospans ++ R) hs [τ₁, τ₂]) {Y₀ : _}
+    (pY : G.evalSeqTo a b _ _ (flat (steps3Apply P hs [τ₁, τ₂])) (hτ.apply_ok hE)
+      (hτ.apply_tgt.trans hF) = Y₀)
+    -- the contraction
+    {m₂ m₂' : MergeG} (e₂ : τ₁.segs = [(m₂, m₂')])
+    (h₂ : MCospOK P a b (U ++ S.cospans ++ R) hs m₂ m₂') {kx ky : Nat}
+    (hb₂ : flat (hs.take m₂.j) = []) (ha₂ : flat (hs.drop (m₂.j + m₂.n)) = []) (hxy : ¬ ky ≤ kx)
+    (hK₂ : m₂.srcK P = [((U.length, i₁), kx), ((U.length + T.cospans.length + k, i₂), ky)])
+    (hc₂ : m₂.cells P = []) {q₁ q₂ : KEv} (hK₂' : m₂'.srcK P = [q₁, q₂]) (hq : q₂.2 ≤ q₁.2)
+    (hW₂ : seqApply P (U ++ S.cospans ++ R) (flat (hs.take m₂.j)) = U ++ S.cospans ++ R)
+    (hFZ₂ : seqApply P (seqApply P (U ++ S.cospans ++ R) (flat (hs.take m₂.j)))
+      (flat ((hs.drop m₂.j).take m₂.n)) = U ++ T.cospans ++ Z)
+    -- the 3-cell step
+    {m₁ m₁' : MergeG} (e₁ : τ₂.segs = [(m₁, m₁')])
+    (h₁ : MCospOK P a b (U ++ S.cospans ++ R) (τ₁.next P hs) m₁ m₁') {p₁ p₂ p₁' p₂' : KEv}
+    (hK₁ : m₁.srcK P = [p₁, p₂]) (hp : p₂.2 ≤ p₁.2) (hK₁' : m₁'.srcK P = [p₁', p₂'])
+    (hp' : p₂'.2 ≤ p₁'.2)
+    (hc₁ : m₁.cells P = [e₀.shift ([] : List Event).length (U ++ S.cospans).length])
+    (hb₁ : flat ((τ₁.next P hs).take m₁.j) = [])
+    (ha₁ : flat ((τ₁.next P hs).drop (m₁.j + m₁.n)) = [])
+    (hW₁ : seqApply P (seqApply P (U ++ S.cospans ++ R) (flat ((τ₁.next P hs).take m₁.j))) [] =
+      U ++ S.cospans ++ R ++ [])
+    (hEb₁ : m₁.canon P = [] ++ (shiftEvs (U ++ S.cospans).length [(k, i₂)] ++ [(U.length, i₁)]))
+    (hpost₁ : seqOK P a b (U ++ S.cospans ++ Z ++ []) [(U.length, i₁)])
+    (hFZ₁ : seqApply P (U ++ S.cospans ++ Z ++ []) [(U.length, i₁)] =
+      seqApply P (seqApply P (U ++ S.cospans ++ R) (flat ((τ₁.next P hs).take m₁.j)))
+        (flat (((τ₁.next P hs).drop m₁.j).take m₁.n))) :
+    EqConj (G.evalSteps hs hE hF [τ₁, τ₂] hτ ≫ eqToHom pY)
+      (homTgt (G.blkNat hst₁ hU hx hS hT hL hZ hL' hZ' (G.thruΦ hL hZ hL' hZ' h₀ hap)).hom) := by
+  dsimp only [homTgt]
+  refine (EqConj.comp_eqToHom _ _).trans ?_
+  rw [G.evalSteps_cons, G.evalSteps_cons]
+  have hsA : GConj (G.mstepVal τ₁ hτ.1.1 hF) _ :=
+    G.ctrStep_blk e₂ hτ.1.1 h₂ _ hb₂ ha₂ hst₁ hst₂ hU hx hS hT hL hZ rfl rfl hxy hK₂ hc₂
+      hK₂' hq hW₂ hFZ₂
+  have hU' := Gens2G.wEnd_cat hU hS
+  have hsB : GConj (G.mstepVal τ₂ hτ.2.1.1 (hτ.1.1.next_tgt.trans hF)) _ :=
+    G.cellStep_post e₁ hτ.2.1.1 h₁ _ hb₁ ha₁ (G.sortIso_triv h₁.src h₁.sorts hK₁ hp)
+      (G.sortIso_triv h₁.src'_eq h₁.sorts' hK₁' hp') hc₁ ((hc₁ ▸ h₁.cells).1)
+      (((G.sortIso (a := a) (b := b) _ h₁.src h₁.sorts).tgt h₁.okX).trans rfl)
+      hU' (seqOK.src_end P hL) (Gens2G.tgtZ hL hZ) hW₁ h₀ hZ hEb₁ hpost₁ hFZ₁
+  refine EqConj.comp_conj' (GConj.eqConj hsA) ?_ _ _
+  refine EqConj.comp_id_right _ (EqConj.refl _) |>.trans (GConj.eqConj ?_)
+  refine hsB.trans (GConj.whiskR ?_ (G.thruΦ_gconj hL hZ hL' hZ' h₀ hap _ hU'))
+  exact (EqConj.eqToHom_comp _ _).trans (G.evalSeqTo_eqConjW (by simp) rfl _ _ _ _)
+
+/-- **The value of a 3-cell through a contraction**, on all the heights: the naturality of the
+block interchanger in the 3-cell (`Gens2S.blkNat`), between the value of the 3-cell step then
+the contraction and the value of the contraction then the 3-cell step, given that the two lists
+of steps are these values up to transports (`thru_src`, `thru_tgt`). -/
+noncomputable def thruVal {hs : List (List Event)} (hE : seqOK P a b (U ++ S.cospans ++ R) (flat hs))
+    (hF : seqApply P (U ++ S.cospans ++ R) (flat hs) = U ++ T.cospans ++ Z) {σ τ : List MStep}
+    (hσ : Steps3OK P a b (U ++ S.cospans ++ R) hs σ) (hτ : Steps3OK P a b (U ++ S.cospans ++ R) hs τ)
+    (pY : G.evalSeqTo a b _ _ (flat (steps3Apply P hs τ)) (hτ.apply_ok hE)
+      (hτ.apply_tgt.trans hF) = G.evalSeqTo a b _ _ (flat (steps3Apply P hs σ)) (hσ.apply_ok hE)
+      (hσ.apply_tgt.trans hF))
+    (i₁ : EqConj (G.evalSteps hs hE hF σ hσ)
+      (homSrc (G.blkNat hst₁ hU hx hS hT hL hZ hL' hZ' (G.thruΦ hL hZ hL' hZ' h₀ hap)).hom))
+    (i₂ : EqConj (G.evalSteps hs hE hF τ hτ ≫ eqToHom pY)
+      (homTgt (G.blkNat hst₁ hU hx hS hT hL hZ hL' hZ' (G.thruΦ hL hZ hL' hZ' h₀ hap)).hom)) :
+    G.evalSteps hs hE hF σ hσ ⟶ G.evalSteps hs hE hF τ hτ ≫ eqToHom pY :=
+  conj₄ i₁ i₂ (G.blkNat hst₁ hU hx hS hT hL hZ hL' hZ' (G.thruΦ hL hZ hL' hZ' h₀ hap)).hom
+
+end Thru
 
 end Gens3S
 

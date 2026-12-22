@@ -1642,6 +1642,52 @@ and the interchanger has a value in an arbitrary `Gens3S`.
 into 4-steps here. Steps through an interchanger (overlapping windows), whose value needs the
 naturality 4-cells of §8zv, are not 4-steps.
 
+## 8zy. A 3-cell through a contraction
+
+`Eval/ThruVal.lean`.
+
+A 3-diagram can apply a 3-generator `θ` to the event of a height and then contract that height
+with the one-event height below it, or contract the two heights first and then apply `θ` to the
+same event inside the merged height. The two steps of each order act on overlapping windows, so
+a 4-cell between the orders is not an interchanger of steps (§8zw). Its value is the naturality
+of the block interchanger in the value of `θ` (`Gens2S.blkNat`, §8zv).
+
+The values of the four steps have closed forms on all the heights. `GConj` relates 3-cells of
+the hom Gray category whose 2-cells agree up to transports of their 1-cells, as well as at their
+ends; it is preserved by whiskering (`GConj.whisk₂`, `GConj.whiskL`, `GConj.whiskR`).
+
+* **The contraction.** The interchanger in context of two one-event blocks is the block
+  interchanger (`Gens2S.ichgIn_blk`), and so is the swap of two consecutive events
+  (`Gens2S.swap_blk`). Reorderings with identity values (`GSteps.Triv`) are closed under
+  composition and context. The sort of one event, or of two in key order, is trivial, and the
+  sort of two events out of key order is their swap (`GSteps.sortSteps_pair_swap`,
+  `GSteps.swapK_swap`). So a step of one merge cospan without 3-cells, on all the heights, whose
+  forward sort swaps two events and whose backward sort is trivial, has the value of the block
+  interchanger (`Gens3S.ctrStep_blk`).
+* **The 3-cell step.** A step of one merge cospan with one 3-cell and trivial sorts has the
+  value of its 3-event, whiskered by the word before it (`Gens3S.evalEv3_lift`, from §8zh). The
+  value is also whiskered by the value of the heights below the cone (`Gens3S.cellStep_pre`), or
+  by the value of the events after it in its height (`Gens3S.cellStep_post`).
+
+Write `Φ` for the value of `θ` on the word after the block, ending at its declared event
+(`Gens3S.thruΦ`). The 3-cell step then the contraction is, up to transports, the source of
+`blkNat` in `Φ` (`Gens3S.thru_src`). The contraction then the 3-cell step is its target
+(`Gens3S.thru_tgt`). The value of the 4-cell (`Gens3S.thruVal`) is `blkNat` between them. It is
+defined in any `GraySesquiI`. The hypotheses of `thru_src` and `thru_tgt` are decidable facts
+about the steps (cones, keyed sources, 3-cells and words); they are checked, not derived.
+
+`Tests/Internal/EvalThru.lean` builds the two orders on `beads` of `Bead3`: `θ` on the second
+bead, then the contraction of the two heights; or the contraction, then `θ` on the merged height.
+Both 3-diagrams check and read back as their steps. K4's contraction of each order gives the two
+cones of a well-formed 4-diagram. Its cospan is not a 4-event, and neither interchanger of steps
+at its index is typed. In an arbitrary `GraySesquiI`, `thruVal` is a 4-cell from the value of
+the first order to the value of the second.
+
+**Support boundary.** The value covers one shape: two one-event heights making up all the
+heights, `θ` on the upper event, and the contraction swapping the two events. There is no
+4-step for it. `Step4` has no constructor whose code is the cospan above, so `resolve4I` does
+not read that 4-cell.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
@@ -1658,10 +1704,12 @@ naturality 4-cells of §8zv, are not 4-steps.
   (§8zt), and checked 4-cells whose 3-slices are lists of cospan steps are read and evaluated
   (§8zu). The block interchanger has naturality and braid 4-cells (§8zv). Interchangers of
   steps in 4-diagrams have a code, a reader and a value, and checked 4-cells with 4-events and
-  interchangers are read and evaluated (§8zw–§8zx). What remains: the
+  interchangers are read and evaluated (§8zw–§8zx). A 3-cell through a contraction of two
+  one-event heights has a value (§8zy). What remains: the
   coherence axioms of its naturality 4-cells, a typing argument deriving
   the per-step checks of §8zs–§8zt and §8zw, 4-cells with cospans that have more than one typed
-  reading, steps through an interchanger, a model with
+  reading, steps through an interchanger as 4-steps (a code and reader for the shape of §8zy,
+  and the shape with more heights, events or 3-cells), a model with
   non-trivial 4-cells below the top dimension or with 5-dimensional relations (the one of §8zl has
   trivial cells below dimension 4), and the resolution theorem for typed 4-cells (that every
   checked, typed 4-cell resolves).
