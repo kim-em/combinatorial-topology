@@ -8,7 +8,7 @@ public import Mathlib.Data.Set.Finite.Range
 # Linear steps of proframings
 
 Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  A proframing is
-**collapsible** (Def 3.2.42) when the fibre categories of its projections are linear and their
+**collapsible** (Def 3.2.43) when the fibre categories of its projections are linear and their
 transition functors are endpoint-preserving.  This file states that condition for one projection
 `p : K → L` of ordered complexes in terms of **fibre heights** `h : V → ℕ`, and proves that it is
 preserved by every elementary collapse of a fibre `1`-simplex.
@@ -178,7 +178,7 @@ the element of `σ` is at most as high as that of `σ'`. -/
 def SecLE (σ σ' : Set V) : Prop := ∀ a ∈ σ, ∀ b ∈ σ', p a = p b → h a ≤ h b
 
 /-- A **linear step** `p : K → L` with fibre heights `h` (the linearity and endpoint-preservation
-conditions of DD Def 3.2.42 for one projection of a proframing). -/
+conditions of DD Def 3.2.43 for one projection of a proframing). -/
 structure IsLinearStep : Prop where
   isMap : K.IsMap L p
   lift : ∀ ⦃m : ℕ⦄ ⦃y : Fin (m + 1) → W⦄, L.IsSimplex y → ∃ x, K.IsSimplex x ∧ p ∘ x = y
