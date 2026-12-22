@@ -57,8 +57,9 @@ REPROOFS = {
     'R2.compatibility': [(RP + 'R2BimonCompatibility', 'compatibility')],
     'R3.hom_antipode': [(RP + 'R3HomAntipode', 'hom_antipode')],
     'R4.one_smul': [(RP + 'R4ScalarRestriction', 'one_smul')],
-    'R4.mul_smul': [(RP + 'R4ScalarRestriction', 'mul_smul'),
-                    (RP + 'R4ScalarRestriction', 'scalarRestriction')],
+    # (`scalarRestriction` itself, `smul := …` and the two fields, is not counted on either side:
+    # Mathlib's `where` lines are outside its regions.)
+    'R4.mul_smul': [(RP + 'R4ScalarRestriction', 'mul_smul')],
     'R4.scalarRestriction_hom': [(RP + 'R4ScalarRestriction', 'scalarRestriction_hom')],
     'R5.tensor_associativity': [(RP + 'R5TensorAssociativity', 'tensor_associativity')],
     'R5.Mon_tensor_mul_assoc': [(RP + 'R5TensorAssociativity', 'Mon_tensor_mul_assoc')],
@@ -98,7 +99,7 @@ DEMOS = {
     'R2.compatibility': [(DM + 'R2', 'compatibility')],
     'R3.hom_antipode': [(DM + 'R3', 'hom_antipode')],
     'R4.one_smul': [(DM + 'R4', 'one_smul')],
-    'R4.mul_smul': [(DM + 'R4', 'mul_smul'), (DM + 'R4', 'scalarRestriction')],
+    'R4.mul_smul': [(DM + 'R4', 'mul_smul')],
     'R4.scalarRestriction_hom': [(DM + 'R4', 'scalarRestriction_hom')],
     'R6.mul_antipode₁': [(DM + 'R6', 'mul_antipode₁')],
     'R6.mul_antipode₂': [(DM + 'R6', 'mul_antipode₂')],
@@ -204,13 +205,15 @@ def locate(rel, text):
 
 # Why the regressions of §1.2 occur (checked against the table by hand when it changes).
 REGRESSION_NOTE = (
-    'R2: the baselines are one-word `simp` calls over the `@[simp]` bimonoid lemmas, which the '
-    're-proofs spell out as the two or three laws used; `compatibility` folds the middle '
-    'crossing into `tensorμ` at a numeric layer (`at 3 3`). R4: the layer-tactic re-proof addresses '
-    'the action fragment by numeric layer positions (`action_* … at i j`); the readable script '
-    '`Tests/Demos/R4.lean` (§1.5) uses the action-mode block commands and names no layer. R5: the re-proofs unfold `tensorμ` and track the crossings '
-    'explicitly (`tensor_associativity` exchanges its two disjoint crossings `at 1`), and the coherence factorisation of each step costs more than Mathlib\'s '
-    '`simp`/`monoidal` there; the line count is about even.')
+    'R2 is even: each baseline is a one-word `simp` over the `@[simp]` bimonoid lemmas, and each '
+    're-proof is one `diagram_exact` that names the laws used (`compatibility`: the '
+    'compatibility law read backwards, with `tensorμ` unfolded into its middle crossing). R4: the '
+    're-proof and the script are action-mode blocks (`Tests/Demos/R4.lean`, §1.5) and name no '
+    'layer; each of the three laws spends a header line and a `close` line, which is most of the '
+    'difference in lines (`Mod.scalarRestriction` itself, `smul := …` and its two fields, is not '
+    'counted on either side, since Mathlib\'s `where` lines are outside its regions). R5: the '
+    're-proofs are shorter than the baselines, and the coherence factorisation of each step costs '
+    'more than Mathlib\'s `simp`/`monoidal` there.')
 
 # ---------------------------------------------------------------- source extraction
 
@@ -253,6 +256,10 @@ def body(rel, name):
             if t in '([{': depth += 1
             elif t in ')]}': depth -= 1
             elif depth == 0:
+                # a `letI :=`/`haveI :=` of the statement (e.g. the pending instances of
+                # `scalarRestriction_hom`) does not end it
+                if t == ':=' and re.search(r'\b(?:letI|haveI|let|have)\b[^:]*$', s[:m.start()]):
+                    continue
                 rest = s[m.end():]
                 mode = 'where' if t == 'where' else \
                     'by' if re.match(r'\s*by\b', rest) else 'term'
@@ -586,7 +593,7 @@ def render():
     w('A script counts its `diagram conventional using …` header lines and one line per step, '
       'including `close`; it replaces the layer tactics of the re-proof by the grammar of '
       '`docs/Syntax.md` §1, with no numeric layer range. R4 uses the action-mode commands '
-      '(`exchange f… past`, `collect scalars`, `… under action`); `Pos / tie` counts the `#k` '
+      '(`exchange f… past`, `collect scalars`, `… under action`), as its re-proof now does; `Pos / tie` counts the `#k` '
       'tie-breaks (R6 `mul_antipode₂`: `apply (MonObj.mul_assoc A) #1`; R7 `antipode_comul₂`: '
       '`at (Δ[A] ≫ A ◁ Δ[A]) #2`).')
     w('')

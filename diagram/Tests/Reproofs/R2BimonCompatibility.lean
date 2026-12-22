@@ -14,10 +14,13 @@ Derived from the class laws `BimonObj.one_comul`, `BimonObj.mul_counit`, `BimonO
 definitions of the tensor (co)monoid structure (`MonObj.tensorObj.one_def`,
 `Comon.tensorObj_counit`) and of `tensorμ` (`Diagram.Conventional.tensorμ_unfold`, which is `rfl`).
 
-In `compatibility` the four-strand shuffle `Δ, Δ, β, μ, μ` is read as a diagram; its middle
-crossing is folded into `tensorμ M M M M` (the outer strands are found from the selection), and the
-five layers are then folded into `μ ≫ Δ` by the compatibility law.  The second proof runs the
-other way: unfold the law on the right and expand `tensorμ` into its crossing.
+Each proof is one `diagram_exact`: the chain of laws used, closed up to coherence (the diagrams
+of the two equations agree after the structural isomorphisms are factored out).  `one_comul`
+and `mul_counit` chain the bimonoid law with the tensor (co)unit; `compatibility` is the
+compatibility law read backwards, with `tensorμ M M M M` unfolded into its middle crossing.
+The two examples after it prove the same statement by diagram moves: on the left, fold the
+middle crossing into `tensorμ M M M M` and the five layers into `μ ≫ Δ`; on the right, unfold
+the law and expand `tensorμ` into its crossing.
 
 The theorems carry `@[reassoc]`, so `compatibility_assoc` etc. are available to R6/R7.
 -/
@@ -35,16 +38,12 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory.{v₁} C] [Braide
 @[reassoc]
 theorem one_comul (M : C) [BimonObj M] :
     η[M] ≫ Δ[M] = (λ_ _).inv ≫ (η[M] ⊗ₘ η[M]) := by
-  diagram_rw lhs [BimonObj.one_comul]        -- η[M ⊗ M]
-  diagram_rw lhs [MonObj.tensorObj.one_def]  -- η, η
-  diagram_close
+  diagram_exact (BimonObj.one_comul M).trans MonObj.tensorObj.one_def  -- η[M ⊗ M], then η, η
 
 @[reassoc]
 theorem mul_counit (M : C) [BimonObj M] :
     μ[M] ≫ ε[M] = (ε[M] ⊗ₘ ε[M]) ≫ (λ_ _).hom := by
-  diagram_rw lhs [BimonObj.mul_counit]     -- ε[M ⊗ M]
-  diagram_rw lhs [Comon.tensorObj_counit]  -- ε, ε
-  diagram_close
+  diagram_exact (BimonObj.mul_counit M).trans (Comon.tensorObj_counit M M)  -- ε[M ⊗ M], then ε, ε
 
 /-- Compatibility of the monoid and comonoid structures, in terms of morphisms in `C`. -/
 @[reassoc]
@@ -55,9 +54,20 @@ theorem compatibility (M : C) [BimonObj M] :
       M ◁ (α_ _ _ _).hom ≫ (α_ _ _ _).inv ≫
       (μ[M] ⊗ₘ μ[M]) =
     μ[M] ≫ Δ[M] := by
-  -- lhs layers: Δ, Δ, β_MM (middle crossing), μ, μ
-  diagram_rw lhs [← tensorμ_unfold] at 3 3  -- Δ, Δ, tensorμ M M M M, μ, μ
-  diagram_rw lhs [← BimonObj.mul_comul]     -- μ, Δ
+  -- lhs layers: Δ, Δ, β_MM (middle crossing), μ, μ; the law's right side has `tensorμ M M M M`
+  diagram_exact ((BimonObj.mul_comul M).trans (by rw [tensorμ_unfold])).symm
+
+/-- The same statement as diagram moves on the left: fold the middle crossing into `tensorμ`,
+then fold the five layers into `μ ≫ Δ`. -/
+example (M : C) [BimonObj M] :
+    (Δ[M] ⊗ₘ Δ[M]) ≫
+      (α_ _ _ (M ⊗ M)).hom ≫ M ◁ (α_ _ _ _).inv ≫
+      M ◁ (β_ M M).hom ▷ M ≫
+      M ◁ (α_ _ _ _).hom ≫ (α_ _ _ _).inv ≫
+      (μ[M] ⊗ₘ μ[M]) =
+    μ[M] ≫ Δ[M] := by
+  diagram_rw lhs [← tensorμ_unfold M M M M]  -- Δ, Δ, tensorμ M M M M, μ, μ
+  diagram_rw lhs [← BimonObj.mul_comul]      -- μ, Δ
   diagram_close
 
 /-- The same statement, proved from the right: unfold the law and expand `tensorμ`. -/
