@@ -166,7 +166,9 @@ The kernel memoises only syntactically equal terms, and the arguments of `restri
 `pullbackZ` and `nbhdZ` arrive as unevaluated terms (`f.dom`, `X.reg i`, a computed
 embedding, ...).  `NbOps.zzC` first takes its arguments apart (`forceE` evaluates an
 embedding to a canonical term), so the work is keyed by stored values and each restriction
-is computed once.  It is equal to `NbOps.zz` (`zzC_eq`, `iterC_eq`). -/
+is computed once.  This includes the restrictions of the domain and codomain inside a
+pullback (`pullbackZR` with `restrictZC`), which are then shared with the restrictions of
+the slices.  It is equal to `NbOps.zz` (`zzC_eq`, `iterC_eq`). -/
 
 /-- Evaluate a natural number, then continue with it. -/
 def forceN {α : Sort _} : Nat → (Nat → α) → α
@@ -199,17 +201,88 @@ theorem forceEs_eq {α : Sort _} : (es : List Emb) → (k : List Emb → α) →
     simp only [forceEs, forceE_eq e, forceEs_eq es]
 end
 
-/-- `NbOps.zz`, taking the arguments apart first. -/
+/-- `restrictZ`, taking the arguments apart first. -/
+def restrictZC (O : NbOps L) (X : Zigzag L) (e : Emb) : Option (Zigzag L) :=
+  match X with
+  | ⟨a, b, c, d, f⟩ => forceE e fun e' => restrictZ O ⟨a, b, c, d, f⟩ e'
+
+theorem restrictZC_eq (O : NbOps L) : restrictZC O = restrictZ O := by
+  funext X e; cases X; exact forceE_eq e _
+
+/-- `pullbackZ` with the restrictions of the domain and the codomain of `f` done by `R`.
+With `R = restrictZC O` they are keyed by stored values, as the restrictions of the slices
+in `restrictZ`, so the kernel computes each of them once: the codomain restriction is the
+restriction of the singular slice, the domain restriction (along a computed embedding) that
+of the regular slice. -/
+def pullbackZR (O : NbOps L) (R : Zigzag L → Emb → Option (Zigzag L)) (f : ZMap L) :
+    Emb → Option (Emb × ZMap L)
+  | .pt => none
+  | .win lo hi ss => do
+    if hi < lo ∨ f.cod.len < hi ∨ ss.length ≠ 2 * (hi - lo) + 1 then none else
+    let rg : Nat → Option Nat := fun k => if h : k < f.cod.len + 1 then some (f.reg ⟨k, h⟩).val else none
+    let lo' ← rg lo
+    let hi' ← rg hi
+    if hi' < lo' then none else
+    let n' := hi' - lo'
+    -- embeddings and restricted components of the domain's singular heights
+    let singPB ← (List.range n').mapM fun j => do
+      if h : lo' + j < f.dom.len then
+        let t := (f.sing ⟨lo' + j, h⟩).val
+        if t < lo ∨ hi ≤ t then none else
+        let (e, g) ← O.pullback (f.singC ⟨lo' + j, h⟩) (← nthO ss (2 * (t - lo) + 1))
+        pure (t - lo, e, g)
+      else none
+    -- embeddings of the domain's regular heights
+    let regE ← (List.range (n' + 1)).mapM fun i => do
+      let ks := (List.range (hi - lo + 1)).filter fun k => rg (lo + k) == some (lo' + i)
+      match ks with
+      | k :: _ =>
+        if h : lo + k < f.cod.len + 1 then
+          pure (← O.pullback (f.regC ⟨lo + k, h⟩) (← nthO ss (2 * k))).1
+        else none
+      | [] =>
+        -- inside the fibre of the singular height above: pull back along fwd ≫ singC
+        if h : lo' + i < f.dom.len then do
+          let e₁ := (← nthO singPB i).2.1
+          pure (← O.pullback (f.dom.fwd ⟨lo' + i, h⟩) e₁).1
+        else none
+    let regC ← (List.range (hi - lo + 1)).mapM fun k => do
+      if h : lo + k < f.cod.len + 1 then
+        pure (← O.pullback (f.regC ⟨lo + k, h⟩) (← nthO ss (2 * k))).2
+      else none
+    let ssDom : List Emb := (List.range (2 * n' + 1)).filterMap fun x =>
+      if x % 2 = 0 then nthO regE (x / 2) else (nthO singPB (x / 2)).map (·.2.1)
+    let E' : Emb := .win lo' hi' ssDom
+    let X' ← R f.dom E'
+    let Y' ← R f.cod (.win lo hi ss)
+    if h : X'.len = n' ∧ Y'.len = hi - lo ∧ singPB.length = n' ∧ regC.length = hi - lo + 1 ∧
+        ∀ x ∈ singPB, x.1 < Y'.len then
+      let sm : Fin X'.len → Fin Y'.len := fun j =>
+        let x := singPB.get (Fin.cast (by rw [h.2.2.1, ← h.1]) j)
+        ⟨x.1, h.2.2.2.2 x (List.get_mem _ _)⟩
+      some (E', { dom := X', cod := Y', sing := sm, reg := regDual sm
+                  singC := fun j => (singPB.get (Fin.cast (by rw [h.2.2.1, ← h.1]) j)).2.2
+                  regC := fun i => regC.get (Fin.cast (by rw [h.2.2.2.1, h.2.1]) i) })
+    else none
+
+theorem pullbackZR_restrictZ (O : NbOps L) : pullbackZR O (restrictZ O) = pullbackZ O := by
+  funext f e; cases e <;> rfl
+
+/-- `NbOps.zz`, taking the arguments apart first, with the restrictions inside `pullbackZ`
+through `restrictZC`. -/
 def NbOps.zzC (O : NbOps L) : NbOps L.zz where
-  restrict X e := match X with
-    | ⟨a, b, c, d, f⟩ => forceE e fun e' => restrictZ O ⟨a, b, c, d, f⟩ e'
+  restrict := restrictZC O
   pullback f e := match f with
-    | ⟨a, b, c, d, g, h⟩ => forceE e fun e' => pullbackZ O ⟨a, b, c, d, g, h⟩ e'
+    | ⟨a, b, c, d, g, h⟩ => forceE e fun e' => pullbackZR O (restrictZC O) ⟨a, b, c, d, g, h⟩ e'
   nbhd X p := match X with | ⟨a, b, c, d, f⟩ => nbhdZ O ⟨a, b, c, d, f⟩ p
 
 theorem NbOps.zzC_eq (O : NbOps L) : O.zzC = O.zz := by
   unfold NbOps.zzC NbOps.zz
-  congr 1 <;> funext x e <;> exact forceE_eq e _
+  rw [restrictZC_eq, pullbackZR_restrictZ]
+  congr 1
+  funext f e
+  cases f
+  exact forceE_eq e _
 
 /-- `NbOps.iter` through `NbOps.zzC`. -/
 def NbOps.iterC (L : Level) : (n : Nat) → NbOps (L.iter n)

@@ -312,16 +312,67 @@ theorem pointOKF_eq (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) :
     pointOKF P m d p = pointOK P m d p := by
   simp only [pointOKF, pointOK, sidesF_eq, eqOpsF_eq, nfF_eq]
 
+/-! ### Normalising each neighbourhood once
+
+Many points have neighbourhoods with the same content (in the syllepsis, 47 distinct
+neighbourhoods among 375 points).  `checkLocalGo` keeps the pairs `(N, G)` already checked and
+compares a new pair with them (`eqOpsF`) before normalising; only a new pair is normalised.
+Every stored pair has equal normal forms, so a hit gives the same answer as the
+normalisation (`checkLocalGo_eq`). -/
+
+/-- `pointOKF` along a list of points, normalising only pairs not in `memo`. -/
+def checkLocalGo (P : CheckedPres) (m : Nat) (d : Diag m) :
+    List (List Height) → List ((LL P.sig m).Obj × (LL P.sig m).Obj) → Bool
+  | [], _ => true
+  | p :: ps, memo =>
+    (match labelAt P.sig m d p with
+     | some c => c.ori == .pos
+     | none => false) &&
+    match sidesF P m d p with
+    | some (N, G) =>
+      if memo.any (fun q => (eqOpsF P.sig m).eqO G q.2 && (eqOpsF P.sig m).eqO N q.1) then
+        checkLocalGo P m d ps memo
+      else
+        (eqOpsF P.sig m).eqO (nfF P.sig m N) (nfF P.sig m G) &&
+          checkLocalGo P m d ps ((N, G) :: memo)
+    | none => false
+
+theorem checkLocalGo_eq (P : CheckedPres) (m : Nat) (d : Diag m) :
+    ∀ (ps : List (List Height)) (memo : List ((LL P.sig m).Obj × (LL P.sig m).Obj)),
+      (∀ q ∈ memo, nf P.sig m q.1 = nf P.sig m q.2) →
+      checkLocalGo P m d ps memo = ps.all (pointOK P m d)
+  | [], _, _ => rfl
+  | p :: ps, memo, hm => by
+    have hE := eqOps_sound P.sig m
+    rw [List.all_cons, ← pointOKF_eq, checkLocalGo, pointOKF, Bool.and_assoc]
+    congr 1
+    rcases sidesF P m d p with _ | ⟨N, G⟩
+    · rfl
+    · simp only
+      split
+      · rename_i hhit
+        obtain ⟨q, hq, hqe⟩ := List.any_eq_true.mp hhit
+        simp only [Bool.and_eq_true, eqOpsF_eq, hE.1] at hqe
+        obtain ⟨rfl, rfl⟩ := hqe
+        rw [checkLocalGo_eq P m d ps memo hm, eqOpsF_eq, nfF_eq,
+          (hE.1 _ _).mpr (hm q hq), Bool.true_and]
+      · rw [eqOpsF_eq, nfF_eq]
+        cases hNG : (eqOps P.sig m).eqO (nf P.sig m N) (nf P.sig m G)
+        · rfl
+        · rw [Bool.true_and, Bool.true_and]
+          refine checkLocalGo_eq P m d ps _ ?_
+          intro q hq
+          rcases List.mem_cons.mp hq with rfl | hq
+          · exact (hE.1 _ _).mp hNG
+          · exact hm q hq
+
 /-- The checker, evaluated fast. -/
 def checkLocalF (P : CheckedPres) (m : Nat) (d : Diag m) : Bool :=
-  (points P.sig m d).all (pointOKF P m d)
+  checkLocalGo P m d (points P.sig m d) []
 
 theorem checkLocalF_eq (P : CheckedPres) (m : Nat) (d : Diag m) :
-    checkLocalF P m d = checkLocal P m d := by
-  unfold checkLocalF checkLocal
-  congr 1
-  funext p
-  exact pointOKF_eq P m d p
+    checkLocalF P m d = checkLocal P m d :=
+  checkLocalGo_eq P m d _ [] (by simp)
 
 /-- Decided by the fast checker (`checkLocalF_eq`, `checkLocal_iff`). -/
 instance (P : CheckedPres) (m : Nat) (d : Diag m) : Decidable (LocalTyped P m d) :=
