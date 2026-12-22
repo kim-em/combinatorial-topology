@@ -38,8 +38,8 @@ image of the target move cell on the same boundary, so both are gated the same w
    `Diag.mk s' [cospan]` at the source);
 3. the typing gate `typingGate P` of the move cell (K2): `checkLocalF P` for a directed
    presentation (`Diagram.Typing.LocalTyped`; the fast evaluation of N5, equal to `checkLocal`
-   by `checkLocalF_eq`, so no new trust), and `checkLocalP P` when some generator is invertible
-   (`LocalTypedP`, which also types negative and zero points; decision 13). The move is a
+   by `checkLocalF_eq`, so no new trust), and `checkLocalPF P` (equal to `checkLocalP` by
+   `checkLocalIF_eq`) when some generator is invertible (`LocalTypedP`, which also types negative and zero points; decision 13). The move is a
    homotopy of `P`, not just a well-formed diagram;
 4. `Diag.check` of the extended cell.
 
@@ -117,10 +117,10 @@ def appendCospan {n : Nat} (c : Diag (n + 1)) (x : Cospan (Rew n)) : Diag (n + 1
   Diag.mk (Diag.src c) (Diag.cospans c ++ [x])
 
 /-- The typing gate: `checkLocalF` (fast, positive points only) for a directed presentation;
-with invertible generators (decision 13) `checkLocalP`, which also types their negative and zero
-points. -/
+with invertible generators (decision 13) `checkLocalPF` (fast `checkLocalP`), which also types
+their negative and zero points. -/
 def typingGate (P : CheckedPres) (m : Nat) (d : Diag m) : Bool :=
-  if directed P.sig then checkLocalF P m d else checkLocalP P m d
+  if directed P.sig then checkLocalF P m d else checkLocalPF P m d
 
 /-- The typing gate means `LocalTypedP`: typed with the presentation's invertible generators. -/
 theorem typingGate_iff (P : CheckedPres) (m : Nat) (d : Diag m) :
@@ -129,7 +129,7 @@ theorem typingGate_iff (P : CheckedPres) (m : Nat) (d : Diag m) :
   split
   · rename_i hd
     rw [checkLocalF_eq, checkLocal_iff, localTypedP_directed hd]
-  · exact checkLocalP_iff P m d
+  · exact checkLocalPF_iff P m d
 
 /-- Gates 2 and 3: the move cell is well formed and locally typed. -/
 def homotopyOk (P : CheckedPres) {n : Nat} (move : Diag (n + 1)) : Bool :=
