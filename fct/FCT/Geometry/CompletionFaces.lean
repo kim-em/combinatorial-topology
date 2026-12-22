@@ -84,6 +84,36 @@ theorem mem_range_stageIncl {i : E →o C} (hri : ∀ x, r (i x) = x) (z : (p.pu
     change CplPt.old _ = CplPt.rgt at h
     cases h
 
+/-- **New ends propagate upwards** in the completion of a bundle with open fibres: a point above a
+new `e`-end is a new `e`-end. -/
+theorem isEnd_of_le (hO : ∀ x, (p.fibre x).IsOpen) {z w : p.CplTot} (h : z ≤ w) (e : FrameEnd)
+    (hz : z.1.2.IsEnd e) : w.1.2.IsEnd e := by
+  obtain ⟨⟨x, c⟩, hc⟩ := z
+  obtain ⟨⟨y, d⟩, hd⟩ := w
+  obtain ⟨hxy, r⟩ := h
+  have hY := (OneTrussStr.isOpen_iff _).1 (hO y)
+  rcases e with _ | _ <;> rcases c with _ | _ | _ <;> simp only [CplPt.IsEnd] at hz
+  · have r' : (p.arrow hxy).singMap.cpl.rel (.lft hc) (toCpl ⟨(y, d), hd⟩ y rfl) := r
+    have hw := ((p.arrow hxy).singMap.cpl_rel_sing (z := .lft hc) rfl _).1 r'
+    change _ = OneTrussStr.Cpl.bot _ at hw
+    rw [OneTrussStr.Cpl.bot_eq_lft hY.1] at hw
+    rcases d with _ | _ | _
+    · trivial
+    · change OneTrussStr.Cpl.old _ = OneTrussStr.Cpl.lft _ at hw
+      cases hw
+    · change OneTrussStr.Cpl.rgt _ = OneTrussStr.Cpl.lft _ at hw
+      cases hw
+  · have r' : (p.arrow hxy).singMap.cpl.rel (.rgt hc) (toCpl ⟨(y, d), hd⟩ y rfl) := r
+    have hw := ((p.arrow hxy).singMap.cpl_rel_sing (z := .rgt hc) rfl _).1 r'
+    change _ = OneTrussStr.Cpl.top _ at hw
+    rw [OneTrussStr.Cpl.top_eq_rgt hY.2] at hw
+    rcases d with _ | _ | _
+    · change OneTrussStr.Cpl.lft _ = OneTrussStr.Cpl.rgt _ at hw
+      cases hw
+    · change OneTrussStr.Cpl.old _ = OneTrussStr.Cpl.rgt _ at hw
+      cases hw
+    · trivial
+
 end Bundle
 
 namespace STower
@@ -161,6 +191,29 @@ theorem compl_range_incl : {N : ℕ} → {F : PartOrd.{u}} → (T : STower B N F
       · exact h1 hz
       · exact h2 hz
 
+/-- **The end cells of a fibrewise open tower form an upper set** (a closed set of cells; W
+`face_cells`). -/
+theorem isUpperSet_endCells : {N : ℕ} → {F : PartOrd.{u}} → (T : STower B N F) → T.IsFibOpen →
+    ∀ e, IsUpperSet (T.endCells e)
+  | _, _, base, _, _ => isUpperSet_empty
+  | _, _, snoc base _, hT, e => fun _ _ hzw hz =>
+    Bundle.isEnd_of_le (fun _ => (OneTrussStr.isOpen_ofOrderIso _).2 (hT.2 _)) hzw e hz
+  | _, _, snoc (snoc T q) _, hT, e => fun _ _ hzw hz =>
+    isUpperSet_endCells (snoc T q) hT.1 e hzw.1 hz
+
+/-- **The lateral cells of a fibrewise open tower form an upper set** (W `face_cells`). -/
+theorem isUpperSet_lateralCells : {N : ℕ} → {F : PartOrd.{u}} → (T : STower B N F) →
+    T.IsFibOpen → IsUpperSet T.lateralCells
+  | _, _, base, _ => isUpperSet_empty
+  | _, _, snoc base _, _ => isUpperSet_empty
+  | _, _, snoc (snoc T q) p, hT => by
+    have hO : ∀ c, ((p.pullback (snoc T q).completion.retr).fibre c).IsOpen := fun c =>
+      (OneTrussStr.isOpen_ofOrderIso _).2 (hT.2 _)
+    rintro _ _ hzw (hz | hz | hz)
+    · exact Or.inl (isUpperSet_lateralCells (snoc T q) hT.1 hzw.1 hz)
+    · exact Or.inr (Or.inl (Bundle.isEnd_of_le hO hzw .lower hz))
+    · exact Or.inr (Or.inr (Bundle.isEnd_of_le hO hzw .upper hz))
+
 end STower
 
 namespace LSTower
@@ -190,6 +243,24 @@ noncomputable def markedWall (A : LSTower B N Bool) : Set A.tower.completion.spa
 marked new cells. -/
 noncomputable def markedBoundary (A : LSTower B N Bool) : Set A.tower.completion.space :=
   spanned (A.tower.completion.retr ⁻¹' marked A.label ∩ (range A.tower.completion.incl)ᶜ)
+
+/-- **The realised new part of a fibrewise open tower of positive height is covered by the two
+end faces and the lateral wall** (W `boundary_cover`). -/
+theorem spanned_compl_range_incl (A : LSTower B N Bool) (hN : 0 < N) (hA : A.tower.IsFibOpen) :
+    spanned (range A.tower.completion.incl)ᶜ = A.endFace .lower ∪ A.endFace .upper ∪ A.lateralWall := by
+  rw [endFace, endFace, lateralWall, ← cellsOf_eq_spanned (A.tower.isUpperSet_endCells hA _),
+    ← cellsOf_eq_spanned (A.tower.isUpperSet_endCells hA _),
+    ← cellsOf_eq_spanned (A.tower.isUpperSet_lateralCells hA),
+    ← cellsOf_eq_spanned (A.tower.isLowerSet_range_completion_incl hA).compl,
+    A.tower.compl_range_incl hN]
+  rfl
+
+/-- The marked boundary is the part of the realised marked set in the realised new part. -/
+lemma markedBoundary_eq (A : LSTower B N Bool) :
+    A.markedBoundary = A.tower.completion.extMarkedImage (marked A.label) ∩
+      spanned (range A.tower.completion.incl)ᶜ := by
+  rw [markedBoundary, spanned_inter, extMarkedImage, cellsOf_eq_spanned
+    (A.tower.completion.isUpperSet_retr_preimage (isUpperSet_marked _))]
 
 end LSTower
 

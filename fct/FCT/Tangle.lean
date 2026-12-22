@@ -51,6 +51,7 @@ public import FCT.Tangle.SaddleDistance
 public import FCT.Tangle.FramingExistence
 public import FCT.Tangle.SaddleMoves
 public import FCT.Tangle.RelativeFraming
+public import FCT.Tangle.Replacement
 
 /-!
 # Globular tangles (Wei Chapter 4)
@@ -64,6 +65,7 @@ normal `1`-singularities of height two as the cup and the cap (`FCT.Tangle.LowDi
 non-crossing matchings (`FCT.Tangle.SaddleDistance`, Lemma 6.17) with the comparison of its moves
 with planar saddles of face-adjacent chord pairs (`FCT.Tangle.SaddleMoves`), and the framing-existence
 conjecture (`FCT.Tangle.FramingExistence`, Conj 5.36), and relative framings with prescribed
-boundary charts (`FCT.Tangle.RelativeFraming`, Def 6.1, Conj 6.4).  Rows GE8, GE12–GE21 of
+boundary charts (`FCT.Tangle.RelativeFraming`, Def 6.1, Conj 6.4) and their replacements
+(`FCT.Tangle.Replacement`, Def 6.1).  Rows GE8, GE12–GE21 of
 `docs/ReferenceResults.md`.
 -/
