@@ -1866,7 +1866,7 @@ function DiagramEditor(props) {
       cancelled = true;
     };
   }, [sel, scene]);
-  const apply = async (a, goalIndex) => {
+  const apply = async (a, goalIndex, block = false) => {
     if (!scene) return;
     setBusy(true);
     try {
@@ -1877,7 +1877,8 @@ function DiagramEditor(props) {
         marker: props.marker,
         goalIndex,
         fingerprint: scene.goals[goalIndex].fingerprint,
-        action: a
+        action: a,
+        ...block ? { block: true } : {}
       });
       await ec.api.applyEdit({ documentChanges: [pe.edit] });
       setLastEdit(pe);
@@ -1919,6 +1920,8 @@ function DiagramEditor(props) {
   const cupCapAt = sel && scene && sel.boundary !== void 0 && sel.wire !== void 0 && sel.scalar === void 0 && scene.goals[sel.goal]?.mode === "monoidal" ? sel : void 0;
   const cupCaps = (cands ?? []).filter((c) => c.action.kind === "cupcap");
   const goals = scene ? scene.goals.filter((g) => focus === void 0 || g.index === focus) : [];
+  const shown = props.block ? (cands ?? []).filter((c) => c.block !== void 0) : cands ?? [];
+  const lineOnly = props.block ? (cands ?? []).length - shown.length : 0;
   return /* @__PURE__ */ jsxs3("details", { open: true, className: "diagram-panel", "data-testid": "diagram-panel", children: [
     /* @__PURE__ */ jsx3("summary", { className: "mv2 pointer", children: "Diagram editor" }),
     /* @__PURE__ */ jsxs3("div", { className: "ml1", children: [
@@ -2021,8 +2024,33 @@ function DiagramEditor(props) {
       ),
       sel && !cands && /* @__PURE__ */ jsx3("div", { children: "Checking moves…" }),
       cands && cands.length === 0 && /* @__PURE__ */ jsx3("div", { className: "diagram-no-moves", children: "No checked move applies to this selection." }),
-      cands && cands.length > 0 && /* @__PURE__ */ jsx3("ul", { className: "diagram-candidates", children: cands.map((c, k) => /* @__PURE__ */ jsxs3("li", { style: { marginBottom: 4 }, children: [
-        /* @__PURE__ */ jsx3(
+      props.block && cands && cands.length > 0 && /* @__PURE__ */ jsxs3(
+        "div",
+        {
+          className: "diagram-block-note",
+          "data-testid": "block-note",
+          style: { fontSize: 11, opacity: 0.8 },
+          children: [
+            "Block steps (the marker is inside ",
+            /* @__PURE__ */ jsx3("code", { children: "diagram conventional" }),
+            ").",
+            lineOnly > 0 && ` ${lineOnly} further checked move${lineOnly === 1 ? "" : "s"} need${lineOnly === 1 ? "s" : ""} a tactic line outside the block.`
+          ]
+        }
+      ),
+      shown.length > 0 && /* @__PURE__ */ jsx3("ul", { className: "diagram-candidates", children: shown.map((c, k) => /* @__PURE__ */ jsxs3("li", { style: { marginBottom: 4 }, children: [
+        props.block ? /* @__PURE__ */ jsx3(
+          "button",
+          {
+            disabled: busy,
+            "data-block": c.block,
+            "data-tactic": c.result.tactic,
+            "data-kind": c.action.kind,
+            title: `checked as: ${c.result.tactic}`,
+            onClick: () => apply(c.action, sel.goal, true),
+            children: "Insert step"
+          }
+        ) : /* @__PURE__ */ jsx3(
           "button",
           {
             disabled: busy,
@@ -2034,9 +2062,9 @@ function DiagramEditor(props) {
         ),
         " ",
         c.action.kind === "cupcap" && /* @__PURE__ */ jsx3("span", { className: "diagram-cupcap-tag", style: { fontSize: 11, opacity: 0.8 }, children: "cup/cap " }),
-        /* @__PURE__ */ jsx3("code", { children: c.result.tactic }),
+        /* @__PURE__ */ jsx3("code", { children: props.block ? c.block : c.result.tactic }),
         " ",
-        /* @__PURE__ */ jsx3("a", { className: "pointer", title: "copy the step", onClick: () => copyText(c.result.tactic), children: "⧉" }),
+        /* @__PURE__ */ jsx3("a", { className: "pointer", title: "copy the step", onClick: () => copyText(props.block ? c.block : c.result.tactic), children: "⧉" }),
         /* @__PURE__ */ jsx3("div", { style: { marginLeft: 16, opacity: 0.8 }, children: c.result.after.length === 0 ? "closes the goal" : c.result.after.map((a) => /* @__PURE__ */ jsxs3("div", { className: "font-code", children: [
           "⊢ ",
           a.goal

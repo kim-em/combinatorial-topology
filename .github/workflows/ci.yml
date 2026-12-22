@@ -52,6 +52,10 @@ jobs:
         # Every Tests module via the glob (Tests.Reproofs.*, Tests.Fixtures.*, Tests.Widget.*) and
         # the widget library (committed bundle; no Node needed).
         run: lake build Diagram DiagramWidget Tests
+      - name: No-Node downstream install (PLAN §9.3 item 5)
+        # A fresh Lake project requiring `diagram` by path builds with no node/npm/npx on PATH
+        # and reads the editor bundle from the .olean (reuses diagram/.lake/packages).
+        run: scripts/no-node-test.sh "$RUNNER_TEMP/no-node"
       - name: Headless replay of re-proofs, fixtures and demos (fresh lean process)
         working-directory: diagram
         run: ../scripts/replay.sh Tests/Reproofs/*.lean Tests/Fixtures/*.lean Tests/Demos/*.lean
@@ -81,11 +85,12 @@ jobs:
           use-mathlib-cache: "true"
           use-github-cache: "true"
           lake-package-directory: diagram
-      - name: Build the imports of the widget fixtures and replays
+      - name: Build the imports of the widget fixtures, replays and judging demos
         working-directory: diagram
         run: |
           mods=$(grep -h '^import' widget/test/fixtures/*.lean Tests/Widget/Replay*.lean \
-            Tests/Widget/InsertReplayR1.lean | awk '{print $2}' | sort -u)
+            Tests/Widget/InsertReplayR1.lean Tests/Demos/Edit*.lean Tests/Demos/Read*.lean \
+            | awk '{print $2}' | sort -u)
           echo "$mods"
           lake build $mods
       - uses: actions/setup-node@v4

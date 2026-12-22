@@ -35,7 +35,8 @@ interface EditAction {
   layers?: number[]; scalar?: number; wire?: number; occ?: number; including?: string
 }
 interface CheckResult { tactic: string; ok: boolean; error?: string; after: GoalScene[] }
-interface Candidate { action: EditAction; result: CheckResult }
+/** `block`: the same step in the conventional block grammar, if it has one. */
+interface Candidate { action: EditAction; result: CheckResult; block?: string }
 interface PlannedEdit {
   protocol: number; tactic: string; edit: TextDocumentEdit; newSelection: LspRange
   insertedRange: LspRange; insertedText: string
@@ -56,7 +57,8 @@ interface Replacement {
   range: LspRange; newText: string; edit?: TextDocumentEdit; error?: string
 }
 
-type Props = PanelWidgetProps & { marker?: LspRange }
+/** `block`: the marker is a step of a `diagram conventional` block, so steps are inserted as block steps. */
+type Props = PanelWidgetProps & { marker?: LspRange; block?: boolean }
 
 const NS = 'Diagram.Widget.'
 const FG = 'var(--vscode-editor-foreground, #333)'
@@ -429,13 +431,14 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
     return () => { cancelled = true }
   }, [sel, scene])
 
-  const apply = async (a: EditAction, goalIndex: number) => {
+  const apply = async (a: EditAction, goalIndex: number, block = false) => {
     if (!scene) return
     setBusy(true)
     try {
       const pe = await rs.call<any, PlannedEdit>(NS + 'rpcPrepareEdit', {
         protocol: PROTOCOL_VERSION, docVersion: scene.docVersion, goals: props.goals,
         marker: props.marker, goalIndex, fingerprint: scene.goals[goalIndex].fingerprint, action: a,
+        ...(block ? { block: true } : {}),
       })
       await ec.api.applyEdit({ documentChanges: [pe.edit] })
       setLastEdit(pe)
@@ -474,6 +477,9 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
     sel.scalar === undefined && scene.goals[sel.goal]?.mode === 'monoidal' ? sel : undefined
   const cupCaps = (cands ?? []).filter(c => c.action.kind === 'cupcap')
   const goals = scene ? scene.goals.filter(g => focus === undefined || g.index === focus) : []
+  // inside a block only block steps can be inserted; the other checked moves are counted
+  const shown = props.block ? (cands ?? []).filter(c => c.block !== undefined) : (cands ?? [])
+  const lineOnly = props.block ? (cands ?? []).length - shown.length : 0
 
   return (
     <details open className="diagram-panel" data-testid="diagram-panel">
@@ -524,13 +530,22 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
         </div>}
         {sel && !cands && <div>Checking moves…</div>}
         {cands && cands.length === 0 && <div className="diagram-no-moves">No checked move applies to this selection.</div>}
-        {cands && cands.length > 0 && <ul className="diagram-candidates">
-          {cands.map((c, k) => <li key={k} style={{ marginBottom: 4 }}>
-            <button disabled={busy} data-tactic={c.result.tactic} data-kind={c.action.kind}
-              onClick={() => apply(c.action, sel!.goal)}>Insert</button>{' '}
+        {props.block && cands && cands.length > 0 && <div className="diagram-block-note" data-testid="block-note"
+          style={{ fontSize: 11, opacity: 0.8 }}>
+          Block steps (the marker is inside <code>diagram conventional</code>).
+          {lineOnly > 0 && ` ${lineOnly} further checked move${lineOnly === 1 ? '' : 's'} need${lineOnly === 1 ? 's' : ''} a tactic line outside the block.`}
+        </div>}
+        {shown.length > 0 && <ul className="diagram-candidates">
+          {shown.map((c, k) => <li key={k} style={{ marginBottom: 4 }}>
+            {props.block
+              ? <button disabled={busy} data-block={c.block} data-tactic={c.result.tactic} data-kind={c.action.kind}
+                  title={`checked as: ${c.result.tactic}`}
+                  onClick={() => apply(c.action, sel!.goal, true)}>Insert step</button>
+              : <button disabled={busy} data-tactic={c.result.tactic} data-kind={c.action.kind}
+                  onClick={() => apply(c.action, sel!.goal)}>Insert</button>}{' '}
             {c.action.kind === 'cupcap' && <span className="diagram-cupcap-tag" style={{ fontSize: 11, opacity: 0.8 }}>cup/cap </span>}
-            <code>{c.result.tactic}</code>{' '}
-            <a className="pointer" title="copy the step" onClick={() => copyText(c.result.tactic)}>⧉</a>
+            <code>{props.block ? c.block : c.result.tactic}</code>{' '}
+            <a className="pointer" title="copy the step" onClick={() => copyText(props.block ? c.block! : c.result.tactic)}>⧉</a>
             <div style={{ marginLeft: 16, opacity: 0.8 }}>
               {c.result.after.length === 0 ? 'closes the goal' :
                 c.result.after.map(a => <div key={a.index} className="font-code">⊢ {a.goal}</div>)}
