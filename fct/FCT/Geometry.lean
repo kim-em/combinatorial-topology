@@ -62,6 +62,7 @@ public import FCT.Geometry.FlagScaffold
 public import FCT.Geometry.BlockShelling
 public import FCT.Geometry.BlockCells
 public import FCT.Geometry.BlockThin
+public import FCT.Geometry.Proframe
 
 /-!
 # Geometric FCT
@@ -145,5 +146,6 @@ boundary of a closed truss block by lower sections, side spacers and upper secti
 Lemmas 3.3.24 and 3.3.25 (`FCT.Geometry.BlockShelling`), and closed truss blocks as regular
 cells, DD Lemma 3.3.23, with checks on the point, the interval and the square
 (`FCT.Geometry.BlockCells`), and the thinness of closed truss blocks in Björner's augmented form,
-DD Lemma 3.3.26 with both end ranks (`FCT.Geometry.BlockThin`).
+DD Lemma 3.3.26 with both end ranks (`FCT.Geometry.BlockThin`), and embedded frames and
+proframes of simplices with the gradient and integral, DD Obs 3.2.23 (`FCT.Geometry.Proframe`).
 -/
