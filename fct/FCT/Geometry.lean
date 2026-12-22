@@ -74,6 +74,7 @@ public import FCT.Geometry.CollapsibleProframing
 public import FCT.Geometry.TrussCollapsible
 public import FCT.Geometry.TrussCells
 public import FCT.Geometry.ProframedCategory
+public import FCT.Geometry.FramedCellMaps
 
 /-!
 # Geometric FCT
@@ -173,5 +174,7 @@ collapsibility of the gradient framing of a closed truss, DD Constr 3.3.17
 (`FCT.Geometry.TrussCollapsible`), and fibrewise closed trusses over a point as collapsible framed
 regular cell complexes, collapsible on every closed cell (`FCT.Geometry.TrussCells`), and the
 category of proframed complexes with the gradient framing functor, DD Notn 3.2.28 and Term 3.2.32
-(`FCT.Geometry.ProframedCategory`).
+(`FCT.Geometry.ProframedCategory`), and framed cellular maps, singular maps of towers and the
+cell gradient functor from closed trusses, DD Def 1.3.57 and Constr 3.3.18
+(`FCT.Geometry.FramedCellMaps`).
 -/
