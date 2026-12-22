@@ -67,6 +67,8 @@ public import FCT.Geometry.FrameRestrict
 public import FCT.Geometry.FramedComplex
 public import FCT.Geometry.FramedCollapse
 public import FCT.Geometry.Proframing
+public import FCT.Geometry.TrussGradient
+public import FCT.Geometry.FramedCells
 
 /-!
 # Geometric FCT
@@ -156,5 +158,8 @@ and their restriction to faces, DD Obs 3.2.20 (`FCT.Geometry.FrameRestrict`), an
 simplicial complexes and framed maps, DD §1.2 (`FCT.Geometry.FramedComplex`), and framed elementary
 collapses and framed collapsibility, DD Lemma 1.2.29 and Def 1.2.31
 (`FCT.Geometry.FramedCollapse`), and proframings of complexes with their gradient framings, DD
-Def 3.2.25 and 3.2.30 (`FCT.Geometry.Proframing`).
+Def 3.2.25 and 3.2.30 (`FCT.Geometry.Proframing`), and the gradient framing of a closed truss on
+its lexicographically ordered nerve, DD Constr 3.3.17 on objects (`FCT.Geometry.TrussGradient`), and
+framed regular cell complexes over PL cellular posets, DD Def 1.3.34
+(`FCT.Geometry.FramedCells`).
 -/
