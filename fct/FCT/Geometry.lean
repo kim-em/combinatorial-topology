@@ -77,6 +77,7 @@ public import FCT.Geometry.ProframedCategory
 public import FCT.Geometry.FramedCellMaps
 public import FCT.Geometry.CollapseFibres
 public import FCT.Geometry.CollapseLinear
+public import FCT.Geometry.GradientEquivalence
 
 /-!
 # Geometric FCT
@@ -181,5 +182,6 @@ cell gradient functor from closed trusses, DD Def 1.3.57 and Constr 3.3.18
 (`FCT.Geometry.FramedCellMaps`), and the linearity of the fibres of a framed collapse on
 vertices, DD Obs 3.2.45 (`FCT.Geometry.CollapseFibres`), and framed collapses of collapsible
 framings as linear steps with the integral proframing, DD Obs 3.2.45 and Prop 3.2.46
-(`FCT.Geometry.CollapseLinear`).
+(`FCT.Geometry.CollapseLinear`), and the gradient–integral equivalence of collapsible proframings
+and collapsible framings, DD Prop 3.2.50 (`FCT.Geometry.GradientEquivalence`).
 -/

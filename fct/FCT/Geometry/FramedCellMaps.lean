@@ -36,8 +36,23 @@ Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §1.3 and §3.3
   functor** `ClTruss.gradCell : ClTruss n ⥤ FrCellComplex n` (DD's `ttoc`), with its lift
   `ClTruss.flGradCell` to collapsible complexes.
 
-DD's literal framed cellular maps (`IsFramedCellMap`) are not shown to compose here; composition
-of axel maps is immediate, and the gradient produces axel maps.
+**Axel maps and DD's framed cellular maps.**  The morphisms of the cell category are the axel
+maps.  DD Def 1.3.57 asks of a cellular map that on each cell it either collapses the axel to a
+point or restricts to a framed isomorphism from the axel onto its image; it does not ask that this
+image be the axel of the image cell, which `IsAxelMap` adds.  The two notions differ exactly when
+a kept axel of a cell `x`, of label `k`, goes to vectors of label `k` through `f x` while the
+highest label of the cell `f x` is larger than `k`.  For example, in a `3`-framing, map the square
+spanned by the first two frame directions onto the bigon spanned by the second and third
+directions, collapsing the two edges along the first direction to the two vertices of the bigon
+and sending the two other edges to the two edges of the bigon.  This is cellular and framed
+cellular in DD's sense: the axel of the square, of label `2`, goes to the two vectors from the
+centre of the bigon to its vertices, which have label `2`.  But the axel of the bigon has label
+`3`, so the map is not an axel map, and by `STower.IsSingMap.isAxelMap` it is not the gradient of a
+singular map of trusses: the square is a section cell at the top level and the bigon a spacer
+cell.  Thus with DD's literal morphisms the cell gradient functor is not full, and the integral of
+this map (DD Constr 3.3.28) is a truss map that is not singular.  Axel maps compose
+(`IsAxelMap.comp`) and the gradient produces axel maps; composition of DD's literal framed
+cellular maps is not settled here.
 -/
 
 @[expose] public section
