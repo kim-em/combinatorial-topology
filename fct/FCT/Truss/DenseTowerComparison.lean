@@ -40,7 +40,8 @@ Height one, over any finite base presented by a graph whose arrows generate the 
 recursion to all heights is in later files of this series.  `FCT.Truss.DenseTowerComparisonCons`
 describes FCT's tower coarsenings in the cons form that diagram's `TC` recursion uses.
 `FCT.Truss.DenseTowerComparisonTotal` shows that the total graph of a bundle shape presents its
-total poset, the base of the next level.
+total poset, the base of the next level.  `FCT.Truss.DenseTowerComparisonTarget` presents the
+targets of height-one coarsenings densely.
 -/
 
 @[expose] public section
