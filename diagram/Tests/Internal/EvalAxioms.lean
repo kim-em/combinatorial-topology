@@ -30,6 +30,7 @@ import Diagram.Internal.Eval.GrayCohS
 import Diagram.Internal.Eval.BlkS
 import Diagram.Internal.Eval.Ichg4
 import Diagram.Internal.Eval.Resolve4I
+import Diagram.Internal.Eval.ThruVal
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -832,3 +833,27 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.evalCell4I_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.evalCell4I_unique
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.ctrStep_blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.ctrStep_blk
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.cellStep_pre' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.cellStep_pre
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.cellStep_post' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.cellStep_post
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.thru_src' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.thru_src
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.thru_tgt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.thru_tgt
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.thruVal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.thruVal
