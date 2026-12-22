@@ -19,7 +19,8 @@ import Diagram.Tactic.Block
   regular height the smoothing is a bubble.
 * **Orientations**: `α ; α⁻¹` counts to orientation `zero` (homotopy-rs); the cancelling
   contraction is always smoothed, so it contracts to `id f` (homotopy-rs) at both ends, with or
-  without `smooth`; the move cell is `LocalTypedP`.
+  without `smooth`; the move cell is `LocalTypedP`.  `α ; α⁻¹ ; α` counts to `+`: it contracts to
+  `α` (apex `α⁺`, reached from `α⁻` by a cancellation step), typed by the mixed references.
 * **Refusals** with their codes: no colimit (proved, and label inconsistency), out of
   bounds, a well-formed but untyped expansion (the typing gate), no expansion, `#k` out of
   range, at the target and at the source.
@@ -487,6 +488,57 @@ def cancel : Cell Wk 3 loop (Diag.identity Wk.f) := by
     finish Diag.identity Wk.f
 
 #guard Diagram.Typing.checkLocalP Wk 3 cancel.code
+
+/-! Mixed counts.  `α ; α⁻¹ ; α` counts to `+` (homotopy-rs `colimit_base`): the apex is `α⁺`, and
+the `α⁻` point reaches it by the cancellation step `α⁻ → α⁺`.  The contraction does not cancel,
+so it is not smoothed: the move is `α ; α⁻¹ ; α ⇛ α`, typed against the mixed references
+(`Diagram.Typing.mixRefs`; homotopy-core accepts the same cell and its inverse). -/
+
+/-- The inverse cospan of `α`. -/
+def icosp : Cospan (Rew 1) := match Diag.cospans (diagram% Wk (α)) with
+  | [c] => ⟨negR c.bwd, negR c.fwd⟩
+  | _ => default
+
+def acosp : Cospan (Rew 1) := match Diag.cospans (diagram% Wk (α)) with
+  | [c] => c
+  | _ => default
+
+/-- `α ; α⁻¹ ; α`, `α⁻¹ ; α ; α⁻¹` and `α ; α⁻¹ ; α ; α⁻¹ ; α`. -/
+def loop3 : Diag 2 := Diag.mk (Diag.src (diagram% Wk (α))) [acosp, icosp, acosp]
+def loop3n : Diag 2 := Diag.mk Wk.g [icosp, acosp, icosp]
+def loop5 : Diag 2 := Diag.mk (Diag.src (diagram% Wk (α))) [acosp, icosp, acosp, icosp, acosp]
+
+#guard isOk (Diag.check Wk.sig loop3) && isOk (Diag.check Wk.sig loop3n) &&
+  isOk (Diag.check Wk.sig loop5)
+-- the move cell passes the typing gate (`checkLocalP`, inside `contractStep`), has target `α`
+-- (resp. `α⁻¹`), and is the reference
+#guard match contractStep Wk (Diag.identity loop3) [] 0 3 with
+  | .ok m => (m.tgt Wk.sig).toOption == some (diagram% Wk (α)) &&
+      (Diagram.Typing.tripleContract Wk.sig (diagram% Wk (α))).toOption == some m
+  | .error _ => false
+#guard match contractStep Wk (Diag.identity loop3n) [] 0 3 with
+  | .ok m => (m.tgt Wk.sig).toOption == some (Diag.mk Wk.g [icosp])
+  | .error _ => false
+-- at the source: the expansion `α ⇛ α ; α⁻¹ ; α`
+#guard match contractStep Wk (Diag.identity loop3) [] 0 3 .source with
+  | .ok m => Diag.src m == diagram% Wk (α)
+  | .error _ => false
+-- the longer word counts to `+` too, and homotopy-core typechecks its contraction, but it is not
+-- a reference here (a known limit, `docs/Syntax.md`)
+#guard code (contractStep Wk (Diag.identity loop5) [] 0 5) = "type/untyped"
+-- its last two cospans cancel instead (`α⁻¹ ; α` counts to `zero`, smoothed to `id g`): the
+-- target is `α` too, by a different cell
+#guard match contractStep Wk (Diag.identity loop3) [] 1 2 with
+  | .ok m => (m.tgt Wk.sig).toOption == some (diagram% Wk (α)) &&
+      (Diagram.Typing.tripleContract Wk.sig (diagram% Wk (α))).toOption != some m
+  | .error _ => false
+
+/-- The mixed contraction in the tactic (gated like every move): `α ; α⁻¹ ; α ⇛ α`. -/
+def mixed : Cell Wk 3 loop3 (diagram% Wk (α)) := by
+  diagram internal using Wk
+    start loop3
+    contract at target s0 3
+    finish diagram% Wk (α)
 
 /-! ## Grammar: internal mode only -/
 

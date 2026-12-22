@@ -768,7 +768,7 @@ theorem invConeTyped (hL : LabelLawful P.sig) (hB : BoundariesTyped P) {inv : Ge
     rw [← sides_eq_sidesD P _ hD] at hsd
     rcases hx : coneOf P c.gen with _ | x
     · simp [sides, hl, hx] at hsd
-    refine ⟨c, hl, x, by rw [refsI_pos P inv hpos, hx]; simp, N, G, ?_, hnf⟩
+    refine ⟨c, hl, x, cone_mem_refsI P inv hpos hx, N, G, ?_, hnf⟩
     rw [sidesR_cone P _ _ _ hl hx]; exact hsd
   -- the boundary is typed
   cases k with
