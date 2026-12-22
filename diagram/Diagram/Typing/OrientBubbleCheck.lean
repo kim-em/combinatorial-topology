@@ -499,4 +499,183 @@ theorem dirId_flip (sig : Signature) (g : Gen) :
 
 end Flip
 
+/-! ## The bubble is checked -/
+
+theorem succ_checkD_eq {D R : Type} (o : LevelOps D R) (d : DiagN D R) :
+    (succOps o).checkD d = (do o.checkD d.source; walkCheck o 0 d.source d.cospans) := rfl
+
+section Main
+
+variable {P : CheckedPres}
+
+/-- **The bubble of the atomic cone of an invertible generator is checked.** -/
+theorem bubble_check {g : Gen} {n : Nat} {cg : Diag (n + 1)} (hc : coneOf P g = some ⟨n + 1, cg⟩)
+    (hinv : isInvertible P.sig g = true) {b : Diag (n + 2)} (h : bubble P.sig cg = .ok b) :
+    b.check P.sig = .ok () := by
+  have hrow : ∀ a l, checkLabel P.sig a g (some l) = .ok () →
+      P.sig.compose? (some l) g none g = some (some l) := fun a l hl => coneOf_cancelRow hc hinv hl
+  have hck := coneOf_check hc
+  obtain ⟨sig₀, s, t, ls, lt, F, Bw, hs0, ht0, hfr, hF, hB, rfl, htg, hdim⟩ := coneOf_fresh hc
+  -- relabellings fixing the boundary
+  have hfix : ∀ (ρ : Cell0 → Cell0), (∀ c, c.gen ≠ g → ρ c = c) →
+      ∀ c e, sig₀.find? c.gen = some e → ρ c = c := by
+    intro ρ hρ c e he
+    have hm := List.mem_of_find?_eq_some he
+    have hq : e.gen = c.gen := by simpa using List.find?_some he
+    exact hρ c (fun hc' => hfr e hm (hq.trans hc'))
+  have hzg : ∀ c, c.gen ≠ g → zeroG g c = c := fun c hc' => by simp [zeroG, hc']
+  have hfg : ∀ c, c.gen ≠ g → flipG g c = c := fun c hc' => by simp [flipG, hc']
+  have hσs : rlD (zeroG g) n s = s := rl_check (zeroG_gen g) (zeroG_inj g) (hfix _ hzg) hs0
+  have hσt : rlD (zeroG g) n t = t := rl_check (zeroG_gen g) (zeroG_inj g) (hfix _ hzg) ht0
+  have hφs : rlD (flipG g) n s = s := rl_check (flipG_gen g) (flipG_inj g) (hfix _ hfg) hs0
+  have hφt : rlD (flipG g) n t = t := rl_check (flipG_gen g) (flipG_inj g) (hfix _ hfg) ht0
+  have hd : n < g.dim := by omega
+  have eF : oriT .zero n F = rlR (zeroG g) n F :=
+    oriAbove_coneOver sig₀ g (zeroG_inj g) (o := .zero) (zeroG_apex g) n hd n s ls [] F hσs hF
+  have eB : oriT .zero n Bw = rlR (zeroG g) n Bw :=
+    oriAbove_coneOver sig₀ g (zeroG_inj g) (o := .zero) (zeroG_apex g) n hd n t lt [] Bw hσt hB
+  have eFn : oriT .neg n F = rlR (flipG g) n F :=
+    oriAbove_coneOver sig₀ g (flipG_inj g) (o := .neg) (flipG_apex g) n hd n s ls [] F hφs hF
+  have eBn : oriT .neg n Bw = rlR (flipG g) n Bw :=
+    oriAbove_coneOver sig₀ g (flipG_inj g) (o := .neg) (flipG_apex g) n hd n t lt [] Bw hφt hB
+  -- the check of the cone
+  change (do (ops P.sig n).checkD s; walkCheck (ops P.sig n) 0 s [⟨F, Bw⟩]) = .ok () at hck
+  obtain ⟨⟨⟩, hcs, hw⟩ := bind_ok.mp hck
+  simp only [walkCheck] at hw
+  obtain ⟨S, h1, hw⟩ := bind_ok.mp hw
+  obtain ⟨t', h2, hw⟩ := bind_ok.mp hw
+  obtain ⟨⟨⟩, h3, hw⟩ := bind_ok.mp hw
+  obtain ⟨S', h4, hw⟩ := bind_ok.mp hw
+  rw [withCtx_ok] at h1 h2 h3 h4
+  have hS : S' = S := by
+    by_contra hne; rw [ite_eq_left hne] at hw; simp [raise, bind, Except.bind] at hw
+  subst hS
+  have f1 := fwdSound_ops P.sig n _ _ _ h1
+  have ht' : t' = t := by
+    unfold Diag.tgt Diag.slices at htg
+    simp only [Diag.mk, slicesAux, f1, h2, bind, Except.bind, pure, Except.pure,
+      List.getLast?_cons_cons, List.getLast?_singleton] at htg
+    exact Except.ok.inj htg
+  subst ht'
+  have hSc : (ops P.sig n).checkD S' = .ok () := codOK_ops P.sig n _ _ _ hcs h1
+  -- directed identities
+  obtain ⟨w0, hw0, -, hw0c, hw0f⟩ := dirId_coneOver (sig₀ := sig₀) hinv hrow n hd s ls [] F S'
+    hcs hσs hF h1
+  obtain ⟨w0', hw0', -, -, hw0b⟩ := dirId_coneOver (sig₀ := sig₀) hinv hrow n hd t' lt [] Bw S'
+    h3 hσt hB h4
+  obtain rfl : w0 = w0' := Except.ok.inj (hw0.symm.trans hw0')
+  -- zero-transformed legs
+  have hkz := (kz_of_fix (g := g) zeroG_ne n).2
+  have i1 : (ops P.sig n).checkR (rlR (zeroG g) n F) s = .ok (rlD (zeroG g) n S') := by
+    have := zero_checkR hinv hcs (hkz s hσs) (kz_coneOver sig₀ n s ls [] F (hkz s hσs) hF) h1
+    rwa [hσs] at this
+  have i2 : (ops P.sig n).checkR (rlR (zeroG g) n Bw) t' = .ok (rlD (zeroG g) n S') := by
+    have := zero_checkR hinv h3 (hkz t' hσt) (kz_coneOver sig₀ n t' lt [] Bw (hkz t' hσt) hB) h4
+    rwa [hσt] at this
+  -- flipping
+  have Hφ := ctxOK_rl P.sig (flipG_gen g) (flipG_inj g) (flipG_oriOK (Or.inl hinv))
+    (fun a b l _ => flipG_cancel P.sig g a b l) n
+  have Hσ := ctxF_rl P.sig (zeroG_inj g) n
+  have kF : rlR (flipG g) n (rlR (zeroG g) n F) = rlR (zeroG g) n F := by
+    rw [← eF, oriT, oriAbove_flip, ← oriT, eFn.symm, oriT, oriT, oriAbove_oriAbove]; rfl
+  have kB : rlR (flipG g) n (rlR (zeroG g) n Bw) = rlR (zeroG g) n Bw := by
+    rw [← eB, oriT, oriAbove_flip, ← oriT, eBn.symm, oriT, oriT, oriAbove_oriAbove]; rfl
+  have hz : rlD (flipG g) n (rlD (zeroG g) n S') = rlD (zeroG g) n S' := by
+    have a1 := Hσ.fwd _ _ _ f1
+    rw [hσs] at a1
+    have a2 := Hφ.fwd _ _ _ a1
+    rw [hφs, kF, a1] at a2
+    exact (Except.ok.inj a2).symm
+  have j1 : (ops P.sig n).checkR (rlR (flipG g) n w0) (rlD (flipG g) n S') =
+      .ok (rlD (zeroG g) n S') := by
+    have := Hφ.checkR _ _ _ hSc trivial hw0c; rwa [hz] at this
+  have j2 : (ops P.sig n).comp t' (rlR (flipG g) n Bw) (rlR (flipG g) n w0) =
+      .ok (rlR (zeroG g) n Bw) := by
+    have := Hφ.comp _ _ _ _ h3 trivial hw0b; rwa [hφt, kB] at this
+  have j3 : (ops P.sig n).comp s (rlR (flipG g) n F) (rlR (flipG g) n w0) =
+      .ok (rlR (zeroG g) n F) := by
+    have := Hφ.comp _ _ _ _ hcs trivial hw0f; rwa [hφs, kF] at this
+  have j4 : (ops P.sig n).checkR (rlR (flipG g) n Bw) t' = .ok (rlD (flipG g) n S') := by
+    have := Hφ.checkR _ _ _ h3 trivial h4; rwa [hφt] at this
+  have j5 : (ops P.sig n).checkR (rlR (flipG g) n F) s = .ok (rlD (flipG g) n S') := by
+    have := Hφ.checkR _ _ _ hcs trivial h1; rwa [hφs] at this
+  have j6 : (ops P.sig n).bwd (rlR (flipG g) n F) (rlD (flipG g) n S') = .ok s := by
+    have := Hφ.bwd _ _ _ (bwdComplete_ops P.sig n _ _ _ h1); rwa [hφs] at this
+  have hw1 := dirId_flip P.sig g n _ _ hw0
+  -- the bubble
+  unfold bubble at h
+  simp only [Diag.mk] at h
+  obtain ⟨s0, hs0', h⟩ := bind_ok.mp h
+  obtain ⟨s1, hs1, h⟩ := bind_ok.mp h
+  obtain ⟨w0'', hw0'', h⟩ := bind_ok.mp h
+  obtain ⟨w1, hw1', h⟩ := bind_ok.mp h
+  obtain rfl := Except.ok.inj h
+  obtain rfl : S' = s0 := Except.ok.inj (f1.symm.trans hs0')
+  simp only [cospanInv, eFn, eBn] at hs1
+  obtain rfl : rlD (flipG g) n S' = s1 :=
+    Except.ok.inj ((fwdSound_ops P.sig n _ _ _ j5).symm.trans hs1)
+  obtain rfl : w0 = w0'' := Except.ok.inj (hw0.symm.trans hw0'')
+  obtain rfl : rlR (flipG g) n w0 = w1 := Except.ok.inj (hw1.symm.trans hw1')
+  simp only [cospanInv, eF, eB, eFn, eBn]
+  let _ := instInhabitedDiag n
+  let bE : ConeBody (Rew n) := ⟨[], ⟨(rlR (zeroG g) n F), (rlR (zeroG g) n F)⟩, [(rlR (zeroG g) n F)], []⟩
+  let bC : ConeBody (Rew n) := ⟨[⟨F, Bw⟩, ⟨(rlR (flipG g) n Bw), (rlR (flipG g) n F)⟩], ⟨(rlR (zeroG g) n F), (rlR (zeroG g) n F)⟩, [(rlR (zeroG g) n F), (rlR (zeroG g) n Bw), (rlR (zeroG g) n F)], [w0, (rlR (flipG g) n w0)]⟩
+  let Z : DiagN (Diag n) (Rew n) := ⟨s, [⟨(rlR (zeroG g) n F), (rlR (zeroG g) n F)⟩]⟩
+  let R : DiagN (Diag n) (Rew n) := ⟨s, [⟨F, Bw⟩, ⟨(rlR (flipG g) n Bw), (rlR (flipG g) n F)⟩]⟩
+  -- the expansion
+  have hE : (ops P.sig (n + 1)).checkR [⟨0, bE⟩] (⟨s, []⟩ : DiagN (Diag n) (Rew n)) =
+      .ok Z := by
+    have hsl : slicesAux (ops P.sig n) s [] = .ok [s] := rfl
+    have hsp : spliceFwd (ops P.sig n) 0 [⟨0, bE⟩] [] = .ok [⟨(rlR (zeroG g) n F), (rlR (zeroG g) n F)⟩] := by
+      simp [spliceFwd, bE, pure, Except.pure, bind, Except.bind]
+    have hcone : checkCone (ops P.sig n) [s] ⟨0, bE⟩ = .ok () :=
+      checkCone_iff.mpr ⟨by simp [isIdentityBody, isIdBody, bE], (rlD (zeroG g) n S'), i1, i1, rfl, rfl,
+        .nil 0 (rlR (zeroG g) n F) (by simp) i1⟩
+    exact checkR_of_parts hsl hsp (by simp only [checkCones, withCtx, hcone, bind, Except.bind])
+  -- the contraction, backward
+  have hbC : (ops P.sig (n + 1)).bwd [⟨0, bC⟩] Z = .ok R := by
+    show (do let cs ← spliceBwd (ops P.sig n) 0 [⟨0, bC⟩] Z.cospans
+             pure ({ Z with cospans := cs } : DiagN (Diag n) (Rew n))) = _
+    simp [spliceBwd, bC, Z, R, bind, Except.bind, pure, Except.pure]
+    rfl
+  -- the composite `g ; g⁻¹` is checked
+  have hR : (ops P.sig (n + 1)).checkD R = .ok () := by
+    change (do (ops P.sig n).checkD s; walkCheck (ops P.sig n) 0 s R.cospans) = .ok ()
+    simp only [R, walkCheck, withCtx, hcs, h1, (bwdComplete_ops P.sig n _ _ _ h4), h3, h4, j4,
+      j6, j5, bind, Except.bind, ne_eq, not_true_eq_false, ↓reduceIte]
+  -- the contraction
+  have hslR : slicesAux (ops P.sig n) s R.cospans = .ok [s, S', t', (rlD (flipG g) n S'), s] := by
+    simp only [R, slicesAux, f1, bwdComplete_ops P.sig n _ _ _ h4,
+      fwdSound_ops P.sig n _ _ _ j4, j6, bind, Except.bind, pure, Except.pure]
+  have hspC : spliceFwd (ops P.sig n) 0 [⟨0, bC⟩] R.cospans = .ok [⟨(rlR (zeroG g) n F), (rlR (zeroG g) n F)⟩] :=
+    spliceFwd_whole _ _ bC rfl
+  have hch : Chain (ops P.sig n) [s, S', t', (rlD (flipG g) n S'), s] (rlD (zeroG g) n S') 0 bC.source bC.sing bC.reg :=
+    .cons 0 _ _ w0 [(rlR (flipG g) n w0)] (rlR (zeroG g) n F) (rlR (zeroG g) n Bw) [(rlR (zeroG g) n F)] (by simp) i1 hw0c hw0f hw0b
+      (.cons 1 _ [] (rlR (flipG g) n w0) [] (rlR (zeroG g) n Bw) (rlR (zeroG g) n F) [] (by simp) i2 j1 j2 j3 (.nil 2 (rlR (zeroG g) n F) (by simp) i1))
+  have hconeC : checkCone (ops P.sig n) [s, S', t', (rlD (flipG g) n S'), s] ⟨0, bC⟩ = .ok () :=
+    checkCone_iff.mpr ⟨by simp [isIdentityBody, isIdBody, bC], (rlD (zeroG g) n S'), i1, i1, rfl, rfl, hch⟩
+  have hC : (ops P.sig (n + 1)).checkR [⟨0, bC⟩] R = .ok Z :=
+    checkR_of_parts hslR hspC (by simp only [checkCones, withCtx, hconeC, bind, Except.bind])
+  -- the bubble
+  show (succOps (ops P.sig (n + 1))).checkD (⟨⟨s, []⟩, [⟨[⟨0, bE⟩], [⟨0, bC⟩]⟩]⟩ :
+    DiagN (Diag (n + 1)) (Rew (n + 1))) = .ok ()
+  rw [succ_checkD_eq]
+  have hI : (ops P.sig (n + 1)).checkD (⟨s, []⟩ : DiagN (Diag n) (Rew n)) = .ok () := by
+    change (do (ops P.sig n).checkD s; walkCheck (ops P.sig n) 0 s []) = .ok ()
+    simp only [hcs, walkCheck, bind, Except.bind]
+  simp only [hI, walkCheck, withCtx, hE, hbC, hR, hC, bind, Except.bind]
+  simp
+  intro hne; exact absurd rfl hne
+
+/-- **The bubble of the atomic cone of an invertible generator is typed**, for every
+presentation with lawful labels whose declared boundaries are typed: `bubbleTyped` with its
+check discharged by `bubble_check`. -/
+theorem bubbleTyped' (hL : LabelLawful P.sig) (hB : BoundariesTyped P) {inv : Gen → Bool}
+    {g : Gen} {n : Nat} {cg : Diag (n + 1)} (hc : coneOf P g = some ⟨n + 1, cg⟩)
+    (hi : inv g = true) (hinv : isInvertible P.sig g = true) {b : Diag (n + 2)}
+    (h : bubble P.sig cg = .ok b) : LocalTypedI P inv (n + 2) b :=
+  bubbleTyped hL hB hc hi hinv h (bubble_check hc hinv h)
+
+end Main
+
 end Diagram.Typing

@@ -1,4 +1,4 @@
-import Diagram.Typing.OrientBubble
+import Diagram.Typing.OrientBubbleCheck
 import Diagram.Tactic.Internal
 
 /-! # K2 the bubble of an invertible generator is typed once checked: examples and axiom audit
@@ -42,6 +42,20 @@ example : LocalTypedP Walk 3 bubα :=
   bubbleTyped (labelLawful?_sound (by decide +kernel))
     (boundariesTyped?_sound (by decide +kernel))
     (g := ⟨4, 2⟩) rfl rfl rfl rfl bubα_check
+
+/-- The unconditional form: no `hck`. -/
+example : LocalTypedP Walk 3 bubα :=
+  bubbleTyped' (labelLawful?_sound (by decide +kernel))
+    (boundariesTyped?_sound (by decide +kernel))
+    (g := ⟨4, 2⟩) rfl rfl rfl rfl
+
+/-- info: 'Diagram.Typing.bubbleTyped'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms bubbleTyped'
+
+/-- info: 'Diagram.Typing.bubble_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms bubble_check
 
 /-- info: 'Diagram.Typing.bubbleTyped' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

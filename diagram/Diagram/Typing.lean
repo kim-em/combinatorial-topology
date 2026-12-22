@@ -31,6 +31,7 @@ public import Diagram.Typing.OrientAgree
 public import Diagram.Typing.OrientBubble
 public import Diagram.Typing.OrientRestrict
 public import Diagram.Typing.CancelRows
+public import Diagram.Typing.OrientBubbleCheck
 public import Diagram.Typing.WhiskerDec
 public import Diagram.Typing.WhiskerDecL
 public import Diagram.Typing.Tensor
@@ -89,7 +90,8 @@ over extended signatures in `CheckExt`; the apex of atomic cones and non-degener
 typed from typed boundaries in `ConeBdry`; negative and zero orientations of invertible
 generators in `Orient`, and the inverse of an atomic cone typed in `OrientCone`; the bubble typed once checked in
 `OrientBubble`; zero-transforming codes without cancellation steps in `OrientRestrict`, and the
-label row of a cancellation step in `CancelRows`; attach and
+label row of a cancellation step in `CancelRows`; the bubble checked, so typed unconditionally,
+in `OrientBubbleCheck`; attach and
 tensor from checks alone in `AttachTyped`; composing shifts in
 `ShiftComp`); unit-free diagrams are normal (`Rigid`), deleting the weak units of a 1-diagram
 (`UnitDel`) and along globular maps (`UnitDelM`), normal 2-diagrams have no weak unit in a slice
