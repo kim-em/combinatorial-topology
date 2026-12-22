@@ -142,8 +142,12 @@ theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Functi
         simp only [ops0] at hc ⊢
         by_cases hb : b = b'
         · subst hb
-          rcases hl : sig.compose? l₁ b.gen l₂ c.gen with _ | l <;> simp [hl, raise] at hc
-          subst hc; simp [hl, r0map, hg]
+          by_cases hac : a = c
+          · subst hac; simp only [ne_eq, not_true_eq_false, ↓reduceIte, Except.ok.injEq] at hc
+            subst hc; simp [r0map]
+          have hac' : ρ a ≠ ρ c := fun e => hac (hi e)
+          rcases hl : sig.compose? l₁ b.gen l₂ c.gen with _ | l <;> simp [hl, raise, hac] at hc
+          subst hc; simp [hl, r0map, hg, hac']
         · simp [hb, raise] at hc
   injR r s h := by
     cases r <;> cases s <;> simp only [r0map, Rew0.step.injEq, reduceCtorEq] at h ⊢
@@ -377,12 +381,8 @@ theorem flipG_inj (g : Gen) : Function.Injective (flipG g) := by
   · exact h
 
 theorem flipG_cancel (sig : Signature) (g : Gen) (a b : Cell0) (l : Option FrameLabel) :
-    isCancel sig (flipG g a) (flipG g b) l = isCancel sig a b l := by
-  have hz : ∀ c : Cell0, ((flipG g c).ori == .zero) = (c.ori == .zero) := by
-    intro c; unfold flipG; split
-    · obtain ⟨gc, oc⟩ := c; cases oc <;> rfl
-    · rfl
-  simp only [isCancel, flipG_gen, bne, hz]
+    isCancel sig (flipG g a) (flipG g b) l = isCancel sig a b l :=
+  isCancel_inj (flipG_gen g) (flipG_inj g) a b l
 
 /-- Flipping `g` keeps orientations allowed when `g` is invertible or not in the signature. -/
 theorem flipG_oriOK {sig : Signature} {g : Gen}
@@ -768,7 +768,7 @@ theorem invConeTyped (hL : LabelLawful P.sig) (hB : BoundariesTyped P) {inv : Ge
     rw [← sides_eq_sidesD P _ hD] at hsd
     rcases hx : coneOf P c.gen with _ | x
     · simp [sides, hl, hx] at hsd
-    refine ⟨c, hl, x, by rw [refsI_pos P inv hpos, hx]; simp, N, G, ?_, hnf⟩
+    refine ⟨c, hl, x, cone_mem_refsI P inv hpos hx, N, G, ?_, hnf⟩
     rw [sidesR_cone P _ _ _ hl hx]; exact hsd
   -- the boundary is typed
   cases k with

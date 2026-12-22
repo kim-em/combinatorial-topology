@@ -336,6 +336,9 @@ theorem opsExt0 (H : SigExt sig sig') : OpsExt (ops0 sig) (ops0 sig') where
         by_cases hb : b ≠ b'
         · simp [hb, raise] at h'
         simp only [hb, ↓reduceIte] at h' ⊢
+        by_cases hac : a = c
+        · simpa [hac] using h'
+        simp only [hac, ↓reduceIte] at h' ⊢
         rcases hc : sig.compose? l₁ b.gen l₂ c.gen with _ | l
         · rw [hc] at h'; cases h'
         rw [hc] at h'

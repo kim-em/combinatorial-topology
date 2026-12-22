@@ -12,6 +12,12 @@ was run through homotopy-core's `typecheck` (recursive, `Mode::default()`) on th
   inverse; the bubble of `α` and of `α⁻¹`, and their inverses (the cancellations).
 * Rejected upstream, and not `LocalTypedP` here: the zero cone `f → α⁰ ← f` and the four halves of
   the bubble (`id ⇛ α⁰`, `α;α⁻¹ ⇛ α⁰` and their inverses), whose regular slice is the zero cone.
+* Mixed counts (homotopy-rs `colimit_base`), accepted upstream, and `LocalTypedP` here: the
+  word `α;α⁻¹;α`, its contraction `α;α⁻¹;α ⇛ α` (apex `α⁺`, the leg of `α⁻` the cancellation
+  step `α⁻ → α⁺`) and its inverse, and the same for `α⁻¹;α;α⁻¹ ⇛ α⁻¹` (`tripleContract`,
+  `mixRefs`). Measured with homotopy-core's `DiagramN::contract` (`step = 2`) and `typecheck` on
+  both the cell and its inverse (scratch test `k2mixed.rs`, 2026-12-22). homotopy-rs also accepts
+  the contraction of `α;α⁻¹;α;α⁻¹;α`; it is not a reference here (`Tests/Internal/Moves.lean`).
 * Accepted upstream but outside K0: the bubble of `α⁰` (its directed identity would be a step
   `α⁰ → α⁰`, which `Diag.check` rejects). Upstream's contraction of `α;α⁻¹` goes to `id f`, which is
   the inverse bubble's shape.
@@ -115,6 +121,38 @@ example : (bubble WalkI.sig (za WalkI)).isOk = true := by decide +kernel
 example : ((bubble WalkI.sig (za WalkI)).toOption.map (·.check WalkI.sig |>.isOk)) = some false := by
   decide +kernel
 
+/-! ## Mixed counts: accepted upstream, checked and typed -/
+
+/-- `α ; α⁻¹ ; α`. -/
+def word (P : CheckedPres) : Diag 2 := match Diag.cospans (cone P), Diag.cospans (icone P) with
+  | [c], [ic] => Diag.mk (Diag.src (cone P)) [c, ic, c]
+  | _, _ => cone P
+/-- `α ; α⁻¹ ; α ⇛ α` and `α⁻¹ ; α ; α⁻¹ ⇛ α⁻¹`, and their inverses. -/
+def tc (P : CheckedPres) : Diag 3 := orId (tripleContract P.sig (cone P)) (Diag.identity (cone P))
+def tcI (P : CheckedPres) : Diag 3 := orId (tripleContract P.sig (icone P)) (Diag.identity (cone P))
+def invTc (P : CheckedPres) : Diag 3 := orId (invD P.sig (tc P)) (Diag.identity (cone P))
+def invTcI (P : CheckedPres) : Diag 3 := orId (invD P.sig (tcI P)) (Diag.identity (cone P))
+
+example : (word WalkI).check WalkI.sig = .ok () := by decide +kernel
+example : (tc WalkI).check WalkI.sig = .ok () := by decide +kernel
+example : (tcI WalkI).check WalkI.sig = .ok () := by decide +kernel
+example : (invTc WalkI).check WalkI.sig = .ok () := by decide +kernel
+example : (invTcI WalkI).check WalkI.sig = .ok () := by decide +kernel
+-- the boundaries: `α;α⁻¹;α ⇛ α`
+example : Diag.src (tc WalkI) = word WalkI ∧ (tc WalkI).tgt WalkI.sig = .ok (cone WalkI) := by
+  decide +kernel
+example : (tcI WalkI).tgt WalkI.sig = .ok (icone WalkI) := by decide +kernel
+
+example : LocalTypedP WalkI 2 (word WalkI) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+example : LocalTypedP WalkI 3 (tc WalkI) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+example : LocalTypedP WalkI 3 (tcI WalkI) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+example : LocalTypedP WalkI 3 (invTc WalkI) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+example : LocalTypedP WalkI 3 (invTcI WalkI) := (checkLocalP_iff _ _ _).mp (by decide +kernel)
+-- the references are needed: without them (`LocalTyped`, positive points against the atomic
+-- cone only) the contraction is not typed
+example : ¬ LocalTypedI WalkI (fun _ => false) 3 (tc WalkI) := fun h =>
+  absurd ((checkLocalI_iff _ _ _ _).mpr h) (by decide +kernel)
+
 /-! ## Directed: zero points are rejected -/
 
 example : errKind? ((zc WalkD).check WalkD.sig) = some (.orientation α .zero) := by decide +kernel
@@ -124,6 +162,10 @@ example : ¬ LocalTypedP WalkD 3 (invBub WalkD) := fun h =>
   absurd ((checkLocalP_iff _ _ _).mpr h) (by decide +kernel)
 
 end K2OrientUpstreamTest
+
+/-- info: 'Diagram.Typing.refsI_pos_mono' depends on axioms: [propext, Classical.choice] -/
+#guard_msgs in
+#print axioms refsI_pos_mono
 
 /-- info: 'Diagram.Typing.checkLocalI_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

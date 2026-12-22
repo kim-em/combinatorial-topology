@@ -206,8 +206,10 @@ later, with the same prefix.
 
 In the kernel (`Diag.check`, level zero) a point of a directed generator must be positive
 (`ErrorKind.orientation`, Conventions `type/orientation`), and the only incidence between equal
-generators is the *cancellation step* `α → α⁰` of an invertible `α` (unlabelled; its label rows are
-computed with the other rows, `cancelRows`). Typed checking with the signature's own invertible
+generators is the *cancellation step* `α^o → α^o'` of an invertible `α`, between any two
+orientations `o ≠ o'` (unlabelled; homotopy-rs's `Rewrite0::new(d, apex, None)`; its label rows are
+computed with the other rows, `cancelRows`). Two cancellation steps back to the start compose to
+the identity, as in homotopy-rs. Typed checking with the signature's own invertible
 generators is `LocalTypedP` (`checkLocalP`); for a directed signature it is `LocalTyped`.
 
 In a `diagram internal` block, `attach α⁻¹ at b [#k]` attaches the inverse of an invertible `α`
@@ -229,12 +231,17 @@ move that homotopy-rs accepts. For example, a cancelling contraction through a r
 `α;α⁻¹ → Z ← id f → Z ← α;α⁻¹` exactly as homotopy-core does, and homotopy-core typechecks the
 4-cell move cell, but here the move is `type/untyped`. A refusal errs on the safe side.
 
-Known limit (backlog): orientation counting gives `unsupported/orientation` when the count is `pos` or
-`neg` over mixed orientations. For example, `α ; α⁻¹ ; α` counts to `+`. homotopy-rs then takes
-the apex `α⁺`, reached from `α⁻` by an unlabelled step. The core admits only the cancellation
-steps `a → a⁰`. The fix needs about 500–800 lines in the kernel (the steps `α^o → α^o'` and their
-label rows) and in typing (references for positive points reached from `α⁻`). It is scheduled
-after K2's `bubble_check` lands.
+Orientation counting with mixed orientations follows homotopy-rs (`colimit_base`). When the
+points of maximal dimension count to `+` or `-`, the apex is `α⁺` or `α⁻`, and the other points
+reach it by cancellation steps. For example, `α ; α⁻¹ ; α` counts to `+`, and `contract at
+target s0 3` gives the move `α ; α⁻¹ ; α ⇛ α`, which is not smoothed. Its `α⁺` point is typed
+against the mixed references, which are this contraction and its inverse (`mixRefs`), for `α`
+and for `α⁻¹`. A directed generator with mixed orientations is still
+`unsupported/orientation`, but `Diag.check` already refuses such a diagram.
+
+Known limit: the mixed references cover words of three cospans only. homotopy-core also
+typechecks the contraction of a longer alternating word, such as `α ; α⁻¹ ; α ; α⁻¹ ; α ⇛ α`,
+but here that move is `type/untyped`. As with `zeroRefs`, the refusal errs on the safe side.
 
 | Code | When | Message |
 |---|---|---|
