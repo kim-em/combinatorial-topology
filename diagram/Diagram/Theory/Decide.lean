@@ -7,6 +7,7 @@ public import Diagram.Theory.Decide.Planar
 public import Diagram.Theory.Decide.Braid
 public import Diagram.Theory.Decide.BraidGroup
 public import Diagram.Theory.Decide.BraidCat
+public import Diagram.Theory.Decide.Bead
 
 /-!
 # Diagram.Theory.Decide — canonical codes and decisions (PLAN §7.2 N4)
@@ -26,4 +27,7 @@ public import Diagram.Theory.Decide.BraidCat
   braid relations (`act_eq_of_equiv`), which gives the refutation checker `not_equiv_of_refutes`.
 * `BraidCat` (N5): braid words as morphisms of a braided category on strands carrying any objects;
   a checked list of braid moves proves an identity by one evaluation (`wordHom_heq_of_check`).
+* `Bead` (N5): braids with beads (atoms with one input and one output strand) under the braid
+  relations and naturality; equivalence is braid group equality of the braids plus equal beads on
+  every strand (`equiv_iff`), with the refutation checker `not_equiv_of_refutes`.
 -/

@@ -279,14 +279,15 @@ behind it (`Diagram.Tactic.Profile`). `normalize p` yields `Equiv p` plus `Norma
 | `monoidal` | conventional | `InterpEq`: equal up to structural isomorphisms | Mathlib's monoidal coherence (the compiled prover, `monoidal` as fallback) |
 | `bicategory` | conventional, 2-cells | `InterpEq`: equal up to structural 2-isomorphisms | Mathlib's bicategory coherence |
 | `planar` | conventional | as `monoidal`, plus interchange of independent layers | coherence and `whisker_exchange` steps (exchange normal form) |
-| `braided` | conventional | as `planar`, or both sides braids of single strands, equal in the braid group | as `planar`, Yang–Baxter moves (Matsumoto; `diagram_braid`), and cancellation of inverse crossings |
+| `braided` | conventional | as `planar`, or both sides braids of single strands, possibly with beads (atoms with one input and one output wire), equal in the free braided monoidal category | as `planar`, Yang–Baxter moves (Matsumoto; `diagram_braid`), cancellation of inverse crossings, and naturality of crossings with beads |
 | `action` | conventional, action mode | `InterpEq`: equal up to action coherence | `action_close` |
 
 **Internal mode.** `normalize internal` replaces the current cell `c` (a `k`-diagram) by its
 normal form `c'`: the dense decoding of `c`, normalised by N3's rigid normaliser (which is N4's
 `nfZ`, `nfZ_eq_nfF`), encoded back as a code (`nfCode?`). The step adds an auxiliary theorem
 `CodeEquiv P k c c' ∧ CodeNormal P k c'` (only `CodeNormal` when `c` is already normal), proved
-by kernel evaluation of `equivB`/`normalB`, so the encoder is not trusted. Boundaries are
+by one kernel evaluation of the decoder and the normaliser on `c` (`of_nfCode?`). The new cell is
+a checked code in every dimension (`check_nfCode?`), so it is not checked again. Boundaries are
 normalised too (the source of a normal form is the normal form of the source), so `finish t`
 afterwards needs the goal's boundaries normal. A presentation whose label table is not lawful is
 refused (`unsupported/normalize`). Example, a weak point removed as smoothing removes it
@@ -345,17 +346,26 @@ diagrams (atoms identified up to reducible defeq):
   the kernel checks the recorded moves in one evaluation (`Diagram.Decide.BraidCat`:
   `wordHom_heq_of_check`). Completeness rests on Artin's and Garside's theorems (faithfulness
   of the action, uniqueness of the left normal form), which are not formalised: if they failed,
-  the answer would be inconclusive, never wrong. With other atoms, `braided` is `planar` plus
-  far commutation and Yang–Baxter on the crossings of the sign of the first one
-  (`Diagram.Decide.Braid`); naturality of crossings and the hexagons are not searched, and a
-  failure there is inconclusive.
+  the answer would be inconclusive, never wrong.
+
+  Braids may carry *beads*, atoms with one input and one output wire (atoms are identified up to
+  reducible defeq). Two such sides are equal in the free braided monoidal category on the beads
+  exactly when their braids (the sides without beads) are equal in `B_n` and every strand
+  carries the same beads in the same order (`Diagram.Decide.Bead.equiv_iff`). A refutation
+  checks both (`Bead.not_equiv_of_refutes`). A proof pushes every bead to the top by
+  naturality of the crossings and sorts the beads by strand, then decides the braids as above;
+  the decision is as complete as the one for braids. With other atoms, `braided` is `planar`
+  plus far commutation and Yang–Baxter on the crossings of the sign of the first one
+  (`Diagram.Decide.Braid`); naturality of crossings with such atoms and the hexagons are not
+  searched, and a failure there is inconclusive.
 
 Except for braids, the procedure searches the class of the left side (at most 2000 diagrams,
 otherwise inconclusive), replays a path as `exchangeLayers` and Yang–Baxter steps (an ordinary proof), and
 checks a refutation with the proved certificate checker. `side normalize braided` puts a braid
 of single strands in Garside's normal form `Δᵖ ≫ A₁ ≫ ⋯ ≫ Aᵣ` (`p ∈ ℤ`, the `Aᵢ` the left normal
 form of a positive braid without a factor `Δ`, each in a canonical reduced word), so equal braids
-get the same form. Otherwise, `side normalize planar` and
+get the same form; with beads, the beads of the final strands follow, strand by strand.
+Otherwise, `side normalize planar` and
 `side normalize braided` put the side in the least diagram of its class, with atoms numbered in
 the structural order of their terms, so equivalent sides get the same form (above the cap, the
 bubble form `exchangeNormalize`, in which no lower layer lies strictly left of the layer above
@@ -434,8 +444,8 @@ redisplay reassociates.
 | `close` | `diagram_close` |
 | `normalize monoidal` / `bicategory` | `proveCoherent` (the compiled prover, `monoidal`/`bicategory`) |
 | `normalize planar` | `proveCoherentModExchange` (as `diagram_close`), else `decideLayered` |
-| `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideBraided`: `decideBraidWords` for braids of single strands, otherwise `decideLayered` with braid moves |
-| `side normalize planar` / `braided` | `planarNormalize` on the side; for a braid of single strands, `braidNormalize?` (Garside's normal form) |
+| `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideBraided`: `decideBraidWords` for braids of single strands, `decideBeaded` for braids with beads, otherwise `decideLayered` with braid moves |
+| `side normalize planar` / `braided` | `planarNormalize` on the side; for a braid of single strands, `braidNormalize?` (Garside's normal form); with beads, `beadNormalize?` |
 | action mode: `side normalize action` | the side's `reifyA` display (`Term.denote_toPath`) |
 | `decide p?` | `decideLayered` |
 

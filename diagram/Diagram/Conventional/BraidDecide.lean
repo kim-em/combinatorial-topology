@@ -466,17 +466,4 @@ def braidNormalize? (e : Expr) (replay : Bool := false) : MetaM (Option (Expr ×
     return some (disp, ← mkEqTrans p₁ pf)
   return some (s.e, ← mkEqTrans p₁ s.pf)
 
-/-- Decide `lhs = rhs` in `braided`: braids of single strands by `decideBraidWords`, otherwise
-`decideLayered` with the crossings of the sign of the first one. -/
-def decideBraided (lhs rhs : Expr) : MetaM Decision := do
-  if let some d ← decideBraidWords lhs rhs then return d
-  decideLayered lhs rhs (some (← crossingSign lhs))
-
-/-- `side normalize braided`: the canonical form of a braid of single strands
-(`braidNormalize?`), otherwise the least diagram of its class (`planarNormalize`). -/
-def braidedNormalize (e : Expr) : MetaM (Expr × Expr) := do
-  if let some r ← braidNormalize? e (replay := !diagram.braidReflect.get (← getOptions)) then
-    return r
-  planarNormalize e (braid := true)
-
 end Diagram.Conventional
