@@ -12,7 +12,7 @@ The open 1-truss with `k` singular elements has `2k+1` elements in frame order,
 positions singular; `Rᵢ ↦ 2i`, `Sⱼ ↦ 2j+1`).  The face order relates each
 regular element to the adjacent singular ones.
 
-A **coarsening** (open truss coarsening, DD `term:1-truss-surj`; Wei, Transfer
+A **coarsening** (open truss coarsening, DD Term 2.3.64; Wei, Transfer
 Prop. 2.17: *surjective and regular-preserving* truss map) is a map of positions
 that is monotone in frame order, surjective, and sends regular elements to
 regular elements.  Face monotonicity is then automatic (`IsCoarsening.face`).

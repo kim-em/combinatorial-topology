@@ -67,14 +67,28 @@ example : (ops0 WalkI.sig).checkR (.step ⟨α, .pos⟩ ⟨α, .zero⟩ none) �
   decide +kernel
 example : errKind? ((ops0 WalkD.sig).checkR (.step ⟨α, .pos⟩ ⟨α, .zero⟩ none) ⟨α, .pos⟩) =
     some (.orientation α .zero) := by decide +kernel
-/-- Only `α⁰` is a cancellation target, and only unlabelled. -/
-example : errKind? ((ops0 WalkI.sig).checkR (.step ⟨α, .pos⟩ ⟨α, .neg⟩ none) ⟨α, .pos⟩) =
+/-- A cancellation step joins any two orientations (homotopy-rs `colimit_base`'s legs), and
+only unlabelled; it never keeps the orientation. -/
+example : (ops0 WalkI.sig).checkR (.step ⟨α, .neg⟩ ⟨α, .pos⟩ none) ⟨α, .neg⟩ = .ok ⟨α, .pos⟩ := by
+  decide +kernel
+example : (ops0 WalkI.sig).checkR (.step ⟨α, .zero⟩ ⟨α, .neg⟩ none) ⟨α, .zero⟩ = .ok ⟨α, .neg⟩ := by
+  decide +kernel
+example : errKind? ((ops0 WalkI.sig).checkR (.step ⟨α, .pos⟩ ⟨α, .pos⟩ none) ⟨α, .pos⟩) =
     some (.dimensionOrder α α) := by decide +kernel
+/-- Two cancellation steps back to the start compose to the identity, through another
+orientation to a cancellation step (the row `⟨none, α, none, α, none⟩`). -/
+example : (ops0 WalkI.sig).comp ⟨α, .pos⟩ (.step ⟨α, .pos⟩ ⟨α, .neg⟩ none)
+    (.step ⟨α, .neg⟩ ⟨α, .pos⟩ none) = .ok .id := by decide +kernel
+example : (ops0 WalkI.sig).comp ⟨α, .neg⟩ (.step ⟨α, .neg⟩ ⟨α, .zero⟩ none)
+    (.step ⟨α, .zero⟩ ⟨α, .pos⟩ none) = .ok (.step ⟨α, .neg⟩ ⟨α, .pos⟩ none) := by decide +kernel
 /-- Points: `α⁻` is a point of `WalkI` only. -/
 example : (ops0 WalkI.sig).checkD ⟨α, .neg⟩ = .ok () := by decide +kernel
 example : errKind? ((ops0 WalkD.sig).checkD ⟨α, .neg⟩) = some (.orientation α .neg) := by
   decide +kernel
 example : directed WalkD.sig = true ∧ directed WalkI.sig = false := by decide +kernel
+/-- The label table of `WalkI` is lawful: the cancellation steps between all three orientations
+of `α` are neutral for it (`LabelLawful.neutralL`, `neutralR`). -/
+example : labelLawful? WalkI.sig = true := by decide +kernel
 
 /-! ## Typed checking with the signature's invertible generators -/
 
@@ -105,9 +119,13 @@ example : LocalTypedP WalkD 2 (cone WalkD) ↔ LocalTyped WalkD 2 (cone WalkD) :
 #guard_msgs in
 #print axioms comp_checkR
 
-/-- info: 'Diagram.Typing.stepOK_rank' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Diagram.Typing.stepOK_back' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms stepOK_rank
+#print axioms stepOK_back
+
+/-- info: 'Diagram.Core.isCancel_inj' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms isCancel_inj
 
 /-- info: 'Diagram.Typing.localTypedP_directed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

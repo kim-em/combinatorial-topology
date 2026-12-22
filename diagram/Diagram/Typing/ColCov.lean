@@ -46,7 +46,7 @@ theorem checkR0_dim {r : Rew0} {a b : Cell0} (h : (ops sig 0).checkR r a = .ok b
   | step x y l =>
     obtain ⟨rfl, rfl⟩ := checkR0_step_ok sig h
     obtain ⟨-, -, -, -, -, k | ⟨d, -⟩⟩ := checkR_step_iff'.mp h
-    · obtain ⟨rfl, -⟩ := isCancel_iff.mp k; exact le_rfl
+    · obtain ⟨hg, -⟩ := isCancel_iff.mp k; rw [hg]
     · exact d.le
 
 theorem checkR0_step {x y : Cell0} {l : Option FrameLabel} {a b : Cell0}
