@@ -1444,8 +1444,27 @@ composite event lists agree (`Gens2S.ctx₃_congr`). The hypotheses are `OffsOK`
 word below the block and the word after it; the heights of the shifted cospan are any list equal
 to `pre ++ shiftH k hs ++ post`.
 
-**Support boundary.** Segments, cospan steps and lists of steps are not yet shown to commute with
-whiskering, so 4-diagrams whose 3-slices contain contraction or merge steps are still not read.
+## 8zs. Segments and cospan steps whiskered
+
+`Eval/SegsWhisk.lean`.
+
+A cospan step `s` shifted by `J` heights and `k` letters (`MStep.shift`) has as segments the
+shifted segments of `s` (`MStep.segs_shift`, from `pairCones_shift`), related by `SegRel`: the
+forward cone is shifted by `(J, k)`, the backward cone by `k` letters and some number of heights.
+This needs one condition on `s`. The index of the forward keep of an unpaired backward cone is an
+integer truncated at zero (`pairGo`, `pairBwd`); `keepsB` checks that none is truncated, and does
+not depend on the shift (`MStep.KeepOK`). (The index of a backward cone that is the keep partner of
+an unpaired forward cone is `0` and is not shifted, but it is not used.) `MStep.ShiftOK` asks for
+`KeepOK` and for `MergeG.OffsOK` of both cones of every segment: a decidable check on each step.
+
+Under `ShiftOK`, the heights after shifted segments, steps and lists of steps are the heights
+after the unshifted ones, shifted and in the same context (`segsNext_shift`, `MStep.next_shift`,
+`steps3Apply_shift`), and their values are the values of the unshifted ones in the context of
+`pre`, `post`, `U'` and `V'`, up to transports (`Gens3S.segsVal_whisk`, `Gens3S.mstepVal_whisk`,
+`Gens3S.evalSteps_whisk`), by induction from `Gens3S.mergeVal_whisk` and `ctx₃_comp`. As in §8zr,
+the shifted lists are any lists equal to the shifted ones.
+
+**Support boundary.** `ShiftOK` is checked on each step, not derived from typing.
 
 ## 9. Not done (next deliveries)
 
@@ -1458,10 +1477,9 @@ whiskering, so 4-diagrams whose 3-slices contain contraction or merge steps are 
   interchanger of two disjoint events has its value there (§8zk), as do contractions, merge
   cospans and 3-cells resolved into cospan steps (§8zm). Two far-apart 3-events interchange by
   an invertible 4-cell (§8zn). Shifted cospan steps, the interchanger, reorderings, the cone part of
-  merge cospans and merge cospans commute with whiskering by 1-cells (§8zo–§8zr). What remains: the
-  coherence axioms of its naturality 4-cells, the whiskering of segments and steps (`segsVal`,
-  `mstepVal`, `evalSteps`) and the reading of 4-diagrams whose 3-slices have contraction or merge
-  steps, the reading and code of interchangers of 4-events, a model with non-trivial 4-cells below
-  the top dimension or with 5-dimensional relations (the one of §8zl has trivial cells below
-  dimension 4), and the resolution theorem for typed 4-cells (that every checked, typed 4-cell
-  resolves).
+  merge cospans, merge cospans, segments and lists of cospan steps commute with whiskering by
+  1-cells (§8zo–§8zs). What remains: the coherence axioms of its naturality 4-cells, the reading of
+  4-diagrams whose 3-slices have contraction or merge steps, the reading and code of interchangers
+  of 4-events, a model with non-trivial 4-cells below the top dimension or with 5-dimensional
+  relations (the one of §8zl has trivial cells below dimension 4), and the resolution theorem for
+  typed 4-cells (that every checked, typed 4-cell resolves).
