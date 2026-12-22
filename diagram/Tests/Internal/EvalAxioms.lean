@@ -21,6 +21,7 @@ import Diagram.Internal.Eval.Sides
 import Diagram.Internal.Eval.Model3H
 import Diagram.Internal.Eval.Resolve3Final
 import Diagram.Internal.Eval.Ev3Whisker
+import Diagram.Internal.Eval.Model4
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -647,3 +648,31 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens3S.evalSeq3_whisker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens3S.evalSeq3_whisker
+
+/-- info: 'Diagram.Internal.Eval.ev4At.apply_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.ev4At.apply_ok
+
+/-- info: 'Diagram.Internal.Eval.ev4At.apply_tgt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.ev4At.apply_tgt
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.evalSeq3_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.evalSeq3_append
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.ev4_src' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.ev4_src
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.ev4_tgt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.ev4_tgt
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.evalEv4At' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.evalEv4At
+
+/-- info: 'Diagram.Internal.Eval.Gens4.evalSeq4' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens4.evalSeq4

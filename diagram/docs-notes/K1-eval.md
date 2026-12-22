@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). In dimension 4, the target (Gray-enriched sesquicategories), 4-events on lists of 3-generator events, their values and `Model4` are defined (§8zf–§8zi); 4-diagrams are not yet read as 4-events. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -51,6 +51,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/GraySesqui.lean` | `GraySesqui` (Gray-enriched sesquicategories: hom Gray categories, strict Gray functors of whiskering by 1-cells), notations `⊴ ⊵ ⊴₃ ⊵₃ ⊴₄ ⊵₄`, `StrictGray4`. |
 | `Diagram/Internal/Eval/SesquiEval.lean` | `Gens2S`, `evalEv`, `evalSeq`, `evalSeq_append`, `evalSeq_whisker`, `evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`; `Gens3S`, `evalEv3`, `evalSeq3`. `Gens2G.toSesqui`, `Gens2G.evalSeq_toSesqui`, `Gens2G.evalSeqTo_toSesqui`, `Gens3.toSesqui`. |
 | `Diagram/Internal/Eval/Ev3Whisker.lean` | `cx`, `cx_id`, `cx_comp'`, `cx_eqToHom`, `cx_comp`. `Ev3.shift`, `shiftEvs_take`, `shiftEvs_drop`, `ev3At_whisker`, `ev3ApplyAt_whisker`, `seq3_whisker`. `Gens2S.ctx₃_id`, `Gens2S.ctx₃_comp`, `Gens2S.ctx₃_ctx₃`, `Gens3S.evalEv3_eq`, `Gens3S.evalEv3_whisker`, `Gens3S.evalSeq3_whisker`. |
+| `Diagram/Internal/Eval/Model4.lean` | `atom4`, `Bd4`, `Bd4.blk`, `bd4Ev?`, `bd4Ev?_spec`, `Ev4`, `ev4At`, `ev4OK`, `ev4ApplyAt`, `ev4Apply`, `ev4Code`, `seq4OK`, `seq4Apply`, `seq4Code`, `seq3OK_append`, `seq3Apply_append`, `ev4At.blk`, `ev4At.apply_ok`, `ev4At.apply_tgt`. `Gens3S.evalSeq3_append`, `cx₄`, `Gens3S.blk4`, `Gens3S.blk4₄`, `Gens3S.ev4_src`, `Gens3S.ev4_tgt`, `Gens3S.evalEv4At`. `bd5`, `Gens4`, `Gens4.evalEv4`, `Gens4.evalSeq4`, `Model4`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
@@ -68,6 +69,7 @@ exactly (§8).
 | `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it passes `bd3ReadB`, so the resolution theorem covers it. The 3-cell `θ` resolves into one merge cospan (a piece with a local height of two events); `θ` beside a passive bead on one source height and on two, disjoint, sorted and read back from their codes. |
 | `Tests/Internal/EvalGraySesqui.lean` | `StrictGray4` of a Gray category: its whiskering is the Gray whiskering and its 4-cells are equalities; a `GraySesqui` missing an axiom (negative test). |
 | `Tests/Internal/EvalSesqui.lean` | `Mon`'s Gray model read in `StrictGray4`: the same values of event lists, and the associator as a 3-event in context. |
+| `Tests/Internal/EvalModel4.lean` | `inv : assoc ; assoc' ⇛ id`: its boundary as heights and 3-events, the 4-event in context at an event offset and at a letter offset, a wrong offset rejected (kernel `decide`); the values of a 4-event and of a list of 4-events in every `Gens4`; a `Model4` without its obligations (negative test). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -1202,12 +1204,41 @@ context, up to `eqToHom`. Both sides are normalised by the strict laws of whiske
 are first merged (`gray_whiskerLeft_whiskerLeft`) and the two sides compared by a congruence
 lemma (`gray_whisk_cancel`).
 
+## 8zi. 4-events and models in dimension 4
+
+`Eval/Model4.lean`.
+
+The 4-diagrams evaluated here have 3-slices that are lists of 3-generator events, as §8i first
+evaluated 3-diagrams whose 2-slices are event lists. The declared boundary of a 4-generator
+(`Bd4`, read by `bd4Ev?`) is the heights of the source 2-diagram of its source and its two
+sides as typed lists of 3-events on their events, with a common end (`tgt`). A 4-event
+`(p, j, k, i)` replaces the 3-events of the source side of `i`, shifted by `j` events and `k`
+letters, from position `p` of a list of 3-events, by those of the target side (`ev4Apply`). The
+event list at position `p` must have the source events of `i` at `(j, k)`: `ev4At` says this by
+`ev3At` for the source 2-diagram of `i`, read as the boundary of an identity 3-generator
+(`Bd4.blk`). Its code is the atomic cone of `i` shifted by `[p, j, k]` (`ev4Code`).
+
+`Gens4` gives each 4-generator a 4-cell from the value of its source side to the value of its
+target side (transported to a common end). The value of a 4-event (`Gens3S.evalEv4At`) is the
+generator in context (`cx₄`, whiskered by the values of the words and events around its block),
+whiskered in the hom Gray category by the values of the 3-events before and after it. Its source
+and target are the values of the two lists of 3-events by the composition law for lists of
+3-events (`evalSeq3_append`) and the whiskering coherence law (`evalSeq3_whisker`, §8zh)
+(`ev4_src`, `ev4_tgt`). `Gens4.evalSeq4` composes the values of a list of 4-events.
+
+`Model4` asks for the relations of dimensions 1–4 as equations (4-relations on the resolutions
+of their sides into 3-events) and for every 5-dimensional declaration as an equation between
+the values of the resolutions of its sides into 4-events (`eq5`, through `seq4Code`, as the
+first form of `Model3.eq4`). The reading of 4-diagrams as 4-events is not yet written.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
   dimension 3 (`Model3.eq4`, §8ze). The target in dimension 4 (`GraySesqui`, §8zf), values of
   2-diagrams and 3-events there (§8zg) and the whiskering coherence of 3-events (§8zh) are
-  defined. 4-cells have no values yet: that needs `Gens4` and `Model4` (4-generators on lists
-  of 3-events, 4-events as generators in context), the reading of 4-diagrams as 4-events, and
-  the resolution theorem one dimension up. 3-slices with interchanger steps or merge cospans
-  also need the interchanger of 2-cells along a 0-cell in the target (§8zf).
+  defined, as are 4-events with their values, `Gens4` and `Model4` (§8zi). What remains: the
+  reading of 4-diagrams as 4-events (`readEv4`, `resolve4`, sound and complete in the tagged
+  case, `evalCell4` with independence of the resolution), the resolution theorem one dimension
+  up, 3-slices with interchanger steps or merge cospans (they need the interchanger of 2-cells
+  along a 0-cell in the target, §8zf), interchangers of 4-events, and a model with non-trivial
+  4-cells.
