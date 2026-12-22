@@ -13,8 +13,8 @@ identity.
 
 The merge cones (`Eval.CtrG`) have pieces with local heights: `θ` as a 3-cell resolves into a
 merge cospan whose forward cone has one 3-cell item, with its one local height of two beads on
-source height `0`. A passive bead may share that source height or sit on another. `θ` still
-fails `Bd3Single`, which the resolution theorem in dimension 3 assumes.
+source height `0`. A passive bead may share that source height or sit on another. `θ`'s boundary
+reads (`Bd3Read`, K2's `hB3`), so the resolution theorem in dimension 3 covers it.
 -/
 
 open Diagram.Core Diagram.Internal Diagram.Internal.Eval CategoryTheory
@@ -58,9 +58,8 @@ def dθ : Bd3 Th := (bd3Ev? Th 3).get hθ
 
 theorem hdθ : bd3Ev? Th 3 = some dθ := (Option.some_get hθ).symm
 
-/-- `θ` is outside the support boundary of the merge cones. -/
-example : bd3SingleB Th = false := by decide +kernel
-example : ¬ dθ.Single := by decide +kernel
+/-- `θ` is inside the support boundary of the merge cones: its boundary reads. -/
+example : Bd3Read Th := bd3Read_of_bd3ReadB (by decide +kernel)
 
 /-- **The value of `θ` in a Gray category**: a 3-cell from the height of the two beads (the
 right bead, then the left) to the identity on `a a`. -/

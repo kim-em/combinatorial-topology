@@ -27,8 +27,7 @@ theorem len0_of_dec {y : DiagN Cell0 Rew0} {Z : Zigzag (labLevel P.sig)}
 
 /-- **A column at a 3-cell is a `cell` item.** -/
 theorem colItem_cell (hL : LabelLawful P.sig) (hC : ConesNormal P)
-    (hB3 : ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome)
-    (hS : Bd3Single P) {d : Diag 3}
+    (hB3 : ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome) {d : Diag 3}
     {D : (LL P.sig 3).Obj} (hD : decD P.sig 3 d = some D) (b : Bool)
     {j t v : Nat} {A S : Diag 2} {cones : Rew 2}
     (hA : (ops P.sig 2).checkD A = .ok ()) (hcR : (ops P.sig 2).checkR cones A = .ok S)
@@ -159,7 +158,7 @@ theorem colItem_cell (hL : LabelLawful P.sig) (hC : ConesNormal P)
   have hmt : (show DiagN (Diag 1) (Rew 1) from sla.getD 1 default).cospans[0] = kc.target := by
     simp only [hmc, List.getElem_cons_zero]
   -- the piece
-  obtain ⟨hlen, hregL, hsingL⟩ := cell_local hbd hdEv (hS _ _ hdEv) b hXe hXck hsX
+  obtain ⟨hlen, hregL, hsingL⟩ := cell_local hbd hdEv b hXe hXck hsX
     ⟨0, kc, dEv.w, if b then dEv.hs' else dEv.hs, []⟩ rfl rfl
   -- regular slices of the leg's target are regular slices of `X`
   have regEq : ∀ i : Fin (la.cod.len + 1), la.cod.reg i = la.dom.reg (la.reg i) := by

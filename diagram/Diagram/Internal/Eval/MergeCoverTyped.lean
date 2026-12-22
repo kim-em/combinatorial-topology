@@ -30,8 +30,7 @@ variable {P : CheckedPres}
 
 /-- **Every cone of a typed 3-code is a disjoint merge cone** (`MergeCover`). -/
 theorem mergeCover_of_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU : ConesUF P)
-    (hB3 : ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome)
-    (hS : Bd3Single P) {d : Diag 3}
+    (hB3 : ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome) {d : Diag 3}
     (hd : d.check P.sig = .ok ()) (ht : LocalTyped P 3 d) (hU : UF3 P d) : MergeCover P d := by
   let _ := instInhabitedDiag 2
   intro j c b q k hc hk
@@ -50,7 +49,7 @@ theorem mergeCover_of_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU :
   have htb : fs[t]? = some (.cone k.body) := by rw [List.getElem?_eq_getElem htl, hft]
   have hcov := covSet_typed hL hC hd ht hU hsl' hc b hfs htb
   obtain ⟨m, hb, hm, hdis, hg⟩ := merge_of_items hL hd hU hsl' hc b hfs htb hsA hcov
-    (fun v hv => colItem_of_typed hL hC hCU hB3 hS hd ht hU hsl' hc b hfs htb hsA hv)
+    (fun v hv => colItem_of_typed hL hC hCU hB3 hd ht hU hsl' hc b hfs htb hsA hv)
   have hkt : tgtHt (legCones (if b then c.bwd else c.fwd)) q = t := by
     refine (tgtHt_eq hk).trans ?_
     have := segStart_excess 0 fs t (Nat.le_of_lt htl)
@@ -67,11 +66,10 @@ theorem mergeCover_of_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU :
 presentation with lawful labels, normal and unit-free atomic cones, and declared boundaries for
 its 3-generators. -/
 theorem cone3_classify_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU : ConesUF P)
-    (hB3 : ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome)
-    (hS : Bd3Single P) {d : Diag 3}
+    (hB3 : ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome) {d : Diag 3}
     (hd : d.check P.sig = .ok ()) (ht : LocalTyped P 3 d) (hU : UF3 P d) :
     ConeClassified P d :=
   cone3_classify hL (conesNondeg_of_lawful hL) hC hB3 hd ht hU
-    (mergeCover_of_typed hL hC hCU hB3 hS hd ht hU)
+    (mergeCover_of_typed hL hC hCU hB3 hd ht hU)
 
 end Diagram.Typing

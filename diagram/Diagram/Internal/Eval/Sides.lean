@@ -221,23 +221,4 @@ theorem bd3Read_of_bd3ReadB {P : CheckedPres} (h : bd3ReadB P = true) : Bd3Read 
     · exact h1
   · rw [atom3_none P (by omega)] at hg; cases hg
 
-/-- Decide `Bd3Single` (generators beyond the list have no boundary). -/
-def bd3SingleB (P : CheckedPres) : Bool :=
-  (List.range P.pres.gens.length).all fun g =>
-    match bd3Ev? P g with
-    | some d => decide d.Single
-    | none => true
-
-theorem bd3Ev?_none {P : CheckedPres} {g : Nat} (h : P.pres.gens.length ≤ g) :
-    bd3Ev? P g = none := by
-  simp [bd3Ev?, bd3, List.getElem?_eq_none h]
-
-theorem bd3Single_of_bd3SingleB {P : CheckedPres} (h : bd3SingleB P = true) : Bd3Single P := by
-  intro g d hd
-  by_cases hi : g < P.pres.gens.length
-  · have := List.all_eq_true.mp h g (List.mem_range.mpr hi)
-    simp only [hd, decide_eq_true_eq] at this
-    exact this
-  · rw [bd3Ev?_none (by omega)] at hd; cases hd
-
 end Diagram.Internal.Eval

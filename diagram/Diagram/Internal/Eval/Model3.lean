@@ -13,8 +13,7 @@ dimension `≤ 3` holds as an equation. 2-diagrams are evaluated as event lists 
 
 * `Bd3`, `bd3Ev?`: the declared boundary of a 3-generator, read as two lists of heights on its
   declared source word (by `resolveH`; a height may hold several events). Its event lists `es`
-  and `es'` are the heights flattened (`flat`, each height right to left). `Bd3.Single`: every
-  height holds one event, so the event lists are the codes (`bd3Ev?_spec1`).
+  and `es'` are the heights flattened (`flat`, each height right to left).
 * A **3-event** `(j, k, i)` applies the 3-generator `i` to an event list `E`. It replaces the
   `|es|` events of `E` from position `j` by the target events `es'`, all shifted `k` letters to
   the right (`ev3OK`, `ev3Apply`). Its code is the atomic cospan of `i` shifted by `[j, k]`
@@ -101,12 +100,6 @@ structure Bd3 where
   /-- The events of each target height are left to right and disjoint. -/
   srt' : ∀ h ∈ hs', HSorted P 0 h
 
-variable {P} in
-/-- Every height of the declared boundary holds one event. -/
-def Bd3.Single (d : Bd3 P) : Prop := (∀ h ∈ d.hs, h.length = 1) ∧ ∀ h ∈ d.hs', h.length = 1
-
-instance (d : Bd3 P) : Decidable d.Single := by unfold Bd3.Single; infer_instance
-
 /-- Read the declared boundary of a 3-generator as heights, each left to right and disjoint. -/
 def bd3Ev? (i : Nat) : Option (Bd3 P) :=
   match bd3 P .cell i with
@@ -141,28 +134,6 @@ theorem bd3Ev?_spec {i : Nat} {d : Bd3 P} (h : bd3Ev? P i = some d) :
       · exact absurd h (by simp)
     · exact absurd h (by simp)
   · exact absurd h (by simp)
-
-/-- **Every 3-generator boundary has one event per height** (the support boundary of the merge
-cones, `Eval.CtrG`: a piece of a merge cone has one local event per local height). -/
-def Bd3Single : Prop := ∀ g d, bd3Ev? P g = some d → d.Single
-
-/-- Heights of one event each are their flattening, one event per height. -/
-theorem flat_map_single : {hs : List (List Event)} → (∀ h ∈ hs, h.length = 1) →
-    (flat hs).map ([·]) = hs
-  | [], _ => rfl
-  | h :: hs, H => by
-    obtain ⟨e, rfl⟩ := List.length_eq_one_iff.mp (H h List.mem_cons_self)
-    simp [flat_map_single fun h' hh => H h' (List.mem_cons_of_mem _ hh)]
-
-/-- **A boundary of one event per height**: its event lists are the codes of the source and
-target 2-diagrams. -/
-theorem bd3Ev?_spec1 {i : Nat} {d : Bd3 P} (h : bd3Ev? P i = some d) (hS : d.Single) :
-    ∃ s t, bd3 P .cell i = some (s, t) ∧ d.a = s.src.src.gen.id ∧ d.w = s.src.cospans ∧
-      seqCode P d.es = some s.cospans ∧ seqCode P d.es' = some t.cospans := by
-  obtain ⟨s, t, hst, ha, hw, h1, h2⟩ := bd3Ev?_spec P h
-  refine ⟨s, t, hst, ha, hw, ?_, ?_⟩
-  · rw [← heightsCode_singletons P (seqOK.bd2 P d.ok), d.hes, flat_map_single hS.1, h1]
-  · rw [← heightsCode_singletons P (seqOK.bd2 P d.ok'), d.hes', flat_map_single hS.2, h2]
 
 /-- A 3-event: the 3-generator `e.2.2` applied at event position `e.1` and letter offset `e.2.1`. -/
 abbrev Ev3 := Nat × Nat × Nat

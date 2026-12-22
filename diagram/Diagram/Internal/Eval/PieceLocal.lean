@@ -12,9 +12,10 @@ The atomic cones of positive-dimensional generators come from their declarations
 (`coneOf_decl`, `coneOf_slices`), so their outer regular slices are the declared boundary
 (`coneOf_bd3`, `coneOf_bd2`), and their single cospan is `atom3` (`atom3_of_coneOf`). The slices
 of the code of an event list over a word have the lengths of the words it passes through
-(`slices_seq`, via `ev_splice` and `atom2_splice`). So the local regular and singular slices of a
-3-cell piece (`cell_local`) and of a passive piece (`ev_local`) have the piece's local lengths,
-and its local events code its local source cospans. Declared 3-dimensional boundaries are
+(`slices_seq`, via `ev_splice` and `atom2_splice`), and those of the code of a list of heights
+change length by each height's events (`slices_heights`, via `heightAux_len`). So the local
+regular and singular slices of a 3-cell piece (`cell_local`) and of a passive piece (`ev_local`)
+have the piece's local lengths, and its local heights code its local source cospans. Declared 3-dimensional boundaries are
 globular (`bd3_glob`), so the target of a 3-cell has the source word of its source.
 -/
 
@@ -353,6 +354,186 @@ theorem atom3_of_coneOf {g : Gen} {a : Diag 3} {x : Cospan (Rew 2)}
     exact hx ▸ rfl
   · cases h
 
+/-! ## Lengths of slices of heights -/
+
+section Len
+
+variable {D R : Type} (o : LevelOps D R)
+
+/-- The total source length of a list of cones. -/
+def srcSum (cones : List (Cone R)) : Nat := (cones.map fun c => c.body.source.length).sum
+
+theorem spliceFwd_len : ∀ (cones : List (Cone R)) (pos : Nat) (cs cs' : List (Cospan R)),
+    spliceFwd o pos cones cs = .ok cs' → cs'.length + srcSum cones = cs.length + cones.length
+  | [], _, cs, cs', h => by
+    simp only [spliceFwd, Except.ok.injEq] at h; subst h; simp [srcSum]
+  | c :: cones, pos, cs, cs', h => by
+    simp only [spliceFwd] at h
+    split at h
+    · simp [raise] at h
+    split at h
+    · simp [raise] at h
+    rename_i h2
+    split at h
+    · simp [raise] at h
+    obtain ⟨tl, htl, h⟩ := bind_ok.mp h
+    simp only [pure, Except.pure, Except.ok.injEq] at h
+    subst h
+    have ih := spliceFwd_len cones _ _ _ htl
+    simp only [srcSum, List.map_cons, List.sum_cons, List.length_append, List.length_take,
+      List.length_cons, List.length_drop] at ih h2 ⊢
+    omega
+
+theorem spliceBwd_len : ∀ (cones : List (Cone R)) (pos : Nat) (cs cs' : List (Cospan R)),
+    spliceBwd o pos cones cs = .ok cs' → cs'.length + cones.length = cs.length + srcSum cones
+  | [], _, cs, cs', h => by
+    simp only [spliceBwd, Except.ok.injEq] at h; subst h; simp [srcSum]
+  | c :: cones, pos, cs, cs', h => by
+    simp only [spliceBwd] at h
+    split at h
+    · simp [raise] at h
+    split at h
+    · rename_i t rest hd
+      split at h
+      · simp [raise] at h
+      rename_i h2
+      obtain ⟨tl, htl, h⟩ := bind_ok.mp h
+      simp only [pure, Except.pure, Except.ok.injEq] at h
+      subst h
+      have ih := spliceBwd_len cones _ _ _ htl
+      have hl := congrArg List.length hd
+      simp only [srcSum, List.map_cons, List.sum_cons, List.length_append, List.length_take,
+        List.length_cons, List.length_drop, not_or] at ih hl h2 ⊢
+      omega
+    · simp [raise] at h
+
+theorem srcSum_shiftC (k : Nat) (cones : List (Cone R)) : srcSum (shiftC k cones) = srcSum cones := by
+  simp [srcSum, shiftC, Function.comp_def]
+
+theorem srcSum_append (a b : List (Cone R)) : srcSum (a ++ b) = srcSum a + srcSum b := by
+  simp [srcSum]
+
+end Len
+
+/-- **The cones of a height**: the forward leg contracts the source block of each event to one
+letter, and the backward leg expands it to its target block. -/
+theorem heightAux_len : {S T : Nat} → {h : List Event} → {f g : List (Cone Rew0)} →
+    heightAux P S T h = some (f, g) →
+    srcSum f + h.length = sumSrc (P := P) h + f.length ∧
+      sumTgt (P := P) h + g.length = h.length + srcSum g
+  | _, _, [], f, g, hh => by
+    simp only [heightAux, Option.some.injEq, Prod.mk.injEq] at hh
+    obtain ⟨rfl, rfl⟩ := hh
+    simp [srcSum, sumSrc, sumTgt]
+  | S, T, e :: h, f, g, hh => by
+    simp only [heightAux] at hh
+    split at hh
+    · rename_i c s t hc hst
+      obtain ⟨⟨f', g'⟩, hr, he⟩ := Option.map_eq_some_iff.mp hh
+      simp only [Prod.mk.injEq] at he
+      obtain ⟨rfl, rfl⟩ := he
+      obtain ⟨ih1, ih2⟩ := heightAux_len hr
+      obtain ⟨x, hF, hB⟩ := atom2_splice hst hc
+      have l1 := spliceFwd_len _ _ _ _ _ hF
+      have l2 := spliceBwd_len _ _ _ _ _ hB
+      have e1 : Rew.shift 1 [e.1] c.fwd = shiftC e.1 (show List (Cone (Rew 0)) from c.fwd) :=
+        shift1_eq e.1 c.fwd
+      have e2 : Rew.shift 1 [e.1 + T - S] c.bwd =
+          shiftC (e.1 + T - S) (show List (Cone (Rew 0)) from c.bwd) := shift1_eq _ c.bwd
+      have hs : srcLen P e.2 = s.cospans.length := srcLen_eq hst
+      have ht : tgtLen P e.2 = t.cospans.length := tgtLen_eq hst
+      have hf : srcSum ((show List (Cone Rew0) from Rew.shift 1 [e.1] c.fwd) ++ f') =
+          srcSum (show List (Cone Rew0) from c.fwd) + srcSum f' := by
+        rw [srcSum_append]; erw [e1, srcSum_shiftC]
+      have hfl : ((show List (Cone Rew0) from Rew.shift 1 [e.1] c.fwd) ++ f').length =
+          (show List (Cone Rew0) from c.fwd).length + f'.length := by
+        rw [List.length_append]; erw [e1]; simp only [shiftC]; exact congrArg (· + _) (List.length_map _)
+      have hg : srcSum ((show List (Cone Rew0) from Rew.shift 1 [e.1 + T - S] c.bwd) ++ g') =
+          srcSum (show List (Cone Rew0) from c.bwd) + srcSum g' := by
+        rw [srcSum_append]; erw [e2, srcSum_shiftC]
+      have hgl : ((show List (Cone Rew0) from Rew.shift 1 [e.1 + T - S] c.bwd) ++ g').length =
+          (show List (Cone Rew0) from c.bwd).length + g'.length := by
+        rw [List.length_append]; erw [e2]; simp only [shiftC]; exact congrArg (· + _) (List.length_map _)
+      dsimp only at hf hfl hg hgl l1 l2 ⊢
+      rw [hf, hfl, hg, hgl]
+      simp only [sumSrc, sumTgt, List.map_cons, List.sum_cons, List.length_cons,
+        hs, ht] at ih1 ih2 l1 l2 ⊢
+      have l1' : 1 + srcSum (R := Rew0) c.fwd =
+          s.cospans.length + List.length (α := Cone Rew0) c.fwd := by
+        have h := l1; simp only [List.length_nil, Nat.zero_add] at h; exact h
+      have l2' : t.cospans.length + List.length (α := Cone Rew0) c.bwd =
+          1 + srcSum (R := Rew0) c.bwd := by
+        have h := l2; simp only [List.length_nil, Nat.zero_add] at h; exact h
+      constructor <;> omega
+    · cases hh
+
+/-- `(ops 1).fwd` is `spliceFwd` on the cospans. -/
+theorem fwd1_cospans {r : List (Cone Rew0)} {X Y : Diag 1}
+    (h : (ops P.sig 1).fwd r X = .ok Y) :
+    spliceFwd (ops P.sig 0) 0 r (show DiagN Cell0 Rew0 from X).cospans =
+      .ok (show DiagN Cell0 Rew0 from Y).cospans := by
+  rw [show ops P.sig 1 = succOps (ops P.sig 0) from rfl] at h
+  simp only [succOps] at h
+  obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
+  obtain rfl := Except.ok.inj h
+  exact hcs
+
+/-- `(ops 1).bwd` is `spliceBwd` on the cospans. -/
+theorem bwd1_cospans {r : List (Cone Rew0)} {X Y : Diag 1}
+    (h : (ops P.sig 1).bwd r X = .ok Y) :
+    spliceBwd (ops P.sig 0) 0 r (show DiagN Cell0 Rew0 from X).cospans =
+      .ok (show DiagN Cell0 Rew0 from Y).cospans := by
+  rw [show ops P.sig 1 = succOps (ops P.sig 0) from rfl] at h
+  simp only [succOps] at h
+  obtain ⟨cs, hcs, h⟩ := bind_ok.mp h
+  obtain rfl := Except.ok.inj h
+  exact hcs
+
+/-- **The slices of the code of a list of heights** change length by the heights' events: the
+singular slice of a height has each event's block as one letter, and the next regular slice
+has its target block. -/
+theorem slices_heights : ∀ (hs : List (List Event)) (r : Diag 1) (cs : List (Cospan (Rew 1)))
+    (sl : List (Diag 1)), heightsCode P hs = some cs →
+    slicesAux (ops P.sig 1) r cs = .ok sl →
+    lenAt sl 0 = (show DiagN Cell0 Rew0 from r).cospans.length ∧
+    ∀ m (hm : m < hs.length),
+      lenAt sl (2 * m + 1) + sumSrc (P := P) hs[m] = lenAt sl (2 * m) + hs[m].length ∧
+      lenAt sl (2 * m + 2) + sumSrc (P := P) hs[m] = lenAt sl (2 * m) + sumTgt (P := P) hs[m]
+  | [], r, cs, sl, hc, hsl => by
+    obtain rfl : cs = [] := by simpa [heightsCode] using hc.symm
+    simp only [slicesAux, Except.ok.injEq] at hsl
+    subst hsl
+    exact ⟨rfl, fun m hm => by simp at hm⟩
+  | h :: hs, r, cs, sl, hc, hsl => by
+    obtain ⟨c, cs', hce, hcs', rfl⟩ := heightsCode_cons hc
+    simp only [slicesAux] at hsl
+    obtain ⟨s, hs1, hsl⟩ := bind_ok.mp hsl
+    obtain ⟨r', hr', hsl⟩ := bind_ok.mp hsl
+    obtain ⟨tl, htl, hsl⟩ := bind_ok.mp hsl
+    simp only [pure, Except.pure, Except.ok.injEq] at hsl
+    subst hsl
+    obtain ⟨ih0, ih⟩ := slices_heights hs r' cs' tl hcs' htl
+    obtain ⟨⟨f, g⟩, hfg, rfl⟩ := Option.map_eq_some_iff.mp hce
+    obtain ⟨hl1, hl2⟩ := heightAux_len hfg
+    have l1 := spliceFwd_len _ _ _ _ _ (fwd1_cospans hs1)
+    have l2 := spliceBwd_len _ _ _ _ _ (bwd1_cospans hr')
+    refine ⟨rfl, fun m hm => ?_⟩
+    rcases m with _ | m
+    · have a1 : lenAt (r :: s :: tl) 1 = (show DiagN Cell0 Rew0 from s).cospans.length := rfl
+      have a2 : lenAt (r :: s :: tl) 2 = lenAt tl 0 := rfl
+      have a0 : lenAt (r :: s :: tl) 0 = (show DiagN Cell0 Rew0 from r).cospans.length := rfl
+      simp only [Nat.mul_zero, Nat.zero_add, List.getElem_cons_zero]
+      rw [a0, a1, a2, ih0]
+      have L1 : (show DiagN Cell0 Rew0 from s).cospans.length + srcSum f =
+          (show DiagN Cell0 Rew0 from r).cospans.length + f.length := l1
+      have L2 : (show DiagN Cell0 Rew0 from r').cospans.length + g.length =
+          (show DiagN Cell0 Rew0 from s).cospans.length + srcSum g := l2
+      constructor <;> omega
+    · have := ih m (by simpa using hm)
+      simp only [lenAt, List.getElem_cons_succ, Nat.mul_succ] at this ⊢
+      rw [show 2 * m + 2 + 1 = 2 * m + 1 + 2 by omega, show 2 * m + 2 + 2 = 2 * m + 2 + 2 from rfl]
+      simpa [Nat.add_assoc] using this
+
 /-- Local heights of one event each: the local regular slice `m` is after `m` events. -/
 theorem regLen_single {p : MPiece} {es : List Event} (h : p.lh = es.map ([·])) (m : Nat) :
     p.regLen P m = (seqApply P p.w (es.take m)).length := by
@@ -372,12 +553,39 @@ theorem singLen_single {p : MPiece} {es : List Event} (h : p.lh = es.map ([·]))
   have hl : p.lhAt m = [es[m]] := by simp [MPiece.lhAt, h, hm]
   simp [MPiece.singLen, regLen_single h, hl]
 
+/-- The code of a list of heights, height by height. -/
+theorem heightsCode_get : ∀ {hs : List (List Event)} {cs : List (Cospan (Rew 1))},
+    heightsCode P hs = some cs →
+      hs.length = cs.length ∧ ∀ m (hm : m < hs.length), heightCode P hs[m] = cs[m]?
+  | [], cs, h => by
+    obtain rfl : cs = [] := by simpa [heightsCode] using h.symm
+    exact ⟨rfl, fun m hm => by simp at hm⟩
+  | e :: es, cs, h => by
+    obtain ⟨c, cs', hce, hcs', rfl⟩ := heightsCode_cons h
+    obtain ⟨hl, hg⟩ := heightsCode_get hcs'
+    refine ⟨by simp [hl], fun m hm => ?_⟩
+    rcases m with _ | m
+    · simpa using hce
+    · simpa using hg m (by simpa using hm)
+
+/-- The local regular slice above the local height `m` of a piece. -/
+theorem MPiece.regLen_height {p : MPiece} (hp : p.LocOK P) {m : Nat} (hm : m < p.lh.length) :
+    p.regLen P (m + 1) + sumSrc (P := P) p.lh[m] = p.regLen P m + sumTgt (P := P) p.lh[m] := by
+  have hc : p.evc (m + 1) = p.evc m + p.lh[m].reverse.length := by
+    simp only [MPiece.evc, flat_take_succ hm, List.length_append]
+  have hch : (p.evs.drop (p.evc m)).take p.lh[m].reverse.length = p.lh[m].reverse := by
+    simp only [MPiece.evc, MPiece.evs]
+    rw [flat_eq_take_drop p.lh m, List.drop_left, flat_drop hm]
+    simp
+  have := MPiece.eLen_chunk hp _ _ hch
+  rw [sumSrc_reverse, sumTgt_reverse, ← hc] at this
+  exact this
+
 /-- **The local slices of a 3-cell piece.** The source (or, if `back`, target) 2-diagram `X` of
 a 3-generator `i` has the local heights of the piece as its cospans, and its regular and
-singular slices have the piece's local lengths. Here every local height has one event
-(`Bd3.Single`). -/
+singular slices have the piece's local lengths. -/
 theorem cell_local {i : Nat} {s t : Diag 2} (hst : bd3 P .cell i = some (s, t)) {dEv : Bd3 P}
-    (hd : bd3Ev? P i = some dEv) (hS : dEv.Single) (back : Bool) {X : Diag 2}
+    (hd : bd3Ev? P i = some dEv) (back : Bool) {X : Diag 2}
     (hXe : X = if back then t else s)
     (hX : (ops P.sig 2).checkD X = .ok ()) {sX : List (Diag 1)}
     (hsX : slicesAux (ops P.sig 1) (show DiagN (Diag 1) (Rew 1) from X).source
@@ -389,7 +597,7 @@ theorem cell_local {i : Nat} {s t : Diag 2} (hst : bd3 P .cell i = some (s, t)) 
         lenAt sX (2 * m + 1) = p.singLen P m ∧
         heightCode P p.lh[m] = (show DiagN (Diag 1) (Rew 1) from X).cospans[m]? := by
   have _ := hX
-  obtain ⟨s', t', hst', -, hw', hes, hes'⟩ := bd3Ev?_spec1 P hd hS
+  obtain ⟨s', t', hst', -, hw', hcs, hcs'⟩ := bd3Ev?_spec P hd
   rw [hst] at hst'
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hst')
   have hglob := bd3_glob hst
@@ -398,32 +606,39 @@ theorem cell_local {i : Nat} {s t : Diag 2} (hst : bd3 P .cell i = some (s, t)) 
     cases back
     · rfl
     · exact congrArg (fun y : Diag 1 => y.cospans) hglob.symm
-  generalize hE : (if back then dEv.es' else dEv.es) = es
-  have hlh : p.lh = es.map ([·]) := by
-    rw [he, ← hE]; cases back
-    · simp only [Bool.false_eq_true, ↓reduceIte, dEv.hes, flat_map_single hS.1]
-    · simp only [↓reduceIte, dEv.hes', flat_map_single hS.2]
-  have hcode : seqCode P es = some (show DiagN (Diag 1) (Rew 1) from X).cospans := by
-    rw [← hE, hXe]; cases back
-    · exact hes
-    · exact hes'
-  have hok : seqOK P dEv.a dEv.b (show DiagN (Diag 1) (Rew 1) from X).source.cospans es := by
-    rw [hsrc, ← hE]; cases back
-    · exact dEv.ok
-    · exact dEv.ok'
-  obtain ⟨h1, h2⟩ := slices_seq es _ _ sX hok hcode hsX
-  obtain ⟨hl, hg⟩ := seqCode_get hcode
-  have hlen : p.lh.length = es.length := by simp [hlh]
-  refine ⟨hlen.trans hl, fun m hm => ?_, fun m hm => ⟨?_, ?_⟩⟩
-  · rw [h1 m (hlen ▸ hm), hsrc, regLen_single hlh, hw]
-  · have hm' : m < es.length := hlen ▸ hm
-    rw [h2 m hm', hsrc, singLen_single hlh hm', hw, List.getElem?_eq_getElem hm']
-    rfl
-  · have hm' : m < es.length := hlen ▸ hm
-    obtain ⟨s₂, t₂, hst₂⟩ := seqOK.bd2 P hok es[m] (List.getElem_mem hm')
-    simp only [hlh, List.getElem_map]
-    rw [heightCode_single P hst₂]
-    exact hg m hm'
+  have hcode : heightsCode P p.lh = some (show DiagN (Diag 1) (Rew 1) from X).cospans := by
+    rw [he, hXe]; cases back
+    · exact hcs
+    · exact hcs'
+  have hok : seqOK P dEv.a dEv.b p.w p.evs := by
+    rw [hw, MPiece.evs, he]; cases back
+    · simp only [Bool.false_eq_true, ↓reduceIte]; rw [← dEv.hes]; exact dEv.ok
+    · simp only [↓reduceIte]; rw [← dEv.hes']; exact dEv.ok'
+  have hp := locOK_of_seqOK hok
+  obtain ⟨h0, hrec⟩ := slices_heights p.lh _ _ sX hcode hsX
+  obtain ⟨hl, hg⟩ := heightsCode_get hcode
+  have hreg : ∀ m, m ≤ p.lh.length → lenAt sX (2 * m) = p.regLen P m := by
+    intro m hm
+    induction m with
+    | zero =>
+      rw [Nat.mul_zero, h0]
+      have : p.regLen P 0 = p.w.length := by
+        simp [MPiece.regLen, MPiece.eLen, MPiece.evc, flat, seqApply]
+      rw [this, hw, ← hsrc]
+      rfl
+    | succ m ih =>
+      have ih := ih (by omega)
+      have h2 := (hrec m (by omega)).2
+      have h3 := MPiece.regLen_height hp (m := m) (by omega)
+      rw [show 2 * (m + 1) = 2 * m + 2 by omega]
+      omega
+  refine ⟨hl, hreg, fun m hm => ⟨?_, hg m hm⟩⟩
+  have h1 := (hrec m hm).1
+  have hr := hreg m hm.le
+  have hlhm : p.lhAt m = p.lh[m] := by simp [MPiece.lhAt, List.getElem?_eq_getElem hm]
+  have hsum : ((p.lh[m]).map fun e => srcLen P e.2).sum = sumSrc (P := P) p.lh[m] := rfl
+  simp only [MPiece.singLen, hlhm, hsum]
+  omega
 
 /-- **The local slices of a passive piece.** -/
 theorem ev_local {i : Nat} {s t : Diag 1} (hst : bd2 P .cell i = some (s, t))

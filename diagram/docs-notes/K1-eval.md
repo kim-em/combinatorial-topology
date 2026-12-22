@@ -25,9 +25,9 @@ exactly (§8).
 | `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
 | `Diagram/Internal/Eval/Gray.lean` | `GrayCategory` (mixin on a `Category`), notation `⊲ ⊳ ⊲₃ ⊳₃`, `whiskerLeft_of_eq_id`, `whiskerRight_of_eq_id`, `interchange_congr_left/right`, `interchange_id_left`, `interchange_id_right`. `thinHom`, `thinIso`, `thinBicategory`, `thinBicategory_strict`, `StrictGray` and its instance, `StrictGray.interchange_hom`. |
 | `Diagram/Internal/Eval/GrayEval.lean` | `gray_whiskerLeft_eqToHom`, `gray_eqToHom_whiskerRight`, `grayWhiskerWhisker`. `Gens2G`, `evalEv`, `evalEv_eq`, `evalSeq`, `evalSeq_append`, `evalEv_split`, `evalSeq_congrW`, `evalSeq_whisker`. `Gens2.toGray`, `Gens2.evalSeq_toGray`. |
-| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3` (heights `hs`, `hs'` and their event lists `es`, `es'`), `bd3Ev?`, `bd3Ev?_spec`, `Bd3.Single`, `Bd3Single`, `flat_map_single`, `bd3Ev?_spec1`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
+| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3` (heights `hs`, `hs'` and their event lists `es`, `es'`), `bd3Ev?`, `bd3Ev?_spec`, `HSorted`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
 | `Diagram/Internal/Eval/Model3H.lean` | `Model3` (with `rel3` on heights and `eq4` on steps), `Model2.toModel3`. |
-| `Diagram/Internal/Eval/Sides.lean` | `SidesRes`, `SidesResolve`, `sidesResolveB`, `Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`, `Model3.rel3_of_sides`. `SidesRes4`, `SidesResolve4`, `sidesResolve4B`, `Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`. `Bd3Read`, `bd3ReadB`, `bd3SingleB`, `bd3Ev?_none`, `bd3Single_of_bd3SingleB`. |
+| `Diagram/Internal/Eval/Sides.lean` | `SidesRes`, `SidesResolve`, `sidesResolveB`, `Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`, `Model3.rel3_of_sides`. `SidesRes4`, `SidesResolve4`, `sidesResolve4B`, `Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`. `Bd3Read`, `bd3ReadB`. |
 | `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
 | `Diagram/Internal/Eval/Ichg.lean` | `whiskerRight₃Iso`, `grayPair₁`, `grayPair₂`. `Five` (a word cut into `U s₁ M s₂ V` around two events), `five_of_swap`, `Five.ok₁`, `Five.ok₂`, `Five.tgt₁`, `Five.tgt₂`, `Five.e₀`, `Five.e₁`, `Five.α`. `Gens1.evalW_eq₃`. `Gens2G.evalSeq_pair`, `Gens2G.pair₁`, `Gens2G.pair₂`, `Gens2G.ichg`, `Gens2G.evalSeqTo_split₃`, `Gens2G.ichgIn`. |
 | `Diagram/Internal/Eval/Ctr.lean` | `flat_append`. `Ctr`, `Ctr.y'`, `Ctr.src`, `Ctr.tgt`, `Ctr.apply`, `Ctr.OK`. Codes: `Ctr.fwdAt`, `Ctr.bwdAt`, `Ctr.sing`, `Ctr.mid`, `Ctr.body`, `Ctr.code`. `swap_in`, `Ctr.OK.split`, `Ctr.OK.flat_eq`, `Ctr.OK.apply_ok`, `Ctr.OK.apply_tgt`, `Ctr.OK.five`. `Gens2G.ctrIsoLf`, `Gens2G.ctrIso`. |
@@ -62,7 +62,7 @@ exactly (§8).
 | `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
 | `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
 | `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
-| `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it fails `bd3SingleB`. The 3-cell `θ` resolves into one merge cospan (a piece with a local height of two events); `θ` beside a passive bead on one source height and on two, disjoint, sorted and read back from their codes. |
+| `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it passes `bd3ReadB`, so the resolution theorem covers it. The 3-cell `θ` resolves into one merge cospan (a piece with a local height of two events); `θ` beside a passive bead on one source height and on two, disjoint, sorted and read back from their codes. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -1109,8 +1109,8 @@ several events; the generator's value in a `Gens3` is a 3-cell between the value
 flattened (`Bd3.es = flat Bd3.hs`, each height right to left), as for the sides of `eq3`. For
 example (`Tests/Internal/EvalLocal3.lean`), `θ : α ⊗ α ⇛ id` has a value, and `Model2.toModel3`
 makes it the obligation that the height is the identity. K2's `hB3` (`Bd3Read`, `bd3ReadB`) now
-says that every boundary reads into heights. The merge cones still need one event per boundary
-height (`Bd3Single`, §8zd, §9).
+says that every boundary reads into heights, and the merge cones hold such generators as pieces
+with local heights (§8n, §8zd).
 
 ## 8zd. The resolution theorem in dimension 3, final form
 
@@ -1122,7 +1122,16 @@ classification of its cones is K2's `cone3_classify_typed`. The resolution of it
 `source_resolves` (§8za). The hypotheses on the presentation are decidable checks: lawful labels,
 normal and unit-free atomic cones (`LabelLawful`, `ConesNormal`, `ConesUF`), typed declared
 boundaries matching the atomic cones (`BdTyped`, `AtomBdry`, `AtomCone`, `Atom1Letter`), readable
-3-generator boundaries with one event per height (`hB3`, and `Bd3Single`, decided by `bd3SingleB`), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+3-generator boundaries (`hB3`, read into heights, a height holding any number of events), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+
+The local slices of a 3-cell piece (`cell_local`, `Eval/PieceLocal.lean`) come from its declared
+boundary read into heights. The code of a height contracts the source block of each event to one
+letter in its forward leg and expands it to the target block in its backward leg
+(`heightAux_len`), so the slices of the code of a list of heights change length by the heights'
+events (`slices_heights`): the singular slice `m` has length `regLen m + |h| - Σ src`, and the
+regular slice `m + 1` follows by `MPiece.regLen_height` (from `eLen_chunk`). An earlier form
+assumed one event per boundary height (`Bd3Single`) and read the slices from event lists
+(`slices_seq`).
 
 ## 8ze. The obligations of 4-dimensional declarations
 
@@ -1140,13 +1149,8 @@ the steps. `SidesResolve4` (decided by `sidesResolve4B`) says that the sides of 
 
 ## 9. Not done (next deliveries)
 
-- **Support boundary: merge cones need 3-generators with one event per boundary height**
-  (`Bd3Single`, decided by `bd3SingleB`). Generators with several events per boundary height are
-  read and valued (§8zc): an example is `θ : α ⊗ α ⇛ id`, with the two beads `α : a ⇒ a` on
-  `a a` at one height. Cells using one are outside the resolution theorem. `diagram_signature`
-  boundaries always have one event per height, so only hand-built presentations reach this
-  case. Merge pieces have local heights (§8n, §8s, §8w), and the reader, the sort and the code
-  handle such generators (`Tests/Internal/EvalLocal3.lean`); `Bd3Single` now enters only in
-  `cell_local` (K2's column items), which reads the local slices of a 3-cell piece from its
-  declared boundary with one event per height (`slices_seq`). Lifting it needs the slices of a
-  2-diagram resolved into heights.
+- **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
+  dimension 3 (`Model3.eq4`, §8ze), but 4-cells have no values: that needs a semi-strict
+  4-category (or Gray-enriched) structure with interchangers of 3-events, a `Model4` and
+  `Gens4`, the reading of 4-diagrams as steps of 3-generators and merges, and the resolution
+  theorem one dimension up (PLAN §7.1 K1, M3).

@@ -108,8 +108,9 @@ Boundaries written in `diagram_signature` are built from generators, composites 
 juxtaposition, so they always have one event per height. A presentation built by hand can
 declare a 3-generator whose boundary has a height of several events, for example the two beads
 `α : a ⇒ a` side by side on `a a` as one height, as `contract` produces. Such a generator has a
-value in a model (a 3-cell from the height's events applied right to left), but the resolution
-theorem in dimension 3 does not yet cover cells that use it. `bd3SingleB P = true` excludes it.
+value in a model (a 3-cell from the height's events applied right to left), and the resolution
+theorem in dimension 3 covers cells that use it: a merge cone holds it as a piece with local
+heights of several events.
 Three- and four-dimensional declarations are evaluated on every resolution of their sides into
 heights or steps (`Model2.eq3`, `Model3.eq4`). `sidesResolveB` and `sidesResolve4B` check that
 those sides resolve, so that no declaration's obligation is vacuous.
