@@ -57,6 +57,8 @@ public import FCT.Geometry.KnottedCone
 public import FCT.Geometry.Rigidity
 public import FCT.Geometry.EpiMono
 public import FCT.Geometry.BlockDepth
+public import FCT.Geometry.ShellingList
+public import FCT.Geometry.FlagScaffold
 
 /-!
 # Geometric FCT
@@ -133,5 +135,7 @@ embedding braces and face blocks, DD Def 2.3.74, 2.3.101 and Constr 2.3.82, 2.3.
 (`FCT.Geometry.KnottedCone`); and rigidity of natural transformations between 1-truss maps, DD
 Lemma 2.3.72 (`FCT.Geometry.Rigidity`); and the epi–mono factorisation of 1-truss maps, DD
 Lemma 2.3.69 (`FCT.Geometry.EpiMono`); and the depth of an element of a closed tower as a sum of
-dimensions, DD Obs 2.3.78 (`FCT.Geometry.BlockDepth`).
+dimensions, DD Obs 2.3.78 (`FCT.Geometry.BlockDepth`); and shelling lists of chains
+(`FCT.Geometry.ShellingList`, importing only Tau Ceti), and sections and spacers over a flag of
+the base read as chains of the total poset (`FCT.Geometry.FlagScaffold`).
 -/
