@@ -186,6 +186,37 @@ example : (α_ X X X).inv ≫ (β_ X X).inv ▷ X ≫ (α_ X X X).hom ≫ X ◁ 
     rhs normalize braided
     normalize monoidal
 
+/-- Strands carrying different objects, crossings of both signs (by reflection): on four strands,
+`σ₂σ₁⁻¹σ₃σ₂ = σ₂σ₃σ₁⁻¹σ₂`, after inserting and cancelling a pair. -/
+example {W : C} : 𝟙 (A ⊗ B ⊗ X ⊗ W) ⊗≫ A ◁ (β_ B X).hom ▷ W ⊗≫ (β_ X A).inv ▷ (B ⊗ W) ⊗≫
+      X ◁ A ◁ (β_ B W).hom ⊗≫ X ◁ (β_ A W).hom ▷ B ⊗≫ 𝟙 (X ⊗ W ⊗ A ⊗ B) =
+    𝟙 (A ⊗ B ⊗ X ⊗ W) ⊗≫ A ◁ (β_ B X).hom ▷ W ⊗≫ A ◁ X ◁ (β_ B W).hom ⊗≫
+      A ◁ X ◁ (β_ W B).hom ⊗≫ A ◁ X ◁ (β_ W B).inv ⊗≫
+      (β_ X A).inv ▷ (W ⊗ B) ⊗≫ X ◁ (β_ A W).hom ▷ B ⊗≫ 𝟙 (X ⊗ W ⊗ A ⊗ B) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+set_option diagram.braidReflect false in
+/-- The same, with every move replayed as a rewrite of the expression. -/
+example {W : C} : 𝟙 (A ⊗ B ⊗ X ⊗ W) ⊗≫ A ◁ (β_ B X).hom ▷ W ⊗≫ (β_ X A).inv ▷ (B ⊗ W) ⊗≫
+      X ◁ A ◁ (β_ B W).hom ⊗≫ X ◁ (β_ A W).hom ▷ B ⊗≫ 𝟙 (X ⊗ W ⊗ A ⊗ B) =
+    𝟙 (A ⊗ B ⊗ X ⊗ W) ⊗≫ A ◁ (β_ B X).hom ▷ W ⊗≫ A ◁ X ◁ (β_ B W).hom ⊗≫
+      A ◁ X ◁ (β_ W B).hom ⊗≫ A ◁ X ◁ (β_ W B).inv ⊗≫
+      (β_ X A).inv ▷ (W ⊗ B) ⊗≫ X ◁ (β_ A W).hom ▷ B ⊗≫ 𝟙 (X ⊗ W ⊗ A ⊗ B) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+set_option diagram.braidReflect false in
+/-- Side normal forms with every move replayed. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Z Y).inv ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Z Y).inv ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
+  diagram conventional using BraidedMonoidal
+    lhs normalize braided
+    rhs normalize braided
+    normalize monoidal
+
 end Braided
 
 end Diagram.Tests.Decide

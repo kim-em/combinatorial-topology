@@ -338,7 +338,10 @@ diagrams (atoms identified up to reducible defeq):
   (`not_equiv_of_refutes`). A proof is built by Garside's method: `Δᴷ ≫ Δ⁻ᴷ` (`Δ` the half
   twist) is inserted below each side, the inverse crossings cancel against the `Δ`s, and the
   positive parts are put in left normal form by far commutation and Yang–Baxter moves; equal
-  normal forms give the proof. Completeness rests on Artin's and Garside's theorems (faithfulness
+  normal forms give the proof. The moves are not replayed one by one: each side is equal by
+  coherence to its word as a morphism on its strands, which may carry different objects, and
+  the kernel checks the recorded moves in one evaluation (`Diagram.Decide.BraidCat`:
+  `wordHom_heq_of_check`). Completeness rests on Artin's and Garside's theorems (faithfulness
   of the action, uniqueness of the left normal form), which are not formalised: if they failed,
   the answer would be inconclusive, never wrong. With other atoms, `braided` is `planar` plus
   far commutation and Yang–Baxter on the crossings of the sign of the first one
