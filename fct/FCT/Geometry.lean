@@ -81,6 +81,8 @@ public import FCT.Geometry.GradientEquivalence
 public import FCT.Geometry.SphereThin
 public import FCT.Geometry.CellThin
 public import FCT.Geometry.SectionSpacer
+public import FCT.Geometry.CentralBounds
+public import FCT.Geometry.FibreConvex
 
 /-!
 # Geometric FCT
@@ -189,5 +191,8 @@ framings as linear steps with the integral proframing, DD Obs 3.2.45 and Prop 3.
 and collapsible framings, DD Prop 3.2.50 (`FCT.Geometry.GradientEquivalence`), and PL spheres as
 pseudomanifolds, pure with every ridge in two facets (`FCT.Geometry.SphereThin`, importing only
 Tau Ceti), and the thinness of PL cellular posets (`FCT.Geometry.CellThin`), and the dichotomy of framed
-cells into section cells and spacer cells, DD Lemma 3.3.4 (`FCT.Geometry.SectionSpacer`).
+cells into section cells and spacer cells, DD Lemma 3.3.4 (`FCT.Geometry.SectionSpacer`), and
+the central bounds of a framed cell as facets, DD Lemma 3.3.6 (`FCT.Geometry.CentralBounds`), and
+the top step of a closed cell as the restriction of the top step, DD Obs 3.3.9
+(`FCT.Geometry.FibreConvex`).
 -/

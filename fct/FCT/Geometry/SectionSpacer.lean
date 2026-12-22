@@ -25,8 +25,8 @@ projection of the integral proframing of a framed regular cell.
   (**`IsLinearStep.fibreMin_of_le`**, **`IsLinearStep.fibreMax_of_le`**); when `x₀⁻` (or `x₀⁺`)
   is a facet of `x₀`, conversely every fibre minimum (maximum) is a face of it
   (`IsLinearStep.le_of_fibreMin`, `IsLinearStep.le_of_fibreMax`).  The covering `x₀ ⋖ x₀^±`
-  itself is not proved here: it needs the restriction of the integral to closed subcells
-  (DD Obs 3.3.9), see below.
+  needs the collapsibility of the closed subcells, see below; it is proved in
+  `FCT.Geometry.CentralBounds`.
 * **`FrCellComplex.injective_or_spacer`**: the statement for framed regular cells, through the top
   step of an integral proframing (P189), which collapses exactly the vectors of top label.
 
@@ -46,9 +46,7 @@ one on each side (vectors of label `1` to both vertices).  It is PL cellular and
 collapsible, with a top step as above, yet `x₀⁻` is not a facet of `x₀`.  It fails to be a framed
 regular cell only because the framing of each edge, with two vectors of label `1` leaving its
 centre, is not collapsible.  So the proof must use collapsibility on the closed subcells, through
-their own integrals; DD's Obs 3.3.9 (integrals of closed subcells are the restrictions of the
-integral) is the missing ingredient, and amounts to the fibres of each step being convex in every
-closed subcell.
+the top steps of their own integrals (`FCT.Geometry.CentralBounds`).
 -/
 
 @[expose] public section
