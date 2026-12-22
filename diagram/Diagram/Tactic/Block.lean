@@ -8,6 +8,8 @@ public meta import Diagram.Tactic.Action
 public import Diagram.Tactic.Action
 public meta import Diagram.Tactic.Profile
 public import Diagram.Tactic.Profile
+public meta import Diagram.Conventional.PlanarDecide
+public import Diagram.Conventional.PlanarDecide
 
 /-!
 # The conventional `diagram` block (`docs/Syntax.md`, PLAN §8.2 C3)
@@ -33,9 +35,9 @@ values `aᵢ` for its explicit parameters, in order (on the same line as `using`
 | `side? exchange at s` | `exchangeLayers` (as `diagram_exchange side at i`); `s` is `i..i+1`, or `i` |
 | `side? slide f… at s` | the pattern-directed rewrite by a naturality law of `T` for the atom selected by `s`, whose instance mentions `f…`, at an occurrence that includes the atom |
 | `close` | `proveCoherentModExchange` (as `diagram_close`) |
-| `normalize p` (last) | the closer of profile `p` (`Diagram.Tactic.Profile`): `proveCoherent` (`monoidal`, `bicategory`), `proveCoherentModExchange` (`planar`), then `provePermBraid` (`braided`), `action_close` (`action`) |
-| `side normalize p` | the side's layered display (`monoidal`, `bicategory`) or `exchangeNormalize` (`planar`) |
-| `decide` | rejected (`unsupported/decide`): it decides `Equiv internal`, an internal-mode judgment |
+| `normalize p` (last) | the closer of profile `p` (`Diagram.Tactic.Profile`): `proveCoherent` (`monoidal`, `bicategory`), `proveCoherentModExchange` then `decideLayered` (`planar`), then also `provePermBraid` and the braided `decideLayered` (`braided`), `action_close` (`action`) |
+| `side normalize p` | the side's layered display (`monoidal`, `bicategory`), or the least diagram of its class, `planarNormalize` (`planar`, `braided`) |
+| `decide p?` (last) | `decideLayered` in profile `p` (`planar`, the default, or `braided`): closes the goal, or fails with `decide/refuted` when the sides differ in the free fragment |
 
 **Action mode** (interface request D1-1).  When the goal contains a `MonoidalLeftAction`
 operation, the layers are those of `Diagram.Tactic.Action.reifyA` and the steps lower to the
@@ -128,8 +130,9 @@ syntax (name := convClose) &"close" : diagramConvStep
 without one (as the last step), close the goal when the two sides have the same normal form in
 `p`. -/
 syntax (name := convNormalize) (diagSide)? &"normalize " diagProfile : diagramConvStep
-/-- `decide` (internal mode only; rejected here with `unsupported/decide`). -/
-syntax (name := convDecide) &"decide" : diagramConvStep
+/-- `decide p?` (last): decide equality in the free fragment of profile `p` (`planar`, the
+default, or `braided`), closing the goal or refuting it there (`decide/refuted`). -/
+syntax (name := convDecide) &"decide" (ppSpace colGt diagProfile)? : diagramConvStep
 
 /-- Conventional mode of the `diagram` block.  The template arguments must be on the line of
 `using`. -/
@@ -466,15 +469,24 @@ def runNormalizeClose (stx : Syntax) (p : Profile) : TacticM Unit := withMainCon
         failed "equal up to structural isomorphisms" (hint ++ ex.toMessageData)
     | .planar => do
       try proveCoherentModExchange l r
-      catch ex =>
-        failed "structural isomorphisms and interchange of independent layers" ex.toMessageData
+      catch _ =>
+        match ← decideLayered l r with
+        | .equal pf => pure pf
+        | .refuted why | .inconclusive why =>
+          failed "structural isomorphisms and interchange of independent layers" why
     | _ => do
       try proveCoherentModExchange l r
       catch ex₀ => do
         try provePermBraid l r
-        catch ex =>
-          let msg := ex₀.toMessageData ++ m!"\n" ++ ex.toMessageData
-          failed "planar, or permutation braids of the same permutation" msg
+        catch _ =>
+          match ← decideLayered l r (some (← crossingSign l)) with
+          | .equal pf => pure pf
+          | .refuted why | .inconclusive why =>
+            match ← decideLayered l r with
+            | .refuted _ | .inconclusive _ =>
+              failed "planar, or positive braids under far commutation and Yang–Baxter"
+                (why ++ m!"\n" ++ ex₀.toMessageData)
+            | .equal pf => pure pf
   g.assign pf
   replaceMainGoal []
 
@@ -489,11 +501,33 @@ def runNormalizeSide (stx : Syntax) (p : Profile) (rhs : Bool) : TacticM Unit :=
       let D ← reify e
       let disp ← glue D.src D.tgt (← D.layers.toList.mapM (·.toExpr))
       pure (disp, ← proveCoherent e disp)
-    | .planar => exchangeNormalize e
+    | .planar => planarNormalize e
+    | .braided => planarNormalize e (braid := true)
     | _ => throwErrorAt stx m!"diagram [unsupported/profile]: `{sideName rhs} normalize \
         {p.name}` is not supported: a side is normalised in the profiles `monoidal`, \
-        `bicategory` and `planar`; `normalize {p.name}` without a side closes the goal"
+        `bicategory`, `planar` and `braided`; `normalize {p.name}` without a side closes the goal"
   replaceSide rhs new pf
+
+open Diagram.Tactic.Profile (Profile) in
+/-- `decide p?`: decide the goal in the free fragment of `planar` (default) or `braided`. -/
+def runConvDecide (pstx : Syntax) (action : Bool) : TacticM Unit := withMainContext do
+  let p ← if pstx.getNumArgs == 0 then pure Profile.planar else convProfile pstx[0]
+  let ref ← if pstx.getNumArgs == 0 then getRef else pure pstx
+  let fail' (code : String) (msg : MessageData) : TacticM Unit :=
+    throwErrorAt ref m!"diagram [{code}]: {msg}"
+  if action then
+    return ← fail' "unsupported/decide" m!"`decide` is not available in action mode: equality \
+      up to action coherence is not decided; use `normalize action`"
+  unless p == .planar || p == .braided do
+    return ← fail' "unsupported/decide" m!"`decide {p.name}` is not a decision: `decide` decides \
+      the free fragments of `planar` and `braided`; use `normalize {p.name}`"
+  let g ← getMainGoal
+  let (l, r) ← goalSides g
+  let b? ← if p == .braided then pure (some (← crossingSign l)) else pure none
+  match ← decideLayered l r b? with
+  | .equal pf => g.assign pf; replaceMainGoal []
+  | .refuted why => fail' "decide/refuted" why
+  | .inconclusive why => fail' "unsupported/decide" m!"no decision in `{p.name}`: {why}"
 
 /-- Is a side syntax `rhs`? -/
 def sideOf (s : Option (TSyntax ``diagSide)) : Bool := isRhs s
@@ -765,7 +799,8 @@ end ActionMode
     let cx : Ctx := { T, args }
     let some last := steps.back? | throwUnsupportedSyntax
     let isNormClose (st : TSyntax `diagramConvStep) : Bool :=
-      st.raw.getKind == ``convNormalize && st.raw[0].getNumArgs == 0
+      (st.raw.getKind == ``convNormalize && st.raw[0].getNumArgs == 0) ||
+        st.raw.getKind == ``convDecide
     unless last.raw.getKind == ``convClose || isNormClose last do
       throwErrorAt last "diagram [unsupported/open-block]: a conventional block ends with `close` \
         or `normalize <profile>`"
@@ -780,9 +815,11 @@ end ActionMode
           if n.getNumArgs == 0 then none else some ⟨n[1]⟩
         let rhs := sideOf side?
         if k == ``convDecide then
-          fail "unsupported/decide" m!"`decide` decides `Equiv internal` between codes of an \
-            internal presentation (`diagram internal using P`); a conventional goal is an equation \
-            in a Lean category, which no normal form decides. Use `normalize <profile>` or `close`"
+          unless st == last do
+            throwError "diagram [unsupported/open-block]: `decide` closes the goal, so it must be \
+              the last step"
+          runConvDecide st.raw[1] C?.isSome
+          return none
         if k == ``convNormalize then
           let p ← convProfile st.raw[2]
           checkProfileFits st.raw[2] p C?.isSome

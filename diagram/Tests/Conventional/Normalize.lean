@@ -12,9 +12,10 @@ Each conventional profile names the relation its normal form answers and the the
   coherence; a residual that needs an interchange is refused, with a hint;
 * `planar`: also interchange of independent layers (proved `whisker_exchange` steps);
 * `braided`: also permutation braids of the same permutation (proved Yang–Baxter moves);
-* a side form `lhs normalize planar` rewrites one side to its exchange normal form.
+* a side form `lhs normalize planar` rewrites one side to the least diagram of its class.
 
-`internal` belongs to internal blocks, and `decide` (which decides `Equiv internal`) is refused.
+`internal` belongs to internal blocks.  `decide` in conventional blocks is tested in
+`Tests/Conventional/Decide.lean`.
 -/
 
 open CategoryTheory
@@ -99,7 +100,7 @@ example : f = f := by
   diagram conventional using BraidedMonoidal
     normalize action
 
-/-- error: diagram [unsupported/decide]: `decide` decides `Equiv internal` between codes of an internal presentation (`diagram internal using P`); a conventional goal is an equation in a Lean category, which no normal form decides. Use `normalize <profile>` or `close` -/
+/-- error: diagram [unsupported/open-block]: `decide` closes the goal, so it must be the last step -/
 #guard_msgs in
 example : f = f := by
   diagram conventional using BraidedMonoidal
@@ -113,12 +114,16 @@ example : f = f := by
     normalize planar
     close
 
-/-- error: diagram [unsupported/profile]: `lhs normalize braided` is not supported: a side is normalised in the profiles `monoidal`, `bicategory` and `planar`; `normalize braided` without a side closes the goal -/
-#guard_msgs in
-example : f = f := by
+/-- A braided side form: the left side is put in its least form under interchange and
+Yang–Baxter. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Y Z).hom ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Y Z).hom ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
   diagram conventional using BraidedMonoidal
     lhs normalize braided
-    close
+    rhs normalize braided
+    normalize monoidal
 
 end Monoidal
 

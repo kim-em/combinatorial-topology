@@ -32,6 +32,7 @@ terminal    ::= "close"                          -- conventional
               | "normalize" profile              -- conventional, without a side (NORM)
               | "finish" term                    -- internal
               | "decide"                         -- internal, as the only step (NORM)
+              | "decide" profile?                -- conventional: planar (default) or braided (N5)
 
 rule        ::= ident | "(" term ")"
 selector    ::= layer | layer ".." layer         -- 1-based, inclusive
@@ -314,23 +315,43 @@ goal when the two sides have the same normal form in `p`, and refuses a residual
 (`coherence/failed`; for `monoidal` and `bicategory` the message says when `planar` would close
 it). `close` is `normalize planar` (monoidal) or `normalize action` (action mode); the profile
 makes explicit which relations the structural residual needs. With a side, `lhs normalize p`
-rewrites that side: to its canonical layered display (`monoidal`, `bicategory`), or to its
-exchange normal form, in which no lower layer lies strictly left of the layer above it
-(`planar`). The normal forms of these profiles are proof-producing but not complete
-normalizers: a failure is not a refutation. N2–N4 do not apply to opaque Mathlib atoms (PLAN
-§7.2), so no conventional profile claims a decision. `decide` is refused in conventional mode
-(`unsupported/decide`), and `internal` there, or a conventional profile in an internal block, is
-`unsupported/profile`.
+rewrites that side: to its canonical layered display (`monoidal`, `bicategory`), or to the
+least diagram of its class (`planar`, `braided`; see below). `internal` in a conventional block,
+or a conventional profile in an internal block, is `unsupported/profile`.
+
+**Decided fragments (N5).** N2–N4 do not apply to opaque Mathlib atoms (PLAN §7.2), but two
+profiles decide equality in a stated free fragment over the atoms of the goal, read as layered
+diagrams (atoms identified up to reducible defeq):
+
+* `planar`: equality in the free monoidal category on the atoms, that is, up to structural
+  isomorphisms and interchange of independent layers, including components with no wires
+  between them, which pass each other on either side (`Diagram.Decide.Planar`: `decEquiv_spec`,
+  `nf_eq_iff`, `not_equiv_of_refutes`). This is complete: when `normalize planar` fails, the
+  message says the sides differ in the free monoidal category. The Lean equation may still hold
+  by relations between the atoms.
+* `braided`: as `planar`, plus far commutation and Yang–Baxter on crossings of single strands
+  of one sign (`Diagram.Decide.Braid`). When both sides are pure braids of one sign, this is
+  equality in the positive braid monoid, and complete for it. Otherwise (other atoms, mixed
+  signs), naturality, hexagons and cancellation are not searched and a failure is inconclusive.
+
+The procedure searches the class of the left side (at most 2000 diagrams, otherwise
+inconclusive), replays a path as `exchangeLayers` and Yang–Baxter steps (an ordinary proof), and
+checks a refutation with the proved certificate checker. `side normalize planar` and
+`side normalize braided` put the side in the least diagram of its class, with atoms numbered in
+the structural order of their terms, so equivalent sides get the same form (above the cap, the
+bubble form `exchangeNormalize`, in which no lower layer lies strictly left of the layer above
+it). `decide p?` is a terminal for `planar` (the default) and `braided`: it closes the goal or
+fails with `decide/refuted`; other profiles and action mode are `unsupported/decide`.
 
 | Code | When | Message |
 |---|---|---|
 | `unsupported/profile` | an unknown profile | `` `{p}` is not a normalization profile; {mode} mode has: {profiles} `` |
 | `unsupported/profile` | a profile of the other mode, or one that does not fit the goal | `` `{p}` is a conventional profile; … `` / `` `normalize {p}` does not apply: … `` |
-| `unsupported/profile` | `side normalize braided` or `action` | `` `{side} normalize {p}` is not supported: … `` |
+| `unsupported/profile` | `side normalize action` | `` `{side} normalize {p}` is not supported: … `` |
 | `unsupported/normalize` | `normalize internal` or `decide` over a label table that is not lawful | `the label table of {P} is not lawful (labelLawful? fails), …` |
-| `unsupported/decide` | `decide` in a conventional block, or in a cell block | `` `decide` decides `Equiv internal` … `` |
+| `unsupported/decide` | conventional `decide p` for `p` other than `planar`/`braided`, in action mode, or with no conclusion; `decide` in a cell block | `` `decide {p}` is not a decision: … `` / `` no decision in `{p}`: … `` |
 | `unsupported/step` | a `CodeEquiv`/`CodeNormal` goal with other steps | `` a `{judgment}` goal is closed by `decide` alone `` |
-| `decide/refuted` | the decision procedure answers the other way | `the two diagrams are (not) equivalent: …` / `the diagram is (not) normal …` |
+| `decide/refuted` | the decision procedure answers the other way; conventional: the sides differ in the free fragment | `the two diagrams are (not) equivalent: …` / `the diagram is (not) normal …` / `the two sides are not equal in the free monoidal category …` |
 | `coherence/failed` | conventional `normalize p`: the sides have different normal forms in `p` | `the two sides do not have the same normal form in the profile {p} ({relation})` |
 
 ### Conventional mode: occurrence tie-break `apply r #k` (D1, approved by the manager)
@@ -394,9 +415,10 @@ redisplay reassociates.
 | action mode: `close` | `action_close` |
 | `close` | `diagram_close` |
 | `normalize monoidal` / `bicategory` | `proveCoherent` (the compiled prover, `monoidal`/`bicategory`) |
-| `normalize planar` | `proveCoherentModExchange` (as `diagram_close`) |
-| `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`) |
-| `side normalize planar` | `exchangeNormalize` on the side |
+| `normalize planar` | `proveCoherentModExchange` (as `diagram_close`), else `decideLayered` |
+| `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideLayered` with braid moves |
+| `side normalize planar` / `braided` | `planarNormalize` on the side |
+| `decide p?` | `decideLayered` |
 
 The action fragment uses the `action_*` counterparts with the same index conventions. A named
 pattern selector is resolved to a layer range first, with explicit tie-breaking
