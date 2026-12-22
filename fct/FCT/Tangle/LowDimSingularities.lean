@@ -433,7 +433,7 @@ abbrev capTower : LSTower pointPoset.{0} 2 Bool :=
 abbrev capModel9 : TotalModel capTower.top 9 (planarTab 1 (coneLen 2 1 0) coneSigma) :=
   capModel.castN (by decide)
 
-instance : Tab.IsPoset 9 (planarTab 1 (coneLen 2 1 0) coneSigma) := capModel9.isPoset
+instance capTab_isPoset : Tab.IsPoset 9 (planarTab 1 (coneLen 2 1 0) coneSigma) := capModel9.isPoset
 
 /-- The marks of the cap: odd positions in the marked interval. -/
 def capMk (a : Tab 9 (planarTab 1 (coneLen 2 1 0) coneSigma)) : Bool :=
