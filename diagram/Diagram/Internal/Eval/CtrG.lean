@@ -17,12 +17,12 @@ contraction (`Eval.Ctr`) has only passive events; an atomic 3-cone shifted (`ev3
 * `MItem`: an item of the merged height, at its offset in the source word `W₀` of the cone
   (the regular slice below the first source height). A passive event `ev off i h` is the
   2-generator `i` on source height `h`. A 3-cell `cell off g hts` is the 3-generator `g`, whose
-  `m`-th source event (in its declared order, `bd3Ev?`) is on source height `hts[m]`.
+  `m`-th declared source height (`bd3Ev?`, `Bd3.hs`) is part of the source height `hts[m]`.
 * `MergeG`: a merge cone. `j` is its index, `n` its number of source heights, `items` its items
   left to right, and `back` says which leg it is in. In the forward leg a 3-cell contributes the
   forward cone of its atomic 3-cone (source events `es`); in the backward leg, the backward cone
   (`es'`). Passive events are the same in both legs.
-* `MPiece`, `MItem.piece`: an item as a local cone, a word and local events. A passive event is
+* `MPiece`, `MItem.piece`: an item as a local cone, a word and local heights. A passive event is
   the trivial cone of its own cospan `c`: source `[c]`, target `c`, `reg = [c.fwd, c.bwd]`,
   `sing = [id]`. A 3-cell is its atomic cone.
 * `MergeG.src`: the source heights. `MergeG.cone`: the code. Every witness is the items' local
@@ -49,8 +49,8 @@ open Diagram.Core
 inductive MItem where
   /-- A passive event: the 2-generator `i` at offset `off`, on source height `h`. -/
   | ev (off i h : Nat)
-  /-- A 3-cell: the 3-generator `g` at offset `off`. Its `m`-th source event is on source
-  height `hts[m]`. -/
+  /-- A 3-cell: the 3-generator `g` at offset `off`. Its `m`-th declared source height is part
+  of the source height `hts[m]`. -/
   | cell (off g : Nat) (hts : List Nat)
   deriving DecidableEq, Repr
 
@@ -86,8 +86,9 @@ structure MergeG where
   items : List MItem
   deriving DecidableEq, Repr
 
-/-- An item as a local cone: its atomic cone body, local source word and local events (one per
-local source height), placed at offset `off` with its events on the source heights `hts`. -/
+/-- An item as a local cone: its atomic cone body, local source word and local heights (each a
+list of local events, left to right), placed at offset `off` with its local heights on the
+source heights `hts`. -/
 structure MPiece where
   /-- The offset in the source word of the cone. -/
   off : Nat
@@ -95,9 +96,9 @@ structure MPiece where
   body : ConeBody (Rew 1)
   /-- The local source word. -/
   w : Word
-  /-- The local events, one per local source height. -/
-  evs : List Event
-  /-- The source heights of the local events. -/
+  /-- The local heights, one per local source height, each listing its events left to right. -/
+  lh : List (List Event)
+  /-- The source heights of the local heights. -/
   hts : List Nat
 
 section Code
@@ -112,13 +113,13 @@ def MItem.piece (back : Bool) : MItem → Option MPiece
     match atom2 P i, bd2 P .cell i with
     | some c, some (s, _) =>
       some ⟨o, { source := [c], target := c, reg := [c.fwd, c.bwd], sing := [Rew.id 1] },
-        s.cospans, [(0, i)], [h]⟩
+        s.cospans, [[(0, i)]], [h]⟩
     | _, _ => none
   | .cell o g hts =>
     match atom3 P g, bd3Ev? P g with
     | some A, some d =>
       match (show List (Cone (Rew 1)) from if back then A.bwd else A.fwd) with
-      | [k] => some ⟨o, k.body, d.w, if back then d.es' else d.es, hts⟩
+      | [k] => some ⟨o, k.body, d.w, if back then d.hs' else d.hs, hts⟩
       | _ => none
     | _, _ => none
 
@@ -126,17 +127,31 @@ namespace MPiece
 
 variable (p : MPiece)
 
-/-- The length of the local regular slice `m`. -/
-def regLen (m : Nat) : Nat := (seqApply P p.w (p.evs.take m)).length
+/-- The local events, each local height right to left. -/
+def evs : List Event := flat p.lh
 
-/-- The length of the local singular slice `m`: the source event's block is one letter. -/
-def singLen (m : Nat) : Nat := p.regLen P m + 1 - srcLen P ((p.evs[m]?.getD (0, 0)).2)
+/-- The length of the local word after the first `e` local events. -/
+def eLen (e : Nat) : Nat := (seqApply P p.w (p.evs.take e)).length
+
+/-- The number of local events below the local height `m`. -/
+def evc (m : Nat) : Nat := (flat (p.lh.take m)).length
+
+/-- The length of the local regular slice `m`. -/
+def regLen (m : Nat) : Nat := p.eLen P (p.evc m)
+
+/-- The local height `m`, or none. -/
+def lhAt (m : Nat) : List Event := (p.lh[m]?).getD []
+
+/-- The length of the local singular slice `m`: the block of each event of the local height
+is one letter. -/
+def singLen (m : Nat) : Nat :=
+  p.regLen P m + (p.lhAt m).length - ((p.lhAt m).map fun e => srcLen P e.2).sum
 
 /-- The length of the local source word. -/
 def S : Nat := p.w.length
 
 /-- The length of the local target word. -/
-def T : Nat := p.regLen P p.evs.length
+def T : Nat := p.eLen P p.evs.length
 
 /-- The stage of the piece below source height `k`: the number of its heights below `k`. -/
 def stage (k : Nat) : Nat := (p.hts.filter (· < k)).length
@@ -153,8 +168,14 @@ def singPart (k : Nat) : Nat × Rew 1 :=
   if p.onHt k then (p.singLen P (p.stage k), p.body.sing.getD (p.stage k) (Rew.id 1))
   else p.regPart P k
 
-/-- The piece's event on source height `k`, in local coordinates. -/
-def evAt (k : Nat) : Option Event := if p.onHt k then p.evs[p.stage k]? else none
+theorem T_eq : p.T P = p.regLen P p.lh.length := by
+  simp [T, regLen, evc, evs]
+
+/-- The number of local events below source height `k`. -/
+def est (k : Nat) : Nat := p.evc (p.stage k)
+
+/-- The piece's events on source height `k`, left to right, in local coordinates. -/
+def evAt (k : Nat) : List Event := if p.onHt k then p.lhAt (p.stage k) else []
 
 end MPiece
 
@@ -170,10 +191,8 @@ def splice : Nat → Nat → List (Nat × Nat × Nat × Rew 1) → Rew 1
 def heightAt (k : Nat) : Nat → Nat → List MPiece → List Event
   | _, _, [] => []
   | S, L, p :: ps =>
-    let rest := heightAt k (S + p.S) (L + (p.regPart P k).1) ps
-    match p.evAt k with
-    | some e => (p.off + L - S + e.1, e.2) :: rest
-    | none => rest
+    (p.evAt k).map (fun e => (p.off + L - S + e.1, e.2)) ++
+      heightAt k (S + p.S) (L + (p.regPart P k).1) ps
 
 namespace MergeG
 
@@ -221,7 +240,7 @@ def cone : Option (Cone (Rew 1)) :=
 /-- The well-formedness of a merge cone, given its pieces. -/
 def DisjointOf (ps : List MPiece) : Prop :=
   ps.Pairwise (fun p q => p.off + p.S ≤ q.off) ∧
-    (∀ p ∈ ps, p.hts.Pairwise (· < ·) ∧ p.hts.length = p.evs.length ∧ ∀ h ∈ p.hts, h < m.n) ∧
+    (∀ p ∈ ps, p.hts.Pairwise (· < ·) ∧ p.hts.length = p.lh.length ∧ ∀ h ∈ p.hts, h < m.n) ∧
     ∀ k < m.n, ∃ p ∈ ps, k ∈ p.hts
 
 instance (ps : List MPiece) : Decidable (m.DisjointOf ps) := by
@@ -229,7 +248,7 @@ instance (ps : List MPiece) : Decidable (m.DisjointOf ps) := by
 
 /-- **The items of a merge cone are disjoint.** Every item is well formed (its generator has
 an atomic cone and a declared boundary). The items' blocks in the source word are disjoint and
-left to right. The heights of each item increase, one per local event, and are below `n`.
+left to right. The heights of each item increase, one per local height, and are below `n`.
 Every source height carries an event. -/
 def Disjoint : Prop := ∃ ps, m.pieces P = some ps ∧ m.DisjointOf ps
 
@@ -325,7 +344,8 @@ theorem Ctr.code_toMergeG (P : CheckedPres) (c : Ctr) :
     MergeG.srcOf, Ctr.src, Ctr.tgt, heightsCode, heightCode, heightAux, hax, hbx, hay, hby,
     heightAt, MPiece.evAt, MPiece.onHt, MPiece.stage, MPiece.regPart, MPiece.regLen, MPiece.S,
     seqApply, evApply_zero_len, targetOf, splice, regOf, singOf, MPiece.singPart, MPiece.singLen,
-    MPiece.T, Ctr.sing, Ctr.mid, Ctr.y', Ctr.fwdAt, Ctr.bwdAt, srcLen, tgtLen, List.range_succ]
+    MPiece.T, MPiece.eLen, MPiece.evc, MPiece.evs, MPiece.lhAt, flat, Ctr.sing, Ctr.mid,
+    Ctr.y', Ctr.fwdAt, Ctr.bwdAt, srcLen, tgtLen, List.range_succ]
   all_goals (repeat erw [List.append_nil]); rfl
 
 end Diagram.Internal.Eval

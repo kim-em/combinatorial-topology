@@ -235,22 +235,23 @@ theorem keep_height (b b' : Bool) : (items : List MItem) → (ps : List MPiece) 
     · rename_i c s t hc hst
       obtain rfl := Option.some.inj hp
       refine ⟨⟨o, { source := [c], target := c, reg := [c.fwd, c.bwd], sing := [Rew.id 1] },
-        s.cospans, [(0, i)], [0]⟩ :: r', ?_, ?_, ?_⟩
+        s.cospans, [[(0, i)]], [0]⟩ :: r', ?_, ?_, ?_⟩
       · rw [List.map_cons, List.mapM_cons, hr']
         simp [MItem.piece, MItem.off, MItem.gen, hc, hst]
       · intro S
         simp only [heightAt, MPiece.evAt, MPiece.onHt, MPiece.stage, MPiece.regPart,
-          MPiece.regLen, MPiece.S, List.map_cons]
+          MPiece.regLen, MPiece.eLen, MPiece.evc, MPiece.lhAt, MPiece.S, List.map_cons]
         simp only [List.filter_cons, List.filter_nil, Nat.lt_irrefl, decide_false,
           Bool.false_eq_true, ↓reduceIte, List.length_nil, List.getElem?_cons_zero, beq_self_eq_true,
-          List.take_zero, seqApply]
+          List.take_zero, seqApply, Option.getD_some, flat_nil, List.map_cons, List.map_nil,
+          List.cons_append, List.nil_append]
         rw [hS (S + s.cospans.length)]
         simp only [Nat.add_sub_cancel, Nat.add_zero]
         rfl
       · intro S T
         have hT : (⟨o, { source := [c], target := c, reg := [c.fwd, c.bwd], sing := [Rew.id 1] },
-            s.cospans, [(0, i)], [hh]⟩ : MPiece).T P = t.cospans.length := by
-          simp [MPiece.T, MPiece.regLen, seqApply, evApply, hst]
+            s.cospans, [[(0, i)]], [hh]⟩ : MPiece).T P = t.cospans.length := by
+          simp [MPiece.T, MPiece.eLen, MPiece.evs, flat, seqApply, evApply, hst]
         show heightAux P S T ((o, i) :: items.map fun it => (it.off, it.gen)) = _
         simp only [List.map_cons, heightAux, hc, hst, hA, splice, hT,
           MPiece.S, Nat.add_sub_cancel]

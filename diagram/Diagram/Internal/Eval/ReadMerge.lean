@@ -85,7 +85,7 @@ def itemCands (b : Bool) (n : Nat) (e : Event) : List MItem :=
   match atom3 P e.2 with
   | some _ =>
     match bd3Ev? P e.2 with
-    | some d => ((List.range n).sublistsLen (if b then d.es'.length else d.es.length)).map
+    | some d => ((List.range n).sublistsLen (if b then d.hs'.length else d.hs.length)).map
         (MItem.cell e.1 e.2 ·)
     | none => []
   | none => (List.range n).map (MItem.ev e.1 e.2 ·)

@@ -115,9 +115,9 @@ theorem cs_regPart1 (i : Fin n) :
 theorem cs_regPart_un {k : Nat} (hk : ∀ i, f i ≠ k) : p.regPart P (k + 1) = p.regPart P k := by
   unfold MPiece.regPart; rw [cs_stage_un p hf hh hk]
 
-theorem cs_locCode (i : Fin n) (hi : i.val < p.evs.length) {c : Cospan (Rew 1)}
-    (hc : evCode P p.evs[i.val] = some c) : p.locCode P (f i) = c := by
-  unfold MPiece.locCode MPiece.evAt
+theorem cs_locCode (i : Fin n) (hi : i.val < p.lh.length) {c : Cospan (Rew 1)}
+    (hc : heightCode P p.lh[i.val] = some c) : p.locCode P (f i) = c := by
+  unfold MPiece.locCode MPiece.evAt MPiece.lhAt
   rw [cs_onHt p hf hh i, cs_stage p hf hh i]
   simp only [if_true, List.getElem?_eq_getElem hi, hc, Option.getD_some]
 
@@ -125,7 +125,7 @@ theorem cs_locCode_un {k : Nat} (hk : ∀ i, f i ≠ k) :
     p.locCode P k = ⟨Rew.id 1, Rew.id 1⟩ := by
   unfold MPiece.locCode MPiece.evAt
   rw [cs_onHt_un p hf hh hk]
-  rfl
+  simp [heightCode, heightAux]
 
 end Hts
 

@@ -25,7 +25,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
 | `Diagram/Internal/Eval/Gray.lean` | `GrayCategory` (mixin on a `Category`), notation `⊲ ⊳ ⊲₃ ⊳₃`, `whiskerLeft_of_eq_id`, `whiskerRight_of_eq_id`, `interchange_congr_left/right`, `interchange_id_left`, `interchange_id_right`. `thinHom`, `thinIso`, `thinBicategory`, `thinBicategory_strict`, `StrictGray` and its instance, `StrictGray.interchange_hom`. |
 | `Diagram/Internal/Eval/GrayEval.lean` | `gray_whiskerLeft_eqToHom`, `gray_eqToHom_whiskerRight`, `grayWhiskerWhisker`. `Gens2G`, `evalEv`, `evalEv_eq`, `evalSeq`, `evalSeq_append`, `evalEv_split`, `evalSeq_congrW`, `evalSeq_whisker`. `Gens2.toGray`, `Gens2.evalSeq_toGray`. |
-| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
+| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3` (heights `hs`, `hs'` and their event lists `es`, `es'`), `bd3Ev?`, `bd3Ev?_spec`, `HSorted`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
 | `Diagram/Internal/Eval/Model3H.lean` | `Model3` (with `rel3` on heights and `eq4` on steps), `Model2.toModel3`. |
 | `Diagram/Internal/Eval/Sides.lean` | `SidesRes`, `SidesResolve`, `sidesResolveB`, `Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`, `Model3.rel3_of_sides`. `SidesRes4`, `SidesResolve4`, `sidesResolve4B`, `Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`. `Bd3Read`, `bd3ReadB`. |
 | `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
@@ -62,6 +62,7 @@ exactly (§8).
 | `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
 | `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
 | `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
+| `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it passes `bd3ReadB`, so the resolution theorem covers it. The 3-cell `θ` resolves into one merge cospan (a piece with a local height of two events); `θ` beside a passive bead on one source height and on two, disjoint, sorted and read back from their codes. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -494,11 +495,11 @@ The composition law (`evalSeq_append`) and the whiskering coherence law (`evalSe
 as in a strict 2-category; their proofs use only the strict whiskering laws. In `StrictGray B`
 the values are those of `Gens2` in `B` (`Gens2.evalSeq_toGray`).
 
-*3-generators.* `bd3Ev?` reads the declared boundary of a 3-generator as two event lists on its
-declared source word, with `resolve` (one event per height). A 3-generator whose boundary has a
-height of several events has no reading and cannot be interpreted. `Gens3` assigns each
-3-generator a 3-cell between the values of its two event lists, both ending at the same word
-(`evalSeqTo`).
+*3-generators.* `bd3Ev?` reads the declared boundary of a 3-generator as two lists of heights on
+its declared source word, with `resolveH` (§8zc; originally `resolve`, one event per height).
+Each list of heights gives an event list, each height right to left (`Bd3.es = flat Bd3.hs`).
+`Gens3` assigns each 3-generator a 3-cell between the values of its two event lists, both ending
+at the same word (`evalSeqTo`).
 
 *3-events.* A 3-event `(j, k, i)` on an event list `E` replaces the events of `E` from position
 `j` that are the source events of `i` shifted by `k`, with the target events shifted by `k`
@@ -705,20 +706,24 @@ and nothing else.
 
 *Data* (`MergeG`). The cone index `j`, the number `n` of source heights, the leg (`back`), and
 the items left to right (`MItem`). Each item is at its offset in `W₀`, the source word of the
-cone. A passive event `ev off i h` is on source height `h`. The `m`-th declared source event of a
-3-cell `cell off g hts` (in `bd3Ev?` order) is on source height `hts[m]`. The source heights are
-computed from the items, not given (`MergeG.src`). `MergeG.gens` lists the 3-cells.
+cone. A passive event `ev off i h` is on source height `h`. The `m`-th declared source height of
+a 3-cell `cell off g hts` (`Bd3.hs`, which may hold several events) is part of the source height
+`hts[m]`. The source heights are computed from the items, not given (`MergeG.src`).
+`MergeG.gens` lists the 3-cells.
 
-*Pieces* (`MItem.piece`). Each item is a local cone. A passive event with cospan `c` is the
-trivial cone with source `[c]`, target `c`, `reg = [c.fwd, c.bwd]` and `sing = [id]`. A 3-cell is
-the forward cone of its atomic 3-cone, or in a backward leg the backward cone, whose source
-events are `es'`.
+*Pieces* (`MItem.piece`). Each item is a local cone with local heights (`MPiece.lh`, one list of
+events per local source height; `MPiece.evs = flat lh`). A passive event with cospan `c` is the
+trivial cone with source `[c]`, target `c`, `reg = [c.fwd, c.bwd]`, `sing = [id]` and the one
+local height `[(0, i)]`. A 3-cell is the forward cone of its atomic 3-cone, with local heights
+`hs`, or in a backward leg the backward cone, with `hs'`. Local lengths: `eLen e` after `e` local
+events, `regLen m = eLen (evc m)` after the first `m` local heights, and `singLen m`, where the
+block of each event of the local height `m` is one letter.
 
 *Code* (`MergeG.cone`). Every witness is the pieces' local witnesses side by side (`splice`).
 Each is shifted to its offset in the witness's source slice, which is its offset in `W₀` plus
 the change of length of the pieces to its left.
 
-- At the regular slice `k`, a piece at stage `m` (that many of its heights below `k`)
+- At the regular slice `k`, a piece at stage `m` (that many of its local heights below `k`)
   contributes `reg[m]`.
 - At the singular slice of height `k`, it contributes `sing[m]` if `k` is its own height, and
   `reg[m]` otherwise.
@@ -731,7 +736,7 @@ For two passive events this is `Ctr.code` (`Ctr.code_toMergeG`).
 
 - every item is well formed;
 - the blocks in `W₀` are disjoint and left to right;
-- each item's heights increase, one per local event, and are below `n`;
+- each item's heights increase, one per local height, and are below `n`;
 - every source height carries an event.
 
 K2's `cone3_classify` produces a disjoint merge cone for every cone of a checked, locally typed
@@ -901,9 +906,11 @@ where the pieces to its left are at their stages.
   of them lies right of the event's target block, because the blocks are disjoint and left to
   right and the local event lies in its local word (`MPiece.LocOK`, from the typing of the
   declared boundary, `Bd3.ok`).
-* A height inserts its events left to right (`sort_height`): the stage of a piece at height `k`
-  rises by one exactly when `k` is one of its heights (`MPiece.stage_succ`, the heights being
-  strictly increasing).
+* A height inserts its events left to right (`sort_height`). A piece whose local height `m` is at
+  height `k` inserts that local height's events one by one (`insert_chunk`): its event stage
+  goes from `est (k + 1)` down to `est k`, where `est k = evc (stage k)` counts the events of its
+  local heights below `k` (`MPiece.est_succ`, the heights being strictly increasing). The states
+  between are `chSt`.
 * At the bottom every stage is zero, and `canonK` is `canon` (`canonK_zero`).
 
 ## 8t. Cone-level parts of the one-cospan lemma
@@ -967,11 +974,13 @@ of the forward cone carry back to the source heights of the forward cone.
 
 `MergeG.heightCode_heightAt`: for a disjoint merge cone, the code of source height `k`
 (`heightAt`) is the splice of the pieces' local height codes (`MPiece.locCode`: the code of the
-piece's event at `k`, in local coordinates, or the identity). The forward leg is spliced with the
-local lengths below the height (`regLen (stage k)`), and the backward leg with those above it
-(`regLen (stage (k + 1))`). The offsets agree because the change of length of each local event is
-that of its declared boundary (`MPiece.regLen_succ`). This is the source side of the code of a
-merge cone as a splice, which K2's `MergeCover` uses.
+piece's local height at `k`, in local coordinates, or the identity). The forward leg is spliced
+with the local lengths below the height (`regLen (stage k)`), and the backward leg with those
+above it (`regLen (stage (k + 1))`). A local height shifted to its place has the local code
+shifted (`heightAux_shift`); this needs its events left to right and disjoint (`HSorted`, which
+`bd3Ev?` checks, `Bd3.srt`). The offsets agree because the change of length of each local height
+is that of its declared boundary (`MPiece.eLen_chunk`). This is the source side of the code of
+a merge cone as a splice, which K2's `MergeCover` uses.
 
 ## 8x. The windows of the 3-cells, from the checker
 
@@ -1095,9 +1104,13 @@ the source word of the source, with the same final word (`SidesRes`). Under it, 
 declaration's obligation is an equation (`Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`,
 `Model3.rel3_of_sides`).
 
-3-generators are still read with one event per height (`bd3Ev?`). A 3-generator whose boundary
-has a height of several events has no reading. K2's `hB3` (`Bd3Read`, `bd3ReadB`) excludes it
-(§9).
+3-generators are read into heights (`bd3Ev?`, by `resolveH`). A boundary height may hold
+several events; the generator's value in a `Gens3` is a 3-cell between the values of the heights
+flattened (`Bd3.es = flat Bd3.hs`, each height right to left), as for the sides of `eq3`. For
+example (`Tests/Internal/EvalLocal3.lean`), `θ : α ⊗ α ⇛ id` has a value, and `Model2.toModel3`
+makes it the obligation that the height is the identity. K2's `hB3` (`Bd3Read`, `bd3ReadB`) now
+says that every boundary reads into heights, and the merge cones hold such generators as pieces
+with local heights (§8n, §8zd).
 
 ## 8zd. The resolution theorem in dimension 3, final form
 
@@ -1109,7 +1122,16 @@ classification of its cones is K2's `cone3_classify_typed`. The resolution of it
 `source_resolves` (§8za). The hypotheses on the presentation are decidable checks: lawful labels,
 normal and unit-free atomic cones (`LabelLawful`, `ConesNormal`, `ConesUF`), typed declared
 boundaries matching the atomic cones (`BdTyped`, `AtomBdry`, `AtomCone`, `Atom1Letter`), readable
-3-generator boundaries (`hB3`), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+3-generator boundaries (`hB3`, read into heights, a height holding any number of events), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+
+The local slices of a 3-cell piece (`cell_local`, `Eval/PieceLocal.lean`) come from its declared
+boundary read into heights. The code of a height contracts the source block of each event to one
+letter in its forward leg and expands it to the target block in its backward leg
+(`heightAux_len`), so the slices of the code of a list of heights change length by the heights'
+events (`slices_heights`): the singular slice `m` has length `regLen m + |h| - Σ src`, and the
+regular slice `m + 1` follows by `MPiece.regLen_height` (from `eLen_chunk`). An earlier form
+assumed one event per boundary height (`Bd3Single`) and read the slices from event lists
+(`slices_seq`).
 
 ## 8ze. The obligations of 4-dimensional declarations
 
@@ -1127,10 +1149,8 @@ the steps. `SidesResolve4` (decided by `sidesResolve4B`) says that the sides of 
 
 ## 9. Not done (next deliveries)
 
-- **Support boundary: 3-generators are read with one event per height** (`Bd3Read`, decided by
-  `bd3ReadB`, K2's `hB3`). A 3-generator whose declared boundary has a height of several events
-  has no value in a `Gens3`. An example is `θ : α ⊗ α ⇛ id`, with the two beads `α : a ⇒ a` on
-  `a a` at one height. Cells using it are outside the resolution theorem. `diagram_signature`
-  boundaries always have one event per height, so only hand-built presentations reach this
-  case. Lifting it needs merge pieces with local heights (`MPiece`, `heightCode_heightAt`, the
-  sort, the windows, the reader, and K2's column items).
+- **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
+  dimension 3 (`Model3.eq4`, §8ze), but 4-cells have no values: that needs a semi-strict
+  4-category (or Gray-enriched) structure with interchangers of 3-events, a `Model4` and
+  `Gens4`, the reading of 4-diagrams as steps of 3-generators and merges, and the resolution
+  theorem one dimension up (PLAN §7.1 K1, M3).
