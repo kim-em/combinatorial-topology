@@ -987,8 +987,11 @@ private def mkExchange (right : Bool) (f g : Expr) : MetaM Expr := do
   else mkAppM (if right then ``exchange_right else ``exchange_left) #[f, g]
 
 /-- Exchange layers `i` and `i+1` (1-based) of `e`, when their atoms are on disjoint wires.
-Returns `(e', proof of e = e')`. -/
-def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := perfNode "exchangeLayers" do
+Returns `(e', proof of e = e')`.  When both atoms have no wires at their common boundary and meet
+at one point, the lower one can pass on either side: `left? = some true` puts it left of the upper
+one, `some false` right, and `none` right (`Diagram.Decide.Planar.swapAt`). -/
+def exchangeLayers (e : Expr) (i : Nat) (left? : Option Bool := none) :
+    MetaM (Expr × Expr) := perfNode "exchangeLayers" do
   let C? ← reifyCanon? e
   let D ← match C? with | some C => pure C.D | none => reify e
   let (before, block, after) ← splitBlock D i (i + 1)
@@ -1000,7 +1003,7 @@ def exchangeLayers (e : Expr) (i : Nat) : MetaM (Expr × Expr) := perfNode "exch
   let p := a.pos
   let q := b.pos
   let (Lt, Rt, inner₀, pf, la, lb) ←
-    if p + a.tgt.length ≤ q then do
+    if p + a.tgt.length ≤ q && left? != some true then do
       -- `b` is to the right of `a`: `fa ▷ (M ⊗ Yb) ≫ Xa' ◁ (M ◁ fb) = …`
       let mid := b.left.drop (p + a.tgt.length)
       let g ← match ← tensorWires mid with

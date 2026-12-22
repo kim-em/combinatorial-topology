@@ -6,6 +6,10 @@ public meta import Diagram.Internal.Spec
 public import Diagram.Internal.Spec
 public meta import Diagram.Internal.Moves
 public import Diagram.Internal.Moves
+public meta import Diagram.Internal.Normalize
+public import Diagram.Internal.Normalize
+public meta import Diagram.Tactic.Profile
+public import Diagram.Tactic.Profile
 public meta import Diagram.Tactic.Template.Compile
 public import Diagram.Tactic.Template.Compile
 public meta import Diagram.Theory.Template.Free
@@ -62,6 +66,12 @@ structurally), and the homotopy moves on the target (`Diagram.Internal.Moves`):
 `expand at target h₀ h₁ forward|backward [in path] [#k]` (K5), each gated by its checker,
 `Diag.check` and the typing gate `checkLocalF` (`= checkLocal`).  The resulting term is a literal code whose
 validity and boundaries the kernel rechecks.
+
+`normalize internal` replaces the current cell by its normal form in the profile `internal`
+(`Diagram.Internal.Normalize`: N3's normaliser over the label level, which is N4's), and adds a
+kernel-checked certificate `CodeEquiv P k c c' ∧ CodeNormal P k c'` as an auxiliary theorem.  A
+block whose goal is `[¬] CodeEquiv P k d e` or `[¬] CodeNormal P k d` is the single step `decide`,
+which closes it by kernel evaluation of the normal forms.
 -/
 
 public meta section
@@ -507,6 +517,14 @@ picks the `k`-th checked candidate, 1-based. -/
 syntax (name := internalExpand) &"expand " " at " ident ident ident (&"forward" <|> &"backward")
   (ppSpace &"smooth")? (" in " (colGt ident)+)? (" #" num)? : diagramInternalStep
 
+/-- `normalize internal`: replace the current cell by its normal form in the profile `internal`
+(N3/N4 over the label level).  The step certifies, by kernel evaluation, that the new code is
+`Normal internal` and `Equiv internal` to the old one (`Diagram.Internal.CodeEquiv`). -/
+syntax (name := internalNormalize) &"normalize " diagProfile : diagramInternalStep
+/-- `decide`: close a goal `CodeEquiv P k d e`, `CodeNormal P k d` or its negation, by the
+certified decision procedure of N4 (kernel evaluation). -/
+syntax (name := internalDecide) &"decide" : diagramInternalStep
+
 /-- Internal mode of the `diagram` block. -/
 syntax (name := diagramInternal) "diagram " &"internal" " using " ident
   ppIndent(many1Indent(ppLine diagramInternalStep)) : tactic
@@ -604,6 +622,126 @@ partial def atomText : Syntax → String
     | none => ""
   | _ => ""
 
+/-! ## `normalize` and `decide` (profile `internal`) -/
+
+/-- Check the profile of a `normalize` step of an internal block. -/
+def internalProfile (stx : Syntax) : TacticM Unit := do
+  match Diagram.Tactic.Profile.parse ⟨stx⟩ with
+  | .ok .internal => pure ()
+  | .ok p => throwErrorAt stx "diagram [unsupported/profile]: `{p.name}` is a conventional \
+      profile; an internal block normalizes with `normalize internal`"
+  | .error q => throwErrorAt stx (Diagram.Tactic.Profile.unknownMsg "internal" q)
+
+/-- `Eq.refl true`, a proof of `b = true` that the kernel checks by evaluating `b`. -/
+def rflTrue : Expr := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+
+/-- Refuse a presentation whose label table is not lawful: N4 needs it. -/
+def requireLawful (stx : Syntax) (P : CheckedPres) (Pname : Name) : TacticM Unit := do
+  unless Diagram.Typing.labelLawful? P.sig do
+    throwErrorAt stx "diagram [unsupported/normalize]: the label table of `{Pname}` is not \
+      lawful (`labelLawful?` fails), so the internal normal form is not certified for it"
+
+/-- The step `normalize internal` on the current `(n + 1)`-cell `c`: its encoded normal form,
+with a kernel-checked certificate `CodeEquiv P (n + 1) c c' ∧ CodeNormal P (n + 1) c'` added
+as an auxiliary theorem. -/
+def normalizeCell (stx : Syntax) (P : CheckedPres) (Pe : Expr) (Pname : Name) (n : Nat)
+    (c : Diag (n + 1)) : TacticM (Diag (n + 1)) := do
+  requireLawful stx P Pname
+  let some c' := nfCode? P.sig (n + 1) c
+    | throwErrorAt stx "diagram [shape/commute]: the current cell does not decode to a dense diagram"
+  unless isOk (c'.check P.sig) do
+    throwErrorAt stx "diagram [shape/commute]: the encoded normal form does not check: \
+      {repr (c'.check P.sig)} (an encoder bug; please report)"
+  let same := c' == c
+  unless normalB P.sig n c' && (same || equivB P.sig n c c') do
+    throwErrorAt stx "diagram [shape/commute]: the encoded normal form fails its certificate \
+      (an encoder bug; please report)"
+  let k := toExpr (n + 1)
+  let ce := toExpr c
+  let ce' := toExpr c'
+  let norm := mkApp3 (mkConst ``CodeNormal) Pe k ce'
+  let normPf := mkAppN (mkConst ``CodeNormal.of_check) #[Pe, toExpr n, ce', rflTrue, rflTrue]
+  let (ty, pf) := if same then (norm, normPf) else
+    let eqv := mkApp4 (mkConst ``CodeEquiv) Pe k ce ce'
+    let eqvPf := mkAppN (mkConst ``CodeEquiv.of_check) #[Pe, toExpr n, ce, ce', rflTrue, rflTrue]
+    (mkApp2 (mkConst ``And) eqv norm, mkApp4 (mkConst ``And.intro) eqv norm eqvPf normPf)
+  try discard <| mkAuxTheorem ty pf
+  catch ex => throwErrorAt stx "diagram [shape/commute]: the kernel rejects the certificate of \
+      `normalize internal`: {ex.toMessageData}"
+  return c'
+
+/-- A goal that `decide` closes: `[¬] CodeEquiv P k d e` or `[¬] CodeNormal P k d`. -/
+def decGoal? (ty : Expr) : Option (Bool × Expr × Expr × Expr × Option Expr) :=
+  let (neg, b) := if ty.isAppOfArity ``Not 1 then (true, ty.appArg!) else (false, ty)
+  match b.getAppFnArgs with
+  | (``CodeEquiv, #[Pe, ke, de, ee]) => some (neg, Pe, ke, de, some ee)
+  | (``CodeNormal, #[Pe, ke, de]) => some (neg, Pe, ke, de, none)
+  | _ => none
+
+/-- Close a `decide` goal of the template `tmpl` by the certified decision procedure. -/
+def runDecide (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep))
+    (neg : Bool) (Pe ke de : Expr) (ee? : Option Expr) : TacticM Unit := withMainContext do
+  let goal ← getMainGoal
+  let ty ← instantiateMVars (← goal.getType)
+  let what := if ee?.isSome then "CodeEquiv" else "CodeNormal"
+  match steps.toList with
+  | [st] =>
+    unless st.raw.getKind == ``internalDecide do
+      throwErrorAt st "diagram [unsupported/step]: a `{what}` goal is closed by `decide` alone"
+  | _ => throwError "diagram [unsupported/step]: a `{what}` goal is closed by the single step `decide`"
+  let st := steps[0]!
+  if ty.hasMVar then
+    throwError "diagram [goal/mvars]: the goal contains unassigned metavariables"
+  let env ← getEnv
+  let some T := Diagram.Tactic.Template.resolveTemplate? env (← getCurrNamespace)
+      (← getOpenDecls) tmpl.getId
+    | throwErrorAt tmpl "diagram [select/no-match]: `{tmpl.getId}` is not a registered template"
+  unless T.mode == .internal do
+    throwErrorAt tmpl "diagram [unsupported/conventional]: `{T.name}` is not an internal template"
+  unless Pe.isConstOf T.name do
+    throwErrorAt tmpl "diagram [select/no-match]: the goal is about{indentExpr Pe}\nnot `{T.name}`"
+  let P ← evalCheckedPres Pe
+  let names := namesOf P.pres
+  let some k := (← whnf ke).rawNatLit? <|> (← instantiateMVars ke).nat?
+    | throwError "diagram [goal/unsupported]: the dimension{indentExpr ke}\nis not a numeral"
+  let n ← match k with
+    | 0 => throwErrorAt st "diagram [unsupported/dimension]: points are equivalent exactly when \
+        they are equal; use `rfl` or `decide`"
+    | n + 1 => pure n
+  requireLawful st P T.name
+  let d ← evalDiag (n + 1) de
+  let ok (b : Bool) (code msg : MessageData) : TacticM Unit := do
+    unless b do throwErrorAt st m!"diagram [{code}]: {msg}"
+  let refl := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+  let nE := toExpr n
+  let pf ← match ee? with
+    | some ee =>
+      let e ← evalDiag (n + 1) ee
+      let both := (Diagram.Typing.decV? P.sig n d).isSome &&
+        (Diagram.Typing.decV? P.sig n e).isSome
+      ok both "shape/commute" m!"both sides must decode to valid dense diagrams"
+      if neg then
+        ok (inequivB P.sig n d e) "decide/refuted" m!"the two diagrams are equivalent: they have \
+          the same normal form{indentD (describe names (n + 1) (nfCode? P.sig (n + 1) d |>.getD d))}"
+        pure (mkAppN (mkConst ``CodeEquiv.not_of_check) #[Pe, nE, de, ee, refl, refl])
+      else
+        ok (equivB P.sig n d e) "decide/refuted" m!"the two diagrams are not equivalent: their \
+          normal forms are{indentD (describe names (n + 1) (nfCode? P.sig (n + 1) d |>.getD d))}\
+          \nand{indentD (describe names (n + 1) (nfCode? P.sig (n + 1) e |>.getD e))}"
+        pure (mkAppN (mkConst ``CodeEquiv.of_check) #[Pe, nE, de, ee, refl, refl])
+    | none =>
+      ok (Diagram.Typing.decV? P.sig n d).isSome "shape/commute"
+        m!"the diagram must decode to a valid dense diagram"
+      if neg then
+        ok (notNormalB P.sig n d) "decide/refuted" m!"the diagram is normal"
+        pure (mkAppN (mkConst ``CodeNormal.not_of_check) #[Pe, nE, de, refl, refl])
+      else
+        ok (normalB P.sig n d) "decide/refuted" m!"the diagram is not normal; its normal form is\
+          {indentD (describe names (n + 1) (nfCode? P.sig (n + 1) d |>.getD d))}"
+        pure (mkAppN (mkConst ``CodeNormal.of_check) #[Pe, nE, de, refl, refl])
+  goal.assign (← mkExpectedTypeHint pf ty)
+  replaceMainGoal []
+
 /-- The state of an internal block after its steps: the presentation, the cell dimension
 `n + 1`, the goal's boundaries `s`, `t`, the current code, and whether `finish` closed the goal. -/
 structure InternalState where
@@ -623,7 +761,12 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
     (requireFinish : Bool := true) :
     TacticM InternalState := withMainContext do
     let goal ← getMainGoal
-    let ty ← whnfR (← instantiateMVars (← goal.getType))
+    let ty₀ ← instantiateMVars (← goal.getType)
+    if let some (neg, Pe, ke, de, ee?) := decGoal? ty₀ then
+      runDecide tmpl steps neg Pe ke de ee?
+      let P ← evalCheckedPres Pe
+      return { P, Pe, n := 0, s := default, t := default, cur := none, closed := true }
+    let ty ← whnfR ty₀
     let_expr Diagram.Internal.Cell Pe ke se te := ty
       | throwError "diagram [goal/unsupported]: the goal is not a `Cell P k s t`:{indentExpr ty}"
     if ke.hasMVar || se.hasMVar || te.hasMVar || Pe.hasMVar then
@@ -755,6 +898,14 @@ def runInternalBlock (tmpl : Ident) (steps : Array (TSyntax `diagramInternalStep
         match Moves.expandStep P c path (h₀, h₁) forward pick b smooth with
         | .ok d => cur := some d
         | .error e => throwErrorAt step "diagram [{e.code}]: {e.msg}"
+      | ``internalNormalize =>
+        let some c := cur | throwErrorAt step "diagram [decode/version]: `normalize` before `start`"
+        internalProfile step.raw[1]
+        cur := some (← normalizeCell step P Pe T.name n c)
+      | ``internalDecide =>
+        throwErrorAt step "diagram [unsupported/decide]: `decide` closes a goal `CodeEquiv P k d e` \
+          or `CodeNormal P k d`; to build a cell up to normal form use `normalize internal` and \
+          `finish t`"
       | _ => throwErrorAt step "diagram [decode/version]: unknown step"
     if requireFinish then
       unless closed do throwError "diagram [decode/version]: the block must end with `finish`"
