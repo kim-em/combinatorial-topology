@@ -60,11 +60,6 @@ theorem refsI_congr {inv inv' : Gen → Bool} {c : Cell0} (h : inv c.gen = inv' 
   · rcases c with ⟨g, o⟩
     cases o <;> cases k <;> simp_all [refsOf]
 
-/-- A positive point has the same references for every `inv`. -/
-theorem refsI_pos_congr (inv inv' : Gen → Bool) {c : Cell0} (h : c.ori = .pos) :
-    refsI P inv c = refsI P inv' c := by
-  rw [refsI_pos P inv h, refsI_pos P inv' h]
-
 /-- A non-positive point has no references for an `inv` that does not contain its generator. -/
 theorem refsI_nil {inv : Gen → Bool} {c : Cell0} (hpos : c.ori ≠ .pos) (h : inv c.gen = false) :
     refsI P inv c = [] := by
@@ -83,7 +78,7 @@ theorem localTypedP_of_localTypedI (hL : LabelLawful P.sig) {inv : Gen → Bool}
   obtain ⟨c, hc, r, hr, hrest⟩ := h p hp
   refine ⟨c, hc, r, ?_, hrest⟩
   by_cases hpos : c.ori = .pos
-  · rwa [refsI_pos_congr (P := P) (isInvertible P.sig) inv hpos]
+  · exact refsI_pos_mono P hpos (fun _ h => h) hr
   · have hi := labelAt_inv hL hd hc hpos
     cases hg : inv c.gen
     · rw [refsI_nil hpos hg] at hr; cases hr
@@ -97,7 +92,7 @@ theorem localTypedI_of_localTypedP {inv : Gen → Bool}
   obtain ⟨c, hc, r, hr, hrest⟩ := h p hp
   refine ⟨c, hc, r, ?_, hrest⟩
   by_cases hpos : c.ori = .pos
-  · rwa [refsI_pos_congr (P := P) inv (isInvertible P.sig) hpos]
+  · exact refsI_pos_mono P hpos (fun _ h => hinv _ h) hr
   · cases hg : isInvertible P.sig c.gen
     · rw [refsI_nil hpos hg] at hr; cases hr
     · rwa [refsI_congr (P := P) (inv := inv) (inv' := isInvertible P.sig)

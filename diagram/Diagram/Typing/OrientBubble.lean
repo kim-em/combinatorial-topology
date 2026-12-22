@@ -99,7 +99,7 @@ theorem pointTypedDI_of_D {m : Nat} {D : (LL P.sig m).Obj} {p : List Height}
   rcases hx : coneOf P c.gen with _ | x
   · rw [hx] at hG; cases hG
   rw [hx] at hG
-  refine ⟨c, hc, x, by rw [refsI_pos P inv hpos, hx]; simp, G, hG, N, hN, hnf⟩
+  refine ⟨c, hc, x, cone_mem_refsI P inv hpos hx, G, hG, N, hN, hnf⟩
 
 theorem localTypedDI_of_D {m : Nat} {D : (LL P.sig m).Obj} (h : LocalTypedD P m D) :
     LocalTypedDI P inv m D :=

@@ -907,14 +907,19 @@ theorem decComp0 : DecComp (ops0 sig) (labLevel sig) dec0M := by
       obtain rfl := (checkR0_step_ok sig hg).1
       have hyz : y' ≠ z := checkR_step_ne hg
       simp only [ops0, ne_eq, not_true_eq_false, ↓reduceIte] at hc
+      simp only [dec0M, Option.some.injEq] at hG
+      subst hG
+      by_cases hxz : x = z
+      · simp only [hxz, ↓reduceIte, Except.ok.injEq] at hc
+        subst hc hxz
+        simp [dec0M, lcomp, hxy, hyz]
+      simp only [hxz, ↓reduceIte] at hc
       cases hcp : sig.compose? l y'.gen l' z.gen with
       | none => simp [hcp, raise] at hc
       | some l'' =>
         simp only [hcp, Except.ok.injEq] at hc
         subst hc
-        simp only [dec0M, Option.some.injEq] at hG
-        subst hG
-        simp [dec0M, lcomp, hxy, hyz, labComp, hcp]
+        simp [dec0M, lcomp, hxy, hyz, hxz, labComp, hcp]
 
 /-- **Decode soundness for rewrites of 1-diagrams**, when the label table is lawful. -/
 theorem morSound_one (hL : LabelLawful sig) :

@@ -105,6 +105,42 @@ def bubble (sig : Signature) {n : Nat} (d : Diag (n + 1)) : Except CoreError (Di
     pure (Diag.mk (Diag.identity x.source) [⟨expand, contract⟩])
   | _ => raise (n + 1) .decode
 
+/-- The orientation change of a diagram by `k`: like `dirId` (which is the case `k = zero`), with
+the legs transformed by `k` and, at a point, the cancellation step onto the point with orientation
+multiplied by `k` (homotopy-rs `Rewrite0::new(d, apex, None)` at the apex of `colimit_base`). -/
+def oriId (sig : Signature) (k : Orientation) : (n : Nat) → Diag n → Except CoreError (Rew n)
+  | 0, s => pure (Rew0.step (show Cell0 from s)
+      ⟨(show Cell0 from s).gen, (show Cell0 from s).ori * k⟩ none : Rew0)
+  | n + 1, d => do
+    let x : DiagN (Diag n) (Rew n) := d
+    let sl ← slicesAux (ops sig n) x.source x.cospans
+    let cones ← (x.cospans.zipIdx).mapM fun (cs, i) => do
+      let w ← oriId sig k n (sl.getD (2 * i + 1) (x.source))
+      let f0 := oriT k n cs.fwd
+      let b0 := oriT k n cs.bwd
+      pure (⟨i, { source := [cs], target := ⟨f0, b0⟩, reg := [f0, b0], sing := [w] }⟩ :
+        Cone (Rew n))
+    pure (cones : List (Cone (Rew n)))
+
+/-- The contraction `g ; g⁻¹ ; g ⇛ g` of an atomic `(n+1)`-diagram `g` (homotopy-rs
+`DiagramN::contract` of the three cospans): the orientations of the three top points count to
+`pos`, so the apex is `g` itself; its one cone sends the singular slices of `g` to themselves and
+that of `g⁻¹` to `g`'s by the orientation change `oriId neg`, and the regular slices by the legs
+of `g`. The backward leg is the identity, so its target is `g`. -/
+def tripleContract (sig : Signature) {n : Nat} (d : Diag (n + 1)) :
+    Except CoreError (Diag (n + 2)) := do
+  let x : DiagN (Diag n) (Rew n) := d
+  match x.cospans with
+  | [c] =>
+    let ic := cospanInv c
+    let s1 ← (ops sig n).fwd ic.bwd x.source
+    let w ← oriId sig .neg n s1
+    let k : Rew (n + 1) :=
+      ([⟨0, { source := [c, ic, c], target := c, reg := [c.fwd, c.bwd, c.fwd, c.bwd],
+              sing := [(ops sig n).idR, w, (ops sig n).idR] }⟩] : List (Cone (Rew n)))
+    pure (Diag.mk (Diag.mk x.source [c, ic, c]) [⟨k, ([] : List (Cone (Rew n)))⟩])
+  | _ => raise (n + 1) .decode
+
 /-! ## The predicate -/
 
 /-- The zero cone of an atomic `(n+1)`-diagram `g`: its source, with the one cospan of `g`
@@ -158,11 +194,24 @@ def zeroRefs (sig : Signature) {n : Nat} (cg : Diag (n + 1)) : List (Σ n, Diag 
   ((bubs cg ++ (invD sig cg).toOption.toList.flatMap bubs).map (⟨n + 2, ·⟩)) ++
     ((zeroOri cg).toList.flatMap (withInv sig)).map (⟨n + 1, ·⟩)
 
-/-- The reference codes at an orientation, from the atomic cone. -/
+/-- **The mixed references of a nonzero point** of an invertible generator with atomic cone (or
+inverse cone) `cg`: the contraction `g ; g⁻¹ ; g ⇛ g` and its inverse, the expansion
+`g ⇛ g ; g⁻¹ ; g` (homotopy-rs's contraction of a mixed count, measured accepted with its
+inverse; `Tests/Typing/OrientUpstream.lean`). Longer alternating words (`g ; g⁻¹ ; g ; g⁻¹ ; g`),
+which homotopy-rs also accepts, are not references. -/
+def mixRefs (sig : Signature) {n : Nat} (cg : Diag (n + 1)) : List (Σ n, Diag n) :=
+  ((tripleContract sig cg).toOption.toList.flatMap (withInv sig)).map (⟨n + 2, ·⟩)
+
+/-- The reference codes at an orientation, from the atomic cone.  The mixed references of a
+positive point need `g` both in `inv` and declared invertible, so that a positive point has the
+same references for every `inv` containing the declared ones (`refsI_pos_mono`). -/
 def refsOf (P : CheckedPres) (inv : Gen → Bool) (g : Gen) :
     Orientation → (Σ n, Diag n) → List (Σ n, Diag n)
+  | .pos, ⟨n + 1, cg⟩ =>
+    ⟨n + 1, cg⟩ :: if inv g && isInvertible P.sig g then mixRefs P.sig cg else []
   | .pos, x => [x]
-  | .neg, ⟨n + 1, cg⟩ => if inv g then ((invD P.sig cg).toOption.map (⟨n + 1, ·⟩)).toList else []
+  | .neg, ⟨n + 1, cg⟩ => if inv g then ((invD P.sig cg).toOption.map (⟨n + 1, ·⟩)).toList ++
+      (invD P.sig cg).toOption.toList.flatMap (mixRefs P.sig) else []
   | .zero, ⟨_ + 1, cg⟩ => if inv g then zeroRefs P.sig cg else []
   | _, _ => []
 
@@ -234,11 +283,37 @@ theorem checkLocalI_iff (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Di
 
 /-! ## Directed generators -/
 
-theorem refsI_pos (P : CheckedPres) (inv : Gen → Bool) {c : Cell0} (h : c.ori = .pos) :
-    refsI P inv c = (coneOf P c.gen).toList := by
+/-- The atomic cone is a reference of a positive point. -/
+theorem cone_mem_refsI (P : CheckedPres) (inv : Gen → Bool) {c : Cell0} (h : c.ori = .pos)
+    {x : Σ n, Diag n} (hx : coneOf P c.gen = some x) : x ∈ refsI P inv c := by
   unfold refsI
-  rw [h]
-  rcases coneOf P c.gen with _ | x <;> rfl
+  rw [hx]
+  rcases c with ⟨g, o⟩; simp only at h; subst h
+  rcases x with ⟨_ | k, cg⟩ <;> simp [refsOf]
+
+/-- A positive point has more references for a larger `inv`. -/
+theorem refsI_pos_mono (P : CheckedPres) {inv inv' : Gen → Bool} {c : Cell0} (h : c.ori = .pos)
+    (hi : inv c.gen = true → isInvertible P.sig c.gen = true → inv' c.gen = true)
+    {r : Σ n, Diag n} (hr : r ∈ refsI P inv c) : r ∈ refsI P inv' c := by
+  unfold refsI at hr ⊢
+  rcases c with ⟨g, o⟩; simp only at h hi hr ⊢; subst h
+  revert hr
+  rcases coneOf P g with _ | ⟨_ | k, cg⟩
+  · intro hr; cases hr
+  · intro hr; simpa [refsOf] using hr
+  · intro hr
+    simp only [refsOf, List.mem_cons] at hr ⊢
+    rcases hr with hr | hr
+    · exact Or.inl hr
+    · right
+      cases h1 : inv g <;> cases h2 : isInvertible P.sig g <;> simp_all
+
+/-- With no invertible generators a positive point has only its atomic cone. -/
+theorem refsI_pos (P : CheckedPres) {c : Cell0} (h : c.ori = .pos) :
+    refsI P (fun _ => false) c = (coneOf P c.gen).toList := by
+  unfold refsI
+  rcases c with ⟨g, o⟩; simp only at h; subst h
+  rcases coneOf P g with _ | ⟨_ | k, cg⟩ <;> simp [refsOf]
 
 theorem refsI_false (P : CheckedPres) {c : Cell0} (h : c.ori ≠ .pos) :
     refsI P (fun _ => false) c = [] := by
@@ -267,7 +342,7 @@ theorem localTypedI_of_localTyped {P : CheckedPres} (inv : Gen → Bool) {m : Na
   obtain ⟨⟨c, hc, hpos⟩, N, G, hs, hnf⟩ := h p hp
   rcases hx : coneOf P c.gen with _ | x
   · simp [sides, hc, hx] at hs
-  refine ⟨c, hc, x, by rw [refsI_pos P inv hpos, hx]; simp, N, G, ?_, hnf⟩
+  refine ⟨c, hc, x, cone_mem_refsI P inv hpos hx, N, G, ?_, hnf⟩
   rw [sidesR_cone P m d p hc hx]; exact hs
 
 /-- **With no invertible generators, the predicate is `LocalTyped`.** -/
@@ -276,7 +351,7 @@ theorem localTypedI_false {P : CheckedPres} {m : Nat} {d : Diag m} :
   refine ⟨fun h p hp => ?_, localTypedI_of_localTyped _⟩
   obtain ⟨c, hc, r, hr, N, G, hs, hnf⟩ := h p hp
   by_cases hpos : c.ori = .pos
-  · rw [refsI_pos P _ hpos] at hr
+  · rw [refsI_pos P hpos] at hr
     rcases hx : coneOf P c.gen with _ | x
     · rw [hx] at hr; cases hr
     rw [hx] at hr

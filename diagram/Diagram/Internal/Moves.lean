@@ -192,8 +192,7 @@ def contractErr : Contract.CErr → MoveErr
   | .emptyFibre k => ⟨"move/no-colimit", s!"an empty fibre over height {k} with different legs"⟩
   | .orientation g o => ⟨"unsupported/orientation", match o with
       | some o => s!"the points of maximal dimension are generator {g.id} with several orientations; \
-          they count to orientation {repr o} (homotopy-rs), but an arrow between orientations of one \
-          generator is not a code of the core"
+          they count to orientation {repr o} (homotopy-rs), but the generator is not invertible"
       | none => s!"the points of maximal dimension are generator {g.id} with several orientations, \
           and they do not cancel to one orientation (homotopy-rs counting)"⟩
   | .biasAmbiguous => ⟨"move/no-colimit",

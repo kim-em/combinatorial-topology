@@ -143,7 +143,9 @@ theorem cancelRows_tgt {sig : Signature} {g : Gen} {ports : List (FrameLabel × 
   unfold cancelRows at hr
   rcases List.mem_append.mp hr with hr | hr
   · split at hr
-    · obtain ⟨_, -, rfl⟩ := List.mem_map.mp hr; rfl
+    · rcases List.mem_append.mp hr with hr | hr
+      · obtain ⟨_, -, rfl⟩ := List.mem_map.mp hr; rfl
+      · simp only [List.mem_singleton] at hr; subst hr; rfl
     · simp at hr
   · obtain ⟨_, -, rfl⟩ := List.mem_map.mp hr; rfl
 
@@ -290,7 +292,7 @@ theorem coneOf_cancelRow {P : CheckedPres} {g : Gen} {n : Nat} {cg : Diag (n + 1
   have hrow : (⟨some l, g, none, g, some l⟩ : LabelRule) ∈ cancelRows sig₀ g e.ports e.invertible := by
     unfold cancelRows
     rw [hie]
-    exact List.mem_append_left _ (List.mem_map.mpr ⟨(l, a'), hport, rfl⟩)
+    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_map.mpr ⟨(l, a'), hport, rfl⟩))
   rw [hie] at hadd hrow
   obtain ⟨r', hr', hres⟩ := addRows_find [] _ rows hadd (by simp) _
     (List.mem_append_right _ (List.mem_append_right _ hrow))
