@@ -26,6 +26,7 @@ import Diagram.Internal.Eval.Resolve4
 import Diagram.Internal.Eval.IchgS
 import Diagram.Internal.Eval.Shift4
 import Diagram.Internal.Eval.MergeValS
+import Diagram.Internal.Eval.GrayCohS
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -744,3 +745,31 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens3S.evalCell3H_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens3S.evalCell3H_unique
+
+/-- info: 'Diagram.Internal.Eval.grayFarIso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.grayFarIso
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.farIchg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.farIchg
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.evalEv3At_inCtx' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.evalEv3At_inCtx
+
+/-- info: 'Diagram.Internal.Eval.pair_ok₂' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.pair_ok₂
+
+/-- info: 'Diagram.Internal.Eval.pair_ok₁' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.pair_ok₁
+
+/-- info: 'Diagram.Internal.Eval.pair_end' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.pair_end
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.ichgEv3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.ichgEv3

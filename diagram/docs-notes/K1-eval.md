@@ -54,6 +54,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Model4.lean` | `atom4`, `Bd4`, `Bd4.blk`, `bd4Ev?`, `bd4Ev?_spec`, `Ev4`, `ev4At`, `ev4OK`, `ev4ApplyAt`, `ev4Apply`, `ev4Code`, `seq4OK`, `seq4Apply`, `seq4Code`, `seq3OK_append`, `seq3Apply_append`, `ev4At.blk`, `ev4At.apply_ok`, `ev4At.apply_tgt`. `Gens3S.evalSeq3_append`, `cx₄`, `Gens3S.blk4`, `Gens3S.blk4₄`, `Gens3S.ev4_src`, `Gens3S.ev4_tgt`, `Gens3S.evalEv4At`. `bd5`, `Gens4`, `Gens4.evalEv4`, `Gens4.evalSeq4`, `Model4`. |
 | `Diagram/Internal/Eval/GSortS.lean` | `Gens2S.evalSeqTo_append'`. `Gens2S.GSteps` (`refl`, `trans`, `ofEq`, `vac`, `pre`, `cons`, `app`, `swap`), `Gens2S.swapK`, `Gens2S.insSteps`, `Gens2S.sortSteps`. `Gens2S.ctrIsoLf`, `Gens2S.ctrIso`. |
 | `Diagram/Internal/Eval/MergeValS.lean` | `Gens2S.ctx_split`, `Gens2S.inCtx`. `Gens3S.sortIso`, `Gens3S.mid_tgt`, `Gens3S.mergeMid`, `Gens3S.mergeVal`, `Gens3S.segsVal`, `Gens3S.mstepVal`, `Gens3S.evalSteps`, `Gens3S.evalCell3H`, `Gens3S.evalCell3H_unique`. |
+| `Diagram/Internal/Eval/GrayCohS.lean` | `grayWL₃Iso`, `grayWR₃Iso`, `conjIso`, `grayFarIso`, `gray_stretch`. `ev3At.stretch`, `stretch_apply`, `pairE₂'`, `pair_ok₂`, `pair_ok₁`, `pair_end`, `pair_apply₁₂`. `Gens2S.farIchg`, `Gens2S.evalEv3At_inCtx`, `Gens2S.ichgEv3`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
@@ -73,6 +74,7 @@ exactly (§8).
 | `Tests/Internal/EvalSesqui.lean` | `Mon`'s Gray model read in `StrictGray4`: the same values of event lists, and the associator as a 3-event in context. |
 | `Tests/Internal/EvalModel4.lean` | `inv : assoc ; assoc' ⇛ id`: its boundary as heights and 3-events, the 4-event in context at an event offset and at a letter offset, a wrong offset rejected (kernel `decide`); the values of a 4-event and of a list of 4-events in every `Gens4`; a `Model4` without its obligations (negative test). |
 | `Tests/Internal/EvalMergeS.lean` | In every `GraySesquiI`: the contraction of `a ; b` in both orders, the sort and the merge cospan of θ beside a bead, the half braid resolved into steps (independent of the resolution). The interchange contraction and the half braid in `StrictGray4` of a Gray category and in `Shift4`. |
+| `Tests/Internal/EvalGrayCohS.lean` | θ on both beads of `beads`: the two 3-events in the other order, both orders ending at both beads `β`, and the interchanger of their values in every Gray-enriched sesquicategory and in `Shift4`. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -1328,6 +1330,31 @@ that are lists of 3-generator events; 4-diagrams whose 3-slices have contraction
 are not read, and 4-generators with such sides have no declared boundary (`bd4Ev?` reads the
 sides with `resolve3`).
 
+## 8zn. The interchanger of two 3-events
+
+`Eval/GrayCohS.lean`.
+
+In a Gray category two 3-cells on disjoint stretches of an event list commute, because the hom
+2-categories are strict (§8m). In a Gray-enriched sesquicategory the homs are Gray categories,
+and the two orders differ by an invertible 4-cell: the interchanger of the hom Gray category.
+
+The value of a 3-event is the value of the same 3-event on its own stretch of events
+(`ev3At.stretch`), in the context of the events before and after it (`Gens2S.evalEv3At_inCtx`).
+For a 3-event `e₁` and a 3-event `e₂` after it whose stretch lies right of the target stretch of
+`e₁` (`e₁.1 + d₁.es'.length ≤ e₂.1`), `e₂` applies first at the shifted position `pairE₂' d₁ e₂`
+(`pair_ok₂`), then `e₁` (`pair_ok₁`), and both orders end at the same event list (`pair_end`).
+Two 3-cells in an event context with the events `C` between them interchange by the
+interchanger of `θ₁ ⊳ C` and `θ₂`, whiskered by the events before and after
+(`grayFarIso`, `Gens2S.farIchg`); the interchanger of two 3-events (`Gens2S.ichgEv3`) is this
+4-cell between the values of the two orders. It needs only `GraySesqui`.
+
+`Tests/Internal/EvalGrayCohS.lean` types θ on both beads of `beads` in both orders and builds the
+interchanger of their values in an arbitrary `GraySesqui` and in `Shift4`.
+
+**Support boundary.** This is the value of the interchanger. The 4-diagrams read in §8zj have
+4-events only; 4-diagrams with interchanger cospans between 4-events are not read, and the
+interchanger has no code.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
@@ -1337,8 +1364,9 @@ sides with `resolve3`).
   and evaluation of checked 4-cells whose 3-slices are lists of 3-generator events (§8zj).
   The interchanger of 2-cells along a 0-cell is the extra structure `GraySesquiI`, and the
   interchanger of two disjoint events has its value there (§8zk), as do contractions, merge
-  cospans and 3-cells resolved into cospan steps (§8zm). What remains: the coherence
-  axioms of its naturality 4-cells, 4-diagrams whose 3-slices have contraction or merge steps,
+  cospans and 3-cells resolved into cospan steps (§8zm). Two far-apart 3-events interchange by
+  an invertible 4-cell (§8zn). What remains: the coherence axioms of its naturality 4-cells,
+  4-diagrams whose 3-slices have contraction or merge steps, the reading and code of
   interchangers of 4-events, a
   model with non-trivial 4-cells below the top dimension or with 5-dimensional relations (the
   one of §8zl has trivial cells below dimension 4), and the resolution theorem for typed
