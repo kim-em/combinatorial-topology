@@ -507,7 +507,7 @@ def runNormalizeSide (stx : Syntax) (p : Profile) (rhs : Bool) : TacticM Unit :=
       let disp ← glue D.src D.tgt (← D.layers.toList.mapM (·.toExpr))
       pure (disp, ← proveCoherent e disp)
     | .planar => planarNormalize e
-    | .braided => planarNormalize e (braid := true)
+    | .braided => braidedNormalize e
     | _ => throwErrorAt stx m!"diagram [unsupported/profile]: `{sideName rhs} normalize \
         {p.name}` is not supported: a side is normalised in the profiles `monoidal`, \
         `bicategory`, `planar` and `braided`; `normalize {p.name}` without a side closes the goal"

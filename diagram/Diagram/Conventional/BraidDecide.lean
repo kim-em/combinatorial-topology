@@ -32,6 +32,9 @@ form is unique in `B⁺`.  None of these theorems is formalised; they are not ne
 since a positive answer is a kernel-checked proof and a negative one is checked by the proved
 `refutes`.  If the normal forms differ although the actions agree, the answer is inconclusive.
 The cost is polynomial in the length of the words and in `K` times the length of `Δ`.
+
+`braidNormalize?` (`side normalize braided`) rewrites one braid to Garside's normal form
+`Δᵖ ≫ A₁ ≫ ⋯ ≫ Aᵣ`, in canonical words, by the same steps.
 -/
 
 public meta section
@@ -76,12 +79,14 @@ def GState.check (s : GState) : MetaM Unit := do
   unless (← braidWord? (← reify s.e)) == some s.w.toList do
     throwError "diagram: internal error: the braid word {s.w} is not the word of{indentExpr s.e}"
 
-/-- Insert `σₚ ≫ σₚ⁻¹` below the first `k` layers. -/
-def GState.insertPair (s : GState) (k p : Nat) : MetaM GState := do
+/-- Insert `σₚ ≫ σₚ⁻¹` (or `σₚ⁻¹ ≫ σₚ` with `inv`) below the first `k` layers. -/
+def GState.insertPair (s : GState) (k p : Nat) (inv : Bool := false) : MetaM GState := do
   let W ← (← reify s.e).boundaryWires k
-  let β ← mkAppM ``CategoryTheory.BraidedCategory.braiding #[W[p]!, W[p + 1]!]
-  let rule ← mkEqSymm (← mkAppM ``CategoryTheory.Iso.hom_inv_id #[β])
-  let w := (s.w.extract 0 k ++ #[(p, false), (p, true)]) ++ s.w.extract k s.w.size
+  let (A, B) := if inv then (W[p + 1]!, W[p]!) else (W[p]!, W[p + 1]!)
+  let β ← mkAppM ``CategoryTheory.BraidedCategory.braiding #[A, B]
+  let rule ← mkEqSymm (← mkAppM (if inv then ``CategoryTheory.Iso.inv_hom_id
+    else ``CategoryTheory.Iso.hom_inv_id) #[β])
+  let w := (s.w.extract 0 k ++ #[(p, inv), (p, !inv)]) ++ s.w.extract k s.w.size
   s.step (← insertAt s.e k rule (some p)) w
 
 /-- Cancel the letters `i, i + 1` (0-based), `σ⁻¹ ≫ σ` or `σ ≫ σ⁻¹`. -/
@@ -263,10 +268,71 @@ def decideBraidWords (lhs rhs : Expr) : MetaM (Option Decision) := do
   let pf ← mkEqTrans (← mkEqTrans pl sl.pf) pc
   return some (.equal (← mkEqTrans (← mkEqTrans pf (← mkEqSymm sr.pf)) (← mkEqSymm pr)))
 
+/-- The canonical form of a braid of single strands: `Δᵖ ≫ A₁ ≫ ⋯ ≫ Aᵣ` with `p ∈ ℤ` (a power
+of the canonical reduced word of `Δ`, or of its inverse) and `A₁ ⋯ Aᵣ` the left normal form of a
+positive braid without a factor `Δ`, each factor its canonical reduced word.  This is Garside's
+normal form of the braid group, unique for each braid (not formalised).  Starting from the
+Garside reduction `P ≫ Δ⁻ᴷ` (`garside`) and the left normal form `Δᵃ ≫ A` of `P`, each `Δ⁻¹`
+moves up past `A` (`σₓ ≫ Δ⁻¹ = Δ⁻¹ ≫ σₙ₋₂₋ₓ`, a cancellation and an insertion per crossing),
+and `min a K` pairs `Δ ≫ Δ⁻¹` cancel.  Returns `none` if `e` is not a braid of single strands. -/
+def braidNormalize? (e : Expr) : MetaM (Option (Expr × Expr)) := do
+  let (e₁, p₁) ← expandAll e
+  let D ← reify e₁
+  let some w ← braidWord? D | return none
+  let n := (← wiresOf D.src).length
+  if n < 2 then return none
+  let s ← GState.freeReduce { e := e₁, pf := ← mkEqRefl e₁, w := w.toArray }
+  let K := (s.w.filter (·.2)).size
+  let (s, m) ← garside s n K
+  let (s, fs) ← leftNormal s n m
+  let permΔ := wordPerm n (halfTwist n)
+  let δ := reducedWord permΔ
+  let N := δ.length
+  let a := (fs.takeWhile (· == permΔ)).length
+  let lenA := m - a * N
+  -- Move each `Δ⁻¹`, the first one at `m`, up past the `lenA` letters of `A` above it.
+  let mut s := s
+  for c in [0:K] do
+    let mut t := a * N + c * N + lenA
+    while t > a * N + c * N do
+      t := t - 1
+      let x := s.w[t]!.1
+      let k := n - 2 - x
+      -- `σₓ ≫ Δ⁻¹ = σₓ ≫ σₓ⁻¹ ≫ R⁻ = R⁻ = (R⁻ ≫ σₖ⁻¹) ≫ σₖ`.
+      s ← s.toFront (t + 1) N x
+      s ← s.cancel t
+      s ← s.insertPair (t + N - 1) k (inv := true)
+  -- Now `Δᵃ ≫ Δ⁻ᴷ ≫ A'`: cancel `min a K` pairs at the junction.
+  let c := min a K
+  for r in [0:c] do
+    let j := (a - r) * N
+    s ← s.rewriteReduced n j δ.reverse
+    for i in [0:N] do
+      s ← s.cancel (j - 1 - i)
+  let a' := a - c
+  let K' := K - c
+  -- Canonical words: `δ` for each `Δ`, `δ.reverse` for each `Δ⁻¹`, `reducedWord` for each factor.
+  for i in [0:K'] do
+    s ← s.rewriteReduced n (a' * N + i * N) δ.reverse
+  let mut o := a' * N + K' * N
+  for p in fs.drop a do
+    let ℓ := (reducedWord p).length
+    s ← s.rewriteReduced n o (reducedWord (wordPerm n
+      ((s.w.extract o (o + ℓ)).toList.map (·.1))))
+    o := o + ℓ
+  s.check
+  return some (s.e, ← mkEqTrans p₁ s.pf)
+
 /-- Decide `lhs = rhs` in `braided`: braids of single strands by `decideBraidWords`, otherwise
 `decideLayered` with the crossings of the sign of the first one. -/
 def decideBraided (lhs rhs : Expr) : MetaM Decision := do
   if let some d ← decideBraidWords lhs rhs then return d
   decideLayered lhs rhs (some (← crossingSign lhs))
+
+/-- `side normalize braided`: the canonical form of a braid of single strands
+(`braidNormalize?`), otherwise the least diagram of its class (`planarNormalize`). -/
+def braidedNormalize (e : Expr) : MetaM (Expr × Expr) := do
+  if let some r ← braidNormalize? e then return r
+  planarNormalize e (braid := true)
 
 end Diagram.Conventional

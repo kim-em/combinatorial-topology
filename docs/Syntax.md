@@ -347,7 +347,10 @@ diagrams (atoms identified up to reducible defeq):
 
 Except for braids, the procedure searches the class of the left side (at most 2000 diagrams,
 otherwise inconclusive), replays a path as `exchangeLayers` and Yang–Baxter steps (an ordinary proof), and
-checks a refutation with the proved certificate checker. `side normalize planar` and
+checks a refutation with the proved certificate checker. `side normalize braided` puts a braid
+of single strands in Garside's normal form `Δᵖ ≫ A₁ ≫ ⋯ ≫ Aᵣ` (`p ∈ ℤ`, the `Aᵢ` the left normal
+form of a positive braid without a factor `Δ`, each in a canonical reduced word), so equal braids
+get the same form. Otherwise, `side normalize planar` and
 `side normalize braided` put the side in the least diagram of its class, with atoms numbered in
 the structural order of their terms, so equivalent sides get the same form (above the cap, the
 bubble form `exchangeNormalize`, in which no lower layer lies strictly left of the layer above
@@ -427,7 +430,7 @@ redisplay reassociates.
 | `normalize monoidal` / `bicategory` | `proveCoherent` (the compiled prover, `monoidal`/`bicategory`) |
 | `normalize planar` | `proveCoherentModExchange` (as `diagram_close`), else `decideLayered` |
 | `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideBraided`: `decideBraidWords` for braids of single strands, otherwise `decideLayered` with braid moves |
-| `side normalize planar` / `braided` | `planarNormalize` on the side |
+| `side normalize planar` / `braided` | `planarNormalize` on the side; for a braid of single strands, `braidNormalize?` (Garside's normal form) |
 | action mode: `side normalize action` | the side's `reifyA` display (`Term.denote_toPath`) |
 | `decide p?` | `decideLayered` |
 

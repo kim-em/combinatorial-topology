@@ -159,6 +159,33 @@ example (f : X ⟶ Y) : f ▷ Z ≫ (β_ Y Z).hom = (β_ X Z).hom ≫ Z ◁ f :=
   diagram conventional using BraidedMonoidal
     decide braided
 
+/-- `side normalize braided` puts a braid in Garside's normal form, so equal braids get the same
+side form: here `σ₁σ₂σ₁⁻¹` and `σ₂⁻¹σ₁σ₂`. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Z Y).inv ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Z Y).inv ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
+  diagram conventional using BraidedMonoidal
+    lhs normalize braided
+    rhs normalize braided
+    normalize monoidal
+
+/-- A crossing followed by its inverse normalises to the identity. -/
+example : (β_ X Y).hom ≫ (β_ X Y).inv = 𝟙 (X ⊗ Y) := by
+  diagram conventional using BraidedMonoidal
+    lhs normalize braided
+    normalize monoidal
+
+/-- Negative powers of the half twist: `σ₁⁻¹σ₂⁻¹σ₁⁻¹ = σ₂⁻¹σ₁⁻¹σ₂⁻¹`, both normalised to `Δ⁻¹`. -/
+example : (α_ X X X).inv ≫ (β_ X X).inv ▷ X ≫ (α_ X X X).hom ≫ X ◁ (β_ X X).inv ≫
+      (α_ X X X).inv ≫ (β_ X X).inv ▷ X ≫ (α_ X X X).hom =
+    X ◁ (β_ X X).inv ≫ (α_ X X X).inv ≫ (β_ X X).inv ▷ X ≫ (α_ X X X).hom ≫
+      X ◁ (β_ X X).inv := by
+  diagram conventional using BraidedMonoidal
+    lhs normalize braided
+    rhs normalize braided
+    normalize monoidal
+
 end Braided
 
 end Diagram.Tests.Decide
