@@ -59,8 +59,7 @@ omit [BraidedCategory C] in
 ports. -/
 theorem tensorHom_one_hom :
     ((λ_ (𝟙_ C)).inv ≫ (η[A] ⊗ₘ η[B])) ≫ (f ⊗ₘ g) = (λ_ (𝟙_ C)).inv ≫ (η[A'] ⊗ₘ η[B']) := by
-  -- lhs: η, η, f, g
-  diagram_exchange lhs at 2            -- η, f, η, g
+  -- lhs: η, η, f, g; `one_hom f` is exposed by exchanging `η` and `f`
   diagram_rw lhs [IsMonHom.one_hom f]  -- η, η, g
   diagram_rw lhs [IsMonHom.one_hom g]  -- η, η
   diagram_close
