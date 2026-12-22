@@ -312,13 +312,57 @@ def orderIsoOfSection {W Y : Type*} [PartialOrder W] [PartialOrder Y] (γ : W �
 
 namespace FrCellComplex
 
-/-- **The projected cell** (DD Lemma 3.3.10, with Lemma 3.3.6) for a
-collapsible framed regular cell `C` with bottom `x₀`.  The top step `p : C.X → W` of an integral
-proframing collapses exactly the vectors of top label, and `W` carries a partial order such that
-`p` is a cellular map onto a PL cellular poset with bottom `p x₀`, the faces of the base are its nonempty
-chains, and this is the only partial order making `p` cellular.  The lower section `γ` is an
-order embedding with `p ∘ γ = id`; its image is all of `C.X` for a section cell, and the lower
-central section cell `Ici x₀⁻` for a spacer cell. -/
+/-- **The projected cell of a top step** (DD Lemma 3.3.10, with Lemma 3.3.6) for a framed
+regular cell `C` with bottom `x₀` and a linear step `p` collapsing exactly the vectors of top
+label.  The base carries a partial order, pulled back along the lower section `minSec`, such that
+`p` is a cellular map onto a PL cellular poset with bottom `p x₀`, the faces of the base are its
+nonempty chains, and this is the only partial order making `p` cellular.  The image of the lower
+section is all of `C.X` for a section cell, and the lower central section cell `Ici x₀⁻` for a
+spacer cell. -/
+theorem projectedCell_of_step {n : ℕ} (C : FrCellComplex.{u} (n + 1)) {x₀ : C.X}
+    (hx₀ : ∀ y, x₀ ≤ y) {W : Type u} {L : OrdComplex W} {p : C.X → W} {h : C.X → ℕ}
+    (hL : IsLinearStep C.K L p h)
+    (hlab : ∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b) :
+    ∃ o : PartialOrder W, (letI := o; IsCellularMap p ∧ (∀ w, p x₀ ≤ w) ∧
+        (∀ τ, L.IsFace τ ↔ τ.Nonempty ∧ IsChain (· ≤ ·) τ) ∧ IsPLCellular W) ∧
+      (∀ o' : PartialOrder W, (letI := o'; IsCellularMap p) → o' = o) ∧
+      (∀ w w', o.le w w' ↔ hL.minSec w ≤ hL.minSec w') ∧
+      ((Function.Injective p ∧ range hL.minSec = univ) ∨
+        ∃ a, p a = p x₀ ∧ h x₀ = h a + 1 ∧ x₀ ⋖ a ∧ range hL.minSec = Ici a) := by
+  have hK := fun σ => C.isFace_iff σ
+  have hcov := C.covBy_of_fibre hlab
+  obtain ⟨r, hr⟩ := C.plCellular.chainPseudomanifold x₀
+  obtain ⟨o, hle, -, hcell, hface, huniq⟩ := hL.exists_cellular_order hK hcov
+  have hrange : ∀ m, m ∈ range hL.minSec ↔ ∀ c, p c = p m → h m ≤ h c := fun m =>
+    ⟨by rintro ⟨w, rfl⟩ c hc; exact hL.minSec_le _ (hc.trans (hL.p_minSec w)),
+      fun hm => ⟨p m, hL.minSec_eq hm⟩⟩
+  have hR : (Function.Injective p ∧ range hL.minSec = univ) ∨
+      ∃ a, p a = p x₀ ∧ h x₀ = h a + 1 ∧ x₀ ⋖ a ∧ range hL.minSec = Ici a := by
+    rcases hL.injective_or_spacer hK hx₀ hr with hinj | ⟨a, -, ha, -, hha, -⟩
+    · refine Or.inl ⟨hinj, eq_univ_of_forall fun m => (hrange m).2 fun c hc => ?_⟩
+      rw [hinj hc]
+    · have hax : a ≠ x₀ := fun e => by rw [e] at hha; omega
+      have hca : x₀ ⋖ a := hcov (lt_of_le_of_ne (hx₀ a) (Ne.symm hax)) ha.symm
+      refine Or.inr ⟨a, ha, hha, hca, ?_⟩
+      ext m
+      rw [hrange]
+      exact ⟨fun hm => hL.le_of_fibreMin hK hx₀ hr ha hha hca hm,
+        fun hm c hc => hL.fibreMin_of_le hK hx₀ hr ha hha hm hc⟩
+  have hpl : letI := o; IsPLCellular W := by
+    let _ := o
+    rcases hR with ⟨-, hu⟩ | ⟨a, -, -, -, ha⟩
+    · exact C.plCellular.of_orderIso
+        ((orderIsoOfSection hL.minSec p hL.p_minSec hle hu).trans (OrderIso.Set.univ)).symm
+    · exact (C.plCellular.Ici a).of_orderIso (orderIsoOfSection hL.minSec p hL.p_minSec hle ha).symm
+  refine ⟨o, ⟨hcell, fun w => ?_, hface, hpl⟩, huniq, hle, hR⟩
+  let _ := o
+  obtain ⟨x, rfl⟩ : ∃ x, p x = w := ⟨_, hL.p_minSec w⟩
+  exact hcell.1 (hx₀ x)
+
+/-- **The projected cell** (DD Lemma 3.3.10, with Lemma 3.3.6) for a collapsible framed regular
+cell `C` with bottom `x₀`: `FrCellComplex.projectedCell_of_step` for the top step of an integral
+proframing, which collapses exactly the vectors of top label.  The lower section `γ` is an order
+embedding with `p ∘ γ = id`. -/
 theorem exists_projectedCell {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsible)
     {x₀ : C.X} (hx₀ : ∀ y, x₀ ≤ y) :
     ∃ (W : Type u) (L : OrdComplex W) (p : C.X → W) (h : C.X → ℕ), IsLinearStep C.K L p h ∧
@@ -329,33 +373,9 @@ theorem exists_projectedCell {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.I
       ∃ γ : W → C.X, (∀ w, p (γ w) = w) ∧ (∀ w w', o.le w w' ↔ γ w ≤ γ w') ∧
         ((Function.Injective p ∧ range γ = univ) ∨
           ∃ a, p a = p x₀ ∧ h x₀ = h a + 1 ∧ x₀ ⋖ a ∧ range γ = Ici a) := by
-  obtain ⟨W, L, p, h, hL, hlab, H⟩ := C.injective_or_central hC hx₀
-  have hK := fun σ => C.isFace_iff σ
-  have hcov := C.covBy_of_fibre hlab
-  obtain ⟨o, hle, -, hcell, hface, huniq⟩ := hL.exists_cellular_order hK hcov
-  have hrange : ∀ m, m ∈ range hL.minSec ↔ ∀ c, p c = p m → h m ≤ h c := fun m =>
-    ⟨by rintro ⟨w, rfl⟩ c hc; exact hL.minSec_le _ (hc.trans (hL.p_minSec w)),
-      fun hm => ⟨p m, hL.minSec_eq hm⟩⟩
-  have hR : (Function.Injective p ∧ range hL.minSec = univ) ∨
-      ∃ a, p a = p x₀ ∧ h x₀ = h a + 1 ∧ x₀ ⋖ a ∧ range hL.minSec = Ici a := by
-    rcases H with hinj | ⟨a, -, ha, -, hha, -, hca, -, hmin, -⟩
-    · refine Or.inl ⟨hinj, eq_univ_of_forall fun m => (hrange m).2 fun c hc => ?_⟩
-      rw [hinj hc]
-    · refine Or.inr ⟨a, ha, hha, hca, ?_⟩
-      ext m
-      rw [hrange, hmin]
-      rfl
-  have hpl : letI := o; IsPLCellular W := by
-    let _ := o
-    rcases hR with ⟨-, hu⟩ | ⟨a, -, -, -, ha⟩
-    · exact C.plCellular.of_orderIso
-        ((orderIsoOfSection hL.minSec p hL.p_minSec hle hu).trans (OrderIso.Set.univ)).symm
-    · exact (C.plCellular.Ici a).of_orderIso (orderIsoOfSection hL.minSec p hL.p_minSec hle ha).symm
-  refine ⟨W, L, p, h, hL, hlab, o, ⟨hcell, fun w => ?_, hface, hpl⟩, huniq, hL.minSec,
-    hL.p_minSec, hle, hR⟩
-  let _ := o
-  obtain ⟨x, rfl⟩ : ∃ x, p x = w := ⟨_, hL.p_minSec w⟩
-  exact hcell.1 (hx₀ x)
+  obtain ⟨W, L, p, h, hL, hlab, -⟩ := C.injective_or_spacer hC hx₀
+  obtain ⟨o, h₁, h₂, h₃, h₄⟩ := C.projectedCell_of_step hx₀ hL hlab
+  exact ⟨W, L, p, h, hL, hlab, o, h₁, h₂, hL.minSec, hL.p_minSec, h₃, h₄⟩
 
 end FrCellComplex
 
