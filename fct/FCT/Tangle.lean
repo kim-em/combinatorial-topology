@@ -52,6 +52,8 @@ public import FCT.Tangle.FramingExistence
 public import FCT.Tangle.SaddleMoves
 public import FCT.Tangle.RelativeFraming
 public import FCT.Tangle.Replacement
+public import FCT.Tangle.MorseTangle
+public import FCT.Tangle.MorseReplacement
 
 /-!
 # Globular tangles (Wei Chapter 4)
@@ -66,6 +68,8 @@ non-crossing matchings (`FCT.Tangle.SaddleDistance`, Lemma 6.17) with the compar
 with planar saddles of face-adjacent chord pairs (`FCT.Tangle.SaddleMoves`), and the framing-existence
 conjecture (`FCT.Tangle.FramingExistence`, Conj 5.36), and relative framings with prescribed
 boundary charts (`FCT.Tangle.RelativeFraming`, Def 6.1, Conj 6.4) and their replacements
-(`FCT.Tangle.Replacement`, Def 6.1).  Rows GE8, GE12–GE21 of
+(`FCT.Tangle.Replacement`, Def 6.1), equatorial and Morse singularities and Morse tangles
+(`FCT.Tangle.MorseTangle`, Def 5.15–5.18), and the Morse replacement conjecture
+(`FCT.Tangle.MorseReplacement`, Conj 6.4).  Rows GE8, GE12–GE21 of
 `docs/ReferenceResults.md`.
 -/
