@@ -27,6 +27,7 @@ import Diagram.Internal.Eval.IchgS
 import Diagram.Internal.Eval.Shift4
 import Diagram.Internal.Eval.MergeValS
 import Diagram.Internal.Eval.GrayCohS
+import Diagram.Internal.Eval.BlkS
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -773,3 +774,19 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens2S.ichgEv3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2S.ichgEv3
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.blk
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.blk_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.blk_append
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.blkNat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.blkNat
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.blkBraid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.blkBraid
