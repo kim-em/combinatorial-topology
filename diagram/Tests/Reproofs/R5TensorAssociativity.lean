@@ -39,8 +39,7 @@ theorem tensor_associativity (X₁ X₂ Y₁ Y₂ Z₁ Z₂ : C) :
         ((X₁ ⊗ X₂) ◁ tensorμ Y₁ Y₂ Z₁ Z₂) ≫ tensorμ X₁ X₂ (Y₁ ⊗ Z₁) (Y₂ ⊗ Z₂) := by
   diagram_expand lhs         -- β_X₂Y₁ @1, β_Y₂Z₁ @3, β_X₂Z₁ @2
   diagram_expand rhs         -- β_Y₂Z₁ @3, β_X₂Y₁ @1, β_X₂Z₁ @2
-  diagram_exchange lhs at 1  -- the two disjoint crossings
-  diagram_close
+  diagram_close              -- up to exchanging the two disjoint crossings
 
 open MonObj in
 theorem Mon_tensor_mul_assoc (M N : C) [MonObj M] [MonObj N] :
@@ -49,12 +48,9 @@ theorem Mon_tensor_mul_assoc (M N : C) [MonObj M] [MonObj N] :
       (α_ (M ⊗ N : C) (M ⊗ N) (M ⊗ N)).hom ≫
         ((M ⊗ N : C) ◁ (tensorμ M N M N ≫ (μ ⊗ₘ μ))) ≫
           tensorμ M N M N ≫ (μ ⊗ₘ μ) := by
-  -- lhs: tμ, μ_M, μ_N, tμ, μ_M, μ_N
-  diagram_rw lhs [tensorμ_natural_left]  -- tμ, tμ', μ_M ▷, μ_N ▷, μ_M, μ_N
-  diagram_rw lhs [mul_assoc M]           -- M: (μ ▷ M) ≫ μ ↦ (M ◁ μ) ≫ μ
-  diagram_rw lhs [mul_assoc N]           -- N: likewise
-  diagram_rw lhs [tensor_associativity]
-  diagram_rw lhs [← tensorμ_natural_right]
+  -- lhs: tμ, μ_M, μ_N, tμ, μ_M, μ_N; move the multiplications up, then associativity of M, N
+  diagram_rw lhs [tensorμ_natural_left, mul_assoc M, mul_assoc N]
+  diagram_rw lhs [tensor_associativity, ← tensorμ_natural_right]
   diagram_close
 
 open MonObj in
@@ -89,10 +85,8 @@ variable {X Y Z W : C} [MonObj X] [MonObj Y] [MonObj Z] [MonObj W]
 theorem tensorHom_mul_hom_explicit (f : X ⟶ Y) (g : Z ⟶ W) [IsMonHom f] [IsMonHom g] :
     (tensorμ X Z X Z ≫ (μ[X] ⊗ₘ μ[Z])) ≫ (f ⊗ₘ g) =
       ((f ⊗ₘ g) ⊗ₘ (f ⊗ₘ g)) ≫ tensorμ Y W Y W ≫ (μ[Y] ⊗ₘ μ[W]) := by
-  -- rhs: f, g, f, g, tμ, μ, μ
-  diagram_rw rhs [tensorμ_natural]  -- tμ, f, f, g, g, μ, μ
-  diagram_rw rhs [← mul_hom f]      -- tμ, g, g, μ, f, μ
-  diagram_rw rhs [← mul_hom g]      -- tμ, μ, f, μ, g
+  -- rhs: f, g, f, g, tμ, μ, μ  ↦  tμ, f, f, g, g, μ, μ  ↦  tμ, μ, f, μ, g
+  diagram_rw rhs [tensorμ_natural, ← mul_hom f, ← mul_hom g]
   diagram_close
 
 /-- The `mul_hom` field, as stated by the instance. -/
@@ -103,10 +97,8 @@ theorem tensorHom_mul_hom (f : X ⟶ Y) (g : Z ⟶ W) [IsMonHom f] [IsMonHom g] 
 /-- The `one_hom` field of `IsMonHom (f ⊗ₘ g)`. -/
 theorem tensorHom_one_hom (f : X ⟶ Y) (g : Z ⟶ W) [IsMonHom f] [IsMonHom g] :
     η ≫ (f ⊗ₘ g) = η := by
-  diagram_rw lhs [tensorObj.one_def]  -- η, η, f, g
-  diagram_rw rhs [tensorObj.one_def]  -- η, η
-  diagram_rw lhs [one_hom f]
-  diagram_rw lhs [one_hom g]
+  diagram_rw lhs [tensorObj.one_def, one_hom f, one_hom g]  -- η, η, f, g  ↦  η, η
+  diagram_rw rhs [tensorObj.one_def]                         -- η, η
   diagram_close
 
 /-- The instance, rebuilt from the two fields above (not registered as an instance). -/
