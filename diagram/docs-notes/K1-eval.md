@@ -1387,9 +1387,30 @@ whiskered cut (`Five.whisk`).
 heights and three letters.
 
 **Support boundary.** These are the parts of the value of a shifted cospan step in context that
-concern one cone and one interchanger. The reorderings (`GSteps`) and the values of merge cospans
-and steps are not yet shown to commute with whiskering, so 4-diagrams whose 3-slices contain
-contraction or merge steps are still not read.
+concern one cone and one interchanger; reorderings are §8zp.
+
+## 8zp. Reorderings whiskered
+
+`Eval/GStepsWhisk.lean`.
+
+A reordering `s` of events on `w` and a reordering `sb` on `U' w V'` are related
+(`GSteps.Whisk`) when, for the events of `sb` equal to the events of `s` shifted by `|U'|`, the
+value of `sb` is the value of `s` in the context of `U'` and `V'` (`ctx₃` with no events around),
+up to transports at both ends (`EqConj`). The lists of `sb` are arbitrary and their equality to the
+shifted lists is a hypothesis, so that reorderings whose lists agree only up to arithmetic (the
+shifted `unshift`, the sort of shifted keys) can be related.
+
+The relation holds for `refl`, `ofEq` and `vac`, is preserved by `trans` and `cons`, and holds
+for two swapped events (`GSteps.Whisk.swap`, from `Gens2S.ichgIn_whisk`) and so for `swapK`. A
+reordering after events `A` is the reordering in the context of `A` with empty words
+(`GSteps.pre_iso`, from `cx_unit_left`); `cons` then follows from `ctx₃_ctx₃` applied twice, the
+two composite contexts being the same. By induction the keyed insertion sort and the sort of
+shifted keys are related to the sorts of the keys (`Whisk.insSteps`, `Whisk.sortSteps`), and the
+sort of a shifted merge cone to the sort of the cone (`Whisk.sortIso`, under `MergeG.OffsOK`).
+
+**Support boundary.** The values of merge cospans and cospan steps are not yet shown to commute
+with whiskering, so 4-diagrams whose 3-slices contain contraction or merge steps are still not
+read.
 
 ## 9. Not done (next deliveries)
 
