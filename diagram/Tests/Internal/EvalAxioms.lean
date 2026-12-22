@@ -24,6 +24,7 @@ import Diagram.Internal.Eval.Ev3Whisker
 import Diagram.Internal.Eval.Model4
 import Diagram.Internal.Eval.Resolve4
 import Diagram.Internal.Eval.IchgS
+import Diagram.Internal.Eval.Shift4
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -706,3 +707,15 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens2S.ichg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2S.ichg
+
+/-- info: 'Diagram.Internal.Eval.Shift4.evalSeq4_apply' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Shift4.evalSeq4_apply
+
+/-- info: 'Diagram.Internal.Eval.Shift4.evalCell4_apply' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Shift4.evalCell4_apply
+
+/-- info: 'Diagram.Internal.Eval.Shift4.no5_of_no5B' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Shift4.no5_of_no5B

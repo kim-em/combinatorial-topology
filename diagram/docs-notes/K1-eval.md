@@ -1280,6 +1280,23 @@ values so far use only `ι`. The values of contractions and merge cospans in a `
 (§8k–§8p one dimension up), and the reading of 4-diagrams whose 3-slices have such steps, are not
 written.
 
+## 8zl. A model in dimension 4 with non-trivial 4-cells
+
+`Eval/Shift4.lean`.
+
+`Shift4.Obj4` is a `GraySesqui` with `GraySesquiI` that has one cell in each dimension below 4,
+and the translations of `ℕ` (`Shift`) as 4-cells. Whiskering and every interchanger are
+identities. Each axiom holds by `rfl`, since composition of translations is composition of
+functions, except the interchange law of 4-cells in the hom 2-categories, which is
+commutativity of translations. `Shift4.gens4 P v` interprets the 4-generator `i` as the
+translation by `v i`. The value of a list of 4-events is then the translation by the sum of the
+values of their generators (`Shift4.evalSeq4_apply`), and so is the value of a resolved checked
+4-cell (`Shift4.evalCell4_apply`). For a presentation with no 5-dimensional declarations
+(`No5`, decided by `no5B`) every `v` gives a `Model4` (`Shift4.model4`).
+`Tests/Internal/EvalShift4.lean` evaluates the checked 4-cell `inv : assoc ; assoc' ⇛ id` to
+the translation by `7` with `inv ↦ 7`, and shows that `inv ↦ 7` and `inv ↦ 3` give it different
+values.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
@@ -1291,5 +1308,6 @@ written.
   interchanger of two disjoint events has its value there (§8zk). What remains: the coherence
   axioms of its naturality 4-cells, the values of contractions and merge cospans in a
   `GraySesquiI` and 4-diagrams whose 3-slices have such steps, interchangers of 4-events, a
-  model with non-trivial 4-cells, and the resolution theorem for typed 4-cells (that every
-  checked, typed 4-cell resolves).
+  model with non-trivial 4-cells below the top dimension or with 5-dimensional relations (the
+  one of §8zl has trivial cells below dimension 4), and the resolution theorem for typed
+  4-cells (that every checked, typed 4-cell resolves).
