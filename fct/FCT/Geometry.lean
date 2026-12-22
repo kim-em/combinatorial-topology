@@ -83,6 +83,7 @@ public import FCT.Geometry.CellThin
 public import FCT.Geometry.SectionSpacer
 public import FCT.Geometry.CentralBounds
 public import FCT.Geometry.FibreConvex
+public import FCT.Geometry.ProjectedCells
 
 /-!
 # Geometric FCT
@@ -194,5 +195,6 @@ Tau Ceti), and the thinness of PL cellular posets (`FCT.Geometry.CellThin`), and
 cells into section cells and spacer cells, DD Lemma 3.3.4 (`FCT.Geometry.SectionSpacer`), and
 the central bounds of a framed cell as facets, DD Lemma 3.3.6 (`FCT.Geometry.CentralBounds`), and
 the top step of a closed cell as the restriction of the top step, DD Obs 3.3.9
-(`FCT.Geometry.FibreConvex`).
+(`FCT.Geometry.FibreConvex`), and the cellular structure on the projected complex, DD Lemma 3.3.10
+(`FCT.Geometry.ProjectedCells`).
 -/
