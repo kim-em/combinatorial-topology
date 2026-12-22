@@ -16,6 +16,7 @@ public import FCT.Geometry.CompletionCoarsening
 public import FCT.Geometry.Invariance
 public import FCT.Geometry.MarkedPair
 public import FCT.Geometry.EuclideanPair
+public import FCT.Geometry.MorseHeight
 public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
 public import FCT.Geometry.FlatMarking
@@ -67,7 +68,8 @@ layers (`FCT.Geometry.ClosedBundle`, `ClosedLayer`, `ClosedEmbedding`, `ClosedLi
 induction (`FCT.Geometry.ClosedRealisation`), which makes Lemma 3.10 unconditional; and the PL
 vocabulary of marked pairs of Wei's Definition 3.11 (standard pairs, flat charts, proper flat
 charts) with its invariance under PL homeomorphisms (`FCT.Geometry.MarkedPair`, importing only
-Tau Ceti), and the same vocabulary in real vector spaces (`FCT.Geometry.EuclideanPair`); and the invariance of flat realised marked sets under coarsening, the geometric half
+Tau Ceti), and the same vocabulary in real vector spaces (`FCT.Geometry.EuclideanPair`) with PL height
+functions, Morse indices and height reversal (`FCT.Geometry.MorseHeight`, Thm 6.26, partial); and the invariance of flat realised marked sets under coarsening, the geometric half
 of Prop 3.29 (`FCT.Geometry.FlatMarking`); local braces of towers (`FCT.Geometry.LocalBrace`) and Wei's
 transverse signatures and combinatorial manifold diagrams, invariant under labelled coarsenings
 (`FCT.Geometry.CMD`); and Wei's tangles with their invariance under coarsening, Prop 3.29
