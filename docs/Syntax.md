@@ -352,17 +352,28 @@ diagrams (atoms identified up to reducible defeq):
   carries the same beads in the same order (`Diagram.Decide.Bead.equiv_iff`). A refutation
   checks both (`Bead.not_equiv_of_refutes`). A proof pushes every bead to the top by
   naturality of the crossings and sorts the beads by strand, then decides the braids as above;
-  the decision is as complete as the one for braids. With other atoms, `braided` is `planar`
-  plus far commutation and Yang–Baxter on the crossings of the sign of the first one
-  (`Diagram.Decide.Braid`); naturality of crossings with such atoms and the hexagons are not
-  searched, and a failure there is inconclusive.
+  the decision is as complete as the one for braids.
+
+  Atoms of any arity (multiplications, comultiplications, states, effects, scalars) are read
+  as words of `Diagram.Decide.Coupon`, whose relations are the braid relations, interchange
+  and naturality of the crossings of bundles (`Base`). A refutation reads both sides in the free
+  symmetric monoidal category, as terms on the strands and the atoms without outputs, and
+  checks that the readings differ (`Coupon.not_equiv_of_refutes`): the sides are different
+  string diagrams. A proof pushes every atom with one output wire up through the crossings of
+  its output, and every other atom with one input wire down through the crossings of its input
+  (a unit or a counit absorbs the crossing), by naturality and interchange; the pushed sides are
+  then joined by coherence, interchange or the Yang–Baxter search below. When the sides are the
+  same string diagram but the pushed braidings are not matched, the answer is inconclusive.
+  Otherwise, `braided` is `planar` plus far commutation and Yang–Baxter on the crossings of the
+  sign of the first one (`Diagram.Decide.Braid`), and a failure there is inconclusive.
 
 Except for braids, the procedure searches the class of the left side (at most 2000 diagrams,
 otherwise inconclusive), replays a path as `exchangeLayers` and Yang–Baxter steps (an ordinary proof), and
 checks a refutation with the proved certificate checker. `side normalize braided` puts a braid
 of single strands in Garside's normal form `Δᵖ ≫ A₁ ≫ ⋯ ≫ Aᵣ` (`p ∈ ℤ`, the `Aᵢ` the left normal
 form of a positive braid without a factor `Δ`, each in a canonical reduced word), so equal braids
-get the same form; with beads, the beads of the final strands follow, strand by strand.
+get the same form; with beads, the beads of the final strands follow, strand by strand. A braided
+word on other atoms is pushed as above, then put in the least diagram of its class.
 Otherwise, `side normalize planar` and
 `side normalize braided` put the side in the least diagram of its class, with atoms numbered in
 the structural order of their terms, so equivalent sides get the same form (above the cap, the
@@ -442,10 +453,10 @@ redisplay reassociates.
 | `close` | `diagram_close` |
 | `normalize monoidal` / `bicategory` | `proveCoherent` (the compiled prover, `monoidal`/`bicategory`) |
 | `normalize planar` | `proveCoherentModExchange` (as `diagram_close`), else `decideLayered` |
-| `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideBraided`: `decideBraidWords` for braids of single strands, `decideBeaded` for braids with beads, otherwise `decideLayered` with braid moves |
-| `side normalize planar` / `braided` | `planarNormalize` on the side; for a braid of single strands, `braidNormalize?` (Garside's normal form); with beads, `beadNormalize?` |
+| `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideBraided`: `decideBraidWords` for braids of single strands, `decideBeaded` for braids with beads, `decideCoupons` for atoms of any arity, otherwise `decideLayered` with braid moves |
+| `side normalize planar` / `braided` | `planarNormalize` on the side; for a braid of single strands, `braidNormalize?` (Garside's normal form); with beads, `beadNormalize?`; with other atoms, `couponNormalize?` |
 | action mode: `side normalize action` | the side's `reifyA` display (`Term.denote_toPath`) |
-| `decide p?` | `decideLayered` |
+| `decide p?` | `planar`: `decideLayered`; `braided`: `decideBraided`, as for `normalize braided` |
 
 The action fragment uses the `action_*` counterparts with the same index conventions. A named
 pattern selector is resolved to a layer range first, with explicit tie-breaking
