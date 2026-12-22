@@ -150,12 +150,13 @@ example : X ◁ X ◁ (β_ X X).hom ⊗≫ X ◁ (β_ X X).inv ▷ X ⊗≫ (β_
   diagram conventional using BraidedMonoidal
     decide braided
 
--- Naturality of the crossing is not searched: with another atom, no decision.
+-- Naturality of the crossing is decided for atoms with one input and one output wire
+-- (`Tests/Conventional/DecideBeads.lean`), not for other atoms: no decision.
 /--
 error: diagram [unsupported/decide]: no decision in `braided`: the two sides are not equal up to interchange and Yang–Baxter moves (1 diagram(s) in the class), but they are not braids of single strands, and naturality of crossings, hexagons and cancellation of crossings are not searched
 -/
 #guard_msgs in
-example (f : X ⟶ Y) : f ▷ Z ≫ (β_ Y Z).hom = (β_ X Z).hom ≫ Z ◁ f := by
+example {W : C} (f : X ⊗ Y ⟶ Z) : f ▷ W ≫ (β_ Z W).hom = (β_ (X ⊗ Y) W).hom ≫ W ◁ f := by
   diagram conventional using BraidedMonoidal
     decide braided
 
