@@ -26,7 +26,8 @@ the atoms; atoms are identified up to reducible defeq.
 * **Proof.** Both sides are *pushed* by naturality of the crossings: an atom with one output wire
   passes up through a crossing of its output (a state with no inputs absorbs it), and an atom with
   one input wire passes down through a crossing of its input (an effect absorbs it), with
-  interchanges to bring the crossing next to it.  Each slide is one `rewriteBlock` with the
+  interchanges to bring the crossing next to it.  The other atoms move by whole bundles, see
+  below.  Each slide is one `rewriteBlock` with the
   naturality rule, its bundle crossing expanded into crossings of strands.  The pushed sides are
   then joined by coherence, or by interchange; or they are sorted by interchange (`CState.sort`:
   atoms below the crossings they do not touch, the left one of two atoms first) and, when the
@@ -37,11 +38,12 @@ the atoms; atoms are identified up to reducible defeq.
 A positive answer is a proof and a negative one a checked certificate.  Otherwise the result is
 inconclusive.  The pushed and sorted form is not canonical:
 
-* an atom with at least two input and two output wires does not move, so a crossing of its whole
-  output bundle is not traded for one of its input bundle;
-* an atom without outputs and several inputs (a pairing) does not absorb a strand crossing its
-  whole input bundle, nor does an atom without inputs and several outputs (a copairing) absorb
-  one crossing its output bundle;
+* the other atoms move by whole bundles (`nextBundle`): an atom without outputs and several
+  inputs (a pairing) absorbs a strand crossing its input bundle below it, an atom without inputs
+  and several outputs (a copairing) one crossing its output bundle above it, and an atom with at
+  least two inputs and two outputs trades a crossing of its output bundle above it for one of
+  its input bundle below it.  Only bundle crossings that are consecutive letters of one sign
+  next to the atom are found, not ones split by other letters or hidden by braid relations;
 * the sorting moves atoms past crossings as letters, not up to the braid relations: a crossing
   that commutes with an atom only after a braid relation stays on its side, so braids that
   differ by such a crossing moving past an atom are compared as different braids.  A canonical
@@ -302,12 +304,70 @@ def nextPush (w : Array CL) : Option (Nat × Nat) := Id.run do
       unless dirOf y == some false && (target? w (i - 1)).isSome do return some (i - 1, 0)
   return none
 
+/-! ### Bundle crossings at the other atoms -/
+
+/-- Is `w[j], …, w[j + n - 1]` the bundle crossing `rcross p n s` (`right`) or `lcross p n s`? -/
+def isBundle (w : Array CL) (j n p : Nat) (s right : Bool) : Bool :=
+  j + n ≤ w.size && (List.range n).all fun t =>
+    w[j + t]! == .cross (if right then p + n - 1 - t else p + t) s
+
+/-- The next naturality move of a whole bundle at an atom that the push does not move: an atom
+without outputs and with at least two inputs absorbs a strand crossing its input bundle below
+it, an atom without inputs and with at least two outputs absorbs a strand crossing its output
+bundle above it, and an atom with at least two inputs and two outputs trades a crossing of its
+output bundle above it for one of its input bundle below it.  Returns `(j, n, fwd, right, s)`:
+the block starts at letter `j` and has `n` letters; `fwd` when the atom is its first letter
+(the crossing moves below the atom), `right` when the strand is on the right of the atom. -/
+def nextBundle (w : Array CL) : Option (Nat × Nat × Bool × Bool × Bool) := Id.run do
+  for i in [0:w.size] do
+    let .atom p _ m k := w[i]! | continue
+    if (k == 0 && m ≥ 2) then
+      -- the crossing below: `rcross (p - 1) m s ++ [atom p]` or `lcross p m s ++ [atom p]`
+      if i ≥ m then
+        for s in [false, true] do
+          if p ≥ 1 && isBundle w (i - m) m (p - 1) s true then
+            return some (i - m, m + 1, false, true, s)
+          if isBundle w (i - m) m p s false then return some (i - m, m + 1, false, false, s)
+    if (m == 0 && k ≥ 2) || (m ≥ 2 && k ≥ 2) then
+      -- the crossing above: `atom p :: rcross p k s` or `atom p :: lcross (p - 1) k s`
+      for s in [false, true] do
+        if isBundle w (i + 1) k p s true then return some (i, k + 1, true, true, s)
+        if p ≥ 1 && isBundle w (i + 1) k (p - 1) s false then return some (i, k + 1, true, false, s)
+  return none
+
+/-- The naturality move `nextBundle` found, as one `rewriteBlock` whose rule has its bundle
+crossings expanded on both sides. -/
+def CState.bundle (s : CState) (atoms : SynAtoms) (j n : Nat) (fwd right sgn : Bool) :
+    MetaM CState := do
+  let D ← reify s.e
+  let ai := if fwd then j else j + n - 1
+  let f := D.layers[ai]!.atom
+  let .atom p _ m _ := s.w[ai]! | throwError "diagram: internal error: not an atom"
+  -- The strand crossing the bundle, from the boundary below the block.
+  let idx := if right then (if fwd then p + m else p - 1 + m) else (if fwd then p - 1 else p)
+  let W := (← D.boundaryWires j)[idx]!
+  let h ← match right, sgn with
+    | true, false => mkAppM ``BraidedCategory.braiding_naturality_left #[f, W]
+    | true, true => mkAppM ``BraidedCategory.braiding_inv_naturality_left #[f, W]
+    | false, false => mkAppM ``BraidedCategory.braiding_naturality_right #[W, f]
+    | false, true => mkAppM ``BraidedCategory.braiding_inv_naturality_right #[W, f]
+  let h ← if fwd then pure h else mkEqSymm h
+  let some (_, l, _) := (← whnfR (← inferType h)).eq? | throwError "diagram: not an equation"
+  let (_, pl) ← expandAllU l
+  let rule ← expandRuleRhs (← mkEqTrans (← mkEqSymm pl) h)
+  let (e, pf) ← rewriteBlock s.e (j + 1) (j + n) rule
+  let (e, pf') ← expandAllU e
+  s.reread atoms e (← mkEqTrans pf pf')
+
 /-- Push the atoms with one output wire up and the atoms with one input wire down through the
 crossings of their strands. -/
 def CState.push (s : CState) (atoms : SynAtoms) : MetaM CState := do
   let mut s := s
   let cap := 20 * (s.w.size + 4) * (s.w.size + 4)
   for _ in [0:cap] do
+    if let some (j, n, fwd, right, sgn) := nextBundle s.w then
+      s ← s.bundle atoms j n fwd right sgn
+      continue
     let some (i, k) := nextPush s.w | return s
     s ← match k with
       | 0 => s.exch atoms i

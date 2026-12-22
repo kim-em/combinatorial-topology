@@ -229,7 +229,8 @@ theorem exchR_windows (x y : CL) (h : x.pos + x.outs ≤ y.pos) (f : Strands) :
     simp only [inwV, stepV, placeV, y', CL.pos_move, CL.ins_move, CL.outs_move]
     split_ifs <;> first | rfl | omega
   refine ⟨hy, hx, ?_⟩
-  have e : stepV fr y' f = placeV (y.pos - x.outs + x.ins) y.ins y.outs (locV fr y (inwV y' f)) f := by
+  have e : stepV fr y' f =
+      placeV (y.pos - x.outs + x.ins) y.ins y.outs (locV fr y (inwV y' f)) f := by
     simp only [stepV, y', locV_move, CL.pos_move, CL.ins_move, CL.outs_move]
   rw [show stepV fr x (stepV fr y' f) = placeV x.pos x.ins x.outs (locV fr x (inwV x f))
       (stepV fr y' f) from by rw [stepV, locV_congr fr x hx], stepV, hy, e]
@@ -346,8 +347,8 @@ theorem evalP_lcross (q : Nat) (s : Bool) : ∀ (k : Nat) (f : Strands) (i j : N
     have hv1 : evalV fr (lcross q k s) f (q + k + 1) = f (q + 1 + k) := by
       simp only [evalV_lcross fr q s k]
       split_ifs <;> first | omega | (congr 1; omega)
-    cases s <;> simp only [evalP, phx, csum] <;> simp only [inwV, CL.pos, Nat.add_zero, hv0, hv1] <;>
-      simp <;> grind
+    cases s <;> simp only [evalP, phx, csum] <;>
+      simp only [inwV, CL.pos, Nat.add_zero, hv0, hv1] <;> simp <;> grind
 
 theorem evalB_lcross (q : Nat) (s : Bool) :
     ∀ (k : Nat) (f : Strands), evalB fr D (lcross q k s) f = false
@@ -451,9 +452,11 @@ theorem link_base {l r : List CL} (h : Base l r) (f : Strands) : Agree fr D l r 
       simp only [inwV, CL.pos, evalV_lcross]
       grind
     have hl : locV fr (atom q a m k) (inwV (atom q a m k) (evalV fr (lcross q m s) f))
-        = locV fr (atom (q + 1) a m k) (inwV (atom (q + 1) a m k) f) := locV_congr fr (atom _ a m k) hw
+        = locV fr (atom (q + 1) a m k) (inwV (atom (q + 1) a m k) f) :=
+      locV_congr fr (atom _ a m k) hw
     have hb : badx D (atom q a m k) (inwV (atom q a m k) (evalV fr (lcross q m s) f))
-        = badx D (atom (q + 1) a m k) (inwV (atom (q + 1) a m k) f) := badx_congr D (atom _ a m k) hw
+        = badx D (atom (q + 1) a m k) (inwV (atom (q + 1) a m k) f) :=
+      badx_congr D (atom _ a m k) hw
     refine ⟨?_, ?_, ?_⟩
     · simp only [evalV, evalV_append, stepV, CL.pos, CL.ins, CL.outs]
       rw [hl, evalV_lcross, evalV_lcross]

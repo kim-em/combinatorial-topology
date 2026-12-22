@@ -376,10 +376,12 @@ diagrams (atoms identified up to reducible defeq):
   two atoms first); when the sorted sides have the same atoms at the same places, the braids
   between consecutive atoms are decided one by one in the braid group, as above. When the sides
   are the same string diagram with the same phases but the braidings are not matched, the answer
-  is inconclusive. The pushed form is not canonical: atoms with at least two inputs and two
-  outputs do not move, pairings and copairings do not absorb a strand crossing their whole
-  bundle, and a crossing that commutes with an atom only after a braid relation stays on its
-  side.
+  is inconclusive. The other atoms move by whole bundles: a pairing absorbs a strand crossing
+  its inputs, a copairing one crossing its outputs, and an atom with at least two inputs and two
+  outputs trades a crossing of its outputs above it for one of its inputs below it. The pushed
+  form is not canonical: only bundle crossings that are consecutive crossings of one sign next to
+  the atom are moved, and a crossing that commutes with an atom only after a braid relation
+  stays on its side.
   Otherwise, `braided` is `planar` plus far commutation and Yang–Baxter on the crossings of the
   sign of the first one (`Diagram.Decide.Braid`), and a failure there is inconclusive.
 

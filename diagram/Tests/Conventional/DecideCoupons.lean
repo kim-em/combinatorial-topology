@@ -141,6 +141,51 @@ example (m : X ⊗ Y ⟶ Z) :
   diagram conventional using BraidedMonoidal
     normalize braided
 
+/-! ## Bundles at pairings, copairings and atoms with several inputs and outputs -/
+
+/-- A pairing absorbs a strand crossing its two inputs, from the right. -/
+example (e : X ⊗ X ⟶ 𝟙_ C) : (β_ (X ⊗ X) Y).hom ≫ Y ◁ e = e ▷ Y ≫ (λ_ Y).hom ≫ (ρ_ Y).inv := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A pairing absorbs an inverse crossing of its inputs, from the right. -/
+example (e : X ⊗ X ⟶ 𝟙_ C) : (β_ Y (X ⊗ X)).inv ≫ Y ◁ e = e ▷ Y ≫ (λ_ Y).hom ≫ (ρ_ Y).inv := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A pairing absorbs a strand crossing its two inputs, from the left. -/
+example (e : X ⊗ X ⟶ 𝟙_ C) : (β_ Y (X ⊗ X)).hom ≫ e ▷ Y = Y ◁ e ≫ (ρ_ Y).hom ≫ (λ_ Y).inv := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A copairing absorbs a strand crossing its two outputs, from the right. -/
+example (c : 𝟙_ C ⟶ X ⊗ X) : c ▷ Y ≫ (β_ (X ⊗ X) Y).hom = (λ_ Y).hom ≫ (ρ_ Y).inv ≫ Y ◁ c := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A copairing absorbs an inverse crossing of its outputs, from the left. -/
+example (c : 𝟙_ C ⟶ X ⊗ X) : Y ◁ c ≫ (β_ (X ⊗ X) Y).inv = (ρ_ Y).hom ≫ (λ_ Y).inv ≫ c ▷ Y := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- An atom with two inputs and two outputs: a crossing of its output bundle is a crossing of its
+input bundle. -/
+example (f : X ⊗ X ⟶ Z ⊗ Z) : f ▷ W ≫ (β_ (Z ⊗ Z) W).hom = (β_ (X ⊗ X) W).hom ≫ W ◁ f := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- The same, with an inverse crossing from the left. -/
+example (f : X ⊗ X ⟶ Z ⊗ Z) : W ◁ f ≫ (β_ (Z ⊗ Z) W).inv = (β_ (X ⊗ X) W).inv ≫ f ▷ W := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- A full twist of a strand around an atom with two inputs and two outputs. -/
+example (f : X ⊗ X ⟶ Z ⊗ Z) :
+    f ▷ W ≫ (β_ (Z ⊗ Z) W).hom ≫ (β_ W (Z ⊗ Z)).hom =
+      ((β_ (X ⊗ X) W).hom ≫ (β_ W (X ⊗ X)).hom) ≫ f ▷ W := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
 /-! ## Braids between the atoms -/
 
 /-- A crossing and its inverse cancel below a multiplication: the braids below the atom are
