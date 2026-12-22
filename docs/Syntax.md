@@ -205,8 +205,12 @@ and `attach bubble α at b [#k]` its cancellation bubble `id (∂⁻α) ⇛ α ;
 For a directed `α`, both are refused with `` rule/unlicensed: `α⁻¹` needs `α` to be declared
 invertible ``. The editor offers both forms for invertible generators. The homotopy moves gate on
 `checkLocalP` when the signature has invertible generators. `contract` counts orientations
-as homotopy-rs does, so `α ; α⁻¹` contracts to the zero point `α⁰`. That move cell is typed
-against a half of the bubble (`zeroRefs`).
+as homotopy-rs does, so the apex of `α ; α⁻¹` is the zero point `α⁰`. A contraction that cancels
+like this (its contracted cospan reaches a zero-oriented point) is always smoothed, with or
+without `smooth`, as homotopy-rs smooths every contraction: `α ; α⁻¹` contracts to `id f`, not
+to the zero cone `f → α⁰ ← f`, which the homotopy-rs typechecker rejects. The move cell
+`α ; α⁻¹ ⇛ id f` is the inverse bubble. With an `in` path a cancelling contraction is
+`unsupported/smooth`.
 
 | Code | When | Message |
 |---|---|---|
@@ -312,7 +316,7 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `move/no-colimit` | internal: `contract` has no (found, or proved absent) colimit | `the singular heights have no colimit …` (the reason) |
 | `unsupported/colimit` | internal: `contract` meets two distinct labels of maximal dimension (a least upper bound, if any, depends on the signature) | `two distinct labels share the maximal dimension: …` |
 | `unsupported/orientation` | internal: `contract` meets one generator of maximal dimension with several orientations (counted as homotopy-rs does; the core has no arrow between orientations of one generator) | `the points of maximal dimension are generator {g} with several orientations; …` |
-| `unsupported/smooth` | internal: `contract … smooth` with an `in` path, or `expand … smooth` without one | `smoothing is supported for a contraction at the top level only (no `in` path)`, `smoothing applies to an expansion propagated through a path (`in h …`)` |
+| `unsupported/smooth` | internal: `contract … smooth` (or a cancelling `contract`) with an `in` path, or `expand … smooth` without one | `smoothing is supported for a contraction at the top level only (no `in` path)`, `smoothing applies to an expansion propagated through a path (`in h …`)` |
 | `unsupported/bias` | internal: `contract … bias` with other than two cospans | `a bias is supported for a contraction of two cospans only` |
 | `move/no-expansion` | internal: `expand` has no candidate | the reason (`no component …`, `single component …`, …) |
 | `type/untyped` | internal: the move cell fails the typing gate | `the {move} is not locally typed: it is not a homotopy of the presentation` |
