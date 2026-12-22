@@ -68,32 +68,15 @@ def Model2.toModel3 {P : CheckedPres} {B : Type u} [Bicategory.{w₂, v} B] [Bic
   toGens2G := M.toGens2.toGray
   hom3 i d hd := ⟨by
     obtain ⟨s, t, hst, ha, hw, hes, hes'⟩ := bd3Ev?_spec P hd
-    obtain ⟨a, b, w, es, es', ok, ok', tgt⟩ := d
+    obtain ⟨a, b, w, hs, hs', es, es', rfl, rfl, ok, ok', tgt⟩ := d
     simp only at ha hw hes hes' ⊢
     subst hw
-    have hs₁ : seqOK P a b s.src.cospans (flat (es.map ([·]))) := by rwa [flat_singletons]
-    have hs₂ : seqOK P a b s.src.cospans (flat (es'.map ([·]))) := by rwa [flat_singletons]
-    have key₀ := M.eq3 .cell i s t hst a b _ _ hs₁ hs₂ ha.symm
-      ((heightsCode_singletons P (seqOK.bd2 P ok)).trans hes)
-      ((heightsCode_singletons P (seqOK.bd2 P ok')).trans hes')
-      (by rw [flat_singletons, flat_singletons]; exact tgt.symm)
-    have gen : ∀ (L L' : List Event), L = es → L' = es' →
-        ∀ (h1 : seqOK P a b s.src.cospans L) (h2 : seqOK P a b s.src.cospans L')
-        (hw : seqApply P s.src.cospans L = seqApply P s.src.cospans L'),
-        M.toGens2.evalSeq a b _ L h1 ≫ eqToHom (M.toGens1.evalW_congr hw _ _) =
-          M.toGens2.evalSeq a b _ L' h2 →
-        M.toGens2.evalSeq a b _ es ok ≫ eqToHom (M.toGens1.evalW_congr tgt.symm _ _) =
-          M.toGens2.evalSeq a b _ es' ok' := by
-      intro L L' eL eL'
-      subst eL eL'
-      intro _ _ _ h
-      exact h
-    have key := gen _ _ (flat_singletons es) (flat_singletons es') hs₁ hs₂
-      (by rw [flat_singletons, flat_singletons]; exact tgt.symm) key₀
-    change M.toGens2.toGray.evalSeq a b _ es ok ≫ eqToHom _ =
-      M.toGens2.toGray.evalSeq a b _ es' ok' ≫ eqToHom _
+    have key := M.eq3 .cell i s t hst a b hs hs' ok ok' ha.symm hes hes' tgt.symm
+    change M.toGens2.toGray.evalSeq a b _ (flat hs) ok ≫ eqToHom _ =
+      M.toGens2.toGray.evalSeq a b _ (flat hs') ok' ≫ eqToHom _
     rw [Gens2.evalSeq_toGray, Gens2.evalSeq_toGray]
-    change M.toGens2.evalSeq a b _ es ok ≫ eqToHom _ = M.toGens2.evalSeq a b _ es' ok' ≫ eqToHom _
+    change M.toGens2.evalSeq a b _ (flat hs) ok ≫ eqToHom _ =
+      M.toGens2.evalSeq a b _ (flat hs') ok' ≫ eqToHom _
     rw [← key]
     exact eqToHom_comp_cancel _ _ _ _⟩
   rel1 := M.rel1

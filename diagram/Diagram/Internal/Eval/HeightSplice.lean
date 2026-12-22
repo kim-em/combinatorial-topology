@@ -92,6 +92,30 @@ theorem atom2_of_seqCode {es : List Event} {cs : List (Cospan (Rew 1))}
   obtain ⟨c, hc, -⟩ := Option.map_eq_some_iff.mp hy
   simp [hc]
 
+theorem atom2_of_heightAux : {S T : Nat} → {es : List Event} →
+    {r : List (Cone Rew0) × List (Cone Rew0)} → heightAux P S T es = some r →
+    ∀ e ∈ es, (atom2 P e.2).isSome
+  | _, _, [], _, _, e, he => absurd he List.not_mem_nil
+  | S, T, e' :: es, r, h, e, he => by
+    simp only [heightAux] at h
+    split at h
+    · rename_i c s t hc hst
+      obtain ⟨r', hr', -⟩ := Option.map_eq_some_iff.mp h
+      rcases List.mem_cons.mp he with rfl | he
+      · simp [hc]
+      · exact atom2_of_heightAux hr' e he
+    · cases h
+
+/-- The events of heights with a code have atomic cones. -/
+theorem atom2_of_heightsCode {hs : List (List Event)} {cs : List (Cospan (Rew 1))}
+    (h : heightsCode P hs = some cs) : ∀ e ∈ flat hs, (atom2 P e.2).isSome := by
+  intro e he
+  simp only [flat, List.mem_flatten, List.mem_map] at he
+  obtain ⟨_, ⟨es, hes, rfl⟩, he⟩ := he
+  obtain ⟨c, -, hc⟩ := mem_of_mapM h es hes
+  obtain ⟨r, hr, -⟩ := Option.map_eq_some_iff.mp hc
+  exact atom2_of_heightAux hr e (List.mem_reverse.mp he)
+
 /-- The local events of the local cone of an item have atomic cones. -/
 theorem piece_atom2 {b : Bool} {it : MItem} {p : MPiece} (h : it.piece P b = some p) :
     ∀ e ∈ p.evs, (atom2 P e.2).isSome := by
@@ -112,8 +136,8 @@ theorem piece_atom2 {b : Bool} {it : MItem} {p : MPiece} (h : it.piece P b = som
       · obtain rfl := Option.some.inj h
         obtain ⟨s, t, -, -, -, h1, h2⟩ := bd3Ev?_spec P hd
         cases b
-        · exact atom2_of_seqCode h1
-        · exact atom2_of_seqCode h2
+        · simpa [d.hes] using atom2_of_heightsCode h1
+        · simpa [d.hes'] using atom2_of_heightsCode h2
       · cases h
     · cases h
 

@@ -357,7 +357,7 @@ theorem atom3_of_coneOf {g : Gen} {a : Diag 3} {x : Cospan (Rew 2)}
 a 3-generator `i` has the local events of the piece as its cospans, and its regular and singular
 slices have the piece's local lengths. -/
 theorem cell_local {i : Nat} {s t : Diag 2} (hst : bd3 P .cell i = some (s, t)) {dEv : Bd3 P}
-    (hd : bd3Ev? P i = some dEv) (back : Bool) {X : Diag 2} (hXe : X = if back then t else s)
+    (hd : bd3Ev? P i = some dEv) (hS : dEv.Single) (back : Bool) {X : Diag 2} (hXe : X = if back then t else s)
     (hX : (ops P.sig 2).checkD X = .ok ()) {sX : List (Diag 1)}
     (hsX : slicesAux (ops P.sig 1) (show DiagN (Diag 1) (Rew 1) from X).source
       (show DiagN (Diag 1) (Rew 1) from X).cospans = .ok sX)
@@ -368,7 +368,7 @@ theorem cell_local {i : Nat} {s t : Diag 2} (hst : bd3 P .cell i = some (s, t)) 
         lenAt sX (2 * m + 1) = p.singLen P m ∧
         evCode P p.evs[m] = (show DiagN (Diag 1) (Rew 1) from X).cospans[m]? := by
   have _ := hX
-  obtain ⟨s', t', hst', -, hw', hes, hes'⟩ := bd3Ev?_spec P hd
+  obtain ⟨s', t', hst', -, hw', hes, hes'⟩ := bd3Ev?_spec1 P hd hS
   rw [hst] at hst'
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hst')
   have hglob := bd3_glob hst

@@ -1,6 +1,7 @@
 module
 
 public import Diagram.Internal.Eval.GrayEval
+public import Diagram.Internal.Eval.Height
 
 /-!
 # Diagram.Internal.Eval.Model3 — stated models in dimension 3 (PLAN §7.1 K1)
@@ -9,8 +10,10 @@ A model of a checked presentation in dimension 3 is a Gray category (`Eval.Gray`
 for the generators of dimension `≤ 3`. Every 4-dimensional declaration and every relation of
 dimension `≤ 3` holds as an equation. 2-diagrams are evaluated as event lists (`Eval.GrayEval`).
 
-* `Bd3`, `bd3Ev?`: the declared boundary of a 3-generator, read as two event lists on its
-  declared source word (by `resolve`, so one event per height).
+* `Bd3`, `bd3Ev?`: the declared boundary of a 3-generator, read as two lists of heights on its
+  declared source word (by `resolveH`; a height may hold several events). Its event lists `es`
+  and `es'` are the heights flattened (`flat`, each height right to left). `Bd3.Single`: every
+  height holds one event, so the event lists are the codes (`bd3Ev?_spec1`).
 * A **3-event** `(j, k, i)` applies the 3-generator `i` to an event list `E`. It replaces the
   `|es|` events of `E` from position `j` by the target events `es'`, all shifted `k` letters to
   the right (`ev3OK`, `ev3Apply`). Its code is the atomic cospan of `i` shifted by `[j, k]`
@@ -57,8 +60,10 @@ def atom3 (i : Nat) : Option (Cospan (Rew 2)) :=
     | none => none
   | _ => none
 
-/-- The declared boundary of a 3-generator as event lists: the source word `w` from `a` to `b`,
-and typed event lists `es` and `es'` for the source and target 2-diagrams, with a common end. -/
+/-- The declared boundary of a 3-generator as heights: the source word `w` from `a` to `b`,
+and typed heights `hs` and `hs'` for the source and target 2-diagrams, with a common end. A
+height lists its events left to right; the event lists `es` and `es'` apply each height right to
+left (`hes`, `hes'`: they are `flat hs`, `flat hs'`). -/
 structure Bd3 where
   /-- The start point of the source word. -/
   a : Nat
@@ -66,26 +71,38 @@ structure Bd3 where
   b : Nat
   /-- The source word. -/
   w : Word
-  /-- The events of the source 2-diagram. -/
+  /-- The heights of the source 2-diagram. -/
+  hs : List (List Event)
+  /-- The heights of the target 2-diagram. -/
+  hs' : List (List Event)
+  /-- The events of the source 2-diagram, each height right to left. -/
   es : List Event
-  /-- The events of the target 2-diagram. -/
+  /-- The events of the target 2-diagram, each height right to left. -/
   es' : List Event
+  hes : es = flat hs
+  hes' : es' = flat hs'
   ok : seqOK P a b w es
   ok' : seqOK P a b w es'
   tgt : seqApply P w es' = seqApply P w es
 
-/-- Read the declared boundary of a 3-generator as event lists. -/
+variable {P} in
+/-- Every height of the declared boundary holds one event. -/
+def Bd3.Single (d : Bd3 P) : Prop := (∀ h ∈ d.hs, h.length = 1) ∧ ∀ h ∈ d.hs', h.length = 1
+
+instance (d : Bd3 P) : Decidable d.Single := by unfold Bd3.Single; infer_instance
+
+/-- Read the declared boundary of a 3-generator as heights. -/
 def bd3Ev? (i : Nat) : Option (Bd3 P) :=
   match bd3 P .cell i with
   | some (s, t) =>
     match wEnd P s.src.src.gen.id s.src.cospans with
     | some b =>
-      match h₁ : resolve P s.src.src.gen.id b s.src.cospans s.cospans,
-        h₂ : resolve P s.src.src.gen.id b s.src.cospans t.cospans with
-      | some es, some es' =>
-        if ht : seqApply P s.src.cospans es' = seqApply P s.src.cospans es then
-          some ⟨s.src.src.gen.id, b, s.src.cospans, es, es', (resolve_sound P h₁).1,
-            (resolve_sound P h₂).1, ht⟩
+      match h₁ : resolveH P s.src.src.gen.id b s.src.cospans s.cospans,
+        h₂ : resolveH P s.src.src.gen.id b s.src.cospans t.cospans with
+      | some hs, some hs' =>
+        if ht : seqApply P s.src.cospans (flat hs') = seqApply P s.src.cospans (flat hs) then
+          some ⟨s.src.src.gen.id, b, s.src.cospans, hs, hs', flat hs, flat hs', rfl, rfl,
+            (resolveH_sound P h₁).1, (resolveH_sound P h₂).1, ht⟩
         else none
       | _, _ => none
     | none => none
@@ -94,19 +111,41 @@ def bd3Ev? (i : Nat) : Option (Bd3 P) :=
 /-- `bd3Ev?` reads the declared boundary. -/
 theorem bd3Ev?_spec {i : Nat} {d : Bd3 P} (h : bd3Ev? P i = some d) :
     ∃ s t, bd3 P .cell i = some (s, t) ∧ d.a = s.src.src.gen.id ∧ d.w = s.src.cospans ∧
-      seqCode P d.es = some s.cospans ∧ seqCode P d.es' = some t.cospans := by
+      heightsCode P d.hs = some s.cospans ∧ heightsCode P d.hs' = some t.cospans := by
   unfold bd3Ev? at h
   split at h
   · rename_i s t hst
     split at h
     · split at h
-      · rename_i es es' h₁ h₂
+      · rename_i hs hs' h₁ h₂
         split_ifs at h with ht
         obtain rfl := Option.some.inj h
-        exact ⟨s, t, hst, rfl, rfl, (resolve_sound P h₁).2, (resolve_sound P h₂).2⟩
+        exact ⟨s, t, hst, rfl, rfl, (resolveH_sound P h₁).2, (resolveH_sound P h₂).2⟩
       · exact absurd h (by simp)
     · exact absurd h (by simp)
   · exact absurd h (by simp)
+
+/-- **Every 3-generator boundary has one event per height** (the support boundary of the merge
+cones, `Eval.CtrG`: a piece of a merge cone has one local event per local height). -/
+def Bd3Single : Prop := ∀ g d, bd3Ev? P g = some d → d.Single
+
+/-- Heights of one event each are their flattening, one event per height. -/
+theorem flat_map_single : {hs : List (List Event)} → (∀ h ∈ hs, h.length = 1) →
+    (flat hs).map ([·]) = hs
+  | [], _ => rfl
+  | h :: hs, H => by
+    obtain ⟨e, rfl⟩ := List.length_eq_one_iff.mp (H h List.mem_cons_self)
+    simp [flat_map_single fun h' hh => H h' (List.mem_cons_of_mem _ hh)]
+
+/-- **A boundary of one event per height**: its event lists are the codes of the source and
+target 2-diagrams. -/
+theorem bd3Ev?_spec1 {i : Nat} {d : Bd3 P} (h : bd3Ev? P i = some d) (hS : d.Single) :
+    ∃ s t, bd3 P .cell i = some (s, t) ∧ d.a = s.src.src.gen.id ∧ d.w = s.src.cospans ∧
+      seqCode P d.es = some s.cospans ∧ seqCode P d.es' = some t.cospans := by
+  obtain ⟨s, t, hst, ha, hw, h1, h2⟩ := bd3Ev?_spec P h
+  refine ⟨s, t, hst, ha, hw, ?_, ?_⟩
+  · rw [← heightsCode_singletons P (seqOK.bd2 P d.ok), d.hes, flat_map_single hS.1, h1]
+  · rw [← heightsCode_singletons P (seqOK.bd2 P d.ok'), d.hes', flat_map_single hS.2, h2]
 
 /-- A 3-event: the 3-generator `e.2.2` applied at event position `e.1` and letter offset `e.2.1`. -/
 abbrev Ev3 := Nat × Nat × Nat

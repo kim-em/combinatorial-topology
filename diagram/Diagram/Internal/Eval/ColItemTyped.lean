@@ -27,7 +27,8 @@ variable {P : CheckedPres}
 
 /-- **Every active column of a cone of a typed 3-code is an item of a merge cone.** -/
 theorem colItem_of_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU : ConesUF P)
-    (hB3 : ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome) {d : Diag 3}
+    (hB3 : ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome)
+    (hS : Bd3Single P) {d : Diag 3}
     (hd : d.check P.sig = .ok ()) (ht : LocalTyped P 3 d) (hU : UF3 P d)
     {sl : List (Diag 2)} (hsl : d.slices P.sig = .ok sl) {j : Nat} {c : Cospan (Rew 2)}
     (hc : (show DiagN (Diag 2) (Rew 2) from d).cospans[j]? = some c) (b : Bool)
@@ -140,7 +141,7 @@ theorem colItem_of_typed (hL : LabelLawful P.sig) (hC : ConesNormal P) (hCU : Co
     · have := hδok.cod_ok.fwd_ok ⟨0, by omega⟩; rw [hNf] at this; exact this
     · have := hδok.cod_ok.bwd_ok ⟨0, by omega⟩; rw [hNb] at this; exact this
   rcases hcase with ⟨gl, a, hlab, hcone, hda⟩ | ⟨A2, hsrcA, hrest⟩
-  · exact colItem_cell hL hC hB3 hD b hA hcR hF hfs htb hsA hp hgok hlab hcone hda hδok hc1 hNf
+  · exact colItem_cell hL hC hB3 hS hD b hA hcR hF hfs htb hsA hp hgok hlab hcone hda hδok hc1 hNf
       hNb hRg hSg
   · have trA : ∀ (Z : Zigzag (LL P.sig 2)), Z = Zigzag.identity A2 → ∀ x, Z.reg x = A2 := by
       rintro Z rfl x; rfl

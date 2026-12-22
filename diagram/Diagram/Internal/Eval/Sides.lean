@@ -202,11 +202,9 @@ theorem Model3.eq4_nonvacuous {P : CheckedPres} (hS : SidesResolve4 P) {B : Type
 
 /-! ## Readable 3-generator boundaries -/
 
-/-- **The boundary of every 3-generator reads as one event per height** (`bd3Ev?`), K2's `hB3`.
-A 3-generator whose declared boundary has a height of several events (for example two beads at
-one height, as contraction produces) fails it: its value in a `Gens3` is not defined, and the
-merge cones of `Eval.MergeG` have one local event per height. Terms of `diagram_signature` give
-one event per height, so only hand-built presentations can fail it. -/
+/-- **The boundary of every 3-generator with an atomic cone reads** (`bd3Ev?`, into heights),
+K2's `hB3`. A 3-generator whose declared boundary does not resolve into heights fails it: its
+value in a `Gens3` is not defined. -/
 def Bd3Read (P : CheckedPres) : Prop := ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome
 
 /-- Decide `Bd3Read` (atomic cones beyond the list are absent). -/
@@ -222,5 +220,24 @@ theorem bd3Read_of_bd3ReadB {P : CheckedPres} (h : bd3ReadB P = true) : Bd3Read 
     · rw [h1] at hg; cases hg
     · exact h1
   · rw [atom3_none P (by omega)] at hg; cases hg
+
+/-- Decide `Bd3Single` (generators beyond the list have no boundary). -/
+def bd3SingleB (P : CheckedPres) : Bool :=
+  (List.range P.pres.gens.length).all fun g =>
+    match bd3Ev? P g with
+    | some d => decide d.Single
+    | none => true
+
+theorem bd3Ev?_none {P : CheckedPres} {g : Nat} (h : P.pres.gens.length ≤ g) :
+    bd3Ev? P g = none := by
+  simp [bd3Ev?, bd3, List.getElem?_eq_none h]
+
+theorem bd3Single_of_bd3SingleB {P : CheckedPres} (h : bd3SingleB P = true) : Bd3Single P := by
+  intro g d hd
+  by_cases hi : g < P.pres.gens.length
+  · have := List.all_eq_true.mp h g (List.mem_range.mpr hi)
+    simp only [hd, decide_eq_true_eq] at this
+    exact this
+  · rw [bd3Ev?_none (by omega)] at hd; cases hd
 
 end Diagram.Internal.Eval
