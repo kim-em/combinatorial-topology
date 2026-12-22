@@ -20,6 +20,7 @@ public import Diagram.Typing.DegInv
 public import Diagram.Typing.Decide
 public import Diagram.Typing.Formation
 public import Diagram.Typing.ConesTyped
+public import Diagram.Typing.Cover
 public import Diagram.Typing.ConeSpec
 public import Diagram.Typing.CheckExt
 public import Diagram.Typing.ConeApex

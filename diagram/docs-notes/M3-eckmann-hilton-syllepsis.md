@@ -63,7 +63,7 @@ single runs on the shared host (192 cores, load about 50).  The figures are indi
 | `sameNF 4 (braid1 true) (braid1 false)` | 5.7 | 0.43 |
 | `LocalTyped EH3 4 (braid1 true)` | 23.1 | 3.1 |
 | `isNF 5 syl` (`syl_isNF`) | timeout (215 s, 23 GB) | 5.8 |
-| `LocalTyped EH3 5 syl` (`syl_localTyped`) | timeout (23 GB) | 44; 32 with the memo below |
+| `LocalTyped EH3 5 syl` (`syl_localTyped`) | timeout (23 GB) | 44; 32 with the memo below; 9.5 from the deepest points |
 
 The code checks (`*.check`) do not decode and are unchanged.
 
@@ -98,8 +98,7 @@ Each fast version is proved equal to its specification, which is unchanged:
 * `NormOps.iterL` (`Relative/Memo.lean`, `iterL_eq`): `normZM` with lists (`tab`) in place of
   `Vector.ofFn`.
 * `eqOpsF` (`eqOpsF_eq`) and `NbOps.iterC` (`iterC_eq`): take their arguments apart before the
-  work (`forceE` evaluates an embedding to a canonical term), so the work is keyed by stored
-  values.
+  work, so the work is keyed by stored values.
 * `nfF`, `sidesF`, `checkLocalF` (`Typing/Typed.lean`, `checkLocalF_eq : checkLocalF =
   checkLocal`); the `Decidable (LocalTyped P m d)` instance now evaluates `checkLocalF`.
 * Later (N5 memo): `NbOps.zzC` restricts the domain and codomain inside a pullback through
@@ -116,14 +115,29 @@ Each fast version is proved equal to its specification, which is unchanged:
   Points at singular top heights cost about three times as much as points at regular ones
   (4 × 35 of the 375 points, 2/3 of the time).
 
+* Later still (N5 one pass):
+  * `NbOps.zzC` keys each restriction and pullback by canonical terms: the call on the
+    rebuilt zigzag or map is the argument of a `match` (`obar`), so the kernel caches it under
+    that key, and embeddings are made canonical once, where `nbhd` and `pullback` return them
+    (`forceS`), not again at every level below (the old `forceE` was a third of the time of
+    cutting out).  `checkLocalF` on `syl`: 35 s to 27 s.
+  * `Typing/Cover.lean`, `localTyped_of_checkCover`: Dorn's cover argument. A typed point has a
+    typed neighbourhood (its normal form is that of the typed reference side,
+    `localTypedD_nf`), and every point of the down-set is typed as in it
+    (`localTypedD_cover`). So it suffices to check the deepest points (a singular height at
+    every level where there is one) and that their neighbourhoods cover all points. For `syl`:
+    8 points, which cover the 375. `syl_localTyped` takes 9.4–10.5 s on one core (median
+    9.4; decoding 1.3 s, cutting out the 8 neighbourhoods about 4 s, normalising them about
+    3.5 s), plus `syl_check` (8 s), which the cell needs anyway.
+
 The tests keep their Booleans (`isNF`, `sameNF` over `decD`, `nf`, `eqOps`) and prove them
 through `isNF_eq`/`sameNF_eq` and `decide +kernel` on the fast versions.
 
 ## Not done
 
-* Cutting out the neighbourhoods is now most of the time: about 1.5 ms of kernel time per
-  slice of a neighbourhood (15,412 slices in all), and restricting the whole decoded 5-cell
-  (796 slices) takes 4 s.  Nothing is shared between the neighbourhoods of different points
-  beyond identical restrictions.  In dimension 5 local typing (32 s) is still the slowest
-  check.
+* Cutting out and normalising the 8 deepest neighbourhoods is most of what remains: they are
+  the largest (about 2,000 level-0 cells each), and every cover contains them, because they
+  are the maximal points. The remaining cost is per operation (about 500 kernel unfoldings
+  for each restriction or pullback: `mapM` over ranges, `List.get` through `Fin.cast`,
+  decidable conditions), not repeated work.
 * The braids are written as codes, not with the `diagram internal` proof script.

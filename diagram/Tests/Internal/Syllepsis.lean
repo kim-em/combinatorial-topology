@@ -1,4 +1,5 @@
 import Diagram.Typing.Typed
+import Diagram.Typing.Cover
 import Diagram.Tactic.Internal
 
 /-!
@@ -117,7 +118,7 @@ example : (Diag.mk (braid1 true) [⟨K1 true, Rew.id 4⟩] : Diag 5).check EH3.s
 /-- The syllepsis: the braid passing `a` left of `b` to the braid passing it right. -/
 def syl : Diag 5 := Diag.mk (braid1 true)
   [⟨K1 true, Rew.id 4⟩, ⟨Rew.id 4, K2 true⟩, ⟨K2 false, Rew.id 4⟩, ⟨Rew.id 4, K1 false⟩]
-example : syl.check EH3.sig = .ok () := by decide +kernel
+theorem syl_check : syl.check EH3.sig = .ok () := by decide +kernel
 example : syl.tgt EH3.sig = .ok (braid1 false) := by decide +kernel
 
 /-- As a checked 5-cell. -/
@@ -184,7 +185,8 @@ example : LocalTyped EH3 4 (braid1 true) := by decide +kernel
 /-- The syllepsis is its own normal form. -/
 theorem syl_isNF : isNF 5 syl = true := (isNF_eq _ _).trans (by decide +kernel)
 
-/-- Every point of the syllepsis is locally typed. -/
-theorem syl_localTyped : LocalTyped EH3 5 syl := by decide +kernel
+/-- Every point of the syllepsis is locally typed: from its 8 deepest points, whose
+neighbourhoods cover all 375 points (`localTyped_of_checkCover`). -/
+theorem syl_localTyped : LocalTyped EH3 5 syl := localTyped_of_checkCover syl_check (by decide +kernel)
 
 end K1SyllepsisTest
