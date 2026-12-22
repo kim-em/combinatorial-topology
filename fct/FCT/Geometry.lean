@@ -56,6 +56,7 @@ public import FCT.Geometry.Blocks
 public import FCT.Geometry.KnottedCone
 public import FCT.Geometry.Rigidity
 public import FCT.Geometry.EpiMono
+public import FCT.Geometry.BlockDepth
 
 /-!
 # Geometric FCT
@@ -131,5 +132,6 @@ embedding braces and face blocks, DD Def 2.3.74, 2.3.101 and Constr 2.3.82, 2.3.
 (`FCT.Geometry.Blocks`); and the obstruction at the apex of a knotted cone, Wei's Rmk 3.27
 (`FCT.Geometry.KnottedCone`); and rigidity of natural transformations between 1-truss maps, DD
 Lemma 2.3.72 (`FCT.Geometry.Rigidity`); and the epi–mono factorisation of 1-truss maps, DD
-Lemma 2.3.69 (`FCT.Geometry.EpiMono`).
+Lemma 2.3.69 (`FCT.Geometry.EpiMono`); and the depth of an element of a closed tower as a sum of
+dimensions, DD Obs 2.3.78 (`FCT.Geometry.BlockDepth`).
 -/
