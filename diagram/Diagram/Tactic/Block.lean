@@ -54,6 +54,11 @@ action tactics:
 `exchange … past`, `collect scalars` and `… under action` are rejected in a monoidal block
 (`unsupported/action`), and `slide` in an action block (`unsupported/slide`).
 
+**Extension steps.**  A step of another syntax kind of `diagramConvStep` that has a tactic
+elaborator is run as that tactic on the block's current goal, which it must leave unchanged
+(checked).  The diagram editor's marker `diagram? [rules]` inside a block is one
+(`Diagram.Widget.diagramBlockMarker`).
+
 So every step is C2's step: a coherence factorisation, `congrArg` on an explicit one-hole
 whiskering context, the rule, and a redisplay by `monoidal` (or `bicategory`).  No new proof
 machinery is involved; the proof term is the one the layer tactics produce.
@@ -739,6 +744,11 @@ def actionOnly {α} (what : String) : TacticM α :=
 
 end ActionMode
 
+/-- The step kinds elaborated by the block itself; any other kind is an extension step. -/
+def builtinSteps : List SyntaxNodeKind :=
+  [``convSelect, ``convApply, ``convExchange, ``convSlide, ``convExchangePast, ``convCollect,
+   ``convApplyUnder, ``convExchangeUnder, ``convClose]
+
 /-- Elaborate a conventional block. -/
 @[tactic diagramConventional] def evalDiagramConventional : Tactic := fun stx => withMainContext do
     let t : Ident := ⟨stx[3]⟩
@@ -774,6 +784,13 @@ end ActionMode
     for st in steps do
       sel ← withRef st do
         let k := st.raw.getKind
+        unless builtinSteps.contains k do
+          if (tacticElabAttribute.getEntries (← getEnv) k).isEmpty then throwUnsupportedSyntax
+          let gs ← getGoals
+          evalTactic st
+          unless (← getGoals) == gs do
+            throwError "diagram [unsupported/syntax]: an extension step must leave the goal unchanged"
+          return sel
         let side? : Option (TSyntax ``diagSide) :=
           if st.raw[0].getNumArgs == 0 then none else some ⟨st.raw[0][0]⟩
         let optSel (n : Syntax) : Option (TSyntax `diagConvSel) :=

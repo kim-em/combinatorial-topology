@@ -23,7 +23,7 @@ counterpart, for manifold diagrams, of the book's result that polyhedral stratif
 
 The cube here is the sup-norm cube `[-1, 1]ⁿ` (`closedDisk n`) with boundary `diskBoundary n`;
 W uses `[0, 1]ⁿ` with its frontier.  The two are affinely equivalent.  W's `m = 0` case
-(`zero_dimensional`, by a point tower with prescribed positions) is not mirrored.
+(`zero_dimensional`) is `LSTower.framingExistence_zero` (FCT/Tangle/PointFraming.lean).
 
 Row GE19 of `docs/ReferenceResults.md`.
 -/
