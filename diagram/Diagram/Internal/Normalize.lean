@@ -24,12 +24,11 @@ label table (`labelLawful?`).
   the lawfulness of the label table as a Boolean too, so a certificate is one kernel evaluation.
 * `nfF` is N4's normal form `nfZ` (`nfZ_eq_nfF`), through N3's rigid normaliser
   (`Relative.normZ_rigid_eq_normalizeZ`).
-* `encO` / `encM` encode dense diagrams and maps of the label level as codes, in every dimension
-  (in dimensions one and two these are `enc1`/`encM1`/`enc2` of `Eval.Encode*`, which have
-  proofs; here there are none).  `nfCode? P.sig k d` is the encoded normal form.  It is used by
-  the `normalize internal` step of a `diagram internal` block, which certifies its output with
-  the Booleans above (the new code is `Normal` and `Equiv` to the old one), so nothing about
-  the encoder needs to be trusted.
+* `encAll` encodes dense diagrams and maps of the label level as codes, in every dimension
+  (`encO` on diagrams).  `nfCode? P.sig k d` is the encoded normal form.  On valid globular
+  data the encoder inverts decoding, and `nfCode?` is `Normal` and `Equiv` to its input
+  (`Diagram.Internal.NormalizeEncode`), which gives the certificate of the `normalize internal`
+  step of a `diagram internal` block.
 -/
 
 @[expose] public section

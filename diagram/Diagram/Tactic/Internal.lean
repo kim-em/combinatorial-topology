@@ -6,8 +6,8 @@ public meta import Diagram.Internal.Spec
 public import Diagram.Internal.Spec
 public meta import Diagram.Internal.Moves
 public import Diagram.Internal.Moves
-public meta import Diagram.Internal.Normalize
-public import Diagram.Internal.Normalize
+public meta import Diagram.Internal.NormalizeEncode
+public import Diagram.Internal.NormalizeEncode
 public meta import Diagram.Tactic.Profile
 public import Diagram.Tactic.Profile
 public meta import Diagram.Tactic.Template.Compile
@@ -643,28 +643,27 @@ def requireLawful (stx : Syntax) (P : CheckedPres) (Pname : Name) : TacticM Unit
 
 /-- The step `normalize internal` on the current `(n + 1)`-cell `c`: its encoded normal form,
 with a kernel-checked certificate `CodeEquiv P (n + 1) c c' ∧ CodeNormal P (n + 1) c'` added
-as an auxiliary theorem. -/
+as an auxiliary theorem.  The certificate is `of_nfCode?`: the kernel decodes and normalises
+`c` once.  The output is a checked code by `check_nfCode?`, so it is not checked again. -/
 def normalizeCell (stx : Syntax) (P : CheckedPres) (Pe : Expr) (Pname : Name) (n : Nat)
     (c : Diag (n + 1)) : TacticM (Diag (n + 1)) := do
   requireLawful stx P Pname
   let some c' := nfCode? P.sig (n + 1) c
     | throwErrorAt stx "diagram [shape/commute]: the current cell does not decode to a dense diagram"
-  unless isOk (c'.check P.sig) do
-    throwErrorAt stx "diagram [shape/commute]: the encoded normal form does not check: \
-      {repr (c'.check P.sig)} (an encoder bug; please report)"
+  unless validCodeB P.sig n c do
+    throwErrorAt stx "diagram [shape/commute]: the current cell does not decode to a valid dense \
+      diagram"
   let same := c' == c
-  unless normalB P.sig n c' && (same || equivB P.sig n c c') do
-    throwErrorAt stx "diagram [shape/commute]: the encoded normal form fails its certificate \
-      (an encoder bug; please report)"
   let k := toExpr (n + 1)
   let ce := toExpr c
   let ce' := toExpr c'
+  let eqv := mkApp4 (mkConst ``CodeEquiv) Pe k ce ce'
   let norm := mkApp3 (mkConst ``CodeNormal) Pe k ce'
-  let normPf := mkAppN (mkConst ``CodeNormal.of_check) #[Pe, toExpr n, ce', rflTrue, rflTrue]
-  let (ty, pf) := if same then (norm, normPf) else
-    let eqv := mkApp4 (mkConst ``CodeEquiv) Pe k ce ce'
-    let eqvPf := mkAppN (mkConst ``CodeEquiv.of_check) #[Pe, toExpr n, ce, ce', rflTrue, rflTrue]
-    (mkApp2 (mkConst ``And) eqv norm, mkApp4 (mkConst ``And.intro) eqv norm eqvPf normPf)
+  let someE := mkApp2 (mkConst ``Option.some [0]) (mkApp (mkConst ``Diag) k) ce'
+  let pf := mkAppN (mkConst ``of_nfCode?) #[Pe, rflTrue, toExpr n, ce, ce', rflTrue,
+    ← mkEqRefl someE]
+  let (ty, pf) := if same then (norm, mkApp3 (mkConst ``And.right) eqv norm pf) else
+    (mkApp2 (mkConst ``And) eqv norm, pf)
   try discard <| mkAuxTheorem ty pf
   catch ex => throwErrorAt stx "diagram [shape/commute]: the kernel rejects the certificate of \
       `normalize internal`: {ex.toMessageData}"

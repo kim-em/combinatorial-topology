@@ -93,23 +93,125 @@ example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ 
   diagram conventional using BraidedMonoidal
     decide braided
 
--- A double crossing is not the identity: refuted in the positive braid monoid.
+-- A double crossing is not the identity: refuted by Artin's action.
 /--
-error: diagram [decide/refuted]: the two sides are different positive braids: the class of the left side under far commutation and Yang–Baxter has 1 word(s) and does not contain the right side (certificate checked by `Diagram.Decide.Braid.not_equiv_of_refutes`)
+error: diagram [decide/refuted]: the two sides are different braids: Artin's action on the free group differs (checked by `Diagram.Decide.BraidGroup.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category
 -/
 #guard_msgs in
 example : (β_ X Y).hom ≫ (β_ Y X).hom = 𝟙 (X ⊗ Y) := by
   diagram conventional using BraidedMonoidal
     decide braided
 
--- With inverse crossings the class is infinite and nothing is refuted.
-/--
-error: diagram [unsupported/decide]: no decision in `braided`: the two sides are not equal up to interchange and Yang–Baxter moves (1 diagram(s) in the class), but they are not pure braids of one sign, and naturality, hexagons and cancellation of crossings are not searched
--/
-#guard_msgs in
+/-- Crossings of both signs: a crossing and its inverse cancel. -/
 example : (β_ X Y).hom ≫ (β_ X Y).inv = 𝟙 (X ⊗ Y) := by
   diagram conventional using BraidedMonoidal
     decide braided
+
+example : (β_ X Y).inv ≫ (β_ X Y).hom = 𝟙 (Y ⊗ X) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- `σ₁σ₂σ₁⁻¹ = σ₂⁻¹σ₁σ₂`: a mixed relation, which needs the half twist. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Z Y).inv ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Z Y).inv ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- `normalize braided` uses the same decision. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Z Y).inv ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Z Y).inv ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
+  diagram conventional using BraidedMonoidal
+    normalize braided
+
+/-- Compound strands are expanded first: `β_{X⊗Y,Z}` followed by its inverse. -/
+example : (β_ (X ⊗ Y) Z).hom ≫ (β_ (X ⊗ Y) Z).inv = 𝟙 _ := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- `σ₁σ₂⁻¹ ≠ σ₂⁻¹σ₁`, on one object.
+/--
+error: diagram [decide/refuted]: the two sides are different braids: Artin's action on the free group differs (checked by `Diagram.Decide.BraidGroup.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category
+-/
+#guard_msgs in
+example : (α_ X X X).inv ≫ (β_ X X).hom ▷ X ≫ (α_ X X X).hom ≫ X ◁ (β_ X X).inv =
+    X ◁ (β_ X X).inv ≫ (α_ X X X).inv ≫ (β_ X X).hom ▷ X ≫ (α_ X X X).hom := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- Four strands with three inverse crossings: `σ₃σ₂⁻¹σ₁⁻¹σ₂σ₁σ₂σ₃⁻¹ = σ₁`. -/
+example : X ◁ X ◁ (β_ X X).hom ⊗≫ X ◁ (β_ X X).inv ▷ X ⊗≫ (β_ X X).inv ▷ X ▷ X ⊗≫
+    X ◁ (β_ X X).hom ▷ X ⊗≫ (β_ X X).hom ▷ X ▷ X ⊗≫ X ◁ (β_ X X).hom ▷ X ⊗≫
+    X ◁ X ◁ (β_ X X).inv =
+    𝟙 (X ⊗ X ⊗ X ⊗ X) ⊗≫ (β_ X X).hom ▷ X ▷ X ⊗≫ 𝟙 (X ⊗ X ⊗ X ⊗ X) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- Naturality of the crossing with an atom of any arity (`Tests/Conventional/DecideCoupons.lean`). -/
+example {W : C} (f : X ⊗ Y ⟶ Z) : f ▷ W ≫ (β_ Z W).hom = (β_ (X ⊗ Y) W).hom ≫ W ◁ f := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- `side normalize braided` puts a braid in Garside's normal form, so equal braids get the same
+side form: here `σ₁σ₂σ₁⁻¹` and `σ₂⁻¹σ₁σ₂`. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Z Y).inv ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Z Y).inv ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
+  diagram conventional using BraidedMonoidal
+    lhs normalize braided
+    rhs normalize braided
+    normalize monoidal
+
+/-- A crossing followed by its inverse normalises to the identity. -/
+example : (β_ X Y).hom ≫ (β_ X Y).inv = 𝟙 (X ⊗ Y) := by
+  diagram conventional using BraidedMonoidal
+    lhs normalize braided
+    normalize monoidal
+
+/-- Negative powers of the half twist: `σ₁⁻¹σ₂⁻¹σ₁⁻¹ = σ₂⁻¹σ₁⁻¹σ₂⁻¹`, both normalised to `Δ⁻¹`. -/
+example : (α_ X X X).inv ≫ (β_ X X).inv ▷ X ≫ (α_ X X X).hom ≫ X ◁ (β_ X X).inv ≫
+      (α_ X X X).inv ≫ (β_ X X).inv ▷ X ≫ (α_ X X X).hom =
+    X ◁ (β_ X X).inv ≫ (α_ X X X).inv ≫ (β_ X X).inv ▷ X ≫ (α_ X X X).hom ≫
+      X ◁ (β_ X X).inv := by
+  diagram conventional using BraidedMonoidal
+    lhs normalize braided
+    rhs normalize braided
+    normalize monoidal
+
+/-- Strands carrying different objects, crossings of both signs (by reflection): on four strands,
+`σ₂σ₁⁻¹σ₃σ₂ = σ₂σ₃σ₁⁻¹σ₂`, after inserting and cancelling a pair. -/
+example {W : C} : 𝟙 (A ⊗ B ⊗ X ⊗ W) ⊗≫ A ◁ (β_ B X).hom ▷ W ⊗≫ (β_ X A).inv ▷ (B ⊗ W) ⊗≫
+      X ◁ A ◁ (β_ B W).hom ⊗≫ X ◁ (β_ A W).hom ▷ B ⊗≫ 𝟙 (X ⊗ W ⊗ A ⊗ B) =
+    𝟙 (A ⊗ B ⊗ X ⊗ W) ⊗≫ A ◁ (β_ B X).hom ▷ W ⊗≫ A ◁ X ◁ (β_ B W).hom ⊗≫
+      A ◁ X ◁ (β_ W B).hom ⊗≫ A ◁ X ◁ (β_ W B).inv ⊗≫
+      (β_ X A).inv ▷ (W ⊗ B) ⊗≫ X ◁ (β_ A W).hom ▷ B ⊗≫ 𝟙 (X ⊗ W ⊗ A ⊗ B) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+set_option diagram.braidReflect false in
+/-- The same, with every move replayed as a rewrite of the expression. -/
+example {W : C} : 𝟙 (A ⊗ B ⊗ X ⊗ W) ⊗≫ A ◁ (β_ B X).hom ▷ W ⊗≫ (β_ X A).inv ▷ (B ⊗ W) ⊗≫
+      X ◁ A ◁ (β_ B W).hom ⊗≫ X ◁ (β_ A W).hom ▷ B ⊗≫ 𝟙 (X ⊗ W ⊗ A ⊗ B) =
+    𝟙 (A ⊗ B ⊗ X ⊗ W) ⊗≫ A ◁ (β_ B X).hom ▷ W ⊗≫ A ◁ X ◁ (β_ B W).hom ⊗≫
+      A ◁ X ◁ (β_ W B).hom ⊗≫ A ◁ X ◁ (β_ W B).inv ⊗≫
+      (β_ X A).inv ▷ (W ⊗ B) ⊗≫ X ◁ (β_ A W).hom ▷ B ⊗≫ 𝟙 (X ⊗ W ⊗ A ⊗ B) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+set_option diagram.braidReflect false in
+/-- Side normal forms with every move replayed. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Z Y).inv ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Z Y).inv ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
+  diagram conventional using BraidedMonoidal
+    lhs normalize braided
+    rhs normalize braided
+    normalize monoidal
 
 end Braided
 

@@ -5,6 +5,11 @@ public import Diagram.Theory.Decide.Code
 public import Diagram.Theory.Decide.Closure
 public import Diagram.Theory.Decide.Planar
 public import Diagram.Theory.Decide.Braid
+public import Diagram.Theory.Decide.BraidGroup
+public import Diagram.Theory.Decide.BraidCat
+public import Diagram.Theory.Decide.Bead
+public import Diagram.Theory.Decide.Coupon
+public import Diagram.Theory.Decide.CouponLink
 
 /-!
 # Diagram.Theory.Decide — canonical codes and decisions (PLAN §7.2 N4)
@@ -20,4 +25,18 @@ public import Diagram.Theory.Decide.Braid
 * `Planar` (N5): layered diagrams modulo interchange, which is equality in the free strict
   monoidal category on opaque atoms: `decEquiv_spec`, `nf_eq_iff`, `not_equiv_of_refutes`.
 * `Braid` (N5): with Yang–Baxter on one crossing atom; complete for the positive braid monoid.
+* `BraidGroup` (N5): braid words of both signs; Artin's action on the free group respects the
+  braid relations (`act_eq_of_equiv`), which gives the refutation checker `not_equiv_of_refutes`.
+* `BraidCat` (N5): braid words as morphisms of a braided category on strands carrying any objects;
+  a checked list of braid moves proves an identity by one evaluation (`wordHom_heq_of_check`).
+* `Bead` (N5): braids with beads (atoms with one input and one output strand) under the braid
+  relations and naturality; equivalence is braid group equality of the braids plus equal beads on
+  every strand (`equiv_iff`), with the refutation checker `not_equiv_of_refutes`.
+* `Coupon` (N5): braided words on atoms of any arity under the braid relations, interchange and
+  naturality of bundle crossings; the reading in the free symmetric monoidal category is an
+  invariant (`eval_equiv`), which gives the refutation checker `not_equiv_of_refutes`.
+* `CouponLink` (N5): the reading of coupon words in graded modules with the braiding of a
+  bicharacter, which sees over and under: charges on the strands, conserved by the atoms, and the
+  phases of the crossings are an invariant (`link_equiv`), which gives the refutation checker
+  `Link.not_equiv_of_refutes`.
 -/
