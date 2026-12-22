@@ -132,6 +132,13 @@ theorem pre_iso {w : Word} (A : List Event) {es es' : List Event}
 
 end GSteps
 
+/-- An empty event list is typed when its word is. -/
+theorem nilOK {P : CheckedPres} {a b : Nat} {w : Word} (h : wEnd P a w = some b) :
+    seqOK P a b w [] := h
+
+/-- An empty event list ends at its word. -/
+theorem nilApply {P : CheckedPres} {w W : Word} (h : w = W) : seqApply P w [] = W := h
+
 section CtxConj
 
 variable (G) {a b x y : Nat} {w s U V Z F : Word} {E₁ E₂ : List Event}
@@ -154,8 +161,9 @@ theorem evalSeqTo_ctx₀ {U' V' w wb F : Word} {es : List Event} (hU' : wEnd P a
     (hb : seqOK P a b wb (shiftEvs U'.length es))
     (hFb : seqApply P wb (shiftEvs U'.length es) = U' ++ F ++ V') :
     G.evalSeqTo a b wb (U' ++ F ++ V') _ hb hFb =
-      G.ctx (E₁ := []) (E₂ := []) (seqOK.src_end P hb) hU' hV' (seqOK.src_end P h) hZ hwb
-        (wEnd_append₃ P hU' hZ hV') rfl (G.evalSeqTo x y w F es h hF) := by
+      G.ctx (E₁ := []) (E₂ := []) (nilOK (seqOK.src_end P hb)) hU' hV' (seqOK.src_end P h) hZ
+        (nilApply hwb) (nilOK (wEnd_append₃ P hU' hZ hV')) rfl
+        (G.evalSeqTo x y w F es h hF) := by
   have e : shiftEvs U'.length es = [] ++ (shiftEvs U'.length es ++ []) := by simp
   rw [G.evalSeqTo_congr e _ (e ▸ hb) _ (e ▸ hFb)]
   exact G.evalSeqTo_ctx (E₁ := []) (E₂ := []) _ hU' hV' _ hZ hwb _ rfl h hF _ _
@@ -174,18 +182,18 @@ def Whisk {w wb : Word} {es es' Es Es' : List Event} (s : G.GSteps x y w es es')
     (sb : G.GSteps a b wb Es Es') : Prop :=
   ∀ (hwb : wb = U' ++ w ++ V') (_he : Es = shiftEvs U'.length es)
     (_he' : Es' = shiftEvs U'.length es') (h : seqOK P x y w es) (hb : seqOK P a b wb Es)
-    {F : Word} (hF : seqApply P w es = F) (hFb : seqApply P wb Es = U' ++ F ++ V')
-    (hZ : wEnd P x F = some y),
+    {F Fb : Word} (hF : seqApply P w es = F) (hFb : seqApply P wb Es = Fb)
+    (hFbe : U' ++ F ++ V' = Fb) (hZ : wEnd P x F = some y),
     EqConj (sb.iso hb hFb).hom
-      (G.ctx₃ (E₁ := []) (E₂ := []) (seqOK.src_end P hb) hU' hV' (seqOK.src_end P h) hZ hwb
-        (wEnd_append₃ P hU' hZ hV') rfl (s.iso h hF).hom)
+      (G.ctx₃ (E₁ := []) (E₂ := []) (nilOK (seqOK.src_end P hb)) hU' hV' (seqOK.src_end P h) hZ
+        (nilApply hwb) (nilOK (wEnd_append₃ P hU' hZ hV')) (nilApply hFbe) (s.iso h hF).hom)
 
 theorem Whisk.refl {w wb : Word} (es Es : List Event) :
     Whisk hU' hV' (G := G) (refl w es) (refl wb Es) := by
-  intro hwb he _ h hb F hF hFb hZ
-  subst he
-  change EqConj (𝟙 _) (G.ctx₃ (E₁ := []) (E₂ := []) _ hU' hV' _ hZ hwb _ rfl (𝟙 _))
-  erw [ctx₃_id]
+  intro hwb he _ h hb F Fb hF hFb hFbe hZ
+  subst he hFbe
+  change EqConj (𝟙 _) (G.ctx₃ (E₁ := []) (E₂ := []) _ hU' hV' _ hZ _ _ _ (𝟙 _))
+  rw [ctx₃_id]
   exact EqConj.id (G.evalSeqTo_ctx₀ hU' hV' hwb h hF hZ hb hFb)
 
 theorem Whisk.trans {w wb : Word} {es es' es'' Es Es' Es'' : List Event}
@@ -193,13 +201,14 @@ theorem Whisk.trans {w wb : Word} {es es' es'' Es Es' Es'' : List Event}
     {sb' : G.GSteps a b wb Es' Es''} (hm : Es' = shiftEvs U'.length es')
     (h₁ : Whisk hU' hV' s sb) (h₂ : Whisk hU' hV' s' sb') :
     Whisk hU' hV' (s.trans s') (sb.trans sb') := by
-  intro hwb he he' h hb F hF hFb hZ
-  have e₁ := h₁ hwb he hm h hb hF hFb hZ
-  have e₂ := h₂ hwb hm he' (s.ok h) (sb.ok hb) ((s.tgt h).trans hF) ((sb.tgt hb).trans hFb) hZ
+  intro hwb he he' h hb F Fb hF hFb hFbe hZ
+  have e₁ := h₁ hwb he hm h hb hF hFb hFbe hZ
+  have e₂ := h₂ hwb hm he' (s.ok h) (sb.ok hb) ((s.tgt h).trans hF) ((sb.tgt hb).trans hFb) hFbe
+    hZ
   change EqConj ((sb.iso hb hFb).hom ≫ (sb'.iso (sb.ok hb) ((sb.tgt hb).trans hFb)).hom)
-    (G.ctx₃ (E₁ := []) (E₂ := []) _ hU' hV' _ hZ hwb _ rfl ((s.iso h hF).hom ≫
+    (G.ctx₃ (E₁ := []) (E₂ := []) _ hU' hV' _ hZ _ _ _ ((s.iso h hF).hom ≫
       (s'.iso (s.ok h) ((s.tgt h).trans hF)).hom))
-  erw [ctx₃_comp]
+  rw [ctx₃_comp]
   exact e₁.comp e₂
 
 theorem Whisk.ofEq {w wb : Word} {es es' Es Es' : List Event} (e : es = es') (e' : Es = Es') :
@@ -211,8 +220,8 @@ theorem Whisk.cons {w wb : Word} (x₀ X : Event) {es es' Es Es' : List Event}
     {s : G.GSteps x y (evApply P w x₀) es es'} {sb : G.GSteps a b (evApply P wb X) Es Es'}
     (hs : Whisk hU' hV' s sb) :
     Whisk hU' hV' (cons x₀ s) (cons X sb) := by
-  intro hwb he he' h hb F hF hFb hZ
-  subst hwb
+  intro hwb he he' h hb F Fb hF hFb hFbe hZ
+  subst hwb hFbe
   simp only [shiftEvs_cons, List.cons.injEq] at he he'
   obtain ⟨rfl, rfl⟩ := he
   obtain ⟨-, rfl⟩ := he'
@@ -225,7 +234,7 @@ theorem Whisk.cons {w wb : Word} (x₀ X : Event) {es es' Es Es' : List Event}
     ⟨hb.1, seqOK.src_end P hb.2⟩
   have hs₁ : wEnd P a (seqApply P (U' ++ w ++ V') [(x₀.1 + U'.length, x₀.2)]) = some b :=
     seqOK.src_end P hb.2
-  have e₁ := hs hwb' rfl rfl h.2 hb.2 hF hFb hZ
+  have e₁ := hs hwb' rfl rfl h.2 hb.2 hF hFb rfl hZ
   have L1 := pre_iso (w := U' ++ w ++ V') [(x₀.1 + U'.length, x₀.2)] sb hb hFb hZb
   have R1 := pre_iso (w := w) [x₀] s h hF hZ
   obtain ⟨p₁, q₁, c₁⟩ := G.ctx₃_ctx₃ (Epre := [(x₀.1 + U'.length, x₀.2)]) (U := []) (V := [])
@@ -252,8 +261,8 @@ theorem Whisk.swap {w wb : Word} (hk : k₁ + t₁.cospans.length ≤ k₂)
     (hK : K₁ + t₁.cospans.length ≤ K₂) (rest Rest : List Event) :
     Whisk hU' hV' (G := G) (w := w) (wb := wb) (GSteps.swap hst₁ hst₂ hk rest)
       (GSteps.swap hst₁ hst₂ hK Rest) := by
-  intro hwb he _ h hb F hF hFb hZ
-  subst hwb
+  intro hwb he _ h hb F Fb hF hFb hFbe hZ
+  subst hwb hFbe
   simp only [shiftEvs_cons, List.cons.injEq, Prod.mk.injEq, and_true] at he
   obtain ⟨rfl, rfl, rfl⟩ := he
   have hK' : k₁ + U'.length + t₁.cospans.length ≤ k₂ + U'.length := by omega
