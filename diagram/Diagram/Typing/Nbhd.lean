@@ -162,52 +162,74 @@ def NbOps.iter (L : Level) : (n : Nat) → NbOps (L.iter n)
 
 /-! ## Kernel-friendly operations
 
-The kernel memoises only syntactically equal terms, and the arguments of `restrictZ`,
-`pullbackZ` and `nbhdZ` arrive as unevaluated terms (`f.dom`, `X.reg i`, a computed
-embedding, ...).  `NbOps.zzC` first takes its arguments apart (`forceE` evaluates an
-embedding to a canonical term), so the work is keyed by stored values and each restriction
-is computed once.  This includes the restrictions of the domain and codomain inside a
-pullback (`pullbackZR` with `restrictZC`), which are then shared with the restrictions of
-the slices.  It is equal to `NbOps.zz` (`zzC_eq`, `iterC_eq`). -/
+The kernel memoises only syntactically equal terms: `whnf` caches the term it was called
+on, and an argument of a recursor (a `match`) is evaluated by such a call.  The arguments of
+`restrictZ`, `pullbackZ` and `nbhdZ` arrive as unevaluated terms (`f.dom`, `X.reg i`, a
+computed embedding, ...).  `NbOps.zzC` keys the work by canonical terms instead:
+
+* a zigzag or map is taken apart into its fields, and the call on the rebuilt value is the
+  argument of a `match` (`obar`), so it is evaluated, and cached, under that key;
+* embeddings are canonical where they are made: `nbhd` and `pullback` return their
+  embedding through `forceS`, which evaluates the window bounds and rebuilds the list of
+  sub-embeddings from their (already canonical) constructors.  Arguments are not forced
+  again, so each embedding is evaluated once, not at every level below it.
+
+Then the restriction of a slice and the restriction of the domain or codomain of a leg
+inside a pullback (`pullbackZR`) are one cached computation.  It is equal to `NbOps.zz`
+(`zzC_eq`, `iterC_eq`). -/
 
 /-- Evaluate a natural number, then continue with it. -/
 def forceN {α : Sort _} : Nat → (Nat → α) → α
   | 0, k => k 0
   | n + 1, k => k (n + 1)
 
-mutual
-/-- Evaluate an embedding to a canonical term, then continue with it. -/
-def forceE {α : Sort _} : Emb → (Emb → α) → α
-  | .pt, k => k .pt
-  | .win lo hi ss, k =>
-    forceN lo fun lo' => forceN hi fun hi' => forceEs ss fun ss' => k (.win lo' hi' ss')
-/-- `forceE` on a list. -/
-def forceEs {α : Sort _} : List Emb → (List Emb → α) → α
-  | [], k => k []
-  | e :: es, k => forceE e fun e' => forceEs es fun es' => k (e' :: es')
-end
-
 theorem forceN_eq {α : Sort _} (n : Nat) (k : Nat → α) : forceN n k = k n := by
   cases n <;> rfl
 
-mutual
-theorem forceE_eq {α : Sort _} : (e : Emb) → (k : Emb → α) → forceE e k = k e
-  | .pt, _ => rfl
-  | .win lo hi ss, k => by
-    simp only [forceE, forceN_eq, forceEs_eq ss]
-theorem forceEs_eq {α : Sort _} : (es : List Emb) → (k : List Emb → α) → forceEs es k = k es
-  | [], _ => rfl
-  | e :: es, k => by
-    simp only [forceEs, forceE_eq e, forceEs_eq es]
-end
+/-- The identity on `Option`, as a `match`: the kernel evaluates its argument by a separate,
+cached `whnf` call. -/
+def obar {α : Type} : Option α → Option α
+  | none => none
+  | some a => some a
 
-/-- `restrictZ`, taking the arguments apart first. -/
+theorem obar_eq {α : Type} (x : Option α) : obar x = x := by cases x <;> rfl
+
+/-- Rebuild one embedding from its constructor (its fields are kept as they are). -/
+def forceT {α : Sort _} : Emb → (Emb → α) → α
+  | .pt, k => k .pt
+  | .win a b c, k => k (.win a b c)
+
+/-- `forceT` along a list, rebuilding the list. -/
+def forceL {α : Sort _} : List Emb → (List Emb → α) → α
+  | [], k => k []
+  | e :: es, k => forceT e fun e' => forceL es fun es' => k (e' :: es')
+
+/-- Make an embedding canonical, given canonical sub-embeddings: evaluate the window bounds
+and rebuild the list of sub-embeddings. -/
+def forceS {α : Sort _} : Emb → (Emb → α) → α
+  | .pt, k => k .pt
+  | .win lo hi ss, k =>
+    forceN lo fun lo' => forceN hi fun hi' => forceL ss fun ss' => k (.win lo' hi' ss')
+
+theorem forceT_eq {α : Sort _} (e : Emb) (k : Emb → α) : forceT e k = k e := by
+  cases e <;> rfl
+
+theorem forceL_eq {α : Sort _} : (es : List Emb) → (k : List Emb → α) → forceL es k = k es
+  | [], _ => rfl
+  | e :: es, k => by simp only [forceL, forceT_eq, forceL_eq es]
+
+theorem forceS_eq {α : Sort _} (e : Emb) (k : Emb → α) : forceS e k = k e := by
+  cases e with
+  | pt => rfl
+  | win lo hi ss => simp only [forceS, forceN_eq, forceL_eq]
+
+/-- `restrictZ`, keyed by the fields of the zigzag. -/
 def restrictZC (O : NbOps L) (X : Zigzag L) (e : Emb) : Option (Zigzag L) :=
   match X with
-  | ⟨a, b, c, d, f⟩ => forceE e fun e' => restrictZ O ⟨a, b, c, d, f⟩ e'
+  | ⟨a, b, c, d, f⟩ => obar (restrictZ O ⟨a, b, c, d, f⟩ e)
 
 theorem restrictZC_eq (O : NbOps L) : restrictZC O = restrictZ O := by
-  funext X e; cases X; exact forceE_eq e _
+  funext X e; cases X; exact obar_eq _
 
 /-- `pullbackZ` with the restrictions of the domain and the codomain of `f` done by `R`.
 With `R = restrictZC O` they are keyed by stored values, as the restrictions of the slices
@@ -268,21 +290,45 @@ def pullbackZR (O : NbOps L) (R : Zigzag L → Emb → Option (Zigzag L)) (f : Z
 theorem pullbackZR_restrictZ (O : NbOps L) : pullbackZR O (restrictZ O) = pullbackZ O := by
   funext f e; cases e <;> rfl
 
-/-- `NbOps.zz`, taking the arguments apart first, with the restrictions inside `pullbackZ`
-through `restrictZC`. -/
+/-- `pullbackZ` with the restrictions inside done by `restrictZC` on a canonical embedding,
+returning a canonical embedding. -/
+def pullbackZC (O : NbOps L) (f : ZMap L) (e : Emb) : Option (Emb × ZMap L) :=
+  match pullbackZR O (fun X e => forceS e (restrictZC O X)) f e with
+  | some (e', g) => forceS e' fun e'' => some (e'', g)
+  | none => none
+
+theorem pullbackZC_eq (O : NbOps L) : pullbackZC O = pullbackZ O := by
+  funext f e
+  unfold pullbackZC
+  simp only [forceS_eq]
+  rw [show (fun X e => restrictZC O X e) = restrictZ O from restrictZC_eq O,
+    pullbackZR_restrictZ]
+  rcases pullbackZ O f e with _ | ⟨e', g⟩ <;> rfl
+
+/-- `NbOps.zz`, keyed by canonical terms (see above). -/
 def NbOps.zzC (O : NbOps L) : NbOps L.zz where
   restrict := restrictZC O
   pullback f e := match f with
-    | ⟨a, b, c, d, g, h⟩ => forceE e fun e' => pullbackZR O (restrictZC O) ⟨a, b, c, d, g, h⟩ e'
-  nbhd X p := match X with | ⟨a, b, c, d, f⟩ => nbhdZ O ⟨a, b, c, d, f⟩ p
+    | ⟨a, b, c, d, g, h⟩ => obar (pullbackZC O ⟨a, b, c, d, g, h⟩ e)
+  nbhd X p := match X with
+    | ⟨a, b, c, d, f⟩ =>
+      match nbhdZ O ⟨a, b, c, d, f⟩ p with
+      | some e => forceS e some
+      | none => none
 
 theorem NbOps.zzC_eq (O : NbOps L) : O.zzC = O.zz := by
   unfold NbOps.zzC NbOps.zz
-  rw [restrictZC_eq, pullbackZR_restrictZ]
+  rw [restrictZC_eq]
   congr 1
-  funext f e
-  cases f
-  exact forceE_eq e _
+  · funext f e
+    cases f
+    exact (obar_eq _).trans (congrFun (congrFun (pullbackZC_eq O) _) e)
+  · funext X p
+    cases X
+    show (match nbhdZ O _ p with | some e => forceS e some | none => none) = _
+    rcases nbhdZ O _ p with _ | e
+    · rfl
+    · exact forceS_eq e some
 
 /-- `NbOps.iter` through `NbOps.zzC`. -/
 def NbOps.iterC (L : Level) : (n : Nat) → NbOps (L.iter n)

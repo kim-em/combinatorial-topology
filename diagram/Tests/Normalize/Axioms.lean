@@ -479,6 +479,10 @@ open Diagram.Theory.Normalize
 #guard_msgs in
 #print axioms Diagram.Theory.Normalize.Relative.NormOps.iterL_eq
 
+/-- info: 'Diagram.Typing.localTyped_of_checkCover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Typing.localTyped_of_checkCover
+
 /-- info: 'K1SyllepsisTest.syl_isNF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms K1SyllepsisTest.syl_isNF
