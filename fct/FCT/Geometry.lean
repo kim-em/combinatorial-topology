@@ -80,6 +80,7 @@ public import FCT.Geometry.CollapseLinear
 public import FCT.Geometry.GradientEquivalence
 public import FCT.Geometry.SphereThin
 public import FCT.Geometry.CellThin
+public import FCT.Geometry.SectionSpacer
 
 /-!
 # Geometric FCT
@@ -187,5 +188,6 @@ framings as linear steps with the integral proframing, DD Obs 3.2.45 and Prop 3.
 (`FCT.Geometry.CollapseLinear`), and the gradient–integral equivalence of collapsible proframings
 and collapsible framings, DD Prop 3.2.50 (`FCT.Geometry.GradientEquivalence`), and PL spheres as
 pseudomanifolds, pure with every ridge in two facets (`FCT.Geometry.SphereThin`, importing only
-Tau Ceti), and the thinness of PL cellular posets (`FCT.Geometry.CellThin`).
+Tau Ceti), and the thinness of PL cellular posets (`FCT.Geometry.CellThin`), and the dichotomy of framed
+cells into section cells and spacer cells, DD Lemma 3.3.4 (`FCT.Geometry.SectionSpacer`).
 -/
