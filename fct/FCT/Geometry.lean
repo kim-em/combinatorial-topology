@@ -44,6 +44,8 @@ public import FCT.Geometry.BoundaryInterval
 public import FCT.Geometry.MarkedManifold
 public import FCT.Geometry.BoundaryCharts
 public import FCT.Geometry.ThinShellable
+public import FCT.Geometry.RayCertificate
+public import FCT.Geometry.ApexCertificate
 
 /-!
 # Geometric FCT
@@ -106,5 +108,8 @@ proper flat charts is a Mathlib topological manifold with boundary, with the exp
 boundary (`FCT.Geometry.MarkedManifold`, importing only Mathlib), so a compactified tangle is one
 (`FCT.Geometry.BoundaryCharts`); and shellings and Björner's thinness, with the two-element chain
 refuting thinness without the adjoined bottom and top (`FCT.Geometry.ThinShellable`, importing only
-Tau Ceti).
+Tau Ceti); and ray certificates, vertex vectors whose facets are separated pairwise or in convex
+position, making a linear cone injective on rays (`FCT.Geometry.RayCertificate`, importing only
+Mathlib), which at a cell of total dimension `0` make the lower link a standard sphere pair, by
+invariance of domain on the open cube (`FCT.Geometry.ApexCertificate`).
 -/
