@@ -209,9 +209,13 @@ REGRESSION_NOTE = (
     're-proof is one `diagram_exact` that names the laws used (`compatibility`: the '
     'compatibility law read backwards, with `tensorμ` unfolded into its middle crossing). R4: the '
     're-proof and the script are action-mode blocks (`Tests/Demos/R4.lean`, §1.5) and name no '
-    'layer; each of the three laws spends a header line and a `close` line, which is most of the '
-    'difference in lines (`Mod.scalarRestriction` itself, `smul := …` and its two fields, is not '
-    'counted on either side, since Mathlib\'s `where` lines are outside its regions). R5: the '
+    'layer; each of the three laws spends a header line and a `close` line, and `one_smul` and '
+    '`mul_smul` each spend a `collect scalars` line so that `IsMonHom` applies under the action: '
+    'eight lines of bookkeeping, against three lines of difference (`Mod.scalarRestriction` '
+    'itself, `smul := …` and its two '
+    'fields, is not counted on either side, since Mathlib\'s `where` lines are outside its '
+    'regions). The re-proof of `mul_smul` edits the right side only, one step fewer than the '
+    'script, and its `close` and collection over five layers cost the time. R5: the '
     're-proofs are shorter than the baselines, and the coherence factorisation of each step costs '
     'more than Mathlib\'s `simp`/`monoidal` there.')
 
