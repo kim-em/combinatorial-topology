@@ -48,6 +48,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Unit4.lean` | `lenS`, `lenT`, `SortedE`, `SideE`, `SL`, `TL`, `erEv_height`. `AgreeB`, `heightAux_drop`, `SideB`, `agree_of_posF`. `SortedC`, `spliceFwd_sorted`, `sortedE_of`, `sideE_of`, `sideB_of`, `heightAux_avoid`. `erH`, `heights_erase2`. |
 | `Diagram/Internal/Eval/Unit5.lean` | `withWord`, `heightsCode_avoid`, `Cell.dropUnit`. `spliceFwd_nomem`, `spliceBwd_nomem`, `slices_nomem`, `unitFree_of_resolved`. `evalCellH_heq_of_nf_unitFree`, `evalCellH_heq_of_nf`, `evalCellH_eq_of_equivalent_units`. |
 | `Diagram/Internal/Eval/Normal.lean` | `levelFree`, `uf2_dec`, `nfZ_eq_nf`, `decD_of_decV`, `eq_of_equivalent`, `Cell.ext_code`, `evalCellH_eq_of_equivalent`. |
+| `Diagram/Internal/Eval/GraySesqui.lean` | `GraySesqui` (Gray-enriched sesquicategories: hom Gray categories, strict Gray functors of whiskering by 1-cells), notations `⊴ ⊵ ⊴₃ ⊵₃ ⊴₄ ⊵₄`, `StrictGray4`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
@@ -63,6 +64,7 @@ exactly (§8).
 | `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
 | `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
 | `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it passes `bd3ReadB`, so the resolution theorem covers it. The 3-cell `θ` resolves into one merge cospan (a piece with a local height of two events); `θ` beside a passive bead on one source height and on two, disjoint, sorted and read back from their codes. |
+| `Tests/Internal/EvalGraySesqui.lean` | `StrictGray4` of a Gray category: its whiskering is the Gray whiskering and its 4-cells are equalities; a `GraySesqui` missing an axiom (negative test). |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -1146,6 +1148,26 @@ heights of several events. `Model3` moved from `Eval/Model3.lean` to `Eval/Model
 the steps. `SidesResolve4` (decided by `sidesResolve4B`) says that the sides of every
 4-dimensional declaration resolve. Under it each obligation is an equation
 (`Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`).
+
+## 8zf. Gray-enriched sesquicategories
+
+`Eval/GraySesqui.lean`.
+
+The target in dimension 4. In a Gray category the 3-cells of a hom `a ⟶ b` form a strict
+2-category, so two 3-cells composed along a 1-cell interchange strictly. In dimension 4 they
+interchange up to an invertible 4-cell (the interchanger of two 3-events), so each hom `a ⟶ b`
+must itself be a Gray category: 1-cells of `B` as objects, 2-cells as 1-cells, 3-cells as
+2-cells and 4-cells as 3-cells. `GraySesqui B` is this: a category `B`, a Gray category on each
+hom (`homCat`, `homGray`), and whiskering by 1-cells on 2-, 3- and 4-cells (`⊴ ⊵`, `⊴₃ ⊵₃`,
+`⊴₄ ⊵₄`), a strict functor of Gray categories, strictly associative and unital in the 1-cell.
+
+A structure over a `GrayCategory` cannot carry these 4-cells: its homs are strict Mathlib
+bicategories, where whiskering exchange holds on the nose. So `GraySesqui` is a separate class,
+and every Gray category is one, with 4-cells the equalities of 3-cells (`StrictGray4`).
+
+**Support boundary.** `GraySesqui` has no interchanger of two 2-cells along a 0-cell (a 3-cell,
+natural up to 4-cells). The values of 3-diagrams with interchanger steps or merge cospans need
+it; the 3-slices of the 4-diagrams evaluated here are lists of 3-generator events.
 
 ## 9. Not done (next deliveries)
 

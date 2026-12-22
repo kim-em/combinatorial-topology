@@ -56,6 +56,7 @@ public import Diagram.Internal.Eval.Sides
 public import Diagram.Internal.Eval.Resolve3Final
 public import Diagram.Internal.Eval.SpliceInv
 public import Diagram.Internal.Eval.MergeCoverTyped
+public import Diagram.Internal.Eval.GraySesqui
 
 /-!
 # Diagram.Internal.Eval — evaluation of internal diagrams in stated models (PLAN §7.1 K1)
@@ -70,5 +71,5 @@ equivalence on normal codes (`Eval.Normal`) and on codes with identity levels (`
 2-code (`Eval.Unit1`, `Eval.Unit2`, `Eval.UnitDec`) and from a resolved cell, and N4 equivalence
 on resolved cells with weak units (`Eval.Unit3`, `Eval.Unit4`, `Eval.Unit5`), and the encoding of
 dense diagrams and globular maps as codes (`Eval.Encode`, `Eval.EncodeM`, `Eval.Encode2`), with globular normal forms (`Eval.NfGlob`) and checked
-encodings (`Eval.EncodeCheck`), and evaluation through the normal form (`Eval.EvalNF`).  See `docs-notes/K1-eval.md`.
+encodings (`Eval.EncodeCheck`), and evaluation through the normal form (`Eval.EvalNF`), and Gray-enriched sesquicategories as the target in dimension 4 (`Eval.GraySesqui`). See `docs-notes/K1-eval.md`.
 -/
