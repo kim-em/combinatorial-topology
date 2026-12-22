@@ -28,11 +28,25 @@ the atoms; atoms are identified up to reducible defeq.
   one input wire passes down through a crossing of its input (an effect absorbs it), with
   interchanges to bring the crossing next to it.  Each slide is one `rewriteBlock` with the
   naturality rule, its bundle crossing expanded into crossings of strands.  The pushed sides are
-  then joined by coherence, by interchange, or by the class search with Yang–Baxter moves
-  (`decideLayered`).
+  then joined by coherence, or by interchange; or they are sorted by interchange (`CState.sort`:
+  atoms below the crossings they do not touch, the left one of two atoms first) and, when the
+  sorted sides have the same atoms at the same places, joined braid by braid between the atoms
+  (`blockJoin`: Garside's normal form, `decideBraidWords`); or by the class search with
+  Yang–Baxter moves (`decideLayered`).
 
-A positive answer is a proof and a negative one a checked certificate.  When the pushed sides
-differ only in their braiding the result is inconclusive.
+A positive answer is a proof and a negative one a checked certificate.  Otherwise the result is
+inconclusive.  The pushed and sorted form is not canonical:
+
+* an atom with at least two input and two output wires does not move, so a crossing of its whole
+  output bundle is not traded for one of its input bundle;
+* an atom without outputs and several inputs (a pairing) does not absorb a strand crossing its
+  whole input bundle, nor does an atom without inputs and several outputs (a copairing) absorb
+  one crossing its output bundle;
+* the sorting moves atoms past crossings as letters, not up to the braid relations: a crossing
+  that commutes with an atom only after a braid relation stays on its side, so braids that
+  differ by such a crossing moving past an atom are compared as different braids.  A canonical
+  form needs canonical coset representatives for the parabolic subgroups of the braid groups
+  between the atoms.
 -/
 
 public meta section
@@ -303,6 +317,88 @@ def CState.push (s : CState) (atoms : SynAtoms) : MetaM CState := do
       | _ => s.slide atoms i false true
   throwError "diagram: the push of the atoms through the crossings did not terminate"
 
+/-! ## Comparing the braids between the atoms -/
+
+/-- Should the letters `x` (below) and `y` (above) be exchanged when sorting: an atom goes below a
+crossing on other strands, and of two atoms on disjoint strands the left one goes first. -/
+def sortSwap (x y : CL) : Bool :=
+  match x, y with
+  | .cross .., .atom .. => x.pos + x.outs ≤ y.pos || y.pos + y.ins ≤ x.pos
+  | .atom .., .atom .. => y.pos + y.ins ≤ x.pos
+  | _, _ => false
+
+/-- Sort the letters by interchange (`sortSwap`), one `exchangeLayers` per exchange. -/
+def CState.sort (s : CState) (atoms : SynAtoms) : MetaM CState := do
+  let mut s := s
+  let cap := (s.w.size + 1) * (s.w.size + 1)
+  for _ in [0:cap] do
+    let some i := (List.range (s.w.size - 1)).find? fun i => sortSwap s.w[i]! s.w[i + 1]!
+      | return s
+    s ← s.exch atoms i
+  throwError "diagram: sorting the letters by interchange did not terminate"
+
+/-- The cuts of a word around its atoms: `0`, the index of each atom and the index after it, and
+the length of the word.  The pieces between consecutive cuts alternate: a braid (possibly empty),
+an atom, a braid, …, a braid. -/
+def cutsOf (w : Array CL) : Array Nat := Id.run do
+  let mut cs := #[0]
+  for h : i in [0:w.size] do
+    if w[i].isAtom then cs := (cs.push i).push (i + 1)
+  return cs.push w.size
+
+/-- `e` as the composite of its pieces between consecutive cuts: the pieces, and a proof of
+`e = p₀ ≫ (p₁ ≫ ⋯)`. -/
+def piecesOf (e : Expr) (cs : Array Nat) : MetaM (Array Expr × Expr) := do
+  let D ← reify e
+  let ls ← D.layers.toList.mapM (·.toExpr)
+  let (X, Y) ← homEnds e
+  let objs := ((← cs.mapM (midObject e)).set! 0 X).set! (cs.size - 1) Y
+  let mut ps := #[]
+  for i in [0:cs.size - 1] do
+    ps := ps.push (← glue objs[i]! objs[i + 1]! ((ls.drop cs[i]!).take (cs[i + 1]! - cs[i]!)))
+  let some last := ps.back? | throwError "diagram: internal error: no pieces"
+  let mut comp := last
+  for i in (List.range (ps.size - 1)).reverse do
+    comp ← mkAppM ``CategoryStruct.comp #[ps[i]!, comp]
+  return (ps, ← proveCoherent e comp)
+
+/-- From proofs `pᵢ = qᵢ`, a proof of `p₀ ≫ (p₁ ≫ ⋯) = q₀ ≫ (q₁ ≫ ⋯)`. -/
+def compCongr (ps pfs : Array Expr) : MetaM Expr := do
+  let some pf := pfs.back? | throwError "diagram: internal error: no pieces"
+  let mut pf := pf
+  let mut p := ps.back!
+  for i in (List.range (ps.size - 1)).reverse do
+    let a ← inferType ps[i]!
+    let b ← inferType p
+    let f ← withLocalDeclD `a a fun x => withLocalDeclD `b b fun y => do
+      mkLambdaFVars #[x, y] (← mkAppM ``CategoryStruct.comp #[x, y])
+    pf ← mkCongr (← mkCongrArg f pfs[i]!) pf
+    p ← mkAppM ``CategoryStruct.comp #[ps[i]!, p]
+  return pf
+
+/-- Join two sorted pushed sides with the same atoms at the same places: each braid between
+consecutive atoms is decided as a braid of single strands (`decideBraidWords`, Garside's normal
+form), each atom by coherence.  `none` if the atoms differ or a braid is not proved equal. -/
+def blockJoin (sl sr : CState) : MetaM (Option Expr) := do
+  let al := sl.w.filter (·.isAtom)
+  let ar := sr.w.filter (·.isAtom)
+  unless al == ar do return none
+  let cl := cutsOf sl.w
+  let cr := cutsOf sr.w
+  let (pl, hl) ← piecesOf sl.e cl
+  let (pr, hr) ← piecesOf sr.e cr
+  let mut pfs := #[]
+  for i in [0:pl.size] do
+    unless ← isDefEq (← inferType pl[i]!) (← inferType pr[i]!) do return none
+    if i % 2 == 1 || sl.w.extract cl[i]! cl[i + 1]! == sr.w.extract cr[i]! cr[i + 1]! then
+      pfs := pfs.push (← proveCoherent pl[i]! pr[i]!)
+    else
+      match ← decideBraidWords pl[i]! pr[i]! with
+      | some (.equal p) => pfs := pfs.push p
+      | _ => return none
+  let pm ← compCongr pl pfs
+  return some (← mkEqTrans (← mkEqTrans hl pm) (← mkEqSymm hr))
+
 /-! ## The decision -/
 
 /-- Decide `lhs = rhs` when both sides are braided words on atoms of any arity, with at least
@@ -340,13 +436,18 @@ def decideCoupons (lhs rhs : Expr) : MetaM (Option Decision) := do
   try
     return some (← join (← proveCoherentModExchange sl.e sr.e))
   catch _ => pure ()
+  let ql ← sl.sort atoms
+  let qr ← sr.sort atoms
+  if let some p ← (try blockJoin ql qr catch _ => pure none) then
+    let pf ← mkEqTrans (← mkEqTrans (← mkEqTrans pl ql.pf) p) (← mkEqSymm qr.pf)
+    return some (.equal (← mkEqTrans pf (← mkEqSymm pr)))
   match ← decideLayered sl.e sr.e (some (← crossingSign sl.e)) with
   | .equal p => return some (← join p)
   | .refuted _ | .inconclusive _ =>
     return some (.inconclusive m!"after pushing the atoms through the crossings by naturality, \
       the two sides are the same string diagram and their crossings carry the same phases, but \
-      their braidings are not matched by interchange and Yang–Baxter moves of one sign; equality \
-      of such braidings is not decided")
+      their braidings are not matched by interchange and Yang–Baxter moves of one sign, nor \
+      braid by braid between their atoms; equality of such braidings is not decided")
 
 /-- Decide `lhs = rhs` in `braided`: braids of single strands by `decideBraidWords`, braids with
 beads by `decideBeaded`, braided words on atoms of any arity by `decideCoupons`, otherwise

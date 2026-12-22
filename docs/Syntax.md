@@ -371,9 +371,15 @@ diagrams (atoms identified up to reducible defeq):
   proof pushes every atom with one output wire up through the crossings of
   its output, and every other atom with one input wire down through the crossings of its input
   (a unit or a counit absorbs the crossing), by naturality and interchange; the pushed sides are
-  then joined by coherence, interchange or the Yang–Baxter search below. When the sides are the
-  same string diagram with the same phases but the pushed braidings are not matched, the answer
-  is inconclusive.
+  then joined by coherence, interchange or the Yang–Baxter search below. Before the search, both
+  sides are sorted by interchange (atoms below the crossings they do not touch, the left one of
+  two atoms first); when the sorted sides have the same atoms at the same places, the braids
+  between consecutive atoms are decided one by one in the braid group, as above. When the sides
+  are the same string diagram with the same phases but the braidings are not matched, the answer
+  is inconclusive. The pushed form is not canonical: atoms with at least two inputs and two
+  outputs do not move, pairings and copairings do not absorb a strand crossing their whole
+  bundle, and a crossing that commutes with an atom only after a braid relation stays on its
+  side.
   Otherwise, `braided` is `planar` plus far commutation and Yang–Baxter on the crossings of the
   sign of the first one (`Diagram.Decide.Braid`), and a failure there is inconclusive.
 

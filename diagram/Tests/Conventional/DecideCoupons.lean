@@ -141,6 +141,37 @@ example (m : X ⊗ Y ⟶ Z) :
   diagram conventional using BraidedMonoidal
     normalize braided
 
+/-! ## Braids between the atoms -/
+
+/-- A crossing and its inverse cancel below a multiplication: the braids below the atom are
+equal in the braid group (Garside's normal form). -/
+example (m : X ⊗ X ⟶ Y) : (β_ X X).hom ≫ (β_ X X).inv ≫ m = m := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- The braid relation with mixed signs, below a three-input atom. -/
+example (m : X ⊗ X ⊗ X ⟶ Y) :
+    (β_ X X).inv ▷ X ⊗≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).hom ▷ X ⊗≫ m =
+      (α_ X X X).hom ≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).hom ▷ X ⊗≫ X ◁ (β_ X X).inv ⊗≫ m := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- Braids between atoms that do not move: each one is decided in its braid group. -/
+example (m : X ⊗ X ⊗ X ⟶ Y) (d : Y ⟶ X ⊗ X ⊗ X) :
+    (β_ X X).inv ▷ X ⊗≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).hom ▷ X ⊗≫ m ≫ d ⊗≫
+        X ◁ (β_ X X).hom ⊗≫ X ◁ (β_ X X).inv ⊗≫ m =
+      (α_ X X X).hom ≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).hom ▷ X ⊗≫ X ◁ (β_ X X).inv ⊗≫ m ≫ d ⊗≫ m := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- The atoms are sorted by interchange before the braids are compared: the counit goes first on
+both sides. -/
+example (m : X ⊗ X ⟶ Y) (c : Z ⟶ 𝟙_ C) :
+    c ▷ (X ⊗ X) ≫ (λ_ _).hom ≫ (β_ X X).hom ≫ (β_ X X).inv ≫ m =
+      Z ◁ ((β_ X X).inv ≫ (β_ X X).hom) ≫ Z ◁ m ≫ c ▷ Y ≫ (λ_ _).hom := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
 /-! ## Refutations and inconclusive answers -/
 
 -- Exchanging the inputs of a multiplication is a different string diagram.
@@ -220,7 +251,7 @@ example (c : 𝟙_ C ⟶ X ⊗ X) (e : X ⊗ X ⟶ 𝟙_ C) :
 
 -- A commutator of pure braids below a three-input atom: the phases do not see it.
 /--
-error: diagram [unsupported/decide]: no decision in `braided`: after pushing the atoms through the crossings by naturality, the two sides are the same string diagram and their crossings carry the same phases, but their braidings are not matched by interchange and Yang–Baxter moves of one sign; equality of such braidings is not decided
+error: diagram [unsupported/decide]: no decision in `braided`: after pushing the atoms through the crossings by naturality, the two sides are the same string diagram and their crossings carry the same phases, but their braidings are not matched by interchange and Yang–Baxter moves of one sign, nor braid by braid between their atoms; equality of such braidings is not decided
 -/
 #guard_msgs in
 example (m : X ⊗ X ⊗ X ⟶ Y) :
