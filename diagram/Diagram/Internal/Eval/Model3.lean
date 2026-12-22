@@ -1,6 +1,8 @@
 module
 
 public import Diagram.Internal.Eval.GrayEval
+public import Diagram.Internal.Eval.Height
+public import Diagram.Internal.Eval.Schedule
 
 /-!
 # Diagram.Internal.Eval.Model3 — stated models in dimension 3 (PLAN §7.1 K1)
@@ -9,8 +11,9 @@ A model of a checked presentation in dimension 3 is a Gray category (`Eval.Gray`
 for the generators of dimension `≤ 3`. Every 4-dimensional declaration and every relation of
 dimension `≤ 3` holds as an equation. 2-diagrams are evaluated as event lists (`Eval.GrayEval`).
 
-* `Bd3`, `bd3Ev?`: the declared boundary of a 3-generator, read as two event lists on its
-  declared source word (by `resolve`, so one event per height).
+* `Bd3`, `bd3Ev?`: the declared boundary of a 3-generator, read as two lists of heights on its
+  declared source word (by `resolveH`; a height may hold several events). Its event lists `es`
+  and `es'` are the heights flattened (`flat`, each height right to left).
 * A **3-event** `(j, k, i)` applies the 3-generator `i` to an event list `E`. It replaces the
   `|es|` events of `E` from position `j` by the target events `es'`, all shifted `k` letters to
   the right (`ev3OK`, `ev3Apply`). Its code is the atomic cospan of `i` shifted by `[j, k]`
@@ -57,8 +60,21 @@ def atom3 (i : Nat) : Option (Cospan (Rew 2)) :=
     | none => none
   | _ => none
 
-/-- The declared boundary of a 3-generator as event lists: the source word `w` from `a` to `b`,
-and typed event lists `es` and `es'` for the source and target 2-diagrams, with a common end. -/
+/-- The events of a height are left to right with disjoint source blocks, from offset `s` on. -/
+def HSorted : Nat → List Event → Prop
+  | _, [] => True
+  | s, e :: es => s ≤ e.1 ∧ HSorted (e.1 + srcLen P e.2) es
+
+instance instDecHSorted : (s : Nat) → (es : List Event) → Decidable (HSorted P s es)
+  | _, [] => isTrue trivial
+  | _, e :: es =>
+    have := instDecHSorted (e.1 + srcLen P e.2) es
+    inferInstanceAs (Decidable (_ ∧ _))
+
+/-- The declared boundary of a 3-generator as heights: the source word `w` from `a` to `b`,
+and typed heights `hs` and `hs'` for the source and target 2-diagrams, with a common end. A
+height lists its events left to right; the event lists `es` and `es'` apply each height right to
+left (`hes`, `hes'`: they are `flat hs`, `flat hs'`). -/
 structure Bd3 where
   /-- The start point of the source word. -/
   a : Nat
@@ -66,26 +82,37 @@ structure Bd3 where
   b : Nat
   /-- The source word. -/
   w : Word
-  /-- The events of the source 2-diagram. -/
+  /-- The heights of the source 2-diagram. -/
+  hs : List (List Event)
+  /-- The heights of the target 2-diagram. -/
+  hs' : List (List Event)
+  /-- The events of the source 2-diagram, each height right to left. -/
   es : List Event
-  /-- The events of the target 2-diagram. -/
+  /-- The events of the target 2-diagram, each height right to left. -/
   es' : List Event
+  hes : es = flat hs
+  hes' : es' = flat hs'
   ok : seqOK P a b w es
   ok' : seqOK P a b w es'
   tgt : seqApply P w es' = seqApply P w es
+  /-- The events of each source height are left to right and disjoint. -/
+  srt : ∀ h ∈ hs, HSorted P 0 h
+  /-- The events of each target height are left to right and disjoint. -/
+  srt' : ∀ h ∈ hs', HSorted P 0 h
 
-/-- Read the declared boundary of a 3-generator as event lists. -/
+/-- Read the declared boundary of a 3-generator as heights, each left to right and disjoint. -/
 def bd3Ev? (i : Nat) : Option (Bd3 P) :=
   match bd3 P .cell i with
   | some (s, t) =>
     match wEnd P s.src.src.gen.id s.src.cospans with
     | some b =>
-      match h₁ : resolve P s.src.src.gen.id b s.src.cospans s.cospans,
-        h₂ : resolve P s.src.src.gen.id b s.src.cospans t.cospans with
-      | some es, some es' =>
-        if ht : seqApply P s.src.cospans es' = seqApply P s.src.cospans es then
-          some ⟨s.src.src.gen.id, b, s.src.cospans, es, es', (resolve_sound P h₁).1,
-            (resolve_sound P h₂).1, ht⟩
+      match h₁ : resolveH P s.src.src.gen.id b s.src.cospans s.cospans,
+        h₂ : resolveH P s.src.src.gen.id b s.src.cospans t.cospans with
+      | some hs, some hs' =>
+        if ht : seqApply P s.src.cospans (flat hs') = seqApply P s.src.cospans (flat hs) ∧
+            (∀ h ∈ hs, HSorted P 0 h) ∧ ∀ h ∈ hs', HSorted P 0 h then
+          some ⟨s.src.src.gen.id, b, s.src.cospans, hs, hs', flat hs, flat hs', rfl, rfl,
+            (resolveH_sound P h₁).1, (resolveH_sound P h₂).1, ht.1, ht.2.1, ht.2.2⟩
         else none
       | _, _ => none
     | none => none
@@ -94,16 +121,16 @@ def bd3Ev? (i : Nat) : Option (Bd3 P) :=
 /-- `bd3Ev?` reads the declared boundary. -/
 theorem bd3Ev?_spec {i : Nat} {d : Bd3 P} (h : bd3Ev? P i = some d) :
     ∃ s t, bd3 P .cell i = some (s, t) ∧ d.a = s.src.src.gen.id ∧ d.w = s.src.cospans ∧
-      seqCode P d.es = some s.cospans ∧ seqCode P d.es' = some t.cospans := by
+      heightsCode P d.hs = some s.cospans ∧ heightsCode P d.hs' = some t.cospans := by
   unfold bd3Ev? at h
   split at h
   · rename_i s t hst
     split at h
     · split at h
-      · rename_i es es' h₁ h₂
+      · rename_i hs hs' h₁ h₂
         split_ifs at h with ht
         obtain rfl := Option.some.inj h
-        exact ⟨s, t, hst, rfl, rfl, (resolve_sound P h₁).2, (resolve_sound P h₂).2⟩
+        exact ⟨s, t, hst, rfl, rfl, (resolveH_sound P h₁).2, (resolveH_sound P h₂).2⟩
       · exact absurd h (by simp)
     · exact absurd h (by simp)
   · exact absurd h (by simp)

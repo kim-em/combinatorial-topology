@@ -104,8 +104,8 @@ example : tagged3BwdB K1EvalMonTest.Mon = true := by decide +kernel
 example : apex3B Bead3 = true := by decide +kernel
 example : apex3B K1EvalMonTest.Mon = true := by decide +kernel
 
-/-- The boundaries of the 3-generators read as one event per height (`Bd3Read`, K2's `hB3`), and
-the sides of the 3-dimensional declarations resolve into heights (`SidesResolve`). -/
+/-- The boundaries of the 3-generators read (`Bd3Read`, K2's `hB3`), and the sides of the 3-dimensional declarations resolve into heights
+(`SidesResolve`). -/
 example : bd3ReadB Bead3 = true := by decide +kernel
 example : bd3ReadB K1EvalMonTest.Mon = true := by decide +kernel
 example : sidesResolveB K1EvalMonTest.Mon = true := by decide +kernel

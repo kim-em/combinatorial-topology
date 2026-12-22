@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). In dimension 4, the target (Gray-enriched sesquicategories), 4-events on lists of 3-generator events, their values and `Model4` are defined (§8zf–§8zi); 4-diagrams are not yet read as 4-events. Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -25,7 +25,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/HeightSep.lean` | `sep_of_sortedE`, `sep_of_walkCheck`, `ResolutionH.sep`, `ResolutionH.steps_sched`. |
 | `Diagram/Internal/Eval/Gray.lean` | `GrayCategory` (mixin on a `Category`), notation `⊲ ⊳ ⊲₃ ⊳₃`, `whiskerLeft_of_eq_id`, `whiskerRight_of_eq_id`, `interchange_congr_left/right`, `interchange_id_left`, `interchange_id_right`. `thinHom`, `thinIso`, `thinBicategory`, `thinBicategory_strict`, `StrictGray` and its instance, `StrictGray.interchange_hom`. |
 | `Diagram/Internal/Eval/GrayEval.lean` | `gray_whiskerLeft_eqToHom`, `gray_eqToHom_whiskerRight`, `grayWhiskerWhisker`. `Gens2G`, `evalEv`, `evalEv_eq`, `evalSeq`, `evalSeq_append`, `evalEv_split`, `evalSeq_congrW`, `evalSeq_whisker`. `Gens2.toGray`, `Gens2.evalSeq_toGray`. |
-| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3`, `bd3Ev?`, `bd3Ev?_spec`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
+| `Diagram/Internal/Eval/Model3.lean` | `bd4`, `atom3`, `Bd3` (heights `hs`, `hs'` and their event lists `es`, `es'`), `bd3Ev?`, `bd3Ev?_spec`, `HSorted`. `Ev3`, `ev3At`, `ev3OK`, `ev3ApplyAt`, `ev3Apply`, `ev3Code`, `seq3OK`, `seq3Apply`, `seq3Code`, with the typing lemmas (`ev3At.split`, `ev3At.word`, `ev3At.apply_ok`, `ev3At.apply_tgt`, …). `Gens2G.evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`. `Gens3`, `Gens3.evalEv3`, `Gens3.evalSeq3`. |
 | `Diagram/Internal/Eval/Model3H.lean` | `Model3` (with `rel3` on heights and `eq4` on steps), `Model2.toModel3`. |
 | `Diagram/Internal/Eval/Sides.lean` | `SidesRes`, `SidesResolve`, `sidesResolveB`, `Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`, `Model3.rel3_of_sides`. `SidesRes4`, `SidesResolve4`, `sidesResolve4B`, `Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`. `Bd3Read`, `bd3ReadB`. |
 | `Diagram/Internal/Eval/Resolve3.lean` | `readEv3`, `readEv3_shift`, `Tagged3`, `tagged3B`, `tagged3_of_tagged3B`, `readEv3_ev3Code`, `ev3Code_inj`, `seq3Code_inj`. `decodeEv3`, `resolve3`, `resolve3_sound`, `resolve3_complete`. `Resolution3`, `Cell.resolve3?`, `Resolution3.ext_tagged`, `evalCell3`, `evalCell3_unique`. |
@@ -48,6 +48,13 @@ exactly (§8).
 | `Diagram/Internal/Eval/Unit4.lean` | `lenS`, `lenT`, `SortedE`, `SideE`, `SL`, `TL`, `erEv_height`. `AgreeB`, `heightAux_drop`, `SideB`, `agree_of_posF`. `SortedC`, `spliceFwd_sorted`, `sortedE_of`, `sideE_of`, `sideB_of`, `heightAux_avoid`. `erH`, `heights_erase2`. |
 | `Diagram/Internal/Eval/Unit5.lean` | `withWord`, `heightsCode_avoid`, `Cell.dropUnit`. `spliceFwd_nomem`, `spliceBwd_nomem`, `slices_nomem`, `unitFree_of_resolved`. `evalCellH_heq_of_nf_unitFree`, `evalCellH_heq_of_nf`, `evalCellH_eq_of_equivalent_units`. |
 | `Diagram/Internal/Eval/Normal.lean` | `levelFree`, `uf2_dec`, `nfZ_eq_nf`, `decD_of_decV`, `eq_of_equivalent`, `Cell.ext_code`, `evalCellH_eq_of_equivalent`. |
+| `Diagram/Internal/Eval/GraySesqui.lean` | `GraySesqui` (Gray-enriched sesquicategories: hom Gray categories, strict Gray functors of whiskering by 1-cells), notations `⊴ ⊵ ⊴₃ ⊵₃ ⊴₄ ⊵₄`, `StrictGray4`. |
+| `Diagram/Internal/Eval/SesquiEval.lean` | `Gens2S`, `evalEv`, `evalSeq`, `evalSeq_append`, `evalSeq_whisker`, `evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`; `Gens3S`, `evalEv3`, `evalSeq3`. `Gens2G.toSesqui`, `Gens2G.evalSeq_toSesqui`, `Gens2G.evalSeqTo_toSesqui`, `Gens3.toSesqui`. |
+| `Diagram/Internal/Eval/Ev3Whisker.lean` | `cx`, `cx_id`, `cx_comp'`, `cx_eqToHom`, `cx_comp`. `Ev3.shift`, `shiftEvs_take`, `shiftEvs_drop`, `ev3At_whisker`, `ev3ApplyAt_whisker`, `seq3_whisker`. `Gens2S.ctx₃_id`, `Gens2S.ctx₃_comp`, `Gens2S.ctx₃_ctx₃`, `Gens3S.evalEv3_eq`, `Gens3S.evalEv3_whisker`, `Gens3S.evalSeq3_whisker`. |
+| `Diagram/Internal/Eval/Model4.lean` | `atom4`, `Bd4`, `Bd4.blk`, `bd4Ev?`, `bd4Ev?_spec`, `Ev4`, `ev4At`, `ev4OK`, `ev4ApplyAt`, `ev4Apply`, `ev4Code`, `seq4OK`, `seq4Apply`, `seq4Code`, `seq3OK_append`, `seq3Apply_append`, `ev4At.blk`, `ev4At.apply_ok`, `ev4At.apply_tgt`. `Gens3S.evalSeq3_append`, `cx₄`, `Gens3S.blk4`, `Gens3S.blk4₄`, `Gens3S.ev4_src`, `Gens3S.ev4_tgt`, `Gens3S.evalEv4At`. `bd5`, `Gens4`, `Gens4.evalEv4`, `Gens4.evalSeq4`, `Model4`. |
+| `Diagram/Internal/Eval/GSortS.lean` | `Gens2S.evalSeqTo_append'`. `Gens2S.GSteps` (`refl`, `trans`, `ofEq`, `vac`, `pre`, `cons`, `app`, `swap`), `Gens2S.swapK`, `Gens2S.insSteps`, `Gens2S.sortSteps`. `Gens2S.ctrIsoLf`, `Gens2S.ctrIso`. |
+| `Diagram/Internal/Eval/MergeValS.lean` | `Gens2S.ctx_split`, `Gens2S.inCtx`. `Gens3S.sortIso`, `Gens3S.mid_tgt`, `Gens3S.mergeMid`, `Gens3S.mergeVal`, `Gens3S.segsVal`, `Gens3S.mstepVal`, `Gens3S.evalSteps`, `Gens3S.evalCell3H`, `Gens3S.evalCell3H_unique`. |
+| `Diagram/Internal/Eval/GrayCohS.lean` | `grayWL₃Iso`, `grayWR₃Iso`, `conjIso`, `grayFarIso`, `gray_stretch`. `ev3At.stretch`, `stretch_apply`, `pairE₂'`, `pair_ok₂`, `pair_ok₁`, `pair_end`, `pair_apply₁₂`. `Gens2S.farIchg`, `Gens2S.evalEv3At_inCtx`, `Gens2S.ichgEv3`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
@@ -62,6 +69,12 @@ exactly (§8).
 | `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
 | `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
 | `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
+| `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it passes `bd3ReadB`, so the resolution theorem covers it. The 3-cell `θ` resolves into one merge cospan (a piece with a local height of two events); `θ` beside a passive bead on one source height and on two, disjoint, sorted and read back from their codes. |
+| `Tests/Internal/EvalGraySesqui.lean` | `StrictGray4` of a Gray category: its whiskering is the Gray whiskering and its 4-cells are equalities; a `GraySesqui` missing an axiom (negative test). |
+| `Tests/Internal/EvalSesqui.lean` | `Mon`'s Gray model read in `StrictGray4`: the same values of event lists, and the associator as a 3-event in context. |
+| `Tests/Internal/EvalModel4.lean` | `inv : assoc ; assoc' ⇛ id`: its boundary as heights and 3-events, the 4-event in context at an event offset and at a letter offset, a wrong offset rejected (kernel `decide`); the values of a 4-event and of a list of 4-events in every `Gens4`; a `Model4` without its obligations (negative test). |
+| `Tests/Internal/EvalMergeS.lean` | In every `GraySesquiI`: the contraction of `a ; b` in both orders, the sort and the merge cospan of θ beside a bead, the half braid resolved into steps (independent of the resolution). The interchange contraction and the half braid in `StrictGray4` of a Gray category and in `Shift4`. |
+| `Tests/Internal/EvalGrayCohS.lean` | θ on both beads of `beads`: the two 3-events in the other order, both orders ending at both beads `β`, and the interchanger of their values in every Gray-enriched sesquicategory and in `Shift4`. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -494,11 +507,11 @@ The composition law (`evalSeq_append`) and the whiskering coherence law (`evalSe
 as in a strict 2-category; their proofs use only the strict whiskering laws. In `StrictGray B`
 the values are those of `Gens2` in `B` (`Gens2.evalSeq_toGray`).
 
-*3-generators.* `bd3Ev?` reads the declared boundary of a 3-generator as two event lists on its
-declared source word, with `resolve` (one event per height). A 3-generator whose boundary has a
-height of several events has no reading and cannot be interpreted. `Gens3` assigns each
-3-generator a 3-cell between the values of its two event lists, both ending at the same word
-(`evalSeqTo`).
+*3-generators.* `bd3Ev?` reads the declared boundary of a 3-generator as two lists of heights on
+its declared source word, with `resolveH` (§8zc; originally `resolve`, one event per height).
+Each list of heights gives an event list, each height right to left (`Bd3.es = flat Bd3.hs`).
+`Gens3` assigns each 3-generator a 3-cell between the values of its two event lists, both ending
+at the same word (`evalSeqTo`).
 
 *3-events.* A 3-event `(j, k, i)` on an event list `E` replaces the events of `E` from position
 `j` that are the source events of `i` shifted by `k`, with the target events shifted by `k`
@@ -705,20 +718,24 @@ and nothing else.
 
 *Data* (`MergeG`). The cone index `j`, the number `n` of source heights, the leg (`back`), and
 the items left to right (`MItem`). Each item is at its offset in `W₀`, the source word of the
-cone. A passive event `ev off i h` is on source height `h`. The `m`-th declared source event of a
-3-cell `cell off g hts` (in `bd3Ev?` order) is on source height `hts[m]`. The source heights are
-computed from the items, not given (`MergeG.src`). `MergeG.gens` lists the 3-cells.
+cone. A passive event `ev off i h` is on source height `h`. The `m`-th declared source height of
+a 3-cell `cell off g hts` (`Bd3.hs`, which may hold several events) is part of the source height
+`hts[m]`. The source heights are computed from the items, not given (`MergeG.src`).
+`MergeG.gens` lists the 3-cells.
 
-*Pieces* (`MItem.piece`). Each item is a local cone. A passive event with cospan `c` is the
-trivial cone with source `[c]`, target `c`, `reg = [c.fwd, c.bwd]` and `sing = [id]`. A 3-cell is
-the forward cone of its atomic 3-cone, or in a backward leg the backward cone, whose source
-events are `es'`.
+*Pieces* (`MItem.piece`). Each item is a local cone with local heights (`MPiece.lh`, one list of
+events per local source height; `MPiece.evs = flat lh`). A passive event with cospan `c` is the
+trivial cone with source `[c]`, target `c`, `reg = [c.fwd, c.bwd]`, `sing = [id]` and the one
+local height `[(0, i)]`. A 3-cell is the forward cone of its atomic 3-cone, with local heights
+`hs`, or in a backward leg the backward cone, with `hs'`. Local lengths: `eLen e` after `e` local
+events, `regLen m = eLen (evc m)` after the first `m` local heights, and `singLen m`, where the
+block of each event of the local height `m` is one letter.
 
 *Code* (`MergeG.cone`). Every witness is the pieces' local witnesses side by side (`splice`).
 Each is shifted to its offset in the witness's source slice, which is its offset in `W₀` plus
 the change of length of the pieces to its left.
 
-- At the regular slice `k`, a piece at stage `m` (that many of its heights below `k`)
+- At the regular slice `k`, a piece at stage `m` (that many of its local heights below `k`)
   contributes `reg[m]`.
 - At the singular slice of height `k`, it contributes `sing[m]` if `k` is its own height, and
   `reg[m]` otherwise.
@@ -731,7 +748,7 @@ For two passive events this is `Ctr.code` (`Ctr.code_toMergeG`).
 
 - every item is well formed;
 - the blocks in `W₀` are disjoint and left to right;
-- each item's heights increase, one per local event, and are below `n`;
+- each item's heights increase, one per local height, and are below `n`;
 - every source height carries an event.
 
 K2's `cone3_classify` produces a disjoint merge cone for every cone of a checked, locally typed
@@ -901,9 +918,11 @@ where the pieces to its left are at their stages.
   of them lies right of the event's target block, because the blocks are disjoint and left to
   right and the local event lies in its local word (`MPiece.LocOK`, from the typing of the
   declared boundary, `Bd3.ok`).
-* A height inserts its events left to right (`sort_height`): the stage of a piece at height `k`
-  rises by one exactly when `k` is one of its heights (`MPiece.stage_succ`, the heights being
-  strictly increasing).
+* A height inserts its events left to right (`sort_height`). A piece whose local height `m` is at
+  height `k` inserts that local height's events one by one (`insert_chunk`): its event stage
+  goes from `est (k + 1)` down to `est k`, where `est k = evc (stage k)` counts the events of its
+  local heights below `k` (`MPiece.est_succ`, the heights being strictly increasing). The states
+  between are `chSt`.
 * At the bottom every stage is zero, and `canonK` is `canon` (`canonK_zero`).
 
 ## 8t. Cone-level parts of the one-cospan lemma
@@ -967,11 +986,13 @@ of the forward cone carry back to the source heights of the forward cone.
 
 `MergeG.heightCode_heightAt`: for a disjoint merge cone, the code of source height `k`
 (`heightAt`) is the splice of the pieces' local height codes (`MPiece.locCode`: the code of the
-piece's event at `k`, in local coordinates, or the identity). The forward leg is spliced with the
-local lengths below the height (`regLen (stage k)`), and the backward leg with those above it
-(`regLen (stage (k + 1))`). The offsets agree because the change of length of each local event is
-that of its declared boundary (`MPiece.regLen_succ`). This is the source side of the code of a
-merge cone as a splice, which K2's `MergeCover` uses.
+piece's local height at `k`, in local coordinates, or the identity). The forward leg is spliced
+with the local lengths below the height (`regLen (stage k)`), and the backward leg with those
+above it (`regLen (stage (k + 1))`). A local height shifted to its place has the local code
+shifted (`heightAux_shift`); this needs its events left to right and disjoint (`HSorted`, which
+`bd3Ev?` checks, `Bd3.srt`). The offsets agree because the change of length of each local height
+is that of its declared boundary (`MPiece.eLen_chunk`). This is the source side of the code of
+a merge cone as a splice, which K2's `MergeCover` uses.
 
 ## 8x. The windows of the 3-cells, from the checker
 
@@ -1095,9 +1116,13 @@ the source word of the source, with the same final word (`SidesRes`). Under it, 
 declaration's obligation is an equation (`Model2.eq3_of_sides`, `Model2.eq3_nonvacuous`,
 `Model3.rel3_of_sides`).
 
-3-generators are still read with one event per height (`bd3Ev?`). A 3-generator whose boundary
-has a height of several events has no reading. K2's `hB3` (`Bd3Read`, `bd3ReadB`) excludes it
-(§9).
+3-generators are read into heights (`bd3Ev?`, by `resolveH`). A boundary height may hold
+several events; the generator's value in a `Gens3` is a 3-cell between the values of the heights
+flattened (`Bd3.es = flat Bd3.hs`, each height right to left), as for the sides of `eq3`. For
+example (`Tests/Internal/EvalLocal3.lean`), `θ : α ⊗ α ⇛ id` has a value, and `Model2.toModel3`
+makes it the obligation that the height is the identity. K2's `hB3` (`Bd3Read`, `bd3ReadB`) now
+says that every boundary reads into heights, and the merge cones hold such generators as pieces
+with local heights (§8n, §8zd).
 
 ## 8zd. The resolution theorem in dimension 3, final form
 
@@ -1109,7 +1134,16 @@ classification of its cones is K2's `cone3_classify_typed`. The resolution of it
 `source_resolves` (§8za). The hypotheses on the presentation are decidable checks: lawful labels,
 normal and unit-free atomic cones (`LabelLawful`, `ConesNormal`, `ConesUF`), typed declared
 boundaries matching the atomic cones (`BdTyped`, `AtomBdry`, `AtomCone`, `Atom1Letter`), readable
-3-generator boundaries (`hB3`), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+3-generator boundaries (`hB3`, read into heights, a height holding any number of events), tags (`Tagged`, `Tagged3`, `Tagged3Bwd`) and apexes (`Apex3`).
+
+The local slices of a 3-cell piece (`cell_local`, `Eval/PieceLocal.lean`) come from its declared
+boundary read into heights. The code of a height contracts the source block of each event to one
+letter in its forward leg and expands it to the target block in its backward leg
+(`heightAux_len`), so the slices of the code of a list of heights change length by the heights'
+events (`slices_heights`): the singular slice `m` has length `regLen m + |h| - Σ src`, and the
+regular slice `m + 1` follows by `MPiece.regLen_height` (from `eLen_chunk`). An earlier form
+assumed one event per boundary height (`Bd3Single`) and read the slices from event lists
+(`slices_seq`).
 
 ## 8ze. The obligations of 4-dimensional declarations
 
@@ -1125,12 +1159,215 @@ the steps. `SidesResolve4` (decided by `sidesResolve4B`) says that the sides of 
 4-dimensional declaration resolve. Under it each obligation is an equation
 (`Model3.eq4_of_sides`, `Model3.eq4_nonvacuous`).
 
+## 8zf. Gray-enriched sesquicategories
+
+`Eval/GraySesqui.lean`.
+
+The target in dimension 4. In a Gray category the 3-cells of a hom `a ⟶ b` form a strict
+2-category, so two 3-cells composed along a 1-cell interchange strictly. In dimension 4 they
+interchange up to an invertible 4-cell (the interchanger of two 3-events), so each hom `a ⟶ b`
+must itself be a Gray category: 1-cells of `B` as objects, 2-cells as 1-cells, 3-cells as
+2-cells and 4-cells as 3-cells. `GraySesqui B` is this: a category `B`, a Gray category on each
+hom (`homCat`, `homGray`), and whiskering by 1-cells on 2-, 3- and 4-cells (`⊴ ⊵`, `⊴₃ ⊵₃`,
+`⊴₄ ⊵₄`), a strict functor of Gray categories, strictly associative and unital in the 1-cell.
+
+A structure over a `GrayCategory` cannot carry these 4-cells: its homs are strict Mathlib
+bicategories, where whiskering exchange holds on the nose. So `GraySesqui` is a separate class,
+and every Gray category is one, with 4-cells the equalities of 3-cells (`StrictGray4`).
+
+**Support boundary.** `GraySesqui` has no interchanger of two 2-cells along a 0-cell (a 3-cell,
+natural up to 4-cells). The values of 3-diagrams with interchanger steps or merge cospans need
+it; it is the extra structure `GraySesquiI` (§8zk). The 3-slices of the 4-diagrams evaluated
+here are lists of 3-generator events.
+
+## 8zg. 2-diagrams and 3-events in a Gray-enriched sesquicategory
+
+`Eval/SesquiEval.lean`.
+
+`Gens2S` and `Gens3S` are `Gens2G` and `Gens3` with values in a `GraySesqui`. The values of
+events, event lists, 2- and 3-cells in context and 3-events (`evalEv`, `evalSeq`, `evalSeqTo`,
+`ctx`, `ctx₃`, `evalEv3`, `evalSeq3`) are defined as in `Eval/GrayEval.lean` and
+`Eval/Model3.lean`, one level up: 3-cells are whiskered by 1-cells (`⊴₃`, `⊵₃`) and by 2-cells
+in the hom Gray categories (`⊲`, `⊳`). The composition and whiskering coherence laws of event
+lists (`evalSeq_append`, `evalSeq_whisker`) and `evalSeqTo_ctx` hold with the same proofs. A
+Gray model is a model in `StrictGray4` with the same values of event lists
+(`Gens2G.evalSeq_toSesqui`, `Gens3.toSesqui`).
+
+## 8zh. Whiskering coherence for 3-events
+
+`Eval/Ev3Whisker.lean`.
+
+A list of 3-events on `E₀` (on the word `s`), shifted into `Epre ++ shift E₀ ++ Epost` (on
+`U s V`, `Ev3.shift`), stays typed and acts inside its block (`seq3_whisker`). Its value is the
+value of the list on `E₀` in context, `ctx₃` (`Gens3S.evalSeq3_whisker`; one 3-event:
+`Gens3S.evalEv3_whisker`). This is the 3-event form of `evalSeq_whisker`, and it gives the
+source of a 4-event: the shifted source of its 4-generator, in context.
+
+The proof is `cx_comp`: a 3-cell in context, in context again, is the 3-cell in the composite
+context, up to `eqToHom`. Both sides are normalised by the strict laws of whiskering by 1-cells
+(it is a strict Gray functor) and of the hom Gray categories. `simp` does not rewrite the
+`eqToHom` 2-cells by which 3-cells are whiskered (they are dependent arguments), so whiskerings
+are first merged (`gray_whiskerLeft_whiskerLeft`) and the two sides compared by a congruence
+lemma (`gray_whisk_cancel`).
+
+## 8zi. 4-events and models in dimension 4
+
+`Eval/Model4.lean`.
+
+The 4-diagrams evaluated here have 3-slices that are lists of 3-generator events, as §8i first
+evaluated 3-diagrams whose 2-slices are event lists. The declared boundary of a 4-generator
+(`Bd4`, read by `bd4Ev?`) is the heights of the source 2-diagram of its source and its two
+sides as typed lists of 3-events on their events, with a common end (`tgt`). A 4-event
+`(p, j, k, i)` replaces the 3-events of the source side of `i`, shifted by `j` events and `k`
+letters, from position `p` of a list of 3-events, by those of the target side (`ev4Apply`). The
+event list at position `p` must have the source events of `i` at `(j, k)`: `ev4At` says this by
+`ev3At` for the source 2-diagram of `i`, read as the boundary of an identity 3-generator
+(`Bd4.blk`). Its code is the atomic cone of `i` shifted by `[p, j, k]` (`ev4Code`).
+
+`Gens4` gives each 4-generator a 4-cell from the value of its source side to the value of its
+target side (transported to a common end). The value of a 4-event (`Gens3S.evalEv4At`) is the
+generator in context (`cx₄`, whiskered by the values of the words and events around its block),
+whiskered in the hom Gray category by the values of the 3-events before and after it. Its source
+and target are the values of the two lists of 3-events by the composition law for lists of
+3-events (`evalSeq3_append`) and the whiskering coherence law (`evalSeq3_whisker`, §8zh)
+(`ev4_src`, `ev4_tgt`). `Gens4.evalSeq4` composes the values of a list of 4-events.
+
+`Model4` asks for the relations of dimensions 1–4 as equations (4-relations on the resolutions
+of their sides into 3-events) and for every 5-dimensional declaration as an equation between
+the values of the resolutions of its sides into 4-events (`eq5`, through `seq4Code`, as the
+first form of `Model3.eq4`). 4-diagrams are read as 4-events in §8zj.
+
+## 8zj. Reading 4-diagrams as 4-events
+
+`Eval/Resolve4.lean`.
+
+As §8j one dimension up. `readEv4` reads a cospan of a 4-diagram: its single forward cone gives
+the 3-event position `p`, and `readEv3` of the cone's target gives `(j, k, i)`. `decodeEv4`
+keeps the result only if its code (`ev4Code`) is the cospan. Under `Tagged4` (decided by
+`tagged4B`: every atomic 4-cone reads as its own generator at `(0, 0, 0)`) the code determines
+the 4-events (`seq4Code_inj`). `resolve4` decodes the cospans one by one from a list of 3-events
+on an event list, checking each 4-event (`ev4OK`); it is sound (`resolve4_sound`) and, in the
+tagged case, complete (`resolve4_complete`).
+
+A `Resolution4` of a checked 4-cell `S ⇛ T` is the heights of the source 2-diagram of `S`, the
+3-events of `S` and typed 4-events forming the code of the cell, ending at the 3-events of `T`.
+`Cell.resolve4?` finds one with `resolveH`, `resolve3` and `resolve4`. On a presentation tagged
+in dimensions 2, 3 and 4 a checked 4-cell has at most one resolution
+(`Resolution4.ext_tagged`), and `resolve4?` finds every one (`Cell.resolve4?_eq`). Its value in
+a `Gens4` (`evalCell4`, the value of the list of 4-events) therefore depends only on the code
+(`evalCell4_unique`).
+
+This is the resolution theorem in dimension 4 for the 4-diagrams of §8zi: those whose 3-slices
+are lists of 3-generator events, each read as a 3-event with one forward cone.
+
+## 8zk. The interchanger of 2-cells along a 0-cell
+
+`Eval/GraySesquiI.lean`, `Eval/IchgS.lean`.
+
+`GraySesquiI B` is extra structure on a `GraySesqui B`: the interchanger
+`ι α β : α ⊵ g ≫ f' ⊴ β ≅ f ⊴ β ≫ α ⊵ g'` of two 2-cells along a 0-cell, an invertible 3-cell
+(an isomorphism in the hom Gray category of `a ⟶ c`), and its naturality in 3-cells as
+invertible 4-cells (`ιL`, `ιR`), in place of the naturality equations of a Gray category. The
+laws that hold strictly are those of a Gray interchanger, as equations of 3-cells: the
+interchanger of a composite in each variable (`ι_comp_left`, `ι_comp_right`) and of whiskered
+2-cells (`wl₃_ι`, `ι_wr_left`, `wr₃_ι`). A Gray category is a `GraySesquiI` (`StrictGray4`): `ι`
+is its interchanger, and `ιL`, `ιR` are its naturality equations.
+
+The values of §8k carry over (`Eval/IchgS.lean`): on a word cut as `U s₁ M s₂ V` (`Five`), the
+two orders of two disjoint events have the values `(α ⊵ S₂ ≫ f' ⊴ θ) ⊵ V` and
+`(f ⊴ θ ≫ α ⊵ T₂) ⊵ V` up to reassociation (`Gens2S.pair₁`, `Gens2S.pair₂`), the source and
+target of `ι α θ` whiskered by `V`. `Gens2S.ichg` is the invertible 3-cell between them, and
+`Gens2S.ichgIn` the same with event lists before and after.
+
+**Support boundary.** The coherence axioms of `ιL` and `ιR` (on composites and identities of
+3-cells, on 4-cells, and with whiskering and the interchanger of 3-cells) are not stated; the
+values of 3-diagrams use only `ι` (§8zm).
+
+## 8zl. A model in dimension 4 with non-trivial 4-cells
+
+`Eval/Shift4.lean`.
+
+`Shift4.Obj4` is a `GraySesqui` with `GraySesquiI` that has one cell in each dimension below 4,
+and the translations of `ℕ` (`Shift`) as 4-cells. Whiskering and every interchanger are
+identities. Each axiom holds by `rfl`, since composition of translations is composition of
+functions, except the interchange law of 4-cells in the hom 2-categories, which is
+commutativity of translations. `Shift4.gens4 P v` interprets the 4-generator `i` as the
+translation by `v i`. The value of a list of 4-events is then the translation by the sum of the
+values of their generators (`Shift4.evalSeq4_apply`), and so is the value of a resolved checked
+4-cell (`Shift4.evalCell4_apply`). For a presentation with no 5-dimensional declarations
+(`No5`, decided by `no5B`) every `v` gives a `Model4` (`Shift4.model4`).
+`Tests/Internal/EvalShift4.lean` evaluates the checked 4-cell `inv : assoc ; assoc' ⇛ id` to
+the translation by `7` with `inv ↦ 7`, and shows that `inv ↦ 7` and `inv ↦ 3` give it different
+values.
+
+## 8zm. Contractions and merge cospans in a Gray-enriched sesquicategory
+
+`Eval/GSortS.lean`, `Eval/MergeValS.lean`.
+
+The values of §8k, §8o and §8p in a `GraySesquiI`. The merge cones, their typing (`MCospOK`,
+`MStep.OK`, `Steps3OK`) and the reading of 3-diagrams as cospan steps (§8q) do not depend on the
+target, so only the values are ported. A reordering (`Gens2S.GSteps`) is an invertible 3-cell
+between the values of two event lists; a swap of two consecutive disjoint events is the
+interchanger `ι` in context (`Gens2S.ichgIn`), and reorderings after or before a list of events
+are whiskered by its value in the hom Gray category (`grayWLIso`, `grayWRIso`). The keyed sort of
+§8o is a reordering under `SortOK` (`Gens2S.sortSteps`), and the value of a contraction is the
+interchanger in context or an identity (`Gens2S.ctrIso`).
+
+A 3-cell in an event context (`Gens2S.inCtx`) is whiskered by the values of the events before
+and after it in the hom Gray category. The value of a merge cospan (`Gens3S.mergeVal`) is the sort
+of the forward cone, its 3-cells (`Gens3S.evalSeq3`) and the inverse of the sort of the backward
+cone, in context; a cospan step (`Gens3S.mstepVal`) composes its segments from the top down; a
+list of steps (`Gens3S.evalSteps`) composes its steps. A checked 3-cell resolved into steps
+(`Resolution3H`, §8q) has the value `Gens3S.evalCell3H`, which depends only on the cell on a
+presentation tagged in dimension 2 (`Gens3S.evalCell3H_unique`).
+
+`Tests/Internal/EvalMergeS.lean` evaluates the contractions of `EH`, the merge cospan of θ beside
+a bead and the half braid in an arbitrary `GraySesquiI`, and the interchange contraction and the
+half braid in `StrictGray4` of a Gray category and in `Shift4`.
+
+**Support boundary.** These are values of 3-diagrams. The 4-diagrams read in §8zj have 3-slices
+that are lists of 3-generator events; 4-diagrams whose 3-slices have contraction or merge steps
+are not read, and 4-generators with such sides have no declared boundary (`bd4Ev?` reads the
+sides with `resolve3`).
+
+## 8zn. The interchanger of two 3-events
+
+`Eval/GrayCohS.lean`.
+
+In a Gray category two 3-cells on disjoint stretches of an event list commute, because the hom
+2-categories are strict (§8m). In a Gray-enriched sesquicategory the homs are Gray categories,
+and the two orders differ by an invertible 4-cell: the interchanger of the hom Gray category.
+
+The value of a 3-event is the value of the same 3-event on its own stretch of events
+(`ev3At.stretch`), in the context of the events before and after it (`Gens2S.evalEv3At_inCtx`).
+For a 3-event `e₁` and a 3-event `e₂` after it whose stretch lies right of the target stretch of
+`e₁` (`e₁.1 + d₁.es'.length ≤ e₂.1`), `e₂` applies first at the shifted position `pairE₂' d₁ e₂`
+(`pair_ok₂`), then `e₁` (`pair_ok₁`), and both orders end at the same event list (`pair_end`).
+Two 3-cells in an event context with the events `C` between them interchange by the
+interchanger of `θ₁ ⊳ C` and `θ₂`, whiskered by the events before and after
+(`grayFarIso`, `Gens2S.farIchg`); the interchanger of two 3-events (`Gens2S.ichgEv3`) is this
+4-cell between the values of the two orders. It needs only `GraySesqui`.
+
+`Tests/Internal/EvalGrayCohS.lean` types θ on both beads of `beads` in both orders and builds the
+interchanger of their values in an arbitrary `GraySesqui` and in `Shift4`.
+
+**Support boundary.** This is the value of the interchanger. The 4-diagrams read in §8zj have
+4-events only; 4-diagrams with interchanger cospans between 4-events are not read, and the
+interchanger has no code.
+
 ## 9. Not done (next deliveries)
 
-- **Support boundary: 3-generators are read with one event per height** (`Bd3Read`, decided by
-  `bd3ReadB`, K2's `hB3`). A 3-generator whose declared boundary has a height of several events
-  has no value in a `Gens3`. An example is `θ : α ⊗ α ⇛ id`, with the two beads `α : a ⇒ a` on
-  `a a` at one height. Cells using it are outside the resolution theorem. `diagram_signature`
-  boundaries always have one event per height, so only hand-built presentations reach this
-  case. Lifting it needs merge pieces with local heights (`MPiece`, `heightCode_heightAt`, the
-  sort, the windows, the reader, and K2's column items).
+- **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
+  dimension 3 (`Model3.eq4`, §8ze). The target in dimension 4 (`GraySesqui`, §8zf), values of
+  2-diagrams and 3-events there (§8zg) and the whiskering coherence of 3-events (§8zh) are
+  defined, as are 4-events with their values, `Gens4` and `Model4` (§8zi), and the reading
+  and evaluation of checked 4-cells whose 3-slices are lists of 3-generator events (§8zj).
+  The interchanger of 2-cells along a 0-cell is the extra structure `GraySesquiI`, and the
+  interchanger of two disjoint events has its value there (§8zk), as do contractions, merge
+  cospans and 3-cells resolved into cospan steps (§8zm). Two far-apart 3-events interchange by
+  an invertible 4-cell (§8zn). What remains: the coherence axioms of its naturality 4-cells,
+  4-diagrams whose 3-slices have contraction or merge steps, the reading and code of
+  interchangers of 4-events, a
+  model with non-trivial 4-cells below the top dimension or with 5-dimensional relations (the
+  one of §8zl has trivial cells below dimension 4), and the resolution theorem for typed
+  4-cells (that every checked, typed 4-cell resolves).

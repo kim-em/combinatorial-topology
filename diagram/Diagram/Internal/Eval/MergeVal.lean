@@ -44,17 +44,15 @@ of their item (`q` for the first piece). -/
 def heightAtK (k : Nat) : Nat → Nat → Nat → List MPiece → List KEv
   | _, _, _, [] => []
   | q, S, L, p :: ps =>
-    let rest := heightAtK k (q + 1) (S + p.S) (L + (p.regPart P k).1) ps
-    match p.evAt k with
-    | some e => ((p.off + L - S + e.1, e.2), q) :: rest
-    | none => rest
+    (p.evAt k).map (fun e => ((p.off + L - S + e.1, e.2), q)) ++
+      heightAtK k (q + 1) (S + p.S) (L + (p.regPart P k).1) ps
 
 theorem heightAtK_fst (k : Nat) : (q S L : Nat) → (ps : List MPiece) →
     (heightAtK P k q S L ps).map Prod.fst = heightAt P k S L ps
   | _, _, _, [] => rfl
   | q, S, L, p :: ps => by
     have ih := heightAtK_fst k (q + 1) (S + p.S) (L + (p.regPart P k).1) ps
-    rcases hk : p.evAt k with _ | e <;> simp [heightAtK, heightAt, hk, ih]
+    simp [heightAtK, heightAt, ih]
 
 namespace MergeG
 
