@@ -3,6 +3,7 @@ module
 public import FCT.Truss.DenseComparison
 public import FCT.Truss.NormalTower
 public import FCT.Truss.DenseTowerComparisonCons
+public import FCT.Truss.DenseTowerComparisonTotal
 public import Diagram.Theory.Normalize.ZTower
 
 /-!
@@ -38,6 +39,8 @@ with the singular indices of `Z`.
 Height one, over any finite base presented by a graph whose arrows generate the order.  The
 recursion to all heights is in later files of this series.  `FCT.Truss.DenseTowerComparisonCons`
 describes FCT's tower coarsenings in the cons form that diagram's `TC` recursion uses.
+`FCT.Truss.DenseTowerComparisonTotal` shows that the total graph of a bundle shape presents its
+total poset, the base of the next level.
 -/
 
 @[expose] public section
