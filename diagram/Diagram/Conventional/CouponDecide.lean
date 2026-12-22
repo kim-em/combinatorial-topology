@@ -4,6 +4,8 @@ public meta import Diagram.Conventional.BeadDecide
 public import Diagram.Conventional.BeadDecide
 public meta import Diagram.Theory.Decide.Coupon
 public import Diagram.Theory.Decide.Coupon
+public meta import Diagram.Theory.Decide.CouponLink
+public import Diagram.Theory.Decide.CouponLink
 
 /-!
 # Deciding braided diagrams on atoms of any arity (PLAN §7.2 N5)
@@ -17,7 +19,10 @@ the atoms; atoms are identified up to reducible defeq.
 
 * **Refutation.** `Coupon.refutes` reads both sides in the free symmetric monoidal category, as
   terms on the strands and a log of the atoms without outputs; different readings are different
-  string diagrams (`Coupon.not_equiv_of_refutes`).
+  string diagrams (`Coupon.not_equiv_of_refutes`).  When the string diagrams agree,
+  `Coupon.Link.refutes` compares the phases of the crossings in graded modules with the braiding
+  of a bicharacter (`Coupon.Link.not_equiv_of_refutes`).  The charges are chosen by `linkCharges`:
+  the most general ones under which no atom without outputs receives a nonzero charge.
 * **Proof.** Both sides are *pushed* by naturality of the crossings: an atom with one output wire
   passes up through a crossing of its output (a state with no inputs absorbs it), and an atom with
   one input wire passes down through a crossing of its input (an effect absorbs it), with
@@ -98,6 +103,74 @@ def touches (x : CL) (q : Nat) (input : Bool) : Bool :=
 it. -/
 def across (x : CL) (q : Nat) (up : Bool) : Nat :=
   if q < x.pos then q else if up then q - x.ins + x.outs else q - x.outs + x.ins
+
+/-! ## Charges for the braided reading -/
+
+/-- A basis of the integer solutions `x` of `rows · x = 0`, for vectors of length `P`
+(Gauss–Jordan elimination over the rationals, each basis vector scaled to integers). -/
+def kernelBasis (rows : Array (Array Int)) (P : Nat) : Array (Array Int) := Id.run do
+  let mut M : Array (Array Rat) := rows.map (·.map fun z => Rat.ofInt z)
+  let mut pivots : Array Nat := #[]
+  let mut r := 0
+  for c in [0:P] do
+    if r ≥ M.size then break
+    let some pr := (List.range (M.size - r)).find? (fun i => M[r + i]![c]! != 0) | continue
+    let pr := r + pr
+    let rowP := M[pr]!
+    M := (M.set! pr M[r]!).set! r rowP
+    let piv := rowP[c]!
+    let rowR := rowP.map (· / piv)
+    M := M.set! r rowR
+    for i in [0:M.size] do
+      if i != r then
+        let fct := M[i]![c]!
+        if fct != 0 then
+          M := M.set! i ((M[i]!.zip rowR).map fun (a, b) => a - fct * b)
+    pivots := pivots.push c
+    r := r + 1
+  let mut basis := #[]
+  for fc in [0:P] do
+    if pivots.contains fc then continue
+    let mut v : Array Rat := (Array.replicate P 0).set! fc 1
+    for i in [0:pivots.size] do
+      v := v.set! pivots[i]! (-(M[i]![fc]!))
+    let l := v.foldl (fun acc q => Nat.lcm acc q.den) 1
+    basis := basis.push (v.map fun q => (q * (l : Rat)).num)
+  return basis
+
+/-- Charges for `Coupon.Link.refutes` on words with `N` source strands: the number of
+coordinates, the charges of the sources, and the table of charges of the outputs of atoms with
+several outputs.
+
+Every source strand, and every output but the last of an atom, is a parameter.  In the reading
+with a separate coordinate for each parameter, the charge entering an atom without outputs is a
+linear form in the parameters, which must vanish for the reading to be nonzero.  The charges are a
+basis of the solutions: the most general charges under which neither reading is zero. -/
+def linkCharges (N : Nat) (ws : List (List CL)) :
+    Nat × List (List Int) × List (List Nat × List Int) := Id.run do
+  let mut keys : Array (List Nat) := #[]
+  for w in ws do
+    let mut f := Coupon.init
+    for x in w do
+      if let .atom _ _ _ k := x then
+        for j in [0:k - 1] do
+          let t := Coupon.loc x (Coupon.inw x f) j
+          unless keys.contains t do keys := keys.push t
+      f := Coupon.stepF x f
+  let P := N + keys.size
+  let unit (p : Nat) : List Int := (List.range P).map fun q => if q == p then 1 else 0
+  let fr := Coupon.Link.frOf (keys.toList.zipIdx.map fun (t, i) => (t, unit (N + i)))
+  let mut rows : Array (Array Int) := #[]
+  for w in ws do
+    let mut f := Coupon.Link.srcOf ((List.range N).map unit)
+    for x in w do
+      if let .atom _ _ m 0 := x then
+        let g := Coupon.Link.inwV x f
+        rows := rows.push ((Array.range P).map fun i => Coupon.Link.csum (fun t => (g t).2) m i)
+      f := Coupon.Link.stepV fr x f
+  let K := kernelBasis rows P
+  let col (p : Nat) : List Int := K.toList.map (·[p]!)
+  return (K.size, (List.range N).map col, keys.toList.zipIdx.map fun (t, i) => (t, col (N + i)))
 
 /-! ## The push -/
 
@@ -251,6 +324,12 @@ def decideCoupons (lhs rhs : Expr) : MetaM (Option Decision) := do
       symmetric monoidal category, their strands or their atoms without outputs carry different \
       terms (checked by `Diagram.Decide.Coupon.not_equiv_of_refutes`), so they are not equal in \
       the free braided monoidal category on their {atoms.atoms.size} atoms"
+  let (D, src, tbl) := linkCharges (← Dl.boundaryWires 0).length [wl, wr]
+  if Coupon.Link.refutes D src tbl wl wr then
+    return some <| .refuted m!"the two sides are the same string diagram with different \
+      braidings: read in graded modules with the braiding of a bicharacter, their crossings carry \
+      different phases (checked by `Diagram.Decide.Coupon.Link.not_equiv_of_refutes`), so they \
+      are not equal in the free braided monoidal category on their {atoms.atoms.size} atoms"
   let sl ← CState.push { e := l, pf := ← mkEqRefl l, w := wl.toArray } atoms
   let sr ← CState.push { e := r, pf := ← mkEqRefl r, w := wr.toArray } atoms
   let join (p : Expr) : MetaM Decision := do
@@ -265,8 +344,9 @@ def decideCoupons (lhs rhs : Expr) : MetaM (Option Decision) := do
   | .equal p => return some (← join p)
   | .refuted _ | .inconclusive _ =>
     return some (.inconclusive m!"after pushing the atoms through the crossings by naturality, \
-      the two sides are the same string diagram, but their braidings are not matched by \
-      interchange and Yang–Baxter moves of one sign; equality of such braidings is not decided")
+      the two sides are the same string diagram and their crossings carry the same phases, but \
+      their braidings are not matched by interchange and Yang–Baxter moves of one sign; equality \
+      of such braidings is not decided")
 
 /-- Decide `lhs = rhs` in `braided`: braids of single strands by `decideBraidWords`, braids with
 beads by `decideBeaded`, braided words on atoms of any arity by `decideCoupons`, otherwise
