@@ -103,13 +103,14 @@ def isInvertible (g : Gen) : Bool := (sig.find? g).any (·.invertible)
 an invertible one with any orientation. -/
 def oriOK (c : Cell0) : Bool := c.ori == .pos || isInvertible sig c.gen
 
-/-- A *cancellation step* `a → ⟨a.gen, zero⟩` of an invertible generator, unlabelled: the
-level-zero directed identity of homotopy-rs (`Diagram::directed_identity`), the incidence of
-a point onto its zero-oriented copy in a bubble.  It is the only admitted incidence between
-equal generators, and only for a generator of positive dimension. -/
+/-- A *cancellation step* `a → ⟨a.gen, o⟩` of an invertible generator, `o ≠ a.ori`,
+unlabelled.  Into the zero orientation it is the level-zero directed identity of homotopy-rs
+(`Diagram::directed_identity`), the incidence of a point onto its zero-oriented copy in a
+bubble; between any two orientations it is the leg `Rewrite0::new(d, apex, None)` of
+homotopy-rs's `colimit_base` onto the apex of a contraction.  It is the only admitted
+incidence between equal generators, and only for a generator of positive dimension. -/
 def isCancel (a b : Cell0) (l : Option FrameLabel) : Bool :=
-  b.gen == a.gen && b.ori == .zero && a.ori != .zero && l.isNone && isInvertible sig a.gen &&
-    0 < a.gen.dim
+  b.gen == a.gen && b.ori != a.ori && l.isNone && isInvertible sig a.gen && 0 < a.gen.dim
 
 /-- No generator of the signature is invertible: every point is positive and every incidence
 strictly raises dimension, as before decision 13. -/
@@ -147,6 +148,9 @@ def ops0 : LevelOps Cell0 Rew0 where
     | f, .id => .ok f
     | .step a b l₁, .step b' c l₂ =>
       if b ≠ b' then raise 0 .composeMismatch
+      -- two cancellation steps back to the start compose to the identity
+      -- (homotopy-rs `Rewrite0::compose`, through `Rewrite0::new`)
+      else if a = c then .ok .id
       else match sig.compose? l₁ b.gen l₂ c.gen with
         | some l => .ok (.step a c l)
         | none => raise 0 (.labelComposition l₁ b.gen l₂ c.gen)

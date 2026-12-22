@@ -14,7 +14,7 @@ proves that the order complex of a finite poset `P` is a PL sphere when it is pu
 and the *augmented* poset `P̂ = P ⊔ {0̂, 1̂}` is thin: every interval of rank two, including those
 with an endpoint `0̂` or `1̂`, has four elements.
 
-Douglas, *Framed combinatorial topology* (AMS version), Prop 3.3.19 cites this, with purity,
+Dorn–Douglas, *Framed combinatorial topology*, Prop 3.3.19 cites this, with purity,
 shellability and thinness as in Terms 3.3.20–3.3.22. Term 3.3.22 asks for diamonds only for
 length-two chains inside `P` itself. With that reading Prop 3.3.19 is false at the ends: the
 two-element chain `0 < 1` is pure of dimension `1`, shellable with its single facet and vacuously
@@ -66,7 +66,7 @@ def IsThin (Q : Type*) [PartialOrder Q] : Prop :=
   ∀ x z : Q, (∃ y, x ⋖ y ∧ y ⋖ z) → Nat.card (Icc x z) = 4
 
 /-- Internal diamonds only: the rank-two intervals of `P` itself have four elements. This is the
-unaugmented condition of the AMS version's Term 3.3.22; it says nothing at the end ranks. -/
+unaugmented condition of DD Term 3.3.22; it says nothing at the end ranks. -/
 def IsThinInterior (P : Type*) [PartialOrder P] : Prop :=
   ∀ x z : P, (∃ y, x ⋖ y ∧ y ⋖ z) → Nat.card (Icc x z) = 4
 
@@ -119,7 +119,7 @@ theorem isShellable_fin_two : IsShellable (orderComplex (Fin 2)).1 1 := by
     fun σ _ => ⟨0, Finset.subset_univ σ⟩, fun i j hij => absurd hij (by omega)⟩
   simp [mem_toPreAbstractSimplicialComplex, mem_top_iff]
 
-/-- **AMS Prop 3.3.19 with Term 3.3.22's thinness is false.** The two-element chain is pure of
+/-- **DD Prop 3.3.19 with Term 3.3.22's thinness is false.** The two-element chain is pure of
 dimension `1`, shellable and thin in the sense of Term 3.3.22, but its realization, an interval,
 is not homeomorphic to the circle. -/
 theorem fin_two_counterexample :

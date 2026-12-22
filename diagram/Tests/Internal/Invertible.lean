@@ -51,8 +51,8 @@ label table only gains the rows of cancellation steps (`cancelRows`). -/
 example : WalkP.sig.gens.map (·.ports) = WalkD.sig.gens.map (·.ports) := rfl
 example : WalkP.sig.rules.take WalkD.sig.rules.length = WalkD.sig.rules := rfl
 example : WalkP.sig.rules.drop WalkD.sig.rules.length =
-    (WalkP.sig.gens.getD 4 { gen := ⟨0, 0⟩ }).ports.map fun (l, _) =>
-      ⟨some l, ⟨4, 2⟩, none, ⟨4, 2⟩, some l⟩ := rfl
+    (WalkP.sig.gens.getD 4 { gen := ⟨0, 0⟩ }).ports.map (fun (l, _) =>
+      (⟨some l, ⟨4, 2⟩, none, ⟨4, 2⟩, some l⟩ : LabelRule)) ++ [⟨none, ⟨4, 2⟩, none, ⟨4, 2⟩, none⟩] := rfl
 example : WalkP.cones = WalkD.cones := rfl
 
 /-- An invertible cell is used like any other. -/

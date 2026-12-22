@@ -8,7 +8,7 @@ public import Mathlib.Data.Fintype.EquivFin
 # Finite ordered intervals (1-trusses)
 
 A *1-truss* is the combinatorial shape of a finitely subdivided interval (Dorn–Douglas,
-*Framed combinatorial topology*, arXiv:2112.14700, Def. 2.9 `defn:1-trusses`; see
+*Framed combinatorial topology*, Def. 2.1.10; see
 `docs/ReferenceResults.md`, rows `I1`–`I6`).
 
 ## Conventions (see `docs/ReferenceResults.md` §"W1 interface decisions")
@@ -34,8 +34,8 @@ A *1-truss* is the combinatorial shape of a finitely subdivided interval (Dorn�
   frame order and dimension map (the key half of "intrinsic ⇔ coordinate").
 * `OneTrussStr.ofFrame`: conversely, a finite nonempty linear order with an alternating dimension
   map is a 1-truss (on the synonym `OfFrame`).
-* `OneTrussStr.Hom`, `Hom.IsSingular`, `Hom.IsRegular`: 1-truss maps (DD Def. 2.15–2.16).
-* `OneTrussStr.dual`: duality `T† = (Tᵒᵈ, 1 - dim, ≼)` (DD Constr. 2.26).
+* `OneTrussStr.Hom`, `Hom.IsSingular`, `Hom.IsRegular`: 1-truss maps (DD Def. 2.1.16–2.1.17).
+* `OneTrussStr.dual`: duality `T† = (Tᵒᵈ, 1 - dim, ≼)` (DD Constr. 2.1.26).
 -/
 
 @[expose] public section
@@ -50,7 +50,7 @@ universe u v
 * `lt_or_gt_iff`: two elements are strictly face-comparable exactly when one covers the other in
   the frame order.
 
-Finiteness and nonemptiness are part of the structure (DD Def. 2.9). -/
+Finiteness and nonemptiness are part of the structure (DD Def. 2.1.10). -/
 structure OneTrussStr (T : Type u) [PartialOrder T] where
   /-- The frame order `≼`, stored as data and never as an instance. -/
   frame : LinearOrder T
@@ -133,7 +133,7 @@ lemma eq_of_le_of_dim_eq_one {a b : T} (h : a ≤ b) (hb : X.dim b = 1) : a = b 
 
 variable {S : Type v} [PartialOrder S]
 
-/-- A *1-truss map* (DD Def. 2.15): monotone for both the face and the frame orders.  No
+/-- A *1-truss map* (DD Def. 2.1.16): monotone for both the face and the frame orders.  No
 dimension condition is imposed. -/
 structure Hom (X : OneTrussStr T) (Y : OneTrussStr S) where
   /-- The underlying function. -/
@@ -143,10 +143,10 @@ structure Hom (X : OneTrussStr T) (Y : OneTrussStr S) where
 
 variable {X} {Y : OneTrussStr S}
 
-/-- A map is *singular* if it sends singular elements to singular elements (DD Def. 2.16). -/
+/-- A map is *singular* if it sends singular elements to singular elements (DD Def. 2.1.17). -/
 def Hom.IsSingular (F : Hom X Y) : Prop := ∀ a, X.dim a = 0 → Y.dim (F.toFun a) = 0
 
-/-- A map is *regular* if it sends regular elements to regular elements (DD Def. 2.16). -/
+/-- A map is *regular* if it sends regular elements to regular elements (DD Def. 2.1.17). -/
 def Hom.IsRegular (F : Hom X Y) : Prop := ∀ a, X.dim a = 1 → Y.dim (F.toFun a) = 1
 
 /-- A map is *balanced* if it is singular and regular. -/
@@ -162,7 +162,7 @@ def Hom.id (X : OneTrussStr T) : Hom X X where
 
 variable (X)
 
-/-- The dual 1-truss `T† = (Tᵒᵈ, 1 - dim, ≼)` (DD Constr. 2.26): reverse the face order, swap
+/-- The dual 1-truss `T† = (Tᵒᵈ, 1 - dim, ≼)` (DD Constr. 2.1.26): reverse the face order, swap
 singular and regular, keep the frame order. -/
 def dual : OneTrussStr Tᵒᵈ where
   frame := X.frame

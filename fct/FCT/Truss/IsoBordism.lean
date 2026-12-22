@@ -3,13 +3,13 @@ module
 public import FCT.Truss.SingMap
 
 /-!
-# Invertible bordisms are isomorphisms of 1-trusses (DD Rmk 2.47)
+# Invertible bordisms are isomorphisms of 1-trusses (DD Obs 2.1.63)
 
-Dorn–Douglas, arXiv:2112.14700, Rmk 2.47 (`docs/ReferenceResults.md` row `BD8`): every
-isomorphism `X ≅ Y` in `TBord` is the bordism `Bordism.ofIso e` of a balanced isomorphism of
+Dorn–Douglas, *Framed combinatorial topology*, Obs 2.1.63 (`docs/ReferenceResults.md` row `BD8`):
+every isomorphism `X ≅ Y` in `TBord` is the bordism `Bordism.ofIso e` of a balanced isomorphism of
 1-trusses `e : X.Iso Y`, and `e` is unique (`OneTrussStr.Iso.ext'`).  Hence isomorphisms in `TBord`
-are unique, and so are natural isomorphisms of functors into `TBord`.  DD Rmk 2.71 reads the last
-fact as "invertible concordances are unique".
+are unique, and so are natural isomorphisms of functors into `TBord`.  DD Obs 2.1.98 states the last
+fact as the uniqueness of 1-truss bundle isobordisms.
 
 ## Proof
 
@@ -156,7 +156,7 @@ theorem strictMono_isoFun :
   fun _ _ h => fLT_isoFun hBC h
 
 omit hBC in
-/-- **An invertible bordism determines an isomorphism of 1-trusses** (DD Rmk 2.47). -/
+/-- **An invertible bordism determines an isomorphism of 1-trusses** (DD Obs 2.1.63). -/
 def isoOfComp (hBC : B.comp C = Bordism.id X) (hCB : C.comp B = Bordism.id Y) : X.Iso Y :=
   Iso.ofFrameIso
     { toFun := fun a => Y.toFr (isoFun B C (X.toFr.symm a))
@@ -171,7 +171,7 @@ def isoOfComp (hBC : B.comp C = Bordism.id X) (hCB : C.comp B = Bordism.id Y) : 
     fun a => dim_isoFun (B := B) (C := C) a
 
 omit hBC in
-/-- **An invertible bordism is the bordism of an isomorphism of 1-trusses** (DD Rmk 2.47). -/
+/-- **An invertible bordism is the bordism of an isomorphism of 1-trusses** (DD Obs 2.1.63). -/
 theorem eq_ofIso_isoOfComp (hBC : B.comp C = Bordism.id X) (hCB : C.comp B = Bordism.id Y) :
     B = ofIso (isoOfComp hBC hCB) :=
   ext_sing <| funext fun s => Subtype.ext <| by
@@ -188,14 +188,14 @@ variable {X Y : TBord.{u}}
 def trussIso (f : X ≅ Y) : X.str.Iso Y.str :=
   Bordism.isoOfComp (B := f.hom) (C := f.inv) f.hom_inv_id f.inv_hom_id
 
-/-- **Every isomorphism in `TBord` is the graph of an isomorphism of 1-trusses** (DD Rmk 2.47). -/
+/-- **Every isomorphism in `TBord` is the graph of an isomorphism of 1-trusses** (DD Obs 2.1.63). -/
 theorem hom_eq_ofIso (f : X ≅ Y) : f.hom = Bordism.ofIso (trussIso f) :=
   Bordism.eq_ofIso_isoOfComp _ _
 
 theorem eq_isoOfIso_trussIso (f : X ≅ Y) : f = isoOfIso (trussIso f) :=
   Iso.ext (hom_eq_ofIso f)
 
-/-- **Isomorphisms in `TBord` are unique** (DD Rmk 2.47, from `OneTrussStr.Iso.ext'`). -/
+/-- **Isomorphisms in `TBord` are unique** (DD Obs 2.1.63, from `OneTrussStr.Iso.ext'`). -/
 instance instSubsingletonIso : Subsingleton (X ≅ Y) :=
   ⟨fun f g => by
     rw [eq_isoOfIso_trussIso f, eq_isoOfIso_trussIso g, Subsingleton.elim (trussIso f)]⟩
@@ -212,8 +212,8 @@ theorem isIso_iff (B : X ⟶ Y) : IsIso B ↔ ∃ e : X.str.Iso Y.str, B = Bordi
   ⟨fun _ => ⟨trussIso (asIso B), hom_eq_ofIso (asIso B)⟩,
     fun ⟨e, h⟩ => h ▸ (isoOfIso e).isIso_hom⟩
 
-/-- **Natural isomorphisms of functors into `TBord` are unique**: DD Rmk 2.71, "invertible
-concordances are unique". -/
+/-- **Natural isomorphisms of functors into `TBord` are unique**: DD Obs 2.1.98 (1-truss bundle
+isobordisms are unique). -/
 instance subsingleton_functor_iso {J : Type w} [Category J] (F G : J ⥤ TBord.{u}) :
     Subsingleton (F ≅ G) :=
   ⟨fun α β => by
