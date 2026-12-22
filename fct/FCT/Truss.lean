@@ -51,6 +51,8 @@ public import FCT.Truss.GlobularZig
 public import FCT.Truss.NoAutomorphism
 public import FCT.Truss.ScaffoldTransition
 public import FCT.Truss.BundleDuality
+public import FCT.Truss.FullMatch
+public import FCT.Truss.AugmentedSimplex
 
 /-!
 # Fresh truss theory
@@ -106,7 +108,9 @@ endpoints, and the regular and singular points are initial and terminal in `TBor
 (`FCT.Truss.LabelledDuality`); globular zigzag maps (`FCT.Truss.GlobularZig`); and the
 propagation of automorphism-freeness up the iterated zigzag tower (`FCT.Truss.NoAutomorphism`);
 transitions of sections to faces of the base simplex (`FCT.Truss.ScaffoldTransition`); and
-duals of bundle maps and of concordance categories (`FCT.Truss.BundleDuality`).
+duals of bundle maps and of concordance categories (`FCT.Truss.BundleDuality`); the
+full-matching criterion for bordisms (`FCT.Truss.FullMatch`); and the equivalence of open
+1-trusses and bordisms with the augmented simplex category (`FCT.Truss.AugmentedSimplex`).
 Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
