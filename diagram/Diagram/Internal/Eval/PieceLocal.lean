@@ -353,20 +353,41 @@ theorem atom3_of_coneOf {g : Gen} {a : Diag 3} {x : Cospan (Rew 2)}
     exact hx ▸ rfl
   · cases h
 
+/-- Local heights of one event each: the local regular slice `m` is after `m` events. -/
+theorem regLen_single {p : MPiece} {es : List Event} (h : p.lh = es.map ([·])) (m : Nat) :
+    p.regLen P m = (seqApply P p.w (es.take m)).length := by
+  have hf : p.evs = es := by simp [MPiece.evs, h, flat_singletons]
+  have hc : p.evc m = (es.take m).length := by
+    simp [MPiece.evc, h, ← List.map_take, flat_singletons]
+  simp only [MPiece.regLen, MPiece.eLen, hc, hf, List.length_take]
+  rcases Nat.le_total m es.length with hm | hm
+  · rw [Nat.min_eq_left hm]
+  · rw [Nat.min_eq_right hm, List.take_of_length_le hm, List.take_of_length_le le_rfl]
+
+/-- Local heights of one event each: the local singular slice `m` has the event's block as one
+letter. -/
+theorem singLen_single {p : MPiece} {es : List Event} (h : p.lh = es.map ([·])) {m : Nat}
+    (hm : m < es.length) :
+    p.singLen P m = (seqApply P p.w (es.take m)).length + 1 - srcLen P es[m].2 := by
+  have hl : p.lhAt m = [es[m]] := by simp [MPiece.lhAt, h, hm]
+  simp [MPiece.singLen, regLen_single h, hl]
+
 /-- **The local slices of a 3-cell piece.** The source (or, if `back`, target) 2-diagram `X` of
-a 3-generator `i` has the local events of the piece as its cospans, and its regular and singular
-slices have the piece's local lengths. -/
+a 3-generator `i` has the local heights of the piece as its cospans, and its regular and
+singular slices have the piece's local lengths. Here every local height has one event
+(`Bd3.Single`). -/
 theorem cell_local {i : Nat} {s t : Diag 2} (hst : bd3 P .cell i = some (s, t)) {dEv : Bd3 P}
-    (hd : bd3Ev? P i = some dEv) (hS : dEv.Single) (back : Bool) {X : Diag 2} (hXe : X = if back then t else s)
+    (hd : bd3Ev? P i = some dEv) (hS : dEv.Single) (back : Bool) {X : Diag 2}
+    (hXe : X = if back then t else s)
     (hX : (ops P.sig 2).checkD X = .ok ()) {sX : List (Diag 1)}
     (hsX : slicesAux (ops P.sig 1) (show DiagN (Diag 1) (Rew 1) from X).source
       (show DiagN (Diag 1) (Rew 1) from X).cospans = .ok sX)
-    (p : MPiece) (hw : p.w = dEv.w) (he : p.evs = if back then dEv.es' else dEv.es) :
-    p.evs.length = (show DiagN (Diag 1) (Rew 1) from X).cospans.length ∧
-      (∀ m, m ≤ p.evs.length → lenAt sX (2 * m) = p.regLen P m) ∧
-      ∀ m (hm : m < p.evs.length),
+    (p : MPiece) (hw : p.w = dEv.w) (he : p.lh = if back then dEv.hs' else dEv.hs) :
+    p.lh.length = (show DiagN (Diag 1) (Rew 1) from X).cospans.length ∧
+      (∀ m, m ≤ p.lh.length → lenAt sX (2 * m) = p.regLen P m) ∧
+      ∀ m (hm : m < p.lh.length),
         lenAt sX (2 * m + 1) = p.singLen P m ∧
-        evCode P p.evs[m] = (show DiagN (Diag 1) (Rew 1) from X).cospans[m]? := by
+        heightCode P p.lh[m] = (show DiagN (Diag 1) (Rew 1) from X).cospans[m]? := by
   have _ := hX
   obtain ⟨s', t', hst', -, hw', hes, hes'⟩ := bd3Ev?_spec1 P hd hS
   rw [hst] at hst'
@@ -377,35 +398,48 @@ theorem cell_local {i : Nat} {s t : Diag 2} (hst : bd3 P .cell i = some (s, t)) 
     cases back
     · rfl
     · exact congrArg (fun y : Diag 1 => y.cospans) hglob.symm
-  have hcode : seqCode P p.evs = some (show DiagN (Diag 1) (Rew 1) from X).cospans := by
-    rw [he, hXe]; cases back
+  generalize hE : (if back then dEv.es' else dEv.es) = es
+  have hlh : p.lh = es.map ([·]) := by
+    rw [he, ← hE]; cases back
+    · simp only [Bool.false_eq_true, ↓reduceIte, dEv.hes, flat_map_single hS.1]
+    · simp only [↓reduceIte, dEv.hes', flat_map_single hS.2]
+  have hcode : seqCode P es = some (show DiagN (Diag 1) (Rew 1) from X).cospans := by
+    rw [← hE, hXe]; cases back
     · exact hes
     · exact hes'
-  have hok : seqOK P dEv.a dEv.b (show DiagN (Diag 1) (Rew 1) from X).source.cospans p.evs := by
-    rw [hsrc, he]; cases back
+  have hok : seqOK P dEv.a dEv.b (show DiagN (Diag 1) (Rew 1) from X).source.cospans es := by
+    rw [hsrc, ← hE]; cases back
     · exact dEv.ok
     · exact dEv.ok'
-  obtain ⟨h1, h2⟩ := slices_seq p.evs _ _ sX hok hcode hsX
+  obtain ⟨h1, h2⟩ := slices_seq es _ _ sX hok hcode hsX
   obtain ⟨hl, hg⟩ := seqCode_get hcode
-  refine ⟨hl, fun m hm => ?_, fun m hm => ⟨?_, hg m hm⟩⟩
-  · rw [h1 m hm, hsrc, ← hw]; rfl
-  · rw [h2 m hm, hsrc, ← hw]; rfl
+  have hlen : p.lh.length = es.length := by simp [hlh]
+  refine ⟨hlen.trans hl, fun m hm => ?_, fun m hm => ⟨?_, ?_⟩⟩
+  · rw [h1 m (hlen ▸ hm), hsrc, regLen_single hlh, hw]
+  · have hm' : m < es.length := hlen ▸ hm
+    rw [h2 m hm', hsrc, singLen_single hlh hm', hw, List.getElem?_eq_getElem hm']
+    rfl
+  · have hm' : m < es.length := hlen ▸ hm
+    obtain ⟨s₂, t₂, hst₂⟩ := seqOK.bd2 P hok es[m] (List.getElem_mem hm')
+    simp only [hlh, List.getElem_map]
+    rw [heightCode_single P hst₂]
+    exact hg m hm'
 
 /-- **The local slices of a passive piece.** -/
 theorem ev_local {i : Nat} {s t : Diag 1} (hst : bd2 P .cell i = some (s, t))
     {c : Cospan (Rew 1)} (hc : atom2 P i = some c) (p : MPiece) (hw : p.w = s.cospans)
-    (he : p.evs = [(0, i)]) :
+    (he : p.lh = [[(0, i)]]) :
     p.regLen P 0 = s.cospans.length ∧ p.regLen P 1 = t.cospans.length ∧ p.singLen P 0 = 1 ∧
       evCode P (0, i) = some c := by
   have hs : srcLen P i = s.cospans.length := by simp [srcLen, hst]
   have hc0 : evCode P (0, i) = some c := by
     simp only [evCode, hc, Option.map_some]
     exact congrArg some (cospan_shift_zeros 1 1 c)
-  refine ⟨by simp [MPiece.regLen, hw, seqApply], ?_, ?_, hc0⟩
-  · simp only [MPiece.regLen, hw, he, List.take_succ_cons, List.take_zero, seqApply]
+  have hlh : p.lh = [(0, i)].map ([·]) := he
+  refine ⟨by simp [regLen_single hlh, hw, seqApply], ?_, ?_, hc0⟩
+  · simp only [regLen_single hlh, hw, List.take_succ_cons, List.take_zero, seqApply]
     exact evApply_zero_len hst
-  · simp only [MPiece.singLen, MPiece.regLen, hw, he, List.take_zero, seqApply,
-      List.getElem?_cons_zero, Option.getD_some, hs]
-    omega
+  · rw [singLen_single hlh (by simp)]
+    simp [hw, seqApply, hs]
 
 end Diagram.Typing

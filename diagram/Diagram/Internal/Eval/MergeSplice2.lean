@@ -57,7 +57,7 @@ theorem splice_ids : ∀ (S L : Nat) (es : List (Nat × Nat × Nat × Rew 1)),
 theorem locCode_of_not_mem {P : CheckedPres} {p : MPiece} {k : Nat} (hk : k ∉ p.hts) :
     p.locCode P k = ⟨Rew.id 1, Rew.id 1⟩ := by
   cases hon : p.onHt k
-  · simp [MPiece.locCode, MPiece.evAt, hon]
+  · simp [MPiece.locCode, MPiece.evAt, hon, heightCode, heightAux]
   · exfalso
     simp only [MPiece.onHt, beq_iff_eq] at hon
     exact hk (List.mem_of_getElem? hon)

@@ -62,7 +62,7 @@ exactly (§8).
 | `Tests/Internal/EvalResolve3H.lean` | `EH`'s interchange contraction and half braid resolve into cospan steps; `resolve3` rejects the half braid; their values in any Gray category, independent of the resolution. A 3-generator next to a contraction on `a a` (checked by kernel `decide`) resolves into a generator step and a cospan step. The associator cell resolves into one generator step. |
 | `Tests/Internal/EvalTreeCheck.lean` | The magma passes `genIdsUniqueB` and `srcPosB`; the code of the typed tree `(m ▷ f) ; m` checks on `f f f`, with target `f` (`FTree.OK.check`). |
 | `Tests/Internal/EvalSides.lean` | `R : α ⊗ α = id` with the two beads at one height: no event list codes its source (`no_events`), its sides resolve (`sidesResolveB`), and every `Model2` makes the height the identity (`R_holds`). |
-| `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it fails `bd3SingleB`. |
+| `Tests/Internal/EvalLocal3.lean` | `θ : α ⊗ α ⇛ id`, a 3-generator whose source is one height of two beads: its boundary reads into heights, it has a value in every `Gens3` and in `Model2.toModel3`, and it fails `bd3SingleB`. The 3-cell `θ` resolves into one merge cospan (a piece with a local height of two events); `θ` beside a passive bead on one source height and on two, disjoint, sorted and read back from their codes. |
 | `Tests/Internal/EvalAxioms.lean` | Axiom audit. |
 
 ## 2. Stated models
@@ -706,20 +706,24 @@ and nothing else.
 
 *Data* (`MergeG`). The cone index `j`, the number `n` of source heights, the leg (`back`), and
 the items left to right (`MItem`). Each item is at its offset in `W₀`, the source word of the
-cone. A passive event `ev off i h` is on source height `h`. The `m`-th declared source event of a
-3-cell `cell off g hts` (in `bd3Ev?` order) is on source height `hts[m]`. The source heights are
-computed from the items, not given (`MergeG.src`). `MergeG.gens` lists the 3-cells.
+cone. A passive event `ev off i h` is on source height `h`. The `m`-th declared source height of
+a 3-cell `cell off g hts` (`Bd3.hs`, which may hold several events) is part of the source height
+`hts[m]`. The source heights are computed from the items, not given (`MergeG.src`).
+`MergeG.gens` lists the 3-cells.
 
-*Pieces* (`MItem.piece`). Each item is a local cone. A passive event with cospan `c` is the
-trivial cone with source `[c]`, target `c`, `reg = [c.fwd, c.bwd]` and `sing = [id]`. A 3-cell is
-the forward cone of its atomic 3-cone, or in a backward leg the backward cone, whose source
-events are `es'`.
+*Pieces* (`MItem.piece`). Each item is a local cone with local heights (`MPiece.lh`, one list of
+events per local source height; `MPiece.evs = flat lh`). A passive event with cospan `c` is the
+trivial cone with source `[c]`, target `c`, `reg = [c.fwd, c.bwd]`, `sing = [id]` and the one
+local height `[(0, i)]`. A 3-cell is the forward cone of its atomic 3-cone, with local heights
+`hs`, or in a backward leg the backward cone, with `hs'`. Local lengths: `eLen e` after `e` local
+events, `regLen m = eLen (evc m)` after the first `m` local heights, and `singLen m`, where the
+block of each event of the local height `m` is one letter.
 
 *Code* (`MergeG.cone`). Every witness is the pieces' local witnesses side by side (`splice`).
 Each is shifted to its offset in the witness's source slice, which is its offset in `W₀` plus
 the change of length of the pieces to its left.
 
-- At the regular slice `k`, a piece at stage `m` (that many of its heights below `k`)
+- At the regular slice `k`, a piece at stage `m` (that many of its local heights below `k`)
   contributes `reg[m]`.
 - At the singular slice of height `k`, it contributes `sing[m]` if `k` is its own height, and
   `reg[m]` otherwise.
@@ -732,7 +736,7 @@ For two passive events this is `Ctr.code` (`Ctr.code_toMergeG`).
 
 - every item is well formed;
 - the blocks in `W₀` are disjoint and left to right;
-- each item's heights increase, one per local event, and are below `n`;
+- each item's heights increase, one per local height, and are below `n`;
 - every source height carries an event.
 
 K2's `cone3_classify` produces a disjoint merge cone for every cone of a checked, locally typed
@@ -902,9 +906,11 @@ where the pieces to its left are at their stages.
   of them lies right of the event's target block, because the blocks are disjoint and left to
   right and the local event lies in its local word (`MPiece.LocOK`, from the typing of the
   declared boundary, `Bd3.ok`).
-* A height inserts its events left to right (`sort_height`): the stage of a piece at height `k`
-  rises by one exactly when `k` is one of its heights (`MPiece.stage_succ`, the heights being
-  strictly increasing).
+* A height inserts its events left to right (`sort_height`). A piece whose local height `m` is at
+  height `k` inserts that local height's events one by one (`insert_chunk`): its event stage
+  goes from `est (k + 1)` down to `est k`, where `est k = evc (stage k)` counts the events of its
+  local heights below `k` (`MPiece.est_succ`, the heights being strictly increasing). The states
+  between are `chSt`.
 * At the bottom every stage is zero, and `canonK` is `canon` (`canonK_zero`).
 
 ## 8t. Cone-level parts of the one-cospan lemma
@@ -968,11 +974,13 @@ of the forward cone carry back to the source heights of the forward cone.
 
 `MergeG.heightCode_heightAt`: for a disjoint merge cone, the code of source height `k`
 (`heightAt`) is the splice of the pieces' local height codes (`MPiece.locCode`: the code of the
-piece's event at `k`, in local coordinates, or the identity). The forward leg is spliced with the
-local lengths below the height (`regLen (stage k)`), and the backward leg with those above it
-(`regLen (stage (k + 1))`). The offsets agree because the change of length of each local event is
-that of its declared boundary (`MPiece.regLen_succ`). This is the source side of the code of a
-merge cone as a splice, which K2's `MergeCover` uses.
+piece's local height at `k`, in local coordinates, or the identity). The forward leg is spliced
+with the local lengths below the height (`regLen (stage k)`), and the backward leg with those
+above it (`regLen (stage (k + 1))`). A local height shifted to its place has the local code
+shifted (`heightAux_shift`); this needs its events left to right and disjoint (`HSorted`, which
+`bd3Ev?` checks, `Bd3.srt`). The offsets agree because the change of length of each local height
+is that of its declared boundary (`MPiece.eLen_chunk`). This is the source side of the code of
+a merge cone as a splice, which K2's `MergeCover` uses.
 
 ## 8x. The windows of the 3-cells, from the checker
 
@@ -1137,6 +1145,8 @@ the steps. `SidesResolve4` (decided by `sidesResolve4B`) says that the sides of 
   read and valued (§8zc): an example is `θ : α ⊗ α ⇛ id`, with the two beads `α : a ⇒ a` on
   `a a` at one height. Cells using one are outside the resolution theorem. `diagram_signature`
   boundaries always have one event per height, so only hand-built presentations reach this
-  case. Lifting it needs merge pieces with local heights (`MPiece`, `heightCode_heightAt`, the
-  sort, the windows, the reader, and K2's column items; `cell_local` is where `Bd3Single`
-  enters).
+  case. Merge pieces have local heights (§8n, §8s, §8w), and the reader, the sort and the code
+  handle such generators (`Tests/Internal/EvalLocal3.lean`); `Bd3Single` now enters only in
+  `cell_local` (K2's column items), which reads the local slices of a 3-cell piece from its
+  declared boundary with one event per height (`slices_seq`). Lifting it needs the slices of a
+  2-diagram resolved into heights.

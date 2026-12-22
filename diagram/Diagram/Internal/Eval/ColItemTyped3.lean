@@ -160,7 +160,7 @@ theorem colItem_cell (hL : LabelLawful P.sig) (hC : ConesNormal P)
     simp only [hmc, List.getElem_cons_zero]
   -- the piece
   obtain ⟨hlen, hregL, hsingL⟩ := cell_local hbd hdEv (hS _ _ hdEv) b hXe hXck hsX
-    ⟨0, kc, dEv.w, if b then dEv.es' else dEv.es, []⟩ rfl rfl
+    ⟨0, kc, dEv.w, if b then dEv.hs' else dEv.hs, []⟩ rfl rfl
   -- regular slices of the leg's target are regular slices of `X`
   have regEq : ∀ i : Fin (la.cod.len + 1), la.cod.reg i = la.dom.reg (la.reg i) := by
     intro i; rw [← hlaok.regC_tgt i, hrcI, hL1.tgt_id]
@@ -214,7 +214,7 @@ theorem colItem_cell (hL : LabelLawful P.sig) (hC : ConesNormal P)
   -- the piece
   let f : Fin α.dom.len → Nat := fun i => (α.sing i).val
   have hf : StrictMono f := fun _ _ h => hα.strict h
-  let p : MPiece := ⟨segStart fsT v, kc, dEv.w, if b then dEv.es' else dEv.es, List.ofFn f⟩
+  let p : MPiece := ⟨segStart fsT v, kc, dEv.w, if b then dEv.hs' else dEv.hs, List.ofFn f⟩
   have hpc : (MItem.cell (segStart fsT v) c.gen.id (List.ofFn f)).piece P b = some p := by
     simp only [MItem.piece, hat, hdEv]
     cases b
@@ -225,9 +225,9 @@ theorem colItem_cell (hL : LabelLawful P.sig) (hC : ConesNormal P)
   have hh : p.hts = List.ofFn f := rfl
   have hreg0 : p.regLen P 0 = lenAt sX 0 := (hregL 0 (Nat.zero_le _)).symm
   have hS : p.S = lenAt sX 0 := by
-    rw [← hreg0]; simp [MPiece.regLen, MPiece.S, seqApply, p]
+    rw [← hreg0]; simp [MPiece.regLen, MPiece.eLen, MPiece.evc, MPiece.S, seqApply, p]
   have hT : p.T P = lenAt sX (2 * X.cospans.length) := by
-    rw [hregL _ (le_of_eq hlen.symm)]; unfold MPiece.T; rw [hlen]; rfl
+    rw [hregL _ (le_of_eq hlen.symm), MPiece.T_eq, hlen]; rfl
   -- the column's cone
   obtain ⟨sl1, fs', hsl1, hfs', hseg0, -⟩ := checkR_segsOK hcR
   obtain rfl := Except.ok.inj (hsA.symm.trans hsl1)
@@ -291,8 +291,8 @@ theorem colItem_cell (hL : LabelLawful P.sig) (hC : ConesNormal P)
       left
       have hi' : i.val < la.dom.len := by rw [← hαd]; exact i.isLt
       have hiX : i.val < X.cospans.length := by rw [← hldl]; exact hi'
-      have hie : i.val < p.evs.length := lt_of_lt_of_eq hiX hlen.symm
-      have hcX : evCode P p.evs[i.val] = some X.cospans[i.val] :=
+      have hie : i.val < p.lh.length := lt_of_lt_of_eq hiX hlen.symm
+      have hcX : heightCode P p.lh[i.val] = some X.cospans[i.val] :=
         ((hsingL i.val hie).2).trans (List.getElem?_eq_getElem hiX)
       have hsrcl : kc.source.length = X.cospans.length := by rw [hsrc]
       -- the singular window
@@ -365,7 +365,7 @@ theorem colItem_cell (hL : LabelLawful P.sig) (hC : ConesNormal P)
   refine ⟨MItem.cell (segStart fsT v) c.gen.id (List.ofFn f), p, hpc,
     ⟨fsT, hfsT', by omega, rfl, eCT, by rw [wT, hS]⟩, ⟨fsTB, hfsTB', hcmTB, eCTB, by rw [wTB, hT]⟩,
     asm1, asm2, List.pairwise_ofFn.mpr (fun _ _ h => hf h), ?_, ?_, ?_⟩
-  · show (List.ofFn f).length = p.evs.length
+  · show (List.ofFn f).length = p.lh.length
     rw [List.length_ofFn, congrArg Zigzag.len hαd, hldl]; exact hlen.symm
   · intro x hx
     obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx

@@ -137,7 +137,7 @@ theorem colItem_ev (hL : LabelLawful P.sig) (hC : ConesNormal P) {d : Diag 3} (b
     unfold lenAt; rw [← eW1]; exact hfsTB
   let p : MPiece := ⟨segStart fsT v,
     { source := [⟨fwd, bwd⟩], target := ⟨fwd, bwd⟩, reg := [fwd, bwd], sing := [Rew.id 1] },
-    s'.cospans, [(0, gl.id)], [h]⟩
+    s'.cospans, [[(0, gl.id)]], [h]⟩
   have hpc : (MItem.ev (segStart fsT v) gl.id h).piece P b = some p := by
     simp [MItem.piece, hat, hbd, p]
   obtain ⟨hr0, hr1, hs1, hev⟩ := ev_local hbd hat p rfl rfl
@@ -165,13 +165,13 @@ theorem colItem_ev (hL : LabelLawful P.sig) (hC : ConesNormal P) {d : Diag 3} (b
     unfold MPiece.locCode MPiece.evAt
     rw [hon h, hst h]
     simp only [decide_true, if_true, Nat.le_refl]
-    show ((evCode P (0, gl.id)).getD _) = _
-    rw [hev]; rfl
+    show ((heightCode P [(0, gl.id)]).getD _) = _
+    rw [heightCode_single P hbd, hev]; rfl
   have hLk : ∀ k, k ≠ h → p.locCode P k = ⟨Rew.id 1, Rew.id 1⟩ := by
     intro k hk
     unfold MPiece.locCode MPiece.evAt
     rw [hon k]
-    simp [hk]
+    simp [hk, heightCode, heightAux]
   -- the singular component at the hit height is an identity
   have hsqS : g.singC (Fin.cast (congrArg Zigzag.len hαc) (α.sing ⟨0, hα0⟩)) =
       ZMap.id (α.dom.sing ⟨0, hα0⟩) := by

@@ -68,7 +68,7 @@ def Model2.toModel3 {P : CheckedPres} {B : Type u} [Bicategory.{w₂, v} B] [Bic
   toGens2G := M.toGens2.toGray
   hom3 i d hd := ⟨by
     obtain ⟨s, t, hst, ha, hw, hes, hes'⟩ := bd3Ev?_spec P hd
-    obtain ⟨a, b, w, hs, hs', es, es', rfl, rfl, ok, ok', tgt⟩ := d
+    obtain ⟨a, b, w, hs, hs', es, es', rfl, rfl, ok, ok', tgt, _, _⟩ := d
     simp only at ha hw hes hes' ⊢
     subst hw
     have key := M.eq3 .cell i s t hst a b hs hs' ok ok' ha.symm hes hes' tgt.symm

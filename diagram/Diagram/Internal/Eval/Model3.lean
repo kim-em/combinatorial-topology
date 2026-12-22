@@ -2,6 +2,7 @@ module
 
 public import Diagram.Internal.Eval.GrayEval
 public import Diagram.Internal.Eval.Height
+public import Diagram.Internal.Eval.Schedule
 
 /-!
 # Diagram.Internal.Eval.Model3 — stated models in dimension 3 (PLAN §7.1 K1)
@@ -60,6 +61,17 @@ def atom3 (i : Nat) : Option (Cospan (Rew 2)) :=
     | none => none
   | _ => none
 
+/-- The events of a height are left to right with disjoint source blocks, from offset `s` on. -/
+def HSorted : Nat → List Event → Prop
+  | _, [] => True
+  | s, e :: es => s ≤ e.1 ∧ HSorted (e.1 + srcLen P e.2) es
+
+instance instDecHSorted : (s : Nat) → (es : List Event) → Decidable (HSorted P s es)
+  | _, [] => isTrue trivial
+  | _, e :: es =>
+    have := instDecHSorted (e.1 + srcLen P e.2) es
+    inferInstanceAs (Decidable (_ ∧ _))
+
 /-- The declared boundary of a 3-generator as heights: the source word `w` from `a` to `b`,
 and typed heights `hs` and `hs'` for the source and target 2-diagrams, with a common end. A
 height lists its events left to right; the event lists `es` and `es'` apply each height right to
@@ -84,6 +96,10 @@ structure Bd3 where
   ok : seqOK P a b w es
   ok' : seqOK P a b w es'
   tgt : seqApply P w es' = seqApply P w es
+  /-- The events of each source height are left to right and disjoint. -/
+  srt : ∀ h ∈ hs, HSorted P 0 h
+  /-- The events of each target height are left to right and disjoint. -/
+  srt' : ∀ h ∈ hs', HSorted P 0 h
 
 variable {P} in
 /-- Every height of the declared boundary holds one event. -/
@@ -91,7 +107,7 @@ def Bd3.Single (d : Bd3 P) : Prop := (∀ h ∈ d.hs, h.length = 1) ∧ ∀ h �
 
 instance (d : Bd3 P) : Decidable d.Single := by unfold Bd3.Single; infer_instance
 
-/-- Read the declared boundary of a 3-generator as heights. -/
+/-- Read the declared boundary of a 3-generator as heights, each left to right and disjoint. -/
 def bd3Ev? (i : Nat) : Option (Bd3 P) :=
   match bd3 P .cell i with
   | some (s, t) =>
@@ -100,9 +116,10 @@ def bd3Ev? (i : Nat) : Option (Bd3 P) :=
       match h₁ : resolveH P s.src.src.gen.id b s.src.cospans s.cospans,
         h₂ : resolveH P s.src.src.gen.id b s.src.cospans t.cospans with
       | some hs, some hs' =>
-        if ht : seqApply P s.src.cospans (flat hs') = seqApply P s.src.cospans (flat hs) then
+        if ht : seqApply P s.src.cospans (flat hs') = seqApply P s.src.cospans (flat hs) ∧
+            (∀ h ∈ hs, HSorted P 0 h) ∧ ∀ h ∈ hs', HSorted P 0 h then
           some ⟨s.src.src.gen.id, b, s.src.cospans, hs, hs', flat hs, flat hs', rfl, rfl,
-            (resolveH_sound P h₁).1, (resolveH_sound P h₂).1, ht⟩
+            (resolveH_sound P h₁).1, (resolveH_sound P h₂).1, ht.1, ht.2.1, ht.2.2⟩
         else none
       | _, _ => none
     | none => none

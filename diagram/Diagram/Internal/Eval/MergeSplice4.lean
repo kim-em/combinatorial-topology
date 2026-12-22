@@ -36,7 +36,7 @@ theorem colItem_facts {act : Nat → Prop} {sA : List (Diag 1)} {idx : Nat}
         winW (fsB k) (segStart (fsW k) v) (winW (fsW k) v 1) = (p.regPart P (k + 1)).1 ∧
         winC (fsB k) (segStart (fsW k) v) (winW (fsW k) v 1) =
           ((p.locCode P k).bwd : List (Cone Rew0))) ∧
-      p.hts.Pairwise (· < ·) ∧ p.hts.length = p.evs.length ∧
+      p.hts.Pairwise (· < ·) ∧ p.hts.length = p.lh.length ∧
       (∀ h ∈ p.hts, h < body.source.length) ∧
       (∀ o g hts, it = .cell o g hts → ∃ D gl, decD P.sig 3 d = some D ∧
         labD P.sig 3 D [.singular j, .singular t, .singular v] = some gl ∧ 3 ≤ gl.gen.dim) := by

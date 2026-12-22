@@ -46,7 +46,7 @@ of the cospan `j` of `d`, at target height `t`, out of the regular slice with 1-
   of the legs of `source[k]` at the source block of that window, `p.locCode k`, as wide as the
   matching windows of the regular witnesses.
 
-The heights of the item increase, are below `n`, one per local event, and a 3-cell item sits at a
+The heights of the item increase, are below `n`, one per local height, and a 3-cell item sits at a
 point `[sⱼ, sₜ, sᵥ]` labelled in dimension 3. -/
 def ColItem (P : CheckedPres) (d : Diag 3) (j t : Nat) (back : Bool) (sA : List (Diag 1))
     (idx : Nat) (body : ConeBody (Rew 1)) (v : Nat) (it : MItem) : Prop :=
@@ -70,7 +70,7 @@ def ColItem (P : CheckedPres) (d : Diag 3) (j t : Nat) (back : Bool) (sA : List 
         (segStart fsw v) (winW fsw v 1) (p.regPart P k).1 (p.locCode P k).fwd ∧
       WinAt (lenAt sA (2 * (idx + k + 1))) (body.source.getD k ⟨Rew.id 1, Rew.id 1⟩).bwd
         (segStart fsw v) (winW fsw v 1) (p.regPart P (k + 1)).1 (p.locCode P k).bwd) ∧
-    p.hts.Pairwise (· < ·) ∧ p.hts.length = p.evs.length ∧
+    p.hts.Pairwise (· < ·) ∧ p.hts.length = p.lh.length ∧
     (∀ h ∈ p.hts, h < body.source.length) ∧
     (∀ o g hts, it = .cell o g hts → ∃ D gl, decD P.sig 3 d = some D ∧
       labD P.sig 3 D [.singular j, .singular t, .singular v] = some gl ∧ 3 ≤ gl.gen.dim)
