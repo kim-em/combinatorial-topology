@@ -1520,8 +1520,8 @@ into the single 4-event `(0, 0, 0, c)`, and its cone shifted by one height reads
 as `c` at height offset `1`, but not unshifted. The cell has a value in every `Gens4H`, and in
 `Shift4` as a `Gens4H`, independent of the resolution.
 
-**Support boundary.** The interchanger of 4-events on steps (its reading, code and value) is not
-done, nor are the coherence of the naturality 4-cells of `GraySesquiI`, a typing argument that
+**Support boundary.** Interchangers of steps are read as a separate kind of cospan (§8zw); their
+value is not done, nor are the coherence of the naturality 4-cells of `GraySesquiI`, a typing argument that
 would derive the checks of `ev4HAt` and `MStep.ShiftOK` (the analogue for `Bd4H` of `ev4At.blk`,
 §8zi), a model with non-trivial cells below dimension 4, and the resolution theorem for typed
 4-cells.
@@ -1559,6 +1559,44 @@ block interchanger of `a` with `[b]`, `blk_append` for `[b, b]`, `blkNat` for th
 and the braid 4-cell of `a` past `[b] ++ [a]` against `[a] ++ [b]`; the braid 4-cell also in
 `Shift4`.
 
+## 8zw. Interchangers of steps in 4-diagrams
+
+`Eval/Ichg4.lean`.
+
+A 4-diagram whose 3-slices are lists of cospan steps has, besides 4-events (§8zu), cospans that
+interchange two consecutive steps of a 3-slice. The two steps act on disjoint windows of heights:
+the lower step `u` on the bottom `u.top` heights `Lo` of the heights before it (`MStep.top`), the
+upper step on the rest `Hi`, as a step `v₀` on `Hi` shifted up past the heights below it. In one
+order (`ichgOrd₁`) `u` comes first and `v₀` is shifted past the heights after `u`; in the other
+(`ichgOrd₂`) `v₀` is shifted past `Lo` and `u` comes second. `Ichg4 = (p, lf)` names the
+interchanger of the steps at positions `p` and `p + 1`, the lower one first if `lf`;
+`Ichg4.parts` reads `u` and `v₀` off the list of steps (`MStep.lower` shifts a step down), and
+`Ichg4.apply` is the list with the other order.
+
+The 4-cospan (`Ichg4.code`) has one cone in each direction at height `p`: the contraction of the
+two steps of either order into the step `ichgMerged`, both steps at once, as a contraction of two
+events into one height is in dimension 3 (§8k). `MStep.singLen` counts the singular heights of a
+step, by which the upper step's cones are shifted in the singular slice.
+
+`decodeIchg4` reads a 4-cospan with a single forward cone as an interchanger at the cone's
+height, trying `lf = true` and then `lf = false`, and checks `Ichg4OK` and that the code of the
+result is the cospan. It is sound (`decodeIchg4_sound`), and complete up to the order tried: on a
+typed interchanger with a code, it reads one at the same position with the same result
+(`decodeIchg4_complete`). `Ichg4OK` is decidable and checks the typing of the 3-slice, of `u` on
+`Lo` and `v₀` on `Hi`, of both orders, and `MStep.ShiftOK` of both steps, as `ev4HAt` does for
+4-events (§8zt).
+
+`Tests/Internal/EvalIchg4.lean` takes the 3-cell of `Bead3` that applies `θ` on two beads, in
+either order. Its two 3-slices are read by `resolve3H` as two steps each, related by the
+interchanger at `0`; the code of the interchanger in each direction is the contraction that
+`contractBase` computes for each 3-diagram, the 4-diagram with that cospan checks, `decodeIchg4`
+reads the interchanger in both directions, and `decodeEv4` does not.
+
+**Support boundary.** The value of an interchanger, as a 4-cell between the values of the two
+orders, and its use as a step kind beside 4-events in reading and evaluating 4-cells are not
+done. Steps whose windows overlap (a step through an interchanger) are not interchangers here.
+The typing conditions in `Ichg4OK` are checked, not derived.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
@@ -1573,9 +1611,11 @@ and the braid 4-cell of `a` past `[b] ++ [a]` against `[a] ++ [b]`; the braid 4-
   merge cospans, merge cospans, segments and lists of cospan steps commute with whiskering by
   1-cells (§8zo–§8zs). 4-events on 3-slices of cospan steps have values, with `Gens4H` and `Model4H`
   (§8zt), and checked 4-cells whose 3-slices are lists of cospan steps are read and evaluated
-  (§8zu). The block interchanger has naturality and braid 4-cells (§8zv). What remains: the
+  (§8zu). The block interchanger has naturality and braid 4-cells (§8zv). Interchangers of
+  steps in 4-diagrams have a code and a reader (§8zw). What remains: the
   coherence axioms of its naturality 4-cells, a typing argument deriving
-  the per-step checks of §8zs–§8zt, the reading and code of interchangers of 4-events, a model with
+  the per-step checks of §8zs–§8zt, the value of interchangers of steps and their use as a step
+  kind in reading 4-cells, a model with
   non-trivial 4-cells below the top dimension or with 5-dimensional relations (the one of §8zl has
   trivial cells below dimension 4), and the resolution theorem for typed 4-cells (that every
   checked, typed 4-cell resolves).
