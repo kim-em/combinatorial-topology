@@ -51,6 +51,7 @@ public import FCT.Geometry.ThinShellable
 public import FCT.Geometry.RayCertificate
 public import FCT.Geometry.ApexCertificate
 public import FCT.Geometry.IntCertificate
+public import FCT.Geometry.CubeHomogeneity
 
 /-!
 # Geometric FCT
@@ -120,5 +121,6 @@ Mathlib), which at a cell of total dimension `0` make the lower link a standard 
 invariance of domain on the open cube (`FCT.Geometry.ApexCertificate`), with integer forms of the certificates (`FCT.Geometry.IntCertificate`); and, for the relative
 framings of Conj 6.4, collar models of cut boundaries with the standard handle
 (`FCT.Geometry.CollarModel`) and the end faces and lateral wall of a completed tower
-(`FCT.Geometry.CompletionFaces`).
+(`FCT.Geometry.CompletionFaces`); and, for the `m = 0` case of Conj 5.36, PL homogeneity of finite
+subsets of the open cube (`FCT.Geometry.CubeHomogeneity`).
 -/

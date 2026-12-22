@@ -173,8 +173,9 @@ async function main() {
     const panel = page.locator('[data-testid=diagram-panel]').first()
     const node = (side, k) => panel.locator(`svg[data-side=${side}] g.diagram-node[data-layer="${k}"]`)
     const nodeIn = (view, k) => panel.locator(`svg[data-view=${view}] g.diagram-node[data-layer="${k}"]`)
-    const accept = async (d, tactic) => {
-      const btn = panel.locator(`button[data-tactic="${tactic}"]`)
+    /** Click the Insert button of the candidate `tactic` (with `attr = 'block'`: of block step `tactic`). */
+    const accept = async (d, tactic, attr = 'tactic') => {
+      const btn = panel.locator(`button[data-${attr}="${tactic}"]`)
       await btn.waitFor({ timeout: 120000 })
       const v = d.version
       const fps = async () => (await panel.locator('.diagram-goal').evaluateAll(es => es.map(e => e.dataset.fingerprint))).join(',')
@@ -317,6 +318,27 @@ async function main() {
     const replayP = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayR3p.lean'), 'utf8')
     assert.ok(replayP.endsWith(r3p.text.split('\n').filter(l => !l.includes('-- editor only')).join('\n')))
     log('✓ clicking produced exactly Tests/Widget/ReplayR3p.lean (no layer numbers)')
+
+    // ---- the marker inside a conventional block: "Insert step" writes block steps ----
+    console.log('R3 inside a conventional block (block steps)')
+    const br3 = await startDoc(join(here, 'fixtures', 'BlockR3.lean'))
+    await node('lhs', 5).waitFor({ timeout: 180000 })
+    await selectSet('lhs', [1, 2, 4])
+    await panel.locator('[data-testid=block-note]').waitFor({ timeout: 120000 })
+    assert.equal(await panel.locator('ul.diagram-candidates button:not([data-block])').count(), 0,
+      'inside a block every Insert button inserts a block step')
+    await accept(br3, 'lhs apply ← (IsComonHom.hom_comul f)', 'block')
+    await select('lhs', 2, 4)
+    await accept(br3, 'lhs apply (HopfObj.antipode_left B)', 'block')
+    await select('lhs', 1, 2)
+    await accept(br3, 'lhs apply (IsComonHom.hom_counit f)', 'block')
+    await page.screenshot({ path: join(outDir, 'block-r3.png'), fullPage: true })
+    await ed.setText(br3.uri, br3.text.replace(/\n *diagram\? \[[^\n]*/, ''))
+    await ed.settle(br3.uri)
+    assert.deepEqual(lean.errors(br3.uri), [])
+    const replayB = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayBlockR3.lean'), 'utf8')
+    assert.ok(replayB.endsWith(br3.text.split('\n').filter(l => !l.includes('-- editor only')).join('\n')))
+    log('✓ clicking "Insert step" produced exactly Tests/Widget/ReplayBlockR3.lean')
 
     // ---- R4 and R1: rendering ----
     console.log('R4 / R1 rendering in the real InfoView')
