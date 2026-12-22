@@ -15,6 +15,7 @@ public import Diagram.Internal.Contract
 public import Diagram.Internal.Expand
 public import Diagram.Internal.Eval
 public import Diagram.Internal.Normalize
+public import Diagram.Internal.NormalizeEncode
 
 /-!
 # Diagram.Internal — the internal language (PLAN §7.1 K1)
@@ -27,6 +28,6 @@ composite with the dense model (`Dense`, `Cod`), and the cone checker against `Z
 (`ConeMap`), closure of checked rewrites under sparse composition (`CompCheck`), and the
 contraction proposer and checker (`Contract`, K4), and the expansion proposer and checker (`Expand`, K5), and evaluation of checked cells in
 stated models (`Eval`, K1-eval), and the judgments `Equiv internal` and `Normal internal` on codes
-with their kernel certificates (`Normalize`, N4).
+with their kernel certificates (`Normalize`, N4), and the round trip of their encoder (`NormalizeEncode`).
 The elaborator (`diagram_signature`, `diagram internal using`) is `Diagram.Tactic.Internal`.
 -/

@@ -20,7 +20,8 @@ monoid presentation: the decision is complete for it.  Equality in the braid gro
 relation on positive words by Garside's embedding theorem, which is not formalised here, so a
 refutation in this profile is stated for `B⁺`.  With other atoms present, naturality of the
 crossing and the hexagons are missing from the generators: the decision is sound but a negative
-answer is inconclusive.  So are mixed signs (cancellation `σσ⁻¹ = 1` makes classes infinite).
+answer is inconclusive.  So are mixed signs here (cancellation `σσ⁻¹ = 1` makes classes
+infinite); braid words of both signs are `Diagram.Decide.BraidGroup`.
 A permutation does not determine a braid: `σ₁σ₁` and the empty word are different here.
 -/
 

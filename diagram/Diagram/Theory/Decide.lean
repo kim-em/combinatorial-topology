@@ -5,6 +5,8 @@ public import Diagram.Theory.Decide.Code
 public import Diagram.Theory.Decide.Closure
 public import Diagram.Theory.Decide.Planar
 public import Diagram.Theory.Decide.Braid
+public import Diagram.Theory.Decide.BraidGroup
+public import Diagram.Theory.Decide.BraidCat
 
 /-!
 # Diagram.Theory.Decide — canonical codes and decisions (PLAN §7.2 N4)
@@ -20,4 +22,8 @@ public import Diagram.Theory.Decide.Braid
 * `Planar` (N5): layered diagrams modulo interchange, which is equality in the free strict
   monoidal category on opaque atoms: `decEquiv_spec`, `nf_eq_iff`, `not_equiv_of_refutes`.
 * `Braid` (N5): with Yang–Baxter on one crossing atom; complete for the positive braid monoid.
+* `BraidGroup` (N5): braid words of both signs; Artin's action on the free group respects the
+  braid relations (`act_eq_of_equiv`), which gives the refutation checker `not_equiv_of_refutes`.
+* `BraidCat` (N5): braid words as morphisms of a braided category on strands carrying any objects;
+  a checked list of braid moves proves an identity by one evaluation (`wordHom_heq_of_check`).
 -/
