@@ -44,6 +44,16 @@ public import FCT.Truss.StratifiedEndPres
 public import FCT.Truss.SnocClassifier
 public import FCT.Truss.TowerRelabel
 public import FCT.Truss.LowerEmbedding
+public import FCT.Truss.Endpoints
+public import FCT.Truss.BundleOps
+public import FCT.Truss.Scaffold
+public import FCT.Truss.LabelledDuality
+public import FCT.Truss.GlobularZig
+public import FCT.Truss.NoAutomorphism
+public import FCT.Truss.ScaffoldTransition
+public import FCT.Truss.BundleDuality
+public import FCT.Truss.FullMatch
+public import FCT.Truss.AugmentedSimplex
 
 /-!
 # Fresh truss theory
@@ -94,7 +104,18 @@ coarsening at every height, DD 5.3.60 for mixed and closed towers (`FCT.Truss.St
 the snoc-form classifier of fibrewise-open labelled towers, which determines them up to labelled
 isomorphism, strictly (`FCT.Truss.SnocClassifier`), with relabelling of labelled snoc towers
 along functors (`FCT.Truss.TowerRelabel`), and lower embeddings of snoc towers, along which
-reconstruction from the snoc classifier is natural (`FCT.Truss.LowerEmbedding`).  Design
+reconstruction from the snoc classifier is natural (`FCT.Truss.LowerEmbedding`); bordisms relate
+endpoints, and the regular and singular points are initial and terminal in `TBord`
+(`FCT.Truss.Endpoints`); and lifts of arrows, duals and suspensions of 1-truss bundles
+(`FCT.Truss.BundleOps`); and the scaffold order of sections of a 1-truss bundle over a simplex
+(`FCT.Truss.Scaffold`); labelled duality `TBord_{/C} → (TBord_{/Cᵒᵖ})ᵒᵖ`
+(`FCT.Truss.LabelledDuality`); globular zigzag maps (`FCT.Truss.GlobularZig`); and the
+propagation of automorphism-freeness up the iterated zigzag tower (`FCT.Truss.NoAutomorphism`);
+transitions of sections to faces of the base simplex (`FCT.Truss.ScaffoldTransition`); and
+duals of bundle maps and of concordance categories (`FCT.Truss.BundleDuality`); the
+full-matching criterion for bordisms (`FCT.Truss.FullMatch`); and the equivalence of open
+1-trusses and bordisms with the augmented simplex category (`FCT.Truss.AugmentedSimplex`).
+Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and Mathlib-only `diagram` modules
