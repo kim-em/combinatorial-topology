@@ -308,7 +308,7 @@ namespace LTBord
 
 variable {D : Type u₁} [Category.{v₁} D]
 
-/-- The truss isomorphism underlying an isomorphism of labelled 1-trusses (DD Rmk 2.47). -/
+/-- The truss isomorphism underlying an isomorphism of labelled 1-trusses (DD Obs 2.1.63). -/
 noncomputable def trussIso {P Q : LTBord.{u₂} D} (φ : P ≅ Q) : P.truss.str.Iso Q.truss.str :=
   TBord.trussIso (LTBord.forget.mapIso φ)
 

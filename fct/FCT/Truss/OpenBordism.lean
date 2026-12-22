@@ -5,12 +5,12 @@ public import FCT.Truss.Bordism
 /-!
 # Open bordisms from monotone maps
 
-The existence half of singular determination (Dorn–Douglas, arXiv:2112.14700, Lemma 2.51
-`lem:truss-trans-representations`; `docs/ReferenceResults.md` row `BD4`) for open coordinate
+The existence half of singular determination (Dorn–Douglas, *Framed combinatorial topology*,
+Lemma 2.1.53; `docs/ReferenceResults.md` row `BD4`) for open coordinate
 1-trusses: every monotone map `f : Fin k →o Fin l` of singular heights is the singular map of a
 bordism `Open k ⇸ Open l`.
 
-The relation is the one in the proof of DD Lemma 2.51: a singular element `s_j` is related to
+The relation is the one in the proof of DD Lemma 2.1.53: a singular element `s_j` is related to
 `s_(f j)` only, and a regular element `r_i` to the frame interval between the images of its
 singular neighbours, `s_(f (i-1)) ≼ b ≼ s_(f i)`, read as the endpoints `r₀`, `r_l` when a
 neighbour is missing.  On positions, `a` is related to `b` iff `lo a ≤ b ≤ hi a`.
@@ -150,7 +150,7 @@ def openRel (a : Open k) (b : Open l) : Prop :=
 instance : DecidableRel (openRel f) := fun _ _ => inferInstanceAs (Decidable (_ ∧ _))
 
 /-- **Every monotone map of singular heights is the singular map of a bordism of open
-1-trusses** (existence half of DD Lemma 2.51, open case). -/
+1-trusses** (existence half of DD Lemma 2.1.53, open case). -/
 theorem isBordism_openRel :
     IsBordism (str (2 * k + 1) 1) (str (2 * l + 1) 1) (openRel f) := by
   have hdim1 : ∀ {m : ℕ} (x : Open m), (str (2 * m + 1) 1).dim x = 1 ↔ x.idx.val % 2 = 0 := by

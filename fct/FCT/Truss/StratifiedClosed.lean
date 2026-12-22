@@ -3,11 +3,11 @@ module
 public import FCT.Truss.StratifiedNormalForm
 
 /-!
-# Endpoint-preserving coarsenings: the mixed and closed case of DD 5.69 at one level
+# Endpoint-preserving coarsenings: the mixed and closed case of DD 5.3.60 at one level
 
 `docs/ReferenceResults.md` row CN8, PLAN §5.3 B5.  DD's coarsenings of 1-trusses are regular
-surjections between trusses of the *same endpoint type* (Term. `term:1-truss-surj` (2),
-`pq.tex` L4085).  Native coarsenings (`OneTrussStr.Hom.IsCoarsening`) drop that condition.  For
+surjections between trusses of the *same endpoint type* (Term. 2.3.64,
+second clause).  Native coarsenings (`OneTrussStr.Hom.IsCoarsening`) drop that condition.  For
 open trusses the condition holds automatically (`OneTrussStr.Hom.IsCoarsening.isOpen`).  For
 mixed and closed trusses it does not: the closed point `s` coarsens natively to `r`
 (`Tests.point_not_isNormal`).  This file proves the mixed and closed case for one labelled
@@ -25,7 +25,7 @@ mixed and closed trusses it does not: the closed point `s` coarsens natively to 
 * `endNFMap_isLabelledCoarsening`, `endNFMap_isEndPres`, and
   **`existsUnique_factor_endNF`**: every endpoint-preserving labelled coarsening `G` out of
   `(X, L)` factors uniquely through `endNFMap` by a coarsening, and the factor is labelled and
-  endpoint-preserving.  So `endNFMap` is the terminal object of DD's label preserving truss
+  endpoint-preserving.  So `endNFMap` is the terminal object of DD's truss
   coarsenings out of a labelled 1-truss, open, mixed or closed.
 
 ## Towers of height `> 1`
@@ -124,7 +124,7 @@ theorem endNFMap_isLabelledCoarsening :
 theorem endNFMap_isEndPres : (X.endNFMap L).IsEndPres := by
   rw [Hom.isEndPres_iff, ret_endNFMap]; exact Set.subset_union_right
 
-/-- **Terminality of the endpoint-preserving normal form** (DD 5.69 at one level, all endpoint
+/-- **Terminality of the endpoint-preserving normal form** (DD 5.3.60 at one level, all endpoint
 types).  Every endpoint-preserving labelled coarsening `G : (X, L) → (W, LW)` factors uniquely
 as `G` followed by a coarsening `H` onto the normal form, and `H` is labelled and
 endpoint-preserving. -/

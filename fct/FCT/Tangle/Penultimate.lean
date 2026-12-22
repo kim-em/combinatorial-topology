@@ -28,7 +28,7 @@ Let `x ≤ y` be fibre-regular cells of level `n + 1`, and `X`, `Y` the top fibr
 * Retaining the marked cells (`Bundle.exists_retFam_eq`) coarsens the family over the arrow to one
   whose singular cells are exactly its marked cells and whose singular map is a bijection
   (`exists_coarsening_isConst_of_marked`).  A bordism of open 1-trusses with bijective singular map
-  is the bordism of an isomorphism (`Bordism.exists_eq_ofIso`, from DD Rmk 2.47), and a family
+  is the bordism of an isomorphism (`Bordism.exists_eq_ofIso`, from DD Obs 2.1.63), and a family
   over the arrow whose bordism is an isomorphism preserving labels is constant
   (`exists_coarsening_isConst_of_iso`).
 * A coarsening of the family over the arrow onto a constant family makes it locally trivial
@@ -202,7 +202,7 @@ variable {T : Type u} [PartialOrder T] {S : Type v} [PartialOrder S]
 
 /-- **A bordism of open 1-trusses whose singular map is bijective is the bordism of an
 isomorphism.**  The inverse of the singular map is a singular map, hence the singular map of a
-bordism `C`, and `B`, `C` are mutually inverse by singular determination (DD Rmk 2.47). -/
+bordism `C`, and `B`, `C` are mutually inverse by singular determination (DD Obs 2.1.63). -/
 theorem exists_eq_ofIso (B : Bordism X Y) (hY : Y.IsOpen)
     (hB : Function.Bijective B.sing) : ∃ e : X.Iso Y, B = ofIso e := by
   let σ := Equiv.ofBijective _ hB
