@@ -454,7 +454,7 @@ def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
 -- the move cell is a homotopy (`LocalTypedP`), and its target is `id f` (no cospans): the zero
 -- cone is smoothed away
 #guard match contractStep Wk (Diag.identity loop) [] 0 2 with
-  | .ok m => Diagram.Typing.checkLocalP Wk 3 m && (Diag.cospans m).length == 1 &&
+  | .ok m => Diagram.Typing.checkLocalPF Wk 3 m && (Diag.cospans m).length == 1 &&
       (m.tgt Wk.sig).toOption == some (Diag.identity Wk.f)
   | .error _ => false
 -- with `smooth`, the same cell
@@ -462,7 +462,7 @@ def loop : Diag 2 := match Diag.cospans (diagram% Wk (α)) with
   (contractStep Wk (Diag.identity loop) [] 0 2).toOption
 -- at the source, the mirror image: the new source is `id f`
 #guard match contractStep Wk (Diag.identity loop) [] 0 2 .source with
-  | .ok m => Diagram.Typing.checkLocalP Wk 3 m && Diag.src m == Diag.identity Wk.f
+  | .ok m => Diagram.Typing.checkLocalPF Wk 3 m && Diag.src m == Diag.identity Wk.f
   | .error _ => false
 -- through a path the cancelling contraction is smoothed by `smoothIn`: the smoothed boundary is
 -- the bubble `loop → Z ← id f → Z ← loop` through the zero cone `Z = f → α⁰ ← f` (homotopy-core
@@ -487,7 +487,7 @@ def cancel : Cell Wk 3 loop (Diag.identity Wk.f) := by
     contract at target s0 2
     finish Diag.identity Wk.f
 
-#guard Diagram.Typing.checkLocalP Wk 3 cancel.code
+#guard Diagram.Typing.checkLocalPF Wk 3 cancel.code
 
 /-! Mixed counts.  `α ; α⁻¹ ; α` counts to `+` (homotopy-rs `colimit_base`): the apex is `α⁺`, and
 the `α⁻` point reaches it by the cancellation step `α⁻ → α⁺`.  The contraction does not cancel,
@@ -510,7 +510,7 @@ def loop5 : Diag 2 := Diag.mk (Diag.src (diagram% Wk (α))) [acosp, icosp, acosp
 
 #guard isOk (Diag.check Wk.sig loop3) && isOk (Diag.check Wk.sig loop3n) &&
   isOk (Diag.check Wk.sig loop5)
--- the move cell passes the typing gate (`checkLocalP`, inside `contractStep`), has target `α`
+-- the move cell passes the typing gate (`checkLocalPF`, inside `contractStep`), has target `α`
 -- (resp. `α⁻¹`), and is the reference
 #guard match contractStep Wk (Diag.identity loop3) [] 0 3 with
   | .ok m => (m.tgt Wk.sig).toOption == some (diagram% Wk (α)) &&

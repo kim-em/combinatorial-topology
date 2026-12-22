@@ -227,7 +227,8 @@ In a `diagram internal` block, `attach α⁻¹ at b [#k]` attaches the inverse o
 and `attach bubble α at b [#k]` its cancellation bubble `id (∂⁻α) ⇛ α ; α⁻¹`, one dimension up.
 For a directed `α`, both are refused with `` rule/unlicensed: `α⁻¹` needs `α` to be declared
 invertible ``. The editor offers both forms for invertible generators. The homotopy moves gate on
-`checkLocalP` when the signature has invertible generators. `contract` counts orientations
+`checkLocalPF` (the fast evaluation of `checkLocalP`, equal by `checkLocalIF_eq`) when the signature
+has invertible generators. `contract` counts orientations
 as homotopy-rs does, so the apex of `α ; α⁻¹` is the zero point `α⁰`. A contraction that cancels
 like this (its contracted cospan reaches a zero-oriented point) is always smoothed, with or
 without `smooth`, as homotopy-rs smooths every contraction: `α ; α⁻¹` contracts to `id f`, not
