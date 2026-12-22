@@ -632,9 +632,11 @@ both legs of cospan `i` through `e`.  When no pair of factorisations exists, but
 factors, the expansion propagates by anticontraction (`anticontractCone`); when neither arm
 applies and both legs are homotopies, by inserting a bubble.  The choice of arm does not
 depend on the strategy: a replayed branch factors both legs exactly when the search found such
-a pair, and a bubble is replayed only from its own recorded choice. -/
+a pair, and a bubble is replayed only from its own recorded choice.  With
+`anticontract := false` the anticontraction arm is skipped (homotopy-rs `expand_propagate`
+with `anticontraction = false`, as `contract_in_path` calls it). -/
 def expandPropagate (S : Strategy) (smooth : Bool) {n : Nat} (d : Diag (n + 1)) (i : Nat)
-    (e : Rew n) : ND (Rew (n + 1)) := do
+    (e : Rew n) (anticontract : Bool := true) : ND (Rew (n + 1)) := do
   let some c := (Diag.cospans d)[i]? | ND.fail
   let sl ← ND.lift (Diag.slices sig d)
   let R := sl.getD (2 * i) default
@@ -664,7 +666,7 @@ def expandPropagate (S : Strategy) (smooth : Bool) {n : Nat} (d : Diag (n + 1)) 
       pure (cone { source := src, target := c, reg := [c.fwd, e, c.bwd], sing := [Rew.id n, Rew.id n] })
     else ND.fail
   fun br => match both br with
-    | [] => match anti true br ++ anti false br with
+    | [] => match (if anticontract then anti true br ++ anti false br else []) with
       | [] => bubble br
       | rs => rs
     | rs => rs

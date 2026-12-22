@@ -26,12 +26,10 @@ the dimension:
   (`labelInconsistency` otherwise).  When the points of maximal dimension are one generator
   with several orientations, the homotopy-rs orientation count (`orientationCount`, per
   coordinate prefix; node coordinates are carried in `CGraph.coords`) decides the apex. When
-  the orientations cancel (count `zero`) and the generator is invertible (decision 13), the apex
-  is its zero-oriented point and every top point reaches it by a cancellation step (the
-  level-zero directed identity, the only incidence between equal generators the core admits).
-  Otherwise (count `pos`/`neg` with mixed orientations, no count, or a directed generator) it is
-  reported in `CErr.orientation`: unsupported, since the core has no other arrow between
-  orientations of one generator.
+  the orientations count to `o` and the generator is invertible (decision 13), the apex is
+  `⟨g, o⟩` and every other top point reaches it by a cancellation step (homotopy-rs
+  `colimit_base` gives every top point the leg `Rewrite0::new(d, apex, None)`).  With no count,
+  or for a directed generator, it is reported in `CErr.orientation`.
 * **successor level** (`colimitSucc`): (1) the singular ordinal constraints of all nodes and
   edges form a `DDiag`, solved by SCC and reachability (`DDiag.solve`); an incomparable pair
   of components is reported with its proof certificate (`noDeltaColimit`); (2) for each
@@ -173,15 +171,16 @@ def colimit0 (G : CGraph Cell0 Rew0) : CM (Cell0 × Array Rew0) := do
   let tops := G.nodes.filter (·.gen.dim == dmax)
   let some top := tops[0]? | throw (.invalid "no point of maximal dimension")
   unless tops.all (·.gen == top.gen) do throw .nonUniqueMax
-  -- several orientations of one generator: the homotopy-rs count (decision 13).  When they cancel
-  -- (count `zero`) and the generator is invertible, the apex is its zero-oriented point and the
-  -- other top points reach it by cancellation steps; otherwise there is no arrow between them.
+  -- several orientations of one generator: the homotopy-rs count (decision 13).  When they count
+  -- to an orientation `o` and the generator is invertible, the apex is `⟨g, o⟩` and the other top
+  -- points reach it by cancellation steps (homotopy-rs `colimit_base`: the leg of every top point
+  -- is `Rewrite0::new(d, apex, None)`); otherwise there is no arrow between them.
   let apex : Cell0 ← if tops.all (· == top) then pure top else
     match orientationCount G dmax with
-    | some .zero =>
-      if isInvertible sig top.gen then pure ⟨top.gen, .zero⟩
-      else throw (.orientation top.gen (some .zero))
-    | o => throw (.orientation top.gen o)
+    | some o =>
+      if isInvertible sig top.gen then pure ⟨top.gen, o⟩
+      else throw (.orientation top.gen (some o))
+    | none => throw (.orientation top.gen none)
   let isTop (c : Cell0) : Bool := c.gen == apex.gen
   let N := G.nodes.size
   -- collapse: identify the endpoints of identity edges, and all top points
@@ -509,13 +508,22 @@ def smoothCones {m : Nat} (F B : Rew (m + 1)) : Rew (m + 1) × Rew (m + 1) × Re
   let (f', b', s, _) := hs.foldl step ([], [], [], 0)
   (show Rew (m + 1) from f', show Rew (m + 1) from b', show Rew (m + 1) from s)
 
+/-- **The coarse smoothing** of the cospan `T` at height `i` (homotopy-rs `contract_base`, the
+`is_redundant` arm, which runs after every contraction): the unit cone over `T` when its legs are
+equal and redundant, the identity otherwise.  Below the top of a path homotopy-rs smooths only
+coarsely (`contract_in_path` passes `cone_wise_smooth = false`). -/
+def coarseSmoothing (n : Nat) (i : Nat) (T : Cospan (Rew n)) : Rew (n + 1) :=
+  let _ : DecidableEq (Rew n) := instDecEqRew n
+  if T.fwd = T.bwd && redundant n T.fwd then
+    show List (Cone (Rew n)) from [⟨i, { source := [], target := T, reg := [T.fwd], sing := [] }⟩]
+  else Rew.id (n + 1)
+
 /-- **The smoothing** of the cospan `T` at height `i` of a contracted diagram (homotopy-rs
 `contract_base`): a rewrite into it, the identity when nothing is redundant. -/
 def smoothing : (n : Nat) → Nat → Cospan (Rew n) → Rew (n + 1)
   | n, i, T =>
     let _ : DecidableEq (Rew n) := instDecEqRew n
-    if T.fwd = T.bwd && redundant n T.fwd then
-      show List (Cone (Rew n)) from [⟨i, { source := [], target := T, reg := [T.fwd], sing := [] }⟩]
+    if T.fwd = T.bwd && redundant n T.fwd then coarseSmoothing n i T
     else match n, T with
       | 0, _ => Rew.id 1
       | m + 1, T =>

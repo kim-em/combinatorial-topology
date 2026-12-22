@@ -6,7 +6,7 @@ public import FCT.Truss.LabelledComposition
 /-!
 # Labelled 1-truss bundles are functors into the category of labelled 1-trusses
 
-DD Constr. 2.153–2.158 and Obs. 2.159 (`docs/ReferenceResults.md` row `BU9`) assert that
+DD Constr. 2.2.67–2.2.68 and Obs. 2.2.73 (`docs/ReferenceResults.md` row `BU9`) assert that
 `C`-labelled 1-truss bundles over a poset `B` correspond to functors `B ⥤ TBord_{/C}`.  A
 labelled bundle is a bundle `p : Bundle B E` in total-poset form together with a labelling
 `L : E ⥤ C` of its total poset; labels are strict throughout.  This file is the labelled
@@ -16,19 +16,19 @@ counterpart of `FCT.Truss.BundleFunctor`.
 
 * `LBordism.ofIso`, `LTBord.isoOfIso`: an isomorphism of 1-trusses that preserves labels
   strictly, `e ⋙ L' = L`, is an isomorphism in `LTBord C`.  Labelled bordisms over
-  `Bordism.ofIso e` are not unique in general (compare DD Rmk. 2.156); `LBordism.ofIso` is the
+  `Bordism.ofIso e` are not unique in general (compare DD Rmk. 2.2.72); `LBordism.ofIso` is the
   one whose cross labels at `(a, e a)` are identities (`LBordism.ofIso_crossLabel_self`).
 * `Bundle.toLFunctor p L : B ⥤ LTBord C`: the fibres, labelled by restriction of `L`, and the
   arrow-fibre bordisms, labelled by restriction of `L` to their collages (`Bundle.arrowLBordism`,
-  DD Constr. 2.153).  Its cross labels are the arrows `L.map` of `E`
+  DD Constr. 2.2.67).  Its cross labels are the arrows `L.map` of `E`
   (`Bundle.arrowLBordism_crossLabel`), so functoriality is `Bundle.arrow_comp` together with
   `LBordism.comp_crossLabel`.
 * `Bundle.ofLFunctor F`, `Bundle.ofLFunctorLabel F`: the bundle of `F ⋙ LTBord.forget`
   (`Bundle.ofFunctor`) with the labelling of its total poset by the fibre labels and the cross
-  labels of `F` (DD Constr. 2.157).
+  labels of `F` (DD Constr. 2.2.68).
 * `Bundle.toLFunctorOfLFunctorIso : (ofLFunctor F).toLFunctor (ofLFunctorLabel F) ≅ F` and
   `Bundle.totalIso_label`: `p.totalIso` carries the label of `ofLFunctor (p.toLFunctor L)` to `L`
-  strictly.  These are the two round trips of DD Obs. 2.159 on objects.
+  strictly.  These are the two round trips of DD Obs. 2.2.73 on objects.
 
 The reference development (Wei, `Truss/LabeledBundle/`) was not consulted for this file.
 Labelled bundle maps and the equivalence of categories are not set up here.
@@ -202,7 +202,7 @@ noncomputable def arrowCollageMap {x y : B} (h : x ≤ y) : Collage (p.arrowBord
     · exact (show False from h).elim
     · exact h
 
-/-- **The labelled arrow-fibre bordism** over `x ≤ y` (DD Constr. 2.153): the collage of the
+/-- **The labelled arrow-fibre bordism** over `x ≤ y` (DD Constr. 2.2.67): the collage of the
 arrow fibre, labelled by restricting `L`. -/
 noncomputable def arrowLBordism {x y : B} (h : x ≤ y) :
     LBordism (p.arrowBordism h) (p.fibreLabel L x) (p.fibreLabel L y) where
@@ -291,7 +291,7 @@ lemma crossLabel_map_trans {x y z : B} (h : x ≤ y) (h' : y ≤ z) {a : (F.obj 
     (congrArg F.map (Subsingleton.elim _ _)).trans (F.map_comp _ _)
   exact (LTBord.crossLabel_congr hF r ⟨b, r₁, r₂⟩).trans (LBordism.comp_crossLabel _ _ _ r₁ r₂)
 
-/-- **The labelling of the total poset of `F : B ⥤ LTBord C`** (DD Constr. 2.157): the fibre
+/-- **The labelling of the total poset of `F : B ⥤ LTBord C`** (DD Constr. 2.2.68): the fibre
 labels on objects, the cross labels of `F` on arrows. -/
 noncomputable def ofLFunctorLabel : Total (F ⋙ LTBord.forget) ⥤ C where
   obj e := (F.obj e.base).label.obj e.pt
@@ -331,7 +331,7 @@ lemma fibreTrussIso_label (x : B) :
     rw [Category.id_comp, Category.comp_id]
     exact (crossLabel_map_refl F hxx r).symm
 
-/-- **Functor → labelled bundle → functor is the identity up to isomorphism** (DD Obs. 2.159). -/
+/-- **Functor → labelled bundle → functor is the identity up to isomorphism** (DD Obs. 2.2.73). -/
 noncomputable def toLFunctorOfLFunctorIso : (ofLFunctor F).toLFunctor (ofLFunctorLabel F) ≅ F :=
   NatIso.ofComponents (fun x => LTBord.isoOfIso
     (P := ((ofLFunctor F).toLFunctor (ofLFunctorLabel F)).obj x) (Q := F.obj x)

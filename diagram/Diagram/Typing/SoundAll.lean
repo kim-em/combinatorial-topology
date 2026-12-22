@@ -136,12 +136,12 @@ theorem compOK0 (hL : LabelLawful sig) : CompOK (ops0 sig) := by
         have hne : u ≠ v := checkR_step_ne h
         exact (morOK_step (f := (u, l, v)) hne).mp hok
       have hb := codOK_ops0 sig _ _ _ ha hf
-      obtain ⟨l, hl, -, -⟩ := hL.closed _ _ _ _ _ (hs ha hf) (hs hb hg)
-      have hok := labComp_ok hL (hs ha hf) (hs hb hg)
-      have e : labComp sig l₁ y' l₂ z = l := by simp [labComp, hl]
-      rw [e] at hok
+      by_cases hxz : x = z
+      · subst hxz
+        exact ⟨.id, by simp [ops0], rfl⟩
+      obtain ⟨l, hl, hok⟩ := hL.closed _ _ _ _ _ (hs ha hf) (hs hb hg) hxz
       refine ⟨.step x z l, ?_, hok.1⟩
-      simp [ops0, hl]
+      simp [ops0, hl, hxz]
 
 /-- **Level zero is sound**, for a lawful label table. -/
 theorem sound0 (hL : LabelLawful sig) : Sound (ops0 sig) (labLevel sig) (fun c => some c) dec0M :=

@@ -34,7 +34,7 @@ for **all** 1-trusses, open or closed, and over every poset `B`, finite or not.
 * `Bundle.quot`, `Bundle.quotMap`, `Bundle.retFam_quotMap`, `Bundle.exists_retFam_eq`: every
   forward-stable family of singular elements is the retained family of a coarsening (Wei 2.30).
   The quotient is assembled with `Bundle.ofFunctor` from the fibrewise `retQuotMap`; functoriality
-  is singular determination (DD Lemma 2.51, `IsBordism.eq_of_sing`).
+  is singular determination (DD Lemma 2.1.53, `IsBordism.eq_of_sing`).
 * `Hom.exists_factor_iff`, `Hom.existsUnique_factor`: **classification** (Wei Prop. 2.35, the
   bundle analogue of CN3(a)): `c'` factors as `h ∘ c` through a coarsening `h` iff
   `retFam c' ⊆ retFam c` fibrewise, and then uniquely.
