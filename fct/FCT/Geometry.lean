@@ -55,6 +55,7 @@ public import FCT.Geometry.CubeHomogeneity
 public import FCT.Geometry.Blocks
 public import FCT.Geometry.KnottedCone
 public import FCT.Geometry.Rigidity
+public import FCT.Geometry.EpiMono
 
 /-!
 # Geometric FCT
@@ -129,5 +130,6 @@ subsets of the open cube (`FCT.Geometry.CubeHomogeneity`); and truss blocks and 
 embedding braces and face blocks, DD Def 2.3.74, 2.3.101 and Constr 2.3.82, 2.3.105
 (`FCT.Geometry.Blocks`); and the obstruction at the apex of a knotted cone, Wei's Rmk 3.27
 (`FCT.Geometry.KnottedCone`); and rigidity of natural transformations between 1-truss maps, DD
-Lemma 2.3.72 (`FCT.Geometry.Rigidity`).
+Lemma 2.3.72 (`FCT.Geometry.Rigidity`); and the epi–mono factorisation of 1-truss maps, DD
+Lemma 2.3.69 (`FCT.Geometry.EpiMono`).
 -/
