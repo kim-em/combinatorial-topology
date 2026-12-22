@@ -21,6 +21,10 @@ normaliser over the label level `catLevel C`.
   only dense tower presenting it along `pt` (`TPres.eq`).  FCT's normal form is unique up to
   unique compatible isomorphism (`LSTower.existsUnique_iso_of_isTop`), and every representative is
   presented by diagram's strict normal form.
+
+The presentation is not an extra hypothesis: every fibrewise-open tower over a finite poset has a
+unique presenting dense tower over the canonical graph (`FCT.Truss.DenseTowerComparisonCanon`,
+`LSTower.denseZ`), where these theorems are restated without `P`.
 -/
 
 @[expose] public section
