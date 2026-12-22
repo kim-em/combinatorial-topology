@@ -216,6 +216,13 @@ move that homotopy-rs accepts. For example, a cancelling contraction through a r
 `α;α⁻¹ → Z ← id f → Z ← α;α⁻¹` exactly as homotopy-core does, and homotopy-core typechecks the
 4-cell move cell, but here the move is `type/untyped`. A refusal errs on the safe side.
 
+Known limit (backlog): orientation counting gives `unsupported/orientation` when the count is `pos` or
+`neg` over mixed orientations. For example, `α ; α⁻¹ ; α` counts to `+`. homotopy-rs then takes
+the apex `α⁺`, reached from `α⁻` by an unlabelled step. The core admits only the cancellation
+steps `a → a⁰`. The fix needs about 500–800 lines in the kernel (the steps `α^o → α^o'` and their
+label rows) and in typing (references for positive points reached from `α⁻`). It is scheduled
+after K2's `bubble_check` lands.
+
 | Code | When | Message |
 |---|---|---|
 | `select/no-match` | `invertible α` with no `α` declared above | `` `invertible α`: no generator `α` is declared above `` |
