@@ -1426,10 +1426,26 @@ sort through `Gens2S.ctx₃Iso` and `EqConj.inv`, and the 3-cells by `evalSeq3_w
 of the shifted cone are the shifted cells, `MergeG.cells_shift`). The hypotheses are `OffsOK` of
 both cones (decidable), the word below the cone, and the word after it.
 
-**Support boundary.** The value of a whole merge cospan (`Gens3S.mergeVal`: the cone part in the
-context of the heights below and above), of segments, cospan steps and lists of steps, are not
-yet shown to commute with whiskering, so 4-diagrams whose 3-slices contain contraction or merge
-steps are still not read.
+## 8zr. Merge cospans whiskered
+
+`Eval/MergeValWhisk.lean`.
+
+A merge cospan `(m, m')` typed on heights `hs` on `w` is applied in context on heights
+`pre ++ shiftH k hs ++ post` (`|pre| = J`) whose word below the block is `U' w V'` (`|U'| = k`),
+as the shifted cospan `(m.shift J k, m'.shift J' k)`. The heights after it are the heights after
+`(m, m')`, shifted and in the same context (`mNext_shift`), and its value (`Gens3S.mergeVal`) is
+the value of `(m, m')` in the context of the events of `pre` and `post` and of the words `U'` and
+`V'`, up to transports (`Gens3S.mergeVal_whisk`).
+
+The value of a merge cospan is its cone part (§8zq) in the event context of the heights below and
+above the cone (`Gens2S.inCtx`). An event context is `ctx₃` with empty words
+(`Gens2S.inCtx_eq_ctx₃`, from `cx_unit`), so the two contexts compose by `ctx₃_ctx₃`, and the
+composite event lists agree (`Gens2S.ctx₃_congr`). The hypotheses are `OffsOK` of both cones, the
+word below the block and the word after it; the heights of the shifted cospan are any list equal
+to `pre ++ shiftH k hs ++ post`.
+
+**Support boundary.** Segments, cospan steps and lists of steps are not yet shown to commute with
+whiskering, so 4-diagrams whose 3-slices contain contraction or merge steps are still not read.
 
 ## 9. Not done (next deliveries)
 
@@ -1441,11 +1457,11 @@ steps are still not read.
   The interchanger of 2-cells along a 0-cell is the extra structure `GraySesquiI`, and the
   interchanger of two disjoint events has its value there (§8zk), as do contractions, merge
   cospans and 3-cells resolved into cospan steps (§8zm). Two far-apart 3-events interchange by
-  an invertible 4-cell (§8zn). Shifted cospan steps, the interchanger, reorderings and the cone
-  part of merge cospans commute with whiskering by 1-cells (§8zo–§8zq). What remains: the
-  coherence axioms of its naturality 4-cells, the whiskering of whole merge cospans, segments and
-  steps (`mergeVal`, `segsVal`, `mstepVal`, `evalSteps`) and the reading of 4-diagrams whose
-  3-slices have contraction or merge steps, the reading and code of interchangers of 4-events, a
-  model with non-trivial 4-cells below the top dimension or with 5-dimensional relations (the
-  one of §8zl has trivial cells below dimension 4), and the resolution theorem for typed
-  4-cells (that every checked, typed 4-cell resolves).
+  an invertible 4-cell (§8zn). Shifted cospan steps, the interchanger, reorderings, the cone part of
+  merge cospans and merge cospans commute with whiskering by 1-cells (§8zo–§8zr). What remains: the
+  coherence axioms of its naturality 4-cells, the whiskering of segments and steps (`segsVal`,
+  `mstepVal`, `evalSteps`) and the reading of 4-diagrams whose 3-slices have contraction or merge
+  steps, the reading and code of interchangers of 4-events, a model with non-trivial 4-cells below
+  the top dimension or with 5-dimensional relations (the one of §8zl has trivial cells below
+  dimension 4), and the resolution theorem for typed 4-cells (that every checked, typed 4-cell
+  resolves).
