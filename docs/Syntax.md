@@ -65,7 +65,7 @@ block and after each rewriting step. "Before" and "after" refer to the displayed
 | `attach g at b #k` | `Cell` | as above; the boundary of `g` occurs at least `k` times in boundary `b` | current cell := attachment at the `k`-th occurrence |
 | `contract at target sI len [in p]` | `Cell` | cospans `I … I+len-1` (`len ≥ 2`) of the target's slice at path `p` have a checked contraction `w` that is a homotopy | current cell := cell followed by the cospan `⟨w, id⟩`; its target is contracted |
 | `contract at source sI len [in p]` | `Cell` | as above, for the source | current cell := the cospan `⟨id, w⟩` followed by the cell; its source is contracted |
-| `contract at b sI len smooth` | `Cell` | as above, at the top level (no path); the contraction and its smoothing `s : b'' → b'` pass their checkers | current cell := cell followed by `⟨w, s⟩` (target) or `⟨s, w⟩` followed by the cell (source); the boundary is contracted and smoothed |
+| `contract at b sI len smooth [in p]` | `Cell` | as above; the contraction and its smoothing `s : b'' → b'` pass their checkers | current cell := cell followed by `⟨w, s⟩` (target) or `⟨s, w⟩` followed by the cell (source); the boundary is contracted and smoothed |
 | `contract at b sI 2 bias β [in p]` | `Cell` | as above, with the biased colimit: `β` orders the unordered components of `s_I` above (`higher`), below (`lower`) or level with (`same`) those of `s_{I+1}` | as above |
 | `expand at target h₀ h₁ d [in p] [#k]` | `Cell` | the target's slice at `p` has exactly one (or, with `#k`, at least `k`) checked expansions at `(h₀, h₁)` in direction `d` | current cell := cell followed by the cospan `⟨id, w⟩`; its target is expanded |
 | `expand at source h₀ h₁ d [in p] [#k]` | `Cell` | as above, for the source | current cell := the cospan `⟨w, id⟩` followed by the cell; its source is expanded |
@@ -145,8 +145,18 @@ smoothing removes the contracted cospan when its legs are equal and redundant. C
 smoothing removes a forward and a backward cone over the same height that are equal and
 redundant (`Diagram.Internal.Contract.smoothing`). `s` must pass the expansion checker
 (`checkExpand`) on the contracted boundary, and the whole move cell passes the gates below. When
-nothing is redundant, `s = id` and the step is the plain contraction. Smoothing at a path is
-`unsupported/smooth`.
+nothing is redundant, `s = id` and the step is the plain contraction.
+
+Interface change (additive): `contract … smooth in p` smooths through a path, as homotopy-rs
+`contract_in_path` does (`Diagram.Internal.Moves.smoothIn`). The contracted cospan at the end of
+the path is smoothed coarsely only (homotopy-rs passes `cone_wise_smooth = false` below the top),
+and the smoothing is then lifted out one height of `p` at a time by expansion propagation
+(`expand_propagate` without anticontraction). The propagation normalises at a singular height (a
+redundant new cospan is removed) and does not at a regular one. Through a regular height the
+smoothing is therefore a bubble `x → w ← x'' → w ← x`. `s` must pass `checkExpand` on the
+contracted boundary, and the move cell is gated as above. When the smoothing does not propagate,
+the step is `move/no-expansion`. homotopy-core gives the same smoothed boundary on the tested
+examples (`Tests/Internal/Moves.lean`, Smoothing).
 
 Interface change (additive): an optional `smooth` on `expand` with a path. `expand … smooth in p`
 propagates as homotopy-rs does (`expand_propagate` with `normalize`): when both legs of a cospan
@@ -209,8 +219,22 @@ as homotopy-rs does, so the apex of `α ; α⁻¹` is the zero point `α⁰`. A 
 like this (its contracted cospan reaches a zero-oriented point) is always smoothed, with or
 without `smooth`, as homotopy-rs smooths every contraction: `α ; α⁻¹` contracts to `id f`, not
 to the zero cone `f → α⁰ ← f`, which the homotopy-rs typechecker rejects. The move cell
-`α ; α⁻¹ ⇛ id f` is the inverse bubble. With an `in` path a cancelling contraction is
-`unsupported/smooth`.
+`α ; α⁻¹ ⇛ id f` is the inverse bubble. Through an `in` path a cancelling contraction is smoothed
+the same way as `contract … smooth in p`.
+
+Known limit: zero points are typed against a finite reference list (`zeroRefs`), which covers
+their neighbourhoods in low dimension only, not higher-dimensional ones. So the gate can refuse a
+move that homotopy-rs accepts. For example, a cancelling contraction through a regular height
+(`contract at target s0 2 in r0` on `id (α ; α⁻¹)`) is smoothed to the bubble
+`α;α⁻¹ → Z ← id f → Z ← α;α⁻¹` exactly as homotopy-core does, and homotopy-core typechecks the
+4-cell move cell, but here the move is `type/untyped`. A refusal errs on the safe side.
+
+Known limit (backlog): orientation counting gives `unsupported/orientation` when the count is `pos` or
+`neg` over mixed orientations. For example, `α ; α⁻¹ ; α` counts to `+`. homotopy-rs then takes
+the apex `α⁺`, reached from `α⁻` by an unlabelled step. The core admits only the cancellation
+steps `a → a⁰`. The fix needs about 500–800 lines in the kernel (the steps `α^o → α^o'` and their
+label rows) and in typing (references for positive points reached from `α⁻`). It is scheduled
+after K2's `bubble_check` lands.
 
 | Code | When | Message |
 |---|---|---|
@@ -316,9 +340,9 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `move/no-colimit` | internal: `contract` has no (found, or proved absent) colimit | `the singular heights have no colimit …` (the reason) |
 | `unsupported/colimit` | internal: `contract` meets two distinct labels of maximal dimension (a least upper bound, if any, depends on the signature) | `two distinct labels share the maximal dimension: …` |
 | `unsupported/orientation` | internal: `contract` meets one generator of maximal dimension with several orientations (counted as homotopy-rs does; the core has no arrow between orientations of one generator) | `the points of maximal dimension are generator {g} with several orientations; …` |
-| `unsupported/smooth` | internal: `contract … smooth` (or a cancelling `contract`) with an `in` path, or `expand … smooth` without one | `smoothing is supported for a contraction at the top level only (no `in` path)`, `smoothing applies to an expansion propagated through a path (`in h …`)` |
+| `unsupported/smooth` | internal: `expand … smooth` without an `in` path | `smoothing applies to an expansion propagated through a path (`in h …`)` |
 | `unsupported/bias` | internal: `contract … bias` with other than two cospans | `a bias is supported for a contraction of two cospans only` |
-| `move/no-expansion` | internal: `expand` has no candidate | the reason (`no component …`, `single component …`, …) |
+| `move/no-expansion` | internal: `expand` has no candidate, or the smoothing of `contract … smooth in p` does not propagate | the reason (`no component …`, `single component …`, …) |
 | `type/untyped` | internal: the move cell fails the typing gate | `the {move} is not locally typed: it is not a homotopy of the presentation` |
 | `select/no-match` | action: `exchange f… past s` with no neighbouring scalar mentioning `f…` | `no scalar layer next to layer {k} mentions {f…}` |
 | `select/no-match` | action: `apply r` with no matching range | `no layers of {side} match the {source/target} of {rule}` |

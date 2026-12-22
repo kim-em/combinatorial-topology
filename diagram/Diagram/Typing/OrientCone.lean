@@ -14,8 +14,9 @@ It is the analogue of `conesTyped_of_boundaries` for the negative orientation.
 
 * **Relabelling.** An injective map `ρ` on labels that keeps generators acts on codes at every
   level (`rlD`, `rlR`), and commutes with applying, checking and composing rewrites
-  (`ctxOK_rl`, a `CtxOK` operation). A checked code all of whose generators `ρ` fixes is fixed
-  (`fixes_rl`, `rl_check`).
+  (`ctxOK_rl`, a `CtxOK` operation). Applying rewrites alone needs only injectivity
+  (`ctxF_rl`). A checked code all of whose generators `ρ` fixes is fixed (`fixes_rl`,
+  `rl_check`).
 * **The inverse cone.** `flipG g` reverses the orientation of the labels of `g`. The legs of an
   atomic cone are cones over its boundaries, which do not mention `g`, so negating them above
   the cone's dimension is relabelling by `flipG g` (`oriAbove_coneOver`). So the inverse cone is
@@ -25,8 +26,9 @@ It is the analogue of `conesTyped_of_boundaries` for the negative orientation.
   the inverse cone itself. Every other point lies in the part over an iterated boundary of the
   source or target, which is typed (`pointTypedD_end`), and is positively oriented.
 
-The bubble of an invertible generator is not covered: K0's check rejects its directed identities,
-so its decoding is not known to be valid.
+The bubble of an invertible generator is typed once checked in `OrientBubble`. It uses
+`ctxF_rl` (applying rewrites commutes with any injective relabelling) and the general form of
+`oriAbove_coneOver`.
 -/
 
 @[expose] public section
@@ -67,12 +69,11 @@ theorem rlD_succ (n : Nat) (d : Diag (n + 1)) : rlD ρ (n + 1) d = phiZ (rlD ρ 
 
 variable {ρ}
 
-/-- **Relabelling at level zero** is a context operation, for an injective relabelling that keeps
-generators. -/
-theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ)
-    (ho : ∀ c, (∃ e, findGen sig c.gen = .ok e) → oriOK sig (ρ c) = oriOK sig c)
-    (hk : ∀ a b l, (∃ e, findGen sig a.gen = .ok e) → isCancel sig (ρ a) (ρ b) l = isCancel sig a b l) :
-    CtxOK (ops0 sig) ρ (r0map ρ) (fun _ => True) where
+/-- **Applying rewrites commutes with any injective relabelling** at level zero. No check is
+involved, so nothing is assumed about orientations or cancellation steps; the predicate `False`
+makes the checking fields vacuous. -/
+theorem ctxF_r0 (sig : Signature) (hi : Function.Injective ρ) :
+    CtxOK (ops0 sig) ρ (r0map ρ) (fun _ => False) where
   fwd r x y h := by
     cases r with
     | id => simp only [ops0, Except.ok.injEq] at h; subst h; rfl
@@ -91,6 +92,30 @@ theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Functi
       · subst hx; simp only [ite_true, Except.ok.injEq] at h; subst h
         simp [r0map, ops0]
       · simp [hx, raise] at h
+  checkR _ _ _ _ h := h.elim
+  checkD _ _ h := h.elim
+  qR _ _ _ _ _ := Iff.rfl
+  comp _ _ _ _ _ h := h.elim
+  injR r s h := by
+    cases r <;> cases s <;> simp only [r0map, Rew0.step.injEq, reduceCtorEq] at h ⊢
+    obtain ⟨h1, h2, h3⟩ := h
+    exact ⟨hi h1, hi h2, h3⟩
+  idR := rfl
+
+/-- **Applying rewrites commutes with any injective relabelling**, at every level. -/
+theorem ctxF_rl (sig : Signature) (hi : Function.Injective ρ) :
+    ∀ n, CtxOK (ops sig n) (rlD ρ n) (rlR ρ n) (fun _ => False)
+  | 0 => ctxF_r0 sig hi
+  | n + 1 => (ctxF_rl sig hi n).succ (fwdSound_ops sig n) (codOK_ops sig n)
+
+/-- **Relabelling at level zero** is a context operation, for an injective relabelling that keeps
+generators. -/
+theorem ctxOK_r0 (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen) (hi : Function.Injective ρ)
+    (ho : ∀ c, (∃ e, findGen sig c.gen = .ok e) → oriOK sig (ρ c) = oriOK sig c)
+    (hk : ∀ a b l, (∃ e, findGen sig a.gen = .ok e) → isCancel sig (ρ a) (ρ b) l = isCancel sig a b l) :
+    CtxOK (ops0 sig) ρ (r0map ρ) (fun _ => True) where
+  fwd := (ctxF_r0 sig hi).fwd
+  bwd := (ctxF_r0 sig hi).bwd
   checkR r x y _ _ h := by
     cases r with
     | id => simp only [ops0, Except.ok.injEq] at h; subst h; rfl
@@ -393,25 +418,26 @@ theorem coneSlices_eq {D R : Type} {co : D → List Height → Except CoreError 
     · simp only [pure, Except.pure, Except.ok.injEq] at h
       subst h; exact ih
 
-/-- **Negating a cone over a diagram without `g`** above its dimension is relabelling by
-`flipG g`: its only labels above that dimension are `g`'s. -/
-theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) (hfr : ∀ e ∈ sig₀.gens, e.gen ≠ g)
+/-- **Transforming a cone over a diagram without `g`** by `o` above its dimension is relabelling
+by any injective `ρ` that sends `⟨g, pos⟩` to `⟨g, pos * o⟩` and fixes the diagram: its only
+labels above that dimension are `g`'s, positive. -/
+theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) {ρ : Cell0 → Cell0}
+    (hi : Function.Injective ρ) {o : Orientation} (hρ : ρ ⟨g, .pos⟩ = ⟨g, .pos * o⟩)
     (d : Nat) (hd : d < g.dim) :
     ∀ (k : Nat) (x : Diag k) (lab : List Height → Except CoreError FrameLabel) (pre : List Height)
-      (r : Rew k), rlD (flipG g) k x = x → coneOver g lab sig₀ k x pre = .ok r →
-      oriAbove .neg d k r = rlR (flipG g) k r
+      (r : Rew k), rlD ρ k x = x → coneOver g lab sig₀ k x pre = .ok r →
+      oriAbove o d k r = rlR ρ k r
   | 0, x, lab, pre, r, hx, h => by
     simp only [coneOver] at h
     obtain ⟨l, -, h⟩ := bind_ok.mp h
     obtain rfl := Except.ok.inj h
-    have hx' : flipG g x = x := hx
-    show (Rew0.step x (if d < g.dim then ⟨g, Orientation.pos * .neg⟩ else ⟨g, .pos⟩) (some l) :
-      Rew0) = Rew0.step (flipG g x) (flipG g ⟨g, .pos⟩) (some l)
-    rw [hx']
-    simp [hd, flipG]
+    have hx' : ρ x = x := hx
+    show (Rew0.step x (if d < g.dim then ⟨g, Orientation.pos * o⟩ else ⟨g, .pos⟩) (some l) :
+      Rew0) = Rew0.step (ρ x) (ρ ⟨g, .pos⟩) (some l)
+    rw [hx', hρ]
+    simp [hd]
   | k + 1, x, lab, pre, r, hx, h => by
-    have H := ctxOK_rl sig₀ (flipG_gen g) (flipG_inj g) (flipG_oriOK (Or.inr hfr))
-      (fun a b l _ => flipG_cancel sig₀ g a b l) k
+    have H := ctxF_rl sig₀ hi k
     simp only [coneOver] at h
     obtain ⟨sl, hsl, h⟩ := bind_ok.mp h
     split at h
@@ -425,30 +451,30 @@ theorem oriAbove_coneOver (sig₀ : Signature) (g : Gen) (hfr : ∀ e ∈ sig₀
     obtain ⟨regs, hregs, h⟩ := bind_ok.mp h
     obtain ⟨sings, hsings, h⟩ := bind_ok.mp h
     obtain rfl := Except.ok.inj h
-    have hx' : phiZ (rlD (flipG g) k) (rlR (flipG g) k) (show DiagN (Diag k) (Rew k) from x) =
+    have hx' : phiZ (rlD ρ k) (rlR ρ k) (show DiagN (Diag k) (Rew k) from x) =
         x := hx
-    have hsrc : rlD (flipG g) k (show DiagN (Diag k) (Rew k) from x).source =
+    have hsrc : rlD ρ k (show DiagN (Diag k) (Rew k) from x).source =
         (show DiagN (Diag k) (Rew k) from x).source := by
       conv_rhs => rw [← hx']
       rfl
-    have hcs : (show DiagN (Diag k) (Rew k) from x).cospans.map (cmap (rlR (flipG g) k)) =
+    have hcs : (show DiagN (Diag k) (Rew k) from x).cospans.map (cmap (rlR ρ k)) =
         (show DiagN (Diag k) (Rew k) from x).cospans := by
       conv_rhs => rw [← hx']
       rfl
-    have hsl' : sl.map (rlD (flipG g) k) = sl := by
+    have hsl' : sl.map (rlD ρ k) = sl := by
       have := slicesAux_mapC H _ _ _ hsl
       rw [hsrc, hcs, hsl] at this
       exact (Except.ok.inj this).symm
     have hslf := fix_of_map hsl'
     have hco : ∀ y ∈ sl, ∀ pre r, coneOver g lab sig₀ k y pre = .ok r →
-        oriAbove .neg d k r = rlR (flipG g) k r :=
-      fun y hy pre r hr => oriAbove_coneOver sig₀ g hfr d hd k y lab pre r (hslf y hy) hr
-    have e1 := oriAbove_coneOver sig₀ g hfr d hd k _ lab _ tf hsrc htf
-    have e2 := oriAbove_coneOver sig₀ g hfr d hd k _ lab _ tb
+        oriAbove o d k r = rlR ρ k r :=
+      fun y hy pre r hr => oriAbove_coneOver sig₀ g hi hρ d hd k y lab pre r (hslf y hy) hr
+    have e1 := oriAbove_coneOver sig₀ g hi hρ d hd k _ lab _ tf hsrc htf
+    have e2 := oriAbove_coneOver sig₀ g hi hρ d hd k _ lab _ tb
       (hslf last (List.mem_of_getLast? hlast)) htb
     have e3 := coneSlices_eq _ _ _ _ _ hregs hco
     have e4 := coneSlices_eq _ _ _ _ _ hsings hco
-    show ([_] : List (Cone (Rew k))) = liftR (rlR (flipG g) k) [_]
+    show ([_] : List (Cone (Rew k))) = liftR (rlR ρ k) [_]
     simp only [liftR, List.map_cons, List.map_nil, bmap, cmap, e1, e2, e3, e4, hcs]
 
 
@@ -605,18 +631,15 @@ theorem apex_denseC (sig : Signature) (c : Cell0) : ∀ (n : Nat) (d : Diag n) (
     exact hl
 
 /-- Relabelling carries the apex along. -/
-theorem codeApex_rl {ρ : Cell0 → Cell0} (sig : Signature) (hg : ∀ c, (ρ c).gen = c.gen)
-    (hi : Function.Injective ρ)
-    (ho : ∀ c, (∃ e, findGen sig c.gen = .ok e) → oriOK sig (ρ c) = oriOK sig c)
-    (hk : ∀ a b l, (∃ e, findGen sig a.gen = .ok e) → isCancel sig (ρ a) (ρ b) l = isCancel sig a b l)
+theorem codeApex_rl {ρ : Cell0 → Cell0} (sig : Signature) (hi : Function.Injective ρ)
     (g : Gen) :
     ∀ (n : Nat) (d : Diag n), CodeApex sig g n d → CodeApexC sig (ρ ⟨g, .pos⟩) n (rlD ρ n d)
   | 0, d, hA => by simp only [CodeApex] at hA; subst hA; rfl
   | n + 1, d, ⟨k, s₁, hcs, hf, hA⟩ => by
-    refine ⟨cmap (rlR ρ n) k, rlD ρ n s₁, ?_, ?_, codeApex_rl sig hg hi ho hk g n s₁ hA⟩
+    refine ⟨cmap (rlR ρ n) k, rlD ρ n s₁, ?_, ?_, codeApex_rl sig hi g n s₁ hA⟩
     · show ((show DiagN (Diag n) (Rew n) from d).cospans.map (cmap (rlR ρ n))) = _
       rw [hcs]; rfl
-    · exact (ctxOK_rl sig hg hi ho hk n).fwd _ _ _ hf
+    · exact (ctxF_rl sig hi n).fwd _ _ _ hf
 
 theorem flipG_apex (g : Gen) : flipG g ⟨g, .pos⟩ = ⟨g, .neg⟩ := by simp [flipG]; rfl
 
@@ -644,9 +667,10 @@ theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some
   have hsf : rlD (flipG g) n s = s := rl_check (flipG_gen g) (flipG_inj g) hfix hs0
   have htf : rlD (flipG g) n t = t := rl_check (flipG_gen g) (flipG_inj g) hfix ht0
   have hd : n < g.dim := by omega
-  have eF : oriT .neg n F = rlR (flipG g) n F := oriAbove_coneOver sig₀ g hfr n hd n s ls [] F hsf hF
+  have eF : oriT .neg n F = rlR (flipG g) n F :=
+    oriAbove_coneOver sig₀ g (flipG_inj g) (o := .neg) (flipG_apex g) n hd n s ls [] F hsf hF
   have eB : oriT .neg n Bw = rlR (flipG g) n Bw :=
-    oriAbove_coneOver sig₀ g hfr n hd n t lt [] Bw htf hB
+    oriAbove_coneOver sig₀ g (flipG_inj g) (o := .neg) (flipG_apex g) n hd n t lt [] Bw htf hB
   have H := ctxOK_rl P.sig (flipG_gen g) (flipG_inj g) (flipG_oriOK (Or.inl hinv))
     (fun a b l _ => flipG_cancel P.sig g a b l) n
   have hck := coneOf_check h
@@ -693,8 +717,7 @@ theorem invD_spec {g : Gen} {n : Nat} {cg : Diag (n + 1)} (h : coneOf P g = some
     have : s₁ = S' := Except.ok.inj (hc2.symm.trans f1)
     subst this
     refine ⟨⟨rlR (flipG g) n Bw, rlR (flipG g) n F⟩, rlD (flipG g) n s₁, rfl, g1, ?_⟩
-    have := codeApex_rl P.sig (flipG_gen g) (flipG_inj g) (flipG_oriOK (Or.inl hinv))
-      (fun a b l _ => flipG_cancel P.sig g a b l) g n s₁ hc3
+    have := codeApex_rl P.sig (flipG_inj g) g n s₁ hc3
     rwa [flipG_apex] at this
 
 
