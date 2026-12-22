@@ -1,4 +1,4 @@
-import Diagram.Internal.Normalize
+import Diagram.Internal.NormalizeEncode
 import Tests.Internal.EckmannHiltonNF
 
 /-!
@@ -11,7 +11,8 @@ Certificates by one kernel evaluation each, on the Eckmann–Hilton signature `E
   equivalent;
 * the half braid with an identity cospan inserted is equivalent to the half braid, which is
   normal; the interchange contraction and the half braid are not equivalent;
-* the encoded normal forms are the expected codes (the encoder has no proof; these are tests).
+* the encoded normal forms are the expected codes;
+* the certificate of `normalize internal` by one normalisation (`of_nfCode?`), in dimension 3.
 -/
 
 open Diagram.Core Diagram.Internal Diagram.Typing K1EckmannHiltonTest K1EckmannHiltonNFTest
@@ -39,6 +40,15 @@ example : ¬ CodeEquiv EH 3 interchange halfBraid :=
 example : nfCode? EH.sig 2 abPadded = some ab := by decide +kernel
 example : nfCode? EH.sig 2 ab = some ab := by decide +kernel
 example : nfCode? EH.sig 3 halfBraidPadded = some halfBraid := by decide +kernel
+
+/-! ## The certificate by one normalisation -/
+
+example : CodeEquiv EH 3 halfBraidPadded halfBraid ∧ CodeNormal EH 3 halfBraid :=
+  of_nfCode? (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- info: 'Diagram.Internal.nfCode?_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms nfCode?_spec
 
 /-- info: 'Tests.Decide.Codes.equiv_pad' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
