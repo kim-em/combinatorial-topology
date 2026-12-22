@@ -1,4 +1,5 @@
-import Diagram.Tactic.Action
+import Diagram.Tactic.Block
+import Diagram.Tactic.Template.Mathlib
 import Mathlib.CategoryTheory.Monoidal.Mod
 import Tests.MathlibProofs.Check
 import Tests.MathlibProofs.Audit
@@ -10,15 +11,21 @@ Source: `Mathlib/CategoryTheory/Monoidal/Mod.lean` (Kim Morrison, Paul Lezeau, R
 `MonoidalLeftAction` refactor by Robin Carlier, #25762), from `Mod_.comap`. Same generality as
 Mathlib: `C` monoidal acting on an arbitrary category `D`, which need not be monoidal.
 
-Every step is a diagram move on one side of the goal, printed as its layers (`≫` factors).
-Structural bookkeeping is done by `action_close`, which closes by *coherence of the action*:
-the goal is translated into the collage bicategory of the action and closed by Mathlib's
-`bicategory`. The scalar region `Φ ⊵ₗ M` is edited in place with the monoidal tools.
+Every step is a diagram move on one side of the goal, in the action mode of the conventional
+block (`Diagram.Tactic.Block`): no step names a layer.  A step finds its place from what it
+names (`exchange f past s`, the unique collectable range of `collect scalars`, the unique scalar
+where a rule applies `under action`).  Structural bookkeeping is done by `close`, which closes by
+*coherence of the action*: the goal is translated into the collage bicategory of the action and
+closed by Mathlib's `bicategory`. The scalar region `Φ ⊵ₗ M` is edited in place with the
+monoidal tools.  The layer-tactic form of the same moves (`action_* … at i j`) is the editor
+replay `Tests/Widget/ReplayR4.lean`.
 
 The raw action laws are proved first (PLAN §11.1 item 3), then packaged.
 -/
 
 open CategoryTheory MonoidalCategory MonoidalLeftAction MonObj
+open scoped ModObj
+open Diagram.Templates
 
 universe v₁ v₂ u₁ u₂
 
@@ -31,23 +38,25 @@ variable {A B : C} [MonObj A] [MonObj B] (f : A ⟶ B) [IsMonHom f]
 /-- The unit law of the restricted action. -/
 theorem one_smul (M : D) [ModObj B M] :
     η[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) = (λₗ M).hom := by
-  action_collect lhs at 1 2                             -- (η ≫ f) ⊵ₗ M ≫ γ
-  action_scalar_rw lhs [IsMonHom.one_hom f] at 1 1 2    -- η ⊵ₗ M ≫ γ
-  action_rw lhs [ModObj.one_smul M] at 1 2              -- (λₗ M).hom
-  action_close
+  diagram conventional using ModuleObject
+    lhs collect scalars                              -- (η ≫ f) ⊵ₗ M ≫ γ
+    lhs apply (IsMonHom.one_hom f) under action      -- η ⊵ₗ M ≫ γ
+    lhs apply (ModObj.one_smul M)                    -- (λₗ M).hom
+    close
 
 /-- The multiplication law of the restricted action, edited from the right side. -/
 theorem mul_smul (M : D) [ModObj B M] :
     μ[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) =
       (αₗ A A M).hom ≫ A ⊴ₗ (f ⊵ₗ M ≫ γ[B,M]) ≫ (f ⊵ₗ M ≫ γ[B,M]) := by
   -- rhs: αₗ, A ⊴ₗ f ⊵ₗ M, A ⊴ₗ γ, f ⊵ₗ M, γ
-  action_exchange rhs at 3                              -- f past the inner action
-  action_rw rhs [ModObj.assoc_flip M] at 4 5            -- … ≫ (αₗ B B M).inv ≫ μ ⊵ₗ M ≫ γ
-  -- lhs: the two scalars over `M` are one scalar; apply `mul_hom` under the action
-  action_collect lhs at 1 2                             -- (μ ≫ f) ⊵ₗ M ≫ γ
-  action_scalar_rw lhs [IsMonHom.mul_hom f] at 1 1 2    -- (f ▷ A ≫ B ◁ f ≫ μ) ⊵ₗ M ≫ γ
-  action_scalar_exchange lhs at 1 1                     -- (A ◁ f ≫ f ▷ B ≫ μ) ⊵ₗ M ≫ γ
-  action_close                                          -- coherence of the action
+  diagram conventional using ModuleObject
+    rhs exchange f past (A ⊴ₗ γ[B,M])               -- f past the inner action
+    rhs apply (ModObj.assoc_flip M)                  -- … ≫ (αₗ B B M).inv ≫ μ ⊵ₗ M ≫ γ
+    -- lhs: the two scalars over `M` are one scalar; apply `mul_hom` under the action
+    lhs collect scalars                              -- (μ ≫ f) ⊵ₗ M ≫ γ
+    lhs apply (IsMonHom.mul_hom f) under action      -- (f ▷ A ≫ B ◁ f ≫ μ) ⊵ₗ M ≫ γ
+    lhs exchange under action                        -- (A ◁ f ≫ f ▷ B ≫ μ) ⊵ₗ M ≫ γ
+    close                                            -- coherence of the action
 
 /-- `Mod.scalarRestriction`, rebuilt from the two laws. -/
 @[instance_reducible]
@@ -67,9 +76,10 @@ lemma scalarRestriction_hom
   letI := Mod.scalarRestriction f N
   { smul_hom := by
       -- lhs: f ⊵ₗ M, γ, g        rhs: A ⊴ₗ g, f ⊵ₗ N, γ
-      action_exchange rhs at 1                          -- f ⊵ₗ M ≫ B ⊴ₗ g ≫ γ
-      action_rw rhs [← IsModHom.smul_hom (A := B) (f := g)] at 2 3
-      action_close }
+      diagram conventional using ModuleObject
+        rhs exchange f past (A ⊴ₗ g)                 -- f ⊵ₗ M ≫ B ⊴ₗ g ≫ γ
+        rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
+        close }
 
 /-- The same, for the rebuilt structure. -/
 lemma scalarRestriction_hom'
@@ -80,9 +90,10 @@ lemma scalarRestriction_hom'
   letI := scalarRestriction f M
   letI := scalarRestriction f N
   { smul_hom := by
-      action_exchange rhs at 1
-      action_rw rhs [← IsModHom.smul_hom (A := B) (f := g)] at 2 3
-      action_close }
+      diagram conventional using ModuleObject
+        rhs exchange f past (A ⊴ₗ g)
+        rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
+        close }
 
 /-! ## Statement checks -/
 
