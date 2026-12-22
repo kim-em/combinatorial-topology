@@ -17,6 +17,9 @@ Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.1 and §3.3
   `X^{>x}` of every cell is empty or pure and shellable, since the closed cell is the total poset
   of a truss block (DD Lemmas 3.3.24–3.3.25, `STower.isShellable_boundary`).  The PL cellularity
   half of Cor 3.3.31 is part of the definition of `FrCellComplex` here.
+* **`FrCellComplex.isShellable_Ici`** (Cor 3.3.31, closed cells): the closed cell `X^{≥x}` of
+  every cell is pure and shellable, the cone with apex `x` on the boundary shelling
+  (`IsFacetList.cone`); `FrCellComplex.IsCell.isShellable` for a framed regular cell.
 * `isPure_orderComplex_of_orderIso`, `isShellable_orderComplex_of_orderIso`: purity and
   shellability of order complexes are invariant under order isomorphism.
 -/
@@ -163,6 +166,34 @@ theorem isShellable_Ioi {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c
     obtain ⟨h₁, h₂⟩ := STower.isShellable_boundary T hT hx hd
     exact ⟨d, isPure_orderComplex_of_orderIso (ioiIso e) h₁,
       isShellable_orderComplex_of_orderIso (ioiIso e) h₂⟩
+
+/-- **Closed cells of framed regular cell complexes are shellable** (DD Cor 3.3.31): the order
+complex of the closed cell `X^{≥x}` of every cell is pure of some dimension `d` and shellable, a
+cone with apex `x` on the shelling of its boundary. -/
+theorem isShellable_Ici {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c : C.X) :
+    ∃ d : ℕ, IsPure (orderComplex (Ici c)).toPreAbstractSimplicialComplex d ∧
+      IsShellable (orderComplex (Ici c)).toPreAbstractSimplicialComplex d := by
+  classical
+  obtain ⟨F, T, ⟨hT, -⟩, ⟨e₀⟩⟩ :=
+    exists_isBlock (C.subcell c) (C.subcell_isCollapsible c) ⟨_, C.subcell_bot c⟩
+  let e : (F : Type u) ≃o Ici c := e₀
+  have hx : ∀ y, e.symm ⟨c, le_rfl⟩ ≤ y := fun y =>
+    e.le_iff_le.1 (by rw [e.apply_symm_apply]; exact (e y).2)
+  obtain ⟨L, hL⟩ := STower.exists_isFacetList_boundary T hT _ hx
+  obtain ⟨h₁, h₂⟩ := hL.cone.isShellable
+  exact ⟨_, isPure_orderComplex_of_orderIso ((iciIso hx).trans e) h₁,
+    isShellable_orderComplex_of_orderIso ((iciIso hx).trans e) h₂⟩
+
+/-- **Framed regular cells are shellable**: the order complex of a framed regular cell is pure
+and shellable. -/
+theorem IsCell.isShellable {n : ℕ} {C : FrCellComplex.{u} n} [DecidableEq C.X] (hC : C.IsCell) :
+    ∃ d : ℕ, IsPure (orderComplex C.X).toPreAbstractSimplicialComplex d ∧
+      IsShellable (orderComplex C.X).toPreAbstractSimplicialComplex d := by
+  classical
+  obtain ⟨x₀, hx₀⟩ := hC
+  obtain ⟨d, h₁, h₂⟩ := C.isShellable_Ici x₀
+  exact ⟨d, isPure_orderComplex_of_orderIso (iciIso hx₀) h₁,
+    isShellable_orderComplex_of_orderIso (iciIso hx₀) h₂⟩
 
 end FrCellComplex
 
