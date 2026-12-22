@@ -72,6 +72,7 @@ public import FCT.Geometry.FramedCells
 public import FCT.Geometry.LinearStep
 public import FCT.Geometry.CollapsibleProframing
 public import FCT.Geometry.TrussCollapsible
+public import FCT.Geometry.TrussCells
 
 /-!
 # Geometric FCT
@@ -168,5 +169,6 @@ framed regular cell complexes over PL cellular posets, DD Def 1.3.34
 (`FCT.Geometry.LinearStep`), and the framed collapsibility of the gradient of a collapsible
 proframing, DD Def 3.2.42 and Def 1.2.31 (`FCT.Geometry.CollapsibleProframing`), and the
 collapsibility of the gradient framing of a closed truss, DD Constr 3.3.17
-(`FCT.Geometry.TrussCollapsible`).
+(`FCT.Geometry.TrussCollapsible`), and fibrewise closed trusses over a point as collapsible framed
+regular cell complexes, collapsible on every closed cell (`FCT.Geometry.TrussCells`).
 -/
