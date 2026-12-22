@@ -9,6 +9,7 @@ public import Diagram.Theory.Decide.BraidGroup
 public import Diagram.Theory.Decide.BraidCat
 public import Diagram.Theory.Decide.Bead
 public import Diagram.Theory.Decide.Coupon
+public import Diagram.Theory.Decide.CouponLink
 
 /-!
 # Diagram.Theory.Decide — canonical codes and decisions (PLAN §7.2 N4)
@@ -34,4 +35,8 @@ public import Diagram.Theory.Decide.Coupon
 * `Coupon` (N5): braided words on atoms of any arity under the braid relations, interchange and
   naturality of bundle crossings; the reading in the free symmetric monoidal category is an
   invariant (`eval_equiv`), which gives the refutation checker `not_equiv_of_refutes`.
+* `CouponLink` (N5): the reading of coupon words in graded modules with the braiding of a
+  bicharacter, which sees over and under: charges on the strands, conserved by the atoms, and the
+  phases of the crossings are an invariant (`link_equiv`), which gives the refutation checker
+  `Link.not_equiv_of_refutes`.
 -/
