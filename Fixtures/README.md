@@ -55,6 +55,10 @@ such as `in 1`, `out 2`, layer `index` are **1-based**. Heights: `r<i>` regular,
   port and layer numbering, port tracking through a crossing (source wire 1 reaches
   `mu.in 2`), and the difference between a witness, an error and a non-answer.
   Lean side: `diagram/Tests/Fixtures/CutIntervalBraiding.lean`.
+- `examples/weak-unit-normalize.json` — the profile `internal` of `normalize`/`decide`
+  (`docs/Syntax.md`): `a ; 1 ; b`, two scalars with a weak unit between them. It is not
+  `Normal internal`, it is `Equiv internal` to `a ; b`, and `a ; b` is not equivalent to `b ; a`
+  (a refutation, not a failure to decide). Lean side: `diagram/Tests/Fixtures/WeakUnitNormalize.lean`.
 
 ## Manifest
 

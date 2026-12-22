@@ -36,6 +36,34 @@
    "screenshots": []
   },
   {
+   "id": "weak-unit-normalize",
+   "kind": "fixture",
+   "file": "Fixtures/examples/weak-unit-normalize.json",
+   "schema": "diagram-fixture/1",
+   "origin": "original",
+   "reuse": "repository licence",
+   "signature": "EHF",
+   "signatureHash": "sha256:4052dbc435a8cb7dd7e8d437d3f8ffe8ad64f45b04f27a611f87eda46457824e",
+   "dimension": 2,
+   "data": [
+    "dense/1"
+   ],
+   "expected": [
+    "WellFormed",
+    "Normal",
+    "Equiv",
+    "Equiv",
+    "Cell"
+   ],
+   "expectedFailures": [
+    "decide/refuted",
+    "unsupported/decide",
+    "unsupported/profile"
+   ],
+   "proofFile": "diagram/Tests/Fixtures/WeakUnitNormalize.lean",
+   "screenshots": []
+  },
+  {
    "id": "R1:CategoryTheory.braiding_leftUnitor_aux₂",
    "kind": "benchmark",
    "file": "diagram/Tests/MathlibProofs/manifest.json",
