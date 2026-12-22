@@ -90,6 +90,7 @@ public import FCT.Geometry.CellTower
 public import FCT.Geometry.IntegralTruss
 public import FCT.Geometry.CellBlocks
 public import FCT.Geometry.IntegralFraming
+public import FCT.Geometry.IntegralMaps
 
 /-!
 # Geometric FCT
@@ -209,5 +210,8 @@ Constr 3.3.12 (`FCT.Geometry.CellTower`), and the integral truss block of a fram
 cell, DD Constr 3.3.27 (`FCT.Geometry.IntegralTruss`), with the posets of framed regular cells
 and truss blocks, DD Thm 3.1.1 on objects, and the shellable cell boundaries of DD Cor 3.3.31
 (`FCT.Geometry.CellBlocks`), and the framing of the integral block with essential surjectivity
-of the cell gradient functor on blocks, DD Thm 3.1.1 (`FCT.Geometry.IntegralFraming`).
+of the cell gradient functor on blocks, DD Thm 3.1.1 (`FCT.Geometry.IntegralFraming`), and the
+integral singular maps of axel maps, DD Constr 3.3.28, with fullness of the cell gradient functor
+and the equivalences of truss blocks with framed regular cells and of closed trusses with
+collapsible framed regular cell complexes, DD Thm 3.1.1–3.1.2 (`FCT.Geometry.IntegralMaps`).
 -/

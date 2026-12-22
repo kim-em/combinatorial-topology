@@ -21,6 +21,8 @@ ordered simplicial map), which is the lexicographic order of the integral truss.
   height order.
 * **`FrCellComplex.IsCellTower.exists_framedTruss`**: the integral truss of a tower of framed
   regular cells, with its edge orientations and labels.
+* **`FrCellComplex.exists_framedTruss`**: for a nonempty collapsible framed regular cell complex,
+  an integral closed truss with the same ordered complex and labels (DD Thm 3.1.2 on objects).
 * **`FrCellComplex.exists_framedBlock`**: for a collapsible framed regular cell with bottom, an
   integral block and an order isomorphism `e` with `T.cplx.IsSimplex x ↔ C.K.IsSimplex (e ∘ x)`,
   under which the gradient framing of the block and the framing of the cell have the same labels.
@@ -30,6 +32,9 @@ ordered simplicial map), which is the lexicographic order of the integral truss.
 * **`FrCellComplex.exists_iso_gradCell`** (Thm 3.1.1, essential surjectivity): every framed
   regular cell is isomorphic, in the category of framed regular cell complexes and axel maps, to
   the gradient cell of a truss block.
+* **`FrCellComplex.exists_iso_gradCell_of_isCollapsible`** (Thm 3.1.2, essential surjectivity):
+  every collapsible framed regular cell complex is isomorphic to the gradient complex of a closed
+  truss.
 -/
 
 @[expose] public section
@@ -166,7 +171,7 @@ theorem IsCellTower.exists_framedTruss : ∀ (n : ℕ) (C : FrCellComplex.{u} n)
       fun _ _ _ _ => Subsingleton.elim _ _⟩
   | n + 1, C, ⟨B, p, h, hs, ⟨hmono, hres⟩, hB⟩ => by
     obtain ⟨F, T, hT, e, horient, hlab⟩ := exists_framedTruss n B hB
-    have hcell : IsCellularMap p := hs.2.2.2.1
+    have hcell : IsCellularMap p := hs.2.2.2
     have hL : IsLinearStep C.K B.K p h := hs.1
     let q : Bundle F (PartOrd.of C.X) :=
       Bundle.comapIso (cellBundle hL hcell fun c => (hres c).1) e
@@ -237,6 +242,32 @@ theorem IsCellTower.exists_framedTruss : ∀ (n : ℕ) (C : FrCellComplex.{u} n)
       exact congrArg Fin.castSucc (B.F.lab_congr _ (show e (q.proj a) = p a from
         e.apply_symm_apply _) (show e (q.proj b) = p b from e.apply_symm_apply _))
 
+/-- **The integral truss recovers the framed complex** (DD Thm 3.1.2 on objects, with Constr
+3.3.27): a nonempty collapsible framed regular cell complex `C` has an integral closed truss `T`
+over a point and an order isomorphism `e` of total posets that identifies the ordered nerve of `T`
+with `C.K`, and under which the gradient framing of `T` has the labels of `C.F`. -/
+theorem exists_framedTruss {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCollapsible)
+    (hne : Nonempty C.X) :
+    ∃ (F : PartOrd.{u}) (T : STower (PartOrd.of PUnit.{u + 1}) n F) (hT : T.IsFibClosed)
+      (e : F ≃o C.X),
+      (∀ ⦃k : ℕ⦄ (x : Fin (k + 1) → F), T.cplx.IsSimplex x ↔ C.K.IsSimplex (e ∘ x)) ∧
+      ∀ ⦃a b : F⦄ (hab : T.cplx.IsSimplex ![a, b]) (hab' : C.K.IsSimplex ![e a, e b]),
+        (STower.gradFraming T hT).lab hab = C.F.lab hab' := by
+  obtain ⟨F, T, hT, e, horient, hlab⟩ :=
+    IsCellTower.exists_framedTruss n C (isCellTower n C hC hne)
+  refine ⟨F, T, hT, e, fun k x => ⟨isSimplex_of_cplx e horient, fun hx => ⟨?_, fun i j hij => ?_⟩⟩,
+    hlab⟩
+  · have hc := ((C.isFace_iff _).1 ⟨_, _, hx, rfl⟩).2
+    have := e.symm.monotone.isChain_image hc
+    rw [range_comp, ← image_comp] at this
+    simpa using this
+  · have hp := C.K.isSimplex_pair hx hij
+    refine (horient _ _ (fun h' => C.K.ne_of_isSimplex_pair hp (by simp [h'])) ?_).2 hp
+    rcases ((C.isFace_iff _).1 ⟨_, _, hx, rfl⟩).2.total (mem_range_self i) (mem_range_self j)
+      with h' | h'
+    · exact Or.inl (by simpa using e.symm.monotone h')
+    · exact Or.inr (by simpa using e.symm.monotone h')
+
 /-- **The integral block recovers the framed cell** (DD Thm 3.1.1 on objects, with Constr 3.3.27):
 a collapsible framed regular cell `C` with bottom has an integral truss block `T` and an order
 isomorphism `e` of total posets that identifies the ordered nerve of `T` with `C.K`, and under
@@ -248,21 +279,10 @@ theorem exists_framedBlock {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCollaps
       (∀ ⦃k : ℕ⦄ (x : Fin (k + 1) → F), T.cplx.IsSimplex x ↔ C.K.IsSimplex (e ∘ x)) ∧
       ∀ ⦃a b : F⦄ (hab : T.cplx.IsSimplex ![a, b]) (hab' : C.K.IsSimplex ![e a, e b]),
         (STower.gradFraming T hT.1).lab hab = C.F.lab hab' := by
-  obtain ⟨F, T, hT, e, horient, hlab⟩ :=
-    IsCellTower.exists_framedTruss n C (isCellTower n C hC hx₀)
+  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedTruss C hC ⟨hx₀.choose⟩
   obtain ⟨x₀, hx₀⟩ := hx₀
-  refine ⟨F, T, ⟨hT, e.symm x₀, fun y => by rw [← e.le_iff_le, e.apply_symm_apply]; exact hx₀ _⟩,
-    e, fun k x => ⟨isSimplex_of_cplx e horient, fun hx => ⟨?_, fun i j hij => ?_⟩⟩, hlab⟩
-  · have hc := ((C.isFace_iff _).1 ⟨_, _, hx, rfl⟩).2
-    have := e.symm.monotone.isChain_image hc
-    rw [range_comp, ← image_comp] at this
-    simpa using this
-  · have hp := C.K.isSimplex_pair hx hij
-    refine (horient _ _ (fun h' => C.K.ne_of_isSimplex_pair hp (by simp [h'])) ?_).2 hp
-    rcases ((C.isFace_iff _).1 ⟨_, _, hx, rfl⟩).2.total (mem_range_self i) (mem_range_self j)
-      with h' | h'
-    · exact Or.inl (by simpa using e.symm.monotone h')
-    · exact Or.inr (by simpa using e.symm.monotone h')
+  exact ⟨F, T, ⟨hT, e.symm x₀, fun y => by rw [← e.le_iff_le, e.apply_symm_apply]; exact hx₀ _⟩,
+    e, hK, hlab⟩
 
 /-! ### Isomorphisms of framed regular cell complexes -/
 
@@ -341,6 +361,28 @@ theorem exists_iso_gradCell {m : ℕ} (C : FrCellComplex.{u} m) (hC : C.IsCell) 
     { hom := ⟨e, isAxelMap_of_orderIso (C := T.toFrCellComplex hT.1) (D := C) e hK
         fun _ _ hab hab' => (hlab hab hab').symm⟩
       inv := ⟨e.symm, isAxelMap_of_orderIso_symm (C := T.toFrCellComplex hT.1) (D := C) e hK
+        fun _ _ hab hab' => (hlab hab hab').symm⟩
+      hom_inv_id := Subtype.ext (funext fun x => e.symm_apply_apply x)
+      inv_hom_id := Subtype.ext (funext fun x => e.apply_symm_apply x) }⟩⟩
+
+/-- A collapsible framing has a vertex. -/
+theorem _root_.FCT.Geometry.IsCollapsible.nonempty {m : ℕ} {V : Type u} {K : OrdComplex V}
+    {F : Framing K m} (h : FCT.Geometry.IsCollapsible F) : Nonempty V := by
+  cases h with
+  | point _ _ h' => exact h'
+  | step _ _ _ _ ht => obtain ⟨a, -⟩ := ht.2; exact ⟨a⟩
+
+/-- **Collapsible framed regular cell complexes are gradient complexes of closed trusses** (DD
+Thm 3.1.2, essential surjectivity of the cell gradient functor onto collapsible complexes): every
+collapsible `n`-framed regular cell complex is isomorphic, by axel maps, to the gradient framed
+cell complex of a closed `n`-truss over a point. -/
+theorem exists_iso_gradCell_of_isCollapsible {m : ℕ} (C : FrCellComplex.{u} m)
+    (hC : C.IsCollapsible) : ∃ X : ClTruss.{u} m, Nonempty ((ClTruss.gradCell m).obj X ≅ C) := by
+  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedTruss C hC (IsCollapsible.nonempty hC)
+  refine ⟨⟨F, T, hT⟩, ⟨
+    { hom := ⟨e, isAxelMap_of_orderIso (C := T.toFrCellComplex hT) (D := C) e hK
+        fun _ _ hab hab' => (hlab hab hab').symm⟩
+      inv := ⟨e.symm, isAxelMap_of_orderIso_symm (C := T.toFrCellComplex hT) (D := C) e hK
         fun _ _ hab hab' => (hlab hab hab').symm⟩
       hom_inv_id := Subtype.ext (funext fun x => e.symm_apply_apply x)
       inv_hom_id := Subtype.ext (funext fun x => e.apply_symm_apply x) }⟩⟩

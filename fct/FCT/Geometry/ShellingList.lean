@@ -19,6 +19,7 @@ with `c = 0`.
 * **`IsFacetList.isShelling`**, **`IsFacetList.isPure`**: a facet list with `d + 1` vertices is
   a shelling of the order complex of the subtype `S` in dimension `d`, which is pure.
 * `IsFacetList.map_orderIso`: transport along an order isomorphism.
+* `IsFacetList.cone`: the cone on a facet list of `Ioi x₀` is a facet list of `Ici x₀`.
 
 Only `TauCeti` and Mathlib are imported (with the sibling `FCT.Geometry.ThinShellable`, which
 defines `IsShelling`): this file is written to move to Tau Ceti.
@@ -281,6 +282,45 @@ theorem map_orderIso (h : IsFacetList S c L) (e : P ≃o Q) :
       exact map_subset_map.2 hsub
     · rw [List.getElem_map, hmap, card_map]
       exact hcard
+
+omit [DecidableEq Q] in
+/-- **The cone on a facet list**: adding `x₀` to every facet of a facet list of `Ioi x₀` gives a
+facet list of `Ici x₀`, with one vertex more. -/
+theorem cone {x₀ : P} (h : IsFacetList (Set.Ioi x₀) c L) :
+    IsFacetList (Set.Ici x₀) (c + 1) (L.map (insert x₀)) := by
+  have hx : ∀ σ ∈ L, x₀ ∉ σ := fun σ hσ hx => lt_irrefl x₀ (h.subset σ hσ hx)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine h.nodup.map_on fun σ hσ τ hτ e => ?_
+    rw [← erase_insert (hx σ hσ), e, erase_insert (hx τ hτ)]
+  · intro σ hσ
+    obtain ⟨σ₀, hσ₀, rfl⟩ := List.mem_map.1 hσ
+    rw [coe_insert]
+    exact (h.isChain σ₀ hσ₀).insert fun b hb _ => Or.inl (h.subset σ₀ hσ₀ hb).le
+  · intro σ hσ
+    obtain ⟨σ₀, hσ₀, rfl⟩ := List.mem_map.1 hσ
+    rw [coe_insert]
+    exact Set.insert_subset le_rfl fun b hb => (h.subset σ₀ hσ₀ hb).le
+  · intro σ hσ
+    obtain ⟨σ₀, hσ₀, rfl⟩ := List.mem_map.1 hσ
+    rw [card_insert_of_notMem (hx σ₀ hσ₀), h.card σ₀ hσ₀]
+  · intro τ hτ hτS
+    obtain ⟨σ, hσ, hsub⟩ := h.cover (τ.erase x₀) (hτ.mono (by simp))
+      fun b hb => lt_of_le_of_ne (hτS (mem_of_mem_erase hb)) (Ne.symm (ne_of_mem_erase hb))
+    refine ⟨insert x₀ σ, List.mem_map_of_mem hσ, fun b hb => ?_⟩
+    by_cases e : b = x₀
+    · rw [e]; exact mem_insert_self _ _
+    · exact mem_insert_of_mem (hsub (mem_erase.2 ⟨e, hb⟩))
+  · intro i hi τ hτ
+    rw [List.length_map] at hi
+    rw [← List.map_take] at hτ ⊢
+    obtain ⟨τ₀, hτ₀, rfl⟩ := List.mem_map.1 hτ
+    obtain ⟨ρ, hρ, hsub, hcard⟩ := h.shell i hi τ₀ hτ₀
+    have hρx : x₀ ∉ ρ ∩ L[i] := fun hm =>
+      hx _ (List.getElem_mem _) (mem_of_mem_inter_right hm)
+    refine ⟨insert x₀ ρ, List.mem_map_of_mem hρ, ?_, ?_⟩
+    · rw [List.getElem_map, ← insert_inter_distrib, ← insert_inter_distrib]
+      exact insert_subset_insert _ hsub
+    · rw [List.getElem_map, ← insert_inter_distrib, card_insert_of_notMem hρx, hcard]
 
 end IsFacetList
 
