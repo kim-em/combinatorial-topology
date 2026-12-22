@@ -120,7 +120,7 @@ example (F : C ⥤ D) [F.LaxMonoidal] {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ 
     lhs apply slide at 2..4
     close
 
-/-- error: diagram [unsupported/open-block]: a conventional block ends with `close` -/
+/-- error: diagram [unsupported/open-block]: a conventional block ends with `close` or `normalize <profile>` -/
 #guard_msgs in
 example (F : C ⥤ D) [F.LaxMonoidal] {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
     (F.map f ⊗ₘ F.map g) ≫ Functor.LaxMonoidal.μ F X' Y' =

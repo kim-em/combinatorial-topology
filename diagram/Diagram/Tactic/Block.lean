@@ -6,6 +6,8 @@ public meta import Diagram.Tactic.Template.Registry
 public import Diagram.Tactic.Template.Registry
 public meta import Diagram.Tactic.Action
 public import Diagram.Tactic.Action
+public meta import Diagram.Tactic.Profile
+public import Diagram.Tactic.Profile
 
 /-!
 # The conventional `diagram` block (`docs/Syntax.md`, PLAN §8.2 C3)
@@ -31,6 +33,9 @@ values `aᵢ` for its explicit parameters, in order (on the same line as `using`
 | `side? exchange at s` | `exchangeLayers` (as `diagram_exchange side at i`); `s` is `i..i+1`, or `i` |
 | `side? slide f… at s` | the pattern-directed rewrite by a naturality law of `T` for the atom selected by `s`, whose instance mentions `f…`, at an occurrence that includes the atom |
 | `close` | `proveCoherentModExchange` (as `diagram_close`) |
+| `normalize p` (last) | the closer of profile `p` (`Diagram.Tactic.Profile`): `proveCoherent` (`monoidal`, `bicategory`), `proveCoherentModExchange` (`planar`), then `provePermBraid` (`braided`), `action_close` (`action`) |
+| `side normalize p` | the side's layered display (`monoidal`, `bicategory`) or `exchangeNormalize` (`planar`) |
+| `decide` | rejected (`unsupported/decide`): it decides `Equiv internal`, an internal-mode judgment |
 
 **Action mode** (interface request D1-1).  When the goal contains a `MonoidalLeftAction`
 operation, the layers are those of `Diagram.Tactic.Action.reifyA` and the steps lower to the
@@ -119,6 +124,12 @@ syntax (name := convExchangeUnder) (diagSide)? &"exchange" &" under" &" action"
   (" at " diagConvSel)? : diagramConvStep
 /-- `close`: the two sides agree up to coherence. -/
 syntax (name := convClose) &"close" : diagramConvStep
+/-- `side? normalize p`: with a side, rewrite that side to its normal form in the profile `p`;
+without one (as the last step), close the goal when the two sides have the same normal form in
+`p`. -/
+syntax (name := convNormalize) (diagSide)? &"normalize " diagProfile : diagramConvStep
+/-- `decide` (internal mode only; rejected here with `unsupported/decide`). -/
+syntax (name := convDecide) &"decide" : diagramConvStep
 
 /-- Conventional mode of the `diagram` block.  The template arguments must be on the line of
 `using`. -/
@@ -399,6 +410,91 @@ def runClose : TacticM Unit := withMainContext do
   g.assign pf
   replaceMainGoal []
 
+/-! ## `normalize <profile>` -/
+
+open Diagram.Tactic.Profile (Profile) in
+/-- The profile of a conventional `normalize` step (`unsupported/profile` for `internal` or an
+unknown name). -/
+def convProfile (stx : Syntax) : TacticM Profile := do
+  match Diagram.Tactic.Profile.parse ⟨stx⟩ with
+  | .ok .internal => throwErrorAt stx "diagram [unsupported/profile]: `internal` is the profile \
+      of internal blocks (`diagram internal using P`); a conventional goal is an equation in a \
+      Lean category, normalised with one of: \
+      {", ".intercalate (Diagram.Tactic.Profile.conventionalProfiles.map (·.name))}"
+  | .ok p => pure p
+  | .error q => throwErrorAt stx (Diagram.Tactic.Profile.unknownMsg "conventional" q)
+
+open Diagram.Tactic.Profile (Profile) in
+/-- Refuse a profile that does not fit the goal: `bicategory` needs 2-cells of a bicategory,
+`monoidal` morphisms of a monoidal category, `action` an action goal, and an action goal needs
+`action`. -/
+def checkProfileFits (stx : Syntax) (p : Profile) (action : Bool) : TacticM Unit := do
+  let (l, _) ← goalSides (← getMainGoal)
+  let two ← isTwoCell l
+  let bad (what : String) : TacticM Unit := throwErrorAt stx
+    m!"diagram [unsupported/profile]: `normalize {p.name}` does not apply: {what}"
+  if action then
+    unless p == .action do bad "the goal is over a monoidal action; use `normalize action`"
+  else match p with
+    | .action => bad "the goal has no monoidal action"
+    | .bicategory => unless two do bad "the goal is not an equation of 2-cells of a bicategory; \
+        use `normalize monoidal`"
+    | .monoidal => if two then bad "the goal is an equation of 2-cells of a bicategory; use \
+        `normalize bicategory`"
+    | _ => pure ()
+
+open Diagram.Tactic.Profile (Profile) in
+/-- Close the goal by the normal forms of profile `p`. -/
+def runNormalizeClose (stx : Syntax) (p : Profile) : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let (l, r) ← goalSides g
+  let failed (rel : String) (ex : MessageData) : TacticM Expr := throwErrorAt stx
+    m!"diagram [coherence/failed]: the two sides do not have the same normal form in the \
+      profile `{p.name}` ({rel})\n{ex}"
+  if p == .action then
+    try evalTactic (← `(tactic| action_close))
+    catch ex => discard <| failed "action coherence" ex.toMessageData
+    return
+  let pf ← match p with
+    | .monoidal | .bicategory => do
+      try proveCoherent l r
+      catch ex => do
+        let planar ← try discard <| proveCoherentModExchange l r; pure true
+          catch _ => pure false
+        let hint := if planar then m!"They are equal up to interchange of independent layers: \
+          use `normalize planar`.\n" else m!""
+        failed "equal up to structural isomorphisms" (hint ++ ex.toMessageData)
+    | .planar => do
+      try proveCoherentModExchange l r
+      catch ex =>
+        failed "structural isomorphisms and interchange of independent layers" ex.toMessageData
+    | _ => do
+      try proveCoherentModExchange l r
+      catch ex₀ => do
+        try provePermBraid l r
+        catch ex =>
+          let msg := ex₀.toMessageData ++ m!"\n" ++ ex.toMessageData
+          failed "planar, or permutation braids of the same permutation" msg
+  g.assign pf
+  replaceMainGoal []
+
+open Diagram.Tactic.Profile (Profile) in
+/-- Rewrite one side to its normal form in profile `p`: the canonical layered display
+(`monoidal`, `bicategory`), or the exchange normal form, in which a lower layer never lies
+strictly left of the layer above it (`planar`). -/
+def runNormalizeSide (stx : Syntax) (p : Profile) (rhs : Bool) : TacticM Unit := withMainContext do
+  let e ← sideExpr rhs
+  let (new, pf) ← match p with
+    | .monoidal | .bicategory =>
+      let D ← reify e
+      let disp ← glue D.src D.tgt (← D.layers.toList.mapM (·.toExpr))
+      pure (disp, ← proveCoherent e disp)
+    | .planar => exchangeNormalize e
+    | _ => throwErrorAt stx m!"diagram [unsupported/profile]: `{sideName rhs} normalize \
+        {p.name}` is not supported: a side is normalised in the profiles `monoidal`, \
+        `bicategory` and `planar`; `normalize {p.name}` without a side closes the goal"
+  replaceSide rhs new pf
+
 /-- Is a side syntax `rhs`? -/
 def sideOf (s : Option (TSyntax ``diagSide)) : Bool := isRhs s
 
@@ -668,8 +764,11 @@ end ActionMode
         {ms.map Expr.mvar}"
     let cx : Ctx := { T, args }
     let some last := steps.back? | throwUnsupportedSyntax
-    unless last.raw.getKind == ``convClose do
-      throwErrorAt last "diagram [unsupported/open-block]: a conventional block ends with `close`"
+    let isNormClose (st : TSyntax `diagramConvStep) : Bool :=
+      st.raw.getKind == ``convNormalize && st.raw[0].getNumArgs == 0
+    unless last.raw.getKind == ``convClose || isNormClose last do
+      throwErrorAt last "diagram [unsupported/open-block]: a conventional block ends with `close` \
+        or `normalize <profile>`"
     let mut sel : Selection := none
     let C? ← actingCat?
     for st in steps do
@@ -680,6 +779,24 @@ end ActionMode
         let optSel (n : Syntax) : Option (TSyntax `diagConvSel) :=
           if n.getNumArgs == 0 then none else some ⟨n[1]⟩
         let rhs := sideOf side?
+        if k == ``convDecide then
+          fail "unsupported/decide" m!"`decide` decides `Equiv internal` between codes of an \
+            internal presentation (`diagram internal using P`); a conventional goal is an equation \
+            in a Lean category, which no normal form decides. Use `normalize <profile>` or `close`"
+        if k == ``convNormalize then
+          let p ← convProfile st.raw[2]
+          checkProfileFits st.raw[2] p C?.isSome
+          if side?.isNone then
+            unless st == last do
+              throwError "diagram [unsupported/open-block]: `normalize {p.name}` without a side \
+                closes the goal, so it must be the last step"
+            runNormalizeClose st.raw[2] p
+          else
+            if C?.isSome then
+              fail "unsupported/profile" m!"`{sideName rhs} normalize` is not supported in action \
+                mode; `normalize action` closes the goal"
+            runNormalizeSide st.raw[2] p rhs
+          return none
         if k == ``convApplyUnder || k == ``convExchangeUnder || k == ``convExchangePast ||
             k == ``convCollect then
           let some C := C? | actionOnly <|
