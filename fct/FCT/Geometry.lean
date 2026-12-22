@@ -87,6 +87,8 @@ public import FCT.Geometry.CellTransport
 public import FCT.Geometry.ProjectedCells
 public import FCT.Geometry.BaseCell
 public import FCT.Geometry.CellTower
+public import FCT.Geometry.IntegralTruss
+public import FCT.Geometry.CellBlocks
 
 /-!
 # Geometric FCT
@@ -202,5 +204,8 @@ the top step of a closed cell as the restriction of the top step, DD Obs 3.3.9
 (`FCT.Geometry.CellTransport`), and the cellular structure on the projected complex, DD
 Lemma 3.3.10 (`FCT.Geometry.ProjectedCells`), and the base of a framed cell as a framed regular
 cell, DD Constr 3.3.12 one step (`FCT.Geometry.BaseCell`), and the integral proframed cell, DD
-Constr 3.3.12 (`FCT.Geometry.CellTower`).
+Constr 3.3.12 (`FCT.Geometry.CellTower`), and the integral truss block of a framed regular
+cell, DD Constr 3.3.27 (`FCT.Geometry.IntegralTruss`), with the posets of framed regular cells
+and truss blocks, DD Thm 3.1.1 on objects, and the shellable cell boundaries of DD Cor 3.3.31
+(`FCT.Geometry.CellBlocks`).
 -/
