@@ -461,6 +461,26 @@ def redundant : (n : Nat) → Rew n → Bool
   | n + 1, r => (show List (Cone (Rew n)) from r).all fun c =>
       (c.body.sing ++ c.body.reg).all (redundant n)
 
+/-- Does a rewrite reach a zero-oriented point?  Only an invertible generator has one
+(decision 13), so for a directed signature this is always `false`. -/
+def reachesZero : (n : Nat) → Rew n → Bool
+  | 0, r => match (show Rew0 from r) with
+    | .id => false
+    | .step _ b _ => b.ori == .zero
+  | n + 1, r => (show List (Cone (Rew n)) from r).any fun c =>
+      (c.body.sing ++ c.body.reg).any (reachesZero n)
+
+/-- A contraction `w` (one cone) *cancels* when its target cospan reaches a zero-oriented point,
+e.g. `α ; α⁻¹` whose apex is `α⁰`.  homotopy-rs always smooths a contraction
+(`contract_base`), so it never leaves such a cospan: `α ; α⁻¹` contracts to `id f`, not to the
+zero cone `f → α⁰ ← f`, which its typechecker rejects.  The move smooths a cancelling
+contraction even without `smooth`. -/
+def cancels : (n : Nat) → Rew n → Bool
+  | 0, _ => false
+  | m + 1, w => match (show List (Cone (Rew m)) from w) with
+    | [c] => reachesZero m c.body.target.fwd || reachesZero m c.body.target.bwd
+    | _ => false
+
 /-- The target heights of a sparse cone list. -/
 def coneTargets {R : Type} (cs : List (Cone R)) : List Nat :=
   (cs.foldl (fun (acc : List Nat × Int) c =>
