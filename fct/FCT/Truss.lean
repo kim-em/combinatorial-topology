@@ -43,6 +43,8 @@ public import FCT.Truss.StratifiedEndPres
 public import FCT.Truss.SnocClassifier
 public import FCT.Truss.TowerRelabel
 public import FCT.Truss.LowerEmbedding
+public import FCT.Truss.Endpoints
+public import FCT.Truss.BundleOps
 
 /-!
 # Fresh truss theory
@@ -90,7 +92,10 @@ coarsening at every height, DD 5.3.60 for mixed and closed towers (`FCT.Truss.St
 the snoc-form classifier of fibrewise-open labelled towers, which determines them up to labelled
 isomorphism, strictly (`FCT.Truss.SnocClassifier`), with relabelling of labelled snoc towers
 along functors (`FCT.Truss.TowerRelabel`), and lower embeddings of snoc towers, along which
-reconstruction from the snoc classifier is natural (`FCT.Truss.LowerEmbedding`).  Design
+reconstruction from the snoc classifier is natural (`FCT.Truss.LowerEmbedding`); bordisms relate
+endpoints, and the regular and singular points are initial and terminal in `TBord`
+(`FCT.Truss.Endpoints`); and lifts of arrows, duals and suspensions of 1-truss bundles
+(`FCT.Truss.BundleOps`).  Design
 decisions (universes, variance, label strictness, boundary data, stored singular maps) are
 recorded in the module docstrings and in `docs/ReferenceResults.md` §4.  This is an
 independent development: it imports only Mathlib and Mathlib-only `diagram` modules
