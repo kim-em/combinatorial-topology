@@ -284,7 +284,8 @@ behind it (`Diagram.Tactic.Profile`). `normalize p` yields `Equiv p` plus `Norma
 normal form `c'`: the dense decoding of `c`, normalised by N3's rigid normaliser (which is N4's
 `nfZ`, `nfZ_eq_nfF`), encoded back as a code (`nfCode?`). The step adds an auxiliary theorem
 `CodeEquiv P k c c' ∧ CodeNormal P k c'` (only `CodeNormal` when `c` is already normal), proved
-by kernel evaluation of `equivB`/`normalB`, so the encoder is not trusted. Boundaries are
+by one kernel evaluation of the decoder and the normaliser on `c` (`of_nfCode?`). The new cell is
+a checked code in every dimension (`check_nfCode?`), so it is not checked again. Boundaries are
 normalised too (the source of a normal form is the normal form of the source), so `finish t`
 afterwards needs the goal's boundaries normal. A presentation whose label table is not lawful is
 refused (`unsupported/normalize`). Example, a weak point removed as smoothing removes it

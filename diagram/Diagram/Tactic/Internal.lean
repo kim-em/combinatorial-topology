@@ -644,7 +644,7 @@ def requireLawful (stx : Syntax) (P : CheckedPres) (Pname : Name) : TacticM Unit
 /-- The step `normalize internal` on the current `(n + 1)`-cell `c`: its encoded normal form,
 with a kernel-checked certificate `CodeEquiv P (n + 1) c c' ∧ CodeNormal P (n + 1) c'` added
 as an auxiliary theorem.  The certificate is `of_nfCode?`: the kernel decodes and normalises
-`c` once. -/
+`c` once.  The output is a checked code by `check_nfCode?`, so it is not checked again. -/
 def normalizeCell (stx : Syntax) (P : CheckedPres) (Pe : Expr) (Pname : Name) (n : Nat)
     (c : Diag (n + 1)) : TacticM (Diag (n + 1)) := do
   requireLawful stx P Pname
@@ -653,9 +653,6 @@ def normalizeCell (stx : Syntax) (P : CheckedPres) (Pe : Expr) (Pname : Name) (n
   unless validCodeB P.sig n c do
     throwErrorAt stx "diagram [shape/commute]: the current cell does not decode to a valid dense \
       diagram"
-  unless isOk (c'.check P.sig) do
-    throwErrorAt stx "diagram [shape/commute]: the encoded normal form does not check: \
-      {repr (c'.check P.sig)} (an encoder bug; please report)"
   let same := c' == c
   let k := toExpr (n + 1)
   let ce := toExpr c

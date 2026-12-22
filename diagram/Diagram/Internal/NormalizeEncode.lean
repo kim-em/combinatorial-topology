@@ -26,8 +26,8 @@ dimension (`glob_of_decD`), and normalisation preserves globularity (`nf_glob`),
   `normalB ∧ equivB` that `normalize internal` checks evaluates to `true`.
 
 So the certificate check of `normalize internal` cannot fail on a code that decodes to a valid
-dense diagram, in any dimension.  The encoded normal form passing `Diag.check` is a separate
-statement, proved in dimension two only (`check_enc2_nf`, `Eval.EncodeCheck`).
+dense diagram, in any dimension.  That the encoded normal form passes `Diag.check` is
+`check_nfCode?` (`Diagram.Internal.NormalizeCheck`).
 -/
 
 @[expose] public section
