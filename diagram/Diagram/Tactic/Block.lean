@@ -534,6 +534,15 @@ def runConvDecide (pstx : Syntax) (action : Bool) : TacticM Unit := withMainCont
   | .refuted why => fail' "decide/refuted" why
   | .inconclusive why => fail' "unsupported/decide" m!"no decision in `{p.name}`: {why}"
 
+/-- `side normalize action`: rewrite the side to its layered display in action mode (the
+display of `action_show`), proved by the reification `Term.denote_toPath`. -/
+def runNormalizeSideA (C : Expr) (rhs : Bool) : TacticM Unit := withMainContext do
+  let e ← sideExpr rhs
+  let R ← Diagram.Tactic.Action.reifyA C e
+  let disp ← Diagram.Tactic.Action.mkDisplay R.src R.layers
+  let pf ← mkExpectedTypeHint (← R.pathProof e) (← mkEq e disp)
+  replaceSide rhs disp pf
+
 /-- Is a side syntax `rhs`? -/
 def sideOf (s : Option (TSyntax ``diagSide)) : Bool := isRhs s
 
@@ -781,7 +790,7 @@ end ActionMode
 /-- The step kinds elaborated by the block itself; any other kind is an extension step. -/
 def builtinSteps : List SyntaxNodeKind :=
   [``convSelect, ``convApply, ``convExchange, ``convSlide, ``convExchangePast, ``convCollect,
-   ``convApplyUnder, ``convExchangeUnder, ``convClose]
+   ``convApplyUnder, ``convExchangeUnder, ``convClose, ``convNormalize, ``convDecide]
 
 /-- Elaborate a conventional block. -/
 @[tactic diagramConventional] def evalDiagramConventional : Tactic := fun stx => withMainContext do
@@ -846,10 +855,8 @@ def builtinSteps : List SyntaxNodeKind :=
                 closes the goal, so it must be the last step"
             runNormalizeClose st.raw[2] p
           else
-            if C?.isSome then
-              fail "unsupported/profile" m!"`{sideName rhs} normalize` is not supported in action \
-                mode; `normalize action` closes the goal"
-            runNormalizeSide st.raw[2] p rhs
+            if let some C := C? then runNormalizeSideA C rhs
+            else runNormalizeSide st.raw[2] p rhs
           return none
         if k == ``convApplyUnder || k == ``convExchangeUnder || k == ``convExchangePast ||
             k == ``convCollect then

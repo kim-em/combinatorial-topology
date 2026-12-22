@@ -78,7 +78,7 @@ block and after each rewriting step. "Before" and "after" refer to the displayed
 | `expand at source h₀ h₁ d [in p] [#k]` | `Cell` | as above, for the source | current cell := the cospan `⟨w, id⟩` followed by the cell; its source is expanded |
 | `expand at b h₀ h₁ d smooth in p [#k]` | `Cell` | as above, with a path; the propagation removes each new source cospan that is redundant | as above |
 | `finish t` | `Cell` | the current cell's target is `t` structurally (`StructEq`) | the requested `Cell` is constructed |
-| `side normalize p` | `InterpEq` step | `p` is `monoidal`, `bicategory` or `planar` and fits the goal | the side is replaced by its normal form in `p`, proved equal to it |
+| `side normalize p` | `InterpEq` step | `p` is `monoidal`, `bicategory`, `planar`, `braided` or (action mode) `action` and fits the goal | the side is replaced by its normal form in `p`, proved equal to it |
 | `normalize p` (conventional, last) | `InterpEq` | the two sides have the same normal form in `p` | goal closed by the theorem behind `p` |
 | `normalize internal` | `Equiv internal`, `Normal internal` | the label table is lawful (`labelLawful?`) | current cell := its normal form; a kernel-checked certificate `CodeEquiv P k c c' ∧ CodeNormal P k c'` is added |
 | `decide` | `Equiv internal` / `Normal internal` | the goal is `[¬] CodeEquiv P k d e` or `[¬] CodeNormal P k d`, the codes decode to valid diagrams | goal closed by kernel evaluation of the normal forms |
@@ -316,7 +316,8 @@ goal when the two sides have the same normal form in `p`, and refuses a residual
 it). `close` is `normalize planar` (monoidal) or `normalize action` (action mode); the profile
 makes explicit which relations the structural residual needs. With a side, `lhs normalize p`
 rewrites that side: to its canonical layered display (`monoidal`, `bicategory`), or to the
-least diagram of its class (`planar`, `braided`; see below). `internal` in a conventional block,
+least diagram of its class (`planar`, `braided`; see below), or, in action mode, to its layered
+display (`action`, the layers of `action_show`). `internal` in a conventional block,
 or a conventional profile in an internal block, is `unsupported/profile`.
 
 **Decided fragments (N5).** N2–N4 do not apply to opaque Mathlib atoms (PLAN §7.2), but two
@@ -347,7 +348,6 @@ fails with `decide/refuted`; other profiles and action mode are `unsupported/dec
 |---|---|---|
 | `unsupported/profile` | an unknown profile | `` `{p}` is not a normalization profile; {mode} mode has: {profiles} `` |
 | `unsupported/profile` | a profile of the other mode, or one that does not fit the goal | `` `{p}` is a conventional profile; … `` / `` `normalize {p}` does not apply: … `` |
-| `unsupported/profile` | `side normalize action` | `` `{side} normalize {p}` is not supported: … `` |
 | `unsupported/normalize` | `normalize internal` or `decide` over a label table that is not lawful | `the label table of {P} is not lawful (labelLawful? fails), …` |
 | `unsupported/decide` | conventional `decide p` for `p` other than `planar`/`braided`, in action mode, or with no conclusion; `decide` in a cell block | `` `decide {p}` is not a decision: … `` / `` no decision in `{p}`: … `` |
 | `unsupported/step` | a `CodeEquiv`/`CodeNormal` goal with other steps | `` a `{judgment}` goal is closed by `decide` alone `` |
@@ -418,6 +418,7 @@ redisplay reassociates.
 | `normalize planar` | `proveCoherentModExchange` (as `diagram_close`), else `decideLayered` |
 | `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideLayered` with braid moves |
 | `side normalize planar` / `braided` | `planarNormalize` on the side |
+| action mode: `side normalize action` | the side's `reifyA` display (`Term.denote_toPath`) |
 | `decide p?` | `decideLayered` |
 
 The action fragment uses the `action_*` counterparts with the same index conventions. A named
