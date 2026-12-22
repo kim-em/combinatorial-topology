@@ -509,13 +509,22 @@ def smoothCones {m : Nat} (F B : Rew (m + 1)) : Rew (m + 1) × Rew (m + 1) × Re
   let (f', b', s, _) := hs.foldl step ([], [], [], 0)
   (show Rew (m + 1) from f', show Rew (m + 1) from b', show Rew (m + 1) from s)
 
+/-- **The coarse smoothing** of the cospan `T` at height `i` (homotopy-rs `contract_base`, the
+`is_redundant` arm, which runs after every contraction): the unit cone over `T` when its legs are
+equal and redundant, the identity otherwise.  Below the top of a path homotopy-rs smooths only
+coarsely (`contract_in_path` passes `cone_wise_smooth = false`). -/
+def coarseSmoothing (n : Nat) (i : Nat) (T : Cospan (Rew n)) : Rew (n + 1) :=
+  let _ : DecidableEq (Rew n) := instDecEqRew n
+  if T.fwd = T.bwd && redundant n T.fwd then
+    show List (Cone (Rew n)) from [⟨i, { source := [], target := T, reg := [T.fwd], sing := [] }⟩]
+  else Rew.id (n + 1)
+
 /-- **The smoothing** of the cospan `T` at height `i` of a contracted diagram (homotopy-rs
 `contract_base`): a rewrite into it, the identity when nothing is redundant. -/
 def smoothing : (n : Nat) → Nat → Cospan (Rew n) → Rew (n + 1)
   | n, i, T =>
     let _ : DecidableEq (Rew n) := instDecEqRew n
-    if T.fwd = T.bwd && redundant n T.fwd then
-      show List (Cone (Rew n)) from [⟨i, { source := [], target := T, reg := [T.fwd], sing := [] }⟩]
+    if T.fwd = T.bwd && redundant n T.fwd then coarseSmoothing n i T
     else match n, T with
       | 0, _ => Rew.id 1
       | m + 1, T =>
