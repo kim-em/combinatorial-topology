@@ -1281,7 +1281,8 @@ target of `ι α θ` whiskered by `V`. `Gens2S.ichg` is the invertible 3-cell be
 
 **Support boundary.** The coherence axioms of `ιL` and `ιR` (on composites and identities of
 3-cells, on 4-cells, and with whiskering and the interchanger of 3-cells) are not stated; the
-values of 3-diagrams use only `ι` (§8zm).
+values of 3-diagrams use only `ι` (§8zm), and the 4-cells of the block interchanger use `ιR`
+(§8zv).
 
 ## 8zl. A model in dimension 4 with non-trivial 4-cells
 
@@ -1519,11 +1520,127 @@ into the single 4-event `(0, 0, 0, c)`, and its cone shifted by one height reads
 as `c` at height offset `1`, but not unshifted. The cell has a value in every `Gens4H`, and in
 `Shift4` as a `Gens4H`, independent of the resolution.
 
-**Support boundary.** The interchanger of 4-events on steps (its reading, code and value, with
-the analogue for `Bd4H` of the `Bd4.blk` lemmas of §8zj) is not done, nor are the coherence of the
-naturality 4-cells of `GraySesquiI`, a typing argument that would derive the checks of `ev4HAt`
-and `MStep.ShiftOK`, a model with non-trivial cells below dimension 4, and the resolution theorem
-for typed 4-cells.
+**Support boundary.** Interchangers of steps are a separate kind of cospan, read with 4-events
+in §8zx. Not done: the coherence of the naturality 4-cells of `GraySesquiI`, a typing argument that
+would derive the checks of `ev4HAt` and `MStep.ShiftOK` (the analogue for `Bd4H` of `ev4At.blk`,
+§8zi), a model with non-trivial cells below dimension 4, and the resolution theorem for typed
+4-cells.
+
+## 8zv. The block interchanger in a Gray-enriched sesquicategory
+
+`Eval/BlkS.lean`.
+
+The block interchanger of §8m (`Eval.GrayCoh`) one dimension up, in a `GraySesquiI`. An event on
+the declared source `S` of a 2-generator at offset `|U|` in `U S R`, and events `L` on `R`, go in
+either order (`Gens2G.ord1`, `Gens2G.ord2`, whose typing is shared with §8m). Their values are
+the source and target of `ι` of the event's 2-cell, whiskered by `U`, with the value of `L`
+(`Gens2S.val₁`, `Gens2S.val₂`), and `Gens2S.blk` is that invertible 3-cell. As in a Gray category,
+the block interchanger of `L₁ ++ L₂` is that of `L₁`, then that of `L₂` (`Gens2S.blk_append`, an
+equation of 3-cells from the strict law `ι_comp_right`).
+
+Naturality in the block is no longer an equation. A 3-cell `Φ` between the values of two blocks
+with the same end, lifted past the event's target (`Gens2S.liftL`), then the block interchanger,
+against the block interchanger, then `Φ` lifted past the event's source, are related by an
+invertible 4-cell, `ιR` of the event's 2-cell and `Φ` with transports (`sesquiBlkNat`,
+`Gens2S.blkNat`). With both block interchangers split by `blk_append` it is the braid 4-cell
+(`Gens2S.blkBraid`): with `L₁`, `L₂` single events and `Φ` their block interchanger, its two sides
+are the two composites of interchangers of three events. In a Gray category (`StrictGray4`) both
+4-cells are the equations `Gens2G.blk_nat` and `Gens2G.blk_braid`.
+
+These values use `ι`, `ι_comp_right` and `ιR` only. The coherence axioms of a semistrict
+4-category on `ιL` and `ιR` are not stated and not used: their values on identity and composite
+3-cells, naturality in 4-cells, compatibility with whiskering by 1- and 2-cells, with
+`ι_comp_left`, `ι_comp_right` and the whiskering laws of `ι`, the relation between `ιL` and `ιR`,
+and their interaction with the interchanger of 3-cells in the hom Gray categories. They are needed
+for equations between composites of these 4-cells, not for the 4-cells themselves.
+
+`Tests/Internal/EvalBlkS.lean` builds, on the scalars of `EH` in an arbitrary `GraySesquiI`, the
+block interchanger of `a` with `[b]`, `blk_append` for `[b, b]`, `blkNat` for the identity 3-cell,
+and the braid 4-cell of `a` past `[b] ++ [a]` against `[a] ++ [b]`; the braid 4-cell also in
+`Shift4`.
+
+## 8zw. Interchangers of steps in 4-diagrams
+
+`Eval/Ichg4.lean`.
+
+A 4-diagram whose 3-slices are lists of cospan steps has, besides 4-events (§8zu), cospans that
+interchange two consecutive steps of a 3-slice. The two steps act on disjoint windows of heights:
+the lower step `u` on the bottom `u.top` heights `Lo` of the heights before it (`MStep.top`), the
+upper step on the rest `Hi`, as a step `v₀` on `Hi` shifted up past the heights below it. In one
+order (`ichgOrd₁`) `u` comes first and `v₀` is shifted past the heights after `u`; in the other
+(`ichgOrd₂`) `v₀` is shifted past `Lo` and `u` comes second. `Ichg4 = (p, lf)` names the
+interchanger of the steps at positions `p` and `p + 1`, the lower one first if `lf`;
+`Ichg4.parts` reads `u` and `v₀` off the list of steps (`MStep.lower` shifts a step down), and
+`Ichg4.apply` is the list with the other order.
+
+The 4-cospan (`Ichg4.code`) has one cone in each direction at height `p`: the contraction of the
+two steps of either order into the step `ichgMerged`, both steps at once, as a contraction of two
+events into one height is in dimension 3 (§8k). `MStep.singLen` counts the singular heights of a
+step, by which the upper step's cones are shifted in the singular slice.
+
+`decodeIchg4` reads a 4-cospan with a single forward cone as an interchanger at the cone's
+height, trying `lf = true` and then `lf = false`, and checks `Ichg4OK` and that the code of the
+result is the cospan. It is sound (`decodeIchg4_sound`), and complete up to the order tried: on a
+typed interchanger with a code, it reads one at the same position with the same result
+(`decodeIchg4_complete`). `Ichg4OK` is decidable and checks the typing of the 3-slice, of `u` on
+`Lo` and `v₀` on `Hi`, of both orders, and `MStep.ShiftOK` of both steps, as `ev4HAt` does for
+4-events (§8zt).
+
+`Tests/Internal/EvalIchg4.lean` takes the 3-cell of `Bead3` that applies `θ` on two beads, in
+either order. Its two 3-slices are read by `resolve3H` as two steps each, related by the
+interchanger at `0`; the code of the interchanger in each direction is the contraction that
+`contractBase` computes for each 3-diagram, the 4-diagram with that cospan checks, `decodeIchg4`
+reads the interchanger in both directions, and `decodeEv4` does not.
+
+**Support boundary.** Steps whose windows overlap (a step through an interchanger) are not
+interchangers here. The typing conditions in `Ichg4OK` are checked, not derived. The value of an
+interchanger and its use as a step kind are §8zx.
+
+## 8zx. The value of an interchanger, and 4-steps
+
+`Eval/Ichg4Val.lean`, `Eval/Resolve4I.lean`.
+
+The two steps of an interchanger act on disjoint windows `Lo` and `Hi` of the heights before it.
+A step on the bottom window is the same step on all the heights, and the upper step shifted past
+`Lo` acts on `Hi` (`MStep.next_lo`, `MStep.next_hi`), so both orders end at the same heights
+(`ichg_ends`), and the steps after a typed interchanger are typed with the same end
+(`Ichg4OK.apply_ok`, `Ichg4OK.apply_tgt`). By the whiskering of steps (§8zs, with no letters on
+either side), each step on all the heights has the value of the step on its window in the context
+of the other window (`Gens3S.lo_ctx`, `Gens3S.hi_ctx`). So the values of the two orders are, up to
+transports, the source and target of the interchanger of the hom Gray category on the values of
+the two steps (`Gens3S.winIchg`, which is `Gens2S.farIchg` of §8zn; `Gens3S.ord₁_val`,
+`Gens3S.ord₂_val`). The value of a typed interchanger (`Gens3S.evalIchg4`) is that invertible
+4-cell, or its inverse if the upper step comes first, whiskered by the values of the steps before
+and after it, of the same shape as the value of a 4-event (`Gens4H.evalEv4H`). It uses
+`GraySesquiI` only through the values of steps, and not `ιL` or `ιR`.
+
+A 4-step (`Step4`) is a 4-event or an interchanger, with typing, result and code (`Step4.OK`,
+`Step4.apply`, `Step4.code`), and lists of them (`seqS4OK`, `seqS4Apply`, `seqS4Code`). The
+readings of a cospan (`step4Cands`) are the 4-event read off it and the two interchangers at the
+index of its single forward cone; on a presentation tagged in dimension 4 every typed 4-step with
+that code is among them (`mem_step4Cands`). A cospan can have more than one typed reading: a
+4-event and an interchanger, or an interchanger with either step first. Their values are not
+known to agree without coherence axioms on the interchangers that `GraySesquiI` does not state,
+so the reader excludes such cospans. A 4-step is unambiguous (`Step4.Unamb`, decidable) if it is
+the only typed reading of its code, and `resolve4I` reads a cospan only as an unambiguous 4-step,
+so it is deterministic. A typed list of unambiguous 4-steps is the only typed list of 4-steps
+with its code (`seqS4_unique`). `resolve4I` is sound (`resolve4I_sound`), and complete on
+presentations tagged in dimension 4: it returns every typed list of unambiguous 4-steps that has
+the cospans as its code and ends at the target (`resolve4I_complete`). A resolution of a checked
+4-cell into 4-steps (`Resolution4I`) consists of unambiguous 4-steps. On a presentation tagged in
+dimensions 2 and 4 there is at most one (`Resolution4I.ext_tagged`), `Cell.resolve4I?` finds it
+(`Cell.resolve4I?_eq`), and its value in a `Gens4H` (`evalCell4I`, the composite of the values of
+its 4-steps, `Gens4H.evalSeqS4`) does not depend on it (`evalCell4I_unique`).
+
+`Tests/Internal/EvalResolve4I.lean` makes the 4-diagram of §8zw a checked 4-cell from `X` to
+`X'`, which resolves into `ichg (0, true)`, and the 4-cell that interchanges and interchanges back
+a checked 4-cell from `X` to `X`, which resolves into both interchangers, each the only typed
+reading of its cospan; both have values in an arbitrary `Gens4H`, independent of the resolution,
+and the interchanger has a value in an arbitrary `Gens3S`.
+
+**Support boundary.** A 4-cell with a cospan that has two typed readings has no resolution
+into 4-steps here. Steps through an interchanger (overlapping windows), whose value needs the
+naturality 4-cells of §8zv, are not 4-steps.
 
 ## 9. Not done (next deliveries)
 
@@ -1539,8 +1656,12 @@ for typed 4-cells.
   merge cospans, merge cospans, segments and lists of cospan steps commute with whiskering by
   1-cells (§8zo–§8zs). 4-events on 3-slices of cospan steps have values, with `Gens4H` and `Model4H`
   (§8zt), and checked 4-cells whose 3-slices are lists of cospan steps are read and evaluated
-  (§8zu). What remains: the coherence axioms of its naturality 4-cells, a typing argument deriving
-  the per-step checks of §8zs–§8zt, the reading and code of interchangers of 4-events, a model with
+  (§8zu). The block interchanger has naturality and braid 4-cells (§8zv). Interchangers of
+  steps in 4-diagrams have a code, a reader and a value, and checked 4-cells with 4-events and
+  interchangers are read and evaluated (§8zw–§8zx). What remains: the
+  coherence axioms of its naturality 4-cells, a typing argument deriving
+  the per-step checks of §8zs–§8zt and §8zw, 4-cells with cospans that have more than one typed
+  reading, steps through an interchanger, a model with
   non-trivial 4-cells below the top dimension or with 5-dimensional relations (the one of §8zl has
   trivial cells below dimension 4), and the resolution theorem for typed 4-cells (that every
   checked, typed 4-cell resolves).

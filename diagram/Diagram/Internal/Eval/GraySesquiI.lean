@@ -21,7 +21,8 @@ public import Diagram.Internal.Eval.GraySesqui
 
 **Support boundary.** The coherence axioms of the naturality 4-cells (their behaviour on
 composites and identities of 3-cells, on 4-cells, and with whiskering and the interchanger of
-3-cells) are not stated. The values defined so far use only `ι`.
+3-cells) are not stated. The values of 3-diagrams use only `ι`; the naturality and braid 4-cells
+of the block interchanger (`Eval.BlkS`) use `ιR`.
 
 **Gray categories.** `StrictGray4 B` is a `GraySesquiI` for every Gray category `B`: the
 interchanger is the Gray interchanger, and the naturality 4-cells are its naturality equations.

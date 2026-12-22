@@ -27,6 +27,9 @@ import Diagram.Internal.Eval.IchgS
 import Diagram.Internal.Eval.Shift4
 import Diagram.Internal.Eval.MergeValS
 import Diagram.Internal.Eval.GrayCohS
+import Diagram.Internal.Eval.BlkS
+import Diagram.Internal.Eval.Ichg4
+import Diagram.Internal.Eval.Resolve4I
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -773,3 +776,59 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens2S.ichgEv3' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2S.ichgEv3
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.blk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.blk
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.blk_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.blk_append
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.blkNat' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.blkNat
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.blkBraid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.blkBraid
+
+/-- info: 'Diagram.Internal.Eval.decodeIchg4_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.decodeIchg4_sound
+
+/-- info: 'Diagram.Internal.Eval.decodeIchg4_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.decodeIchg4_complete
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.evalIchg4' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.evalIchg4
+
+/-- info: 'Diagram.Internal.Eval.resolve4I_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.resolve4I_sound
+
+/-- info: 'Diagram.Internal.Eval.resolve4I_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.resolve4I_complete
+
+/-- info: 'Diagram.Internal.Eval.seqS4_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.seqS4_unique
+
+/-- info: 'Diagram.Internal.Eval.Resolution4I.ext_tagged' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Resolution4I.ext_tagged
+
+/-- info: 'Diagram.Internal.Eval.Cell.resolve4I?_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Cell.resolve4I?_eq
+
+/-- info: 'Diagram.Internal.Eval.evalCell4I' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCell4I
+
+/-- info: 'Diagram.Internal.Eval.evalCell4I_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.evalCell4I_unique
