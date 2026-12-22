@@ -1466,6 +1466,38 @@ the shifted lists are any lists equal to the shifted ones.
 
 **Support boundary.** `ShiftOK` is checked on each step, not derived from typing.
 
+## 8zt. 4-events on 3-slices of cospan steps
+
+`Eval/Model4H.lean`.
+
+`Eval.Model4` (§8zi) has 4-events on 3-slices that are lists of 3-generator events. Here the
+3-slices are lists of cospan steps, as read by `resolve3H` (§8l): 3-generators, contractions,
+merge cospans and interchangers.
+
+The boundary of a 4-generator `i` (`Bd4H`, read by `bd4H?`) is the heights `hs` of the source
+2-diagram of its source and its two sides as typed lists of steps `L`, `L'` from `hs` with a
+common end, every step of which satisfies `MStep.ShiftOK` (§8zs). A 4-event `(p, j, k, i)` on a
+list of steps from heights `H` (`ev4HAt`) asks that the heights after the first `p` steps have the
+source heights of `i` at `j` heights and `k` letters (`BlkAt`: they are `pre ++ shiftH k hs ++
+post` with `|pre| = j`, and the word below them is `U' w V'` with `|U'| = k`), and that the steps
+from position `p` are `L` shifted by `(j, k)`; it replaces them by `L'` shifted likewise
+(`ev4HApplyAt`). Its code is `ev4Code`, as with 3-events. The heights at the end of the 3-slice
+do not change (`ev4HAt.apply_tgt`, from `steps3Apply_append`).
+
+`Gens4H` extends `Gens3S` with a 4-cell between the values of the two sides of each 4-generator.
+The value of a 4-event (`Gens3S.evalEv4HAt`) is that 4-cell in the context of `pre`, `post`, `U'`
+and `V'` (`Gens2S.ctx₄`), whiskered by the values of the steps before and after the block, and
+transported (`conj₄`) to a 4-cell between the values of the whole lists of steps before and
+after: the block is the shifted side in context by `Gens3S.evalSteps_whisk`, and the list is the
+composite by `Gens3S.evalSteps_append`. `Gens4H.evalSeq4H` composes the values of a list of
+4-events. `Model4H` asks the relations of dimensions 1–4 as equations, 4-relations on every
+resolution of their sides into steps, and 5-dimensional declarations as equations between the
+values of the resolutions of their sides into 4-events.
+
+**Support boundary.** The heights at the block are exactly the shifted heights of the generator:
+no other event shares a height with an event of the block. The list of steps after a 4-event is
+checked to be typed (part of `ev4HAt`), not derived: shifted steps are not shown to stay typed.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
@@ -1478,7 +1510,8 @@ the shifted lists are any lists equal to the shifted ones.
   cospans and 3-cells resolved into cospan steps (§8zm). Two far-apart 3-events interchange by
   an invertible 4-cell (§8zn). Shifted cospan steps, the interchanger, reorderings, the cone part of
   merge cospans, merge cospans, segments and lists of cospan steps commute with whiskering by
-  1-cells (§8zo–§8zs). What remains: the coherence axioms of its naturality 4-cells, the reading of
+  1-cells (§8zo–§8zs), and 4-events on 3-slices of cospan steps have values, with `Gens4H` and
+  `Model4H` (§8zt). What remains: the coherence axioms of its naturality 4-cells, the reading of
   4-diagrams whose 3-slices have contraction or merge steps, the reading and code of interchangers
   of 4-events, a model with non-trivial 4-cells below the top dimension or with 5-dimensional
   relations (the one of §8zl has trivial cells below dimension 4), and the resolution theorem for
