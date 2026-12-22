@@ -91,6 +91,7 @@ public import FCT.Geometry.IntegralTruss
 public import FCT.Geometry.CellBlocks
 public import FCT.Geometry.IntegralFraming
 public import FCT.Geometry.IntegralMaps
+public import FCT.Geometry.FaceMaps
 
 /-!
 # Geometric FCT
@@ -213,5 +214,7 @@ and truss blocks, DD Thm 3.1.1 on objects, and the shellable cell boundaries of 
 of the cell gradient functor on blocks, DD Thm 3.1.1 (`FCT.Geometry.IntegralFraming`), and the
 integral singular maps of axel maps, DD Constr 3.3.28, with fullness of the cell gradient functor
 and the equivalences of truss blocks with framed regular cells and of closed trusses with
-collapsible framed regular cell complexes, DD Thm 3.1.1–3.1.2 (`FCT.Geometry.IntegralMaps`).
+collapsible framed regular cell complexes, DD Thm 3.1.1–3.1.2 (`FCT.Geometry.IntegralMaps`), and
+the face maps of blocks and framed regular cells as framed embeddings, with rigidity
+(`FCT.Geometry.FaceMaps`).
 -/
