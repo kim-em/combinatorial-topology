@@ -31,9 +31,6 @@ only come from the braids.
 
 `beadNormalize?` (`side normalize braided`) gives the form `B' ≫ T`, with `B'` Garside's normal
 form of the braid (`braidNormalize?`).
-
-`decideBraided` and `braidedNormalize`, the entry points of the `braided` profile, try braids,
-then braids with beads, then the class search `decideLayered` / `planarNormalize`.
 -/
 
 public meta section
@@ -210,22 +207,5 @@ def beadNormalize? (e : Expr) : MetaM (Option (Expr × Expr)) := do
   let pD ← proveCoherent BT' disp
   let pf ← mkEqTrans (← mkEqTrans (← mkEqTrans (← mkEqTrans p₁ s.pf) pS) pBT) pD
   return some (disp, pf)
-
-/-- Decide `lhs = rhs` in `braided`: braids of single strands by `decideBraidWords`, braids with
-beads by `decideBeaded`, otherwise `decideLayered` with the crossings of the sign of the first
-one. -/
-def decideBraided (lhs rhs : Expr) : MetaM Decision := do
-  if let some d ← decideBraidWords lhs rhs then return d
-  if let some d ← decideBeaded lhs rhs then return d
-  decideLayered lhs rhs (some (← crossingSign lhs))
-
-/-- `side normalize braided`: the canonical form of a braid of single strands
-(`braidNormalize?`) or of a braid with beads (`beadNormalize?`), otherwise the least diagram of
-its class (`planarNormalize`). -/
-def braidedNormalize (e : Expr) : MetaM (Expr × Expr) := do
-  if let some r ← braidNormalize? e (replay := !diagram.braidReflect.get (← getOptions)) then
-    return r
-  if let some r ← beadNormalize? e then return r
-  planarNormalize e (braid := true)
 
 end Diagram.Conventional
