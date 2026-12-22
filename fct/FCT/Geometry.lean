@@ -61,6 +61,7 @@ public import FCT.Geometry.ShellingList
 public import FCT.Geometry.FlagScaffold
 public import FCT.Geometry.BlockShelling
 public import FCT.Geometry.BlockCells
+public import FCT.Geometry.BlockThin
 
 /-!
 # Geometric FCT
@@ -143,5 +144,6 @@ base read as chains of the total poset (`FCT.Geometry.FlagScaffold`), the shelli
 boundary of a closed truss block by lower sections, side spacers and upper sections, DD
 Lemmas 3.3.24 and 3.3.25 (`FCT.Geometry.BlockShelling`), and closed truss blocks as regular
 cells, DD Lemma 3.3.23, with checks on the point, the interval and the square
-(`FCT.Geometry.BlockCells`).
+(`FCT.Geometry.BlockCells`), and the thinness of closed truss blocks in Björner's augmented form,
+DD Lemma 3.3.26 with both end ranks (`FCT.Geometry.BlockThin`).
 -/
