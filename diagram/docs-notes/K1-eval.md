@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). In dimension 4, the target (Gray-enriched sesquicategories), 4-events on lists of 3-generator events, their values and `Model4` are defined (§8zf–§8zi); 4-diagrams are not yet read as 4-events. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). In dimension 4, the target (Gray-enriched sesquicategories), 4-events on lists of 3-generator events, their values and `Model4` are defined (§8zf–§8zi); 4-diagrams whose 3-slices are lists of 3-generator events or of cospan steps are read as 4-events (§8zj, §8zu). Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -1355,6 +1355,176 @@ interchanger of their values in an arbitrary `GraySesqui` and in `Shift4`.
 4-events only; 4-diagrams with interchanger cospans between 4-events are not read, and the
 interchanger has no code.
 
+## 8zo. Cospan steps shifted, and the interchanger whiskered
+
+`Eval/StepShift.lean`, `Eval/IchgWhisk.lean`.
+
+A 4-generator applied in context sits in a 3-slice whose regular slices contain its source
+2-diagram at `j` heights and `k` letters. Its source steps appear there shifted: every cone index
+by `j`, every item offset by `k` (`MergeG.shift`, `MStep.shift`), and the heights by `k`
+(`shiftH`). The source heights of a cone are offsets truncated at zero (`heightAt`); when every
+piece of a cone starts right of the pieces before it (`MergeG.OffsOK`, decidable, independent of
+the shift) there is no truncation, and the source heights and keyed source orders of the shifted
+cone are the shifted ones (`MergeG.src_shift`, `MergeG.srcK_shift`). The canonical orders, the
+3-cells and the keep partners shift with no hypothesis (`MergeG.canon_shift`,
+`MergeG.cells_shift`, `MergeG.keep_shift`), and the keyed insertion sort commutes with the shift
+(`sortK_shift`, `SortOK_shift`, `MergeG.Sorts.shift`).
+
+The segments of a shifted step are not the shifted segments in general: the keep partner of an
+unpaired forward cone is built at index `0`, and the forward keep of an unpaired backward cone at
+an integer index truncated at zero (`pairGo`, `pairBwd`). The index of a backward cone is not
+used by its cospan (`MCospOK`), so only the second truncation matters.
+
+The interchanger whiskered on the left by a 1-cell is the interchanger of the whiskered 2-cell
+(`wl₃_ι`, solved as `ι_wl`); transported 2-cells have transported interchangers (`ι_conj`). The
+interchanger in context, whiskered by `U'` and `V'`, is the same 3-cell in the composite context
+up to transports (`ichgIn_whiskAbs`). On event lists, the interchanger of two disjoint events of
+a word `w`, with events `rest` after them, in the context of `U'` and `V'`, is the interchanger of
+the shifted events on `U' w V'` (`Gens2S.ichgIn_whisk`); the cut of the larger word is the
+whiskered cut (`Five.whisk`).
+
+`Tests/Internal/EvalStepShift.lean` shifts a cone of the two-cone step on four beads by two
+heights and three letters.
+
+**Support boundary.** These are the parts of the value of a shifted cospan step in context that
+concern one cone and one interchanger; reorderings are §8zp.
+
+## 8zp. Reorderings whiskered
+
+`Eval/GStepsWhisk.lean`.
+
+A reordering `s` of events on `w` and a reordering `sb` on `U' w V'` are related
+(`GSteps.Whisk`) when, for the events of `sb` equal to the events of `s` shifted by `|U'|`, the
+value of `sb` is the value of `s` in the context of `U'` and `V'` (`ctx₃` with no events around),
+up to transports at both ends (`EqConj`). The lists of `sb` are arbitrary and their equality to the
+shifted lists is a hypothesis, so that reorderings whose lists agree only up to arithmetic (the
+shifted `unshift`, the sort of shifted keys) can be related.
+
+The relation holds for `refl`, `ofEq` and `vac`, is preserved by `trans` and `cons`, and holds
+for two swapped events (`GSteps.Whisk.swap`, from `Gens2S.ichgIn_whisk`) and so for `swapK`. A
+reordering after events `A` is the reordering in the context of `A` with empty words
+(`GSteps.pre_iso`, from `cx_unit_left`); `cons` then follows from `ctx₃_ctx₃` applied twice, the
+two composite contexts being the same. By induction the keyed insertion sort and the sort of
+shifted keys are related to the sorts of the keys (`Whisk.insSteps`, `Whisk.sortSteps`), and the
+sort of a shifted merge cone to the sort of the cone (`Whisk.sortIso`, under `MergeG.OffsOK`).
+
+The final word of `sb` is arbitrary too, equal to `U' F V'` by a hypothesis, so that the relation
+applies to reorderings whose final word is computed (as in `Gens3S.mergeMid`). Empty event lists
+in the context arguments of `ctx₃` are typed through `Gens2S.nilOK` and `Gens2S.nilApply`, so that
+`ctx₃_comp` and `ctx₃_id` rewrite these contexts.
+
+## 8zq. The cone part of a merge cospan whiskered
+
+`Eval/MergeWhisk.lean`.
+
+For a merge cospan `(m, m')` typed on heights `hs` on `w`, and the shifted cospan
+`(m.shift J k, m'.shift J' k)` typed on heights `hsb` on `wb` whose word below the cone is
+`U' W₁ V'` (`|U'| = k`, `W₁` the word below `m` on `w`), the cone part of the shifted cospan
+(`Gens3S.mergeMid`) is the cone part of `(m, m')` in the context of `U'` and `V'`, up to
+transports (`Gens3S.mergeMid_whisk`). The two sorts are related by `Whisk.sortIso`, the inverse
+sort through `Gens2S.ctx₃Iso` and `EqConj.inv`, and the 3-cells by `evalSeq3_whisker` (the cells
+of the shifted cone are the shifted cells, `MergeG.cells_shift`). The hypotheses are `OffsOK` of
+both cones (decidable), the word below the cone, and the word after it.
+
+## 8zr. Merge cospans whiskered
+
+`Eval/MergeValWhisk.lean`.
+
+A merge cospan `(m, m')` typed on heights `hs` on `w` is applied in context on heights
+`pre ++ shiftH k hs ++ post` (`|pre| = J`) whose word below the block is `U' w V'` (`|U'| = k`),
+as the shifted cospan `(m.shift J k, m'.shift J' k)`. The heights after it are the heights after
+`(m, m')`, shifted and in the same context (`mNext_shift`), and its value (`Gens3S.mergeVal`) is
+the value of `(m, m')` in the context of the events of `pre` and `post` and of the words `U'` and
+`V'`, up to transports (`Gens3S.mergeVal_whisk`).
+
+The value of a merge cospan is its cone part (§8zq) in the event context of the heights below and
+above the cone (`Gens2S.inCtx`). An event context is `ctx₃` with empty words
+(`Gens2S.inCtx_eq_ctx₃`, from `cx_unit`), so the two contexts compose by `ctx₃_ctx₃`, and the
+composite event lists agree (`Gens2S.ctx₃_congr`). The hypotheses are `OffsOK` of both cones, the
+word below the block and the word after it; the heights of the shifted cospan are any list equal
+to `pre ++ shiftH k hs ++ post`.
+
+## 8zs. Segments and cospan steps whiskered
+
+`Eval/SegsWhisk.lean`.
+
+A cospan step `s` shifted by `J` heights and `k` letters (`MStep.shift`) has as segments the
+shifted segments of `s` (`MStep.segs_shift`, from `pairCones_shift`), related by `SegRel`: the
+forward cone is shifted by `(J, k)`, the backward cone by `k` letters and some number of heights.
+This needs one condition on `s`. The index of the forward keep of an unpaired backward cone is an
+integer truncated at zero (`pairGo`, `pairBwd`); `keepsB` checks that none is truncated, and does
+not depend on the shift (`MStep.KeepOK`). (The index of a backward cone that is the keep partner of
+an unpaired forward cone is `0` and is not shifted, but it is not used.) `MStep.ShiftOK` asks for
+`KeepOK` and for `MergeG.OffsOK` of both cones of every segment: a decidable check on each step.
+
+Under `ShiftOK`, the heights after shifted segments, steps and lists of steps are the heights
+after the unshifted ones, shifted and in the same context (`segsNext_shift`, `MStep.next_shift`,
+`steps3Apply_shift`), and their values are the values of the unshifted ones in the context of
+`pre`, `post`, `U'` and `V'`, up to transports (`Gens3S.segsVal_whisk`, `Gens3S.mstepVal_whisk`,
+`Gens3S.evalSteps_whisk`), by induction from `Gens3S.mergeVal_whisk` and `ctx₃_comp`. As in §8zr,
+the shifted lists are any lists equal to the shifted ones.
+
+**Support boundary.** `ShiftOK` is checked on each step, not derived from typing.
+
+## 8zt. 4-events on 3-slices of cospan steps
+
+`Eval/Model4H.lean`.
+
+`Eval.Model4` (§8zi) has 4-events on 3-slices that are lists of 3-generator events. Here the
+3-slices are lists of cospan steps, as read by `resolve3H` (§8l): 3-generators, contractions,
+merge cospans and interchangers.
+
+The boundary of a 4-generator `i` (`Bd4H`, read by `bd4H?`) is the heights `hs` of the source
+2-diagram of its source and its two sides as typed lists of steps `L`, `L'` from `hs` with a
+common end, every step of which satisfies `MStep.ShiftOK` (§8zs). A 4-event `(p, j, k, i)` on a
+list of steps from heights `H` (`ev4HAt`) asks that the heights after the first `p` steps have the
+source heights of `i` at `j` heights and `k` letters (`BlkAt`: they are `pre ++ shiftH k hs ++
+post` with `|pre| = j`, and the word below them is `U' w V'` with `|U'| = k`), and that the steps
+from position `p` are `L` shifted by `(j, k)`; it replaces them by `L'` shifted likewise
+(`ev4HApplyAt`). Its code is `ev4Code`, as with 3-events. The heights at the end of the 3-slice
+do not change (`ev4HAt.apply_tgt`, from `steps3Apply_append`).
+
+`Gens4H` extends `Gens3S` with a 4-cell between the values of the two sides of each 4-generator.
+The value of a 4-event (`Gens3S.evalEv4HAt`) is that 4-cell in the context of `pre`, `post`, `U'`
+and `V'` (`Gens2S.ctx₄`), whiskered by the values of the steps before and after the block, and
+transported (`conj₄`) to a 4-cell between the values of the whole lists of steps before and
+after: the block is the shifted side in context by `Gens3S.evalSteps_whisk`, and the list is the
+composite by `Gens3S.evalSteps_append`. `Gens4H.evalSeq4H` composes the values of a list of
+4-events. `Model4H` asks the relations of dimensions 1–4 as equations, 4-relations on every
+resolution of their sides into steps, and 5-dimensional declarations as equations between the
+values of the resolutions of their sides into 4-events.
+
+**Support boundary.** The heights at the block are exactly the shifted heights of the generator:
+no other event shares a height with an event of the block. The list of steps after a 4-event is
+checked to be typed (part of `ev4HAt`), not derived: shifted steps are not shown to stay typed.
+
+## 8zu. Reading 4-diagrams whose 3-slices are lists of steps
+
+`Eval/Resolve4H.lean`.
+
+`resolve4H` reads a 4-diagram whose 3-slices are lists of cospan steps as a list of 4-events, one
+per cospan, as `resolve4` does (§8zj): each cospan is decoded by `decodeEv4` and the 4-event is
+checked with `ev4HOK`. It is sound, and complete on presentations tagged in dimension 4
+(`resolve4H_sound`, `resolve4H_complete`). A resolution of a checked 4-cell (`Resolution4H`,
+found by `Cell.resolve4H?`) is the heights of the source 2-diagram, typed steps forming the code
+of the source 3-diagram (by `resolve3H`), and typed 4-events forming the code of the cell. On a
+presentation tagged in dimensions 2 and 4 there is at most one (`Resolution4H.ext_tagged`),
+`resolve4H?` finds it (`Cell.resolve4H?_eq`), and the value of the cell in a `Gens4H`
+(`evalCell4H`) does not depend on it (`evalCell4H_unique`).
+
+`Tests/Internal/EvalResolve4H.lean` adds to `EH` a 4-generator `c : interchange ⇛ interchange`,
+both of whose sides are the contraction step of the scalars `a ; b`. `bd4H?` reads its boundary
+(`bd4Ev?`, which needs lists of 3-generator events, does not), `c` as a checked 4-cell resolves
+into the single 4-event `(0, 0, 0, c)`, and its cone shifted by one height reads on `a ; a ; b`
+as `c` at height offset `1`, but not unshifted. The cell has a value in every `Gens4H`, and in
+`Shift4` as a `Gens4H`, independent of the resolution.
+
+**Support boundary.** The interchanger of 4-events on steps (its reading, code and value, with
+the analogue for `Bd4H` of the `Bd4.blk` lemmas of §8zj) is not done, nor are the coherence of the
+naturality 4-cells of `GraySesquiI`, a typing argument that would derive the checks of `ev4HAt`
+and `MStep.ShiftOK`, a model with non-trivial cells below dimension 4, and the resolution theorem
+for typed 4-cells.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
@@ -1365,9 +1535,12 @@ interchanger has no code.
   The interchanger of 2-cells along a 0-cell is the extra structure `GraySesquiI`, and the
   interchanger of two disjoint events has its value there (§8zk), as do contractions, merge
   cospans and 3-cells resolved into cospan steps (§8zm). Two far-apart 3-events interchange by
-  an invertible 4-cell (§8zn). What remains: the coherence axioms of its naturality 4-cells,
-  4-diagrams whose 3-slices have contraction or merge steps, the reading and code of
-  interchangers of 4-events, a
-  model with non-trivial 4-cells below the top dimension or with 5-dimensional relations (the
-  one of §8zl has trivial cells below dimension 4), and the resolution theorem for typed
-  4-cells (that every checked, typed 4-cell resolves).
+  an invertible 4-cell (§8zn). Shifted cospan steps, the interchanger, reorderings, the cone part of
+  merge cospans, merge cospans, segments and lists of cospan steps commute with whiskering by
+  1-cells (§8zo–§8zs). 4-events on 3-slices of cospan steps have values, with `Gens4H` and `Model4H`
+  (§8zt), and checked 4-cells whose 3-slices are lists of cospan steps are read and evaluated
+  (§8zu). What remains: the coherence axioms of its naturality 4-cells, a typing argument deriving
+  the per-step checks of §8zs–§8zt, the reading and code of interchangers of 4-events, a model with
+  non-trivial 4-cells below the top dimension or with 5-dimensional relations (the one of §8zl has
+  trivial cells below dimension 4), and the resolution theorem for typed 4-cells (that every
+  checked, typed 4-cell resolves).

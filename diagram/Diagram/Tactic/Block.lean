@@ -8,8 +8,8 @@ public meta import Diagram.Tactic.Action
 public import Diagram.Tactic.Action
 public meta import Diagram.Tactic.Profile
 public import Diagram.Tactic.Profile
-public meta import Diagram.Conventional.BeadDecide
-public import Diagram.Conventional.BeadDecide
+public meta import Diagram.Conventional.CouponDecide
+public import Diagram.Conventional.CouponDecide
 
 /-!
 # The conventional `diagram` block (`docs/Syntax.md`, PLAN §8.2 C3)

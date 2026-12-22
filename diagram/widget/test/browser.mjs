@@ -10,6 +10,7 @@ import { readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { homedir } from 'node:os'
+import { isDeepStrictEqual } from 'node:util'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { LeanServer, applyEdits, positionOf } from './lsp.mjs'
@@ -584,8 +585,9 @@ async function main() {
     const frames = viewer.locator('[data-testid=frames]')
     await frames.locator('[data-testid=frame-4] svg').waitFor({ timeout: 180000 })
     const vertsIn = async loc => loc.locator('g.nslice-vertex').evaluateAll(gs => gs.map(g => g.dataset.gen))
-    assert.deepEqual(await vertsIn(frames.locator('[data-testid=frame-0]')), ['a', 'b'])
-    assert.deepEqual(await vertsIn(frames.locator('[data-testid=frame-2]')), ['a', 'b'])
+    // each frame is fetched on its own: frame-4 being drawn says nothing about the others
+    await eventually(() => vertsIn(frames.locator('[data-testid=frame-0]')), ['a', 'b'], 'frame R0 of the half braid')
+    await eventually(() => vertsIn(frames.locator('[data-testid=frame-2]')), ['a', 'b'], 'frame R1 of the half braid')
     const cy = async (loc, gen) => Number(await loc.locator(`g.nslice-vertex[data-gen=${gen}] circle`).getAttribute('cy'))
     const cx = async (loc, gen) => Number(await loc.locator(`g.nslice-vertex[data-gen=${gen}] circle`).getAttribute('cx'))
     const f0 = frames.locator('[data-testid=frame-0]'), f2 = frames.locator('[data-testid=frame-2]'), f4 = frames.locator('[data-testid=frame-4]')
@@ -605,10 +607,7 @@ async function main() {
     const occA = await one.locator('g.nslice-vertex[data-gen=a]').getAttribute('data-occ')
     const ya = await cy(one, 'a'), yb = await cy(one, 'b')
     await viewer.locator('[data-testid=flip]').check()
-    await waitFor(() => true, 'flip')
-    const t0 = Date.now()
-    while (Date.now() - t0 < 10000 && (await cy(one, 'a')) === ya) await new Promise(r => setTimeout(r, 50))
-    assert.ok(await cy(one, 'a') > await cy(one, 'b'), 'flipped: source at the bottom')
+    await eventually(async () => await cy(one, 'a') > await cy(one, 'b'), true, 'flipped: source at the bottom')
     assert.equal(await one.locator('g.nslice-vertex[data-gen=a]').getAttribute('data-occ'), occA, 'the occurrence is unchanged')
     assert.ok(ya < yb)
     await viewer.locator('[data-testid=flip]').uncheck()
@@ -625,9 +624,9 @@ async function main() {
     await waitForText(viewer.locator('summary').first(), 'assocCell')
     await frames.locator('[data-testid=frame-2] svg').waitFor({ timeout: 180000 })
     const fa0 = frames.locator('[data-testid=frame-0]')
-    assert.deepEqual(await vertsIn(fa0), ['m', 'm'])
+    await eventually(() => vertsIn(fa0), ['m', 'm'], 'frame R0 of assoc')
     assert.ok(await fa0.locator('g.nslice-wire[data-gen=f]').count() >= 5, 'R0 = (m f) ; m has its f wires')
-    assert.deepEqual(await vertsIn(frames.locator('[data-testid=frame-1]')), ['assoc'])
+    await eventually(() => vertsIn(frames.locator('[data-testid=frame-1]')), ['assoc'], 'frame S0 of assoc')
     await page.screenshot({ path: join(outDir, 'viewer-assoc-frames.png'), fullPage: true })
     await fa0.locator('g.nslice-wire[data-gen=f]').first().click()
     await waitForText(viewer.locator('[data-testid=picked]'), 'f (dim 1) at R0')
@@ -648,10 +647,13 @@ async function main() {
     let pickedAssoc = false, pickedM = false
     for (const p of screen) {
       await canvas.click({ position: { x: p.x, y: p.y } })
-      await new Promise(r => setTimeout(r, 150))
-      const txt = (await viewer.locator('[data-testid=picked]').textContent().catch(() => '')) ?? ''
       const want = p.occ.split('.').map(Number)
       const names = want.map(h => h % 2 === 0 ? `R${h / 2}` : `S${(h - 1) / 2}`).join(' ')
+      // wait (bounded) for the selection to show this pick; if it never does, another stratum won
+      const pickedText = async () => (await viewer.locator('[data-testid=picked]').textContent({ timeout: 1000 }).catch(() => '')) ?? ''
+      let txt = await pickedText()
+      for (const t1 = Date.now(); !txt.includes(`at ${names}`) && Date.now() - t1 < 2000; txt = await pickedText())
+        await new Promise(r => setTimeout(r, 50))
       if (!txt.includes(`at ${names}`)) continue // occluded by another stratum: the nearest id won
       const linked = viewer.locator('[data-testid=linked-slice]')
       await linked.locator('svg').waitFor({ timeout: 60000 })
@@ -687,27 +689,25 @@ async function main() {
     const movie = viewer.locator('[data-testid=movie]')
     const frameName = () => movie.locator('[data-testid=movie-frame]').textContent()
     await movie.waitFor({ timeout: 120000 })
-    assert.equal(await frameName(), 'R0')
-    await movie.locator('[data-testid=frames] [data-testid=frame-4] svg').waitFor({ timeout: 120000 })
-    assert.deepEqual(await vertsIn(movie.locator('[data-testid=frames] [data-testid=frame-1]')), ['h'], 'frame R0 = h ; k')
+    await eventually(frameName, 'R0', 'the movie starts at R0')
+    await eventually(() => vertsIn(movie.locator('[data-testid=frames] [data-testid=frame-1]')), ['h'], 'frame R0 = h ; k')
     await movie.locator('[data-testid=movie-next-event]').click()
-    assert.equal(await frameName(), 'S0')
+    await eventually(frameName, 'S0', 'next event: S0')
     await waitForText(movie, 'event w')
     await waitForText(movie.locator('[data-testid=movie-event-checked]'), 'R0 ⇒ R1 checked')
-    await waitFor(() => true, 'x')
-    const t3 = Date.now()
-    while (Date.now() - t3 < 60000 && await movie.locator('[data-testid=movie-loading]').count() > 0) await new Promise(r => setTimeout(r, 50))
-    await movie.locator('[data-testid=frames] [data-testid=frame-2] svg').waitFor({ timeout: 120000 })
-    assert.deepEqual(await vertsIn(movie.locator('[data-testid=frames] [data-testid=frame-1]')), ['w'], 'frame S0 meets w')
+    // the 3-dimensional frame S0 is fetched (the movie shows R0 meanwhile), then each of its
+    // 2D frames is fetched on its own
+    await eventually(() => movie.locator('[data-testid=movie-loading]').count(), 0, 'the movie frame S0 is fetched')
+    await eventually(() => vertsIn(movie.locator('[data-testid=frames] [data-testid=frame-1]')), ['w'], 'frame S0 meets w')
     await page.screenshot({ path: join(outDir, 'viewer-movie-w-event.png'), fullPage: true })
     await movie.locator('[data-testid=movie-target]').click()
-    assert.equal(await frameName(), 'R1')
+    await eventually(frameName, 'R1', 'target: R1')
     await movie.locator('[data-testid=movie-source]').click()
-    assert.equal(await frameName(), 'R0')
+    await eventually(frameName, 'R0', 'source: R0')
     await movie.locator('[data-testid=movie-step-next]').click()
-    assert.equal(await frameName(), 'S0')
+    await eventually(frameName, 'S0', 'step: S0')
     await movie.locator('[data-testid=movie-scrub]').fill('2')
-    assert.equal(await frameName(), 'R1')
+    await eventually(frameName, 'R1', 'scrub to 2: R1')
     // play at 4 frames per second with loop: the frame advances and wraps
     await movie.locator('[data-testid=movie-speed]').selectOption('4')
     await movie.locator('[data-testid=movie-play]').click()
@@ -868,6 +868,17 @@ async function waitFor(pred, what, timeout = 120000) {
     if (Date.now() - t0 > timeout) throw new Error(`timeout waiting for ${what}`)
     await new Promise(r => setTimeout(r, 50))
   }
+}
+/** Poll `get` (bounded) until its value deep-equals `expected`, then assert it: for reads of
+state that the InfoView renders asynchronously (each slice is fetched on its own). */
+async function eventually(get, expected, what, timeout = 120000) {
+  const t0 = Date.now()
+  let v = await get()
+  while (!isDeepStrictEqual(v, expected) && Date.now() - t0 < timeout) {
+    await new Promise(r => setTimeout(r, 100))
+    v = await get()
+  }
+  assert.deepEqual(v, expected, what)
 }
 async function waitForText(loc, text, timeout = 120000) {
   const t0 = Date.now()
