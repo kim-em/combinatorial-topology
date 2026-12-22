@@ -135,7 +135,7 @@ instance (n : ℕ) : (gradFunctor.{u} n).Faithful where
 end ProfrComplex
 
 /-- **The category of collapsible `n`-proframed complexes** (DD Notn 3.2.48): the full
-subcategory of finite nonempty proframed complexes whose proframing is collapsible (Def 3.2.42). -/
+subcategory of finite nonempty proframed complexes whose proframing is collapsible (Def 3.2.43). -/
 abbrev FlProfrComplex (n : ℕ) : Type (u + 1) :=
   ObjectProperty.FullSubcategory fun X : ProfrComplex.{u} n =>
     X.T.IsCollapsible ∧ Finite X.V ∧ Nonempty X.V
