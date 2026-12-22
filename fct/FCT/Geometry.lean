@@ -17,6 +17,8 @@ public import FCT.Geometry.Invariance
 public import FCT.Geometry.MarkedPair
 public import FCT.Geometry.EuclideanPair
 public import FCT.Geometry.MorseHeight
+public import FCT.Geometry.CollarModel
+public import FCT.Geometry.CompletionFaces
 public import FCT.Geometry.LocalBrace
 public import FCT.Geometry.CMD
 public import FCT.Geometry.FlatMarking
@@ -115,5 +117,8 @@ refuting thinness without the adjoined bottom and top (`FCT.Geometry.ThinShellab
 Tau Ceti); and ray certificates, vertex vectors whose facets are separated pairwise or in convex
 position, making a linear cone injective on rays (`FCT.Geometry.RayCertificate`, importing only
 Mathlib), which at a cell of total dimension `0` make the lower link a standard sphere pair, by
-invariance of domain on the open cube (`FCT.Geometry.ApexCertificate`), with integer forms of the certificates (`FCT.Geometry.IntCertificate`).
+invariance of domain on the open cube (`FCT.Geometry.ApexCertificate`), with integer forms of the certificates (`FCT.Geometry.IntCertificate`); and, for the relative
+framings of Conj 6.4, collar models of cut boundaries with the standard handle
+(`FCT.Geometry.CollarModel`) and the end faces and lateral wall of a completed tower
+(`FCT.Geometry.CompletionFaces`).
 -/
