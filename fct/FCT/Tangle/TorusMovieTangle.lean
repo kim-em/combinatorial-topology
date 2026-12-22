@@ -17,6 +17,8 @@ public import FCT.Tangle.TorusGeneration
   `isTangle_mergeSlab`).
 * **`Torus.isTangle_movie`**: the movie is a `(2, 3)`-tangle, through its cover by the four
   slabs (`exists_movie_cover`).
+* **The folds are tangles** (`Torus.isTangle_cupFold`, `isTangle_capFold`): each coarsens onto
+  the stationary slab of its planar double cone (`Torus.foldSlabCoarsening`).
 -/
 
 @[expose] public section
@@ -285,6 +287,21 @@ theorem isTangle_movie : movie.IsTangle 2 := by
   refine isTangle_of_lowerEmbs movie isFibOpen_movie isCMDmn_movie fun x => ?_
   obtain ⟨i, y, hy⟩ := hq x
   exact ⟨_, hF i, hT i, q i, y, hy⟩
+
+/-! ### The folds -/
+
+/-- **The cup fold is a `(2, 3)`-tangle** (Wei Ex 4.33, the fold clause): it coarsens onto the
+stationary slab of the cup (`foldSlabCoarsening`), which is a tangle. -/
+theorem isTangle_cupFold : cupFold.IsTangle 2 :=
+  let c := foldSlabCoarsening 0 2
+  (Coarsening.isTangle_iff c (c.isEP_of_isFibOpen (isFibOpen_doubleCone _)) 2).2
+    isTangle_stationarySlab_cup
+
+/-- **The cap fold is a `(2, 3)`-tangle**: it coarsens onto the stationary slab of the cap. -/
+theorem isTangle_capFold : capFold.IsTangle 2 :=
+  let c := foldSlabCoarsening 2 0
+  (Coarsening.isTangle_iff c (c.isEP_of_isFibOpen (isFibOpen_doubleCone _)) 2).2
+    isTangle_stationarySlab_cap
 
 end Torus
 
