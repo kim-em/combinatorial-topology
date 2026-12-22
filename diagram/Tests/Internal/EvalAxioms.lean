@@ -20,6 +20,7 @@ import Diagram.Internal.Eval.TreeCheck
 import Diagram.Internal.Eval.Sides
 import Diagram.Internal.Eval.Model3H
 import Diagram.Internal.Eval.Resolve3Final
+import Diagram.Internal.Eval.Ev3Whisker
 import Diagram.Internal.Eval.SesquiEval
 
 /-!
@@ -626,3 +627,23 @@ open Diagram.Internal.Eval
 /-- info: 'Diagram.Internal.Eval.Gens2G.evalSeq_toSesqui' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Diagram.Internal.Eval.Gens2G.evalSeq_toSesqui
+
+/-- info: 'Diagram.Internal.Eval.cx_comp' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.cx_comp
+
+/-- info: 'Diagram.Internal.Eval.seq3_whisker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.seq3_whisker
+
+/-- info: 'Diagram.Internal.Eval.Gens2S.ctx₃_ctx₃' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens2S.ctx₃_ctx₃
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.evalEv3_whisker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.evalEv3_whisker
+
+/-- info: 'Diagram.Internal.Eval.Gens3S.evalSeq3_whisker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Diagram.Internal.Eval.Gens3S.evalSeq3_whisker

@@ -50,6 +50,7 @@ exactly (§8).
 | `Diagram/Internal/Eval/Normal.lean` | `levelFree`, `uf2_dec`, `nfZ_eq_nf`, `decD_of_decV`, `eq_of_equivalent`, `Cell.ext_code`, `evalCellH_eq_of_equivalent`. |
 | `Diagram/Internal/Eval/GraySesqui.lean` | `GraySesqui` (Gray-enriched sesquicategories: hom Gray categories, strict Gray functors of whiskering by 1-cells), notations `⊴ ⊵ ⊴₃ ⊵₃ ⊴₄ ⊵₄`, `StrictGray4`. |
 | `Diagram/Internal/Eval/SesquiEval.lean` | `Gens2S`, `evalEv`, `evalSeq`, `evalSeq_append`, `evalSeq_whisker`, `evalSeqTo`, `ctx`, `ctx₃`, `evalSeqTo_ctx`, `evalEv3At`; `Gens3S`, `evalEv3`, `evalSeq3`. `Gens2G.toSesqui`, `Gens2G.evalSeq_toSesqui`, `Gens2G.evalSeqTo_toSesqui`, `Gens3.toSesqui`. |
+| `Diagram/Internal/Eval/Ev3Whisker.lean` | `cx`, `cx_id`, `cx_comp'`, `cx_eqToHom`, `cx_comp`. `Ev3.shift`, `shiftEvs_take`, `shiftEvs_drop`, `ev3At_whisker`, `ev3ApplyAt_whisker`, `seq3_whisker`. `Gens2S.ctx₃_id`, `Gens2S.ctx₃_comp`, `Gens2S.ctx₃_ctx₃`, `Gens3S.evalEv3_eq`, `Gens3S.evalEv3_whisker`, `Gens3S.evalSeq3_whisker`. |
 | `Diagram/Internal/Eval.lean` | Aggregate. |
 | `Tests/Internal/Eval.lean` | The monoid in a monad (`monModel`), Eckmann–Hilton (`eh`), resolution by `decide`, the negative test. |
 | `Tests/Internal/EvalInterchange.lean` | The interchanger on `f f f f` with `m : f f ⇒ f`. |
@@ -1184,10 +1185,29 @@ lists (`evalSeq_append`, `evalSeq_whisker`) and `evalSeqTo_ctx` hold with the sa
 Gray model is a model in `StrictGray4` with the same values of event lists
 (`Gens2G.evalSeq_toSesqui`, `Gens3.toSesqui`).
 
+## 8zh. Whiskering coherence for 3-events
+
+`Eval/Ev3Whisker.lean`.
+
+A list of 3-events on `E₀` (on the word `s`), shifted into `Epre ++ shift E₀ ++ Epost` (on
+`U s V`, `Ev3.shift`), stays typed and acts inside its block (`seq3_whisker`). Its value is the
+value of the list on `E₀` in context, `ctx₃` (`Gens3S.evalSeq3_whisker`; one 3-event:
+`Gens3S.evalEv3_whisker`). This is the 3-event form of `evalSeq_whisker`, and it gives the
+source of a 4-event: the shifted source of its 4-generator, in context.
+
+The proof is `cx_comp`: a 3-cell in context, in context again, is the 3-cell in the composite
+context, up to `eqToHom`. Both sides are normalised by the strict laws of whiskering by 1-cells
+(it is a strict Gray functor) and of the hom Gray categories. `simp` does not rewrite the
+`eqToHom` 2-cells by which 3-cells are whiskered (they are dependent arguments), so whiskerings
+are first merged (`gray_whiskerLeft_whiskerLeft`) and the two sides compared by a congruence
+lemma (`gray_whisk_cancel`).
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
-  dimension 3 (`Model3.eq4`, §8ze), but 4-cells have no values: that needs a semi-strict
-  4-category (or Gray-enriched) structure with interchangers of 3-events, a `Model4` and
-  `Gens4`, the reading of 4-diagrams as steps of 3-generators and merges, and the resolution
-  theorem one dimension up (PLAN §7.1 K1, M3).
+  dimension 3 (`Model3.eq4`, §8ze). The target in dimension 4 (`GraySesqui`, §8zf), values of
+  2-diagrams and 3-events there (§8zg) and the whiskering coherence of 3-events (§8zh) are
+  defined. 4-cells have no values yet: that needs `Gens4` and `Model4` (4-generators on lists
+  of 3-events, 4-events as generators in context), the reading of 4-diagrams as 4-events, and
+  the resolution theorem one dimension up. 3-slices with interchanger steps or merge cospans
+  also need the interchanger of 2-cells along a 0-cell in the target (§8zf).
