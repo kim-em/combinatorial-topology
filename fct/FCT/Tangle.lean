@@ -18,6 +18,20 @@ public import FCT.Tangle.Recognition
 public import FCT.Tangle.Reconstruction
 public import FCT.Tangle.LowerCover
 public import FCT.Tangle.GlueCover
+public import FCT.Tangle.ZigCut
+public import FCT.Tangle.Slabs
+public import FCT.Tangle.Assembly
+public import FCT.Tangle.Generation
+public import FCT.Tangle.Rebase
+public import FCT.Tangle.ReducedGeneration
+public import FCT.Tangle.FaceCMD
+public import FCT.Tangle.Hereditary
+public import FCT.Tangle.GlobularCoarsening
+public import FCT.Tangle.GlobularLocal
+public import FCT.Tangle.GlobularPrincipal
+public import FCT.Tangle.GlobularShift
+public import FCT.Tangle.GlobularFace
+public import FCT.Tangle.GlobularGeneration
 
 /-!
 # Globular tangles (Wei Chapter 4)
@@ -26,6 +40,6 @@ The tangle column of PLAN §5.2 W2.4: sides of towers and refinements (`FCT.Tang
 Wei Def 4.1–4.3), globularity (`FCT.Tangle.Globular`, Def 4.13–4.14) and raw globularity
 (`FCT.Tangle.RawGlobular`, Lemma 4.15, with its converse and the functoriality of pullbacks in
 `FCT.Tangle.PullMaps`) and the globular identities (`FCT.Tangle.Identities`, Thm 4.16), and automatic globularity of CMDs
-(`FCT.Tangle.Automatic` and `FCT.Tangle.Penultimate`, Thm 4.17, Cor 4.18), and gluing (Def 4.5–4.6): the concatenation of zigzags (`FCT.Tangle.Glue`), the splice of their maps (`FCT.Tangle.Splice`), and the gluing of classifiers and of towers above a common lower tower (`FCT.Tangle.GlueTower`), and frame reflection (`FCT.Tangle.Reflection`, Def 4.8), and the fixed-boundary categories with their terminal double cones (`FCT.Tangle.FixedBoundary`, Def 4.20, Constr 4.21), gaunt label categories (`FCT.Tangle.Gaunt`), boundary raw globularity one layer at a time through the snoc classifier (`FCT.Tangle.RawClassifier`), and the recognition of fixed-boundary towers with the double-cone tower and its terminality (`FCT.Tangle.Recognition`, Def 4.20, Constr 4.21, Prop 4.22), and the reconstruction of normal globular singularities as double cones (`FCT.Tangle.Reconstruction`, Prop 4.23), and the locality of the tangle condition for covers by lower embeddings (`FCT.Tangle.LowerCover`) with the cover of a glued tower by its two pieces (`FCT.Tangle.GlueCover`).  Rows GE12–GE18 of
+(`FCT.Tangle.Automatic` and `FCT.Tangle.Penultimate`, Thm 4.17, Cor 4.18), and gluing (Def 4.5–4.6): the concatenation of zigzags (`FCT.Tangle.Glue`), the splice of their maps (`FCT.Tangle.Splice`), and the gluing of classifiers and of towers above a common lower tower (`FCT.Tangle.GlueTower`), and frame reflection (`FCT.Tangle.Reflection`, Def 4.8), and the fixed-boundary categories with their terminal double cones (`FCT.Tangle.FixedBoundary`, Def 4.20, Constr 4.21), gaunt label categories (`FCT.Tangle.Gaunt`), boundary raw globularity one layer at a time through the snoc classifier (`FCT.Tangle.RawClassifier`), and the recognition of fixed-boundary towers with the double-cone tower and its terminality (`FCT.Tangle.Recognition`, Def 4.20, Constr 4.21, Prop 4.22), and the reconstruction of normal globular singularities as double cones (`FCT.Tangle.Reconstruction`, Prop 4.23), and the locality of the tangle condition for covers by lower embeddings (`FCT.Tangle.LowerCover`) with the cover of a glued tower by its two pieces (`FCT.Tangle.GlueCover`), and the cut of families of zigzags into slabs (`FCT.Tangle.ZigCut`, Def 4.5) with binary reassembly (`FCT.Tangle.Slabs`, Def 4.11, Prop 4.9), and the assembly of tangles from shifted normal singularities and empty pieces (`FCT.Tangle.Assembly`, Thm 4.12), and the first reductions of the generation theorem (`FCT.Tangle.Generation`, Thm 4.31), the invariance of its hypotheses under rebasing between one-point bases (`FCT.Tangle.Rebase`), and its reductions for CMDs over `pointPoset` (`FCT.Tangle.ReducedGeneration`), the faces of CMDs over a point (`FCT.Tangle.FaceCMD`), and generation under a hereditary boundary hypothesis with Cor 4.32 (`FCT.Tangle.Hereditary`), and the invariance of globularity under coarsenings (`FCT.Tangle.GlobularCoarsening`) with the raw globularity of normal globular towers (`FCT.Tangle.GlobularLocal`) and the globularity of local braces (`FCT.Tangle.GlobularPrincipal`), of rebased towers and of unshifted towers (`FCT.Tangle.GlobularShift`), and of faces (`FCT.Tangle.GlobularFace`), and the generation theorem for globular CMDs and tangles (`FCT.Tangle.GlobularGeneration`, Thm 4.31, Remark 4.34).  Rows GE12–GE18 of
 `docs/ReferenceResults.md`.
 -/

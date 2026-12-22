@@ -6,7 +6,7 @@ public import FCT.Truss.Tower
 /-!
 # 1-truss bundles are functors into the bordism category
 
-DD Obs. 2.74 (`obs:bundles-as-functors`; `docs/ReferenceResults.md` row `U3`) asserts that 1-truss
+DD Obs. 2.1.100 (`docs/ReferenceResults.md` row `U3`) asserts that 1-truss
 bundles over a poset `B` correspond to functors `B ⥤ TBord`.  Here bundles are defined as total
 posets (`FCT.Truss.Bundle`, book-faithful), and the correspondence is a theorem.
 
@@ -14,7 +14,7 @@ posets (`FCT.Truss.Bundle`, book-faithful), and the correspondence is a theorem.
 
 * `Bundle.arrow_comp`: **the arrow fibres of a bundle compose.**  Over `x ≤ y ≤ z` the arrow
   fibre over `x ≤ z` is the composite of those over `x ≤ y` and `y ≤ z`.  Transitivity gives one
-  inclusion; the other is singular determination (DD Lemma 2.51, `IsBordism.le_of_sing`), since
+  inclusion; the other is singular determination (DD Lemma 2.1.53, `IsBordism.le_of_sing`), since
   both are bordisms with the same singular map.  This is the step the book leaves implicit.
 * `Bundle.toFunctor : Bundle B E → B ⥤ TBord`: fibres and arrow-fibre bordisms.
 * `Bundle.ofFunctor : (B ⥤ TBord) → Bundle B (Bundle.Total F)`: the Grothendieck-style total
@@ -44,7 +44,7 @@ section ToFunctor
 
 variable {E : Type u} [PartialOrder E] (p : Bundle B E)
 
-/-- **The arrow fibres of a bundle compose** (the functoriality in DD Obs. 2.74). -/
+/-- **The arrow fibres of a bundle compose** (the functoriality in DD Obs. 2.1.100). -/
 theorem arrow_comp {x y z : B} (hxy : x ≤ y) (hyz : y ≤ z) (a : {e : E // p.proj e = x})
     (c : {e : E // p.proj e = z}) :
     a.1 ≤ c.1 ↔ ∃ b : {e : E // p.proj e = y}, a.1 ≤ b.1 ∧ b.1 ≤ c.1 := by

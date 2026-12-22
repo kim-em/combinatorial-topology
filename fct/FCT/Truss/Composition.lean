@@ -6,14 +6,14 @@ public import Mathlib.CategoryTheory.Opposites
 /-!
 # The bordism category of 1-trusses
 
-Composition of bordisms (Dorn–Douglas, arXiv:2112.14700, Constr. 2.43 and Lemma 2.44;
+Composition of bordisms (Dorn–Douglas, *Framed combinatorial topology*, Def. 2.1.59 and Obs. 2.1.58;
 `docs/ReferenceResults.md` row `BD2`), the category `TBord` whose objects are **all** 1-trusses
 and whose morphisms are bordisms, duality of bordisms, and the coordinate skeleton.
 
 ## Main declarations
 
 * `IsBordism.id`: the face order of any 1-truss is a bordism, the identity bordism.
-* `IsBordism.comp`: **DD Lemma 2.44.**  The relational composite of two bordisms is a bordism.
+* `IsBordism.comp`: **DD Obs 2.1.58.**  The relational composite of two bordisms is a bordism.
   Uniqueness of singular images uses the singular-row lemma, uniqueness of regular preimages the
   regular-column lemma of `FCT.Truss.Determination`; bimonotonicity reduces to that of a factor,
   or, when the middle witnesses agree, to the row and column lemmas.
@@ -72,7 +72,7 @@ theorem id (X : OneTrussStr T) : IsBordism X X (· ≤ ·) where
       (X.coord_fLT_iff.2 haa) (X.coord_fLT_iff.2 hbb)
       (X.coord_le_iff.2 h1) (X.coord_le_iff.2 h2)
 
-/-- **DD Lemma 2.44: bordisms compose.** -/
+/-- **DD Obs 2.1.58: bordisms compose.** -/
 theorem comp {R : T → S → Prop} {Q : S → U → Prop} (h : IsBordism X Y R)
     (h' : IsBordism Y Z Q) : IsBordism X Z (fun a c => ∃ b, R a b ∧ Q b c) where
   nonempty := by
@@ -252,7 +252,7 @@ namespace TBord
 /-- Bundle a 1-truss. -/
 abbrev of (X : OneTrussStr T) : TBord.{u} := ⟨T, X⟩
 
-/-- **The category of 1-trusses and bordisms** (DD Def. 2.45 / Wei `TrussBord`). -/
+/-- **The category of 1-trusses and bordisms** (DD Notn. 2.1.61 / Wei `TrussBord`). -/
 instance : Category.{u} TBord.{u} where
   Hom X Y := Bordism X.str Y.str
   id X := Bordism.id X.str
@@ -287,7 +287,7 @@ def isoOfIso {X Y : TBord.{u}} (e : X.str.Iso Y.str) : X ≅ Y where
 noncomputable def isoCoord (X : TBord.{0}) : X ≅ of (Coord.str X.str.card X.str.initDim) :=
   isoOfIso X.str.classify
 
-/-- **`X†† ≅ X`** (DD Constr. 2.26): the double dual of a 1-truss is isomorphic to it, through
+/-- **`X†† ≅ X`** (DD Constr. 2.1.26): the double dual of a 1-truss is isomorphic to it, through
 `Tᵒᵈᵒᵈ ≃o T`. -/
 def _root_.FCT.Truss.OneTrussStr.dualDualIso {T : Type u} [PartialOrder T] (X : OneTrussStr T) :
     X.dual.dual.Iso X where

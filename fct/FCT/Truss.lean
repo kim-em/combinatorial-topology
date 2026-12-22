@@ -48,11 +48,11 @@ public import FCT.Truss.LowerEmbedding
 # Fresh truss theory
 
 1-trusses (`FCT.Truss.Interval`, `FCT.Truss.IntervalClassification`); bordisms and labelled
-bordisms (`FCT.Truss.Bordism`, `FCT.Truss.OpenBordism`); singular determination, DD Lemma 2.51
+bordisms (`FCT.Truss.Bordism`, `FCT.Truss.OpenBordism`); singular determination, DD Lemma 2.1.53
 (`FCT.Truss.Determination`) and its existence half, packaged as
 `Bordism X Y ≃ SingMap X Y` (`FCT.Truss.SingMap`); invertible bordisms are unique isomorphisms
-of 1-trusses, DD Rmk 2.47 (`FCT.Truss.IsoBordism`); composition, duality and the bordism category `TBord`
-(`FCT.Truss.Composition`); composition of labelled bordisms and the category `LTBord C` of
+of 1-trusses, DD Obs 2.1.63 (`FCT.Truss.IsoBordism`); composition, duality and the bordism category
+`TBord` (`FCT.Truss.Composition`); composition of labelled bordisms and the category `LTBord C` of
 labelled 1-trusses (`FCT.Truss.LabelledComposition`), with change of labels along `C ⥤ D`
 (`FCT.Truss.Relabel`); the zigzag category `Zig C`, its equivalence with open labelled
 1-trusses and the HRV data of its morphisms (`FCT.Truss.Zigzag`), and the equivalence of its hom
@@ -82,11 +82,11 @@ maps through cofunctorial bordisms, over a point and over a base
 (`FCT.Truss.CofunctorialBordism`); and the agreement of the fixed-base normal form with diagram's
 dense stage 1 `normalizeB` through presentations of labelled bundles
 (`FCT.Truss.DenseComparison`); stratified towers, whose labels are connected-quotient maps, and
-descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
-confluence without termination, the open case of DD 5.69 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
+descent of stratifications along coarsenings, DD 5.3.60 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
+confluence without termination, the open case of DD 5.3.60 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
 normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`), termination of coarsening
 chains over finite bases (`FCT.Truss.CoarseningTermination`), and the terminal endpoint-preserving
-coarsening at every height, DD 5.69 for mixed and closed towers (`FCT.Truss.StratifiedEndPres`); and
+coarsening at every height, DD 5.3.60 for mixed and closed towers (`FCT.Truss.StratifiedEndPres`); and
 the snoc-form classifier of fibrewise-open labelled towers, which determines them up to labelled
 isomorphism, strictly (`FCT.Truss.SnocClassifier`), with relabelling of labelled snoc towers
 along functors (`FCT.Truss.TowerRelabel`), and lower embeddings of snoc towers, along which

@@ -5,7 +5,8 @@ public import FCT.Truss.Concordance
 /-!
 # Composition of concordances
 
-Dorn–Douglas, arXiv:2112.14700, Def. 2.70 and its composition rule `χ(v ∘ u) = χ v ∘ χ u`
+Dorn–Douglas, *Framed combinatorial topology*, Def. 2.1.96 (bundle bordisms, composed fibrewise)
+and the resulting rule `χ(v ∘ u) = χ v ∘ χ u` (Obs. 2.1.100)
 (`docs/ReferenceResults.md` row `BU4`).  Two cylinder functors with a common end are glued to one
 functor on the prism `B × [2]` (`Cyl₂ B`).  Restricting that functor along the face `0 ≤ 2`
 gives the composite, and its transformation is the vertical composite of the two transformations.
@@ -227,7 +228,7 @@ namespace Bundle
 variable {B : Type u} [PartialOrder B] {G₀ G₁ G₂ : B ⥤ TBord.{u}} (α : G₀ ⟶ G₁) (β : G₁ ⟶ G₂)
 
 /-- **The composition witness** of `α` and `β`: the bundle over the prism `B × [2]` totalizing
-`glue₂ α β` (DD, proof of Lemma 2.135 revisited, and Def. 2.70). -/
+`glue₂ α β` (DD Def. 2.1.96; compare the proof of Lemma 2.2.43). -/
 def compWitness : Bundle (Cyl₂ B) (Total (glue₂ α β)) := ofFunctor (glue₂ α β)
 
 /-- The long edge of the composition witness is classified by the classifying functor of the

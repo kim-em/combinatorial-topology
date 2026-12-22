@@ -3,7 +3,7 @@ module
 public import Diagram.Theory.Comparison.Enumerate
 
 /-!
-# Singular and regular index maps (DD Lemma 2.51, HRV Wraith duality)
+# Singular and regular index maps (DD Lemma 2.1.53, HRV Wraith duality)
 
 A length-`n` open zigzag has singular heights `Fin n` and regular heights `Fin (n + 1)`
 (`docs/Conventions.md` §4). A zigzag map / open 1-truss bordism with `n` source and `m` target

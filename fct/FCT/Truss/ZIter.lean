@@ -7,8 +7,8 @@ public import Mathlib.CategoryTheory.Category.Cat
 /-!
 # Iterated zigzags and the classification of open towers (PLAN B2, TW3)
 
-Dorn–Douglas, arXiv:2112.14700, Prop. 2.179 `prop:labeled-n-truss-bordism`, Constr. 2.195,
-Obs. 2.202 (`docs/ReferenceResults.md` row `TW3`): `n`-truss bundles over `B` labelled in `C` are
+Dorn–Douglas, *Framed combinatorial topology*, Lemma 2.3.25, Constr. 2.3.44,
+Obs. 2.3.52 (`docs/ReferenceResults.md` row `TW3`): `n`-truss bundles over `B` labelled in `C` are
 classified by functors into the iterated bordism category.  On the open part this is
 
   `OLTowers n B C ≌ (B ⥤ ZIter n C)`,
@@ -37,7 +37,7 @@ where `ZIter 0 C = C` and `ZIter (n + 1) C = Zig (ZIter n C)` (`FCT.Truss.Zigzag
   label `Bundle.ofLFunctorLabel`.
 * `OLTower.clTot : cl (tot F) ≅ F`.
 * `OLTowers n B C`: open labelled `n`-towers over `B`, with morphisms open labelled
-  `n`-towers over the cylinder `B × [1]` (concordances, DD Def. 2.157) up to compatible
+  `n`-towers over the cylinder `B × [1]` (concordances, DD Def. 2.3.49) up to compatible
   invertible concordance, composed over the prism (`FCT.Truss.TrsConc`).  **The B2 target**
   `OLTowers.equivalence : OLTowers n B C ≌ (B ⥤ ZIter n C)`.
 
@@ -249,7 +249,7 @@ with the ends, composed over the prism. -/
 abbrev OLTowers (n : ℕ) (B : Type) [PartialOrder B] (C : Type w) [Category.{w} C] :=
   TrsConc (OLTower.classified n B C) (OLTower.classified n (Cyl B) C)
 
-/-- **PLAN B2, DD Prop. 2.179 on the open part**: `OLTowers n B C ≌ (B ⥤ ZIter n C)`. -/
+/-- **PLAN B2, DD Lemma 2.3.25 on the open part**: `OLTowers n B C ≌ (B ⥤ ZIter n C)`. -/
 noncomputable def OLTowers.equivalence (n : ℕ) (B : Type) [PartialOrder B] (C : Type w)
     [Category.{w} C] : OLTowers n B C ≌ (B ⥤ ZIter n C) :=
   TrsConc.equivalence

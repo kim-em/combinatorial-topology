@@ -3,12 +3,12 @@ module
 public import FCT.Truss.NormalTower
 
 /-!
-# Stratified trusses: connected-quotient labels and their descent (DD 5.69, part 1)
+# Stratified trusses: connected-quotient labels and their descent (DD 5.3.60, part 1)
 
-`docs/ReferenceResults.md` row CN8, PLAN §5.3 B5.  Dorn–Douglas (arXiv:2112.14700) define a
-**stratified `n`-truss** as a labelled `n`-truss whose labelling `T_n → P` is the characteristic
-map of a stratification (Def. 5.2 `defn:norm-strat-trusses`, `pq.tex` L5860).  By their
-Lemma B.? `lem:cquot_are_charact` (L7086) and Rmk `defn:cquot-map-of-posets` (L7074), these are
+`docs/ReferenceResults.md` row CN8, PLAN §5.3 B5.  Dorn–Douglas (*Framed combinatorial
+topology*) define a **stratified `n`-truss** as a labelled `n`-truss whose labelling `T_n → P` is
+the characteristic map of a stratification (Def. 5.1.21).  By their Obs. 5.3.4, Lemma C.1.40 and
+Rmk C.1.38, these are
 exactly the **connected-quotient maps** of posets: surjective poset maps whose point preimages
 are connected, and such that a subset of the target is downward closed iff its preimage is.
 
@@ -18,32 +18,33 @@ proves that the subclass is stable under labelled coarsening.
 ## Main declarations
 
 * `IsZigConn s`: `s` is nonempty and zigzag-connected inside itself.
-* `IsCQuot f`: `f` is a connected-quotient map (DD Rmk `defn:cquot-map-of-posets`).
+* `IsCQuot f`: `f` is a connected-quotient map (DD Term. 5.3.3, Rmk C.1.38).
 * `IsCQuot.of_comp`: **descent**.  If `g ∘ c` is a connected-quotient map and `c` is a monotone
   surjection, then `g` is a connected-quotient map: its fibres stay connected and its order stays
   the quotient order.
-* `IsCQuot.comp`: connected-quotient maps compose (DD Obs. `pq.tex` L7104, there unproved).  The
+* `IsCQuot.comp`: connected-quotient maps compose (DD Obs. C.1.41, there unproved).  The
   proof lifts every relation `b ≤ b'` of the target to an increasing chain of lifted arrows
   (`IsCQuot.reflTransGen_lift`).
 * `LSTower.IsStrat A`: `A` is stratified, i.e. its labelling in a poset `P` is a
   connected-quotient map.
 * `LSTower.Coarsening.isStrat_tgt`: **the target of a labelled coarsening of a stratified tower
-  is stratified.**  DD's *label preserving truss coarsenings* (Term. `term:strat-truss-coarsenings`
-  (2), L6138) between stratified towers are therefore exactly the native labelled coarsenings
+  is stratified.**  DD's *truss coarsenings* (Term. 5.3.11, second clause) between stratified
+  towers are therefore exactly the native labelled coarsenings
   `Coarsening A D` with labels in `P`: the subcategory is closed under all outgoing arrows, and
   the normal form theory of CN6 applies to it unchanged (`FCT.Truss.StratifiedNormalForm`).
 * `LSTower.StratCoarsening A D`: DD's general *coarsenings* of stratified trusses
-  (Term. `term:strat-truss-coarsenings` (3), with DD's typo `\und F` for `\lbl F` in the
-  connected-quotient clause corrected): a truss coarsening together with a connected-quotient
+  (Term. 5.3.11, third clause; an earlier version of the book had `\und F` for `\lbl F` in the
+  connected-quotient clause): a truss coarsening together with a connected-quotient
   map of label posets.
 * `LSTower.StratCoarsening.labelFirst`: every such coarsening is a label coarsening followed by
   a label preserving truss coarsening, and the middle object is forced
-  (`StratCoarsening.labelFirst_unique`).
+  (`StratCoarsening.labelFirst_unique`).  This is the order the book states (the sentence after
+  Eg. 5.3.13).
 * `LSTower.StratCoarsening.label_eq_of_trussFirst`: the other order, a truss coarsening followed
   by a label coarsening, forces the source labels to be constant on the fibres of the truss map.
-  So DD's claim (L6154) that *every* coarsening is also a unique composite of a truss coarsening
-  followed by a label coarsening is false; `Tests.not_trussFirst` is a counterexample (the
-  collapse of `𝕋(3,1)` to a point, labelled by the identity of its face poset).
+  An earlier version of the book claimed that *every* coarsening is also a unique composite of a
+  truss coarsening followed by a label coarsening; that is false, and `Tests.not_trussFirst` is a
+  counterexample (the collapse of `𝕋(3,1)` to a point, labelled by the identity of its face poset).
 * `Tests.not_isCQuot_rsr`: a quotient map label that violates connectedness.
 -/
 
@@ -65,7 +66,7 @@ variable {α : Type*} {β : Type*} {γ : Type*} [PartialOrder α] [PartialOrder 
 def ZigStep (s : Set α) (a b : α) : Prop := a ∈ s ∧ b ∈ s ∧ (a ≤ b ∨ b ≤ a)
 
 /-- `s` is **connected**: nonempty, and any two of its elements are joined by a zigzag in `s`
-(DD's "connected" entails "non-empty", Def. `defn:cquot-map`). -/
+(DD's "connected" entails "non-empty", Def. C.1.37). -/
 def IsZigConn (s : Set α) : Prop :=
   s.Nonempty ∧ ∀ a ∈ s, ∀ b ∈ s, Relation.ReflTransGen (ZigStep s) a b
 
@@ -93,8 +94,8 @@ theorem IsZigConn.image {s : Set α} (hs : IsZigConn s) {f : α → β} (hf : Mo
   refine Relation.ReflTransGen.lift f (fun x y h => ?_) _ _ (hs.2 a ha b hb)
   exact ⟨⟨x, h.1, rfl⟩, ⟨y, h.2.1, rfl⟩, h.2.2.elim (fun h => .inl (hf h)) fun h => .inr (hf h)⟩
 
-/-- A **connected-quotient map** of posets (DD Rmk `defn:cquot-map-of-posets`, `pq.tex` L7074,
-with "quotient" as in Rmk L6107): a surjective monotone map such that a subset of the target is
+/-- A **connected-quotient map** of posets (DD Rmk C.1.38,
+with "quotient" as in Term. 5.3.3): a surjective monotone map such that a subset of the target is
 downward closed (open) iff its preimage is, and whose point preimages are connected. -/
 structure IsCQuot (f : α → β) : Prop where
   monotone : Monotone f
@@ -163,7 +164,7 @@ lemma reflTransGen_liftRel_le {f : α → β} (hf : Monotone f) {y y' : β}
   | refl => exact le_rfl
   | tail _ h ih => exact ih.trans (h.le hf)
 
-/-- **Connected-quotient maps compose** (DD Obs. `pq.tex` L7104, stated there without proof). -/
+/-- **Connected-quotient maps compose** (DD Obs. C.1.41, stated there without proof). -/
 theorem IsCQuot.comp {f : α → γ} {g : γ → β} (hf : IsCQuot f) (hg : IsCQuot g) :
     IsCQuot (g ∘ f) where
   monotone := hg.monotone.comp hf.monotone
@@ -232,8 +233,8 @@ namespace LSTower
 variable {B : PartOrd.{u}} {n : ℕ} {P : Type u₁} [PartialOrder P] {Q : Type u₂} [PartialOrder Q]
 
 /-- A labelled tower with labels in a poset `P` is **stratified** if its labelling is a
-connected-quotient map (DD Def. `defn:norm-strat-trusses` with Rmk L6107: the strata are the
-label fibres and `P` is the entrance path poset). -/
+connected-quotient map (DD Def. 5.1.21 with Term. 5.3.3 and Obs. 5.3.4: the strata are the
+label fibres and `P` is the fundamental poset). -/
 def IsStrat (A : LSTower B n P) : Prop := IsCQuot A.label.obj
 
 namespace Coarsening
@@ -245,7 +246,7 @@ lemma label_obj (c : Coarsening A D) (e : A.top) : D.label.obj (c.toFun e) = A.l
   congrArg (fun F : A.top ⥤ P => F.obj e) c.label
 
 /-- **Descent preserves stratifications**: the target of a labelled coarsening of a stratified
-tower is stratified, with the same entrance path poset. -/
+tower is stratified, with the same fundamental poset. -/
 theorem isStrat_tgt (c : Coarsening A D) (hA : A.IsStrat) : D.IsStrat := by
   have : A.label.obj = D.label.obj ∘ c.toFun := funext fun e => (c.label_obj e).symm
   unfold IsStrat at hA
@@ -268,20 +269,20 @@ def relabel (A : LSTower B n P) (φ : P →o Q) : LSTower B n Q :=
     (A.relabel φ).label.obj e = φ (A.label.obj e) := rfl
 
 /-- A relabelling along a connected-quotient map is again stratified (DD's *label coarsening*,
-Term. `term:strat-truss-coarsenings` (1), L6137). -/
+Term. 5.3.11, first clause). -/
 theorem IsStrat.relabel {A : LSTower B n P} (hA : A.IsStrat) {φ : P →o Q} (hφ : IsCQuot φ) :
     (A.relabel φ).IsStrat :=
   show IsCQuot (φ ∘ A.label.obj) from IsCQuot.comp hA hφ
 
-/-- A **coarsening of stratified towers** (DD Term. `term:strat-truss-coarsenings` (3), L6139,
-where `\und F` in the connected-quotient clause should read `\lbl F`): a coarsening of the
-underlying towers, together with a connected-quotient map `φ` of entrance path posets with
+/-- A **coarsening of stratified towers** (DD Term. 5.3.11, third clause, with
+`\lbl F` in the connected-quotient clause): a coarsening of the
+underlying towers, together with a connected-quotient map `φ` of fundamental posets with
 `lbl_D ∘ F = φ ∘ lbl_A`. -/
 structure StratCoarsening (A : LSTower B n P) (D : LSTower B n Q) where
   /-- The top total map. -/
   toFun : A.top →o D.top
   isCoarsening : A.tower.IsCoarsening D.tower toFun
-  /-- The map of entrance path posets. -/
+  /-- The map of fundamental posets. -/
   lbl : P →o Q
   lbl_isCQuot : IsCQuot lbl
   label_obj : ∀ e, D.label.obj (toFun e) = lbl (A.label.obj e)
@@ -444,7 +445,8 @@ def collapse : StratCoarsening rsrId rPt where
       exact (hs a).trans (reflTransGen_zigStep_symm (hs b))
   label_obj _ := rfl
 
-/-- **DD's "truss coarsening, then label coarsening" factorisation fails** (`pq.tex` L6154).
+/-- **The "truss coarsening, then label coarsening" factorisation fails**, as claimed in an
+earlier version of the book (the current version, after Eg. 5.3.13, states the other order).
 The coarsening `collapse` identifies `r₀` and `r₂`, which lie in different strata, so it has no
 factorisation through a label preserving truss coarsening followed by an injective stratified
 map; the other order exists (`StratCoarsening.labelFirst`). -/
