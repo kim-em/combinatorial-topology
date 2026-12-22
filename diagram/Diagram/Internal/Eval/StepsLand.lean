@@ -127,7 +127,7 @@ theorem keep_pieces {b b' : Bool} : (items : List MItem) → (ps : List MPiece) 
     items.filterMap (fun | .cell o g _ => some (o, g) | .ev .. => none) = [] →
     ∃ ps', (items.map fun it => MItem.ev it.off it.gen 0).mapM (MItem.piece P b') = some ps' ∧
       ps'.map (fun p => (p.off, p.S)) = ps.map (fun p => (p.off, p.S)) ∧
-      ∀ p ∈ ps', p.hts = [0] ∧ p.evs.length = 1
+      ∀ p ∈ ps', p.hts = [0] ∧ p.lh.length = 1
   | [], ps, h, _ => by
     simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at h
     subst h
@@ -142,7 +142,7 @@ theorem keep_pieces {b b' : Bool} : (items : List MItem) → (ps : List MPiece) 
     · rename_i c s t hc hst
       obtain rfl := Option.some.inj hp
       refine ⟨⟨o, { source := [c], target := c, reg := [c.fwd, c.bwd], sing := [Rew.id 1] },
-        s.cospans, [(0, i)], [0]⟩ :: r', ?_, ?_, ?_⟩
+        s.cospans, [[(0, i)]], [0]⟩ :: r', ?_, ?_, ?_⟩
       · rw [List.map_cons, List.mapM_cons, hr']
         simp [MItem.piece, MItem.off, MItem.gen, hc, hst]
       · simp only [List.map_cons, hrs]; rfl

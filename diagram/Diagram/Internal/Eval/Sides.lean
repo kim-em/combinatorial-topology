@@ -202,11 +202,9 @@ theorem Model3.eq4_nonvacuous {P : CheckedPres} (hS : SidesResolve4 P) {B : Type
 
 /-! ## Readable 3-generator boundaries -/
 
-/-- **The boundary of every 3-generator reads as one event per height** (`bd3Ev?`), K2's `hB3`.
-A 3-generator whose declared boundary has a height of several events (for example two beads at
-one height, as contraction produces) fails it: its value in a `Gens3` is not defined, and the
-merge cones of `Eval.MergeG` have one local event per height. Terms of `diagram_signature` give
-one event per height, so only hand-built presentations can fail it. -/
+/-- **The boundary of every 3-generator with an atomic cone reads** (`bd3Ev?`, into heights),
+K2's `hB3`. A 3-generator whose declared boundary does not resolve into heights fails it: its
+value in a `Gens3` is not defined. -/
 def Bd3Read (P : CheckedPres) : Prop := ∀ g, (atom3 P g).isSome → (bd3Ev? P g).isSome
 
 /-- Decide `Bd3Read` (atomic cones beyond the list are absent). -/
