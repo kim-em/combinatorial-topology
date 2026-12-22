@@ -8,6 +8,7 @@ public import Diagram.Theory.Decide.Braid
 public import Diagram.Theory.Decide.BraidGroup
 public import Diagram.Theory.Decide.BraidCat
 public import Diagram.Theory.Decide.Bead
+public import Diagram.Theory.Decide.Coupon
 
 /-!
 # Diagram.Theory.Decide — canonical codes and decisions (PLAN §7.2 N4)
@@ -30,4 +31,7 @@ public import Diagram.Theory.Decide.Bead
 * `Bead` (N5): braids with beads (atoms with one input and one output strand) under the braid
   relations and naturality; equivalence is braid group equality of the braids plus equal beads on
   every strand (`equiv_iff`), with the refutation checker `not_equiv_of_refutes`.
+* `Coupon` (N5): braided words on atoms of any arity under the braid relations, interchange and
+  naturality of bundle crossings; the reading in the free symmetric monoidal category is an
+  invariant (`eval_equiv`), which gives the refutation checker `not_equiv_of_refutes`.
 -/
