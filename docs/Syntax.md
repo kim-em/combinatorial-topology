@@ -102,13 +102,15 @@ convention adds no new concept.
 
 ### Internal mode: evaluation of 3-generators (K1)
 
-A model evaluates a 3-generator through its declared boundary, read with one event per height
-(`Diagram.Internal.Eval.Bd3Read`, decided by `bd3ReadB`). Boundaries written in
-`diagram_signature` are built from generators, composites and juxtaposition, so they always
-have one event per height. A presentation built by hand can declare a 3-generator whose boundary
-has a height of several events, for example the two beads `α : a ⇒ a` side by side on `a a` as
-one height, as `contract` produces. Such a generator has no value in a model, and the resolution
-theorem in dimension 3 does not cover cells that use it. `bd3ReadB P = true` excludes it.
+A model evaluates a 3-generator through its declared boundary, read into heights
+(`Diagram.Internal.Eval.bd3Ev?`; `Bd3Read`, decided by `bd3ReadB`, says every boundary reads).
+Boundaries written in `diagram_signature` are built from generators, composites and
+juxtaposition, so they always have one event per height. A presentation built by hand can
+declare a 3-generator whose boundary has a height of several events, for example the two beads
+`α : a ⇒ a` side by side on `a a` as one height, as `contract` produces. Such a generator has a
+value in a model (a 3-cell from the height's events applied right to left), and the resolution
+theorem in dimension 3 covers cells that use it: a merge cone holds it as a piece with local
+heights of several events.
 Three- and four-dimensional declarations are evaluated on every resolution of their sides into
 heights or steps (`Model2.eq3`, `Model3.eq4`). `sidesResolveB` and `sidesResolve4B` check that
 those sides resolve, so that no declaration's obligation is vacuous.

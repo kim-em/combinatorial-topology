@@ -38,7 +38,7 @@ variable (P : CheckedPres)
 /-- The local events of a piece have declared boundaries, and each lies in its local word. -/
 def MPiece.LocOK (p : MPiece) : Prop :=
   ∀ m e, p.evs[m]? = some e →
-    ∃ s t, bd2 P .cell e.2 = some (s, t) ∧ e.1 + s.cospans.length ≤ p.regLen P m
+    ∃ s t, bd2 P .cell e.2 = some (s, t) ∧ e.1 + s.cospans.length ≤ p.eLen P m
 
 variable {P}
 
@@ -64,16 +64,16 @@ theorem seqOK_get {a b : Nat} : {w : Word} → {es : List Event} → seqOK P a b
 theorem locOK_of_seqOK {p : MPiece} {a b : Nat} (h : seqOK P a b p.w p.evs) : p.LocOK P :=
   fun _ _ he => evOK_len (seqOK_get h he)
 
-theorem MPiece.regLen_succ {p : MPiece} (h : p.LocOK P) {m : Nat} {e : Event}
+theorem MPiece.eLen_succ {p : MPiece} (h : p.LocOK P) {m : Nat} {e : Event}
     (he : p.evs[m]? = some e) :
-    p.regLen P (m + 1) + srcLen P e.2 = p.regLen P m + tgtLen P e.2 ∧
-      e.1 + srcLen P e.2 ≤ p.regLen P m := by
+    p.eLen P (m + 1) + srcLen P e.2 = p.eLen P m + tgtLen P e.2 ∧
+      e.1 + srcLen P e.2 ≤ p.eLen P m := by
   obtain ⟨s, t, hst, hle⟩ := h m e he
   rw [srcLen_eq hst, tgtLen_eq hst]
   refine ⟨?_, hle⟩
-  simp only [MPiece.regLen, List.take_add_one, he, Option.toList_some, seqApply_append, seqApply,
+  simp only [MPiece.eLen, List.take_add_one, he, Option.toList_some, seqApply_append, seqApply,
     evApply, hst, List.length_append, List.length_take, List.length_drop]
-  simp only [MPiece.regLen] at hle
+  simp only [MPiece.eLen] at hle
   omega
 
 /-! ## Insertion -/
@@ -130,13 +130,13 @@ piece. -/
 def canonK (σ : Nat → MPiece → Nat) : Nat → Nat → Nat → List MPiece → List KEv
   | _, _, _, [] => []
   | q, S, L, p :: ps =>
-    canonK σ (q + 1) (S + p.S) (L + p.regLen P (σ q p)) ps ++
+    canonK σ (q + 1) (S + p.S) (L + p.eLen P (σ q p)) ps ++
       (p.evs.drop (σ q p)).map fun e => ((p.off + L - S + e.1, e.2), q)
 
 /-- The length of the pieces in the word at the state `σ`. -/
 def accL (σ : Nat → MPiece → Nat) : Nat → List MPiece → Nat
   | _, [] => 0
-  | q, p :: ps => p.regLen P (σ q p) + accL σ (q + 1) ps
+  | q, p :: ps => p.eLen P (σ q p) + accL σ (q + 1) ps
 
 /-- The length of the pieces in `W₀`. -/
 def accS (ps : List MPiece) : Nat := (ps.map MPiece.S).sum
@@ -185,7 +185,7 @@ theorem canonK_congr {σ τ : Nat → MPiece → Nat} : {q S L : Nat} → {ps : 
     Agree σ τ q ps → canonK P σ q S L ps = canonK P τ q S L ps
   | _, _, _, [], _ => rfl
   | q, S, L, p :: ps, h => by
-    simp only [canonK, h.1, canonK_congr (L := L + p.regLen P (τ q p)) h.2]
+    simp only [canonK, h.1, canonK_congr (L := L + p.eLen P (τ q p)) h.2]
 
 theorem accL_congr {σ τ : Nat → MPiece → Nat} : {q : Nat} → {ps : List MPiece} →
     Agree σ τ q ps → accL P σ q ps = accL P τ q ps
@@ -209,7 +209,7 @@ theorem canonK_append (σ : Nat → MPiece → Nat) : (q S L : Nat) → (A B : L
   | q, S, L, [], B => by simp [canonK, accS, accL]
   | q, S, L, a :: A, B => by
     simp only [List.cons_append, canonK]
-    rw [canonK_append σ (q + 1) (S + a.S) (L + a.regLen P (σ q a)) A B]
+    rw [canonK_append σ (q + 1) (S + a.S) (L + a.eLen P (σ q a)) A B]
     simp only [accS, accL, List.map_cons, List.sum_cons, List.length_cons, List.append_assoc]
     congr 2 <;> omega
 
@@ -221,10 +221,10 @@ theorem canonK_addL (σ : Nat → MPiece → Nat) : {q S L c : Nat} → {ps : Li
   | _, _, _, _, [], _ => rfl
   | q, S, L, c, p :: ps, h => by
     have hp := h.2 p (by simp)
-    have ih := canonK_addL σ (q := q + 1) (S := S + p.S) (L := L + p.regLen P (σ q p)) (c := c)
+    have ih := canonK_addL σ (q := q + 1) (S := S + p.S) (L := L + p.eLen P (σ q p)) (c := c)
       (h.tail.mono (by omega))
     simp only [canonK, List.map_append, List.map_map]
-    rw [show L + c + p.regLen P (σ q p) = L + p.regLen P (σ q p) + c by omega, ih]
+    rw [show L + c + p.eLen P (σ q p) = L + p.eLen P (σ q p) + c by omega, ih]
     congr 1
     refine List.map_congr_left fun e _ => ?_
     simp only [Function.comp, addK, Prod.mk.injEq, and_true]
@@ -252,20 +252,20 @@ theorem insK_here {σ σ' : Nat → MPiece → Nat} {q S L : Nat} {p : MPiece} {
     insK P ((p.off + L - S + e.1, e.2), q) (canonK P σ' q S L (p :: ps)) =
         canonK P σ q S L (p :: ps) ∧
       InsOK P ((p.off + L - S + e.1, e.2), q) (canonK P σ' q S L (p :: ps)) := by
-  obtain ⟨hlen, hle⟩ := MPiece.regLen_succ hp he
+  obtain ⟨hlen, hle⟩ := MPiece.eLen_succ hp he
   have hpo := ho.2 p (by simp)
   have hT := ho.tail
   have hd : p.evs.drop (σ q p) = e :: p.evs.drop (σ q p + 1) := by
     rw [List.drop_eq_getElem_cons (List.getElem?_eq_some_iff.mp he).1]
     rw [(List.getElem?_eq_some_iff.mp he).2]
   simp only [canonK, hq]
-  rw [canonK_congr (L := L + p.regLen P (σ q p + 1)) hA]
+  rw [canonK_congr (L := L + p.eLen P (σ q p + 1)) hA]
   have hR := fun L => canonK_addL (P := P) σ (q := q + 1) (S := S + p.S) (L := 0) (c := L)
     (ps := ps) (hT.mono (by omega))
   simp only [Nat.zero_add] at hR
-  have hkey := canonK_key (P := P) σ (q := q + 1) (S := S + p.S) (L := L + p.regLen P (σ q p + 1))
+  have hkey := canonK_key (P := P) σ (q := q + 1) (S := S + p.S) (L := L + p.eLen P (σ q p + 1))
     (ps := ps)
-  have hlb := canonK_lb (P := P) σ (q := q + 1) (S := S + p.S) (L := L + p.regLen P (σ q p + 1))
+  have hlb := canonK_lb (P := P) σ (q := q + 1) (S := S + p.S) (L := L + p.eLen P (σ q p + 1))
     hT (by omega)
   have hE : ∀ y ∈ (p.evs.drop (σ q p + 1)).map (fun e => ((p.off + L - S + e.1, e.2), q)),
       y.2 ≤ q := by
@@ -274,7 +274,7 @@ theorem insK_here {σ σ' : Nat → MPiece → Nat} {q S L : Nat} {p : MPiece} {
     exact le_rfl
   constructor
   · rw [insK_append_gt _ _ _ fun y hy => by have := hkey y hy; simp only; omega,
-      insK_le _ _ hE, hd, hR (L + p.regLen P (σ q p + 1)), hR (L + p.regLen P (σ q p)),
+      insK_le _ _ hE, hd, hR (L + p.eLen P (σ q p + 1)), hR (L + p.eLen P (σ q p)),
       List.map_map, List.map_cons]
     congr 1
     refine List.map_congr_left fun y _ => ?_
@@ -353,41 +353,135 @@ theorem MPiece.stage_lt {p : MPiece} {k : Nat} (h : p.onHt k = true) :
 
 /-- The state between the heights `k` and `k + 1` after the events of the first `i` pieces at
 height `k`. -/
-def midSt (k i : Nat) : Nat → MPiece → Nat := fun q p => if q < i then p.stage k else p.stage (k + 1)
+def midSt (k i : Nat) : Nat → MPiece → Nat := fun q p => if q < i then p.est k else p.est (k + 1)
 
 /-- The state below height `k`. -/
-def htSt (k : Nat) : Nat → MPiece → Nat := fun _ p => p.stage k
+def htSt (k : Nat) : Nat → MPiece → Nat := fun _ p => p.est k
+
+/-- The state between the heights `k` and `k + 1` after the events of the first `i` pieces at
+height `k`, with the piece `i` at the stage `x`. -/
+def chSt (k i x : Nat) : Nat → MPiece → Nat := fun q p =>
+  if q < i then p.est k else if q = i then x else p.est (k + 1)
 
 variable (P) in
-/-- Well-formed pieces: strictly increasing heights, one per local event, and local typing. -/
+/-- Well-formed pieces: strictly increasing heights, one per local height, and local typing. -/
 def PiecesOK (ps : List MPiece) : Prop :=
-  ∀ p ∈ ps, p.hts.Pairwise (· < ·) ∧ p.hts.length = p.evs.length ∧ p.LocOK P
+  ∀ p ∈ ps, p.hts.Pairwise (· < ·) ∧ p.hts.length = p.lh.length ∧ p.LocOK P
 
-theorem agree_midSt_left (k i : Nat) : (q : Nat) → (A : List MPiece) → q + A.length ≤ i →
-    Agree (midSt k i) (htSt k) q A
+/-! ## The local events of a height -/
+
+theorem flat_take_succ {lh : List (List Event)} {m : Nat} (hm : m < lh.length) :
+    flat (lh.take (m + 1)) = flat (lh.take m) ++ lh[m].reverse := by
+  rw [List.take_add_one, List.getElem?_eq_getElem hm, flat_append]
+  simp [flat]
+
+theorem flat_drop {lh : List (List Event)} {m : Nat} (hm : m < lh.length) :
+    flat (lh.drop m) = lh[m].reverse ++ flat (lh.drop (m + 1)) := by
+  rw [List.drop_eq_getElem_cons hm, flat_cons]
+
+theorem flat_eq_take_drop (lh : List (List Event)) (m : Nat) :
+    flat lh = flat (lh.take m) ++ flat (lh.drop m) := by
+  rw [← flat_append, List.take_append_drop]
+
+/-- The events of a piece at height `k`, and the stage above it. -/
+theorem MPiece.est_succ {p : MPiece} (h : p.hts.Pairwise (· < ·)) (hl : p.hts.length = p.lh.length)
+    (k : Nat) :
+    p.est (k + 1) = p.est k + (p.evAt k).length ∧
+      (p.evs.drop (p.est k)).take (p.evAt k).length = (p.evAt k).reverse := by
+  by_cases hon : p.onHt k = true
+  · have hlt : p.stage k < p.lh.length := hl ▸ MPiece.stage_lt hon
+    have hst : p.stage (k + 1) = p.stage k + 1 := by simp [MPiece.stage_succ h k, hon]
+    have hev : p.evAt k = p.lh[p.stage k] := by
+      simp [MPiece.evAt, hon, MPiece.lhAt, List.getElem?_eq_getElem hlt]
+    refine ⟨?_, ?_⟩
+    · simp only [MPiece.est, MPiece.evc, hst, hev, flat_take_succ hlt, List.length_append,
+        List.length_reverse]
+    · simp only [MPiece.est, MPiece.evc, MPiece.evs, hev]
+      rw [flat_eq_take_drop p.lh (p.stage k), List.drop_left, flat_drop hlt]
+      simp
+  · have hst : p.stage (k + 1) = p.stage k := by simp [MPiece.stage_succ h k, hon]
+    have hev : p.evAt k = [] := by simp [MPiece.evAt, hon]
+    simp [MPiece.est, hst, hev]
+
+/-! ## A height -/
+
+theorem agree_of_get {σ τ : Nat → MPiece → Nat} : (q : Nat) → (ps : List MPiece) →
+    (∀ i (hi : i < ps.length), σ (q + i) ps[i] = τ (q + i) ps[i]) → Agree σ τ q ps
+  | _, [], _ => trivial
+  | q, p :: ps, h => ⟨by have := h 0 (by simp); rwa [Nat.add_zero, List.getElem_cons_zero] at this,
+      agree_of_get (q + 1) ps fun i hi => by
+      have := h (i + 1) (by simp; omega)
+      simpa [Nat.add_assoc, Nat.add_comm 1 i] using this⟩
+
+/-- Agreement on `A ++ p :: B`, position by position. -/
+theorem agree_split {σ τ : Nat → MPiece → Nat} {A B : List MPiece} {p : MPiece}
+    (hA : ∀ i, i < A.length → ∀ x, σ i x = τ i x) (hp : σ A.length p = τ A.length p)
+    (hB : ∀ i, A.length < i → ∀ x, σ i x = τ i x) : Agree σ τ 0 (A ++ p :: B) := by
+  refine agree_of_get 0 _ fun i hi => ?_
+  rw [Nat.zero_add]
+  rcases Nat.lt_trichotomy i A.length with h | rfl | h
+  · exact hA i h _
+  · simpa using hp
+  · exact hB i h _
+
+theorem agree_chSt_left (k i x y : Nat) : (q : Nat) → (A : List MPiece) → q + A.length ≤ i →
+    Agree (chSt k i x) (chSt k i y) q A
   | _, [], _ => trivial
   | q, a :: A, h => by
     simp only [List.length_cons] at h
-    exact ⟨by simp [midSt, htSt, show q < i by omega], agree_midSt_left k i (q + 1) A (by omega)⟩
+    exact ⟨by simp [chSt, show q < i by omega], agree_chSt_left k i x y (q + 1) A (by omega)⟩
 
-theorem agree_midSt_right (k i j : Nat) : (q : Nat) → (B : List MPiece) → j ≤ q → i ≤ q →
-    Agree (midSt k i) (midSt k j) q B
-  | _, [], _, _ => trivial
-  | q, b :: B, hj, hi => ⟨by simp [midSt, show ¬ q < i by omega, show ¬ q < j by omega],
-      agree_midSt_right k i j (q + 1) B (by omega) (by omega)⟩
+theorem agree_chSt_right (k i x y : Nat) : (q : Nat) → (B : List MPiece) → i < q →
+    Agree (chSt k i x) (chSt k i y) q B
+  | _, [], _ => trivial
+  | q, b :: B, h => ⟨by simp [chSt, show ¬ q < i by omega, show q ≠ i by omega],
+      agree_chSt_right k i x y (q + 1) B (by omega)⟩
 
-theorem agree_midSt_succ_left (k i : Nat) : (q : Nat) → (A : List MPiece) → q + A.length ≤ i →
-    Agree (midSt k i) (midSt k (i + 1)) q A
+theorem agree_chSt_htSt (k i x : Nat) : (q : Nat) → (A : List MPiece) → q + A.length ≤ i →
+    Agree (chSt k i x) (htSt k) q A
   | _, [], _ => trivial
   | q, a :: A, h => by
     simp only [List.length_cons] at h
-    exact ⟨by simp [midSt, show q < i by omega, show q < i + 1 by omega],
-      agree_midSt_succ_left k i (q + 1) A (by omega)⟩
+    exact ⟨by simp [chSt, htSt, show q < i by omega], agree_chSt_htSt k i x (q + 1) A (by omega)⟩
 
 theorem accL_regPart (k : Nat) : (q : Nat) → (A : List MPiece) →
     accL P (htSt k) q A = (A.map fun p => (p.regPart P k).1).sum
   | _, [] => rfl
-  | q, a :: A => by simp [accL, accL_regPart k (q + 1) A, htSt, MPiece.regPart]
+  | q, a :: A => by simp [accL, accL_regPart k (q + 1) A, htSt, MPiece.regPart, MPiece.est,
+      MPiece.regLen]
+
+/-- **The local events of a piece at a height insert one by one**, right to left in the flat
+order (so left to right in the height): from the state with the piece `|A|` at stage `s + |l|`
+to the state with it at stage `s`. -/
+theorem insert_chunk (k : Nat) {A B : List MPiece} {p : MPiece} (hp : p.LocOK P)
+    (ho : Offs 0 (A ++ p :: B)) (T : List KEv) (hT : SortOK P T) :
+    (l : List Event) → (s : Nat) → (p.evs.drop s).take l.length = l →
+    sortK P T = canonK P (chSt k A.length (s + l.length)) 0 0 0 (A ++ p :: B) →
+    SortOK P (l.map (fun e => ((p.off + accL P (htSt k) 0 A - accS A + e.1, e.2), A.length)) ++ T) ∧
+      sortK P (l.map (fun e => ((p.off + accL P (htSt k) 0 A - accS A + e.1, e.2), A.length)) ++ T) =
+        canonK P (chSt k A.length s) 0 0 0 (A ++ p :: B)
+  | [], s, _, hs => ⟨by simpa using hT, by simpa using hs⟩
+  | x :: l, s, hl, hs => by
+    have hs' : s < p.evs.length := by
+      by_contra hc
+      rw [List.drop_eq_nil_of_le (by omega)] at hl
+      simp at hl
+    rw [List.drop_eq_getElem_cons hs', List.length_cons, List.take_succ_cons] at hl
+    obtain ⟨hx, hl'⟩ := List.cons.inj hl
+    replace hx : p.evs[s]? = some x := by rw [List.getElem?_eq_getElem hs', hx]
+    obtain ⟨ih1, ih2⟩ := insert_chunk k hp ho T hT l (s + 1) hl'
+      (by rw [hs]; congr 2; simp; omega)
+    have hA1 := agree_chSt_left k A.length (s + 1) s 0 A (by omega)
+    have hB1 := agree_chSt_right k A.length (s + 1) s (A.length + 1) B (by omega)
+    have hq : chSt k A.length (s + 1) A.length p = chSt k A.length s A.length p + 1 := by
+      simp [chSt]
+    have he : p.evs[chSt k A.length s A.length p]? = some x := by simpa [chSt] using hx
+    have hAcc : accL P (htSt k) 0 A = accL P (chSt k A.length s) 0 A :=
+      (accL_congr (agree_chSt_htSt k A.length s 0 A (by omega))).symm
+    obtain ⟨h1, h2⟩ := insK_canonK (P := P) hA1 hB1 hq hp he ho
+    rw [← hAcc] at h1 h2
+    simp only [List.map_cons, List.cons_append, SortOK, sortK, ih2]
+    exact ⟨⟨ih1, h2⟩, h1⟩
 
 /-- **A height inserts its events.** From the sorted suffix at the state after the events of
 the first `|A|` pieces at height `k`, the remaining events of that height, inserted, give the
@@ -403,59 +497,38 @@ theorem sort_height (k : Nat) (all : List MPiece) (hok : PiecesOK P all) (ho : O
     subst hAB
     refine ⟨by simpa [heightAtK] using hT, ?_⟩
     simp only [heightAtK, List.reverse_nil, List.nil_append, hs]
-    exact canonK_congr (agree_midSt_left k _ 0 _ (by omega))
+    refine canonK_congr (agree_of_get 0 _ fun i hi => ?_)
+    simp [midSt, htSt, hi]
   | p :: B, A, hAB, T, hT, hs => by
     have hpo := hok p (by rw [← hAB]; simp)
-    have hstep : SortOK P ((p.evAt k).toList.map (fun e => ((p.off + accL P (htSt k) 0 A -
-          accS A + e.1, e.2), A.length)) ++ T) ∧
-        sortK P ((p.evAt k).toList.map (fun e => ((p.off + accL P (htSt k) 0 A -
-          accS A + e.1, e.2), A.length)) ++ T) =
-          canonK P (midSt k (A ++ [p]).length) 0 0 0 all := by
-      rw [List.length_append, List.length_singleton]
-      by_cases hon : p.onHt k = true
-      · have hlt := MPiece.stage_lt hon
-        obtain ⟨e, he⟩ : ∃ e, p.evs[p.stage k]? = some e :=
-          ⟨_, List.getElem?_eq_getElem (by rw [← hpo.2.1]; exact hlt)⟩
-        have hev : p.evAt k = some e := by simp [MPiece.evAt, hon, he]
-        subst hAB
-        have hA1 : Agree (midSt k A.length) (midSt k (A.length + 1)) 0 A :=
-          agree_midSt_succ_left k _ 0 A (by omega)
-        have hB1 : Agree (midSt k A.length) (midSt k (A.length + 1)) (A.length + 1) B :=
-          agree_midSt_right k _ _ _ B (by omega) (by omega)
-        have hq : midSt k A.length A.length p = midSt k (A.length + 1) A.length p + 1 := by
-          simp [midSt, MPiece.stage_succ hpo.1 k, hon]
-        have he' : p.evs[midSt k (A.length + 1) A.length p]? = some e := by
-          simpa [midSt] using he
-        have hAcc : accL P (htSt k) 0 A = accL P (midSt k (A.length + 1)) 0 A :=
-          (accL_congr (agree_midSt_left k (A.length + 1) 0 A (by omega))).symm
-        obtain ⟨h1, h2⟩ := insK_canonK (P := P) hA1 hB1 hq hpo.2.2 he' ho
-        simp only [hev, Option.toList_some, List.map_cons, List.map_nil, List.cons_append,
-          List.nil_append, SortOK, sortK, hs, hAcc]
-        exact ⟨⟨hT, h2⟩, h1⟩
-      · have hev : p.evAt k = none := by simp [MPiece.evAt, hon]
-        simp only [hev, Option.toList_none, List.map_nil, List.nil_append]
-        refine ⟨hT, hs.trans (canonK_congr ?_)⟩
-        rw [← hAB, Agree.append]
-        refine ⟨agree_midSt_succ_left k _ 0 A (by omega), ?_, ?_⟩
-        · simp [midSt, MPiece.stage_succ hpo.1 k, hon]
-        · exact agree_midSt_right k _ _ _ B (by omega) (by omega)
-    have ih := sort_height k all hok ho B (A ++ [p]) (by rw [← hAB]; simp) _ hstep.1 hstep.2
+    obtain ⟨hst, hpre⟩ := MPiece.est_succ hpo.1 hpo.2.1 k
+    subst hAB
+    have hstep := insert_chunk (P := P) k hpo.2.2 ho T hT (p.evAt k).reverse (p.est k)
+      (by rw [List.length_reverse, hpre]) (by
+        rw [hs, List.length_reverse, ← hst]
+        refine canonK_congr (agree_split (fun i hi x => ?_) ?_ (fun i hi x => ?_))
+        · simp [midSt, chSt, hi]
+        · simp [midSt, chSt]
+        · simp [midSt, chSt, show ¬ i < A.length by omega, show i ≠ A.length by omega])
+    have hstep2 : canonK P (chSt k A.length (p.est k)) 0 0 0 (A ++ p :: B) =
+        canonK P (midSt k (A ++ [p]).length) 0 0 0 (A ++ p :: B) := by
+      refine canonK_congr (agree_split (fun i hi x => ?_) ?_ (fun i hi x => ?_))
+      · simp [midSt, chSt, hi, show i < A.length + 1 by omega]
+      · simp [midSt, chSt]
+      · simp [midSt, chSt, show ¬ i < A.length by omega, show i ≠ A.length by omega,
+          show ¬ i < A.length + 1 by omega]
+    rw [hstep2] at hstep
+    have ih := sort_height k (A ++ p :: B) hok ho B (A ++ [p]) (by simp) _ hstep.1 hstep.2
     have e1 : accS (A ++ [p]) = accS A + p.S := by simp [accS]
     have e2 : accL P (htSt k) 0 (A ++ [p]) = accL P (htSt k) 0 A + (p.regPart P k).1 := by
       rw [accL_regPart, accL_regPart]; simp
     rw [List.length_append, List.length_singleton, e1, e2] at ih
     have e3 : heightAtK P k A.length (accS A) (accL P (htSt k) 0 A) (p :: B) =
-        (p.evAt k).toList.map (fun e => ((p.off + accL P (htSt k) 0 A - accS A + e.1, e.2),
+        (p.evAt k).map (fun e => ((p.off + accL P (htSt k) 0 A - accS A + e.1, e.2),
           A.length)) ++
-        heightAtK P k (A.length + 1) (accS A + p.S) (accL P (htSt k) 0 A + (p.regPart P k).1) B := by
-      simp only [heightAtK]
-      rcases p.evAt k with _ | e <;> rfl
-    rw [e3, List.reverse_append, List.append_assoc]
-    have e4 : ((p.evAt k).toList.map (fun e => ((p.off + accL P (htSt k) 0 A - accS A + e.1, e.2),
-        A.length))).reverse = (p.evAt k).toList.map (fun e => ((p.off + accL P (htSt k) 0 A -
-          accS A + e.1, e.2), A.length)) := by
-      rcases p.evAt k with _ | e <;> rfl
-    rw [e4]
+        heightAtK P k (A.length + 1) (accS A + p.S) (accL P (htSt k) 0 A + (p.regPart P k).1) B :=
+      rfl
+    rw [e3, List.reverse_append, List.append_assoc, ← List.map_reverse]
     exact ih
 
 /-! ## All heights -/
@@ -486,10 +559,10 @@ theorem sort_from (n : Nat) (ps : List MPiece) (hok : PiecesOK P ps) (ho : Offs 
     simp only [List.range'_zero, List.map_nil, List.flatten_nil, sortK]
     refine (canonK_top _ fun p hp _ => ?_).symm
     have hp' := hok p hp
-    simp only [htSt, MPiece.stage]
+    simp only [htSt, MPiece.est, MPiece.evc, MPiece.stage, MPiece.evs]
     rw [List.filter_eq_self.mpr (fun h hh => by
       have := hn p hp h hh; simp only [decide_eq_true_eq]; omega),
-      hp'.2.1]
+      hp'.2.1, List.take_length]
   | r + 1, k, hk => by
     obtain ⟨h1, h2⟩ := sort_from n ps hok ho hn r (k + 1) (by omega)
     have := sort_height (P := P) k ps hok ho ps [] (by simp) _ h1 (by rw [h2, List.length_nil,
@@ -508,8 +581,9 @@ theorem canonK_zero (back : Bool) : (items : List MItem) → (ps : List MPiece) 
     subst h; rfl
   | it :: items, ps, h, q, S => by
     obtain ⟨p, ps', hp, hps, rfl⟩ := mapM_cons_some h
-    have hst : ∀ p : MPiece, htSt 0 q p = 0 := fun p => by simp [htSt, MPiece.stage]
-    have hrl : p.regLen P 0 = p.S := rfl
+    have hst : ∀ p : MPiece, htSt 0 q p = 0 := fun p => by
+      simp [htSt, MPiece.est, MPiece.evc, MPiece.stage]
+    have hrl : p.eLen P 0 = p.S := rfl
     have ih := canonK_zero back items ps' hps (q + 1) (S + p.S)
     have hcat : ∀ (l r : List MItem), canonAux P back (l ++ r) = canonAux P back l ++
         canonAux P back r := by
@@ -529,14 +603,16 @@ theorem canonK_zero (back : Bool) : (items : List MItem) → (ps : List MPiece) 
     · simp only [MItem.piece] at hp
       split at hp
       · obtain rfl := Option.some.inj hp
-        simp [canonAux]
+        simp [canonAux, MPiece.evs, flat]
       · cases hp
     · simp only [MItem.piece] at hp
       split at hp
       · rename_i A d hA hd
         split at hp
         · obtain rfl := Option.some.inj hp
-          simp only [canonAux, hd, List.append_nil]
+          simp only [canonAux, hd, List.append_nil, MPiece.evs]
+          rw [show flat (if back = true then d.hs' else d.hs) = if back = true then d.es' else d.es
+            by cases back <;> simp [d.hes, d.hes']]
           generalize (if back = true then d.es' else d.es) = es
           induction es with
           | nil => rfl
@@ -566,10 +642,11 @@ theorem piece_ok {back : Bool} {it : MItem} {p : MPiece} (h : it.piece P back = 
     · rename_i c s t hc hst
       obtain rfl := Option.some.inj h
       intro m e he
+      change ([(0, i)] : List Event)[m]? = some e at he
       rcases m with _ | m
       · simp only [List.getElem?_cons_zero, Option.some.injEq] at he
         subst he
-        exact ⟨s, t, hst, by simp [MPiece.regLen, seqApply]⟩
+        exact ⟨s, t, hst, by simp [MPiece.eLen, seqApply]⟩
       · simp at he
     · cases h
   · simp only [MItem.piece] at h
@@ -578,16 +655,18 @@ theorem piece_ok {back : Bool} {it : MItem} {p : MPiece} (h : it.piece P back = 
       split at h
       · obtain rfl := Option.some.inj h
         cases back
-        · exact locOK_of_seqOK d.ok
-        · exact locOK_of_seqOK d.ok'
+        · exact locOK_of_seqOK (a := d.a) (b := d.b) (show seqOK P d.a d.b d.w (flat d.hs) from
+            d.hes ▸ d.ok)
+        · exact locOK_of_seqOK (a := d.a) (b := d.b) (show seqOK P d.a d.b d.w (flat d.hs') from
+            d.hes' ▸ d.ok')
       · cases h
     · cases h
 
 /-- **A merge cone sorts** if its blocks are disjoint and left to right and each piece has
-strictly increasing heights below `n`, one per local event. -/
+strictly increasing heights below `n`, one per local height. -/
 theorem MergeG.sorts_of_pieces {m : MergeG} {ps : List MPiece} (hps : m.pieces P = some ps)
     (hd : ps.Pairwise (fun p q => p.off + p.S ≤ q.off))
-    (hw : ∀ p ∈ ps, p.hts.Pairwise (· < ·) ∧ p.hts.length = p.evs.length ∧ ∀ h ∈ p.hts, h < m.n) :
+    (hw : ∀ p ∈ ps, p.hts.Pairwise (· < ·) ∧ p.hts.length = p.lh.length ∧ ∀ h ∈ p.hts, h < m.n) :
     m.Sorts P := by
   have hok : PiecesOK P ps := fun p hp => by
     obtain ⟨it, -, hit⟩ := mem_mapM_inv hps p hp
