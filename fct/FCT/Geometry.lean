@@ -59,6 +59,8 @@ public import FCT.Geometry.EpiMono
 public import FCT.Geometry.BlockDepth
 public import FCT.Geometry.ShellingList
 public import FCT.Geometry.FlagScaffold
+public import FCT.Geometry.BlockShelling
+public import FCT.Geometry.BlockCells
 
 /-!
 # Geometric FCT
@@ -136,6 +138,10 @@ embedding braces and face blocks, DD Def 2.3.74, 2.3.101 and Constr 2.3.82, 2.3.
 Lemma 2.3.72 (`FCT.Geometry.Rigidity`); and the epi–mono factorisation of 1-truss maps, DD
 Lemma 2.3.69 (`FCT.Geometry.EpiMono`); and the depth of an element of a closed tower as a sum of
 dimensions, DD Obs 2.3.78 (`FCT.Geometry.BlockDepth`); and shelling lists of chains
-(`FCT.Geometry.ShellingList`, importing only Tau Ceti), and sections and spacers over a flag of
-the base read as chains of the total poset (`FCT.Geometry.FlagScaffold`).
+(`FCT.Geometry.ShellingList`, importing only Tau Ceti), sections and spacers over a flag of the
+base read as chains of the total poset (`FCT.Geometry.FlagScaffold`), the shelling of the
+boundary of a closed truss block by lower sections, side spacers and upper sections, DD
+Lemmas 3.3.24 and 3.3.25 (`FCT.Geometry.BlockShelling`), and closed truss blocks as regular
+cells, DD Lemma 3.3.23, with checks on the point, the interval and the square
+(`FCT.Geometry.BlockCells`).
 -/
