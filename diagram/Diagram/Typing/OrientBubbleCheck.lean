@@ -349,4 +349,154 @@ theorem dirId_coneOver (hinv : isInvertible sig g = true)
 
 end DirId
 
+/-! ## Flipping commutes with zero-transforming and directed identities -/
+
+section Flip
+
+theorem map_map_comm {α : Type} {f g f' g' : α → α} (h : ∀ x, f (g x) = g' (f' x)) :
+    ∀ l : List α, (l.map g).map f = (l.map f').map g'
+  | [] => rfl
+  | x :: l => by simp only [List.map_cons, h x, map_map_comm h l]
+
+theorem map_map_eq {α : Type} {f g k : α → α} (h : ∀ x, f (g x) = k x) :
+    ∀ l : List α, (l.map g).map f = l.map k
+  | [] => rfl
+  | x :: l => by simp only [List.map_cons, h x, map_map_eq h l]
+
+theorem ori_mul_comm (a b : Orientation) : a * b = b * a := by cases a <;> cases b <;> rfl
+
+theorem flipG_ori (g : Gen) (o : Orientation) (b : Cell0) :
+    flipG g ⟨b.gen, b.ori * o⟩ = ⟨b.gen, (flipG g b).ori * o⟩ := by
+  unfold flipG
+  by_cases h : b.gen = g
+  · simp only [h, ↓reduceIte, Cell0.mk.injEq, true_and]
+    rw [Orientation.mul_assoc, ori_mul_comm o, ← Orientation.mul_assoc]
+  · simp [h]
+
+/-- **Flipping `g` commutes with transforming orientations.** -/
+theorem oriAbove_flip (g : Gen) (o : Orientation) (d : Nat) :
+    ∀ n (r : Rew n), rlR (flipG g) n (oriAbove o d n r) = oriAbove o d n (rlR (flipG g) n r)
+  | 0, r => by
+    change Rew0 at r
+    cases r with
+    | id => rfl
+    | step a b l =>
+      show (Rew0.step (flipG g a) (flipG g (if d < b.gen.dim then ⟨b.gen, b.ori * o⟩ else b)) l :
+        Rew0) = Rew0.step (flipG g a) (if d < (flipG g b).gen.dim then
+          ⟨(flipG g b).gen, (flipG g b).ori * o⟩ else flipG g b) l
+      rw [flipG_gen]
+      split
+      · rw [flipG_ori]
+      · rfl
+  | n + 1, r => by
+    refine map_map_comm (fun c => ?_) (show List (Cone (Rew n)) from r)
+    simp [bmap, cmap, oriAbove_flip g o d n, List.map_map, Function.comp_def]
+
+/-- **Transforming orientations twice** multiplies them. -/
+theorem oriAbove_oriAbove (o o' : Orientation) (d : Nat) :
+    ∀ n (r : Rew n), oriAbove o d n (oriAbove o' d n r) = oriAbove (o' * o) d n r
+  | 0, r => by
+    change Rew0 at r
+    cases r with
+    | id => rfl
+    | step a b l =>
+      show (Rew0.step a (if d < (if d < b.gen.dim then (⟨b.gen, b.ori * o'⟩ : Cell0) else b).gen.dim
+          then ⟨(if d < b.gen.dim then (⟨b.gen, b.ori * o'⟩ : Cell0) else b).gen,
+            (if d < b.gen.dim then (⟨b.gen, b.ori * o'⟩ : Cell0) else b).ori * o⟩
+          else (if d < b.gen.dim then (⟨b.gen, b.ori * o'⟩ : Cell0) else b)) l : Rew0) =
+        Rew0.step a (if d < b.gen.dim then ⟨b.gen, b.ori * (o' * o)⟩ else b) l
+      by_cases h : d < b.gen.dim
+      · simp only [h, ↓reduceIte, Orientation.mul_assoc]
+      · simp only [h, ↓reduceIte]
+  | n + 1, r => by
+    refine map_map_eq (fun c => ?_) (show List (Cone (Rew n)) from r)
+    simp [oriAbove_oriAbove o o' d n, List.map_map, Function.comp_def]
+
+theorem mapM_map_ok {α γ β δ ε : Type} {f : α → Except ε β} {f' : γ → Except ε δ} {h : α → γ}
+    {k : β → δ} : ∀ (L : List α) (out : List β),
+      (∀ x ∈ L, ∀ b, f x = .ok b → f' (h x) = .ok (k b)) → L.mapM f = .ok out →
+      (L.map h).mapM f' = .ok (out.map k)
+  | [], out, _, hL => by
+    simp only [List.mapM_nil, pure, Except.pure, Except.ok.injEq] at hL; subst hL; rfl
+  | x :: L, out, hp, hL => by
+    simp only [List.mapM_cons, bind, Except.bind] at hL
+    rcases hx : f x with e | b
+    · rw [hx] at hL; cases hL
+    rw [hx] at hL
+    simp only at hL
+    rcases hr : L.mapM f with e | bs
+    · rw [hr] at hL; cases hL
+    rw [hr] at hL
+    simp only [pure, Except.pure, Except.ok.injEq] at hL
+    subst hL
+    simp only [List.map_cons, List.mapM_cons, hp x (List.mem_cons_self ..) b hx,
+      mapM_map_ok L bs (fun y hy => hp y (List.mem_cons_of_mem _ hy)) hr, bind, Except.bind,
+      pure, Except.pure]
+
+theorem zipIdx_map' {α β : Type} (f : α → β) : ∀ (l : List α) (k : Nat),
+    (l.map f).zipIdx k = (l.zipIdx k).map fun p => (f p.1, p.2)
+  | [], _ => rfl
+  | x :: l, k => by simp [List.zipIdx_cons, zipIdx_map' f l (k + 1)]
+
+theorem getD_map' {α β : Type} (f : α → β) (l : List α) (i : Nat) (x : α) :
+    (l.map f).getD i (f x) = f (l.getD i x) := by
+  simp [List.getD_eq_getElem?_getD]
+
+/-- One cone of a directed identity one level up. -/
+def dirIdStep (sig : Signature) (n : Nat) (sl : List (Diag n)) (src : Diag n) :
+    Cospan (Rew n) × Nat → Except CoreError (Cone (Rew n))
+  | (cs, i) => do
+    let w ← dirId sig n (sl.getD (2 * i + 1) src)
+    let f0 := oriT .zero n cs.fwd
+    let b0 := oriT .zero n cs.bwd
+    pure (⟨i, { source := [cs], target := ⟨f0, b0⟩, reg := [f0, b0], sing := [w] }⟩ :
+      Cone (Rew n))
+
+theorem dirId_succ (sig : Signature) (n : Nat) (d : DiagN (Diag n) (Rew n)) :
+    dirId sig (n + 1) d = (do
+      let sl ← slicesAux (ops sig n) d.source d.cospans
+      let cones ← d.cospans.zipIdx.mapM (dirIdStep sig n sl d.source)
+      pure (cones : List (Cone (Rew n)))) := rfl
+
+/-- **Flipping `g` commutes with directed identities.** -/
+theorem dirId_flip (sig : Signature) (g : Gen) :
+    ∀ n (d : Diag n) (w : Rew n), dirId sig n d = .ok w →
+      dirId sig n (rlD (flipG g) n d) = .ok (rlR (flipG g) n w)
+  | 0, d, w, h => by
+    simp only [dirId, pure, Except.pure] at h
+    obtain rfl := Except.ok.inj h
+    show _ = Except.ok (r0map (flipG g) _)
+    have e : flipG g ⟨(show Cell0 from d).gen, .zero⟩ = ⟨(show Cell0 from d).gen, .zero⟩ := by
+      by_cases h : (show Cell0 from d).gen = g <;> simp [flipG, h]; rfl
+    simp only [dirId, r0map, rlD_zero, e, pure, Except.pure]
+    exact congrArg (fun x : Gen => (Except.ok (Rew0.step (flipG g d) ⟨x, .zero⟩ none) :
+      Except CoreError Rew0)) (flipG_gen g d)
+  | n + 1, d, w, h => by
+    let _ := instInhabitedDiag n
+    have H := ctxF_rl sig (flipG_inj g) n
+    let X : DiagN (Diag n) (Rew n) := d
+    rw [dirId_succ sig n (d : DiagN (Diag n) (Rew n))] at h
+    obtain ⟨sl, hsl, h⟩ := bind_ok.mp h
+    have hm := h
+    have hsl' := slicesAux_mapC H _ _ _ hsl
+    show dirId sig (n + 1) (phiZ (rlD (flipG g) n) (rlR (flipG g) n) X) = _
+    rw [dirId_succ]
+    simp only [phiZ]
+    rw [hsl']
+    simp only [bind, Except.bind]
+    rw [zipIdx_map', mapM_map_ok (k := fun c => (⟨c.index, bmap (rlR (flipG g) n) c.body⟩ :
+      Cone (Rew n))) _ w ?_ hm]
+    · rfl
+    intro x _ b hb
+    obtain ⟨cs, i⟩ := x
+    simp only [dirIdStep] at hb ⊢
+    obtain ⟨w', hw', hb⟩ := bind_ok.mp hb
+    simp only [pure, Except.pure, Except.ok.injEq] at hb
+    subst hb
+    rw [getD_map', dirId_flip sig g n _ w' hw']
+    simp only [bind, Except.bind, pure, Except.pure, oriT, cmap, bmap, List.map_cons,
+      List.map_nil, oriAbove_flip]
+
+end Flip
+
 end Diagram.Typing
