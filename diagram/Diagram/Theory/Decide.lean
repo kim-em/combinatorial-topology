@@ -2,6 +2,9 @@ module
 
 public import Diagram.Theory.Decide.Equiv
 public import Diagram.Theory.Decide.Code
+public import Diagram.Theory.Decide.Closure
+public import Diagram.Theory.Decide.Planar
+public import Diagram.Theory.Decide.Braid
 
 /-!
 # Diagram.Theory.Decide — canonical codes and decisions (PLAN §7.2 N4)
@@ -12,4 +15,9 @@ public import Diagram.Theory.Decide.Code
   `equivalent_iff` and `equivalentFix_iff`.
 * `Code`: frame-order serialization in every dimension, the canonical code `canon` and
   **`canon_eq_iff`**, the thin-label fragment and the HRV comparison.
+* `Closure` (N5): deciding a finite symmetric rewriting class by exploration with a checked
+  closure certificate; least-key normal forms with `nf_eq_iff`.
+* `Planar` (N5): layered diagrams modulo interchange, which is equality in the free strict
+  monoidal category on opaque atoms: `decEquiv_spec`, `nf_eq_iff`, `not_equiv_of_refutes`.
+* `Braid` (N5): with Yang–Baxter on one crossing atom; complete for the positive braid monoid.
 -/
