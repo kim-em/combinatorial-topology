@@ -5,8 +5,8 @@ public import FCT.Truss.LabelledComposition
 /-!
 # Change of labels for labelled 1-trusses
 
-Relabelling along a functor `G : C ⥤ D` (Dorn–Douglas, arXiv:2112.14700, Def. 2.139/2.141
-`constr:lebun-functor`; `docs/ReferenceResults.md` row `LB4`; the corresponding Wei file
+Relabelling along a functor `G : C ⥤ D` (Dorn–Douglas, *Framed combinatorial topology*,
+Constr. 2.2.48 and Def. 2.2.50; `docs/ReferenceResults.md` row `LB4`; the corresponding Wei file
 `LabeledBordism/Relabel.lean` was not consulted).  A labelled bordism `F : (T, L) ⇸ (S, L')` is
 relabelled by post-composing its collage labelling with `G`; on cross labels this is `G.map`.
 
@@ -208,7 +208,7 @@ namespace LTBord
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
   {E : Type u₃} [Category.{v₃} E]
 
-/-- **Change of labels** along `G : C ⥤ D` (DD Def. 2.141): post-compose every labelling with
+/-- **Change of labels** along `G : C ⥤ D` (DD Def. 2.2.50): post-compose every labelling with
 `G`. -/
 noncomputable def map (G : C ⥤ D) : LTBord.{u} C ⥤ LTBord.{u} D where
   obj P := ⟨P.truss, P.label ⋙ G⟩

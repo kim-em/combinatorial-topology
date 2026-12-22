@@ -179,7 +179,7 @@ def IsThin (Q : Type*) [PartialOrder Q] : Prop :=
   ∀ x z : Q, (∃ y, x ⋖ y ∧ y ⋖ z) → Nat.card (Icc x z) = 4
 
 /-- 3.1 Internal diamonds only: the rank-two intervals of `P` itself have four elements. This is
-the unaugmented condition of DD `pq.tex:4603–4613`; it says nothing at the end ranks. -/
+the unaugmented condition of DD Term 3.3.22; it says nothing at the end ranks. -/
 def IsThinInterior (P : Type*) [PartialOrder P] : Prop :=
   ∀ x z : P, (∃ y, x ⋖ y ∧ y ⋖ z) → Nat.card (Icc x z) = 4
 

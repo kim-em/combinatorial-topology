@@ -25,7 +25,7 @@ ingredients in `TopNormalisation.lean`, `TopReflection.lean`, `LabelledBundleCoa
 is stated for all 1-trusses, open, closed or half-open.  Its only openness hypotheses concern
 *base maps* (`IsNormal.pullback`, `IsNormal.of_pullback`), never fibres, so normal forms of
 closed towers are covered by `LSTower.exists_isTop'` as it stands, *for native coarsenings*.
-Native coarsenings need not preserve endpoint types, while DD's do (Term. `term:1-truss-surj`).
+Native coarsenings need not preserve endpoint types, while DD's do (Term. 2.3.64).
 So for closed and half-open towers the native normal form is not DD's: the closed point `s`
 coarsens to `r` (`Tests.point_not_isNormal`, `FCT.Truss.StratifiedNormalForm`).  The
 endpoint-preserving normal form is in `FCT.Truss.StratifiedClosed` (one level) and
@@ -49,7 +49,7 @@ following places, and each difference is bridged either by a native theorem or b
   map: its total map is a poset coarsening (surjective, open, zigzag-connected arrow fibres), and
   its dimension signature does not decrease.  Natively `STower.IsCoarsening` is levelwise: a
   coarsening of the lower towers, and over it a bundle map that is fibrewise regular and
-  surjective (DD Term. 2.214).  TN proves the two agree on its towers: `Section55.lean:68`
+  surjective (DD Term. 2.3.64).  TN proves the two agree on its towers: `Section55.lean:68`
   `isCoarsening_iff_two`, `Successor.lean:147` `isCoarsening_succ_of`, `Fibrewise.lean:523`
   `OpenBundle.isCoarsening_iff_fibrewise` and `OneTruss.lean:399`
   `isCoarsening_iff_surjective_regular`.  The data differ too.  A TN tower map stores its lower

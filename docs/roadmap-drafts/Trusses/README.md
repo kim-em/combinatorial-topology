@@ -107,8 +107,9 @@ Prove:
 - **maps.** A 1-truss map is *singular* if it sends singular elements to singular elements
   (`dim (F x) ≤ dim x`), *regular* if it sends regular elements to regular elements, and
   *balanced* if both. *Injective* regular maps between open 1-trusses and injective singular
-  maps between closed 1-trusses are balanced (DD book Obs. 2.213; the arXiv version omits
-  injectivity, and the collapse `Open 1 → Open 0` is regular but not singular). Balanced isomorphisms are unique when they exist;
+  maps between closed 1-trusses are balanced (DD Obs. 2.3.63; injectivity is needed, since the
+  collapse `Open 1 → Open 0` is regular but not singular). Balanced isomorphisms are unique when
+  they exist;
 - **duality.** `T† = (T, ⊴ᵒᵈ, 1 − dim, ≼)` is a 1-truss; `†` is an involution exchanging
   singular and regular elements, open and closed 1-trusses, and singular and regular maps.
 
@@ -150,7 +151,9 @@ Prove:
   read as `end₋ S` or `end₊ S` when a neighbour is missing. Dually `R ↦ reg^R` is a bijection
   onto monotone maps `reg S → reg T` respecting regular endpoints;
 - a bimonotone relation that relates every element on both sides and is functional on singular
-  elements, or cofunctional on regular ones, is a bordism;
+  elements and preserves singular endpoints, or cofunctional on regular ones and preserves
+  regular endpoints, is a bordism (DD Cor. 2.1.56; without the endpoint conditions this fails,
+  for instance for the relation of the trivial closed truss to every element of `r s r`);
 - **the category.** Relational composition of bordisms is a bordism, with
   `sing_(R'∘R) = sing_R' ∘ sing_R` and `reg^(R'∘R) = reg^R ∘ reg^R'`; the face order `⊴` of `T`
   is the identity bordism. This makes `TBord`. Invertible bordisms are the graphs of balanced
@@ -235,7 +238,7 @@ Prove:
   is isomorphic to `p` by a unique base-preserving balanced isomorphism of bundles;
 - **morphisms.** Natural transformations `χ_p ⟶ χ_q` correspond bijectively to isomorphism
   classes, relative to the given identifications of the ends, of bundles over `B × Fin 2`
-  restricting to `p` and `q` (*concordances*); the correspondence is the classification over the
+  restricting to `p` and `q` (*concordances*, Dorn–Douglas's 1-truss bundle bordisms); the correspondence is the classification over the
   base `B × Fin 2`, using that functors `B × Fin 2 ⥤ TBord` are morphisms of `B ⥤ TBord`.
   Base-preserving maps of bundles are a different notion: they are exactly families of fibrewise
   1-truss maps carrying each `R_(x,y)` into the corresponding relation, and they are not the
@@ -456,7 +459,7 @@ factorizations to obtain terminality.
 
 ## References
 
-- C. L. Douglas and C. Dorn, *Framed combinatorial topology*, arXiv:2112.14700, Chapter 2
+- C. L. Douglas and C. Dorn, *Framed combinatorial topology*, Chapter 2
   (1-trusses, bordisms, bundles, truss induction, `n`-trusses and labelled trusses) and Chapter 3
   for the coarsest truss.
 - C. Dorn, *Associative n-categories*, D.Phil. thesis, arXiv:1812.10586, the collapse normal form.
