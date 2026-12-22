@@ -92,6 +92,7 @@ public import FCT.Geometry.CellBlocks
 public import FCT.Geometry.IntegralFraming
 public import FCT.Geometry.IntegralMaps
 public import FCT.Geometry.FaceMaps
+public import FCT.Geometry.BlockComplexes
 
 /-!
 # Geometric FCT
@@ -216,5 +217,7 @@ integral singular maps of axel maps, DD Constr 3.3.28, with fullness of the cell
 and the equivalences of truss blocks with framed regular cells and of closed trusses with
 collapsible framed regular cell complexes, DD Thm 3.1.1–3.1.2 (`FCT.Geometry.IntegralMaps`), and
 the face maps of blocks and framed regular cells as framed embeddings, with rigidity
-(`FCT.Geometry.FaceMaps`).
+(`FCT.Geometry.FaceMaps`), and regular block complexes, the equivalence of truss blocks and
+framed regular cells with face maps, and the fully faithful nerve of framed regular cell
+complexes, DD Thm 3.1.3 (preparation) (`FCT.Geometry.BlockComplexes`).
 -/
