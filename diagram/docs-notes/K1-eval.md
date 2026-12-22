@@ -10,7 +10,7 @@ heights (`resolveH`). Every checked, locally typed 2-cell with no weak unit in i
 resolves (`Cell.resolveH?_isSome_of_typed`, §8). N4 equivalence implies equal evaluation on cells
 with no weak unit in any slice, with or without identity levels (§8a, §8b), and on resolved cells
 with weak units in their slices, over presentations passing `bdUnitFreeB` (§8d). Soundness of N4 for general cells and evaluation in
-`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). In dimension 4, the target (Gray-enriched sesquicategories), 4-events on lists of 3-generator events, their values and `Model4` are defined (§8zf–§8zi); 4-diagrams are not yet read as 4-events. Diagrams with weak units under their cones do not resolve
+`n = 3` are not established; Gray categories, 3-events that are generators, the reading of 3-diagrams whose heights are such 3-events, the values of contractions of two events as interchangers, and the evaluation of 3-cells that resolve into such steps are defined (§8h–§8l), with the local Gray coherence relations for interchangers of events (§8m). A checked, locally typed 3-cell with no weak unit in its slices (`UF3`) has exactly one resolution, so a well-defined value in every Gray model, over presentations passing decidable checks (§8zd). In dimension 4, the target (Gray-enriched sesquicategories), 4-events on lists of 3-generator events, their values and `Model4` are defined (§8zf–§8zi); 4-diagrams whose 3-slices are lists of 3-generator events or of cospan steps are read as 4-events (§8zj, §8zu). Diagrams with weak units under their cones do not resolve
 exactly (§8).
 
 ## 1. Files
@@ -1498,6 +1498,33 @@ values of the resolutions of their sides into 4-events.
 no other event shares a height with an event of the block. The list of steps after a 4-event is
 checked to be typed (part of `ev4HAt`), not derived: shifted steps are not shown to stay typed.
 
+## 8zu. Reading 4-diagrams whose 3-slices are lists of steps
+
+`Eval/Resolve4H.lean`.
+
+`resolve4H` reads a 4-diagram whose 3-slices are lists of cospan steps as a list of 4-events, one
+per cospan, as `resolve4` does (§8zj): each cospan is decoded by `decodeEv4` and the 4-event is
+checked with `ev4HOK`. It is sound, and complete on presentations tagged in dimension 4
+(`resolve4H_sound`, `resolve4H_complete`). A resolution of a checked 4-cell (`Resolution4H`,
+found by `Cell.resolve4H?`) is the heights of the source 2-diagram, typed steps forming the code
+of the source 3-diagram (by `resolve3H`), and typed 4-events forming the code of the cell. On a
+presentation tagged in dimensions 2 and 4 there is at most one (`Resolution4H.ext_tagged`),
+`resolve4H?` finds it (`Cell.resolve4H?_eq`), and the value of the cell in a `Gens4H`
+(`evalCell4H`) does not depend on it (`evalCell4H_unique`).
+
+`Tests/Internal/EvalResolve4H.lean` adds to `EH` a 4-generator `c : interchange ⇛ interchange`,
+both of whose sides are the contraction step of the scalars `a ; b`. `bd4H?` reads its boundary
+(`bd4Ev?`, which needs lists of 3-generator events, does not), `c` as a checked 4-cell resolves
+into the single 4-event `(0, 0, 0, c)`, and its cone shifted by one height reads on `a ; a ; b`
+as `c` at height offset `1`, but not unshifted. The cell has a value in every `Gens4H`, and in
+`Shift4` as a `Gens4H`, independent of the resolution.
+
+**Support boundary.** The interchanger of 4-events on steps (its reading, code and value, with
+the analogue for `Bd4H` of the `Bd4.blk` lemmas of §8zj) is not done, nor are the coherence of the
+naturality 4-cells of `GraySesquiI`, a typing argument that would derive the checks of `ev4HAt`
+and `MStep.ShiftOK`, a model with non-trivial cells below dimension 4, and the resolution theorem
+for typed 4-cells.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
@@ -1510,9 +1537,10 @@ checked to be typed (part of `ev4HAt`), not derived: shifted steps are not shown
   cospans and 3-cells resolved into cospan steps (§8zm). Two far-apart 3-events interchange by
   an invertible 4-cell (§8zn). Shifted cospan steps, the interchanger, reorderings, the cone part of
   merge cospans, merge cospans, segments and lists of cospan steps commute with whiskering by
-  1-cells (§8zo–§8zs), and 4-events on 3-slices of cospan steps have values, with `Gens4H` and
-  `Model4H` (§8zt). What remains: the coherence axioms of its naturality 4-cells, the reading of
-  4-diagrams whose 3-slices have contraction or merge steps, the reading and code of interchangers
-  of 4-events, a model with non-trivial 4-cells below the top dimension or with 5-dimensional
-  relations (the one of §8zl has trivial cells below dimension 4), and the resolution theorem for
-  typed 4-cells (that every checked, typed 4-cell resolves).
+  1-cells (§8zo–§8zs). 4-events on 3-slices of cospan steps have values, with `Gens4H` and `Model4H`
+  (§8zt), and checked 4-cells whose 3-slices are lists of cospan steps are read and evaluated
+  (§8zu). What remains: the coherence axioms of its naturality 4-cells, a typing argument deriving
+  the per-step checks of §8zs–§8zt, the reading and code of interchangers of 4-events, a model with
+  non-trivial 4-cells below the top dimension or with 5-dimensional relations (the one of §8zl has
+  trivial cells below dimension 4), and the resolution theorem for typed 4-cells (that every
+  checked, typed 4-cell resolves).
