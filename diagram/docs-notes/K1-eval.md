@@ -1355,6 +1355,42 @@ interchanger of their values in an arbitrary `GraySesqui` and in `Shift4`.
 4-events only; 4-diagrams with interchanger cospans between 4-events are not read, and the
 interchanger has no code.
 
+## 8zo. Cospan steps shifted, and the interchanger whiskered
+
+`Eval/StepShift.lean`, `Eval/IchgWhisk.lean`.
+
+A 4-generator applied in context sits in a 3-slice whose regular slices contain its source
+2-diagram at `j` heights and `k` letters. Its source steps appear there shifted: every cone index
+by `j`, every item offset by `k` (`MergeG.shift`, `MStep.shift`), and the heights by `k`
+(`shiftH`). The source heights of a cone are offsets truncated at zero (`heightAt`); when every
+piece of a cone starts right of the pieces before it (`MergeG.OffsOK`, decidable, independent of
+the shift) there is no truncation, and the source heights and keyed source orders of the shifted
+cone are the shifted ones (`MergeG.src_shift`, `MergeG.srcK_shift`). The canonical orders, the
+3-cells and the keep partners shift with no hypothesis (`MergeG.canon_shift`,
+`MergeG.cells_shift`, `MergeG.keep_shift`), and the keyed insertion sort commutes with the shift
+(`sortK_shift`, `SortOK_shift`, `MergeG.Sorts.shift`).
+
+The segments of a shifted step are not the shifted segments in general: the keep partner of an
+unpaired forward cone is built at index `0`, and the forward keep of an unpaired backward cone at
+an integer index truncated at zero (`pairGo`, `pairBwd`). The index of a backward cone is not
+used by its cospan (`MCospOK`), so only the second truncation matters.
+
+The interchanger whiskered on the left by a 1-cell is the interchanger of the whiskered 2-cell
+(`wl₃_ι`, solved as `ι_wl`); transported 2-cells have transported interchangers (`ι_conj`). The
+interchanger in context, whiskered by `U'` and `V'`, is the same 3-cell in the composite context
+up to transports (`ichgIn_whiskAbs`). On event lists, the interchanger of two disjoint events of
+a word `w`, with events `rest` after them, in the context of `U'` and `V'`, is the interchanger of
+the shifted events on `U' w V'` (`Gens2S.ichgIn_whisk`); the cut of the larger word is the
+whiskered cut (`Five.whisk`).
+
+`Tests/Internal/EvalStepShift.lean` shifts a cone of the two-cone step on four beads by two
+heights and three letters.
+
+**Support boundary.** These are the parts of the value of a shifted cospan step in context that
+concern one cone and one interchanger. The reorderings (`GSteps`) and the values of merge cospans
+and steps are not yet shown to commute with whiskering, so 4-diagrams whose 3-slices contain
+contraction or merge steps are still not read.
+
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
