@@ -70,12 +70,17 @@ PLAN §7 K2. Builds on K0 (codes, `Theory.Shape`), N3 (`Theory.Normalize.Relativ
 | `Diagram/Internal/Eval/Classify3.lean` | **`cone3_classify`**: `ConeClassified P d` (K1-eval) for checked, locally typed 3-diagrams, from `partner3`, `keep_dim3` and the named hypothesis `MergeCover` (every cone is the code of a disjoint merge cone whose 3-cells sit at 3-dimensional points of its target height). |
 | `Diagram/Internal/Eval/ColItem.lean`, `PieceLocal.lean`, `ColItemTyped*.lean`, `ColItemEv.lean`, `ColItemAsm.lean`, `MergeSplice*.lean`, `MergeCoverTyped.lean`, `Diagram/Typing/CompWin.lean`, `ColDense.lean`, `ColAssemble.lean` | **MergeCover discharged**. `ColItem`: a column of a cone is an item of a merge cone (its windows are the item's local parts). `PieceLocal`: atomic cones have the declared boundaries; local slice lengths are `regLen`/`singLen` (`cell_local`, `ev_local`). `comp_win`: the window of a composite is the composite of the windows. **`colItem_of_typed`**: every active column of a typed cone is a `cell` or an `ev` item (`colAtomic_full`, `pb2_win`, `topDeg_square`). **`merge_of_items`**: a cone covered by its active columns, each an item, is a disjoint merge cone (splice equation via `splice_eq_spliceC` and `heightCode_heightAt`). **`mergeCover_of_typed`**, **`cone3_classify_typed`**. |
 | `Tests/Typing/ConeAtomic3.lean` | Axiom audit of the dimension-3 window results above. |
-| `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`, `zeroCone`; the reference codes `zeroRefs`/`refsOf`/`refsI`, `sidesR`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
+| `Diagram/Typing/Orient.lean` | Negative and zero orientations, for a set of invertible generators `inv`: `oriAbove`, `cospanInv`, `invD` (the inverse diagram), `dirId`, `bubble`, `zeroOri`, `zeroCone`, `bubbleHalves`; the reference codes `zeroRefs`/`refsOf`/`refsI`, `sidesR`; `PointTypedI`, `LocalTypedI`, decided by `checkLocalI` (`checkLocalI_iff`); **`localTypedI_false`** (no invertible generators gives `LocalTyped`), `localTypedI_of_localTyped`. |
 | `Tests/Typing/Orient.lean` | Kernel checks on the walking 2-cell made invertible: the inverse cone, `α ; α⁻¹` and the bubble are typed, and each is rejected when `α` is directed. Axiom audit. |
 | `Diagram/Typing/OrientCone.lean` | The inverse of an atomic cone is typed. Relabelling codes by an injective map on labels that keeps generators (`rlD`, `rlR`) is a context operation (`ctxOK_rl`), and fixes checked codes whose generators it fixes (`Fixes`, `rl_check`); negating a cone over a diagram without `g` is relabelling by `flipG g` (`oriAbove_coneOver`); cone boundaries are checked over a signature without the generator (`coneOf_fresh`); the inverse cone is checked, from the target to the source, with apex `g` negatively oriented (`invD_spec`, `CodeApexC`, `apex_denseC`); **`invConeTyped`**. |
 | `Diagram/Typing/OrientAgree.lean` | On checked codes typing agrees with the declared invertible generators: `labD_ptOK`, `labelAt_inv`, **`localTypedP_of_localTypedI`**, `localTypedI_of_localTypedP`, `localTypedP_iff_exists`. |
-| `Tests/Typing/OrientZero.lean` | Kernel checks: the bubble, the inverse bubble and the zero cone of the walking invertible 2-cell are checked and `LocalTypedP`-typed; zero points of a directed generator are rejected. Axiom audit. |
+| `Tests/Typing/OrientUpstream.lean` | Kernel checks mirroring homotopy-rs on the walking invertible 2-cell: the shapes it accepts (`α⁰`, its inverse, the bubbles of `α` and `α⁻¹` and their inverses) are checked and `LocalTypedP`-typed; the shapes it rejects (the zero cone, the halves of the bubble) are checked and untyped; zero points of a directed generator are rejected. Axiom audit. |
 | `Tests/Typing/OrientCone.lean` | `invConeTyped` on the walking 2-cell and on a 3-cell of the Eckmann–Hilton scalars, with the hypotheses decided in the kernel. Axiom audit. |
+| `Diagram/Typing/OrientBubble.lean` | The bubble is typed once checked. Dense typing with invertible generators (`PointTypedDI`, `localTypedI_iff_D`), regular points typed from their slice (`pointTypedDI_reg`), composites (`localTypedDI_append`, `localTypedI_comp`); `zeroG g` swaps `g`'s positive and zero orientations; the shape of the bubble, with apex `g⁰` (`bubble_spec`); **`bubbleTyped`**, with the named hypothesis `hck` that the bubble is checked. |
+| `Diagram/Typing/OrientRestrict.lean` | Zero-transforming codes without cancellation steps of `g`. The restricted operations `opsS sig g` reject incidences between two labels of `g` (`compExtS`, `opsExtS`); `zeroG g` is a context operation over them (`ctxS`); codes checked by `ops sig` with no incidence into `⟨g, zero⟩` (`KZ`, `KZR`) are checked by `opsS` (`Refl`, `Refl.succ`, `reflS`), which holds for fixed codes (`kz_of_fix`) and cones over them (`kz_coneOver`). So over `ops sig`, zero-transforming such codes commutes with checking and composing (`zero_checkR`, `zero_comp`). |
+| `Diagram/Typing/CancelRows.lean` | The label row of a cancellation step: `x → g` labelled `l` followed by `g → g⁰` is labelled `l`, for an invertible `g` with an atomic cone (`coneOf_cancelRow`). `addRows` keeps the first row per key (`addRows_find`); earlier rows have earlier targets (`compileAux_inv`, `coneOf_compiled`). |
+| `Diagram/Typing/OrientBubbleCheck.lean` | The bubble is checked (`bubble_check`), so typed with no further hypothesis (**`bubbleTyped'`**). Cones over slices by index (`coneSlices_get`); the directed identity along a cone over a `zeroG g`-fixed code is checked and composes to the zero-transform (`dirId_coneOver`); flipping commutes with directed identities (`dirId_flip`) and fixes zero-transforms (`oriAbove_flip`). |
+| `Tests/Typing/OrientBubble.lean` | `bubbleTyped` on the walking invertible 2-cell, with every hypothesis, `hck` included, decided in the kernel; `bubbleTyped'` with none. Axiom audit. |
 | `Diagram/Typing/AttachTyped.lean` | Dimension 2 from checks alone: `localTyped_three`, `localTyped_attach2` (attach along any embedding), `localTyped_tensor2_of_check`. |
 | `Diagram/Typing/Rigid.lean` | Unit-free diagrams (`UnitFreeZ`, `UF`) are rigid for the normaliser (`rigid_zz`, `rigid_iter`), so a valid unit-free diagram is its own normal form (`nf_of_uf`). |
 | `Diagram/Typing/ConesNormal.lean` | `ConesNormal P`: every atomic cone is checked and its decoding is its own normal form; the decision `conesNormal?` and `conesNormal?_sound`. |
@@ -454,13 +459,17 @@ invertible generators. A positive point is compared with the iterated identity o
 cone, as before. A negative point of an invertible generator is compared with the iterated
 identity on the inverse of the cone (`invD`: start at the target, invert and reverse the cospans,
 with `neg` on the labels above each rewrite's dimension). A zero point of an invertible generator
-is compared with the iterated identity on one of the references `zeroRefs`: the bubble of the
-cone (`bubble`, one dimension up), the inverse bubble (`invD` of it, the cancellation
-`g ; g⁻¹ ⇒ id`), the halves of the bubble and their inverses (`bubbleHalves`: `id ⇛ g⁰`,
-`g ; g⁻¹ ⇛ g⁰`, the contraction cell of the K4 cancellation move, and back), or the zero cone `s → g⁰ ← s` (`zeroCone`, in `g`'s own dimension). The
-invertibility of the generator is the cancellation evidence. The list approximates homotopy-rs,
-whose check (`typecheck.rs`, `collapse_simplicies`) compares frame-labelled simplices of the
-collapsed neighbourhood with the positive generator and so forgets orientation altogether. A point of a directed generator
+is compared with the iterated identity on one of the references `zeroRefs`, which are exactly
+homotopy-rs's accepted zero-point shapes, measured on homotopy-core's `typecheck` and mirrored by
+kernel tests (`Tests/Typing/OrientUpstream.lean`). In `g`'s own dimension the references are
+`g⁰ : s → g⁰ ← t` (`zeroOri`, both legs zero-transformed) and its inverse. One dimension up they are
+the bubble of `g` and of `g⁻¹` (`bubble`), and their inverses (the cancellations
+`g ; g⁻¹ ⇛ id`, `g⁻¹ ; g ⇛ id`). homotopy-rs rejects the zero cone `s → g⁰ ← s` (`zeroCone`) and the
+halves of the bubble (`bubbleHalves`), so they are not references, and the tests check that they are
+untyped. The invertibility of the generator is the cancellation evidence. A faithful port of
+homotopy-rs's check (`collapse_simplicies`: orientation- and direction-blind label-chain sets after
+a greedy union-find collapse) was ruled out, because its specification is the greedy algorithm
+itself (about 1000 lines, no general theorems). A point of a directed generator
 must be positive. The constructions follow homotopy-rs (Provenance K2-O1 to K2-O3).
 - `checkLocalI_iff`: the checker decides the predicate.
 - `localTypedI_false`: with no invertible generators the predicate is `LocalTyped`, so every
@@ -474,19 +483,61 @@ must be positive. The constructions follow homotopy-rs (Provenance K2-O1 to K2-O
 with lawful labels whose declared boundaries are typed, the inverse cone of an invertible
 generator is `LocalTypedI`.
 - Relabelling codes by an injective map on labels that keeps generators commutes with applying,
-  checking and composing rewrites (`ctxOK_rl`), and a checked code is fixed when its generators
+  checking and composing rewrites (`ctxOK_rl`); applying alone needs only injectivity
+  (`ctxF_rl`), and a checked code is fixed when its generators
   are (`rl_check`). The boundaries of a cone are checked over the signature before the
   generator (`coneOf_fresh`), so they are fixed by `flipG g`, which reverses the orientation of
-  `g`. Negating a cone over them is relabelling by `flipG g` (`oriAbove_coneOver`).
+  `g`. Negating a cone over them is relabelling by `flipG g` (`oriAbove_coneOver`, which holds
+  for any injective relabelling sending `⟨g, pos⟩` to `⟨g, pos * o⟩`).
 - So the inverse cone is the target with the relabelled legs swapped. It is checked, it goes
   from the target to the source, and its apex is `g` negatively oriented (`invD_spec`).
 - The apex is typed: its neighbourhood is the whole diagram, and its reference code is the
   inverse cone. Every other point is positively oriented and typed as in `ConeBdry`
   (`pointTypedD_end`).
 
-K0's check rejects the bubble, whose directed identities are incidences between equal
-generators, so the bubble's decoding is not known to be valid and the general theorem covers
-the inverse cone only. Invertibility is not yet recorded in K1 declarations.
+**The bubble is typed once checked** (`OrientBubble`). `bubbleTyped`: for a presentation with
+lawful labels whose declared boundaries are typed, the bubble of the atomic cone of an
+invertible generator is `LocalTypedI`, given the named hypothesis `hck` that it passes
+`Diag.check` (which `decide` discharges for a concrete presentation; discharging it in general
+is §4.4).
+- Zero-transforming a cone leg is relabelling by `zeroG g`, which swaps the positive and zero
+  orientations of `g` (`oriAbove_coneOver`), and applying rewrites commutes with it
+  (`ctxF_rl`). So the bubble has source `id s`, target `g ; g⁻¹`, and apex `g⁰`
+  (`bubble_spec`, `CodeApexC`); no check is needed for this.
+- The apex is typed against the bubble itself (the first of `zeroRefs`). A point at depth zero
+  lies in `id s`, or in `g ; g⁻¹`, which is typed as a composite of the cone and its inverse
+  (`localTypedI_comp`, `invConeTyped`); its neighbourhood is the identity on the one in its slice
+  (`pointTypedDI_reg`). Every deeper point is positive and typed by `pointTypedD_end`.
+- `zeroG` is not a context operation for checking: it breaks the cancellation steps
+  `g → g⁰`. So `hck` does not follow from the cone's check by relabelling, and needs its own
+  argument (`OrientBubbleCheck`, below).
+
+**Zero-transforming codes without cancellation steps** (`OrientRestrict`, `CancelRows`), the
+framework for discharging `hck`.
+- `opsS sig g` is `ops sig` with every level-zero incidence between two labels of `g` rejected.
+  It composes exactly like `ops sig` (`compExtS`, through `CompExt`, the composite part of
+  `OpsExt`, since composites read no checks) and accepts less (`opsExtS`).
+- Over `opsS`, `zeroG g` is a context operation when `g` is invertible (`ctxS`): with the
+  incidences `g → g` gone, it keeps orientations allowed and cancellation steps.
+- Reflection: a code checked by `ops sig` with no incidence into `⟨g, zero⟩` is checked by
+  `opsS` (`reflS`). The predicate is structural one level up (`KS`, `KRS`), and the reflection
+  lifts like `OpsExt` (`Refl.succ`). It holds for codes fixed by `zeroG g` (`kz_of_fix`) and for
+  cones over them (`kz_coneOver`).
+- So, over `ops sig`, zero-transforming such codes commutes with checking and composing
+  (`zero_checkR`, `zero_comp`).
+- The level-zero composite of a cone leg `x → g` (label `l`) with the cancellation step
+  `g → g⁰` is labelled `l` (`coneOf_cancelRow`). Compilation adds that row (`cancelRows`),
+  `addRows` keeps it as the first with its key (`addRows_find`), and no earlier row has target
+  `g` (`compileAux_inv`).
+
+**The bubble is checked** (`OrientBubbleCheck`), discharging `hck` (`bubble_check`, and
+`bubbleTyped'` without it).
+- Expand half: by induction along the cone (`dirId_coneOver`), the directed identity on each
+  cone over a code `y` fixed by `zeroG g` is checked, is not an identity, checks into the
+  zero-transform, and composes with the cone to the zero-transform of the cone. The base case
+  is the cancellation row (`coneOf_cancelRow`); the step uses `zero_checkR`/`zero_comp`.
+- Contract half: the same with `flipG g` applied (`ctxOK_rl`, `dirId_flip`), using that
+  flipping fixes zero-transforms (`oriAbove_flip`, `oriAbove_oriAbove`: `neg · zero = zero`).
 
 **Typed 2-diagrams satisfy `RegMin`** (`RegMinTyped`). `regMin_of_localTyped`: over a
 presentation with lawful labels, every regular point of every regular slice of a typed 2-diagram
@@ -534,8 +585,10 @@ All use only `propext`, `Classical.choice` and `Quot.sound`. There is no `sorry`
 4. **Orientation**: K2's side is done for a given set of invertible generators (`LocalTypedI`,
    §3), inverse cones are typed in general (`invConeTyped`), and on checked codes typing agrees
    with the declared invertible generators (`localTypedP_of_localTypedI`). Invertibility is
-   declared and K0 admits inverses and bubbles (#280, #286). Still open: the bubble typed in
-   general, and the faithful zero-point check (forget orientations, contract cancellations,
-   compare with the cone) with a proof that `zeroRefs` implies it.
+   declared and K0 admits inverses and bubbles (#280, #286). The zero-point references
+   are homotopy-rs's accepted shapes, test-driven; the faithful port of its check was ruled out
+   (§3). The bubble of every invertible generator with an atomic cone is checked (`bubble_check`), so
+   typed with no hypothesis (`bubbleTyped'`; `OrientRestrict`, `CancelRows`,
+   `OrientBubbleCheck`; §3).
 5. **Completeness**: generating every locally typed diagram is a separate theorem (PLAN),
    and it is out of scope.
