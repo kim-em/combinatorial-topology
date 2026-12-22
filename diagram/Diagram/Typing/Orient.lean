@@ -24,7 +24,8 @@ on the inverse of `g`'s atomic cone, and a zero-oriented one with the iterated i
 bubble of that cone; the invertibility of `g` is the cancellation evidence. A point of a
 directed generator must be positive.
 
-`LocalTypedI P inv` is decided by `checkLocalI` (`checkLocalI_iff`). With no invertible
+`LocalTypedI P inv` is decided by `checkLocalI` (`checkLocalI_iff`), evaluated fast by
+`checkLocalIF` (`checkLocalIF_eq`). With no invertible
 generators it is `LocalTyped` (`localTypedI_false`), so every theorem about `LocalTyped` is the
 case `inv = fun _ => false`; and a diagram typed in the old sense is typed for every `inv`
 (`localTypedI_of_localTyped`).
@@ -281,6 +282,77 @@ theorem checkLocalI_iff (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Di
     checkLocalI P inv m d = true ↔ LocalTypedI P inv m d := by
   simp [checkLocalI, LocalTypedI, List.all_eq_true, pointOKI_iff]
 
+/-! ## Fast evaluation
+
+`checkLocalI` decodes the diagram, cuts out the neighbourhood and normalises it once per
+reference of each point (a zero point has up to six).  `checkLocalIF` does that once per point,
+and goes through the fast decoder, neighbourhood operations, normaliser and equality of
+`checkLocalF`.  It computes the same value (`checkLocalIF_eq`). -/
+
+/-- The neighbourhood `d//p`, through the fast operations. -/
+def nbhdIF (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height) :
+    Option (LL P.sig m).Obj := do
+  let D ← decDF P.sig m d
+  let e ← (NbOps.iterC (labLevel P.sig) m).nbhd D p
+  (NbOps.iterC (labLevel P.sig) m).restrict D e
+
+/-- A reference code, decoded and raised to dimension `m`. -/
+def refIF (P : CheckedPres) (m : Nat) (r : Σ n, Diag n) : Option (LL P.sig m).Obj := do
+  let G ← decDF P.sig r.1 r.2
+  idTo P.sig r.1 m G
+
+theorem sidesR_eq_nbhdIF (P : CheckedPres) (m : Nat) (d : Diag m) (p : List Height)
+    (r : Σ n, Diag n) :
+    sidesR P m d p r = (nbhdIF P m d p).bind fun N => (refIF P m r).map fun G => (N, G) := by
+  simp only [sidesR, nbhdIF, refIF, decDF_eq, NbOps.iterC_eq]
+  cases hD : decD P.sig m d with
+  | none => rfl
+  | some D =>
+    cases decD P.sig r.1 r.2 with
+    | none => cases (NbOps.iter (labLevel P.sig) m).nbhd D p <;> simp
+    | some G =>
+      cases hG' : idTo P.sig r.1 m G <;>
+        cases he : (NbOps.iter (labLevel P.sig) m).nbhd D p <;> simp [hG', he]
+
+/-- `pointOKI`, evaluated fast: the neighbourhood is cut out and normalised once. -/
+def pointOKIF (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) (p : List Height) :
+    Bool :=
+  match labelAt P.sig m d p with
+  | some c =>
+    match nbhdIF P m d p with
+    | some N =>
+      let nN := nfF P.sig m N
+      (refsI P inv c).any fun r =>
+        match refIF P m r with
+        | some G => (eqOpsF P.sig m).eqO nN (nfF P.sig m G)
+        | none => false
+    | none => false
+  | none => false
+
+theorem pointOKIF_eq (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m)
+    (p : List Height) : pointOKIF P inv m d p = pointOKI P inv m d p := by
+  unfold pointOKIF pointOKI refOKI
+  rcases labelAt P.sig m d p with _ | c
+  · rfl
+  simp only [sidesR_eq_nbhdIF]
+  rcases nbhdIF P m d p with _ | N
+  · simp
+  · simp only [Option.bind_some, eqOpsF_eq, nfF_eq]
+    congr 1
+    funext r
+    rcases refIF P m r <;> rfl
+
+/-- `checkLocalI`, evaluated fast. -/
+def checkLocalIF (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) : Bool :=
+  (points P.sig m d).all (pointOKIF P inv m d)
+
+theorem checkLocalIF_eq (P : CheckedPres) (inv : Gen → Bool) (m : Nat) (d : Diag m) :
+    checkLocalIF P inv m d = checkLocalI P inv m d := by
+  unfold checkLocalIF checkLocalI
+  congr 1
+  funext p
+  exact pointOKIF_eq P inv m d p
+
 /-! ## Directed generators -/
 
 /-- The atomic cone is a reference of a positive point. -/
@@ -373,6 +445,14 @@ abbrev checkLocalP (P : CheckedPres) (m : Nat) (d : Diag m) : Bool :=
 theorem checkLocalP_iff (P : CheckedPres) (m : Nat) (d : Diag m) :
     checkLocalP P m d = true ↔ LocalTypedP P m d :=
   checkLocalI_iff P _ m d
+
+/-- `checkLocalP`, evaluated fast (`checkLocalIF_eq`). -/
+abbrev checkLocalPF (P : CheckedPres) (m : Nat) (d : Diag m) : Bool :=
+  checkLocalIF P (isInvertible P.sig) m d
+
+theorem checkLocalPF_iff (P : CheckedPres) (m : Nat) (d : Diag m) :
+    checkLocalPF P m d = true ↔ LocalTypedP P m d := by
+  rw [checkLocalPF, checkLocalIF_eq]; exact checkLocalI_iff P _ m d
 
 /-- **For a directed presentation, `LocalTypedP` is `LocalTyped`.** -/
 theorem localTypedP_directed {P : CheckedPres} (hd : directed P.sig = true) {m : Nat}
