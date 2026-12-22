@@ -1229,16 +1229,39 @@ and target are the values of the two lists of 3-events by the composition law fo
 `Model4` asks for the relations of dimensions 1–4 as equations (4-relations on the resolutions
 of their sides into 3-events) and for every 5-dimensional declaration as an equation between
 the values of the resolutions of its sides into 4-events (`eq5`, through `seq4Code`, as the
-first form of `Model3.eq4`). The reading of 4-diagrams as 4-events is not yet written.
+first form of `Model3.eq4`). 4-diagrams are read as 4-events in §8zj.
+
+## 8zj. Reading 4-diagrams as 4-events
+
+`Eval/Resolve4.lean`.
+
+As §8j one dimension up. `readEv4` reads a cospan of a 4-diagram: its single forward cone gives
+the 3-event position `p`, and `readEv3` of the cone's target gives `(j, k, i)`. `decodeEv4`
+keeps the result only if its code (`ev4Code`) is the cospan. Under `Tagged4` (decided by
+`tagged4B`: every atomic 4-cone reads as its own generator at `(0, 0, 0)`) the code determines
+the 4-events (`seq4Code_inj`). `resolve4` decodes the cospans one by one from a list of 3-events
+on an event list, checking each 4-event (`ev4OK`); it is sound (`resolve4_sound`) and, in the
+tagged case, complete (`resolve4_complete`).
+
+A `Resolution4` of a checked 4-cell `S ⇛ T` is the heights of the source 2-diagram of `S`, the
+3-events of `S` and typed 4-events forming the code of the cell, ending at the 3-events of `T`.
+`Cell.resolve4?` finds one with `resolveH`, `resolve3` and `resolve4`. On a presentation tagged
+in dimensions 2, 3 and 4 a checked 4-cell has at most one resolution
+(`Resolution4.ext_tagged`), and `resolve4?` finds every one (`Cell.resolve4?_eq`). Its value in
+a `Gens4` (`evalCell4`, the value of the list of 4-events) therefore depends only on the code
+(`evalCell4_unique`).
+
+This is the resolution theorem in dimension 4 for the 4-diagrams of §8zi: those whose 3-slices
+are lists of 3-generator events, each read as a 3-event with one forward cone.
 
 ## 9. Not done (next deliveries)
 
 - **Evaluation in dimension ≥ 4.** 4-dimensional declarations are obligations on models in
   dimension 3 (`Model3.eq4`, §8ze). The target in dimension 4 (`GraySesqui`, §8zf), values of
   2-diagrams and 3-events there (§8zg) and the whiskering coherence of 3-events (§8zh) are
-  defined, as are 4-events with their values, `Gens4` and `Model4` (§8zi). What remains: the
-  reading of 4-diagrams as 4-events (`readEv4`, `resolve4`, sound and complete in the tagged
-  case, `evalCell4` with independence of the resolution), the resolution theorem one dimension
-  up, 3-slices with interchanger steps or merge cospans (they need the interchanger of 2-cells
-  along a 0-cell in the target, §8zf), interchangers of 4-events, and a model with non-trivial
-  4-cells.
+  defined, as are 4-events with their values, `Gens4` and `Model4` (§8zi), and the reading
+  and evaluation of checked 4-cells whose 3-slices are lists of 3-generator events (§8zj).
+  What remains: 3-slices with interchanger steps or merge cospans (they need the interchanger
+  of 2-cells along a 0-cell in the target, §8zf), interchangers of 4-events, a model with
+  non-trivial 4-cells, and the resolution theorem for typed 4-cells (that every checked, typed
+  4-cell resolves).
