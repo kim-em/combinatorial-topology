@@ -93,6 +93,7 @@ public import FCT.Geometry.IntegralFraming
 public import FCT.Geometry.IntegralMaps
 public import FCT.Geometry.FaceMaps
 public import FCT.Geometry.BlockComplexes
+public import FCT.Geometry.BlockGluing
 
 /-!
 # Geometric FCT
@@ -219,5 +220,7 @@ collapsible framed regular cell complexes, DD Thm 3.1.1–3.1.2 (`FCT.Geometry.I
 the face maps of blocks and framed regular cells as framed embeddings, with rigidity
 (`FCT.Geometry.FaceMaps`), and regular block complexes, the equivalence of truss blocks and
 framed regular cells with face maps, and the fully faithful nerve of framed regular cell
-complexes, DD Thm 3.1.3 (preparation) (`FCT.Geometry.BlockComplexes`).
+complexes (`FCT.Geometry.BlockComplexes`), and the gluing of a complex from a regular
+presheaf, with the equivalence of framed regular cell complexes and regular block complexes,
+DD Thm 3.1.3 (`FCT.Geometry.BlockGluing`).
 -/
