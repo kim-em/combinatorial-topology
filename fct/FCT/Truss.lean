@@ -30,6 +30,7 @@ public import FCT.Truss.TopReflection
 public import FCT.Truss.TowerNormalForm
 public import FCT.Truss.NormalTower
 public import FCT.Truss.DenseComparison
+public import FCT.Truss.DenseTowerComparisonTop
 public import FCT.Truss.ZIter
 public import FCT.Truss.ClassifierBaseChange
 public import FCT.Truss.ZIterFaces
@@ -91,7 +92,18 @@ maps (`FCT.Truss.BundleMapMismatch`) and their correspondence with regular, sing
 maps through cofunctorial bordisms, over a point and over a base
 (`FCT.Truss.CofunctorialBordism`); and the agreement of the fixed-base normal form with diagram's
 dense stage 1 `normalizeB` through presentations of labelled bundles
-(`FCT.Truss.DenseComparison`); stratified towers, whose labels are connected-quotient maps, and
+(`FCT.Truss.DenseComparison`), and of the whole order of outgoing coarsenings with diagram's tower
+coarsenings at height one (`FCT.Truss.DenseTowerComparison`), with the total graph of a bundle shape presenting its total poset
+(`FCT.Truss.DenseTowerComparisonTotal`) and the targets of coarsenings at height one densely presented
+(`FCT.Truss.DenseTowerComparisonTarget`), and presentations of towers at every height that determine the dense tower
+(`FCT.Truss.DenseTowerComparisonPres`) and carry identities over strictly trivial arrows
+(`FCT.Truss.DenseTowerComparisonTriv`), splits of outgoing coarsenings in cons form
+(`FCT.Truss.DenseTowerComparisonSplit`), descent of presentations along pullbacks
+(`FCT.Truss.DenseTowerComparisonDescend`), and at every height a diagram tower coarsening for each outgoing
+coarsening whose target presents its target (`FCT.Truss.DenseTowerComparisonRec`), which preserves and reflects the order
+(`FCT.Truss.DenseTowerComparisonOrder`, `FCT.Truss.DenseTowerComparisonReflect`), so that, once diagram's
+normaliser corresponds to some outgoing coarsening, the terminal ones are those corresponding to it
+(`FCT.Truss.DenseTowerComparisonTop`); stratified towers, whose labels are connected-quotient maps, and
 descent of stratifications along coarsenings, DD 5.3.60 part 1 (`FCT.Truss.StratifiedTruss`), and their normal forms, rigidity and
 confluence without termination, the open case of DD 5.3.60 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
 normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`), termination of coarsening

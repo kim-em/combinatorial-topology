@@ -1,0 +1,180 @@
+{
+ "schema": "diagram-fixture/1",
+ "id": "weak-unit-normalize",
+ "title": "A weak unit between two scalars: normal forms and equivalence (profile internal)",
+ "conventions": "docs/Conventions.md@M3",
+ "origin": {
+  "kind": "original",
+  "author": "NORM lane",
+  "source": "docs/Syntax.md, normalize <profile> and decide",
+  "reuse": "repository licence"
+ },
+ "signature": {
+  "name": "EHF",
+  "template": "internal presentation (diagram_signature EHF)",
+  "generators": [
+   {
+    "name": "x",
+    "dim": 0
+   },
+   {
+    "name": "a",
+    "dim": 2,
+    "source": [],
+    "target": [],
+    "lean": "Diagram.Fixtures.WeakUnitNormalize.EHF.a"
+   },
+   {
+    "name": "b",
+    "dim": 2,
+    "source": [],
+    "target": [],
+    "lean": "Diagram.Fixtures.WeakUnitNormalize.EHF.b"
+   }
+  ]
+ },
+ "dimension": 2,
+ "views": {
+  "dense": {
+   "kind": "dense/1",
+   "comment": "a ; 1 ; b: three cospans over the identity 1-diagram on x; the middle singular slice is empty (an identity cospan, a weak unit). No slice has a singular point, so every leg map is empty.",
+   "length": 3,
+   "regular": [
+    {
+     "singular": []
+    },
+    {
+     "singular": []
+    },
+    {
+     "singular": []
+    },
+    {
+     "singular": []
+    }
+   ],
+   "singular": [
+    {
+     "singular": [
+      "a"
+     ]
+    },
+    {
+     "singular": []
+    },
+    {
+     "singular": [
+      "b"
+     ]
+    }
+   ],
+   "legs": [
+    {
+     "from": "r0",
+     "to": "s0",
+     "map": [],
+     "ports": []
+    },
+    {
+     "from": "r1",
+     "to": "s0",
+     "map": [],
+     "ports": []
+    },
+    {
+     "from": "r1",
+     "to": "s1",
+     "map": [],
+     "ports": []
+    },
+    {
+     "from": "r2",
+     "to": "s1",
+     "map": [],
+     "ports": []
+    },
+    {
+     "from": "r2",
+     "to": "s2",
+     "map": [],
+     "ports": []
+    },
+    {
+     "from": "r3",
+     "to": "s2",
+     "map": [],
+     "ports": []
+    }
+   ],
+   "wires": []
+  }
+ },
+ "denotation": {
+  "lean": "abPadded",
+  "declaration": "Diagram.Fixtures.WeakUnitNormalize.abPadded",
+  "file": "diagram/Tests/Fixtures/WeakUnitNormalize.lean"
+ },
+ "expected": [
+  {
+   "judgment": "WellFormed",
+   "outcome": "witness",
+   "declaration": "Diagram.Fixtures.WeakUnitNormalize.padded_wellFormed"
+  },
+  {
+   "judgment": "Normal",
+   "profile": "internal",
+   "outcome": "refutation",
+   "script": [
+    "decide"
+   ],
+   "declaration": "Diagram.Fixtures.WeakUnitNormalize.padded_not_normal"
+  },
+  {
+   "judgment": "Equiv",
+   "profile": "internal",
+   "rhs": "a ; b",
+   "outcome": "witness",
+   "script": [
+    "decide"
+   ],
+   "declaration": "Diagram.Fixtures.WeakUnitNormalize.padded_equiv"
+  },
+  {
+   "judgment": "Equiv",
+   "profile": "internal",
+   "against": "a ; b versus b ; a",
+   "outcome": "refutation",
+   "script": [
+    "decide"
+   ],
+   "declaration": "Diagram.Fixtures.WeakUnitNormalize.not_equiv_ab_ba"
+  },
+  {
+   "judgment": "Cell",
+   "outcome": "witness",
+   "script": [
+    "start abPadded",
+    "normalize internal",
+    "finish ab"
+   ],
+   "declaration": "Diagram.Fixtures.WeakUnitNormalize.padded_cell"
+  }
+ ],
+ "expectedFailures": [
+  {
+   "gesture": "decide on CodeEquiv EHF 2 ab ba",
+   "error": "decide/refuted",
+   "note": "the normal forms differ"
+  },
+  {
+   "gesture": "normalize monoidal in an internal block",
+   "error": "unsupported/profile"
+  },
+  {
+   "gesture": "decide in a cell block",
+   "error": "unsupported/decide"
+  }
+ ],
+ "proofFile": "diagram/Tests/Fixtures/WeakUnitNormalize.lean",
+ "screenshots": []
+}
