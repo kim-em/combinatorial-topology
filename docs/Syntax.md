@@ -277,7 +277,7 @@ behind it (`Diagram.Tactic.Profile`). `normalize p` yields `Equiv p` plus `Norma
 | `monoidal` | conventional | `InterpEq`: equal up to structural isomorphisms | Mathlib's monoidal coherence (the compiled prover, `monoidal` as fallback) |
 | `bicategory` | conventional, 2-cells | `InterpEq`: equal up to structural 2-isomorphisms | Mathlib's bicategory coherence |
 | `planar` | conventional | as `monoidal`, plus interchange of independent layers | coherence and `whisker_exchange` steps (exchange normal form) |
-| `braided` | conventional | as `planar`, or both sides permutation braids of one permutation | as `planar`, and Yang–Baxter moves (Matsumoto; `diagram_braid`) |
+| `braided` | conventional | as `planar`, or both sides braids of single strands, equal in the braid group | as `planar`, Yang–Baxter moves (Matsumoto; `diagram_braid`), and cancellation of inverse crossings |
 | `action` | conventional, action mode | `InterpEq`: equal up to action coherence | `action_close` |
 
 **Internal mode.** `normalize internal` replaces the current cell `c` (a `k`-diagram) by its
@@ -331,13 +331,22 @@ diagrams (atoms identified up to reducible defeq):
   `nf_eq_iff`, `not_equiv_of_refutes`). This is complete: when `normalize planar` fails, the
   message says the sides differ in the free monoidal category. The Lean equation may still hold
   by relations between the atoms.
-* `braided`: as `planar`, plus far commutation and Yang–Baxter on crossings of single strands
-  of one sign (`Diagram.Decide.Braid`). When both sides are pure braids of one sign, this is
-  equality in the positive braid monoid, and complete for it. Otherwise (other atoms, mixed
-  signs), naturality, hexagons and cancellation are not searched and a failure is inconclusive.
+* `braided`: when both sides are braids, composites of crossings of single strands of either
+  sign after crossings of compound strands are expanded by the hexagons, equality in the braid
+  group `B_n`, which is equality in the free braided monoidal category
+  (`Diagram.Decide.BraidGroup`). A refutation is checked by Artin's action on the free group
+  (`not_equiv_of_refutes`). A proof is built by Garside's method: `Δᴷ ≫ Δ⁻ᴷ` (`Δ` the half
+  twist) is inserted below each side, the inverse crossings cancel against the `Δ`s, and the
+  positive parts are put in left normal form by far commutation and Yang–Baxter moves; equal
+  normal forms give the proof. Completeness rests on Artin's and Garside's theorems (faithfulness
+  of the action, uniqueness of the left normal form), which are not formalised: if they failed,
+  the answer would be inconclusive, never wrong. With other atoms, `braided` is `planar` plus
+  far commutation and Yang–Baxter on the crossings of the sign of the first one
+  (`Diagram.Decide.Braid`); naturality of crossings and the hexagons are not searched, and a
+  failure there is inconclusive.
 
-The procedure searches the class of the left side (at most 2000 diagrams, otherwise
-inconclusive), replays a path as `exchangeLayers` and Yang–Baxter steps (an ordinary proof), and
+Except for braids, the procedure searches the class of the left side (at most 2000 diagrams,
+otherwise inconclusive), replays a path as `exchangeLayers` and Yang–Baxter steps (an ordinary proof), and
 checks a refutation with the proved certificate checker. `side normalize planar` and
 `side normalize braided` put the side in the least diagram of its class, with atoms numbered in
 the structural order of their terms, so equivalent sides get the same form (above the cap, the
@@ -417,7 +426,7 @@ redisplay reassociates.
 | `close` | `diagram_close` |
 | `normalize monoidal` / `bicategory` | `proveCoherent` (the compiled prover, `monoidal`/`bicategory`) |
 | `normalize planar` | `proveCoherentModExchange` (as `diagram_close`), else `decideLayered` |
-| `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideLayered` with braid moves |
+| `normalize braided` | `proveCoherentModExchange`, else `provePermBraid` (as `diagram_braid`), else `decideBraided`: `decideBraidWords` for braids of single strands, otherwise `decideLayered` with braid moves |
 | `side normalize planar` / `braided` | `planarNormalize` on the side |
 | action mode: `side normalize action` | the side's `reifyA` display (`Term.denote_toPath`) |
 | `decide p?` | `decideLayered` |

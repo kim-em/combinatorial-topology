@@ -8,8 +8,8 @@ public meta import Diagram.Tactic.Action
 public import Diagram.Tactic.Action
 public meta import Diagram.Tactic.Profile
 public import Diagram.Tactic.Profile
-public meta import Diagram.Conventional.PlanarDecide
-public import Diagram.Conventional.PlanarDecide
+public meta import Diagram.Conventional.BraidDecide
+public import Diagram.Conventional.BraidDecide
 
 /-!
 # The conventional `diagram` block (`docs/Syntax.md`, PLAN §8.2 C3)
@@ -484,7 +484,7 @@ def runNormalizeClose (stx : Syntax) (p : Profile) : TacticM Unit := withMainCon
       catch ex₀ => do
         try provePermBraid l r
         catch _ =>
-          match ← decideLayered l r (some (← crossingSign l)) with
+          match ← decideBraided l r with
           | .equal pf => pure pf
           | .refuted why | .inconclusive why =>
             match ← decideLayered l r with
@@ -528,8 +528,8 @@ def runConvDecide (pstx : Syntax) (action : Bool) : TacticM Unit := withMainCont
       the free fragments of `planar` and `braided`; use `normalize {p.name}`"
   let g ← getMainGoal
   let (l, r) ← goalSides g
-  let b? ← if p == .braided then pure (some (← crossingSign l)) else pure none
-  match ← decideLayered l r b? with
+  let d ← if p == .braided then decideBraided l r else decideLayered l r
+  match d with
   | .equal pf => g.assign pf; replaceMainGoal []
   | .refuted why => fail' "decide/refuted" why
   | .inconclusive why => fail' "unsupported/decide" m!"no decision in `{p.name}`: {why}"

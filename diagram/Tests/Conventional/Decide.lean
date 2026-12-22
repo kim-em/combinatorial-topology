@@ -93,21 +93,69 @@ example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ 
   diagram conventional using BraidedMonoidal
     decide braided
 
--- A double crossing is not the identity: refuted in the positive braid monoid.
+-- A double crossing is not the identity: refuted by Artin's action.
 /--
-error: diagram [decide/refuted]: the two sides are different positive braids: the class of the left side under far commutation and Yang–Baxter has 1 word(s) and does not contain the right side (certificate checked by `Diagram.Decide.Braid.not_equiv_of_refutes`)
+error: diagram [decide/refuted]: the two sides are different braids: Artin's action on the free group differs (checked by `Diagram.Decide.BraidGroup.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category
 -/
 #guard_msgs in
 example : (β_ X Y).hom ≫ (β_ Y X).hom = 𝟙 (X ⊗ Y) := by
   diagram conventional using BraidedMonoidal
     decide braided
 
--- With inverse crossings the class is infinite and nothing is refuted.
+/-- Crossings of both signs: a crossing and its inverse cancel. -/
+example : (β_ X Y).hom ≫ (β_ X Y).inv = 𝟙 (X ⊗ Y) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+example : (β_ X Y).inv ≫ (β_ X Y).hom = 𝟙 (Y ⊗ X) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- `σ₁σ₂σ₁⁻¹ = σ₂⁻¹σ₁σ₂`: a mixed relation, which needs the half twist. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Z Y).inv ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Z Y).inv ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- `normalize braided` uses the same decision. -/
+example : (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom ≫
+      (α_ Y Z X).inv ≫ (β_ Z Y).inv ▷ X ≫ (α_ Z Y X).hom =
+    X ◁ (β_ Z Y).inv ≫ (α_ X Z Y).inv ≫ (β_ X Z).hom ▷ Y ≫ (α_ Z X Y).hom ≫
+      Z ◁ (β_ X Y).hom := by
+  diagram conventional using BraidedMonoidal
+    normalize braided
+
+/-- Compound strands are expanded first: `β_{X⊗Y,Z}` followed by its inverse. -/
+example : (β_ (X ⊗ Y) Z).hom ≫ (β_ (X ⊗ Y) Z).inv = 𝟙 _ := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- `σ₁σ₂⁻¹ ≠ σ₂⁻¹σ₁`, on one object.
 /--
-error: diagram [unsupported/decide]: no decision in `braided`: the two sides are not equal up to interchange and Yang–Baxter moves (1 diagram(s) in the class), but they are not pure braids of one sign, and naturality, hexagons and cancellation of crossings are not searched
+error: diagram [decide/refuted]: the two sides are different braids: Artin's action on the free group differs (checked by `Diagram.Decide.BraidGroup.not_equiv_of_refutes`), so they are not equal in the free braided monoidal category
 -/
 #guard_msgs in
-example : (β_ X Y).hom ≫ (β_ X Y).inv = 𝟙 (X ⊗ Y) := by
+example : (α_ X X X).inv ≫ (β_ X X).hom ▷ X ≫ (α_ X X X).hom ≫ X ◁ (β_ X X).inv =
+    X ◁ (β_ X X).inv ≫ (α_ X X X).inv ≫ (β_ X X).hom ▷ X ≫ (α_ X X X).hom := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+/-- Four strands with three inverse crossings: `σ₃σ₂⁻¹σ₁⁻¹σ₂σ₁σ₂σ₃⁻¹ = σ₁`. -/
+example : X ◁ X ◁ (β_ X X).hom ⊗≫ X ◁ (β_ X X).inv ▷ X ⊗≫ (β_ X X).inv ▷ X ▷ X ⊗≫
+    X ◁ (β_ X X).hom ▷ X ⊗≫ (β_ X X).hom ▷ X ▷ X ⊗≫ X ◁ (β_ X X).hom ▷ X ⊗≫
+    X ◁ X ◁ (β_ X X).inv =
+    𝟙 (X ⊗ X ⊗ X ⊗ X) ⊗≫ (β_ X X).hom ▷ X ▷ X ⊗≫ 𝟙 (X ⊗ X ⊗ X ⊗ X) := by
+  diagram conventional using BraidedMonoidal
+    decide braided
+
+-- Naturality of the crossing is not searched: with another atom, no decision.
+/--
+error: diagram [unsupported/decide]: no decision in `braided`: the two sides are not equal up to interchange and Yang–Baxter moves (1 diagram(s) in the class), but they are not braids of single strands, and naturality of crossings, hexagons and cancellation of crossings are not searched
+-/
+#guard_msgs in
+example (f : X ⟶ Y) : f ▷ Z ≫ (β_ Y Z).hom = (β_ X Z).hom ≫ Z ◁ f := by
   diagram conventional using BraidedMonoidal
     decide braided
 

@@ -24,6 +24,8 @@ offset and its atom).  It searches the interchange class of the left side breadt
 crossing of single strands of the majority sign as the crossing atom of `Diagram.Decide.Braid`,
 adding Yang–Baxter moves (`ybRule`, `rewriteBlock`).  It is complete when both sides are pure
 braids of one sign (the positive braid monoid); otherwise a negative answer is inconclusive.
+Braids of single strands with crossings of both signs are decided by `decideBraidWords`
+(`Diagram.Conventional.BraidDecide`), which `decide braided` tries first.
 
 `planarNormalize e` rewrites `e` to the least diagram of its class (`Planar.key` order), the
 canonical form of `Planar.nf`, falling back to the bubble form `exchangeNormalize` for a class
@@ -203,8 +205,8 @@ def decideLayered (lhs rhs : Expr) (braid? : Option Bool := none) : MetaM Decisi
         right side (certificate checked by `Diagram.Decide.Braid.not_equiv_of_refutes`)"
     else
       return .inconclusive m!"the two sides are not equal up to interchange and Yang–Baxter \
-        moves ({n} diagram(s) in the class), but they are not pure braids of one sign, and \
-        naturality, hexagons and cancellation of crossings are not searched"
+        moves ({n} diagram(s) in the class), but they are not braids of single strands, and \
+        naturality of crossings, hexagons and cancellation of crossings are not searched"
 
 /-- The sign of the first crossing of single strands in `e` (positive if none). -/
 def crossingSign (e : Expr) : MetaM Bool := do
