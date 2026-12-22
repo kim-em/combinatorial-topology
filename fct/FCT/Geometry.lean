@@ -46,6 +46,7 @@ public import FCT.Geometry.BoundaryCharts
 public import FCT.Geometry.ThinShellable
 public import FCT.Geometry.RayCertificate
 public import FCT.Geometry.ApexCertificate
+public import FCT.Geometry.IntCertificate
 
 /-!
 # Geometric FCT
@@ -111,5 +112,5 @@ refuting thinness without the adjoined bottom and top (`FCT.Geometry.ThinShellab
 Tau Ceti); and ray certificates, vertex vectors whose facets are separated pairwise or in convex
 position, making a linear cone injective on rays (`FCT.Geometry.RayCertificate`, importing only
 Mathlib), which at a cell of total dimension `0` make the lower link a standard sphere pair, by
-invariance of domain on the open cube (`FCT.Geometry.ApexCertificate`).
+invariance of domain on the open cube (`FCT.Geometry.ApexCertificate`), with integer forms of the certificates (`FCT.Geometry.IntCertificate`).
 -/
