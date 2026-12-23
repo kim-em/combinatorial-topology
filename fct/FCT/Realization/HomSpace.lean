@@ -31,11 +31,11 @@ continuous maps between their stages, each with the compact-open topology.
   trusses is the image of a point of the singular hom space. The fibres of `etrsSing` over
   singular truss maps are nonempty.
 
-The local constancy rests on `MeshFamily.Hom.eventually_tot_eq`. Near any map of closed families,
-every nearby singular map sends a given point to the same stratum. If the image point is
-regular, or the point is singular, this follows from the continuity of the cuts over a stratum. If a
-regular point goes to a singular one, then so do the two cuts bracketing it in its fibre, and these
-stay put; the image of the point is then squeezed between them.
+The local constancy rests on `MeshFamily.Hom.eventually_tot_eq`. Near any map out of a family
+with closed fibres, every nearby singular map sends a given point to the same stratum. If the image
+point is regular, or the point is singular, this follows from the continuity of the cuts over a
+stratum. If a regular point goes to a singular one, then so do the two cuts bracketing it in its
+fibre, and these stay put; the image of the point is then squeezed between them.
 -/
 
 @[expose] public section
@@ -55,7 +55,7 @@ namespace MeshFamily
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} {F : MeshFamily σ}
 
 /-- A point strictly between two consecutive cuts has the height of the interval between them. -/
-lemma height_eq_of_between {b : B} {y : ℝ} {j : ℕ} (hj : j < F.ncut (σ b)) (hj0 : 1 ≤ j)
+lemma height_eq_two_mul_of_between {b : B} {y : ℝ} {j : ℕ} (hj : j < F.ncut (σ b)) (hj0 : 1 ≤ j)
     (h₁ : F.cut (σ b) (j - 1) b < y) (h₂ : y < F.cut (σ b) j b) : F.height b y = 2 * j := by
   have e₁ := (F.cut_le_iff_height (b := b) (y := y) (j := j - 1) (by omega)).not
   have e₂ := (F.cut_le_iff_height (b := b) (y := y) (j := j) hj).not
@@ -77,6 +77,31 @@ lemma between_of_height {b : B} {y : ℝ} (hcl : F.loClosed (σ b) ∧ F.hiClose
   · rw [← not_le, F.le_cut_iff_height (by omega)]; omega
   · rw [← not_le, F.cut_le_iff_height hj.2]; omega
 
+/-- A point has height `2 * j` exactly when it lies above the cut `j - 1` and below the cut `j`,
+as far as these exist. -/
+lemma height_eq_two_mul_iff {b : B} {y : ℝ} {j : ℕ} (hj : j ≤ F.ncut (σ b)) :
+    F.height b y = 2 * j ↔
+      (1 ≤ j → F.cut (σ b) (j - 1) b < y) ∧ (j < F.ncut (σ b) → y < F.cut (σ b) j b) := by
+  constructor
+  · intro h
+    refine ⟨fun hj0 ↦ ?_, fun hj1 ↦ ?_⟩
+    · rw [← not_le, F.le_cut_iff_height (by omega)]; omega
+    · rw [← not_le, F.cut_le_iff_height hj1]; omega
+  · rintro ⟨h₁, h₂⟩
+    have e₁ : 2 * j ≤ F.height b y := by
+      rcases Nat.eq_zero_or_pos j with h0 | h0
+      · omega
+      · have := (F.le_cut_iff_height (b := b) (y := y) (j := j - 1) (by omega)).not.1
+          (not_le.2 (h₁ h0))
+        omega
+    have e₂ : F.height b y ≤ 2 * j := by
+      rcases hj.lt_or_eq with h1 | h1
+      · have := (F.cut_le_iff_height (b := b) (y := y) h1).not.1 (not_le.2 (h₂ h1))
+        omega
+      · have := height_le_two_ncut (F := F) b y
+        omega
+    omega
+
 /-- A point of the total space is singular exactly when its height is odd. -/
 lemma isSing_tot_iff_odd (z : F.total) : F.IsSing (F.tot z) ↔ (F.tot z).2 % 2 = 1 := by
   constructor
@@ -86,9 +111,9 @@ lemma isSing_tot_iff_odd (z : F.total) : F.IsSing (F.tot z) ↔ (F.tot z).2 % 2 
       change (F.tot z).2 = _; omega
     exact ⟨_, (F.height_eq_odd_iff.1 hh).1, by change F.height z.1.1 z.1.2 = _; exact hh⟩
 
-/-- **Strata near a point of a closed family.** Near a point `q`, points over the same base
-stratum lie in the stratum of `q`, if `q` is regular, or if they are singular themselves. -/
-theorem eventually_tot_eq (hcl : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b)) (q : F.total) :
+/-- **Strata near a point of a family.** Near a point `q`, points over the same base stratum lie
+in the stratum of `q`, if `q` is regular, or if they are singular themselves. -/
+theorem eventually_tot_eq (q : F.total) :
     ∀ᶠ q' in 𝓝 q, σ q'.1.1 = σ q.1.1 → (F.IsSing (F.tot q') ∨ ¬ F.IsSing (F.tot q)) →
       F.tot q' = F.tot q := by
   set s := σ q.1.1 with hs
@@ -125,24 +150,35 @@ theorem eventually_tot_eq (hcl : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b))
       exact hq' hq's i (Finset.mem_range.2 hi') hij (by rw [hiy]; ring)
     subst hij
     exact Prod.ext hq's' (hiq.trans hjq.symm)
-  · -- `q` is regular, strictly between two cuts; nearby points over `s` stay between them
+  · -- `q` is regular, between two consecutive cuts (as far as they exist); nearby points over
+    -- `s` stay between them
     have hodd : (F.tot q).2 % 2 = 0 := by
       by_contra h; exact hq ((isSing_tot_iff_odd q).2 (by omega))
     obtain ⟨j, hjq⟩ : ∃ j, F.height q.1.1 q.1.2 = 2 * j := ⟨(F.tot q).2 / 2, by
       change (F.tot q).2 = _; omega⟩
-    obtain ⟨hj0, hj, h₁, h₂⟩ :=
-      between_of_height (hcl q.1.1) (show q.1.2 ∈ F.supp q.1.1 from q.2) hjq
-    have e₁ : ∀ᶠ q' in 𝓝[A] q, 0 < q'.1.2 - F.cut s (j - 1) q'.1.1 :=
-      (hy.continuousAt.continuousWithinAt.sub
-        (hcut _ (by rw [hs]; omega))).tendsto.eventually_const_lt (by simpa using h₁)
-    have e₂ : ∀ᶠ q' in 𝓝[A] q, 0 < F.cut s j q'.1.1 - q'.1.2 :=
-      ((hcut _ hj).sub hy.continuousAt.continuousWithinAt).tendsto.eventually_const_lt
-        (by simpa using h₂)
+    have hjn : j ≤ F.ncut s := by
+      have := height_le_two_ncut (F := F) q.1.1 q.1.2
+      change j ≤ F.ncut (σ q.1.1)
+      omega
+    obtain ⟨h₁, h₂⟩ := (height_eq_two_mul_iff hjn).1 hjq
+    have e₁ : ∀ᶠ q' in 𝓝[A] q, 1 ≤ j → 0 < q'.1.2 - F.cut s (j - 1) q'.1.1 := by
+      by_cases hj0 : 1 ≤ j
+      · exact ((hy.continuousAt.continuousWithinAt.sub
+          (hcut _ (by omega))).tendsto.eventually_const_lt (by simpa using h₁ hj0)).mono
+          fun _ h _ ↦ h
+      · exact Eventually.of_forall fun _ h ↦ absurd h hj0
+    have e₂ : ∀ᶠ q' in 𝓝[A] q, j < F.ncut s → 0 < F.cut s j q'.1.1 - q'.1.2 := by
+      by_cases hj1 : j < F.ncut s
+      · exact (((hcut _ hj1).sub hy.continuousAt.continuousWithinAt).tendsto.eventually_const_lt
+          (by simpa using h₂ hj1)).mono fun _ h _ ↦ h
+      · exact Eventually.of_forall fun _ h ↦ absurd h hj1
     filter_upwards [eventually_nhdsWithin_iff.1 (e₁.and e₂)] with q' hq' hq's _
     obtain ⟨e₁, e₂⟩ := hq' hq's
     have hq's' : σ q'.1.1 = s := hq's
-    have hh := height_eq_of_between (F := F) (b := q'.1.1) (y := q'.1.2) (j := j) (by rwa [hq's'])
-      hj0 (by rw [hq's']; linarith) (by rw [hq's']; linarith)
+    have hh : F.height q'.1.1 q'.1.2 = 2 * j := by
+      refine (height_eq_two_mul_iff (by rw [hq's']; exact hjn)).2 ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+      · rw [hq's']; linarith [e₁ h]
+      · rw [hq's'] at h ⊢; linarith [e₂ h]
     exact Prod.ext hq's' (hh.trans hjq.symm)
 
 /-! ### Singular maps of families -/
@@ -188,12 +224,12 @@ lemma cut_mem_total (z : F.total) {i : ℕ} (hi : i < F.ncut (σ z.1.1)) :
     (z.1.1, F.cut (σ z.1.1) i z.1.1) ∈ F.total :=
   F.cut_mem z.1.1 hi
 
-/-- **Strata of images near a map** (DD Prop 4.81, the local step). Let `c` be a map of families
+/-- **Strata of images near a map** (DD Prop 4.81, the local step). Let `c` be a map out of a family
 with closed fibres. Near `c`, in the compact-open topology, every singular
 map over a base map that keeps the stratum of the base point of `z` sends `z` to the stratum of
 `c z`. -/
 theorem Hom.eventually_tot_eq (hF : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b))
-    (hF' : ∀ b, F'.loClosed (σ' b) ∧ F'.hiClosed (σ' b)) {f : StratMap σ σ'} (c : Hom F F' f)
+    {f : StratMap σ σ'} (c : Hom F F' f)
     (z : F.total) :
     ∀ᶠ e in 𝓝 c.cmap, ∀ (g : StratMap σ σ') (d : Hom F F' g), d.IsSingular → d.cmap = e →
       σ' (g.toFun z.1.1) = σ' (f.toFun z.1.1) → F'.tot (d.toFun z) = F'.tot (c.toFun z) := by
@@ -202,7 +238,7 @@ theorem Hom.eventually_tot_eq (hF : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ 
       (F'.IsSing (F'.tot (e w)) ∨ ¬ F'.IsSing (F'.tot (c.toFun w))) →
         F'.tot (e w) = F'.tot (c.toFun w) := fun w ↦
     ((continuous_eval_const w).tendsto c.cmap).eventually
-      (MeshFamily.eventually_tot_eq hF' (c.toFun w))
+      (MeshFamily.eventually_tot_eq (c.toFun w))
   -- the base point of an image
   have hbase : ∀ (g : StratMap σ σ') (d : Hom F F' g) (w : F.total), w.1.1 = z.1.1 →
       σ' (g.toFun z.1.1) = σ' (f.toFun z.1.1) → σ' (d.toFun w).1.1 = σ' (c.toFun w).1.1 := by
@@ -258,7 +294,7 @@ theorem Hom.eventually_tot_eq (hF : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ 
     have hlo := F.lo_le_of_mem (F.cut_mem b (i := i - 1) (by omega))
     have hhi := F.le_hi_of_mem (F.cut_mem b hi)
     refine ⟨⟨(b, y), Or.inl (by linarith), Or.inl (by linarith)⟩, Prod.ext rfl ?_, rfl⟩
-    exact height_eq_of_between hi hi0 hy₁ hy₂
+    exact height_eq_two_mul_of_between hi hi0 hy₁ hy₂
   have hzt : F.tot z = (σ b, 2 * i) := Prod.ext rfl hiz
   have hc₁ : F'.tot (c.toFun z₁) = F'.tot (c.toFun z) := by
     refine hsheet z₁ rfl ?_
@@ -291,14 +327,13 @@ theorem Hom.eventually_tot_eq (hF : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ 
   exact F'.tot_eq_sing_iff.2 ⟨hbz, by exact hk, le_antisymm hm₂ hm₁⟩
 
 /-- **The strata of all images near a map.** Over a base with finitely many strata, near a map `c`
-of families with closed fibres, every singular map over a base map that keeps
+out of a family with closed fibres, every singular map over a base map that keeps
 all base strata sends every point to the stratum of its image under `c`. -/
 theorem Hom.eventually_forall_tot_eq [Finite (FPos σ)]
-    (hF : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b))
-    (hF' : ∀ b, F'.loClosed (σ' b) ∧ F'.hiClosed (σ' b)) {f : StratMap σ σ'} (c : Hom F F' f) :
+    (hF : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b)) {f : StratMap σ σ'} (c : Hom F F' f) :
     ∀ᶠ e in 𝓝 c.cmap, ∀ (g : StratMap σ σ') (d : Hom F F' g), d.IsSingular → d.cmap = e →
       (∀ b, σ' (g.toFun b) = σ' (f.toFun b)) → ∀ z, F'.tot (c.toFun z) = F'.tot (d.toFun z) := by
-  have hall := eventually_all.2 fun t : FPos F.tot ↦ c.eventually_tot_eq hF hF' t.2.some
+  have hall := eventually_all.2 fun t : FPos F.tot ↦ c.eventually_tot_eq hF t.2.some
   filter_upwards [hall] with e he g d hd hde hg z
   set t : FPos F.tot := ⟨F.tot z, z, rfl⟩
   have hw : F.tot t.2.some = F.tot z := t.2.some_mem
@@ -368,20 +403,20 @@ def Hom.LabEq : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Typ
     (∀ z, MeshFamily.tot _ (c.toFun z) = MeshFamily.tot _ (d.toFun z)) ∧ Hom.LabEq h k
 
 /-- **The strata of images are locally constant on singular maps** (DD Prop 4.81, closed case).
-Near any map `h` of closed mesh towers, over a base with finitely many strata, every
+Near any map `h` out of a closed mesh tower, over a base with finitely many strata, every
 singular map over a base map that keeps the base strata sends every point of every stage to the
 stratum of its image under `h`. -/
 theorem Hom.eventually_labEq : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Finite (FPos σ)] → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} →
     {σ' : B' → S'} → {T : MeshTower n σ} → {T' : MeshTower n σ'} → T.IsClosedTower →
-    T'.IsClosedTower → {f : StratMap σ σ'} → (h : T.Hom T' f) →
+    {f : StratMap σ σ'} → (h : T.Hom T' f) →
     ∀ᶠ e in 𝓝 h.data, ∀ (g : StratMap σ σ') (k : T.Hom T' g), k.IsSingular → k.data = e →
       (∀ b, σ' (g.toFun b) = σ' (f.toFun b)) → h.LabEq k
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => Eventually.of_forall fun _ _ _ _ _ _ ↦
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => Eventually.of_forall fun _ _ _ _ _ _ ↦
     trivial
-  | _ + 1, _, _, _, _, _, _, _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ => by
-    have E₁ := MeshFamily.Hom.eventually_forall_tot_eq hF.2 hF'.2 c
-    have E₂ := Hom.eventually_labEq hT hT' h
+  | _ + 1, _, _, _, _, _, _, _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨hF, hT⟩, _, ⟨c, h⟩ => by
+    have E₁ := MeshFamily.Hom.eventually_forall_tot_eq hF.2 c
+    have E₂ := Hom.eventually_labEq hT h
     have E := E₁.prod_mk E₂
     rw [← nhds_prod_eq] at E
     refine E.mono ?_
@@ -542,7 +577,7 @@ theorem isLocallyConstant_etrsSing [Finite (FPos σ)] (hT : T.IsClosedTower)
   rw [IsLocallyConstant.iff_eventually_eq]
   intro x
   obtain ⟨h, -, hx⟩ := x.2
-  have E := Hom.eventually_labEq hT hT' h
+  have E := Hom.eventually_labEq hT h
   rw [hx] at E
   filter_upwards [(continuous_subtypeVal.tendsto x).eventually E] with y hy
   obtain ⟨k, hk, hky⟩ := y.2

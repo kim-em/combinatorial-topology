@@ -21,9 +21,11 @@ So the straight-line homotopy contracts each nonempty fibre.
   every singular map of fundamental trusses is contractible, in particular weakly contractible
   (DD Prop 4.99 at `n = 1`).
 
-The case `n ≥ 2` needs the lifting of fillers through the higher stages, whose base maps move along
-the homotopy (DD Prop 4.102, by the family version of the bundle isomorphism, DD Obs 4.97). It is
-not formalized here.
+The case `n ≥ 2` needs the lifting of homotopies through the higher stages, whose base maps move
+along the homotopy (DD Prop 4.102, by the family version of the bundle isomorphism, DD Obs 4.97).
+It is `MeshTower.exists_lift` (FCT/Realization/HomLift.lean), and the contractibility of all
+fibres is `MeshTower.contractibleSpace_singFib` and `contractibleSpace_singFib_nmesh`
+(FCT/Realization/HomContract.lean).
 -/
 
 @[expose] public section
