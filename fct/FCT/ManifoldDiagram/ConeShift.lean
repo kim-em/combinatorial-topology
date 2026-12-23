@@ -21,6 +21,10 @@ that model and transfers framed conicality from it.
   (`framedConicalAt_cubeIter_of_pointCell`).  **`NMesh.exists_apex_coneMesh`** names the apex,
   and **`NMesh.exists_starRegion_coneMesh`** gives the star-shaped open star of the apex in flat
   coordinates (radiality at the apex, from `exists_starRegion_of_linModel`).
+* **`NMesh.exists_framedHomeo_of_hom_cone`**: an endpoint-preserving coarsening `d` of the entrance
+  path truss of an open mesh `N` onto the `k`-fold shift of the rebased tower of a stratified open
+  cone `U` gives a framed homeomorphism of the supports of `N` onto those of `𝕀ᵏ × coneMesh U`,
+  along which the labels of `U` read through `d` are the model stratification.
 * **`NMesh.framedConicalAt_of_hom_cone`**: let `d` be an endpoint-preserving coarsening of the
   entrance path truss of an open mesh `N` onto the `k`-fold shift of the rebased tower of a
   stratified open cone `U`, and let the strata of `g` be read off the labels of `U` through `d`.
@@ -398,29 +402,24 @@ theorem coneIsoIter_cellOf (hT : (coneTower β U).IsOpen) : (k : ℕ) →
 def coneLabIter (k : ℕ) (e : ((coneTower β U).unitsCons k).top) : C :=
   coneLab β U (cast (congrArg (fun X : PartOrd.{0} => (X : Type)) (Tower.top_unitsCons _ k)) e)
 
-/-- **Framed conicality from a coarsening onto `O𝕋ᵏ × cone`** (MD arXiv:2208.13758, Thm. 2.3.3,
-"combinatorially conical ⇒ framed conical", the geometric half).  Let `U` be a labelled tower with
-a top cell `u` singular at every level and alone in its stratum (a stratified open cone), and let
-`d` be an endpoint-preserving coarsening of the entrance path truss of an open `(m + k + 1)`-mesh
-`N` onto `O𝕋ᵏ × U` (rebased to the point).  If the strata of `g` are read off the labels of `U`
-through `d`, then `g` is framed conical at every point whose cell carries the label of `u`.
+/-- **A coarsening onto `O𝕋ᵏ × cone` gives a framed chart onto `𝕀ᵏ × coneMesh`**, reading the
+labels of `U` (MD arXiv:2208.13758, Thm. 2.3.3, "combinatorially conical ⇒ framed conical", the
+chart of the proof).  Let `d` be an endpoint-preserving coarsening of the entrance path truss of an
+open `(m + k + 1)`-mesh `N` onto `O𝕋ᵏ × U` (rebased to the point).  Then the rebased tower of `U`
+is open, and there is a framed homeomorphism `E` of the supports of `N` onto those of
+`𝕀ᵏ × coneMesh U` along which the labels of `U` read through `d` become the stratification
+`cubeStratIter k (coneStrat β U)` of the model.
 
-The mesh `N` and the model `𝕀ᵏ × coneMesh U` coarsen onto the same truss tower, so their supports
-are framed homeomorphic matching cells (`exists_framedHomeo_of_homs`); the model is framed conical
-along `𝕀ᵏ × apex` (`framedConicalAt_coneMesh_cubeIter`). -/
-theorem framedConicalAt_of_hom_cone (u : U.top) (hu0 : ∀ i, U.tower.dimSig u i = 0)
-    (huo : U.IsOwnStratum u) (k : ℕ) (N : NMesh (m + k + 1)) (hO : N.IsOpenTower)
+The mesh `N` and the model coarsen onto the same truss tower, so their supports are framed
+homeomorphic matching cells (`exists_framedHomeo_of_homs`). -/
+theorem exists_framedHomeo_of_hom_cone (k : ℕ) (N : NMesh (m + k + 1)) (hO : N.IsOpenTower)
     {Z : ∀ j : Fin (m + k + 1 + 1), Set (Fin j → ℝ)}
     (hZ : ∀ (j : Fin (m + k + 1 + 1)) (v : Fin j → ℝ), N.Mem j ((), v) ↔ v ∈ Z j)
-    {I : Type*} (g : Z (Fin.last (m + k + 1)) → I)
     (d : (ETrsGen N (N.hasEntrBundlesOpen hO)).Hom ((coneTower β U).unitsCons k) OrderHom.id)
-    (hdc : d.IsCoarsening) (hde : d.IsEndPres)
-    (hg : ∀ v v', g v = g v' ↔
-      coneLabIter k (d.top (cellOf N _ ((N.zHomeo hZ).symm v))) =
-        coneLabIter k (d.top (cellOf N _ ((N.zHomeo hZ).symm v'))))
-    (v₀ : Z (Fin.last (m + k + 1)))
-    (hv₀ : coneLabIter k (d.top (cellOf N _ ((N.zHomeo hZ).symm v₀))) = U.label.obj u) :
-    FramedConicalAt Z g v₀ := by
+    (hdc : d.IsCoarsening) (hde : d.IsEndPres) :
+    ∃ (_ : (coneTower β U).IsOpen) (E : FramedHomeo Z (cubeSuppIter k (coneSupp β U))),
+      ∀ v, cubeStratIter k (coneStrat β U) (E.e _ v) =
+        coneLabIter k (d.top (cellOf N _ ((N.zHomeo hZ).symm v))) := by
   have hΦ := N.hasEntrBundlesOpen hO
   have hTk : ((coneTower β U).unitsCons k).IsOpen :=
     Tower.Hom.isOpen_of_isCoarsening d hdc Function.surjective_id (isOpen_ETrsGen N hO hΦ)
@@ -440,16 +439,37 @@ theorem framedConicalAt_of_hom_cone (u : U.top) (hu0 : ∀ i, U.tower.dimSig u i
     (Tower.regEndsMono_of_isOpen _ hTk) d hdc hde d₂
     (Tower.Hom.isCoarsening_cast rfl (Tower.Iso.isCoarsening_toHom J))
     (Tower.Hom.isEndPres_cast rfl (Tower.Iso.isEndPres_toHom J))
-  -- the model labels at the image of a point are the labels read through `d`
-  have hlab : ∀ v, cubeStratIter k (coneStrat β U) (E.e _ v) =
-      coneLabIter k (d.top (cellOf N _ ((N.zHomeo hZ).symm v))) := by
-    intro v
-    rw [cubeStratIter_apply, ← hE v]
-    change _ = coneLabIter k ((J.toHom.cast rfl).top _)
-    rw [Tower.Hom.top_cast, Tower.Iso.top_toHom]
-    unfold coneLabIter
-    rw [coneIsoIter_cellOf hT k (E.e _ v)]
-    rfl
+  refine ⟨hT, E, fun v => ?_⟩
+  rw [cubeStratIter_apply, ← hE v]
+  change _ = coneLabIter k ((J.toHom.cast rfl).top _)
+  rw [Tower.Hom.top_cast, Tower.Iso.top_toHom]
+  unfold coneLabIter
+  rw [coneIsoIter_cellOf hT k (E.e _ v)]
+  rfl
+
+/-- **Framed conicality from a coarsening onto `O𝕋ᵏ × cone`** (MD arXiv:2208.13758, Thm. 2.3.3,
+"combinatorially conical ⇒ framed conical", the geometric half).  Let `U` be a labelled tower with
+a top cell `u` singular at every level and alone in its stratum (a stratified open cone), and let
+`d` be an endpoint-preserving coarsening of the entrance path truss of an open `(m + k + 1)`-mesh
+`N` onto `O𝕋ᵏ × U` (rebased to the point).  If the strata of `g` are read off the labels of `U`
+through `d`, then `g` is framed conical at every point whose cell carries the label of `u`.
+
+The chart is `exists_framedHomeo_of_hom_cone`; the model is framed conical along `𝕀ᵏ × apex`
+(`framedConicalAt_coneMesh_cubeIter`). -/
+theorem framedConicalAt_of_hom_cone (u : U.top) (hu0 : ∀ i, U.tower.dimSig u i = 0)
+    (huo : U.IsOwnStratum u) (k : ℕ) (N : NMesh (m + k + 1)) (hO : N.IsOpenTower)
+    {Z : ∀ j : Fin (m + k + 1 + 1), Set (Fin j → ℝ)}
+    (hZ : ∀ (j : Fin (m + k + 1 + 1)) (v : Fin j → ℝ), N.Mem j ((), v) ↔ v ∈ Z j)
+    {I : Type*} (g : Z (Fin.last (m + k + 1)) → I)
+    (d : (ETrsGen N (N.hasEntrBundlesOpen hO)).Hom ((coneTower β U).unitsCons k) OrderHom.id)
+    (hdc : d.IsCoarsening) (hde : d.IsEndPres)
+    (hg : ∀ v v', g v = g v' ↔
+      coneLabIter k (d.top (cellOf N _ ((N.zHomeo hZ).symm v))) =
+        coneLabIter k (d.top (cellOf N _ ((N.zHomeo hZ).symm v'))))
+    (v₀ : Z (Fin.last (m + k + 1)))
+    (hv₀ : coneLabIter k (d.top (cellOf N _ ((N.zHomeo hZ).symm v₀))) = U.label.obj u) :
+    FramedConicalAt Z g v₀ := by
+  obtain ⟨hT, E, hlab⟩ := exists_framedHomeo_of_hom_cone k N hO hZ d hdc hde
   have hfg : ∀ v v', g v = g v' ↔ cubeStratIter k (coneStrat β U) (E.e _ v) =
       cubeStratIter k (coneStrat β U) (E.e _ v') := fun v v' => by
     rw [hlab, hlab]

@@ -29,5 +29,6 @@ public import FCT.ManifoldDiagram.TameConical
 public import FCT.ManifoldDiagram.TameStar
 public import FCT.ManifoldDiagram.TameOne
 public import FCT.ManifoldDiagram.BoxStar
+public import FCT.ManifoldDiagram.TameCone
 
 /-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
