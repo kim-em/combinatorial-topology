@@ -166,24 +166,25 @@ namespace NMesh
 
 variable {n : ℕ}
 
-/-- **A mesh that is linear in barycentric coordinates is framed conical at a point cell alone in
-its stratum below it.**  Let the top total space of an open `n`-mesh `N` have a partial cellular
-model `Φ` in `|Δ D|` with flat coordinates `Σ_d Φ(z)_d • H d`, let `g` be constant on the cells of
-`N`, and let the cell of `w₀` be the single point `w₀`, with no cell below it in the stratum of
-`w₀`.  Then `g` is framed conical at `w₀`: the open star of the vertex of `w₀` is star-shaped in
-flat coordinates, and the contraction towards the vertex keeps cells. -/
-theorem framedConicalAt_of_linModel (N : NMesh n) (hO : N.IsOpenTower) {D : Type*}
+/-- **The open star of a point cell of a linear mesh is star-shaped, with cells kept by the
+contraction** (the conical structure of a classifying mesh at a vertex).  Let the top total space
+of an open `n`-mesh `N` have a partial cellular model `Φ` in `|Δ D|` with flat coordinates
+`Σ_d Φ(z)_d • H d`, and let the cell of `w₀` be the single point `w₀`.  Then there is an open
+neighbourhood `V` of the flat coordinates `c` of `w₀` (the open star of the vertex of `w₀`), made of
+points of cells below the cell of `w₀`, such that the contraction `c + l • (v - c)`, `0 < l ≤ 1`,
+stays in `V` and keeps the cell. -/
+theorem exists_starRegion_of_linModel (N : NMesh n) (hO : N.IsOpenTower) {D : Type*}
     [PartialOrder D] [Fintype D] [DecidableEq D] {A : Set D} (Φ : PCellModel N.topStrat D A)
     (H : D → Fin n → ℝ) (hlin : ∀ z, (N.topFlat z).1.2 = ∑ d, coords (Φ.φ z) d • H d)
     {W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
-    (hW : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N.Mem k ((), v) ↔ v ∈ W k) {I : Type*}
-    (g : W (Fin.last n) → I)
-    (hg : ∀ w w', FPos.of N.topStrat w = FPos.of N.topStrat w' →
-      g (N.zHomeo hW w) = g (N.zHomeo hW w'))
-    (w₀ : N.TopSp) (hpt : ∀ w, FPos.of N.topStrat w = FPos.of N.topStrat w₀ → w = w₀)
-    (hown : ∀ w, FPos.of N.topStrat w ≤ FPos.of N.topStrat w₀ →
-      g (N.zHomeo hW w) = g (N.zHomeo hW w₀) → FPos.of N.topStrat w = FPos.of N.topStrat w₀) :
-    FramedConicalAt W g (N.zHomeo hW w₀) := by
+    (hW : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N.Mem k ((), v) ↔ v ∈ W k)
+    (w₀ : N.TopSp) (hpt : ∀ w, FPos.of N.topStrat w = FPos.of N.topStrat w₀ → w = w₀) :
+    ∃ V : Set (Fin n → ℝ), IsOpen V ∧ (N.zHomeo hW w₀).1 ∈ V ∧
+      (∀ v ∈ V, ∃ w, (N.zHomeo hW w).1 = v ∧ FPos.of N.topStrat w ≤ FPos.of N.topStrat w₀) ∧
+      ∀ w, (N.zHomeo hW w).1 ∈ V → ∀ l : ℝ, 0 < l → l ≤ 1 →
+        ∃ w', (N.zHomeo hW w').1 =
+            (N.zHomeo hW w₀).1 + l • ((N.zHomeo hW w).1 - (N.zHomeo hW w₀).1) ∧
+          (N.zHomeo hW w').1 ∈ V ∧ FPos.of N.topStrat w' = FPos.of N.topStrat w := by
   classical
   set t := OrdReal.leastVertex (Φ.φ w₀) with ht
   have htA : t ∈ A := Φ.leastVertex_mem w₀
@@ -218,22 +219,20 @@ theorem framedConicalAt_of_linModel (N : NMesh n) (hO : N.IsOpenTower) {D : Type
       refine ⟨N.zHomeo hW w, ?_, rfl⟩
       change (N.zHomeo hW).symm (N.zHomeo hW w) ∈ O
       rwa [Homeomorph.symm_apply_apply]
+  have hVO : ∀ w, fl w ∈ V → w ∈ O := fun w hw => by
+    obtain ⟨w', hw', he⟩ := (hV _).1 hw
+    rwa [← (N.zHomeo hW).injective (Subtype.ext he)]
   have hVo : IsOpen V := (isOpen_supp_last N hO hW).isOpenMap_subtypeVal _
     (hOo.preimage (N.zHomeo hW).symm.continuous)
-  let F : (Fin n → ℝ) → I := fun v => if h : v ∈ W (Fin.last n) then g ⟨v, h⟩ else g (N.zHomeo hW w₀)
-  have hFfl : ∀ w, F (fl w) = g (N.zHomeo hW w) := fun w => by
-    simp only [F, fl, (N.zHomeo hW w).2, ↓reduceDIte]
   have hcell : ∀ w, (Φ.fposIso (FPos.of N.topStrat w) : D) = OrdReal.leastVertex (Φ.φ w) :=
     fun w => Φ.cell_eq (Φ.leastVertex_mem w) (Φ.label w).symm
-  refine framedConicalAt_of_star (projClosed_of_mem hW) (isOpen_supp_last N hO hW) _
-    (N.zHomeo hW w₀).2 V hVo ((hV _).2 ⟨w₀, hw₀O, rfl⟩) ?_ F ?_ ?_ ?_
-  · rintro v ⟨u, -, rfl⟩
-    exact u.2
-  · intro w _
-    simp only [F, w.2, ↓reduceDIte]
-  · intro v hv l hl0 hl1
-    obtain ⟨w, hw, rfl⟩ := (hV v).1 hv
-    obtain ⟨y, hy, hys⟩ := exists_contract (Φ.φ w) (hsupp w hw) hl0 hl1
+  refine ⟨V, hVo, (hV _).2 ⟨w₀, hw₀O, rfl⟩, fun v hv => ?_, fun w hw l hl0 hl1 => ?_⟩
+  · obtain ⟨w, hw, rfl⟩ := (hV v).1 hv
+    refine ⟨w, rfl, ?_⟩
+    rw [← Φ.fposIso.le_iff_le, ← Subtype.coe_le_coe, hcell, hcell, ← ht]
+    exact OrdReal.leastVertex_le _ (hsupp w hw)
+  · have hwO := hVO w hw
+    obtain ⟨y, hy, hys⟩ := exists_contract (Φ.φ w) (hsupp w hwO) hl0 hl1
     have hyA : y ∈ range Φ.φ := by
       rw [Φ.range_eq, mem_cellsOf, leastVertex_eq_of_support_eq hys]
       exact Φ.leastVertex_mem w
@@ -247,20 +246,60 @@ theorem framedConicalAt_of_linModel (N : NMesh n) (hO : N.IsOpenTower) {D : Type
     have hw'O : w' ∈ O := by
       change 0 < coords (Φ.φ w') t
       rw [hw', hy]
-      have hpos : 0 < coords (Φ.φ w) t := hw
+      have hpos : 0 < coords (Φ.φ w) t := hwO
       simp only [↓reduceIte, mul_one]
       nlinarith
     have hlab : FPos.of N.topStrat w' = FPos.of N.topStrat w := Subtype.ext (by
       change N.topStrat w' = N.topStrat w
       rw [Φ.label, Φ.label, hw', leastVertex_eq_of_support_eq hys])
-    rw [← hfl']
-    exact ⟨(hV _).2 ⟨w', hw'O, rfl⟩, by rw [hFfl, hFfl, hg _ _ hlab]⟩
+    exact ⟨w', hfl', (hV _).2 ⟨w', hw'O, rfl⟩, hlab⟩
+
+/-- **A mesh that is linear in barycentric coordinates is framed conical at a point cell alone in
+its stratum below it.**  Let the top total space of an open `n`-mesh `N` have a partial cellular
+model `Φ` in `|Δ D|` with flat coordinates `Σ_d Φ(z)_d • H d`, let `g` be constant on the cells of
+`N`, and let the cell of `w₀` be the single point `w₀`, with no cell below it in the stratum of
+`w₀`.  Then `g` is framed conical at `w₀`: the open star of the vertex of `w₀` is star-shaped in
+flat coordinates, and the contraction towards the vertex keeps cells
+(`exists_starRegion_of_linModel`). -/
+theorem framedConicalAt_of_linModel (N : NMesh n) (hO : N.IsOpenTower) {D : Type*}
+    [PartialOrder D] [Fintype D] [DecidableEq D] {A : Set D} (Φ : PCellModel N.topStrat D A)
+    (H : D → Fin n → ℝ) (hlin : ∀ z, (N.topFlat z).1.2 = ∑ d, coords (Φ.φ z) d • H d)
+    {W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+    (hW : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N.Mem k ((), v) ↔ v ∈ W k) {I : Type*}
+    (g : W (Fin.last n) → I)
+    (hg : ∀ w w', FPos.of N.topStrat w = FPos.of N.topStrat w' →
+      g (N.zHomeo hW w) = g (N.zHomeo hW w'))
+    (w₀ : N.TopSp) (hpt : ∀ w, FPos.of N.topStrat w = FPos.of N.topStrat w₀ → w = w₀)
+    (hown : ∀ w, FPos.of N.topStrat w ≤ FPos.of N.topStrat w₀ →
+      g (N.zHomeo hW w) = g (N.zHomeo hW w₀) → FPos.of N.topStrat w = FPos.of N.topStrat w₀) :
+    FramedConicalAt W g (N.zHomeo hW w₀) := by
+  classical
+  obtain ⟨V, hVo, hcV, hVw, hray⟩ := exists_starRegion_of_linModel N hO Φ H hlin hW w₀ hpt
+  let fl : N.TopSp → Fin n → ℝ := fun w => (N.zHomeo hW w).1
+  have hflinj : ∀ w w', fl w = fl w' → w = w' := fun w w' h =>
+    (N.zHomeo hW).injective (Subtype.ext h)
+  let F : (Fin n → ℝ) → I := fun v => if h : v ∈ W (Fin.last n) then g ⟨v, h⟩ else g (N.zHomeo hW w₀)
+  have hFfl : ∀ w, F (fl w) = g (N.zHomeo hW w) := fun w => by
+    simp only [F, fl, (N.zHomeo hW w).2, ↓reduceDIte]
+  refine framedConicalAt_of_star (projClosed_of_mem hW) (isOpen_supp_last N hO hW) _
+    (N.zHomeo hW w₀).2 V hVo hcV ?_ F ?_ ?_ ?_
+  · intro v hv
+    obtain ⟨w, rfl, -⟩ := hVw v hv
+    exact (N.zHomeo hW w).2
+  · intro w _
+    simp only [F, w.2, ↓reduceDIte]
+  · intro v hv l hl0 hl1
+    obtain ⟨w, rfl, -⟩ := hVw v hv
+    obtain ⟨w', hw', hw'V, hlab⟩ := hray w hv l hl0 hl1
+    change fl w' = fl w₀ + l • (fl w - fl w₀) at hw'
+    change fl w₀ + l • (fl w - fl w₀) ∈ V ∧ F (fl w₀ + l • (fl w - fl w₀)) = F (fl w)
+    rw [← hw']
+    exact ⟨hw'V, by rw [hFfl, hFfl, hg _ _ hlab]⟩
   · intro v hv hFv
-    obtain ⟨w, hw, rfl⟩ := (hV v).1 hv
-    rw [hFfl, show (N.zHomeo hW w₀).1 = fl w₀ from rfl, hFfl] at hFv
-    have hle : FPos.of N.topStrat w ≤ FPos.of N.topStrat w₀ := by
-      rw [← Φ.fposIso.le_iff_le, ← Subtype.coe_le_coe, hcell, hcell, ← ht]
-      exact OrdReal.leastVertex_le _ (hsupp w hw)
+    obtain ⟨w, rfl, hle⟩ := hVw v hv
+    change F (fl w) = F (fl w₀) at hFv
+    rw [hFfl, hFfl] at hFv
+    change fl w = fl w₀
     rw [hpt w (hown w hle hFv)]
 
 variable {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type*} {f : Z (Fin.last n) → I}
