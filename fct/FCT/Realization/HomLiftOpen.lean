@@ -58,7 +58,8 @@ lemma continuousOn_ext₂ {W : Type w'} [TopologicalSpace W] {H : W × X → ℝ
   set e := M.isEmbedding.toHomeomorph
   have hr : ∀ s : (Prod.snd ⁻¹' S : Set (W × OrdReal P)), s.1.2 ∈ range M.φ := fun s ↦
     M.mem_range_of_cellsOf (hS (show s.1.2 ∈ S from s.2))
-  have he : (Prod.snd ⁻¹' S : Set (W × OrdReal P)).domRestrict (fun p : W × OrdReal P ↦ M.ext (fun x ↦ H (p.1, x)) p.2) =
+  have he : (Prod.snd ⁻¹' S : Set (W × OrdReal P)).domRestrict
+      (fun p : W × OrdReal P ↦ M.ext (fun x ↦ H (p.1, x)) p.2) =
       H ∘ fun s ↦ (s.1.1, e.symm ⟨s.1.2, hr s⟩) := by
     funext s
     simp only [Set.domRestrict, Function.comp_apply]
@@ -487,7 +488,8 @@ lemma transportO_mem (p : W × X) {y : ℝ} (hy : y ∈ F'.supp (β p)) :
   have hle := F'.height_le_two_ncut (β p) y
   have hmem : (η p, transportO hB' hL' hA M hβ hη hβg hηg p y) ∈ F'.total := by
     refine mem_total_of_compact_height_mixed hm ?_ ?_
-    · change 2 * F'.loNew (σ' (η p)) ≤ F'.compact.height (η p) (transportP hc hA M hβ hη hβg hηg p y)
+    · change 2 * F'.loNew (σ' (η p)) ≤
+        F'.compact.height (η p) (transportP hc hA M hβ hη hβg hηg p y)
       rw [hh, hs]; omega
     · change F'.compact.height (η p) (transportP hc hA M hβ hη hβg hηg p y) +
         2 * F'.hiNew (σ' (η p)) ≤ 2 * F'.compact.ncut (σ' (η p))
@@ -611,7 +613,8 @@ the two transports are combined fibrewise with the time as weight (`MeshFamily.H
 upper stages are lifted along the resulting homotopy of their base maps. -/
 theorem exists_liftP : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
-    {T : MeshTower n σ} → {T' : MeshTower n σ'} → T.HasPCells.{u, v, w} → T'.IsBundleTower → T'.HasSingularLimits →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → T.HasPCells.{u, v, w} → T'.IsBundleTower →
+    T'.HasSingularLimits →
     {X : Type w'} → [TopologicalSpace X] → (x₀ : X) → {f : X → StratMap σ σ'} →
     (β : X × B → B') → Continuous β → (∀ x b, (f x).toFun b = β (x, b)) → {g : S → S'} →
     (∀ p, σ' (β p) = g (σ p.2)) → (h : ∀ x, T.Hom T' (f x)) → Hom.IsContFam h →
@@ -623,7 +626,8 @@ theorem exists_liftP : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {
       (∀ x, (H (x, 0)).Agree (h x)) ∧ ∀ x, (H (x, 1)).Agree (h x₀)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
     _, _, _ => ⟨fun _ ↦ PUnit.unit, trivial, fun _ ↦ trivial, fun _ ↦ trivial, fun _ ↦ trivial⟩
-  | _ + 1, B, _, _, _, B', _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨⟨P, _, _, _, A, hA, ⟨M⟩⟩, hT⟩, ⟨hB', hBT'⟩, ⟨hL', hLT'⟩, X, _,
+  | _ + 1, B, _, _, _, B', _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨⟨P, _, _, _, A, hA, ⟨M⟩⟩, hT⟩, ⟨hB', hBT'⟩,
+    ⟨hL', hLT'⟩, X, _,
     x₀, f, β, hβ, hfβ, g, hβg, h, ⟨hc, hk⟩, hl, f', Φ, hΦ, hfΦ, hΦg, h0, h1 => by
     have : Nonempty (X × unitInterval) := ⟨(x₀, 0)⟩
     have hl1 : ∀ x q, F'.tot ((Sigma.fst (h x)).toFun q) = F'.tot ((Sigma.fst (h x₀)).toFun q) :=

@@ -10,8 +10,8 @@ combinatorial topology*, Constr 4.2.35 and Prop 4.2.26, AMS numbering).
 
 A **cut pair** `D : CutPair P` is two systems of cuts `f` and `g` over the dual cells of the cells
 of a lower set `A ⊆ P`, so over the open subspace `cellsOf A` of `|Δ P|` (the base): over the
-dual cell of `z ∈ A` there are `n z` strictly increasing cuts.  The cuts `f` extend continuously
-to the closed dual cell `spanned (Ici z)` within the base, the cuts `g` to all of it, and they
+dual cell of `z ∈ A` there are `n z` strictly increasing cuts.  Both systems extend continuously
+to the closed dual cell `spanned (Ici z)` within the base, the cuts `g` are bounded there, and they
 land on cuts of the boundary cells in the base, **with the same index for `f` and for `g`**
 (`CutPair.land`).  This is what the fundamental trusses of two 1-mesh bundles over a cellular
 base see; for closed bundles over a compact base, `A` is everything.
@@ -69,14 +69,15 @@ lemma clamp01_of_mem {t : ℝ} (h₀ : 0 ≤ t) (h₁ : t ≤ 1) : clamp01 t = t
   unfold clamp01; rw [min_eq_left h₁, max_eq_right h₀]
 
 /-- A function continuous over a closed dual cell is bounded on it. -/
-lemma bdd_of_continuousOn [Finite P] {g : OrdReal P → ℝ} {z : P} (hg : ContinuousOn g (spanned (Ici z)))
+lemma bdd_of_continuousOn [Finite P] {g : OrdReal P → ℝ} {z : P}
+    (hg : ContinuousOn g (spanned (Ici z)))
     (S : Set (OrdReal P)) : ∃ B, ∀ x ∈ spanned (Ici z) ∩ S, |g x| ≤ B := by
   obtain ⟨C, hC⟩ := (isCompact_spanned (Ici z)).exists_bound_of_continuousOn hg
   exact ⟨C, fun x hx ↦ by simpa [Real.norm_eq_abs] using hC x hx.1⟩
 
 /-- **Cut pairs** over the dual cells of the cells `A` of `|Δ P|`, a lower set, so that the base
-`cellsOf A` is open.  The first system is only given over the base; the second extends
-continuously to the whole closed dual cells. -/
+`cellsOf A` is open.  Both systems are only given over the base; the second is bounded on each
+closed dual cell. -/
 structure CutPair (P : Type*) [PartialOrder P] where
   /-- The cells of the base. -/
   A : Set P

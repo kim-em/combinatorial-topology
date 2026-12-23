@@ -16,8 +16,9 @@ the radial projection never changes the parameter.
 
 * **`CutFam.continuousOn_Gp`**: the fibre maps `(ζ, x, y) ↦ (D.slice ζ).G x y` are jointly
   continuous over the base.  The proof is that of `CutPair.continuousOn_Gp`, carrying the
-  parameter along; the uniform bound on the lengths of the target intervals becomes a bound
-  near each parameter (`CutFam.exists_bound`, by the tube lemma).
+  parameter along; the bound on the target cuts is asked near each parameter (`CutFam.bdd_g`;
+  for cuts continuous on whole closed dual cells it holds by the tube lemma,
+  `exists_bound_of_continuousOn`).
 * **`CutPair.G_eq_id`**: when both systems of cuts agree, every fibre map is the identity on its
   fibre.
 -/

@@ -38,6 +38,8 @@ public import FCT.Realization.InterpFamily
 public import FCT.Realization.HomLift
 public import FCT.Realization.HomContract
 public import FCT.Realization.HomSpaceOpen
+public import FCT.Realization.HomLiftOpen
+public import FCT.Realization.HomContractOpen
 
 /-! Realization: `n`-mesh towers, their fundamental trusses `ETrs`, and mesh realizations of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, AMS numbering). -/
