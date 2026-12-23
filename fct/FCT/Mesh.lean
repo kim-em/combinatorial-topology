@@ -11,6 +11,7 @@ public import FCT.Mesh.Cells
 public import FCT.Mesh.Unibranch
 public import FCT.Mesh.Lifts
 public import FCT.Mesh.LiftTests
+public import FCT.Mesh.PathLifts
 
 /-! Meshes: framed stratified realizations (Dorn–Douglas, *Framed combinatorial topology*,
 Chapter 4, AMS numbering). -/
