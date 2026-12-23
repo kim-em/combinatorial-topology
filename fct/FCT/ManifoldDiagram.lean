@@ -22,5 +22,7 @@ public import FCT.ManifoldDiagram.CellCoarsening
 public import FCT.ManifoldDiagram.ConeShift
 public import FCT.ManifoldDiagram.BraceBridge
 public import FCT.ManifoldDiagram.CellConical
+public import FCT.ManifoldDiagram.CellConverse
+public import FCT.ManifoldDiagram.TangleTruss
 
 /-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
