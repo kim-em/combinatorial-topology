@@ -3,6 +3,7 @@ module
 public import FCT.Realization.HomCrsDeg
 public import FCT.Realization.EtrsCoarsening
 public import FCT.Realization.MeshCells
+public import FCT.Realization.HomWeakEquiv
 
 /-!
 # Mesh coarsenings and mesh degeneracies, and their hom spaces
@@ -364,6 +365,137 @@ theorem isLocallyConstant_etrsDegMsh [Finite (FPos σ)] [Finite (FPos σ')]
     (⟨⟨e.1, degMshHomSp_subset T T' f e.2⟩, mem_degHomSp_of_degMsh hT hT' e⟩ :
       DegHomSp (f := f) hT hT'))
     ((continuous_subtypeVal.subtype_mk _).subtype_mk _)
+
+
+/-! ### Mesh coarsenings and bijectivity on fibres -/
+
+/-- Maps agreeing with a mesh coarsening on every level are mesh coarsenings. -/
+theorem Hom.IsCoarsening.of_eqv : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    {S : Type v} → {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} →
+    {σ' : B' → S'} → {T : MeshTower n σ} → {T' : MeshTower n σ'} → {f g : StratMap σ σ'} →
+    {h : T.Hom T' f} → {k : T.Hom T' g} → h.IsCoarsening → h.Eqv k → k.IsCoarsening
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨⟨e, he⟩, hh⟩,
+    ⟨hck, hhk⟩ => ⟨⟨e, fun z ↦ (he z).trans (hck z)⟩, Hom.IsCoarsening.of_eqv hh hhk⟩
+
+/-- **A mesh coarsening over an injective base map is bijective on fibres.** -/
+theorem Hom.IsCoarsening.isFibBij : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    {S : Type v} → {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} →
+    {σ' : B' → S'} → {T : MeshTower n σ} → {T' : MeshTower n σ'} → {f : StratMap σ σ'} →
+    {h : T.Hom T' f} → h.IsCoarsening → Function.Injective f.toFun → h.IsFibBij
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, f, ⟨c, _⟩, ⟨⟨e, he⟩, hh⟩, hf => by
+    have hinj : Function.Injective c.toFun := fun p q hpq ↦ e.injective (by rw [he, he, hpq])
+    refine ⟨fun p q hpq hlt ↦ ?_, fun b q hq ↦ ?_, Hom.IsCoarsening.isFibBij hh hinj⟩
+    · have hle := c.mono p q hpq hlt.le
+      refine lt_of_le_of_ne hle fun heq ↦ ?_
+      have : c.toFun p = c.toFun q := Subtype.ext (Prod.ext (by rw [c.fst, c.fst, hpq]) heq)
+      exact absurd (congrArg (fun r ↦ r.1.2) (hinj this)) (ne_of_lt hlt)
+    · obtain ⟨p, rfl⟩ : ∃ p, e p = q := e.surjective q
+      refine ⟨p, hf ?_, (he p).symm⟩
+      rw [← c.fst, ← he, hq]
+
+/-- **Out of a closed tower over a compact base, a map bijective on fibres over a bijective base
+map is a mesh coarsening**: its maps of total spaces are continuous bijections from compact spaces
+to Hausdorff spaces. -/
+theorem Hom.isCoarsening_of_isFibBij : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    [CompactSpace B] → {S : Type v} → {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] →
+    [T2Space B'] → {S' : Type v} → {σ' : B' → S'} → {T : MeshTower n σ} →
+    {T' : MeshTower n σ'} → T.IsClosedTower → {f : StratMap σ σ'} → (h : T.Hom T' f) →
+    Function.Bijective f.toFun → h.IsFibBij → h.IsCoarsening
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨F, _⟩, ⟨F', _⟩, ⟨hF, hT⟩, f, ⟨c, h⟩, hf,
+    ⟨hsm, hsu, hh⟩ => by
+    have : CompactSpace F.total := isCompact_iff_compactSpace.1 hF.isClosedLim.isCompact_total
+    have hbij : Function.Bijective c.toFun := by
+      refine ⟨fun p q hpq ↦ ?_, fun q ↦ ?_⟩
+      · have hb : p.1.1 = q.1.1 := hf.1 (by rw [← c.fst, ← c.fst, hpq])
+        rcases lt_trichotomy p.1.2 q.1.2 with hlt | heq | hgt
+        · exact absurd (congrArg (fun r ↦ r.1.2) hpq) (ne_of_lt (hsm p q hb hlt))
+        · exact Subtype.ext (Prod.ext hb heq)
+        · exact absurd (congrArg (fun r ↦ r.1.2) hpq) (ne_of_gt (hsm q p hb.symm hgt))
+      · obtain ⟨b, hb⟩ := hf.2 q.1.1
+        obtain ⟨p, -, hp⟩ := hsu b q hb.symm
+        exact ⟨p, hp⟩
+    refine ⟨⟨c.continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective _ hbij), fun _ ↦ rfl⟩,
+      Hom.isCoarsening_of_isFibBij hT h hbij hh⟩
+
+/-! ### Weak faithfulness on mesh coarsenings -/
+
+/-- The **fibre** of the entrance path truss functor on mesh coarsenings over a truss map. -/
+def CrsMshFib (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles)
+    (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) : Set (CrsMshHomSp T T' f) :=
+  etrsCrsMsh hT hT' ⁻¹' {c}
+
+/-- **The fibres of the entrance path truss functor on mesh coarsenings of closed mesh towers
+contract onto each of their points, fixing that point** (DD Rmk 4.101, with Prop 4.99 and the based
+form of Prop 4.102), over a compact locally compact base and a bijective base map into a Hausdorff
+base, when the source has cellular models of its bases. The contraction of `MeshTower.exists_lift_rel`
+stays among maps bijective on fibres, hence among mesh coarsenings. -/
+theorem nonempty_homotopyRel_crsMshFib [LocallyCompactSpace B] [CompactSpace B] [T2Space B']
+    (hT : T.IsClosedTower) (hT' : T'.IsClosedTower) (hC : T.HasCells.{u, v, w})
+    (hf : Function.Bijective f.toFun)
+    (c : (ETrsGen T (T.hasEntrBundles_of_isClosedTower hT)).Hom
+      (ETrsGen T' (T'.hasEntrBundles_of_isClosedTower hT')) f.fpos) :
+    ∀ x₀ : CrsMshFib (T.hasEntrBundles_of_isClosedTower hT)
+      (T'.hasEntrBundles_of_isClosedTower hT') c,
+    Nonempty ((ContinuousMap.id _).HomotopyRel (ContinuousMap.const _ x₀) {x₀}) := by
+  set X := CrsMshFib (T.hasEntrBundles_of_isClosedTower hT)
+    (T'.hasEntrBundles_of_isClosedTower hT') c
+  intro x₀
+  choose wit hwit using fun x : X ↦ x.1.2
+  have hmap : ∀ x : X, ETrsGen.map _ _ (wit x) = c := fun x ↦
+    (etrsCrsMsh_eq _ _ x.1 (wit x) (hwit x).2).symm.trans x.2
+  have hl : ∀ x, (wit x).SameLab (wit x₀) := fun x ↦
+    Hom.sameLab_of_labEq (Hom.labEq_of_map_eqv _ _ (by
+      rw [hmap, hmap]; exact Tower.Hom.eqv_refl _))
+  have hcont : Continuous fun x : X ↦ (wit x).data := by
+    have : (fun x : X ↦ (wit x).data) = fun x ↦ x.1.1 := funext fun x ↦ (hwit x).2
+    rw [this]
+    exact continuous_subtypeVal.comp continuous_subtypeVal
+  have hk := Hom.isContFam_of_continuous hT wit hcont
+  have hfc : Continuous fun p : X × B ↦ f.toFun p.2 := f.continuous.comp continuous_snd
+  have hfc' : Continuous fun p : (X × unitInterval) × B ↦ f.toFun p.2 :=
+    f.continuous.comp continuous_snd
+  obtain ⟨H, hH, hHl, hH0, hH1, hHQ, hHB⟩ := exists_lift_rel hC hT' x₀ (f := fun _ ↦ f)
+    (fun p ↦ f.toFun p.2) hfc (fun _ _ ↦ rfl) (g := f.lab) (fun p ↦ f.comm p.2) wit hk hl
+    (f' := fun _ ↦ f) (fun p ↦ f.toFun p.2) hfc' (fun _ _ ↦ rfl) (fun p ↦ f.comm p.2)
+    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun x ↦ x = x₀)
+    (fun x hx ↦ hx ▸ Hom.agree_refl _) (fun _ _ _ _ ↦ rfl)
+  have hcr : ∀ p, (H p).IsCoarsening := fun p ↦
+    Hom.isCoarsening_of_isFibBij hT (H p) hf
+      (hHB hT (fun x ↦ (hwit x).1.isFibBij hf.1) p)
+  have hmem : ∀ p, (H p).data ∈ CrsMshHomSp T T' f := fun p ↦ ⟨H p, hcr p, rfl⟩
+  have hfib : ∀ p, (⟨_, hmem p⟩ : CrsMshHomSp T T' f) ∈ X := fun p ↦
+    (etrsCrsMsh_eq _ _ _ (H p) rfl).trans ((Tower.Hom.eq_of_eqv _ _
+      (ETrsGen.map_eqv_of_labEq _ _ (Hom.labEq_of_sameLab (hHl p)))).trans (hmap x₀))
+  let G : X × unitInterval → X := fun p ↦ ⟨⟨_, hmem p⟩, hfib p⟩
+  have hG : Continuous G :=
+    ((Hom.continuous_data_of_isContFam H hH).subtype_mk _).subtype_mk _
+  refine ⟨⟨⟨⟨fun p ↦ G (p.2, p.1), hG.comp continuous_swap⟩, fun x ↦ ?_, fun x ↦ ?_⟩,
+    fun t x hx ↦ ?_⟩⟩
+  · exact Subtype.ext (Subtype.ext ((Hom.data_eq_of_agree _ _ (hH0 x)).trans (hwit x).2))
+  · exact Subtype.ext (Subtype.ext ((Hom.data_eq_of_agree _ _ (hH1 x)).trans (hwit x₀).2))
+  · have hx : x = x₀ := hx
+    change G (x, t) = x
+    exact Subtype.ext (Subtype.ext ((Hom.data_eq_of_agree _ _ (hHQ x hx t)).trans
+      ((hwit x₀).2.trans (congrArg (fun y : X ↦ y.1.1) hx.symm))))
+
+/-- **Weak faithfulness on mesh coarsenings** (DD Rmk 4.101, closed case): the nonempty fibres of
+the entrance path truss functor on mesh coarsenings of closed mesh towers are contractible, over a
+compact locally compact base and a bijective base map into a Hausdorff base, when the source has
+cellular models of its bases. -/
+theorem contractibleSpace_crsMshFib [LocallyCompactSpace B] [CompactSpace B] [T2Space B']
+    (hT : T.IsClosedTower) (hT' : T'.IsClosedTower) (hC : T.HasCells.{u, v, w})
+    (hf : Function.Bijective f.toFun)
+    (c : (ETrsGen T (T.hasEntrBundles_of_isClosedTower hT)).Hom
+      (ETrsGen T' (T'.hasEntrBundles_of_isClosedTower hT')) f.fpos)
+    (hne : (CrsMshFib _ _ c).Nonempty) : ContractibleSpace (CrsMshFib _ _ c) := by
+  obtain ⟨x₀, hx₀⟩ := hne
+  obtain ⟨K⟩ := nonempty_homotopyRel_crsMshFib hT hT' hC hf c ⟨x₀, hx₀⟩
+  have : Nonempty (CrsMshFib (T.hasEntrBundles_of_isClosedTower hT)
+      (T'.hasEntrBundles_of_isClosedTower hT') c) := ⟨⟨x₀, hx₀⟩⟩
+  exact (contractible_iff_id_nullhomotopic _).2 ⟨_, ⟨K.toHomotopy⟩⟩
 
 end MeshTower
 
