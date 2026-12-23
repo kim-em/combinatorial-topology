@@ -157,7 +157,7 @@ theorem stageSetoid_sup {M M' : NMesh n} (hM : M.IsClosedTower) (hM' : M'.IsClos
   rw [show ((PUnit.unit, x.1) : PUnit.{1} × (Fin k → ℝ)) = φ x from rfl,
     show ((PUnit.unit, y.1) : PUnit.{1} × (Fin k → ℝ)) = φ y from rfl,
     eqvGen_map_iff hφ hR hrange x y]
-  -- the subtype relations differ from the stage relations only by equality
+  -- the subtype relations differ from the relations of the stages only by equality
   constructor
   · intro h
     induction h with

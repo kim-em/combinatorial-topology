@@ -1,7 +1,7 @@
 module
 
 public import FCT.Geometry.Proframing
-public import FCT.Geometry.FramedCollapse
+public import FCT.Geometry.FramedContraction
 public import FCT.Geometry.BlockShelling
 
 /-!

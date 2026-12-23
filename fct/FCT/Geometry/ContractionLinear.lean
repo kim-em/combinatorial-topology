@@ -1,17 +1,17 @@
 module
 
-public import FCT.Geometry.CollapseFibres
+public import FCT.Geometry.ContractionFibres
 public import Mathlib.Data.Set.Finite.Lattice
 public import Mathlib.Data.Set.Finite.Lemmas
 public import Mathlib.Data.Set.Finite.Powerset
 
 /-!
-# Framed collapses are linear steps
+# Framed contractions are linear steps
 
-Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  A collapsible framing has an
-**integral collapsible proframing** (compare DD Lemma 3.4 and Prop 1.189 for flat framings): the tower of its framed collapses, each of
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  A combinatorially flat framing has an
+**integral combinatorially flat proframing** (compare DD Lemma 3.4 and Prop 1.189 for flat framings): the tower of its framed contractions, each of
 which is a linear step (Def 1.182, in the form `IsLinearStep`).  The vertex conditions of a linear
-step are our analogue of DD Obs 1.184 on vertices (`IsKCollapse.linear`); this file proves the conditions on sections.
+step are our analogue of DD Obs 1.184 on vertices (`IsKContraction.linear`); this file proves the conditions on sections.
 
 * `SecStep K p σ σ'`: a **spacer move** of sections, replacing one vertex of `σ` by the vertex one
   step above it in its fibre, the two spanning a face with the rest; `SecAdj` is its symmetric
@@ -21,22 +21,22 @@ step are our analogue of DD Obs 1.184 on vertices (`IsKCollapse.linear`); this f
   section has at most one outgoing and one incoming move, fibres are finite, and every vertex lies
   on a section over every face containing its image.  Zigzags become directed paths by the
   uniqueness of moves (`reach_or_reach`), which gives the total order and the successor step;
-  extension of sections (endpoint preservation, `ext_of_flow`) follows because the restriction
+  extension of sections (endpoint preservation, `ext_of_lift`) follows because the restriction
   of sections to a smaller face sends the lowest and highest sections, which consist of the
   lowest and highest vertices of the fibres, to the lowest and highest sections, and sends
   spacer moves to spacer moves or identities.
-* For a framed `k`-collapse `q`:
-  - `IsKCollapse.conn`: sections over one face are joined by zigzags, by induction on the
-    collapse, lifting moves through each elementary collapse; two lifts of one section are joined
-    by a move across the collapsed `1`-simplex, by admissibility;
-  - `IsKCollapse.secStep_out`, `IsKCollapse.secStep_in`: uniqueness of moves, from flow
+* For a framed `k`-contraction `q`:
+  - `IsKContraction.conn`: sections over one face are joined by zigzags, by induction on the
+    contraction, lifting moves through each edge contraction; two lifts of one section are joined
+    by a move across the contracted `1`-simplex, by the link condition;
+  - `IsKContraction.secStep_out`, `IsKContraction.secStep_in`: uniqueness of moves, from spacer
     uniqueness;
-  - `IsKCollapse.finite_fibre`; extension through vertices from flow existence.
-* **`IsKCollapse.isLinearStep`** (compare DD Obs 1.184 and Prop 1.189): the framed collapse of a
-  collapsible framing is a linear step.
-* **`IsCollapsible.exists_tower`**, **`IsCollapsible.exists_integral`** (compare DD Lemma 3.4, existence):
-  every collapsible framing is the gradient framing of a collapsible proframing, the tower of its
-  framed collapses padded by identities at unused labels.
+  - `IsKContraction.finite_fibre`; extension through vertices from the lifting condition.
+* **`IsKContraction.isLinearStep`** (compare DD Obs 1.184 and Prop 1.189): the framed contraction of a
+  combinatorially flat framing is a linear step.
+* **`IsCombFlat.exists_tower`**, **`IsCombFlat.exists_integral`** (compare DD Lemma 3.4, existence):
+  every combinatorially flat framing is the gradient framing of a combinatorially flat proframing, the tower of its
+  framed contractions padded by identities at unused labels.
 -/
 
 @[expose] public section
@@ -156,10 +156,10 @@ lemma reach_of_secLE {σ σ' : Set V} (hσ : IsSec K p σ) (hσ' : IsSec K p σ'
 /-- **Extension of sections** (endpoint preservation of the transition functors): sections over a
 face extend over every larger face, when every vertex lies on a section over every face
 containing its image. -/
-theorem ext_of_flow
+theorem ext_of_lift
     (hout : ∀ ⦃σ σ₁ σ₂ : Set V⦄, SecStep K p σ σ₁ → SecStep K p σ σ₂ → σ₁ = σ₂)
     (hfin : ∀ b, (p ⁻¹' {b}).Finite)
-    (hflow : ∀ ⦃τ : Set W⦄, L.IsFace τ → ∀ a, p a ∈ τ → ∃ σ, a ∈ σ ∧ IsSec K p σ ∧ p '' σ = τ)
+    (hsecExt : ∀ ⦃τ : Set W⦄, L.IsFace τ → ∀ a, p a ∈ τ → ∃ σ, a ∈ σ ∧ IsSec K p σ ∧ p '' σ = τ)
     ⦃σ : Set V⦄ ⦃τ : Set W⦄ (hσ : IsSec K p σ) (hτ : L.IsFace τ) (hsub : p '' σ ⊆ τ) :
     ∃ σ', σ ⊆ σ' ∧ IsSec K p σ' ∧ p '' σ' = τ := by
   classical
@@ -171,7 +171,7 @@ theorem ext_of_flow
     exact mem_image_of_mem p hx
   have h𝒮ne : 𝒮.Nonempty := by
     obtain ⟨a, ha⟩ := hσ.1.nonempty
-    obtain ⟨S, -, hS, hSτ⟩ := hflow hτ a (hsub (mem_image_of_mem p ha))
+    obtain ⟨S, -, hS, hSτ⟩ := hsecExt hτ a (hsub (mem_image_of_mem p ha))
     exact ⟨S, hS, hSτ⟩
   /- The vertices weakly below a section. -/
   let D : Set V → Set V := fun S => {a | ∃ x ∈ S, p x = p a ∧ h a ≤ h x}
@@ -209,11 +209,11 @@ theorem ext_of_flow
       exact back hhi.1 this.symm.subset
   have loMin : ∀ x ∈ Slo, ∀ a, p a = p x → h x ≤ h a := by
     intro x hx a e
-    obtain ⟨S, haS, hS, hSτ⟩ := hflow hτ a (by rw [e, ← hlo.2]; exact mem_image_of_mem p hx)
+    obtain ⟨S, haS, hS, hSτ⟩ := hsecExt hτ a (by rw [e, ← hlo.2]; exact mem_image_of_mem p hx)
     exact loLE S ⟨hS, hSτ⟩ x hx a haS e.symm
   have hiMax : ∀ x ∈ Shi, ∀ a, p a = p x → h a ≤ h x := by
     intro x hx a e
-    obtain ⟨S, haS, hS, hSτ⟩ := hflow hτ a (by rw [e, ← hhi.2]; exact mem_image_of_mem p hx)
+    obtain ⟨S, haS, hS, hSτ⟩ := hsecExt hτ a (by rw [e, ← hhi.2]; exact mem_image_of_mem p hx)
     exact hiLE S ⟨hS, hSτ⟩ a haS x hx e
   /- Restriction of sections to the face of `σ`. -/
   let res : Set V → Set V := fun S => S ∩ p ⁻¹' (p '' σ)
@@ -304,13 +304,13 @@ theorem IsLinearStep.of_secStep {K : OrdComplex V} {L : OrdComplex W} {p : V →
     (hout : ∀ ⦃σ σ₁ σ₂ : Set V⦄, SecStep K p σ σ₁ → SecStep K p σ σ₂ → σ₁ = σ₂)
     (hin : ∀ ⦃σ σ₁ σ₂ : Set V⦄, SecStep K p σ₁ σ → SecStep K p σ₂ σ → σ₁ = σ₂)
     (hfin : ∀ b, (p ⁻¹' {b}).Finite)
-    (hflow : ∀ ⦃τ : Set W⦄, L.IsFace τ → ∀ a, p a ∈ τ → ∃ σ, a ∈ σ ∧ IsSec K p σ ∧ p '' σ = τ) :
+    (hsecExt : ∀ ⦃τ : Set W⦄, L.IsFace τ → ∀ a, p a ∈ τ → ∃ σ, a ∈ σ ∧ IsSec K p σ ∧ p '' σ = τ) :
     IsLinearStep K L p h := by
   have hcmp : ∀ ⦃σ σ' : Set V⦄, IsSec K p σ → IsSec K p σ' → p '' σ = p '' σ' →
       ReflTransGen (SecStep K p) σ σ' ∨ ReflTransGen (SecStep K p) σ' σ :=
     fun σ σ' hσ hσ' he => reach_or_reach hout hin (hconn hσ hσ' he)
   refine ⟨hmap, hlift, hinj, hedge, htwo, fun σ σ' hσ hσ' he => ?_, fun σ σ' hσ hσ' he hle hne => ?_,
-    ext_of_flow hinj hedge hcmp hout hfin hflow⟩
+    ext_of_lift hinj hedge hcmp hout hfin hsecExt⟩
   · rcases hcmp hσ hσ' he with H | H
     · exact Or.inl (secLE_of_reach hedge hσ H).1
     · exact Or.inr (secLE_of_reach hedge hσ' H).1
@@ -340,16 +340,16 @@ theorem IsLinearStep.id (K : OrdComplex V) : IsLinearStep K K _root_.id fun _ =>
     rw [image_id] at hsub
     exact ⟨τ, hsub, ⟨hτ, injOn_id τ⟩, image_id τ⟩
 
-/-! ### Spacer moves through an elementary collapse -/
+/-! ### Spacer moves through an edge contraction -/
 
-section Collapse
+section Contraction
 
 variable {U : Type u} {K : OrdComplex V} {M : OrdComplex U} {q : V → U} {u w : V} {p : V → W}
   {r : U → W}
 
 /-- Two lifts of one section, through `u` and through `w`, are joined by a spacer move across the
-collapsed `1`-simplex, by admissibility. -/
-lemma IsCollapse.secStep_of_cross (hc : IsCollapse K M q u w) (hp : ∀ a, r (q a) = p a)
+contracted `1`-simplex, by the link condition. -/
+lemma IsContraction.secStep_of_cross (hc : IsContraction K M q u w) (hp : ∀ a, r (q a) = p a)
     {S S' : Set V} (hS : IsSec K p S) (hS' : IsSec K p S') (he : q '' S = q '' S') (hu : u ∈ S)
     (hw : w ∈ S') : SecStep K p S S' := by
   have huw : u ≠ w := K.ne_of_isSimplex_pair hc.edge
@@ -374,13 +374,13 @@ lemma IsCollapse.secStep_of_cross (hc : IsCollapse K M q u w) (hp : ∀ a, r (q 
         · exact absurd (h ▸ hx) hwS
         · exact absurd h hxu
   have h1 : insert u (S \ {u}) = S := by rw [insert_sdiff_singleton, insert_eq_of_mem hu]
-  have hf := hc.admissible (S \ {u}) (fun h => h.2 rfl) (fun h => hwS h.1)
+  have hf := hc.linkCond (S \ {u}) (fun h => h.2 rfl) (fun h => hwS h.1)
     (by rw [h1]; exact hS.1) (by rw [← key]; exact hS'.1)
   refine ⟨hS, u, hu, w, hpuw, hc.edge, ?_, key⟩
   rwa [insert_comm u w, h1] at hf
 
 /-- **Two lifts of one section are equal or joined by a spacer move.** -/
-lemma IsCollapse.lift_adj (hc : IsCollapse K M q u w) (hp : ∀ a, r (q a) = p a) {S S' : Set V}
+lemma IsContraction.lift_adj (hc : IsContraction K M q u w) (hp : ∀ a, r (q a) = p a) {S S' : Set V}
     (hS : IsSec K p S) (hS' : IsSec K p S') (he : q '' S = q '' S') : S = S' ∨ SecAdj K p S S' := by
   by_cases h₁ : u ∈ S ∧ w ∈ S'
   · exact Or.inr (Or.inl (hc.secStep_of_cross hp hS hS' he h₁.1 h₁.2))
@@ -397,8 +397,8 @@ lemma IsCollapse.lift_adj (hc : IsCollapse K M q u w) (hp : ∀ a, r (q a) = p a
     · exact absurd ⟨h' ▸ hx, h ▸ hy⟩ h₁
   exact Subset.antisymm (sub he h₁ h₂) (sub he.symm h₂ h₁)
 
-/-- **Spacer moves lift through an elementary collapse.** -/
-lemma IsCollapse.lift_secStep (hc : IsCollapse K M q u w) (hp : ∀ a, r (q a) = p a)
+/-- **Spacer moves lift through an edge contraction.** -/
+lemma IsContraction.lift_secStep (hc : IsContraction K M q u w) (hp : ∀ a, r (q a) = p a)
     {A A' : Set U} (hs : SecStep M r A A') :
     ∃ S S', IsSec K p S ∧ q '' S = A ∧ q '' S' = A' ∧ SecStep K p S S' := by
   obtain ⟨hA, c, hcA, d, hd, hcd, hf, rfl⟩ := hs
@@ -444,17 +444,17 @@ lemma IsCollapse.lift_secStep (hc : IsCollapse K M q u w) (hp : ∀ a, r (q a) =
     obtain ⟨y, hy, rfl⟩ : x ∈ q '' (B \ {d'}) := hSA.symm ▸ hx
     exact ⟨y, ⟨hy, fun h => hxc (by rw [mem_singleton_iff.1 h]; rfl)⟩, rfl⟩
 
-end Collapse
+end Contraction
 
-/-! ### Framed `k`-collapses -/
+/-! ### Framed `k`-contractions -/
 
-section KCollapse
+section KContraction
 
 variable {n : ℕ} {k : Fin n}
 
-/-- **Sections of a framed `k`-collapse over one face are joined by zigzags of spacer moves.** -/
-theorem IsKCollapse.conn {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
-    {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) :
+/-- **Sections of a framed `k`-contraction over one face are joined by zigzags of spacer moves.** -/
+theorem IsKContraction.conn {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
+    {G : Framing L n} {q : V → W} (hq : IsKContraction k F G q) :
     ∀ ⦃σ σ' : Set V⦄, IsSec K q σ → IsSec K q σ' → q '' σ = q '' σ' →
       ReflTransGen (SecAdj K q) σ σ' := by
   induction hq with
@@ -465,7 +465,7 @@ theorem IsKCollapse.conn {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
   | @cons V U W K M L F H G q r u w hc hH _ ih =>
     intro σ σ' hσ hσ' he
     have hp : ∀ a, r (q a) = (r ∘ q) a := fun _ => rfl
-    have hc' := hc.toIsCollapse
+    have hc' := hc.toIsContraction
     have hσM := (IsLinearStep.isSec_coll_iff hc' hp).2 ⟨σ, hσ, rfl⟩
     have hσ'M := (IsLinearStep.isSec_coll_iff hc' hp).2 ⟨σ', hσ', rfl⟩
     have heM : r '' (q '' σ) = r '' (q '' σ') := by rw [← image_comp, ← image_comp]; exact he
@@ -494,9 +494,9 @@ theorem IsKCollapse.conn {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
         exact h₀
       · exact h₀.tail h
 
-/-- The fibres of a framed `k`-collapse are finite. -/
-theorem IsKCollapse.finite_fibre {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
-    {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) : ∀ b, (q ⁻¹' {b}).Finite := by
+/-- The fibres of a framed `k`-contraction are finite. -/
+theorem IsKContraction.finite_fibre {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
+    {G : Framing L n} {q : V → W} (hq : IsKContraction k F G q) : ∀ b, (q ⁻¹' {b}).Finite := by
   induction hq with
   | refl F => exact fun b => finite_singleton b
   | @cons V U W K M L F H G q r u w hc hH _ ih =>
@@ -514,9 +514,9 @@ theorem IsKCollapse.finite_fibre {K : OrdComplex V} {L : OrdComplex W} {F : Fram
 
 variable {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n} {G : Framing L n} {q : V → W}
 
-/-- A section of a framed `k`-collapse has no frame `k`-vectors, when the labels of the target
+/-- A section of a framed `k`-contraction has no frame `k`-vectors, when the labels of the target
 are below `k`. -/
-lemma IsKCollapse.label_ne (hq : IsKCollapse k F G q)
+lemma IsKContraction.label_ne (hq : IsKContraction k F G q)
     (hG : ∀ ⦃a b : W⦄ (h : L.IsSimplex ![a, b]), G.lab h < k) {m : ℕ} {y : Fin (m + 1) → V}
     (hy : K.IsSimplex y) (hinj : InjOn q (range y)) :
     ∀ ⦃a b : Fin (m + 1)⦄ (h : a < b), (F.fr y hy).label h ≠ k := by
@@ -542,8 +542,8 @@ lemma OrdComplex.exists_insert (K : OrdComplex V) {m : ℕ} {y : Fin (m + 1) →
     omega
   exact ⟨z, hz, hrz⟩
 
-/-- The spacer of a move of sections out of `range y` is a positive flow spacer. -/
-lemma IsKCollapse.posSpacer (hq : IsKCollapse k F G q) {m : ℕ} {y : Fin (m + 1) → V}
+/-- The spacer of a move of sections out of `range y` is a positive spacer. -/
+lemma IsKContraction.posSpacer (hq : IsKContraction k F G q) {m : ℕ} {y : Fin (m + 1) → V}
     (hy : K.IsSimplex y) (hσ : InjOn q (range y)) {a b : V} (ha : a ∈ range y) (hb : q b = q a)
     (hab : K.IsSimplex ![a, b]) (hf : K.IsFace (insert b (range y))) :
     ∃ z, IsPosSpacer F k y z ∧ range z = insert b (range y) := by
@@ -558,8 +558,8 @@ lemma IsKCollapse.posSpacer (hq : IsKCollapse k F G q) {m : ℕ} {y : Fin (m + 1
   rw [F.label_eq_lab hz hij, F.lab_congr _ hi hj]
   exact hq.lab_eq_of_eq hab hb.symm
 
-/-- The spacer of a move of sections into `range y` is a negative flow spacer. -/
-lemma IsKCollapse.negSpacer (hq : IsKCollapse k F G q) {m : ℕ} {y : Fin (m + 1) → V}
+/-- The spacer of a move of sections into `range y` is a negative spacer. -/
+lemma IsKContraction.negSpacer (hq : IsKContraction k F G q) {m : ℕ} {y : Fin (m + 1) → V}
     (hy : K.IsSimplex y) {a b : V} (ha : a ∉ range y) (hb' : b ∈ range y) (hb : q b = q a)
     (hab : K.IsSimplex ![a, b]) (hf : K.IsFace (insert a (range y))) :
     ∃ z, IsNegSpacer F k y z ∧ range z = insert a (range y) := by
@@ -587,12 +587,12 @@ lemma insert_diff_swap {S : Set V} {a b : V} (ha : a ∈ S) (hb : b ∉ S) :
     · exact Or.inl hxa
     · exact Or.inr ⟨Or.inr ⟨hx, hxa⟩, fun h => hb (h ▸ hx)⟩
 
-variable (hq : IsKCollapse k F G q) (hG : ∀ ⦃a b : W⦄ (h : L.IsSimplex ![a, b]), G.lab h < k)
-  (hfu : FlowUnique F k)
+variable (hq : IsKContraction k F G q) (hG : ∀ ⦃a b : W⦄ (h : L.IsSimplex ![a, b]), G.lab h < k)
+  (hfu : SpacerUnique F k)
 include hq hG hfu
 
-/-- **A section has at most one outgoing spacer move**, by flow uniqueness. -/
-theorem IsKCollapse.secStep_out ⦃σ σ₁ σ₂ : Set V⦄ (h₁ : SecStep K q σ σ₁)
+/-- **A section has at most one outgoing spacer move**, by spacer uniqueness. -/
+theorem IsKContraction.secStep_out ⦃σ σ₁ σ₂ : Set V⦄ (h₁ : SecStep K q σ σ₁)
     (h₂ : SecStep K q σ σ₂) : σ₁ = σ₂ := by
   obtain ⟨hσ, a, ha, b, hb, hab, hf, rfl⟩ := h₁
   obtain ⟨-, a', ha', b', hb', hab', hf', rfl⟩ := h₂
@@ -609,8 +609,8 @@ theorem IsKCollapse.secStep_out ⦃σ σ₁ σ₂ : Set V⦄ (h₁ : SecStep K q
   obtain rfl : a = a' := hσ.2 ha ha' (hb.symm.trans hb')
   rfl
 
-/-- **A section has at most one incoming spacer move**, by flow uniqueness. -/
-theorem IsKCollapse.secStep_in ⦃σ σ₁ σ₂ : Set V⦄ (h₁ : SecStep K q σ₁ σ)
+/-- **A section has at most one incoming spacer move**, by spacer uniqueness. -/
+theorem IsKContraction.secStep_in ⦃σ σ₁ σ₂ : Set V⦄ (h₁ : SecStep K q σ₁ σ)
     (h₂ : SecStep K q σ₂ σ) : σ₁ = σ₂ := by
   have hσ := h₁.isSec.1
   obtain ⟨hσ₁, a, ha, b, hb, hab, hf, e₁⟩ := h₁
@@ -644,11 +644,11 @@ theorem IsKCollapse.secStep_in ⦃σ σ₁ σ₂ : Set V⦄ (h₁ : SecStep K q 
   subst hbb
   rw [← insert_diff_swap ha hbσ₁, ← insert_diff_swap ha' hbσ₂, ← e₁, ← e₂]
 
-end KCollapse
+end KContraction
 
-/-- Flow existence lifts a face through every vertex over it to a section. -/
-lemma exists_isSec_of_flowExists {K : OrdComplex V} {L : OrdComplex W} {q : V → W}
-    (hfe : FlowExists (K := K) (L := L) q) ⦃τ : Set W⦄ (hτ : L.IsFace τ) (a : V) (ha : q a ∈ τ) :
+/-- The lifting condition lifts a face through every vertex over it to a section. -/
+lemma exists_isSec_of_liftExists {K : OrdComplex V} {L : OrdComplex W} {q : V → W}
+    (hfe : LiftExists (K := K) (L := L) q) ⦃τ : Set W⦄ (hτ : L.IsFace τ) (a : V) (ha : q a ∈ τ) :
     ∃ σ, a ∈ σ ∧ IsSec K q σ ∧ q '' σ = τ := by
   obtain ⟨m, y, hy, rfl⟩ := hτ
   obtain ⟨x, hx, hxy, hax⟩ := hfe hy a ha
@@ -657,25 +657,25 @@ lemma exists_isSec_of_flowExists {K : OrdComplex V} {L : OrdComplex W} {q : V �
   have : y i = y j := by rw [← hxy]; exact e
   rw [L.injective hy this]
 
-/-- **The framed collapse of a collapsible framing is a linear step** (compare DD Obs 1.184 and Prop 1.189):
+/-- **The framed contraction of a combinatorially flat framing is a linear step** (compare DD Obs 1.184 and Prop 1.189):
 its fibre categories are total orders and its transition functors preserve endpoints. -/
-theorem IsKCollapse.isLinearStep {n : ℕ} {k : Fin n} {K : OrdComplex V} {L : OrdComplex W}
-    {F : Framing K n} {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) (hk : F.IsBelow k)
+theorem IsKContraction.isLinearStep {n : ℕ} {k : Fin n} {K : OrdComplex V} {L : OrdComplex W}
+    {F : Framing K n} {G : Framing L n} {q : V → W} (hq : IsKContraction k F G q) (hk : F.IsBelow k)
     (hG : ∀ ⦃a b : W⦄ (h : L.IsSimplex ![a, b]), G.lab h < k)
-    (hfe : FlowExists (K := K) (L := L) q) (hfu : FlowUnique F k) :
+    (hfe : LiftExists (K := K) (L := L) q) (hfu : SpacerUnique F k) :
     ∃ h, IsLinearStep K L q h := by
   obtain ⟨h, hmap, hlift, hinj, hedge, htwo⟩ := hq.linear hk hfu
   exact ⟨h, IsLinearStep.of_secStep hmap hlift hinj hedge htwo hq.conn (hq.secStep_out hG hfu)
-    (hq.secStep_in hG hfu) hq.finite_fibre (exists_isSec_of_flowExists hfe)⟩
+    (hq.secStep_in hG hfu) hq.finite_fibre (exists_isSec_of_liftExists hfe)⟩
 
 /-! ### Integral proframings -/
 
-/-- **A collapsible framing with labels below `m` is the gradient of a collapsible tower of `m`
-steps** (compare DD Lemma 3.4): the tower of its framed collapses, with identity steps at the labels
+/-- **A combinatorially flat framing with labels below `m` is the gradient of a combinatorially flat tower of `m`
+steps** (compare DD Lemma 3.4): the tower of its framed contractions, with identity steps at the labels
 not used. -/
-theorem IsCollapsible.exists_tower {n : ℕ} : ∀ (m : ℕ) {V : Type u} {K : OrdComplex V}
-    (F : Framing K n), IsCollapsible F → (∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]), (F.lab h : ℕ) < m) →
-    ∃ T : CTower m V K, T.IsCollapsible ∧ ∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]),
+theorem IsCombFlat.exists_tower {n : ℕ} : ∀ (m : ℕ) {V : Type u} {K : OrdComplex V}
+    (F : Framing K n), IsCombFlat F → (∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]), (F.lab h : ℕ) < m) →
+    ∃ T : CTower m V K, T.IsCombFlat ∧ ∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]),
       (T.glab (K.ne_of_isSimplex_pair h) : ℕ) = F.lab h
   | 0, V, K, F, hF, hb => by
     cases hF with
@@ -712,13 +712,13 @@ theorem IsCollapsible.exists_tower {n : ℕ} : ∀ (m : ℕ) {V : Type u} {K : O
         ⟨⟨_, IsLinearStep.id K⟩, hT⟩, fun a b h => ?_⟩
       rw [CTower.glab_cons_ne _ _ _ _ _ (K.ne_of_isSimplex_pair h), Fin.val_castSucc, hTl h]
 
-/-- **Integral proframings** (compare DD Lemma 3.4, existence): every collapsible framing is the gradient
-framing of a collapsible proframing. -/
-theorem IsCollapsible.exists_integral {n : ℕ} {K : OrdComplex V} {F : Framing K n}
-    (hF : IsCollapsible F) :
-    ∃ (T : CTower n V K) (hT : T.IsCollapsible),
-      T.gradFraming (CTower.isProframing_of_isCollapsible T hT) = F := by
-  obtain ⟨T, hT, hTl⟩ := IsCollapsible.exists_tower n F hF fun _ _ h => (F.lab h).isLt
+/-- **Integral proframings** (compare DD Lemma 3.4, existence): every combinatorially flat framing is the gradient
+framing of a combinatorially flat proframing. -/
+theorem IsCombFlat.exists_integral {n : ℕ} {K : OrdComplex V} {F : Framing K n}
+    (hF : IsCombFlat F) :
+    ∃ (T : CTower n V K) (hT : T.IsCombFlat),
+      T.gradFraming (CTower.isProframing_of_isCombFlat T hT) = F := by
+  obtain ⟨T, hT, hTl⟩ := IsCombFlat.exists_tower n F hF fun _ _ h => (F.lab h).isLt
   exact ⟨T, hT, Framing.ext_lab _ fun a b h => Fin.ext (by rw [CTower.lab_gradFraming, hTl h])⟩
 
 end FCT.Geometry

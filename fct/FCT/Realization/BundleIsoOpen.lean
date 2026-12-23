@@ -22,7 +22,7 @@ meshes.
 * **`MeshFamily.exists_hom_of_isoOver_open`**: open 1-mesh bundles with singular limits whose
   entrance path 1-truss bundles are isomorphic over a stratified homeomorphism of bases, the target
   base having a cellular model, are isomorphic over it.
-* **`FCT.Mesh.etrsEssInjOpen_one`**: `ETrsEssInjOpen 1`.
+* **`FCT.Mesh.etrsConservOpen_one`**: `ETrsConservOpen 1`.
 -/
 
 @[expose] public section
@@ -66,11 +66,11 @@ section HtEqGen
 
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
-  {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsFund) (hF' : F'.IsFund)
+  {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle)
   {α : FPos τ ≃o FPos τ'}
 
 /-- The image of a sheet over `x` lies over `α x`. -/
-def isoFibGen (c : (F.fundBundleGen hF).IsoOver (F'.fundBundleGen hF') α) {x : FPos τ}
+def isoFibGen (c : (F.entrBundleGen hF).IsoOver (F'.entrBundleGen hF') α) {x : FPos τ}
     (e : F.Fib x) : F'.Fib (α x) :=
   ⟨c.toOrderIso e.1, by
     have := c.proj_apply e.1
@@ -79,7 +79,7 @@ def isoFibGen (c : (F.fundBundleGen hF).IsoOver (F'.fundBundleGen hF') α) {x : 
 
 /-- **Isomorphisms of entrance path 1-truss bundles keep heights**, for families whose lowest
 heights agree over corresponding strata; then the highest heights agree too. -/
-theorem IsoOver.ht_eq_gen (c : (F.fundBundleGen hF).IsoOver (F'.fundBundleGen hF') α)
+theorem IsoOver.ht_eq_gen (c : (F.entrBundleGen hF).IsoOver (F'.entrBundleGen hF') α)
     {x : FPos τ} (hmin : F'.minH (α x).1 = F.minH x.1) (e : F.Fib x) :
     ht (isoFibGen hF hF' c e) = ht e ∧ F'.maxH (α x).1 = F.maxH x.1 := by
   classical
@@ -272,8 +272,8 @@ theorem LandData.compact (hO : F.IsOpenBundle) (hO' : F'.IsOpenBundle) (L : Land
           compact_cut_last_of_open hO' _]
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] (hO : F.IsOpenBundle)
-  (hO' : F'.IsOpenBundle) (hΦ : F.IsFund) (hΦ' : F'.IsFund) (h : StratHomeo τ τ')
-  (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso)
+  (hO' : F'.IsOpenBundle) (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle) (h : StratHomeo τ τ')
+  (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso)
 
 include hO hO' in
 /-- **The sheets correspond**, open case. -/
@@ -491,8 +491,8 @@ include hO hO' hL hL' M in
 fibrewise compactification): open 1-mesh bundles with singular limits over stratified homeomorphic bases, the
 second with a cellular model, whose entrance path 1-truss bundles are isomorphic over the
 homeomorphism, are isomorphic over it, by mutually inverse maps of 1-mesh bundles. -/
-theorem exists_hom_of_isoOver_open (hΦ : F.IsFund) (hΦ' : F'.IsFund)
-    (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso) :
+theorem exists_hom_of_isoOver_open (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
+    (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso) :
     ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
       (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=
   have L := LandData.of_isoOver_open hO hO' hΦ hΦ' h c hL hL'
@@ -508,10 +508,10 @@ end MeshFamily
 
 /-- **Conservativity of `ETrs` for open 1-meshes** (DD Prop 4.83, open case, `n = 1`):
 open 1-meshes with singular limits and isomorphic entrance path trusses are isomorphic. -/
-theorem etrsEssInjOpen_one : ETrsEssInjOpen 1 := by
+theorem etrsConservOpen_one : ETrsConservOpen 1 := by
   rintro ⟨F, T⟩ ⟨F', T'⟩ ⟨hF, _⟩ ⟨hF', _⟩ ⟨hL, _⟩ ⟨hL', _⟩ hI
-  have hΦ := MeshFamily.isFund_of_isOpenBundle hF hL
-  have hΦ' := MeshFamily.isFund_of_isOpenBundle hF' hL'
+  have hΦ := MeshFamily.isEntrBundle_of_isOpenBundle hF hL
+  have hΦ' := MeshFamily.isEntrBundle_of_isOpenBundle hF' hL'
   obtain ⟨⟨c, -⟩⟩ : Nonempty (Tower.Iso (ETrsGen (n := 1) (σ := pointStrat) ⟨F, T⟩ ⟨hΦ, trivial⟩)
     (ETrsGen (n := 1) (σ := pointStrat) ⟨F', T'⟩ ⟨hΦ', trivial⟩) (OrderIso.refl _)) := hI
   obtain ⟨k, k', hk, hk'⟩ := MeshFamily.exists_hom_of_isoOver_open hF hF' hL hL'

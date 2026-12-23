@@ -30,7 +30,7 @@ a union of join strata (`IsSat.mem_of_join_eq`).
 * **`join_eq_iff_meets`**: Constr 5.13.
 * `isPreconnected_join`: when the strata of `τ` and `τ'` are preconnected, so are the join strata
   (Constr 5.13 takes the strata of the join to be the connected unions).
-* `finite_range_join`, **`isFrontierConstructible_join`**, `IsCellulable.join`: joins of finite,
+* `finite_range_join`, **`isBoundaryConstructible_join`**, `HasCellRefinement.join`: joins of finite,
   boundary-constructible or regular-cell-refinable stratifications (our statement).
 * **`Coarsens.join_comp`**: Obs 5.17.
 * **`image_join_stratum`**: Lemma 5.21, for any map whose strata map onto strata.
@@ -291,7 +291,7 @@ lemma closure_eq_biUnion {K : Type*} {ρ : X → K} (hρ : (range ρ).Finite) {A
 /-- For a finite boundary-constructible stratification `ρ` coarsened by the join, the points of
 a join stratum `m` in the closure of a join stratum `l` form a union of strata of `ρ`. -/
 lemma isSat_closure_inter {K : Type*} {ρ : X → K} (hρ : (range ρ).Finite)
-    (hρF : IsFrontierConstructible ρ) (hj : Coarsens (join τ τ') ρ) (l m : JoinLab τ τ') :
+    (hρF : IsBoundaryConstructible ρ) (hj : Coarsens (join τ τ') ρ) (l m : JoinLab τ τ') :
     IsSat ρ (closure (join τ τ' ⁻¹' {l}) ∩ join τ τ' ⁻¹' {m}) := by
   have hsat : IsSat ρ (join τ τ' ⁻¹' {l}) :=
     fun a b hab ha ↦ ((hj a b hab).symm.trans ha :)
@@ -303,9 +303,9 @@ lemma isSat_closure_inter {K : Type*} {ρ : X → K} (hρ : (range ρ).Finite)
   exact ⟨k, hk, hρF k (ρ a) ⟨a, hak, rfl⟩ hab.symm⟩
 
 /-- **Joins of finite boundary-constructible stratifications are boundary-constructible**. -/
-theorem isFrontierConstructible_join (hτ : IsFrontierConstructible τ)
-    (hτ' : IsFrontierConstructible τ') (hf : (range τ).Finite) (hf' : (range τ').Finite) :
-    IsFrontierConstructible (join τ τ') := by
+theorem isBoundaryConstructible_join (hτ : IsBoundaryConstructible τ)
+    (hτ' : IsBoundaryConstructible τ') (hf : (range τ).Finite) (hf' : (range τ').Finite) :
+    IsBoundaryConstructible (join τ τ') := by
   rintro l m ⟨x, hxl, hxm⟩ y hy
   have h₁ := isSat_closure_inter hf hτ coarsens_join_left l m
   have h₂ := isSat_closure_inter hf' hτ' coarsens_join_right l m
@@ -313,8 +313,8 @@ theorem isFrontierConstructible_join (hτ : IsFrontierConstructible τ)
 
 /-- **Joins of stratifications refinable to regular cell stratifications are refinable**: a
 regular cell refinement of the first stratification refines the join. -/
-theorem IsCellulable.join [Nonempty X] (hτ : IsCellulable τ) :
-    IsCellulable (FCT.Mesh.join τ τ') := by
+theorem HasCellRefinement.join [Nonempty X] (hτ : HasCellRefinement τ) :
+    HasCellRefinement (FCT.Mesh.join τ τ') := by
   obtain ⟨J, c, g, hcg, hc⟩ := hτ
   refine ⟨J, c, FCT.Mesh.join τ τ' ∘ Function.invFun τ ∘ g, fun x ↦ ?_, hc⟩
   have : τ (Function.invFun τ (τ x)) = τ x := Function.invFun_eq ⟨x, rfl⟩

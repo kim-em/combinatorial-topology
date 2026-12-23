@@ -22,7 +22,7 @@ bundle isomorphism (Prop 4.86, Constr 4.92; FCT/Realization/BundleIso.lean).
   induction continues over it, with the cellular model `realCellModel` of the realized stage.
   On entrance path trusses both maps are the given isomorphism through `etrsCMshAuxIso` (natural
   squares, used for fullness in FCT/Realization/FullTower.lean).
-* **`FCT.Mesh.etrsEssInjClosed`**: `ETrsEssInjClosed n` for all `n`. Both meshes are compared with
+* **`FCT.Mesh.etrsConservClosed`**: `ETrsConservClosed n` for all `n`. Both meshes are compared with
   the classifying mesh of the entrance path truss of the second.
 -/
 
@@ -160,7 +160,7 @@ namespace MeshFamily
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-  (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+  (h : StratHomeo τ τ') (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso)
   (L : LandData F F' h)
   {P : Type w} [PartialOrder P] [Fintype P] [DecidableEq P] (M : CellModel τ' P)
 
@@ -256,7 +256,7 @@ lemma fposIso_point_eq {α β : FPos pointStrat.{u, v} ≃o FPos pointStrat.{u, 
 the point): closed `n`-meshes with isomorphic entrance path trusses are isomorphic. Both are
 isomorphic to the classifying mesh of the entrance path truss of the second (`exists_iso_CMshAux`).
 -/
-theorem etrsEssInjClosed (n : ℕ) : ETrsEssInjClosed n := by
+theorem etrsConservClosed (n : ℕ) : ETrsConservClosed n := by
   intro M M' hM hM' ⟨I⟩
   set U := ETrs M' hM'
   have hU : U.IsClosed := isClosed_ETrs M' hM'

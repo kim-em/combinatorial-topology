@@ -1,6 +1,6 @@
 module
 
-public import FCT.Geometry.IntegralTruss
+public import FCT.Geometry.TrussTranslation
 public import FCT.Geometry.BlockShelling
 public import FCT.Geometry.BlockDepth
 
@@ -105,7 +105,7 @@ theorem exists_isBlock_of_isCell {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsC
       Nonempty (F ≃o C.X) := by
   obtain ⟨x₀, hx₀⟩ := hC
   obtain ⟨F, T, hT, ⟨e⟩⟩ :=
-    exists_isBlock (C.subcell x₀) (C.subcell_isCollapsible x₀) ⟨_, C.subcell_bot x₀⟩
+    exists_isBlock (C.subcell x₀) (C.subcell_isCombFlat x₀) ⟨_, C.subcell_bot x₀⟩
   exact ⟨F, T, hT, ⟨e.trans (iciIso hx₀)⟩⟩
 
 /-- **Framed regular cells and truss blocks have the same posets** (DD Thm 3.1 on objects, for
@@ -146,7 +146,7 @@ theorem isShellable_Ioi {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c
       IsShellable (orderComplex (Ioi c)).toPreAbstractSimplicialComplex d := by
   classical
   obtain ⟨F, T, ⟨hT, -⟩, ⟨e₀⟩⟩ :=
-    exists_isBlock (C.subcell c) (C.subcell_isCollapsible c) ⟨_, C.subcell_bot c⟩
+    exists_isBlock (C.subcell c) (C.subcell_isCombFlat c) ⟨_, C.subcell_bot c⟩
   let e : (F : Type u) ≃o Ici c := e₀
   have hx : ∀ y, e.symm ⟨c, le_rfl⟩ ≤ y := fun y =>
     e.le_iff_le.1 (by rw [e.apply_symm_apply]; exact (e y).2)
@@ -175,7 +175,7 @@ theorem isShellable_Ici {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c
       IsShellable (orderComplex (Ici c)).toPreAbstractSimplicialComplex d := by
   classical
   obtain ⟨F, T, ⟨hT, -⟩, ⟨e₀⟩⟩ :=
-    exists_isBlock (C.subcell c) (C.subcell_isCollapsible c) ⟨_, C.subcell_bot c⟩
+    exists_isBlock (C.subcell c) (C.subcell_isCombFlat c) ⟨_, C.subcell_bot c⟩
   let e : (F : Type u) ≃o Ici c := e₀
   have hx : ∀ y, e.symm ⟨c, le_rfl⟩ ≤ y := fun y =>
     e.le_iff_le.1 (by rw [e.apply_symm_apply]; exact (e y).2)

@@ -5,28 +5,28 @@ public import FCT.Geometry.Proframing
 public import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
-# Gradients of collapsible proframings are collapsible
+# Gradients of combinatorially flat proframings are combinatorially flat
 
 Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  The gradient
-framing of a collapsible proframing (our encoding of DD's flat proframings, Def 1.182: linear
-fibre categories, endpoint-preserving transitions) is framed collapsible in the sense of
-`FCT.Geometry.FramedCollapse`.  This is used for the gradient–integral equivalence (compare
+framing of a combinatorially flat proframing (our encoding of DD's flat proframings, Def 1.182: linear
+fibre categories, endpoint-preserving transitions) is combinatorially flat in the sense of
+`FCT.Geometry.FramedContraction`.  This is used for the gradient–integral equivalence (compare
 DD Thm 1.190) and the proframed complex translation functor (Constr 3.33).  This file proves it.
 
 * `EmbFrame.map`, `Framing.map`: relabelling a framing along an order embedding of frame labels.
-* **`IsCollapsible.of_equiv`**: framed collapsibility is invariant under isomorphisms of framed
+* **`IsCombFlat.of_equiv`**: combinatorial flatness is invariant under isomorphisms of framed
   complexes.
 * `Framing.IsExt F G p k`: `F` labels every vector inside a fibre of `p` by `k` and every other
   vector by the label in `G` of its image.
-* **`IsLinearStep.exists_kCollapse`**: for a linear step `p : K → L` and such a framing `F`, the
-  fibre `1`-simplices can be collapsed one at a time, each admissible in the complex obtained so
-  far (`IsLinearStep.admissible`, `IsLinearStep.collapse`), and the resulting framed `k`-collapse
+* **`IsLinearStep.exists_kContraction`**: for a linear step `p : K → L` and such a framing `F`, the
+  fibre `1`-simplices can be contracted one at a time, each satisfying the link condition in the complex obtained so
+  far (`IsLinearStep.linkCond`, `IsLinearStep.contract`), and the resulting framed `k`-contraction
   ends at a complex isomorphic to `L` with the framing `G`.
-* `IsLinearStep.flowUnique`, `IsLinearStep.flowExists`: flow uniqueness from the total order of
-  sections, flow existence from the extension of sections.
-* **`IsLinearStep.isCollapsible`**: `F` is collapsible when `G` is.
-* `CTower.IsCollapsible`, **`CTower.isCollapsible_gradFraming`**: a tower of linear steps is a
-  collapsible proframing, and its gradient framing is framed collapsible.
+* `IsLinearStep.spacerUnique`, `IsLinearStep.liftExists`: spacer uniqueness from the total order of
+  sections, the lifting condition from the extension of sections.
+* **`IsLinearStep.isCombFlat`**: `F` is combinatorially flat when `G` is.
+* `CTower.IsCombFlat`, **`CTower.isCombFlat_gradFraming`**: a tower of linear steps is a
+  combinatorially flat proframing, and its gradient framing is combinatorially flat.
 -/
 
 @[expose] public section
@@ -62,7 +62,7 @@ lemma Framing.lab_map {V : Type u} {K : OrdComplex V} {n N : ℕ} (F : Framing K
     (e : Fin n ↪o Fin N) {a b : V} (h : K.IsSimplex ![a, b]) : (F.map e).lab h = e (F.lab h) :=
   rfl
 
-/-! ### Isomorphism invariance of collapsibility -/
+/-! ### Isomorphism invariance of combinatorial flatness -/
 
 section Equiv
 
@@ -120,18 +120,18 @@ lemma hasTop_equiv {k : Fin n} (hk : G.HasTop k) : F.HasTop k := by
   rw [hF hab' ((isSimplex_pair_equiv e he).1 hab'), ← hl]
   exact G.lab_congr _ (by simp) (by simp)
 
-lemma isFramedCollapse_equiv {U : Type u} {M : OrdComplex U} {q : W → U} {u w : W} {k : Fin n}
-    (hc : IsFramedCollapse G k M q u w) :
-    IsFramedCollapse F k M (q ∘ e) (e.symm u) (e.symm w) where
+lemma isFramedContraction_equiv {U : Type u} {M : OrdComplex U} {q : W → U} {u w : W} {k : Fin n}
+    (hc : IsFramedContraction G k M q u w) :
+    IsFramedContraction F k M (q ∘ e) (e.symm u) (e.symm w) where
   edge := (isSimplex_pair_equiv e he).2 (by simpa using hc.edge)
-  admissible := by
+  linkCond := by
     intro σ h₁ h₂ hf₁ hf₂
     have h₁' : u ∉ e '' σ := fun ⟨a, ha, h⟩ => h₁ (by rw [← h]; simpa using ha)
     have h₂' : w ∉ e '' σ := fun ⟨a, ha, h⟩ => h₂ (by rw [← h]; simpa using ha)
     rw [isFace_equiv e he, image_insert_eq, Equiv.apply_symm_apply] at hf₁ hf₂
     rw [isFace_equiv e he, image_insert_eq, image_insert_eq, Equiv.apply_symm_apply,
       Equiv.apply_symm_apply]
-    exact hc.admissible _ h₁' h₂' hf₁ hf₂
+    exact hc.linkCond _ h₁' h₂' hf₁ hf₂
   surjective := hc.surjective.comp e.surjective
   eq := by simpa using hc.eq
   rel := by
@@ -165,27 +165,27 @@ lemma negSpacer_equiv {k : Fin n} {m : ℕ} {y : Fin (m + 1) → V} {z : Fin (m 
   · rw [range_comp]; exact mem_image_of_mem e hj
   · rw [← fr_equiv e he hF hz]; exact hl
 
-lemma isKCollapse_equiv {W₂ : Type u} {L₂ : OrdComplex W₂} {G₂ : Framing L₂ n} {q : W → W₂}
-    {k : Fin n} (hk : IsKCollapse k G G₂ q) (htop : G.HasTop k)
+lemma isKContraction_equiv {W₂ : Type u} {L₂ : OrdComplex W₂} {G₂ : Framing L₂ n} {q : W → W₂}
+    {k : Fin n} (hk : IsKContraction k G G₂ q) (htop : G.HasTop k)
     (hlab : ∀ ⦃a b : W₂⦄ (h : L₂.IsSimplex ![a, b]), G₂.lab h < k) :
-    IsKCollapse k F G₂ (q ∘ e) := by
+    IsKContraction k F G₂ (q ∘ e) := by
   cases hk with
   | refl =>
     obtain ⟨-, a, b, hab, hl⟩ := htop
     exact absurd hl (hlab hab).ne
   | cons hc hH hrest =>
-    have := IsKCollapse.cons (isFramedCollapse_equiv e he hF hc) ((isMap_equiv e he hF).comp _ hH)
+    have := IsKContraction.cons (isFramedContraction_equiv e he hF hc) ((isMap_equiv e he hF).comp _ hH)
       hrest
     exact this
 
-/-- **Framed collapsibility is invariant under isomorphisms of framed complexes.** -/
-theorem IsCollapsible.of_equiv (hG : IsCollapsible G) : IsCollapsible F := by
+/-- **Framed combinatorial flatness is invariant under isomorphisms of framed complexes.** -/
+theorem IsCombFlat.of_equiv (hG : IsCombFlat G) : IsCombFlat F := by
   cases hG with
   | point _ h h' =>
     have := h
     exact .point F e.subsingleton ⟨e.symm h'.some⟩
   | step _ G₂ q k htop hk hlab hcoll hfe hfu =>
-    refine .step F G₂ (q ∘ e) k (hasTop_equiv e he hF htop) (isKCollapse_equiv e he hF hk htop hlab)
+    refine .step F G₂ (q ∘ e) k (hasTop_equiv e he hF htop) (isKContraction_equiv e he hF hk htop hlab)
       hlab hcoll ?_ ?_
     · intro m y hy a ha
       obtain ⟨x, hx, hxe, hax⟩ := hfe hy (e a) ha
@@ -205,7 +205,7 @@ theorem IsCollapsible.of_equiv (hG : IsCollapsible G) : IsCollapsible F := by
 
 end Equiv
 
-/-! ### Framed collapses of linear steps -/
+/-! ### Framed contractions of linear steps -/
 
 /-- `F` **extends** `G` along `p` at the label `k`: vectors inside a fibre of `p` have label `k`,
 other vectors the label of their image in `G`. -/
@@ -214,8 +214,8 @@ def Framing.IsExt {V W : Type u} {K : OrdComplex V} {L : OrdComplex W} {N : ℕ}
   ∀ ⦃a b : V⦄ (hab : K.IsSimplex ![a, b]),
     (p a = p b → F.lab hab = k) ∧ ∀ hab' : L.IsSimplex ![p a, p b], F.lab hab = G.lab hab'
 
-lemma IsFramedCollapse.lab_framing {V W : Type u} {K : OrdComplex V} {L : OrdComplex W} {n : ℕ}
-    {F : Framing K n} {k : Fin n} {q : V → W} {u w : V} (hc : IsFramedCollapse F k L q u w)
+lemma IsFramedContraction.lab_framing {V W : Type u} {K : OrdComplex V} {L : OrdComplex W} {n : ℕ}
+    {F : Framing K n} {k : Fin n} {q : V → W} {u w : V} (hc : IsFramedContraction F k L q u w)
     {a b : V} (hab : K.IsSimplex ![a, b]) (hab' : L.IsSimplex ![q a, q b]) :
     hc.framing.lab hab' = F.lab hab := by
   unfold Framing.lab
@@ -287,12 +287,12 @@ lemma iso_of_injective (hinj : Function.Injective p) :
   exact this ▸ hx'
 
 omit hL hF in
-/-- **The framed `k`-collapse of a linear step.**  The fibre `1`-simplices are collapsed one at a
+/-- **The framed `k`-contraction of a linear step.**  The fibre `1`-simplices are contracted one at a
 time; the complex reached is isomorphic to `L`, with the framing `G`. -/
-theorem exists_kCollapse : ∀ (c : ℕ) {V : Type u} [Finite V] {K : OrdComplex V} {p : V → W}
+theorem exists_kContraction : ∀ (c : ℕ) {V : Type u} [Finite V] {K : OrdComplex V} {p : V → W}
     {h : V → ℕ}, Nat.card V ≤ c → IsLinearStep K L p h → ∀ {F : Framing K N}, F.IsExt G p k →
     ∃ (V' : Type u) (K' : OrdComplex V') (F' : Framing K' N) (q : V → V') (e : V' ≃ W),
-      IsKCollapse k F F' q ∧ (∀ a, e (q a) = p a) ∧
+      IsKContraction k F F' q ∧ (∀ a, e (q a) = p a) ∧
       (∀ {m : ℕ} (x : Fin (m + 1) → V'), K'.IsSimplex x ↔ L.IsSimplex (e ∘ x)) ∧
       ∀ ⦃a b : V'⦄ (hab : K'.IsSimplex ![a, b]) (hab' : L.IsSimplex ![e a, e b]),
         F'.lab hab = G.lab hab' := by
@@ -314,13 +314,13 @@ theorem exists_kCollapse : ∀ (c : ℕ) {V : Type u} [Finite V] {K : OrdComplex
     obtain ⟨a, b, e, hne⟩ := hinj
     obtain ⟨u, w, hpuw, hw⟩ := hL.exists_edge e hne
     have he : K.IsSimplex ![u, w] := (hL.edge hpuw).2 hw
-    obtain ⟨K', q, hc'⟩ := exists_isFramedCollapse F (hL.isBelow hF hG) he ((hF he).1 hpuw)
-      (hL.admissible hpuw hw)
-    obtain ⟨p', hp'⟩ := hc'.toIsCollapse.exists_desc p hpuw
-    obtain ⟨h', hh'⟩ := hc'.toIsCollapse.exists_desc (lowerHt p h u) (by
+    obtain ⟨K', q, hc'⟩ := exists_isFramedContraction F (hL.isBelow hF hG) he ((hF he).1 hpuw)
+      (hL.linkCond hpuw hw)
+    obtain ⟨p', hp'⟩ := hc'.toIsContraction.exists_desc p hpuw
+    obtain ⟨h', hh'⟩ := hc'.toIsContraction.exists_desc (lowerHt p h u) (by
       rw [lowerHt_of_eq rfl, lowerHt_of_eq hpuw.symm]
       simp [hw])
-    have hL' := IsLinearStep.collapse hh' hL hc'.toIsCollapse hpuw hw hp'
+    have hL' := IsLinearStep.contract hh' hL hc'.toIsContraction hpuw hw hp'
     have hF' : hc'.framing.IsExt G p' k := by
       intro a' b' hab'
       obtain ⟨-, x, hx, hxe⟩ := (hc'.isSimplex_iff _).1 hab'
@@ -361,9 +361,9 @@ lemma isSec_swap {Y Z : Set V} (hY : InjOn p Y) (hZ : K.IsFace Z) {a b : V} (ha 
     · exact Or.inl (by rw [hxa, hpb])
     · exact Or.inr ⟨x, ⟨hx, hxa⟩, rfl⟩
 
-/-- **Flow uniqueness** for a linear step: a section has at most one positive and at most one
-negative flow spacer, since two of them would give two incomparable sections. -/
-theorem flowUnique : FlowUnique F k := by
+/-- **Spacer uniqueness** for a linear step: a section has at most one positive and at most one
+negative spacer, since two of them would give two incomparable sections. -/
+theorem spacerUnique : SpacerUnique F k := by
   intro m y hy hno
   have hinj : InjOn p (range y) := by
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ e
@@ -417,12 +417,12 @@ theorem flowUnique : FlowUnique F k := by
     · rcases cross hz hz' hj hj' hi hi' e e' hr hr' hpa with H | H <;> omega
 
 omit hF hG in
-/-- **Flow existence** for a linear step: every simplex of `L` lifts through every vertex over it,
+/-- **The lifting condition** for a linear step: every simplex of `L` lifts through every vertex over it,
 by extending that vertex to a section. -/
-theorem flowExists {V' : Type u} {K' : OrdComplex V'} (q : V → V') (e : V' ≃ W)
+theorem liftExists {V' : Type u} {K' : OrdComplex V'} (q : V → V') (e : V' ≃ W)
     (hpe : ∀ a, e (q a) = p a)
     (hiso : ∀ {m : ℕ} (x : Fin (m + 1) → V'), K'.IsSimplex x ↔ L.IsSimplex (e ∘ x)) :
-    FlowExists (K := K) (L := K') q := by
+    LiftExists (K := K) (L := K') q := by
   intro m y hy a ha
   have hz := (hiso y).1 hy
   have hpa : p a ∈ range (e ∘ y) := by
@@ -440,59 +440,59 @@ theorem flowExists {V' : Type u} {K' : OrdComplex V'} (q : V → V') (e : V' ≃
   rw [Function.comp_apply, hpe]
   exact congrFun hxy i
 
-/-- **A linear step extending a collapsible framing is collapsible**: for a linear step `p` and
+/-- **A linear step extending a combinatorially flat framing is combinatorially flat**: for a linear step `p` and
 a framing `F` labelling the fibre vectors by `k` and every other vector by its image in a
-collapsible framing `G` with labels below `k`, the framing `F` is collapsible (`FCT.Geometry.FramedCollapse`). -/
-theorem isCollapsible [Finite V] (hGc : FCT.Geometry.IsCollapsible G) :
-    FCT.Geometry.IsCollapsible F := by
+combinatorially flat framing `G` with labels below `k`, the framing `F` is combinatorially flat (`FCT.Geometry.FramedContraction`). -/
+theorem isCombFlat [Finite V] (hGc : FCT.Geometry.IsCombFlat G) :
+    FCT.Geometry.IsCombFlat F := by
   by_cases hinj : Function.Injective p
   · obtain ⟨hiso, hlab⟩ := hL.iso_of_injective hF hinj
-    exact IsCollapsible.of_equiv _ hiso hlab hGc
-  obtain ⟨V', K', F', q, e, hk, hpe, hiso, hlab⟩ := exists_kCollapse hG _ le_rfl hL hF
+    exact IsCombFlat.of_equiv _ hiso hlab hGc
+  obtain ⟨V', K', F', q, e, hk, hpe, hiso, hlab⟩ := exists_kContraction hG _ le_rfl hL hF
   simp only [Function.Injective, not_forall] at hinj
   obtain ⟨a, b, he, hne⟩ := hinj
   obtain ⟨u, w, hpuw, hw⟩ := hL.exists_edge he hne
   have huw : K.IsSimplex ![u, w] := (hL.edge hpuw).2 hw
   refine .step F F' q k ⟨hL.isBelow hF hG, u, w, huw, (hF huw).1 hpuw⟩ hk
     (fun a b h' => by rw [hlab h' ((isSimplex_pair_equiv e hiso).1 h')]; exact hG _)
-    (IsCollapsible.of_equiv e hiso hlab hGc) (hL.flowExists q e hpe hiso) (hL.flowUnique hF hG)
+    (IsCombFlat.of_equiv e hiso hlab hGc) (hL.liftExists q e hpe hiso) (hL.spacerUnique hF hG)
 
 end IsLinearStep
 
-/-! ### Collapsible proframings -/
+/-! ### Combinatorially flat proframings -/
 
 namespace CTower
 
-/-- A **collapsible proframing** (our encoding of DD's flat proframings, Def 1.182): every projection of the tower is a linear step
+/-- A **combinatorially flat proframing** (our encoding of DD's flat proframings, Def 1.182): every projection of the tower is a linear step
 for some fibre heights. -/
-def IsCollapsible : {n : ℕ} → {V : Type u} → {K : OrdComplex V} → CTower n V K → Prop
+def IsCombFlat : {n : ℕ} → {V : Type u} → {K : OrdComplex V} → CTower n V K → Prop
   | _, _, _, nil _ _ => True
-  | _, _, K, cons (L := L) p _ _ T => (∃ h, IsLinearStep K L p h) ∧ T.IsCollapsible
+  | _, _, K, cons (L := L) p _ _ T => (∃ h, IsLinearStep K L p h) ∧ T.IsCombFlat
 
-/-- A collapsible proframing is a proframing. -/
-theorem isProframing_of_isCollapsible : {n : ℕ} → {V : Type u} → {K : OrdComplex V} →
-    (T : CTower n V K) → T.IsCollapsible → T.IsProframing
+/-- A combinatorially flat proframing is a proframing. -/
+theorem isProframing_of_isCombFlat : {n : ℕ} → {V : Type u} → {K : OrdComplex V} →
+    (T : CTower n V K) → T.IsCombFlat → T.IsProframing
   | _, _, _, nil _ _, _ => trivial
   | _, _, _, cons _ _ _ T, hc => by
     obtain ⟨⟨_, hL⟩, hT⟩ := hc
-    exact ⟨fun _ _ hx i j hi hj => hL.spine_unique hx i j hi hj, isProframing_of_isCollapsible T hT⟩
+    exact ⟨fun _ _ hx i j hi hj => hL.spine_unique hx i j hi hj, isProframing_of_isCombFlat T hT⟩
 
 /-- A framing labelling every vector by the step collapsing it, relabelled along an order
-embedding, is collapsible for a collapsible proframing. -/
-theorem isCollapsible_of_lab : {n : ℕ} → {V : Type u} → {K : OrdComplex V} →
-    (T : CTower n V K) → T.IsCollapsible → Finite V → Nonempty V → ∀ {N : ℕ} (e : Fin n ↪o Fin N)
+embedding, is combinatorially flat for a combinatorially flat proframing. -/
+theorem isCombFlat_of_lab : {n : ℕ} → {V : Type u} → {K : OrdComplex V} →
+    (T : CTower n V K) → T.IsCombFlat → Finite V → Nonempty V → ∀ {N : ℕ} (e : Fin n ↪o Fin N)
     (F : Framing K N), (∀ ⦃a b : V⦄ (hab : K.IsSimplex ![a, b]),
-      F.lab hab = e (T.glab (K.ne_of_isSimplex_pair hab))) → FCT.Geometry.IsCollapsible F
+      F.lab hab = e (T.glab (K.ne_of_isSimplex_pair hab))) → FCT.Geometry.IsCombFlat F
   | _, _, _, nil _ hs, _, _, hne, _, _, F, _ => .point F hs hne
   | n + 1, V, K, cons (W := W) (L := L) p hp hs T, hc, hfin, hne, N, e, F, hF => by
     obtain ⟨⟨h, hL⟩, hT⟩ := hc
     have : Finite W := Finite.of_surjective p hL.surjective
     have hneW : Nonempty W := hne.map p
-    let G := (T.gradFraming (isProframing_of_isCollapsible T hT)).map
+    let G := (T.gradFraming (isProframing_of_isCombFlat T hT)).map
       (Fin.castSuccOrderEmb.trans e)
-    have hGc := isCollapsible_of_lab T hT this hneW (Fin.castSuccOrderEmb.trans e) G
+    have hGc := isCombFlat_of_lab T hT this hneW (Fin.castSuccOrderEmb.trans e) G
       (fun a b hab => by rw [Framing.lab_map, lab_gradFraming])
-    refine hL.isCollapsible (k := e (Fin.last n)) ?_ ?_ hGc
+    refine hL.isCombFlat (k := e (Fin.last n)) ?_ ?_ hGc
     · intro a b hab
       refine ⟨fun hpe => by rw [hF hab, glab_cons_eq _ _ _ _ _ hpe], fun hab' => ?_⟩
       have hpne : p a ≠ p b := L.ne_of_isSimplex_pair hab'
@@ -502,12 +502,12 @@ theorem isCollapsible_of_lab : {n : ℕ} → {V : Type u} → {K : OrdComplex V}
       rw [Framing.lab_map]
       exact e.strictMono (Fin.castSucc_lt_last _)
 
-/-- **The gradient framing of a collapsible proframing is framed collapsible** (compare DD
+/-- **The gradient framing of a combinatorially flat proframing is combinatorially flat** (compare DD
 Def 1.168 and Thm 1.190). -/
-theorem isCollapsible_gradFraming {n : ℕ} {V : Type u} {K : OrdComplex V} (T : CTower n V K)
-    (hT : T.IsCollapsible) [Finite V] [Nonempty V] :
-    FCT.Geometry.IsCollapsible (T.gradFraming (isProframing_of_isCollapsible T hT)) :=
-  isCollapsible_of_lab T hT ‹_› ‹_› (RelEmbedding.refl _) _ fun _ _ hab =>
+theorem isCombFlat_gradFraming {n : ℕ} {V : Type u} {K : OrdComplex V} (T : CTower n V K)
+    (hT : T.IsCombFlat) [Finite V] [Nonempty V] :
+    FCT.Geometry.IsCombFlat (T.gradFraming (isProframing_of_isCombFlat T hT)) :=
+  isCombFlat_of_lab T hT ‹_› ‹_› (RelEmbedding.refl _) _ fun _ _ hab =>
     lab_gradFraming T _ hab
 
 end CTower

@@ -2,7 +2,7 @@ module
 
 public import FCT.Realization.Tower
 public import FCT.Realization.BundleGen
-public import FCT.Realization.Fundamental
+public import FCT.Realization.EntranceTruss
 public import FCT.Realization.Pullback
 public import FCT.Realization.Interval
 public import FCT.Realization.Cellular
@@ -10,16 +10,16 @@ public import FCT.Realization.TowerIso
 public import FCT.Realization.CMsh
 public import FCT.Realization.PullbackTower
 public import FCT.Realization.General
-public import FCT.Realization.FundGen
+public import FCT.Realization.EntranceTrussGen
 public import FCT.Realization.GeneralBundle
 public import FCT.Realization.Functor
 public import FCT.Realization.Equivalence
 public import FCT.Realization.MapReal
-public import FCT.Realization.EssInj
-public import FCT.Realization.Catchment
+public import FCT.Realization.Conservativity
+public import FCT.Realization.RadialProjection
 public import FCT.Realization.Interp
 public import FCT.Realization.BundleIso
-public import FCT.Realization.EssInjTower
+public import FCT.Realization.ConservativityTower
 public import FCT.Realization.FullTower
 public import FCT.Realization.EquivalenceOpen
 public import FCT.Realization.BundleIsoOpen
@@ -27,7 +27,7 @@ public import FCT.Realization.BundleIsoMixed
 public import FCT.Realization.CellularOne
 public import FCT.Realization.CellularOpen
 public import FCT.Realization.BundleIsoPart
-public import FCT.Realization.EssInjOpenTower
+public import FCT.Realization.ConservativityOpenTower
 public import FCT.Realization.MapGen
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of

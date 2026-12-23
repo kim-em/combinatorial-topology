@@ -12,8 +12,8 @@ and Obs 4.34; `docs/ReferenceResults.md` row DD14.
   `IsLocallyFinite.tot`.  Each fibre has at most `2 n + 1` strata, where `n` is its number of
   cuts.
 * **Boundary-constructibility lifts, with singular limits** (compare Obs 4.34):
-  `MeshFamily.IsBundle.isFrontierConstructible`, hence unconditionally over unibranch bases
-  (`IsBundle.isFrontierConstructible_of_isUnibranch`).  The closure of a sheet over `r` is the
+  `MeshFamily.IsBundle.isBoundaryConstructible`, hence unconditionally over unibranch bases
+  (`IsBundle.isBoundaryConstructible_of_isUnibranch`).  The closure of a sheet over `r` is the
   region between the extended sections of its bounding cuts over the closure of `r`
   (`HasSingularLimits.closure_between`).  Over a stratum `s` in that closure, each extended
   section lands on one cut of `s`, the same one at every point of `s`
@@ -25,7 +25,7 @@ and Obs 4.34; `docs/ReferenceResults.md` row DD14.
   substratification of the compactification, whose strata are regular cells and which is
   boundary-constructible.
 * **Lifting along regular-cell refinements** (our extension, for bases that refine to a
-  regular-cell stratification): `IsBundle.isCellulable_of_refines`, for bundles with singular
+  regular-cell stratification): `IsBundle.hasCellRefinement_of_refines`, for bundles with singular
   limits.  Pull the bundle back to the refinement and apply the previous result.
 
 For general regular cell stratifications as bases (DD Rmk 4.44, stated without proof), the bundle
@@ -48,7 +48,7 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v}
 
 /-- A **boundary-constructible** stratification (DD App. B): a stratum that meets the closure of
 another lies in that closure, so closures of strata are unions of strata. -/
-def IsFrontierConstructible (τ : X → I) : Prop :=
+def IsBoundaryConstructible (τ : X → I) : Prop :=
   ∀ r s, ClosureMeets τ r s → τ ⁻¹' {s} ⊆ closure (τ ⁻¹' {r})
 
 /-- A **locally finite** stratification (DD App. B): every point has a neighbourhood meeting only
@@ -56,9 +56,9 @@ finitely many strata. -/
 def IsLocallyFinite (τ : X → I) : Prop :=
   ∀ x, ∃ U ∈ 𝓝 x, {i | (U ∩ τ ⁻¹' {i}).Nonempty}.Finite
 
-/-- A stratification that refines to a regular cell stratification (our notion, `IsCellulable`).
+/-- A stratification that refines to a regular cell stratification (our notion, `HasCellRefinement`).
 -/
-def IsCellulable (σ : X → I) : Prop :=
+def HasCellRefinement (σ : X → I) : Prop :=
   ∃ (J : Type u) (c : X → J) (g : J → I), (∀ x, σ x = g (c x)) ∧ IsCellular c
 
 /-- Cellularity is invariant under homeomorphisms. -/
@@ -326,9 +326,9 @@ theorem IsBundle.extendCut_eq_of_eq (hF : F.IsBundle) (hL : F.HasSingularLimits)
 
 /-- **Boundary-constructibility lifts, closed case** (compare DD Obs 4.34; closed bundles
 with singular limits). -/
-theorem IsBundle.isFrontierConstructible_of_closed (hF : F.IsBundle) (hL : F.HasSingularLimits)
-    (hcl : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b)) (hB : IsFrontierConstructible σ) :
-    IsFrontierConstructible F.tot := by
+theorem IsBundle.isBoundaryConstructible_of_closed (hF : F.IsBundle) (hL : F.HasSingularLimits)
+    (hcl : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b)) (hB : IsBoundaryConstructible σ) :
+    IsBoundaryConstructible F.tot := by
   rintro ⟨r, h⟩ v ⟨q, hq, hqv⟩ q' hq'
   have hqv : F.tot q = v := hqv
   have hq'v : F.tot q' = v := hq'
@@ -372,10 +372,10 @@ theorem IsBundle.isFrontierConstructible_of_closed (hF : F.IsBundle) (hL : F.Has
 stratification of a 1-mesh bundle with singular limits over a boundary-constructible base is
 boundary-constructible.  The strata are strata of the compactification, which is a closed bundle
 with singular limits. -/
-theorem IsBundle.isFrontierConstructible (hF : F.IsBundle) (hL : F.HasSingularLimits)
-    (hB : IsFrontierConstructible σ) : IsFrontierConstructible F.tot := by
+theorem IsBundle.isBoundaryConstructible (hF : F.IsBundle) (hL : F.HasSingularLimits)
+    (hB : IsBoundaryConstructible σ) : IsBoundaryConstructible F.tot := by
   obtain ⟨hC, hLC⟩ := hF.compact hL
-  have hfr := hC.1.isFrontierConstructible_of_closed hLC hC.2 hB
+  have hfr := hC.1.isBoundaryConstructible_of_closed hLC hC.2 hB
   rintro t v ⟨q, hq, hqv⟩ q' hq'
   have hqv : F.tot q = v := hqv
   have hq'v : F.tot q' = v := hq'
@@ -399,9 +399,9 @@ theorem IsBundle.isFrontierConstructible (hF : F.IsBundle) (hL : F.HasSingularLi
   exact h₁
 
 /-- **Boundary-constructibility lifts over unibranch bases** (compare DD Obs 4.34): unconditional. -/
-theorem IsBundle.isFrontierConstructible_of_isUnibranch (hF : F.IsBundle) (hU : IsUnibranch σ) :
-    IsFrontierConstructible F.tot :=
-  hF.isFrontierConstructible (hF.hasSingularLimits_of_isUnibranch hU) hU.frontier
+theorem IsBundle.isBoundaryConstructible_of_isUnibranch (hF : F.IsBundle) (hU : IsUnibranch σ) :
+    IsBoundaryConstructible F.tot :=
+  hF.isBoundaryConstructible (hF.hasSingularLimits_of_isUnibranch hU) hU.frontier
 
 end MeshFamily
 
@@ -444,7 +444,7 @@ theorem IsBundle.isRegularCellStrat_compact (hF : F.IsBundle) (hL : F.HasSingula
   obtain ⟨hC, hLC⟩ := hF.compact hL
   exact ⟨fun t ht ↦ IsRegularCell.of_image_val (isClosed_compact_total hF)
     (hC.isRegularCell hB.isRegularCell ht),
-    hC.1.isFrontierConstructible_of_closed hLC hC.2 hB.frontier⟩
+    hC.1.isBoundaryConstructible_of_closed hLC hC.2 hB.frontier⟩
 
 /-- **Cellularity lifts over regular-cell bases** (DD Prop 4.43 and Rmk 4.44 for regular-cell
 bases): the total stratification of a 1-mesh bundle over a regular-cell stratification is a
@@ -458,9 +458,9 @@ theorem IsBundle.isCellular_of_isRegularCellStrat (hF : F.IsBundle) (hB : IsRegu
 /-- **Lifting along regular-cell refinements** (bases that refine to a regular-cell
 stratification, for bundles with singular limits): pull the bundle back to the refinement; its
 total stratification is a regular cell stratification and refines the total stratification. -/
-theorem IsBundle.isCellulable_of_refines (hF : F.IsBundle) (hL : F.HasSingularLimits)
+theorem IsBundle.hasCellRefinement_of_refines (hF : F.IsBundle) (hL : F.HasSingularLimits)
     {J : Type u} {c : B → J} (hc : IsRegularCellStrat c) {g : J → S}
-    (hσ : ∀ b, σ b = g (c b)) : IsCellulable F.tot := by
+    (hσ : ∀ b, σ b = g (c b)) : HasCellRefinement F.tot := by
   have hσ' : ∀ b, σ (id b) = g (c b) := hσ
   set G := F.pullback continuous_id hσ'
   have hG : G.IsBundle := (hF.pullback F continuous_id hσ' hL).1

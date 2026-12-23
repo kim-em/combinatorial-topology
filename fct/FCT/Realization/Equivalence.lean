@@ -10,7 +10,7 @@ combinatorial topology*, Thm 4.69, arXiv:2112.14700), in its 1-categorical shado
 
 * **`FCT.Mesh.isClosed_ETrs`**: the entrance path truss of a closed `n`-mesh is a closed `n`-truss.
 * **`FCT.Mesh.MeshTrussEquivClosed`**: `ETrs` is essentially surjective (`ETrsEssSurjClosed`),
-  conservative (`ETrsEssInjClosed`, Prop 4.83) and full on singular maps
+  conservative (`ETrsConservClosed`, Prop 4.83) and full on singular maps
   (`ETrsFullClosed`) on closed `n`-meshes.
 * **`FCT.Mesh.etrsEssSurjClosed`**: essential surjectivity, by the classifying mesh `CMsh`.
 
@@ -104,7 +104,7 @@ def ETrsEssSurjClosed (n : ℕ) : Prop :=
 
 /-- **Conservativity** of `ETrs` on closed `n`-meshes (DD Prop 4.83 over the point):
 closed `n`-meshes with isomorphic entrance path trusses are isomorphic. -/
-def ETrsEssInjClosed (n : ℕ) : Prop :=
+def ETrsConservClosed (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsClosedTower) (hM' : M'.IsClosedTower),
     Nonempty (Tower.Iso (ETrs M hM) (ETrs M' hM') (OrderIso.refl _)) → M.Isomorphic M'
 
@@ -114,8 +114,8 @@ weak faithfulness (DD §4.2.3); the contractibility of the fibres of the map of 
 not formalized. -/
 def ETrsFullClosed (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsClosedTower) (hM' : M'.IsClosedTower)
-    (c : (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-      (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id), c.IsSingular →
+    (c : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+      (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id), c.IsSingular →
     ∃ h : M.Hom M' (StratMap.id pointStrat), ETrsGen.map _ _ h = c
 
 /-- **The weak equivalence of meshes and trusses, closed case** (DD Thm 4.69), in its
@@ -123,7 +123,7 @@ def ETrsFullClosed (n : ℕ) : Prop :=
 (`isClosed_ETrs`, `ETrsGen.map_id`, `ETrsGen.map_comp`) is essentially surjective, conservative,
 and full on singular maps. -/
 def MeshTrussEquivClosed (n : ℕ) : Prop :=
-  ETrsEssSurjClosed n ∧ ETrsEssInjClosed n ∧ ETrsFullClosed n
+  ETrsEssSurjClosed n ∧ ETrsConservClosed n ∧ ETrsFullClosed n
 
 /-- **`ETrs` is essentially surjective on closed `n`-meshes**, by the classifying mesh
 (DD Obs 4.108). -/

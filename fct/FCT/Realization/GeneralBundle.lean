@@ -1,6 +1,6 @@
 module
 
-public import FCT.Realization.FundGen
+public import FCT.Realization.EntranceTrussGen
 
 /-!
 # Classifying meshes of general truss towers are mesh bundles
@@ -242,15 +242,15 @@ theorem hasSingularLimits_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : 
       (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
 
 /-- **The entrance path truss of the realization exists intrinsically**: each stage is a 1-mesh
-bundle with singular limits, so `MeshFamily.isFund_of_isBundle` applies.  (`HasFund` is a
-proposition, so `ETrsGen` does not depend on which proof is used; `hasFund_CMshGenAux` goes
+bundle with singular limits, so `MeshFamily.isEntrBundle_of_isBundle` applies.  (`HasEntrBundles` is a
+proposition, so `ETrsGen` does not depend on which proof is used; `hasEntrBundles_CMshGenAux` goes
 through the identification with the truss tower instead.) -/
-theorem hasFund_CMshGenAux_of_isBundle {n : ℕ} {B : PartOrd.{w}} (T : Truss.Tower n B)
+theorem hasEntrBundles_CMshGenAux_of_isBundle {n : ℕ} {B : PartOrd.{w}} (T : Truss.Tower n B)
     {C : Type w} [PartialOrder C] [Fintype C] [DecidableEq C] (i : B →o C) (r : C →o B)
     (hri : ∀ x, r (i x) = x) {X : Type u} [TopologicalSpace X] {S : Type v} {τ : X → S}
     (M : PCellModel τ C (range i)) [Fact (IsEntrAntisymm τ)] :
-    (CMshGenAux T i r hri M).HasFund :=
-  MeshTower.hasFund_of_isBundleTower _ (isBundleTower_CMshGenAux T i r hri M)
+    (CMshGenAux T i r hri M).HasEntrBundles :=
+  MeshTower.hasEntrBundles_of_isBundleTower _ (isBundleTower_CMshGenAux T i r hri M)
     (hasSingularLimits_CMshGenAux T i r hri M)
 
 end FCT.Mesh

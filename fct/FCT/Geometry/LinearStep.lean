@@ -1,6 +1,6 @@
 module
 
-public import FCT.Geometry.FramedCollapse
+public import FCT.Geometry.FramedContraction
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Finite.Range
 
@@ -8,10 +8,10 @@ public import Mathlib.Data.Set.Finite.Range
 # Linear steps of proframings
 
 Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.  A proframing is
-**collapsible** (our encoding of DD's flat proframings, Def 1.182) when the fibre categories of its projections are linear and their
+**combinatorially flat** (our encoding of DD's flat proframings, Def 1.182) when the fibre categories of its projections are linear and their
 transition functors are endpoint-preserving.  This file states that condition for one projection
 `p : K → L` of ordered complexes in terms of **fibre heights** `h : V → ℕ`, and proves that it is
-preserved by every elementary collapse of a fibre `1`-simplex.
+preserved by every edge contraction of a fibre `1`-simplex.
 
 * Faces, sections and the pointwise height order: `OrdComplex.isFace_of_subset`,
   `OrdComplex.IsMap.isSimplex_comp` (an injective image of a simplex is a simplex),
@@ -24,10 +24,10 @@ preserved by every elementary collapse of a fibre `1`-simplex.
   endpoint-preservation of the transition functors).  The first three conditions and `total`
   and `step` say that the fibre category over every face of `L` (sections as objects, spacers
   as generating arrows) is a total order.
-* `IsLinearStep.admissible`: **every fibre `1`-simplex is admissible** (in the sense of `OrdComplex.Admissible`).
-* **`IsLinearStep.collapse`**: an elementary collapse of a fibre `1`-simplex `u → w` is again a
+* `IsLinearStep.linkCond`: **every fibre `1`-simplex satisfies the link condition** (in the sense of `OrdComplex.LinkCond`).
+* **`IsLinearStep.contract`**: an edge contraction of a fibre `1`-simplex `u → w` is again a
   linear step, for the heights lowered by one above `u` in its fibre.
-* `IsCollapse.isFace_iff`: the faces of the target of an elementary collapse are the injective
+* `IsContraction.isFace_iff`: the faces of the target of an edge contraction are the injective
   images of faces.
 -/
 
@@ -134,14 +134,14 @@ lemma IsMap.isFace_image {L : OrdComplex W} {g : V → W} (hg : K.IsMap L g) {σ
 
 end OrdComplex
 
-/-! ### Faces of an elementary collapse -/
+/-! ### Faces of an edge contraction -/
 
-namespace IsCollapse
+namespace IsContraction
 
 variable {V : Type u} {W : Type u} {K : OrdComplex V} {L : OrdComplex W} {q : V → W} {u w : V}
 
-/-- **The faces of the target of an elementary collapse are the injective images of faces.** -/
-theorem isFace_iff (hc : IsCollapse K L q u w) {σ' : Set W} :
+/-- **The faces of the target of an edge contraction are the injective images of faces.** -/
+theorem isFace_iff (hc : IsContraction K L q u w) {σ' : Set W} :
     L.IsFace σ' ↔ ∃ σ, K.IsFace σ ∧ InjOn q σ ∧ q '' σ = σ' := by
   constructor
   · rintro ⟨m, y, hy, rfl⟩
@@ -153,8 +153,8 @@ theorem isFace_iff (hc : IsCollapse K L q u w) {σ' : Set W} :
     refine ⟨m, q ∘ x, (hc.isSimplex_iff _).2 ⟨fun i j e => K.injective hx
       (hinj (mem_range_self i) (mem_range_self j) e), x, hx, rfl⟩, range_comp q x⟩
 
-/-- An elementary collapse descends any function constant on its collapsed pair. -/
-lemma exists_desc (hc : IsCollapse K L q u w) {X : Type v} (f : V → X) (hf : f u = f w) :
+/-- An edge contraction descends any function constant on its contracted pair. -/
+lemma exists_desc (hc : IsContraction K L q u w) {X : Type v} (f : V → X) (hf : f u = f w) :
     ∃ f' : W → X, ∀ a, f' (q a) = f a := by
   choose s hs using hc.surjective
   refine ⟨fun b => f (s b), fun a => ?_⟩
@@ -164,7 +164,7 @@ lemma exists_desc (hc : IsCollapse K L q u w) {X : Type v} (f : V → X) (hf : f
   · rw [h₁, h₂, hf]
   · rw [h₁, h₂, hf]
 
-end IsCollapse
+end IsContraction
 
 /-! ### Sections and linear steps -/
 
@@ -256,8 +256,8 @@ theorem spine_unique {m : ℕ} {x : Fin (m + 1) → V} (hx : K.IsSimplex x) (i j
       (mem_range_self j.castSucc) (ne (by simp)) (ne (by simp; omega)) (ne (by simp; omega)) hi ?_
     rw [← hi, e₀]
 
-/-- **Every fibre `1`-simplex is admissible** (`OrdComplex.Admissible`). -/
-theorem admissible {u w : V} (hp : p u = p w) (hw : h w = h u + 1) : K.Admissible u w := by
+/-- **Every fibre `1`-simplex satisfies the link condition** (`OrdComplex.LinkCond`). -/
+theorem linkCond {u w : V} (hp : p u = p w) (hw : h w = h u + 1) : K.LinkCond u w := by
   intro σ hu hw' hA hB
   have huw : u ≠ w := fun e => by rw [e] at hw; omega
   -- no vertex of `σ` lies over `p u`
@@ -326,9 +326,9 @@ theorem admissible {u w : V} (hp : p u = p w) (hw : h w = h u + 1) : K.Admissibl
         ⟨mem_insert u σ, fun h'' => hcu (mem_singleton_iff.1 h'').symm⟩ hp.symm
       omega
 
-/-! ### Collapsing a fibre `1`-simplex -/
+/-! ### Contracting a fibre `1`-simplex -/
 
-section Collapse
+section Contraction
 
 variable {V' : Type u} {K' : OrdComplex V'} {q : V → V'} {u w : V} {p' : V' → W} {h' : V' → ℕ}
 omit hL
@@ -341,7 +341,7 @@ lemma injective_pair {X : Type*} {x y : X} (hxy : x ≠ y) : Function.Injective 
   · exact absurd e.symm hxy
   · rfl
 
-/-- The **heights after collapsing** a fibre `1`-simplex out of `u`: lowered by one above `u` in
+/-- The **heights after contracting** a fibre `1`-simplex out of `u`: lowered by one above `u` in
 its fibre. -/
 def lowerHt (p : V → W) (h : V → ℕ) (u a : V) : ℕ :=
   haveI := Classical.propDecidable
@@ -384,8 +384,8 @@ lemma coll_succ (hu : p u = p w) (hw : h w = h u + 1) {a b : V} (e : p a = p b)
     exact hab
 
 include hL in
-/-- The lowered heights separate the vertices of a fibre of the collapse. -/
-lemma coll_inj (hc : IsCollapse K K' q u w) (hu : p u = p w) (hw : h w = h u + 1) {a b : V}
+/-- The lowered heights separate the vertices of a fibre of the contraction. -/
+lemma coll_inj (hc : IsContraction K K' q u w) (hu : p u = p w) (hw : h w = h u + 1) {a b : V}
     (e : p a = p b) (e' : h' (q a) = h' (q b)) : q a = q b := by
   rw [hh, hh] at e'
   by_cases hpa : p a = p u
@@ -403,8 +403,8 @@ lemma coll_inj (hc : IsCollapse K K' q u w) (hu : p u = p w) (hw : h w = h u + 1
     rw [hL.inj e e']
 
 include hL in
-/-- Two vertices one step apart after the collapse lift to a fibre `1`-simplex. -/
-lemma coll_lift_edge (hc : IsCollapse K K' q u w) (hu : p u = p w) (hw : h w = h u + 1)
+/-- Two vertices one step apart after the contraction lift to a fibre `1`-simplex. -/
+lemma coll_lift_edge (hc : IsContraction K K' q u w) (hu : p u = p w) (hw : h w = h u + 1)
     {a b : V} (e : p a = p b) (e' : h' (q b) = h' (q a) + 1) :
     ∃ a₀ b₀, q a₀ = q a ∧ q b₀ = q b ∧ p a₀ = p a ∧ p b₀ = p a ∧ h b₀ = h a₀ + 1 := by
   rw [hh, hh] at e'
@@ -438,8 +438,8 @@ lemma secLE_image (hp : ∀ a, p' (q a) = p a) {σ τ : Set V} (H : SecLE p h σ
   exact coll_mono hh e (H a ha b hb e)
 
 omit hh in
-/-- The sections of the target of the collapse are the images of sections. -/
-lemma isSec_coll_iff (hc : IsCollapse K K' q u w) (hp : ∀ a, p' (q a) = p a) {σ' : Set V'} :
+/-- The sections of the target of the contraction are the images of sections. -/
+lemma isSec_coll_iff (hc : IsContraction K K' q u w) (hp : ∀ a, p' (q a) = p a) {σ' : Set V'} :
     IsSec K' p' σ' ↔ ∃ σ, IsSec K p σ ∧ q '' σ = σ' := by
   constructor
   · rintro ⟨hf, hinj'⟩
@@ -453,9 +453,9 @@ lemma isSec_coll_iff (hc : IsCollapse K K' q u w) (hp : ∀ a, p' (q a) = p a) {
     rw [hp, hp] at e
     rw [hinj ha hb e]
 
-/-- **An elementary collapse of a fibre `1`-simplex `u → w` is again a linear step**, for the
+/-- **An edge contraction of a fibre `1`-simplex `u → w` is again a linear step**, for the
 heights lowered by one above `u` in its fibre. -/
-theorem collapse (hL : IsLinearStep K L p h) (hc : IsCollapse K K' q u w) (hu : p u = p w)
+theorem contract (hL : IsLinearStep K L p h) (hc : IsContraction K K' q u w) (hu : p u = p w)
     (hw : h w = h u + 1) (hp : ∀ a, p' (q a) = p a) : IsLinearStep K' L p' h' := by
   have huw : u ≠ w := K.ne_of_isSimplex_pair hc.edge
   have inj' : ∀ ⦃a' b' : V'⦄, p' a' = p' b' → h' a' = h' b' → a' = b' := by
@@ -593,7 +593,7 @@ theorem collapse (hL : IsLinearStep K L p h) (hc : IsCollapse K K' q u w) (hu : 
     exact ⟨q '' σ₁, image_mono hsub₁, (isSec_coll_iff hc hp).2 ⟨σ₁, hσ₁, rfl⟩,
       by rw [image_q hp, he₁]⟩
 
-end Collapse
+end Contraction
 
 end IsLinearStep
 

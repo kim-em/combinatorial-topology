@@ -9,7 +9,7 @@ Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Lemma 3.17. 
 integral of the framing restricted to a closed cell `Ici c` is the restriction of the integral.
 For the first projection `p` this says that the fibres of `p` meet `Ici c` in fibres of the top
 step of `Ici c`.  This module proves the two halves of that statement for the top step of a
-collapsible framed regular cell complex.
+combinatorially flat framed regular cell complex.
 
 * **`IsLinearStep.mem_Ici_of_fibre`** (convexity): if two elements of a fibre of `p` lie in `Ici c`,
   so does every element of the fibre between them.

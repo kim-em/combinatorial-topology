@@ -17,7 +17,7 @@ label (`MeshFamily.fproj`).
   stratum `s` is the set of nonempty heights over `s`, an interval of `ℕ` (`tot_nonempty_iff`).
   The frame order is the order of heights and the dimension is the parity: odd heights (cuts) are
   singular.  The face order is `FibRel` (`MeshFamily.closureMeets_same_iff`).
-* **The arrow fibres are bordisms**, for closed 1-mesh bundles (`MeshFamily.fundBundle`).  Over
+* **The arrow fibres are bordisms**, for closed 1-mesh bundles (`MeshFamily.entrBundle`).  Over
   one formal entrance path `r → s` the relation is the interval relation of the landing map `ψ` of
   cuts (**`MeshFamily.closureMeets_iff_intRel`**): the extended section of the cut `i` over `r`
   lands on the cut `ψ i` over every point of `s` in the closure of `r`
@@ -384,7 +384,7 @@ lemma isBordism_self (x : FPos σ) :
 variable (F) in
 /-- The entrance path 1-truss bundle of a family whose formal entrance paths over each base step are
 bordisms, and whose singular sheets have unique singular lifts. -/
-def fundBundleOf (hstep : ∀ x y : FPos σ, ClosureMeets σ x.1 y.1 →
+def entrBundleOf (hstep : ∀ x y : FPos σ, ClosureMeets σ x.1 y.1 →
       IsBordism (F.fibStr x) (F.fibStr y) (fun a b ↦ ClosureMeets F.tot a.1.1 b.1.1))
     (huniq : ∀ x y : FPos σ, x ≤ y → ∀ (a : F.Fib x) (b b' : F.Fib y),
       (F.fibStr x).dim a = 0 → (F.fibStr y).dim b = 0 → (F.fibStr y).dim b' = 0 →
@@ -415,15 +415,15 @@ theorem isBordism_step (hF : F.IsClosedBundle) {x y : FPos σ} (hxy : ClosureMee
 variable (F) in
 /-- **The entrance path 1-truss bundle** of a closed 1-mesh bundle over a posetal base
 (DD Constr 4.74). -/
-def fundBundle (hF : F.IsClosedBundle) : Truss.Bundle (FPos σ) (FPos F.tot) :=
-  F.fundBundleOf (fun _ _ ↦ isBordism_step hF) (fun _ _ hxy ↦ Fib.uniq hF.1 hxy)
+def entrBundle (hF : F.IsClosedBundle) : Truss.Bundle (FPos σ) (FPos F.tot) :=
+  F.entrBundleOf (fun _ _ ↦ isBordism_step hF) (fun _ _ hxy ↦ Fib.uniq hF.1 hxy)
 
 variable (F) in
 /-- The entrance path 1-truss bundle of any family over a base whose entrance path poset is discrete,
 for instance the point. -/
-def fundBundleDisc (hdisc : ∀ x y : FPos σ, x ≤ y → x = y) :
+def entrBundleDisc (hdisc : ∀ x y : FPos σ, x ≤ y → x = y) :
     Truss.Bundle (FPos σ) (FPos F.tot) :=
-  F.fundBundleOf
+  F.entrBundleOf
     (fun x y hxy ↦ by
       obtain rfl := hdisc x y (Relation.ReflTransGen.single hxy)
       exact isBordism_self x)
@@ -439,11 +439,11 @@ def fundBundleDisc (hdisc : ∀ x y : FPos σ, x ≤ y → x = y) :
       unfold FibRel at h₁ h₂
       exact ht_injective (by omega))
 
-@[simp] lemma fundBundle_proj (hF : F.IsClosedBundle) (t : FPos F.tot) :
-    ((F.fundBundle hF).proj t).1 = t.1.1 := rfl
+@[simp] lemma entrBundle_proj (hF : F.IsClosedBundle) (t : FPos F.tot) :
+    ((F.entrBundle hF).proj t).1 = t.1.1 := rfl
 
-@[simp] lemma fundBundle_fibre (hF : F.IsClosedBundle) (x : FPos σ) :
-    (F.fundBundle hF).fibre x = F.fibStr x := rfl
+@[simp] lemma entrBundle_fibre (hF : F.IsClosedBundle) (x : FPos σ) :
+    (F.entrBundle hF).fibre x = F.fibStr x := rfl
 
 end MeshFamily
 
@@ -456,7 +456,7 @@ def ETrs : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} 
     Truss.Tower n (PartOrd.of (FPos σ))
   | 0, _, _, _, _, _, _, _ => PUnit.unit
   | _ + 1, _, _, _, _, _, ⟨F, T⟩, ⟨hF, hT⟩ =>
-    ⟨PartOrd.of (FPos F.tot), F.fundBundle hF, ETrs T hT⟩
+    ⟨PartOrd.of (FPos F.tot), F.entrBundle hF, ETrs T hT⟩
 
 instance : Fact (IsEntrAntisymm pointStrat.{u, v}) := ⟨isEntrAntisymm_pointStrat⟩
 

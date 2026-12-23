@@ -8,7 +8,7 @@ public import FCT.Geometry.IntervalCompletion
 # The truss translation of a framed regular cell
 
 Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §3.2.  Truss translation
-(Constr 3.30) turns the tower of projected cells (DD Term 3.21) of a collapsible framed regular cell (the tower
+(Constr 3.30) turns the tower of projected cells (DD Term 3.21) of a combinatorially flat framed regular cell (the tower
 of `FrCellComplex.IsCellTower`, DD Lemma 3.23) into a closed truss: each step `p : C.X → B.X`
 becomes a 1-truss bundle whose fibre over `z` is `p⁻¹ z` with the face order, framed by the fibre
 heights, an element being regular when it has a face in its own fibre.
@@ -21,7 +21,7 @@ heights, an element being regular when it has a face in its own fibre.
 * **`FrCellComplex.cellBundle`**: a step of framed regular cells whose restrictions to closed
   cells are linear steps is a 1-truss bundle: the arrow fibres are bordisms.
 * `FCT.Truss.Bundle.comapIso`: reindex a bundle along an order isomorphism of the base.
-* **`FrCellComplex.exists_isBlock`** (Constr 3.30 on framed regular cells): every collapsible
+* **`FrCellComplex.exists_isBlock`** (Constr 3.30 on framed regular cells): every combinatorially flat
   framed regular cell with bottom is, up to order isomorphism, the total poset of a truss block
   over a point.
 -/
@@ -437,9 +437,9 @@ theorem IsCellTower.exists_truss : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.Is
     exact (Bundle.comapIso_fibre_isClosed _ e x).2 (cellBundle_fibre_isClosed _ _ _ _)
 
 /-- **Truss translation of framed regular cells** (DD Constr 3.30 on framed regular cells):
-every collapsible framed regular cell with bottom is, up to order isomorphism, the total poset of
+every combinatorially flat framed regular cell with bottom is, up to order isomorphism, the total poset of
 a truss block over a point. -/
-theorem exists_isBlock {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCollapsible)
+theorem exists_isBlock {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCombFlat)
     (hx₀ : ∃ x₀ : C.X, ∀ y, x₀ ≤ y) :
     ∃ (F : PartOrd.{u}) (T : STower (PartOrd.of PUnit.{u + 1}) n F), T.IsBlock ∧
       Nonempty (F ≃o C.X) := by

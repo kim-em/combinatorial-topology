@@ -10,7 +10,7 @@ Wei's legacy Procedure I (W `Normalization/TowerProcedureI.lean:333` `procedureI
 `procedureI_isNormalForm`, statements only) certifies its output by a Boolean predicate,
 `IsNormalisedB`, on the output tower with the Boolean labelling of its generating arrows ("is
 this arrow labelled by an identity?", W `TowerProcedure.lean:156` `boolOf`).  The predicate
-recurses down the tower: the top bundle is uncollapsible for the Boolean labels (the closure of
+recurses down the tower: the top bundle is irreducible for the Boolean labels (the closure of
 the nontrivially labelled singulars is every singular, `normStepB`), and the lower tower is
 normalised for the descended Boolean labels (`descendLabel`: a base arrow is labelled true iff
 the arrow fibre is an identity bordism and every cross arrow over it is labelled true).
@@ -24,7 +24,7 @@ normal towers for the original labels, and its output corresponds to diagram's n
   the Boolean shadow `IsIdLabelled L` of a category labelling.  Wei labels covers only; the
   native predicates consult a Boolean labelling only on covers (`r < s` into a singular of a
   fibre, and `e ≤ φ e` across a strictly trivial arrow), so the two agree.
-* `Bundle.nonTrivB`, `Bundle.IsNormalB`: Boolean uncollapsibility of a bundle (`normStepB`
+* `Bundle.nonTrivB`, `Bundle.IsNormalB`: Boolean irreducibility of a bundle (`normStepB`
   retains every singular).
 * `Bundle.descendB`: the descended labelling.  Wei asks for equal fibres and an identity
   bordism; natively fibres over different points are different types, so the condition is a
@@ -66,7 +66,7 @@ variable {B E : Type u} [PartialOrder B] [PartialOrder E]
 def nonTrivB (p : Bundle B E) (lab : BLabel E) (x : B) : Set {e : E // p.proj e = x} :=
   {s | (p.fibre x).dim s = 0 ∧ ¬ ∀ r (h : r < s), lab (show r.1 ≤ s.1 from h.le)}
 
-/-- **Boolean uncollapsibility** of a bundle: the closure of the nontrivially labelled singulars
+/-- **Boolean irreducibility** of a bundle: the closure of the nontrivially labelled singulars
 is every singular (Wei: `normStepB` retains every singular). -/
 def IsNormalB (p : Bundle B E) (lab : BLabel E) : Prop :=
   ∀ x, p.closure (p.nonTrivB lab) x = {a | (p.fibre x).dim a = 0}
@@ -83,7 +83,7 @@ variable {C : Type u₁} [Category.{v₁} C]
 lemma nonTrivB_idBLabel (p : Bundle B E) (L : E ⥤ C) (x : B) :
     p.nonTrivB (idBLabel L) x = p.nonTriv L x := rfl
 
-/-- For the Boolean shadow of category labels, Boolean uncollapsibility is fixed-base
+/-- For the Boolean shadow of category labels, Boolean irreducibility is fixed-base
 normality. -/
 lemma isNormalB_idBLabel_iff (p : Bundle B E) (L : E ⥤ C) : p.IsNormalB (idBLabel L) ↔ p.IsNormal L :=
   (isNormal_iff p L).symm
@@ -187,7 +187,7 @@ namespace STower
 variable {B : PartOrd.{u}}
 
 /-- **Boolean normality of a tower** (Wei `IsNormalisedB`): the top bundle is Boolean
-uncollapsible and the lower tower is Boolean normal for the descended labelling. -/
+irreducible and the lower tower is Boolean normal for the descended labelling. -/
 def IsNormalB : (n : ℕ) → {F : PartOrd.{u}} → STower B n F → BLabel F → Prop
   | 0, _, _, _ => True
   | _ + 1, _, snoc T p, lab => p.IsNormalB lab ∧ IsNormalB _ T (p.descendB lab)

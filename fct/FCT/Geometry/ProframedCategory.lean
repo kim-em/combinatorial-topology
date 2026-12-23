@@ -1,20 +1,20 @@
 module
 
-public import FCT.Geometry.CollapsibleProframing
+public import FCT.Geometry.CombFlatProframing
 
 /-!
 # The category of proframed complexes and the gradient framing functor
 
 Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.  Proframed simplicial
 complexes and their proframed maps form a category (Notn 1.151), and the gradient sends it to
-framed simplicial complexes (Def 1.154–1.155, Term 1.156).  Collapsible proframings form a full
-subcategory (Notn 1.185), sent by the gradient to collapsible framed complexes.
+framed simplicial complexes (Def 1.154–1.155, Term 1.156).  Combinatorially flat proframings form a full
+subcategory (Notn 1.185), sent by the gradient to combinatorially flat framed complexes.
 
 * `CTower.isLadder_id`, `CTower.IsLadder.comp`: ladders compose; `CTower.IsLadder.isMap'`: the
   top map of a ladder is simplicial, also for towers of height zero.
 * `CTower.isProframedMap_id`, `CTower.IsProframedMap.comp`.
 * `ProfrComplex n`, **the category of `n`-proframed simplicial complexes**, and the full
-  subcategory `FlProfrComplex n` of finite nonempty collapsible ones.
+  subcategory `FlProfrComplex n` of finite nonempty combinatorially flat ones.
 * **`ProfrComplex.gradFunctor : ProfrComplex n ⥤ FrComplex n`**, the gradient framing functor,
   and its restriction **`ProfrComplex.flGradFunctor : FlProfrComplex n ⥤ FlFrComplex n`**.
 -/
@@ -134,23 +134,23 @@ instance (n : ℕ) : (gradFunctor.{u} n).Faithful where
 
 end ProfrComplex
 
-/-- **The category of collapsible `n`-proframed complexes** (compare DD Notn 1.185): the full
-subcategory of finite nonempty proframed complexes whose proframing is collapsible (Def 1.182). -/
+/-- **The category of combinatorially flat `n`-proframed complexes** (compare DD Notn 1.185): the full
+subcategory of finite nonempty proframed complexes whose proframing is combinatorially flat (Def 1.182). -/
 abbrev FlProfrComplex (n : ℕ) : Type (u + 1) :=
   ObjectProperty.FullSubcategory fun X : ProfrComplex.{u} n =>
-    X.T.IsCollapsible ∧ Finite X.V ∧ Nonempty X.V
+    X.T.IsCombFlat ∧ Finite X.V ∧ Nonempty X.V
 
 namespace ProfrComplex
 
-/-- **The gradient of a collapsible proframing is collapsible**, as a functor to collapsible
+/-- **The gradient of a combinatorially flat proframing is combinatorially flat**, as a functor to combinatorially flat
 framed complexes. -/
 def flGradFunctor (n : ℕ) : FlProfrComplex.{u} n ⥤ FlFrComplex.{u} n :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ gradFunctor n) fun X => by
     obtain ⟨hc, hfin, hne⟩ := X.2
-    have e : X.1.isProframing = CTower.isProframing_of_isCollapsible X.1.T hc := rfl
-    change IsCollapsible (X.1.T.gradFraming X.1.isProframing)
+    have e : X.1.isProframing = CTower.isProframing_of_isCombFlat X.1.T hc := rfl
+    change IsCombFlat (X.1.T.gradFraming X.1.isProframing)
     rw [e]
-    exact CTower.isCollapsible_gradFraming X.1.T hc
+    exact CTower.isCombFlat_gradFraming X.1.T hc
 
 end ProfrComplex
 

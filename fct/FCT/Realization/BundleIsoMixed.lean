@@ -23,7 +23,7 @@ bundles after Prop 4.86); and the case `n = 1` of conservativity of `ETrs` on ge
 * **`MeshFamily.exists_hom_of_isoOver_mixed`**: 1-mesh bundles with singular limits whose
   entrance path 1-truss bundles are isomorphic over a stratified homeomorphism of bases, the target
   base having a cellular model, are isomorphic over it.
-* **`FCT.Mesh.etrsEssInj_one`**: 1-meshes (bundle towers over the point, any end types) with
+* **`FCT.Mesh.etrsConserv_one`**: 1-meshes (bundle towers over the point, any end types) with
   isomorphic entrance path trusses are isomorphic. Singular limits are automatic over the point
   (`MeshFamily.hasSingularLimits_point`).
 * **`FCT.Mesh.exists_isomorphic_CMshGen_one`**: every 1-mesh is isomorphic to the classifying mesh
@@ -263,8 +263,8 @@ section EndMatchIso
 
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
-  {F : MeshFamily τ} {F' : MeshFamily τ'} (hΦ : F.IsFund) (hΦ' : F'.IsFund)
-  {α : FPos τ ≃o FPos τ'} (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') α)
+  {F : MeshFamily τ} {F' : MeshFamily τ'} (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
+  {α : FPos τ ≃o FPos τ'} (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') α)
 
 lemma exists_isoFibGen_eq {x : FPos τ} (b : F'.Fib (α x)) :
     ∃ a : F.Fib x, isoFibGen hΦ hΦ' c a = b := by
@@ -323,8 +323,8 @@ section EndMatchIso'
 
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
-  {F : MeshFamily τ} {F' : MeshFamily τ'} (hΦ : F.IsFund) (hΦ' : F'.IsFund)
-  (h : StratHomeo τ τ') (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso)
+  {F : MeshFamily τ} {F' : MeshFamily τ'} (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
+  (h : StratHomeo τ τ') (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso)
 
 lemma fposIso_mk (x : X) : (h.fposIso ⟨τ x, ⟨x, rfl⟩⟩).1 = τ' (h.toHomeomorph x) := by
   change h.lab (τ x) = _
@@ -530,8 +530,8 @@ types** (DD Prop 4.86, extended through fibrewise compactification): 1-mesh bund
 homeomorphic bases, the second with a cellular model, whose entrance path 1-truss bundles are
 isomorphic over the homeomorphism, are isomorphic over it, by mutually inverse maps of 1-mesh
 bundles. -/
-theorem exists_hom_of_isoOver_mixed (hΦ : F.IsFund) (hΦ' : F'.IsFund)
-    (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso) :
+theorem exists_hom_of_isoOver_mixed (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
+    (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso) :
     ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
       (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=
   have L := LandData.of_isoOver_gen hΦ hΦ' h c hL hL' hB'
@@ -557,8 +557,8 @@ end MeshFamily
 
 /-- **Conservativity of `ETrs` for 1-meshes, any end types** (DD Prop 4.83 over the
 point, `n = 1`): 1-meshes with isomorphic entrance path trusses are isomorphic. -/
-theorem etrsEssInj_one {M M' : NMesh 1} (hM : M.IsBundleTower) (hM' : M'.IsBundleTower)
-    (hΦ : M.HasFund) (hΦ' : M'.HasFund)
+theorem etrsConserv_one {M M' : NMesh 1} (hM : M.IsBundleTower) (hM' : M'.IsBundleTower)
+    (hΦ : M.HasEntrBundles) (hΦ' : M'.HasEntrBundles)
     (hI : Nonempty (Tower.Iso (ETrsGen M hΦ) (ETrsGen M' hΦ') (OrderIso.refl _))) :
     M.Isomorphic M' := by
   obtain ⟨F, T⟩ := M
@@ -581,11 +581,11 @@ theorem MeshTower.hasSingularLimits_one (M : NMesh 1) : M.HasSingularLimits :=
 entrance path truss (DD Prop 4.83 with Obs 4.121, `n = 1`, any end types). -/
 theorem exists_isomorphic_CMshGen_one (M : NMesh 1) (hM : M.IsBundleTower) :
     ∃ T, M.Isomorphic (CMshGen T) := by
-  have hΦ : M.HasFund :=
-    MeshTower.hasFund_of_isBundleTower M hM (MeshTower.hasSingularLimits_one M)
+  have hΦ : M.HasEntrBundles :=
+    MeshTower.hasEntrBundles_of_isBundleTower M hM (MeshTower.hasSingularLimits_one M)
   set T := (ETrsGen M hΦ).reBase (B' := PartOrd.of PUnit.{1}) pointModel.{0, 0, 0}.fposIso.symm
   refine ⟨T, ?_⟩
-  obtain ⟨h, k, hhk, hkh⟩ := etrsEssInj_one (isBundleTower_CMshGen _) hM (hasFund_CMshGen _) hΦ
+  obtain ⟨h, k, hhk, hkh⟩ := etrsConserv_one (isBundleTower_CMshGen _) hM (hasEntrBundles_CMshGen _) hΦ
     ⟨((etrsCMshGenIso T).trans (Tower.reBaseIso _ _)).cast fposIso_point_eq⟩
   exact ⟨k, h, hkh, hhk⟩
 
