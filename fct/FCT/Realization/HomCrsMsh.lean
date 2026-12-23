@@ -16,12 +16,14 @@ constant on the spaces of mesh coarsenings and of mesh degeneracies.
 * `MeshFamily.Hom.SameEnds` (the fibres over
   `b` and over its image have the same endpoint type), and **`MeshFamily.Hom.IsDegeneracy`**: a
   singular map of 1-mesh families that is fibrewise surjective between fibres of the same endpoint
-  type (with `MeshFamily.Hom.FibSurj` of HomFibre). **`MeshTower.Hom.IsDegeneracy`**: every level is one.
+  type (with `MeshFamily.Hom.FibSurj` of HomFibre). **`MeshTower.Hom.IsDegeneracy`**: every
+  level is one.
 * **`MeshFamily.Hom.entrMap_fib_isDegeneracy`**, **`MeshTower.isDegeneracy_etrsGenMap`**: the
   entrance path truss map of a mesh degeneracy is a truss degeneracy (`Tower.Hom.IsDegeneracy`,
   with the same endpoint types).
 * **`MeshTower.mem_crsHomSp`**, **`MeshTower.mem_degHomSp`**: mesh coarsenings over an injective
-  base map, and mesh degeneracies, lie in the spaces `CrsHomSp`, `DegHomSp` of Prop 4.82 (HomCrsDeg).
+  base map, and mesh degeneracies, lie in the spaces `CrsHomSp`, `DegHomSp` of Prop 4.82
+  (HomCrsDeg).
 * **`MeshTower.CrsMshHomSp`**, **`MeshTower.DegMshHomSp`**: the spaces of mesh coarsenings and of
   mesh degeneracies (DD Notn 4.62), with `etrsCrsMsh`, `etrsDegMsh` and
   **`isLocallyConstant_etrsCrsMsh`**, **`isLocallyConstant_etrsDegMsh`** (DD Prop 4.82 on these
@@ -430,8 +432,8 @@ def CrsMshFib (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles)
 /-- **The fibres of the entrance path truss functor on mesh coarsenings of closed mesh towers
 contract onto each of their points, fixing that point** (DD Rmk 4.101, with Prop 4.99 and the based
 form of Prop 4.102), over a compact locally compact base and a bijective base map into a Hausdorff
-base, when the source has cellular models of its bases. The contraction of `MeshTower.exists_lift_rel`
-stays among maps bijective on fibres, hence among mesh coarsenings. -/
+base, when the source has cellular models of its bases. The contraction of
+`MeshTower.exists_lift_rel` stays among maps bijective on fibres, hence among mesh coarsenings. -/
 theorem nonempty_homotopyRel_crsMshFib [LocallyCompactSpace B] [CompactSpace B] [T2Space B']
     (hT : T.IsClosedTower) (hT' : T'.IsClosedTower) (hC : T.HasCells.{u, v, w})
     (hf : Function.Bijective f.toFun)
