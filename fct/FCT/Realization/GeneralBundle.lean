@@ -1,6 +1,6 @@
 module
 
-public import FCT.Realization.General
+public import FCT.Realization.FundGen
 
 /-!
 # Mesh realizations of general truss towers are mesh bundles
@@ -89,6 +89,88 @@ theorem isBundle_genStage [Fintype D]
       rw [(existsUnique_up hc hsing hgc).unique ⟨hpe, hge⟩ ⟨hup₁, hup₂⟩]
       rfl
 
+
+omit [Fintype C] [DecidableEq C] in
+/-- The singular element realized by the cut `i` over the cell `c`, for `i` below the number of
+cuts, is old. -/
+lemma elt_mem_old (hc : ∀ y, (q.fibre y).IsClosed) (hO : IsOldPart q A O) {c : C} (hcA : c ∈ A)
+    {i : ℕ} (hi : i < (q.fcard c + 1) / 2 - loN q O c - hiN q O c) :
+    q.elt c (2 * (i + loN q O c)) ∈ O := by
+  have hodd := fmax_fcard_odd hc c
+  have hlt : 2 * (i + loN q O c) < q.fcard c := by omega
+  by_contra hn
+  have hp : q.proj (q.elt c (2 * (i + loN q O c))) = c := proj_elt _ _
+  rcases hO.ends _ (by rw [hp]; exact hcA) hn with h | h
+  · rw [hp] at h
+    have := congrArg q.fpos h
+    rw [fpos_elt hlt, fpos_bot] at this
+    have h0 : loN q O c = 0 := by omega
+    exact hn (h ▸ loN_eq_zero.1 h0)
+  · rw [hp] at h
+    have := congrArg q.fpos h
+    rw [fpos_elt hlt, fpos_top] at this
+    have hh : hiN q O c = 0 := by
+      have := hiN_le (q := q) (O := O) c; omega
+    exact hn (h ▸ hiN_eq_zero.1 hh)
+
+/-- **The restricted realization has singular limits** when singular lifts of old singular
+elements over `A` are old: the cut sheets are the sheets of old singular elements, whose sheet
+heights are continuous on all of `|Δ C|` and agree, above a vertex, with the sheet height of the
+lift. -/
+theorem hasSingularLimits_genStage
+    (hup : ∀ g ∈ O, q.proj g ∈ A → q.dim g = 0 → ∀ c ∈ A, q.proj g ≤ c → q.up g c ∈ O) :
+    (genStage q M O hc hO).HasSingularLimits := by
+  intro r i hi b hb
+  -- the stratum is a cell `c` of `A`
+  obtain ⟨c, hcA, rfl⟩ : ∃ c ∈ A, M.ι c = r := by
+    by_contra h
+    have : τ ⁻¹' {r} = ∅ := by
+      by_contra hne
+      exact h (M.nonempty_iff.1 (ne_empty_iff_nonempty.1 hne))
+    rw [this, closure_empty] at hb
+    exact hb
+  rw [genStage_lift_ncut hcA] at hi
+  set g := q.elt c (2 * (i + loN q O c))
+  have hgO : g ∈ O := elt_mem_old hc hO hcA hi
+  have hodd := fmax_fcard_odd hc c
+  have hgd : q.dim g = 0 := dim_elt_two_mul hc (by omega)
+  have hgp : q.proj g = c := proj_elt _ _
+  -- the base point lies over a cell above `c`
+  rw [M.closure_preimage_label hcA] at hb
+  obtain ⟨c', hc'⟩ : ∃ c', OrdReal.leastVertex (M.φ b) = c' := ⟨_, rfl⟩
+  have hcc' : c ≤ c' := hc' ▸ hb (OrdReal.leastVertex_mem _)
+  have hc'A : c' ∈ A := hc' ▸ M.leastVertex_mem b
+  have hgc : q.proj g ≤ c' := by rw [hgp]; exact hcc'
+  have heO : q.up g c' ∈ O := hup g hgO (by rw [hgp]; exact hcA) hgd c' hc'A hgc
+  have hep : q.proj (q.up g c') = c' := (up_spec hc hgd hgc).1
+  have hed : q.dim (q.up g c') = 0 := dim_up hc hgd hgc
+  obtain ⟨e, rfl⟩ : ∃ e, e = q.up g c' := ⟨_, rfl⟩
+  obtain ⟨j, hj, hje⟩ := (isSing_genLabel (M := M) (hc := hc) (hO := hO) heO
+    (by rw [hep]; exact hc'A)).2 hed
+  simp only [genLabel] at hj hje
+  rw [hep] at hj hje
+  have hl1 : loN q O c' = 1 → 1 ≤ q.fpos (q.up g c') :=
+    fun h ↦ fpos_pos_of_loN heO (by rw [hep]; exact h)
+  have hl := loN_le (q := q) (O := O) c'
+  have hfe : q.fpos (q.up g c') = 2 * (j + loN q O c') := by omega
+  have hncut : (genStage q M O hc hO).ncut (τ b) = (genStage q M O hc hO).ncut (M.ι c') := by
+    rw [M.label b, hc']
+  refine ⟨j, by rw [hncut]; exact hj, ?_⟩
+  have hcut : (genStage q M O hc hO).cut (τ b) j b = q.sheetHeight q.fh g (M.φ b) := by
+    show M.lift (fun c ↦ q.sheetHeight q.fh (q.elt c (2 * (j + loN q O c))) (M.φ b)) 0 (τ b) = _
+    have hel : q.elt c' (q.fpos (q.up g c')) = q.up g c' := by
+      have := elt_fpos (p := q) (q.up g c'); rwa [hep] at this
+    rw [M.lift_label, hc', ← hfe, hel]
+    exact sheetHeight_up hc hgd hgc fun v hv ↦ hc' ▸ OrdReal.leastVertex_le _ hv
+  rw [hcut]
+  refine (((continuous_sheetHeight g).comp M.isEmbedding.continuous).tendsto b).mono_left
+    nhdsWithin_le_nhds |>.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with x (hx : τ x = M.ι c)
+  have hxc : OrdReal.leastVertex (M.φ x) = c := M.injOn (M.leastVertex_mem x) hcA ((M.label x).symm.trans hx)
+  show _ = M.lift (fun c ↦ q.sheetHeight q.fh (q.elt c (2 * (i + loN q O c))) (M.φ x)) 0 (M.ι c)
+  rw [M.lift_ι _ _ hcA]
+  rfl
+
 end MeshFamily
 
 variable {X : Type u} [TopologicalSpace X] {S : Type v} {τ : X → S}
@@ -138,5 +220,36 @@ theorem isBundleTower_CMshGen {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1}
 theorem isBundleTower_CMshGenOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B]
     (T : Truss.Tower n B) : (CMshGenOver T).IsBundleTower :=
   isBundleTower_CMshGenAux T _ _ _ _
+
+
+/-- **The realization of a general stage has singular limits.** -/
+theorem hasSingularLimits_stageMesh [Fintype (p.pullback r).CplTot] :
+    (stageMesh p r hri M).HasSingularLimits :=
+  MeshFamily.hasSingularLimits_genStage fun _ hg _ hd _ hc hgc ↦ up_mem_stage p hri hg hd hc hgc
+
+/-- **Mesh realizations of general truss towers have singular limits** at every stage. -/
+theorem hasSingularLimits_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) →
+    {C : Type w} → [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) →
+    (r : C →o B) → (hri : ∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] →
+    {S : Type v} → {τ : X → S} → (M : PCellModel τ C (range i)) →
+    (CMshGenAux T i r hri M).HasSingularLimits
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, ⟨_, p, t⟩, _, _, _, _, i, r, hri, _, _, _, _, M =>
+    letI := (p.stage r).fintypeTotal
+    letI : DecidableEq (p.pullback r).CplTot := Classical.decEq _
+    ⟨hasSingularLimits_stageMesh p hri M, hasSingularLimits_CMshGenAux t (p.stageIncl r i hri)
+      (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
+
+/-- **The fundamental truss of the realization exists intrinsically**: each stage is a 1-mesh
+bundle with singular limits, so `MeshFamily.isFund_of_isBundle` applies.  (`HasFund` is a
+proposition, so `ETrsGen` does not depend on which proof is used; `hasFund_CMshGenAux` goes
+through the identification with the truss tower instead.) -/
+theorem hasFund_CMshGenAux_of_isBundle {n : ℕ} {B : PartOrd.{w}} (T : Truss.Tower n B)
+    {C : Type w} [PartialOrder C] [Fintype C] [DecidableEq C] (i : B →o C) (r : C →o B)
+    (hri : ∀ x, r (i x) = x) {X : Type u} [TopologicalSpace X] {S : Type v} {τ : X → S}
+    (M : PCellModel τ C (range i)) [Fact (IsEntrAntisymm τ)] :
+    (CMshGenAux T i r hri M).HasFund :=
+  MeshTower.hasFund_of_isBundleTower _ (isBundleTower_CMshGenAux T i r hri M)
+    (hasSingularLimits_CMshGenAux T i r hri M)
 
 end FCT.Mesh
