@@ -7,5 +7,6 @@ public import FCT.Tangle
 public import FCT.Mesh
 public import FCT.Realization
 public import FCT.Coarsening
+public import FCT.ManifoldDiagram
 
 /-! Framed combinatorial topology and Tau Ceti integration. -/
