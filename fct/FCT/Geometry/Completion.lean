@@ -220,6 +220,32 @@ theorem isLowerSet_range_cplIncl (hO : ∀ x, (p.fibre x).IsOpen) :
     exact ⟨g, rfl⟩
   · exact (((p.arrow h).cplRel_rgt_old r) ((isOpen_iff _).1 (hO _)).2).elim
 
+/-- A bundle has **monotone regular ends** if along every arrow `x ≤ y` of the base a regular
+left (right) frame end of the fibre over `x` stays regular over `y`. Open fibres have this
+property, and so does every bundle over a discrete base. -/
+def RegEndsMono : Prop :=
+  ∀ ⦃x y : E⦄, x ≤ y → ((p.fibre x).LOpen → (p.fibre y).LOpen) ∧
+    ((p.fibre x).ROpen → (p.fibre y).ROpen)
+
+variable {p} in
+lemma regEndsMono_of_isOpen (hO : ∀ x, (p.fibre x).IsOpen) : p.RegEndsMono :=
+  fun _ y _ ↦ ⟨fun _ ↦ ((isOpen_iff _).1 (hO y)).1, fun _ ↦ ((isOpen_iff _).1 (hO y)).2⟩
+
+variable {p} in
+/-- **The old total poset is downward closed** in the completion of a bundle with monotone regular
+ends: a new end lies below an old element only if the old element's end is singular, and then the
+end below it was singular too. -/
+theorem isLowerSet_range_cplIncl_of_regEndsMono (hO : p.RegEndsMono) :
+    IsLowerSet (Set.range p.cplIncl) := by
+  rintro w ⟨⟨y, c⟩, hc⟩ hle ⟨f, rfl⟩
+  obtain ⟨h, r⟩ := hle
+  rcases c with _ | g | _
+  · exact (((p.arrow h).cplRel_lft_old r) ((hO h).1 hc)).elim
+  · change p.proj g = y at hc
+    subst hc
+    exact ⟨g, rfl⟩
+  · exact (((p.arrow h).cplRel_rgt_old r) ((hO h).2 hc)).elim
+
 /-! ### A completed stage over a retract of the base -/
 
 variable {C : Type u} [PartialOrder C] (r : C →o E)
@@ -275,6 +301,28 @@ theorem isLowerSet_range_stageIncl {i : E →o C} (hri : ∀ x, r (i x) = x)
   rintro z w hwz ⟨f, rfl⟩
   have hO' : ∀ c, ((p.pullback r).fibre c).IsOpen := fun c => (isOpen_ofOrderIso _).2 (hO _)
   obtain ⟨y, rfl⟩ := (p.pullback r).isLowerSet_range_cplIncl hO' hwz ⟨_, rfl⟩
+  have hy := ((p.pullback r).cplIncl_le_iff).1 hwz
+  obtain ⟨⟨c, g⟩, hcg⟩ := y
+  obtain ⟨e, rfl⟩ := hi hy.1 ⟨_, rfl⟩
+  have he : e = p.proj g := (hri e).symm.trans hcg
+  subst he
+  exact ⟨g, rfl⟩
+
+/-- Monotone regular ends pass to pullbacks along monotone maps. -/
+theorem regEndsMono_pullback (hO : p.RegEndsMono) : (p.pullback r).RegEndsMono := by
+  intro x y hxy
+  have h := hO (r.monotone hxy)
+  exact ⟨fun h1 ↦ (lOpen_ofOrderIso _).2 (h.1 ((lOpen_ofOrderIso _).1 h1)),
+    fun h1 ↦ (rOpen_ofOrderIso _).2 (h.2 ((rOpen_ofOrderIso _).1 h1))⟩
+
+/-- **The old total poset is downward closed in the completed stage** if it is so at the level
+below and the bundle has monotone regular ends. -/
+theorem isLowerSet_range_stageIncl_of_regEndsMono {i : E →o C} (hri : ∀ x, r (i x) = x)
+    (hi : IsLowerSet (Set.range i)) (hO : p.RegEndsMono) :
+    IsLowerSet (Set.range (p.stageIncl r i hri)) := by
+  rintro z w hwz ⟨f, rfl⟩
+  obtain ⟨y, rfl⟩ :=
+    isLowerSet_range_cplIncl_of_regEndsMono (regEndsMono_pullback p hO) hwz ⟨_, rfl⟩
   have hy := ((p.pullback r).cplIncl_le_iff).1 hwz
   obtain ⟨⟨c, g⟩, hcg⟩ := y
   obtain ⟨e, rfl⟩ := hi hy.1 ⟨_, rfl⟩

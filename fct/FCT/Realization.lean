@@ -25,6 +25,10 @@ public import FCT.Realization.EquivalenceOpen
 public import FCT.Realization.BundleIsoOpen
 public import FCT.Realization.BundleIsoMixed
 public import FCT.Realization.CellularOne
+public import FCT.Realization.CellularOpen
+public import FCT.Realization.BundleIsoPart
+public import FCT.Realization.EssInjOpenTower
+public import FCT.Realization.MapGen
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/

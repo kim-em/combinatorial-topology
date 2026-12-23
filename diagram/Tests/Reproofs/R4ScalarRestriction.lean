@@ -13,8 +13,8 @@ Mathlib: `C` monoidal acting on an arbitrary category `D`, which need not be mon
 
 Every step is a diagram move on one side of the goal, in the action mode of the conventional
 block (`Diagram.Tactic.Block`): no step names a layer.  A step finds its place from what it
-names (`exchange f past s`, the unique collectable range of `collect scalars`, the unique scalar
-where a rule applies `under action`).  Structural bookkeeping is done by `close`, which closes by
+names: a rule's occurrence, brought together by exchanges of independent layers when needed, or
+the scalars a rule spans `under action`, collected into one when needed.  Structural bookkeeping is done by `close`, which closes by
 *coherence of the action*: the goal is translated into the collage bicategory of the action and
 closed by Mathlib's `bicategory`. The scalar region `Φ ⊵ₗ M` is edited in place with the
 monoidal tools.  The layer-tactic form of the same moves (`action_* … at i j`) is the editor
@@ -39,8 +39,7 @@ variable {A B : C} [MonObj A] [MonObj B] (f : A ⟶ B) [IsMonHom f]
 theorem one_smul (M : D) [ModObj B M] :
     η[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) = (λₗ M).hom := by
   diagram conventional using ModuleObject
-    lhs collect scalars                              -- (η ≫ f) ⊵ₗ M ≫ γ
-    lhs apply (IsMonHom.one_hom f) under action      -- η ⊵ₗ M ≫ γ
+    lhs apply (IsMonHom.one_hom f) under action      -- (η ≫ f) ⊵ₗ M ≫ γ is η ⊵ₗ M ≫ γ
     lhs apply (ModObj.one_smul M)                    -- (λₗ M).hom
     close
 
@@ -50,10 +49,8 @@ theorem mul_smul (M : D) [ModObj B M] :
       (αₗ A A M).hom ≫ A ⊴ₗ (f ⊵ₗ M ≫ γ[B,M]) ≫ (f ⊵ₗ M ≫ γ[B,M]) := by
   -- rhs: αₗ, A ⊴ₗ f ⊵ₗ M, A ⊴ₗ γ, f ⊵ₗ M, γ
   diagram conventional using ModuleObject
-    rhs exchange f past (A ⊴ₗ γ[B,M])               -- f past the inner action
-    rhs apply (ModObj.assoc_flip M)                  -- … ≫ (αₗ B B M).inv ≫ μ ⊵ₗ M ≫ γ
-    rhs collect scalars                              -- (A ◁ f ≫ f ▷ B ≫ μ) ⊵ₗ M ≫ γ
-    rhs apply ← (IsMonHom.mul_hom f) under action    -- (μ ≫ f) ⊵ₗ M ≫ γ
+    rhs apply (ModObj.assoc_flip M)                  -- f past A ⊴ₗ γ, then … ≫ μ ⊵ₗ M ≫ γ
+    rhs apply ← (IsMonHom.mul_hom f) under action    -- (A ◁ f ≫ f ▷ B ≫ μ) ⊵ₗ M is (μ ≫ f) ⊵ₗ M
     close                                            -- coherence of the action
 
 /-- `Mod.scalarRestriction`, rebuilt from the two laws. -/
@@ -74,8 +71,7 @@ lemma scalarRestriction_hom
   letI := Mod.scalarRestriction f N
   -- lhs: f ⊵ₗ M, γ, g        rhs: A ⊴ₗ g, f ⊵ₗ N, γ
   { smul_hom := by diagram conventional using ModuleObject
-      rhs exchange f past (A ⊴ₗ g)                   -- f ⊵ₗ M ≫ B ⊴ₗ g ≫ γ
-      rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
+      rhs apply ← (IsModHom.smul_hom (A := B) (f := g))  -- f past A ⊴ₗ g, then g is B-linear
       close }
 
 /-- The same, for the rebuilt structure. -/
@@ -87,7 +83,6 @@ lemma scalarRestriction_hom'
   letI := scalarRestriction f M
   letI := scalarRestriction f N
   { smul_hom := by diagram conventional using ModuleObject
-      rhs exchange f past (A ⊴ₗ g)
       rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
       close }
 

@@ -29,6 +29,7 @@ command     ::= "select" selector
                                                  -- internal only (K5); "#k": k-th checked candidate, 1-based
               | "normalize" profile              -- conventional: with a side; internal: on the current cell (NORM)
               | "diagram?" ("[" term,* "]")?     -- conventional only, no side: the editor marker (§2)
+              | "via" "(" term ")"               -- conventional only: the side := term, checked by `decide braided` (§2)
 terminal    ::= "close"                          -- conventional
               | "normalize" profile              -- conventional, without a side (NORM)
               | "finish" term                    -- internal
@@ -49,7 +50,7 @@ profile     ::= "internal"                       -- internal mode
 
 Comments, blank lines and surrounding ordinary tactics are preserved verbatim. Words reserved
 for later extensions (not yet accepted): `focus`, `whisker`, `insert_unit`,
-`contract`, `expand`, `slice`, `bias`, `via`. `normalize` is accepted in both modes and `decide` in internal mode (§2,
+`contract`, `expand`, `slice`, `bias`. `via` is accepted in conventional mode (§2, "`side via (t)`"). `normalize` is accepted in both modes and `decide` in internal mode (§2,
 "`normalize <profile>` and `decide`"). `contract`, `expand` and `bias` (in `contract`) are
 accepted in internal mode only (§2, "homotopy moves"); they remain reserved in conventional mode.
 A `height` (`s0`, `r2`) is an internal height name, 0-based like `Height`, not one of the 1-based
@@ -436,11 +437,11 @@ monoidal script and replay is unchanged. In action mode:
 
 | Command | Judgment | Precondition | Postcondition |
 |---|---|---|---|
-| `apply r (at s)?` | `InterpEq` step | layers of `s` (or the selection) display as the source of `r`; without either, exactly one range of layers does | side rewritten (`rwA`), redisplayed |
+| `apply r (at s)?` | `InterpEq` step | layers of `s` (or the selection) display as the source of `r`; without either, the source has exactly one occurrence that exchanges of independent layers (`exchange at`) can expose | without a selector, the exchanges that expose the occurrence first; then side rewritten (`rwA`), redisplayed |
 | `exchange at s` | `InterpEq` step | `s` is `i..i+1`: a scalar directly under the common `c ⊴ₗ -` stack, next to a layer strictly inside it | the two swap (`action_exchange`); redisplayed |
 | `exchange f… past s` | `InterpEq` step | `s` is one layer; exactly one neighbour is a scalar `φ ⊵ₗ d` whose `φ` mentions every `f` and that can be exchanged with it | as `exchange at` on that pair |
 | `collect scalars (at s)?` | `InterpEq` step | the layers of `s`, or else the unique maximal range of 2 or more layers that are scalars, `c ⊴ₗ` scalars or `αₗ`, from `c ⊙ₗ d` to `c' ⊙ₗ d` | one scalar `Φ ⊵ₗ d` with `Φ` a morphism of `C` (`collectA`, proved by action coherence) |
-| `apply r under action (at s)?` | `InterpEq` step | exactly one scalar layer (or the scalar layer `s`) whose `φ` contains an occurrence of the source of `r` that interchanges can expose | `φ` rewritten by the pattern-directed monoidal rewrite (`scalarEditA`); redisplayed |
+| `apply r under action (at s)?` | `InterpEq` step | exactly one scalar layer (or the scalar layer `s`) whose `φ` contains an occurrence of the source of `r` that interchanges can expose; if no scalar does (and there is no selector), exactly one least range of layers whose `collect scalars` gives such a `φ`; with `at i..j` (`i < j`), that range | the range collected first, if any (`collectA`); then `φ` rewritten by the pattern-directed monoidal rewrite (`scalarEditA`); redisplayed |
 | `exchange under action (at s)?` | `InterpEq` step | exactly one pair of adjacent independent layers inside the scalars (or inside the scalar layer `s`) | the pair swaps by `whisker_exchange` inside `φ` |
 | `close` | `InterpEq` | the two sides have the same layers, or the same string diagram in the collage bicategory | closed by `action_close` |
 
@@ -451,16 +452,67 @@ a pattern `(t) #k` is matched factor by factor against consecutive layers by `is
 a wildcard; `(A ⊴ₗ γ[B,M])` names the inner action of R4. In `exchange f… past s` the word
 `past` is the last identifier of the list.
 
+Interface change (additive, approved by Kim): `apply r` without a selector exposes its
+occurrence by exchanges, as monoidal `apply r` does, and `apply r under action` collects the
+scalars the source of `r` spans. A script that already names the exchange or the collection is
+unchanged. An exposed occurrence is the set of layers of the side that match the source of `r`
+after some exchanges (`action_exchange`), found by a breadth-first search over at most 512
+arrangements of the side; the step performs the fewest exchanges that bring it together. Two
+occurrences make `apply r` ambiguous (`select/ambiguous`, the layers listed as `i..j` or
+`{i, j, …}` as numbered before the step); since `#k` is monoidal only, choose one with an
+explicit `exchange` first. The collected range of `apply r under action` is the least one, by
+inclusion, among those whose collected scalar contains the source; two such ranges are
+`select/ambiguous`, and `at i..j` names one. No error code is new.
+
 Rationale: R4's `mul_smul` is edited on the right side under the action (PLAN §8.4). In the
 script `Tests/Demos/R4.lean` the block replaces the numeric `action_* … at i j` steps of the
 layer-tactic form (`Tests/Widget/ReplayR4.lean`):
 `rhs exchange f past (A ⊴ₗ γ[B,M])`, `rhs apply (ModObj.assoc_flip M)`, `lhs collect scalars`,
 `lhs apply (IsMonHom.mul_hom f) under action`, `lhs exchange under action`, `close`. The re-proof
-`Tests/Reproofs/R4ScalarRestriction.lean` edits the right side only: after `assoc_flip`,
-`rhs collect scalars` and `rhs apply ← (IsMonHom.mul_hom f) under action` give
-`(μ ≫ f) ⊵ₗ M ≫ γ`, which `close` identifies with the left side.
+`Tests/Reproofs/R4ScalarRestriction.lean` edits the right side only, and leaves the exchange
+and the collection implicit: `rhs apply (ModObj.assoc_flip M)` first exchanges `f` past
+`A ⊴ₗ γ[B,M]`, and `rhs apply ← (IsMonHom.mul_hom f) under action` first collects
+`A ◁ f ≫ f ▷ B ≫ μ`, giving `(μ ≫ f) ⊵ₗ M ≫ γ`, which `close` identifies with the left side.
+Its `one_smul` is `lhs apply (IsMonHom.one_hom f) under action`, `lhs apply (ModObj.one_smul M)`,
+`close`.
 The `reassociate` and `collect scalars f f` of the §8.4 sketch are not needed, because the action
 redisplay reassociates.
+
+### Conventional mode: `side via (t)` (approved by Kim)
+
+Interface change (additive): a conventional step that replaces the current side by a term the
+user writes. Every existing script and replay is unchanged.
+
+| Command | Judgment | Precondition | Postcondition |
+|---|---|---|---|
+| `side via (t)` | `InterpEq` step | `t` elaborates, without unassigned metavariables, to a morphism with the side's source and target, and `decide braided` proves `side = t` | side := `t`, exactly as written (no redisplay) |
+
+The side condition `side = t` is closed by the decision of `decide braided` (§2, "Decided
+fragments"), with the atoms of both sides read as in that profile: a run of structural steps
+(naturality of crossings, hexagons, crossings with units and counits, interchange, coherence)
+becomes one line that states the picture it arrives at. `via` cites no law, so it cannot use a
+relation between the atoms (`mul_assoc`, `antipode_right`, …): those stay `apply` steps. When
+the decision refutes `side = t`, the step fails with `decide/refuted`; when it is inconclusive,
+with `unsupported/decide`. In action mode `decide` is not available, so `via` is
+`unsupported/decide` there. A side may be omitted (default `lhs`), as for every step. The
+selection is cleared.
+
+| Code | When | Message |
+|---|---|---|
+| `decide/refuted` | `decide braided` refutes `side = t` | `` `{side} via`: the {side} is not equal to the term: {reason} `` |
+| `unsupported/decide` | `decide braided` is inconclusive on `side = t`, or the block is in action mode | `` `{side} via`: no decision in `braided` that the {side} equals the term: {reason} `` / `` `{side} via` closes its side condition by `decide braided`, which is not available in action mode `` |
+| `goal/mvars` | `t` has unassigned metavariables after elaboration | `` the term of `{side} via` contains unassigned metavariables; write the whole picture `` |
+
+Example (`Tests/Reproofs/R6MulAntipode.lean`, `mul_antipode₂`): the forward hexagon read
+backwards and the naturality of the fused crossing become one step,
+
+```
+    lhs via (Δ[A] ▷ A ⊗≫ A ◁ (β_ A A).hom ≫ A ◁ Δ[A] ▷ A ⊗≫  -- x₂ crosses y before Δ y
+      A ◁ A ◁ 𝒮[A] ▷ A ≫ A ◁ A ◁ A ◁ 𝒮[A] ⊗≫ A ◁ μ[A] ▷ A ⊗≫ μ[A] ▷ A ≫ μ[A])
+```
+
+Rationale: a run of structural braided moves is easier to read as the picture it reaches, and
+`decide braided` already checks such equations; the step reuses its codes.
 
 ### Conventional mode: the editor marker `diagram?` as a step
 
@@ -512,9 +564,11 @@ on its own line), the same marker inserts tactic lines instead (`docs/ClickThrou
 | `side apply [←] r #k` | `diagram_rw side [← r] occ k` |
 | `side exchange at i..(i+1)` | `diagram_exchange side at i` |
 | action mode: `side apply [←] r at i..j` | `action_rw side [← r] at i j` |
+| action mode: `side apply [←] r` (no selector) | `action_exchange side at i` for each exposing exchange, then `action_rw side [← r] at i j` |
 | action mode: `side exchange at i..(i+1)`, `side exchange f… past s` | `action_exchange side at i` |
 | action mode: `side collect scalars at i..j` | `action_collect side at i j` |
 | action mode: `side apply [←] r under action at k` | `action_scalar_rw` at scalar `k`, pattern-directed inside it |
+| action mode: `side apply [←] r under action` spanning scalars `i..j` (or `at i..j`) | `action_collect side at i j`, then `action_scalar_rw` at scalar `i` |
 | action mode: `side exchange under action at k` | `action_scalar_exchange side at k i` |
 | action mode: `close` | `action_close` |
 | `close` | `diagram_close` |
@@ -525,6 +579,7 @@ on its own line), the same marker inserts tactic lines instead (`docs/ClickThrou
 | action mode: `side normalize action` | the side's `reifyA` display (`Term.denote_toPath`) |
 | `decide p?` | `planar`: `decideLayered`; `braided`: `decideBraided`, as for `normalize braided` |
 | `diagram? [rules]` | the marker tactic (`Diagram.Widget.diagramBlockMarker`): goal unchanged |
+| `side via (t)` | `replaceSide` by `t`, with `side = t` proved by `decideBraided` (as `decide braided`) |
 
 The action fragment uses the `action_*` counterparts with the same index conventions. A named
 pattern selector is resolved to a layer range first, with explicit tie-breaking

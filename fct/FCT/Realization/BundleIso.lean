@@ -26,8 +26,8 @@ over a base with a cellular model.
   taking the sheet `(s, k)` to `(lab s, k)`: the fibre maps of the cut pair, continuous and
   bijective, hence a homeomorphism (the total space of a closed bundle over a compact base is
   compact). `kappaHom`, `kappaInvHom`, and
-* **`MeshFamily.exists_hom_of_isoOver`**: closed 1-mesh bundles with isomorphic entrance path 1-truss
-  bundles over a cellular base are isomorphic.
+* **`MeshFamily.exists_hom_of_isoOver`**: closed 1-mesh bundles with isomorphic entrance path
+  1-truss bundles over a regular cell base are isomorphic.
 -/
 
 @[expose] public section
@@ -488,15 +488,15 @@ lemma ncut_comap (z : P) : F'.ncut (M.ι z) = F.ncut ((M.comap h).ι z) := by
   have := L.ncut ((M.comap h).pt z)
   rwa [h.comm, (M.comap h).label_pt, lab_comap_ι] at this
 
-/-- **The cut pair of two closed 1-mesh bundles with isomorphic entrance path 1-truss bundles**, over
-the cellular model of the base of the second. -/
+/-- **The cut pair of two closed 1-mesh bundles with isomorphic entrance path 1-truss bundles**,
+over the cellular model of the base of the second. -/
 def cutPair : Interp.CutPair P where
   A := univ
   isLowerSet_A := isLowerSet_univ
   n z := F.ncut ((M.comap h).ι z)
   f z j v := F.extendCut ((M.comap h).ι z) j ((M.comap h).φ.symm v)
   g z j v := F'.extendCut (M.ι z) j (M.φ.symm v)
-  n_pos z := (minH_maxH_of_closed hF.2 ((M.comap h).stratum z)).1
+  n_pos z _ := (minH_maxH_of_closed hF.2 ((M.comap h).stratum z)).1
   continuousOn_f z _ j hj := (hF.hasSingularLimits.continuousOn_extendCut hj).comp
     (M.comap h).φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv.1
   continuousOn_g z _ j hj := (hF'.hasSingularLimits.continuousOn_extendCut
@@ -773,7 +773,7 @@ lemma kappaStrat_symm_fst (q' : F'.total) :
   rw [Homeomorph.symm_apply_apply]
   exact (h.toHomeomorph.symm_apply_apply q.1.1).symm
 
-/-- **The bundle isomorphism** (DD Constr 4.92, closed case, over a cellular base) as a map of
+/-- **The bundle isomorphism** (DD Constr 4.92, closed case, over a regular cell base) as a map of
 1-mesh bundles over the stratified homeomorphism of the bases. -/
 def kappaHom : Hom F F' h.toStratMap where
   toStratMap := (kappaStrat hF hF' h L M).toStratMap
@@ -810,10 +810,10 @@ lemma kappaHom_kappaInvHom (q' : F'.total) :
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 include M in
-/-- **Conservativity for closed 1-mesh bundles over a cellular base** (DD Prop 4.86,
+/-- **Conservativity for closed 1-mesh bundles over a regular cell base** (DD Prop 4.86,
 closed case): closed 1-mesh bundles over stratified homeomorphic bases, one of them with a cellular
-model, whose entrance path 1-truss bundles are isomorphic over the homeomorphism, are isomorphic over
-it, by mutually inverse maps of 1-mesh bundles. -/
+model, whose entrance path 1-truss bundles are isomorphic over the homeomorphism, are isomorphic
+over it, by mutually inverse maps of 1-mesh bundles. -/
 theorem exists_hom_of_isoOver (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso) :
     ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
       (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=
