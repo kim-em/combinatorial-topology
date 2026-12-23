@@ -161,10 +161,13 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (Is
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
   (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+  (L : LandData F F' h)
   {P : Type w} [PartialOrder P] [Fintype P] [DecidableEq P] (M : CellModel τ' P)
 
-/-- **The bundle isomorphism induces the truss isomorphism** on fundamental posets. -/
-lemma kappaStrat_fposIso : (kappaStrat hF hF' h c M).fposIso = c.toOrderIso := by
+include c in
+/-- **The bundle isomorphism induces the truss isomorphism** on fundamental posets (for any landing
+data). -/
+lemma kappaStrat_fposIso : (kappaStrat hF hF' h L M).fposIso = c.toOrderIso := by
   ext a
   exact Subtype.ext (isoOver_val hF hF' h c a).symm
 
@@ -199,18 +202,19 @@ theorem exists_iso_CMshAux : {n : ℕ} → {X : Type u} → [TopologicalSpace X]
     have hα : (h.fposIso.trans N.fposIso).trans N.fposIso.symm = h.fposIso := by
       ext a; simp only [OrderIso.trans_apply, OrderIso.symm_apply_apply]
     set c' := (c.trans r.symm).cast hα
-    set κ := MeshFamily.kappaStrat hF hF' h c' N
+    have L := MeshFamily.LandData.of_isoOver hF hF' h c'
+    set κ := MeshFamily.kappaStrat hF hF' h L N
     have hβ : c.toOrderIso = κ.fposIso.trans (MeshFamily.realCellModel p hc N).fposIso := by
-      rw [MeshFamily.kappaStrat_fposIso]
+      rw [MeshFamily.kappaStrat_fposIso hF hF' h c' L]
       refine DFunLike.ext _ _ fun a ↦ ?_
       change c.toOrderIso a = r.toOrderIso (((c.trans r.symm).cast hα).toOrderIso a)
       rw [IsoOver.cast_toOrderIso]
       exact (r.toOrderIso.apply_symm_apply _).symm
     obtain ⟨k, k', hk, hk', nk, nk'⟩ := exists_iso_CMshAux T hT t ht
       (MeshFamily.realCellModel p hc N) κ (I.cast hβ)
-    refine ⟨⟨MeshFamily.kappaHom hF hF' h c' N, k⟩, ⟨MeshFamily.kappaInvHom hF hF' h c' N, k'⟩,
-      ⟨MeshFamily.kappaInvHom_kappaHom hF hF' h c' N, hk⟩,
-      ⟨MeshFamily.kappaHom_kappaInvHom hF hF' h c' N, hk'⟩,
+    refine ⟨⟨MeshFamily.kappaHom hF hF' h L N, k⟩, ⟨MeshFamily.kappaInvHom hF hF' h L N, k'⟩,
+      ⟨MeshFamily.kappaInvHom_kappaHom hF hF' h L N, hk⟩,
+      ⟨MeshFamily.kappaHom_kappaInvHom hF hF' h L N, hk'⟩,
       ⟨fun e ↦ ?_, Tower.Hom.IsNatSq.of_cast_left hβ nk⟩,
       ⟨fun e ↦ ?_, Tower.Hom.IsNatSq.of_cast_right hβ nk'⟩⟩
     · change (MeshFamily.realCellModel p hc N).fposIso (κ.fposIso e) = c.toOrderIso e

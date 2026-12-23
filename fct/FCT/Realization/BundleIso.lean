@@ -15,9 +15,13 @@ base with a cellular model.
 * **`FCT.Mesh.MeshFamily.IsoOver.ht_eq`**: an isomorphism of the fundamental 1-truss bundles of
   closed 1-mesh bundles over an isomorphism of bases keeps heights and numbers of cuts; over a
   stratified homeomorphism it sends the sheet `(s, k)` to `(lab s, k)` (`isoOver_val`).
-* **`FCT.Mesh.MeshFamily.land_eq`**: the cuts of both bundles land on cuts of the same index.
-* `MeshFamily.cutPair`: the cut pair (FCT/Realization/Interp.lean) of the two bundles, over the
-  cellular model of the base.
+* **`FCT.Mesh.MeshFamily.land_eq`**: the cuts of both bundles land on cuts of the same index
+  (`land_eq_of_val`, for any families with singular limits and an isomorphism of fundamental
+  posets taking `(s, k)` to `(lab s, k)`).
+* `MeshFamily.LandData`: these two facts, which are all the construction below uses of the truss
+  isomorphism (`LandData.of_isoOver`, `LandData.of_val`).
+* `MeshFamily.cutPair`: the cut pair (FCT/Realization/Interp.lean) of two closed bundles with
+  landing data, over the cellular model of the base.
 * **`MeshFamily.kappaStrat`**: the bundle isomorphism, a stratified homeomorphism of total spaces
   taking the sheet `(s, k)` to `(lab s, k)`: the fibre maps of the cut pair, continuous and
   bijective, hence a homeomorphism (the total space of a closed bundle over a compact base is
@@ -285,10 +289,23 @@ lemma ncut_eq_of_isoOver (x : X) : F'.ncut (τ' (h.toHomeomorph x)) = F.ncut (τ
   change F'.ncut (h.lab (τ x)) = F.ncut (τ x) at e
   rwa [h.comm]
 
-include hF hF' c in
-/-- **Landing indices agree**: the cut `j` over the stratum `r` lands, at a point `x` of the
-closure of `r`, on the cut of the same index for `F` and for `F'` at `h x`. -/
-theorem land_eq {r : I} {j : ℕ} (hj : j < F.ncut r) {x : X} (hx : x ∈ closure (τ ⁻¹' {r}))
+end Transport
+
+section TransportGen
+
+variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
+  {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
+  {F : MeshFamily τ} {F' : MeshFamily τ'} (hL : F.HasSingularLimits)
+  (hL' : F'.HasSingularLimits) (hB' : F'.IsBundle) (h : StratHomeo τ τ')
+  (e : FPos F.tot ≃o FPos F'.tot) (he : ∀ a, (e a).1 = (h.lab a.1.1, a.1.2))
+  (hn : ∀ x, F'.ncut (τ' (h.toHomeomorph x)) = F.ncut (τ x))
+
+include hL hL' hB' he hn in
+/-- **Landing indices agree** for an isomorphism of fundamental posets taking the sheet `(s, k)`
+to `(lab s, k)`, when both families have singular limits: the cut `j` over the stratum `r` lands,
+at a point `x` of the closure of `r`, on the cut of the same index for `F` and for `F'` at
+`h x`. -/
+theorem land_eq_of_val {r : I} {j : ℕ} (hj : j < F.ncut r) {x : X} (hx : x ∈ closure (τ ⁻¹' {r}))
     (hx' : h.toHomeomorph x ∈ closure (τ' ⁻¹' {h.lab r})) (hr : (τ ⁻¹' {r}).Nonempty) :
     ∃ m < F.ncut (τ x), F.extendCut r j x = F.cut (τ x) m x ∧
       F'.extendCut (h.lab r) j (h.toHomeomorph x) =
@@ -296,11 +313,11 @@ theorem land_eq {r : I} {j : ℕ} (hj : j < F.ncut r) {x : X} (hx : x ∈ closur
   obtain ⟨b₀, hb₀⟩ := hr
   have hb₀ : τ b₀ = r := hb₀
   have hj' : j < F'.ncut (h.lab r) := by
-    rw [← hb₀, ← h.comm, ncut_eq_of_isoOver hF hF' h c, hb₀]; exact hj
-  obtain ⟨m, hm, he, hlim⟩ := hF.hasSingularLimits.extendCut_eq hj hx
-  obtain ⟨m', hm', he', hlim'⟩ := hF'.hasSingularLimits.extendCut_eq hj' hx'
-  refine ⟨m, hm, he, ?_⟩
-  rw [he']
+    rw [← hb₀, ← h.comm, hn, hb₀]; exact hj
+  obtain ⟨m, hm, hem, hlim⟩ := hL.extendCut_eq hj hx
+  obtain ⟨m', hm', hem', hlim'⟩ := hL'.extendCut_eq hj' hx'
+  refine ⟨m, hm, hem, ?_⟩
+  rw [hem']
   suffices hmm : m' = m by rw [hmm]
   -- the entrance path in `F`, transported to `F'`
   have hA : (F.tot ⁻¹' {(r, 2 * j + 1)}).Nonempty :=
@@ -309,33 +326,89 @@ theorem land_eq {r : I} {j : ℕ} (hj : j < F.ncut r) {x : X} (hx : x ∈ closur
   set A : FPos F.tot := ⟨(r, 2 * j + 1), hA⟩
   set B : FPos F.tot := F.sheet x hm
   have hAB : A ≤ B := Relation.ReflTransGen.single (closureMeets_of_tendsto hj hx hm hlim)
-  have hcAB := c.toOrderIso.monotone hAB
-  have hcA : (c.toOrderIso A).1 = (h.lab r, 2 * j + 1) := isoOver_val hF hF' h c A
-  have hcB : (c.toOrderIso B).1 = (τ' (h.toHomeomorph x), 2 * m + 1) := by
-    rw [isoOver_val hF hF' h c B, h.comm]; rfl
+  have hcAB := e.monotone hAB
+  have hcA : (e A).1 = (h.lab r, 2 * j + 1) := he A
+  have hcB : (e B).1 = (τ' (h.toHomeomorph x), 2 * m + 1) := by
+    rw [he B, h.comm]; rfl
   -- the entrance path in `F'`
-  set A' : FPos F'.tot := c.toOrderIso A
+  set A' : FPos F'.tot := e A
   set B' : FPos F'.tot := F'.sheet (h.toHomeomorph x) hm'
   have hAB' : A' ≤ B' := by
     refine Relation.ReflTransGen.single ?_
-    change ClosureMeets F'.tot A'.1 _
     rw [hcA]
     exact closureMeets_of_tendsto hj' hx' hm' hlim'
   -- uniqueness of singular lifts in `F'`
   set x₀ := F'.fproj A'
   set y₀ := F'.fproj B'
-  have hy₀ : F'.fproj (c.toOrderIso B) = y₀ := Subtype.ext (by
-    change (c.toOrderIso B).1.1 = B'.1.1
+  have hy₀ : F'.fproj (e B) = y₀ := Subtype.ext (by
+    change (e B).1.1 = B'.1.1
     rw [hcB]; rfl)
   have hxy : x₀ ≤ y₀ := F'.fproj.monotone hAB'
-  have := Fib.uniq hF'.1 hxy (⟨A', rfl⟩ : F'.Fib x₀) ⟨B', rfl⟩ ⟨c.toOrderIso B, hy₀⟩
+  have := Fib.uniq hB' hxy (⟨A', rfl⟩ : F'.Fib x₀) ⟨B', rfl⟩ ⟨e B, hy₀⟩
     (by rw [fibStr_dim]; simp [ht, A', hcA]) (by rw [fibStr_dim]; simp [ht, B', sheet])
     (by rw [fibStr_dim]; simp [ht, hcB]) hAB' hcAB
   have := congrArg (fun e : F'.Fib y₀ ↦ ht e) this
   simp only [ht, B', sheet, hcB] at this
   omega
 
+end TransportGen
+
+section Transport
+
+variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
+  {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
+  {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
+  (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+
+include hF hF' c in
+/-- **Landing indices agree**: the cut `j` over the stratum `r` lands, at a point `x` of the
+closure of `r`, on the cut of the same index for `F` and for `F'` at `h x`. -/
+theorem land_eq {r : I} {j : ℕ} (hj : j < F.ncut r) {x : X} (hx : x ∈ closure (τ ⁻¹' {r}))
+    (hx' : h.toHomeomorph x ∈ closure (τ' ⁻¹' {h.lab r})) (hr : (τ ⁻¹' {r}).Nonempty) :
+    ∃ m < F.ncut (τ x), F.extendCut r j x = F.cut (τ x) m x ∧
+      F'.extendCut (h.lab r) j (h.toHomeomorph x) =
+        F'.cut (τ' (h.toHomeomorph x)) m (h.toHomeomorph x) :=
+  land_eq_of_val hF.hasSingularLimits hF'.hasSingularLimits hF'.1 h c.toOrderIso
+    (isoOver_val hF hF' h c) (ncut_eq_of_isoOver hF hF' h c) hj hx hx' hr
+
 end Transport
+
+/-! ### Landing data -/
+
+section Land
+
+variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
+  {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'}
+
+/-- **Landing data** of two 1-mesh families over a stratified homeomorphism of their bases: the
+numbers of cuts agree, and the cut `j` over a stratum `r` lands, at a point of the closure of `r`,
+on cuts of the same index in both families. This is all the bundle isomorphism uses of an
+isomorphism of fundamental 1-truss bundles. -/
+structure LandData (F : MeshFamily τ) (F' : MeshFamily τ') (h : StratHomeo τ τ') : Prop where
+  ncut : ∀ x : X, F'.ncut (τ' (h.toHomeomorph x)) = F.ncut (τ x)
+  land : ∀ {r : I} {j : ℕ}, j < F.ncut r → ∀ {x : X}, x ∈ closure (τ ⁻¹' {r}) →
+    h.toHomeomorph x ∈ closure (τ' ⁻¹' {h.lab r}) → (τ ⁻¹' {r}).Nonempty →
+    ∃ m < F.ncut (τ x), F.extendCut r j x = F.cut (τ x) m x ∧
+      F'.extendCut (h.lab r) j (h.toHomeomorph x) =
+        F'.cut (τ' (h.toHomeomorph x)) m (h.toHomeomorph x)
+
+variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')]
+
+/-- The landing data of an isomorphism of fundamental posets taking the sheet `(s, k)` to
+`(lab s, k)` and keeping numbers of cuts, between families with singular limits. -/
+lemma LandData.of_val {F : MeshFamily τ} {F' : MeshFamily τ'} (hL : F.HasSingularLimits)
+    (hL' : F'.HasSingularLimits) (hB' : F'.IsBundle) (h : StratHomeo τ τ')
+    (e : FPos F.tot ≃o FPos F'.tot) (he : ∀ a, (e a).1 = (h.lab a.1.1, a.1.2))
+    (hn : ∀ x, F'.ncut (τ' (h.toHomeomorph x)) = F.ncut (τ x)) : LandData F F' h :=
+  ⟨hn, fun hj _ hx hx' hr ↦ land_eq_of_val hL hL' hB' h e he hn hj hx hx' hr⟩
+
+/-- The landing data of an isomorphism of fundamental 1-truss bundles of closed bundles. -/
+lemma LandData.of_isoOver {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle)
+    (hF' : F'.IsClosedBundle) (h : StratHomeo τ τ')
+    (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso) : LandData F F' h :=
+  ⟨ncut_eq_of_isoOver hF hF' h c, fun hj _ hx hx' hr ↦ land_eq hF hF' h c hj hx hx' hr⟩
+
+end Land
 
 /-! ### The cut pair of two closed bundles -/
 
@@ -393,29 +466,26 @@ end Cuts
 
 section CutPairOf
 
-variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
-  {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
+variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
+  {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'}
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-  (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+  (h : StratHomeo τ τ') (L : LandData F F' h)
   {P : Type w} [PartialOrder P] (M : CellModel τ' P)
 
-omit [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 lemma comap_symm_apply (v : OrdReal P) :
     h.toHomeomorph ((M.comap h).φ.symm v) = M.φ.symm v := by
   change h.toHomeomorph (h.toHomeomorph.symm (M.φ.symm v)) = _
   rw [Homeomorph.apply_symm_apply]
 
-omit [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 lemma comap_apply (x : X) : (M.comap h).φ x = M.φ (h.toHomeomorph x) := rfl
 
-omit [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 lemma lab_comap_ι (z : P) : h.lab ((M.comap h).ι z) = M.ι z := by
   change h.lab (h.labInv (M.ι z)) = M.ι z
   rw [← M.label_pt z, h.lab_labInv]
 
-include c in
+include L in
 lemma ncut_comap (z : P) : F'.ncut (M.ι z) = F.ncut ((M.comap h).ι z) := by
-  have := ncut_eq_of_isoOver hF hF' h c ((M.comap h).pt z)
+  have := L.ncut ((M.comap h).pt z)
   rwa [h.comm, (M.comap h).label_pt, lab_comap_ι] at this
 
 /-- **The cut pair of two closed 1-mesh bundles with isomorphic fundamental 1-truss bundles**, over
@@ -428,7 +498,7 @@ def cutPair : Interp.CutPair P where
   continuousOn_f z j hj := (hF.hasSingularLimits.continuousOn_extendCut hj).comp
     (M.comap h).φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv
   continuousOn_g z j hj := (hF'.hasSingularLimits.continuousOn_extendCut
-    (by rw [ncut_comap hF hF' h c]; exact hj)).comp
+    (by rw [ncut_comap h L M]; exact hj)).comp
     M.φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv
   f_lt z i j hij hj v hv := by
     have hτ : τ ((M.comap h).φ.symm v) = (M.comap h).ι z := by
@@ -439,7 +509,7 @@ def cutPair : Interp.CutPair P where
     rwa [hτ] at this
   g_lt z i j hij hj v hv := by
     have hτ : τ' (M.φ.symm v) = M.ι z := by rw [label_symm M v]; exact congrArg _ hv
-    have hj' : j < F'.ncut (M.ι z) := by rw [ncut_comap hF hF' h c]; exact hj
+    have hj' : j < F'.ncut (M.ι z) := by rw [ncut_comap h L M]; exact hj
     rw [extendCut_eq_cut_of_continuousOn (hij.trans hj') hτ,
       extendCut_eq_cut_of_continuousOn hj' hτ]
     have := F'.cut_lt (M.φ.symm v) hij (by rw [hτ]; exact hj')
@@ -449,13 +519,13 @@ def cutPair : Interp.CutPair P where
     have hx' : h.toHomeomorph ((M.comap h).φ.symm v) ∈
         closure (τ' ⁻¹' {h.lab ((M.comap h).ι z)}) := by
       rw [comap_symm_apply, lab_comap_ι]; exact mem_closure_symm M hv
-    obtain ⟨m, hm, he, he'⟩ := land_eq hF hF' h c hj hx hx'
+    obtain ⟨m, hm, he, he'⟩ := L.land hj hx hx'
       ⟨(M.comap h).pt z, (M.comap h).label_pt z⟩
     rw [label_symm (M.comap h) v] at hm he
     rw [comap_symm_apply, lab_comap_ι, label_symm M v] at he'
     refine ⟨m, hm, ?_, ?_⟩
     · rw [he, extendCut_self _ hm]
-    · rw [he', extendCut_self _ (by rw [ncut_comap hF hF' h c]; exact hm)]
+    · rw [he', extendCut_self _ (by rw [ncut_comap h L M]; exact hm)]
   land_zero z v hv := by
     have hx := mem_closure_symm (M.comap h) hv
     have hxs := subset_closure (show (M.comap h).φ.symm v ∈
@@ -481,7 +551,7 @@ def cutPair : Interp.CutPair P where
     · rw [extendCut_last_eq_hi hF hx ((minH_maxH_of_closed hF.2 ((M.comap h).stratum z)).1),
         extendCut_last_eq_hi hF hxs
           ((minH_maxH_of_closed hF.2 ((M.comap h).stratum (OrdReal.leastVertex v))).1)]
-    · rw [← ncut_comap hF hF' h c, ← ncut_comap hF hF' h c,
+    · rw [← ncut_comap h L M, ← ncut_comap h L M,
         extendCut_last_eq_hi hF' hy ((minH_maxH_of_closed hF'.2 (M.stratum z)).1),
         extendCut_last_eq_hi hF' hys
           ((minH_maxH_of_closed hF'.2 (M.stratum (OrdReal.leastVertex v))).1)]
@@ -516,121 +586,120 @@ lemma isCompact_total {F : MeshFamily τ} (hF : F.IsClosedBundle) [CompactSpace 
   rw [Real.norm_eq_abs, abs_le] at e1 e2
   exact ⟨trivial, by linarith, by linarith⟩
 
-variable [Fact (IsEntrAntisymm τ)]
-  {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
+variable {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'}
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-  (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+  (h : StratHomeo τ τ') (L : LandData F F' h)
   {P : Type w} [PartialOrder P] (M : CellModel τ' P)
 
 /-- The cut pair, read at a point of the base. -/
 lemma cutPair_f (x : X) {i : ℕ} (hi : i < F.ncut (τ x)) :
-    (cutPair hF hF' h c M).f (OrdReal.leastVertex ((M.comap h).φ x)) i ((M.comap h).φ x) =
+    (cutPair hF hF' h L M).f (OrdReal.leastVertex ((M.comap h).φ x)) i ((M.comap h).φ x) =
       F.cut (τ x) i x := by
   change F.extendCut _ i ((M.comap h).φ.symm ((M.comap h).φ x)) = _
   rw [Homeomorph.symm_apply_apply, ← (M.comap h).label x]
   exact extendCut_eq_cut_of_continuousOn hi rfl
 
 lemma cutPair_g (x : X) {i : ℕ} (hi : i < F.ncut (τ x)) :
-    (cutPair hF hF' h c M).g (OrdReal.leastVertex ((M.comap h).φ x)) i ((M.comap h).φ x) =
+    (cutPair hF hF' h L M).g (OrdReal.leastVertex ((M.comap h).φ x)) i ((M.comap h).φ x) =
       F'.cut (τ' (h.toHomeomorph x)) i (h.toHomeomorph x) := by
   change F'.extendCut _ i (M.φ.symm (M.φ (h.toHomeomorph x))) = _
   rw [Homeomorph.symm_apply_apply, comap_apply, ← M.label (h.toHomeomorph x)]
   exact extendCut_eq_cut_of_continuousOn
-    (by rw [ncut_eq_of_isoOver hF hF' h c]; exact hi) rfl
+    (by rw [L.ncut]; exact hi) rfl
 
 lemma cutPair_n (x : X) :
-    (cutPair hF hF' h c M).n (OrdReal.leastVertex ((M.comap h).φ x)) = F.ncut (τ x) := by
+    (cutPair hF hF' h L M).n (OrdReal.leastVertex ((M.comap h).φ x)) = F.ncut (τ x) := by
   change F.ncut _ = _
   rw [← (M.comap h).label x]
 
 lemma supp_eq_cutPair (x : X) : F.supp x =
-    Icc ((cutPair hF hF' h c M).f (OrdReal.leastVertex ((M.comap h).φ x)) 0 ((M.comap h).φ x))
-      ((cutPair hF hF' h c M).f (OrdReal.leastVertex ((M.comap h).φ x))
-        ((cutPair hF hF' h c M).n (OrdReal.leastVertex ((M.comap h).φ x)) - 1)
+    Icc ((cutPair hF hF' h L M).f (OrdReal.leastVertex ((M.comap h).φ x)) 0 ((M.comap h).φ x))
+      ((cutPair hF hF' h L M).f (OrdReal.leastVertex ((M.comap h).φ x))
+        ((cutPair hF hF' h L M).n (OrdReal.leastVertex ((M.comap h).φ x)) - 1)
         ((M.comap h).φ x)) := by
   have hpos := (F.lo_cut x (hF.2 x).1).1
-  rw [cutPair_n, cutPair_f hF hF' h c M x hpos, cutPair_f hF hF' h c M x (by omega),
+  rw [cutPair_n, cutPair_f hF hF' h L M x hpos, cutPair_f hF hF' h L M x (by omega),
     closedSupp hF, (F.lo_cut x (hF.2 x).1).2, (F.hi_cut x (hF.2 x).2).2]
 
 lemma supp_eq_cutPair' (x : X) : F'.supp (h.toHomeomorph x) =
-    Icc ((cutPair hF hF' h c M).g (OrdReal.leastVertex ((M.comap h).φ x)) 0 ((M.comap h).φ x))
-      ((cutPair hF hF' h c M).g (OrdReal.leastVertex ((M.comap h).φ x))
-        ((cutPair hF hF' h c M).n (OrdReal.leastVertex ((M.comap h).φ x)) - 1)
+    Icc ((cutPair hF hF' h L M).g (OrdReal.leastVertex ((M.comap h).φ x)) 0 ((M.comap h).φ x))
+      ((cutPair hF hF' h L M).g (OrdReal.leastVertex ((M.comap h).φ x))
+        ((cutPair hF hF' h L M).n (OrdReal.leastVertex ((M.comap h).φ x)) - 1)
         ((M.comap h).φ x)) := by
   have hpos := (F.lo_cut x (hF.2 x).1).1
-  have hk := ncut_eq_of_isoOver hF hF' h c x
-  rw [cutPair_n, cutPair_g hF hF' h c M x hpos, cutPair_g hF hF' h c M x (by omega),
+  have hk := L.ncut x
+  rw [cutPair_n, cutPair_g hF hF' h L M x hpos, cutPair_g hF hF' h L M x (by omega),
     closedSupp hF', (F'.lo_cut _ (hF'.2 _).1).2, ← hk, (F'.hi_cut _ (hF'.2 _).2).2]
 
 variable [Fintype P] [DecidableEq P]
 
 /-- **The bundle isomorphism**, as a map of total spaces. -/
 def kappa (q : F.total) : F'.total :=
-  ⟨(h.toHomeomorph q.1.1, (cutPair hF hF' h c M).G ((M.comap h).φ q.1.1) q.1.2), by
+  ⟨(h.toHomeomorph q.1.1, (cutPair hF hF' h L M).G ((M.comap h).φ q.1.1) q.1.2), by
     change _ ∈ F'.supp _
-    rw [supp_eq_cutPair' hF hF' h c M]
+    rw [supp_eq_cutPair' hF hF' h L M]
     have := q.2
     change q.1.2 ∈ F.supp q.1.1 at this
-    rw [supp_eq_cutPair hF hF' h c M] at this
-    exact (cutPair hF hF' h c M).G_mem_Icc rfl this⟩
+    rw [supp_eq_cutPair hF hF' h L M] at this
+    exact (cutPair hF hF' h L M).G_mem_Icc rfl this⟩
 
-lemma continuous_kappa : Continuous (kappa hF hF' h c M) :=
+lemma continuous_kappa : Continuous (kappa hF hF' h L M) :=
   Continuous.subtype_mk ((h.toHomeomorph.continuous.comp (continuous_fst.comp
-    continuous_subtypeVal)).prodMk ((cutPair hF hF' h c M).continuous_Gp.comp
+    continuous_subtypeVal)).prodMk ((cutPair hF hF' h L M).continuous_Gp.comp
       (((M.comap h).φ.continuous.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
         (continuous_snd.comp continuous_subtypeVal)))) _
 
 omit [Fintype P] [DecidableEq P] in
 lemma mem_Icc_kappa (q : F.total) : q.1.2 ∈ Icc
-    ((cutPair hF hF' h c M).f (OrdReal.leastVertex ((M.comap h).φ q.1.1)) 0 ((M.comap h).φ q.1.1))
-    ((cutPair hF hF' h c M).f (OrdReal.leastVertex ((M.comap h).φ q.1.1))
-      ((cutPair hF hF' h c M).n (OrdReal.leastVertex ((M.comap h).φ q.1.1)) - 1)
+    ((cutPair hF hF' h L M).f (OrdReal.leastVertex ((M.comap h).φ q.1.1)) 0 ((M.comap h).φ q.1.1))
+    ((cutPair hF hF' h L M).f (OrdReal.leastVertex ((M.comap h).φ q.1.1))
+      ((cutPair hF hF' h L M).n (OrdReal.leastVertex ((M.comap h).φ q.1.1)) - 1)
       ((M.comap h).φ q.1.1)) := by
   have := q.2
   change q.1.2 ∈ F.supp q.1.1 at this
-  rwa [supp_eq_cutPair hF hF' h c M] at this
+  rwa [supp_eq_cutPair hF hF' h L M] at this
 
 /-- **The bundle isomorphism keeps heights.** -/
 lemma height_kappa (q : F.total) :
-    F'.height (kappa hF hF' h c M q).1.1 (kappa hF hF' h c M q).1.2 = F.height q.1.1 q.1.2 := by
-  set D := cutPair hF hF' h c M
+    F'.height (kappa hF hF' h L M q).1.1 (kappa hF hF' h L M q).1.2 = F.height q.1.1 q.1.2 := by
+  set D := cutPair hF hF' h L M
   set x := q.1.1
-  have hy := mem_Icc_kappa hF hF' h c M q
-  have hk := ncut_eq_of_isoOver hF hF' h c x
+  have hy := mem_Icc_kappa hF hF' h L M q
+  have hk := L.ncut x
   refine (height_eq_of_cmp' hk.symm (fun i hi ↦ ?_) (fun i hi ↦ ?_)).symm
-  · rw [← cutPair_f hF hF' h c M x hi, ← cutPair_g hF hF' h c M x hi]
+  · rw [← cutPair_f hF hF' h L M x hi, ← cutPair_g hF hF' h L M x hi]
     exact D.lt_iff_lt_G rfl hy (by rw [cutPair_n]; exact hi)
-  · rw [← cutPair_f hF hF' h c M x hi, ← cutPair_g hF hF' h c M x hi]
+  · rw [← cutPair_f hF hF' h L M x hi, ← cutPair_g hF hF' h L M x hi]
     exact D.eq_iff_eq_G rfl hy (by rw [cutPair_n]; exact hi)
 
 lemma kappa_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'.1.2) :
-    (kappa hF hF' h c M q).1.2 < (kappa hF hF' h c M q').1.2 := by
-  have hy := mem_Icc_kappa hF hF' h c M q
-  have hy' := mem_Icc_kappa hF hF' h c M q'
+    (kappa hF hF' h L M q).1.2 < (kappa hF hF' h L M q').1.2 := by
+  have hy := mem_Icc_kappa hF hF' h L M q
+  have hy' := mem_Icc_kappa hF hF' h L M q'
   rw [← hb] at hy'
-  change (cutPair hF hF' h c M).G _ q.1.2 < (cutPair hF hF' h c M).G _ q'.1.2
+  change (cutPair hF hF' h L M).G _ q.1.2 < (cutPair hF hF' h L M).G _ q'.1.2
   rw [← hb]
-  exact (cutPair hF hF' h c M).strictMonoOn_G rfl hy hy' hlt
+  exact (cutPair hF hF' h L M).strictMonoOn_G rfl hy hy' hlt
 
-lemma kappa_injective : Function.Injective (kappa hF hF' h c M) := by
+lemma kappa_injective : Function.Injective (kappa hF hF' h L M) := by
   intro q q' he
   have he' := congrArg Subtype.val he
   simp only [kappa, Prod.mk.injEq, h.toHomeomorph.injective.eq_iff] at he'
   obtain ⟨hb, hy⟩ := he'
   refine Subtype.ext (Prod.ext hb ?_)
   rcases lt_trichotomy q.1.2 q'.1.2 with hlt | heq | hlt
-  · exact absurd hy (kappa_strictMono hF hF' h c M hb hlt).ne
+  · exact absurd hy (kappa_strictMono hF hF' h L M hb hlt).ne
   · exact heq
-  · exact absurd hy (kappa_strictMono hF hF' h c M hb.symm hlt).ne'
+  · exact absurd hy (kappa_strictMono hF hF' h L M hb.symm hlt).ne'
 
-lemma kappa_surjective : Function.Surjective (kappa hF hF' h c M) := by
+lemma kappa_surjective : Function.Surjective (kappa hF hF' h L M) := by
   rintro ⟨⟨x', y'⟩, hq⟩
   set x := h.toHomeomorph.symm x'
   have hx : h.toHomeomorph x = x' := h.toHomeomorph.apply_symm_apply x'
   have hq' : y' ∈ F'.supp (h.toHomeomorph x) := by rw [hx]; exact hq
-  rw [supp_eq_cutPair' hF hF' h c M] at hq'
-  obtain ⟨y, hy, hGy⟩ := (cutPair hF hF' h c M).exists_G_eq rfl hq'
-  have hyx : y ∈ F.supp x := by rw [supp_eq_cutPair hF hF' h c M]; exact hy
+  rw [supp_eq_cutPair' hF hF' h L M] at hq'
+  obtain ⟨y, hy, hGy⟩ := (cutPair hF hF' h L M).exists_G_eq rfl hq'
+  have hyx : y ∈ F.supp x := by rw [supp_eq_cutPair hF hF' h L M]; exact hy
   exact ⟨⟨(x, y), hyx⟩, Subtype.ext (Prod.ext hx hGy)⟩
 
 /-- **The bundle isomorphism is a homeomorphism** of total spaces (compact to Hausdorff). -/
@@ -638,82 +707,85 @@ def kappaHomeo : F.total ≃ₜ F'.total :=
   haveI : CompactSpace X := (M.comap h).φ.symm.compactSpace
   haveI : T2Space X' := M.φ.isEmbedding.t2Space
   haveI : CompactSpace F.total := isCompact_iff_compactSpace.1 (isCompact_total hF)
-  (continuous_kappa hF hF' h c M).homeoOfEquivCompactToT2
-    (f := Equiv.ofBijective _ ⟨kappa_injective hF hF' h c M, kappa_surjective hF hF' h c M⟩)
+  (continuous_kappa hF hF' h L M).homeoOfEquivCompactToT2
+    (f := Equiv.ofBijective _ ⟨kappa_injective hF hF' h L M, kappa_surjective hF hF' h L M⟩)
 
 @[simp] lemma kappaHomeo_apply (q : F.total) :
-    kappaHomeo hF hF' h c M q = kappa hF hF' h c M q := rfl
+    kappaHomeo hF hF' h L M q = kappa hF hF' h L M q := rfl
 
 /-- **The bundle isomorphism as a stratified homeomorphism** of total stratifications: the sheet
 `(s, k)` goes to `(lab s, k)`. -/
 def kappaStrat : StratHomeo F.tot F'.tot where
-  toHomeomorph := kappaHomeo hF hF' h c M
+  toHomeomorph := kappaHomeo hF hF' h L M
   lab t := (h.lab t.1, t.2)
   labInv t := (h.labInv t.1, t.2)
-  comm q := Prod.ext (h.comm q.1.1) (height_kappa hF hF' h c M q)
+  comm q := Prod.ext (h.comm q.1.1) (height_kappa hF hF' h L M q)
   comm_symm q' := by
-    obtain ⟨q, rfl⟩ := kappa_surjective hF hF' h c M q'
-    have hq : (kappaHomeo hF hF' h c M).symm (kappa hF hF' h c M q) = q :=
-      (kappaHomeo hF hF' h c M).symm_apply_apply q
+    obtain ⟨q, rfl⟩ := kappa_surjective hF hF' h L M q'
+    have hq : (kappaHomeo hF hF' h L M).symm (kappa hF hF' h L M q) = q :=
+      (kappaHomeo hF hF' h L M).symm_apply_apply q
     rw [hq]
-    refine Prod.ext ?_ (height_kappa hF hF' h c M q).symm
+    refine Prod.ext ?_ (height_kappa hF hF' h L M q).symm
     change τ q.1.1 = h.labInv (τ' (h.toHomeomorph q.1.1))
     rw [h.comm, h.labInv_lab]
 
 lemma kappaStrat_fst (q : F.total) :
-    ((kappaStrat hF hF' h c M).toHomeomorph q).1.1 = h.toHomeomorph q.1.1 := rfl
+    ((kappaStrat hF hF' h L M).toHomeomorph q).1.1 = h.toHomeomorph q.1.1 := rfl
 
 lemma kappaStrat_symm_fst (q' : F'.total) :
-    ((kappaStrat hF hF' h c M).toHomeomorph.symm q').1.1 = h.toHomeomorph.symm q'.1.1 := by
-  obtain ⟨q, rfl⟩ := kappa_surjective hF hF' h c M q'
-  change ((kappaHomeo hF hF' h c M).symm (kappaHomeo hF hF' h c M q)).1.1 = _
+    ((kappaStrat hF hF' h L M).toHomeomorph.symm q').1.1 = h.toHomeomorph.symm q'.1.1 := by
+  obtain ⟨q, rfl⟩ := kappa_surjective hF hF' h L M q'
+  change ((kappaHomeo hF hF' h L M).symm (kappaHomeo hF hF' h L M q)).1.1 = _
   rw [Homeomorph.symm_apply_apply]
   exact (h.toHomeomorph.symm_apply_apply q.1.1).symm
 
 /-- **The bundle isomorphism** (DD Constr 4.2.35, closed case, over a cellular base) as a map of
 1-mesh bundles over the stratified homeomorphism of the bases. -/
 def kappaHom : Hom F F' h.toStratMap where
-  toStratMap := (kappaStrat hF hF' h c M).toStratMap
+  toStratMap := (kappaStrat hF hF' h L M).toStratMap
   fst _ := rfl
   mono q q' hb hle := by
     rcases hle.lt_or_eq with hlt | heq
-    · exact (kappa_strictMono hF hF' h c M hb hlt).le
+    · exact (kappa_strictMono hF hF' h L M hb hlt).le
     · have : q = q' := Subtype.ext (Prod.ext hb heq)
       rw [this]
 
 /-- **The inverse bundle isomorphism.** -/
 def kappaInvHom : Hom F' F h.symm.toStratMap where
-  toStratMap := (kappaStrat hF hF' h c M).symm.toStratMap
-  fst q' := kappaStrat_symm_fst hF hF' h c M q'
+  toStratMap := (kappaStrat hF hF' h L M).symm.toStratMap
+  fst q' := kappaStrat_symm_fst hF hF' h L M q'
   mono q₁ q₂ hb hle := by
-    set k := kappaStrat hF hF' h c M
+    set k := kappaStrat hF hF' h L M
     by_contra hlt
     push Not at hlt
     have hb' : (k.toHomeomorph.symm q₂).1.1 = (k.toHomeomorph.symm q₁).1.1 := by
       rw [kappaStrat_symm_fst, kappaStrat_symm_fst, hb]
-    have := kappa_strictMono hF hF' h c M hb' hlt
+    have := kappa_strictMono hF hF' h L M hb' hlt
     change (k.toHomeomorph (k.toHomeomorph.symm q₂)).1.2 <
       (k.toHomeomorph (k.toHomeomorph.symm q₁)).1.2 at this
     rw [Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply] at this
     exact absurd hle (not_le.2 this)
 
 lemma kappaInvHom_kappaHom (q : F.total) :
-    (kappaInvHom hF hF' h c M).toFun ((kappaHom hF hF' h c M).toFun q) = q :=
-  (kappaStrat hF hF' h c M).toHomeomorph.symm_apply_apply q
+    (kappaInvHom hF hF' h L M).toFun ((kappaHom hF hF' h L M).toFun q) = q :=
+  (kappaStrat hF hF' h L M).toHomeomorph.symm_apply_apply q
 
 lemma kappaHom_kappaInvHom (q' : F'.total) :
-    (kappaHom hF hF' h c M).toFun ((kappaInvHom hF hF' h c M).toFun q') = q' :=
-  (kappaStrat hF hF' h c M).toHomeomorph.apply_symm_apply q'
+    (kappaHom hF hF' h L M).toFun ((kappaInvHom hF hF' h L M).toFun q') = q' :=
+  (kappaStrat hF hF' h L M).toHomeomorph.apply_symm_apply q'
 
-include c M in
+variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
+include M in
 /-- **Essential injectivity for closed 1-mesh bundles over a cellular base** (DD Prop 4.2.26,
 closed case): closed 1-mesh bundles over stratified homeomorphic bases, one of them with a cellular
 model, whose fundamental 1-truss bundles are isomorphic over the homeomorphism, are isomorphic over
 it, by mutually inverse maps of 1-mesh bundles. -/
-theorem exists_hom_of_isoOver : ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
-    (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=
-  ⟨kappaHom hF hF' h c M, kappaInvHom hF hF' h c M, kappaInvHom_kappaHom hF hF' h c M,
-    kappaHom_kappaInvHom hF hF' h c M⟩
+theorem exists_hom_of_isoOver (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso) :
+    ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
+      (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=
+  let L := LandData.of_isoOver hF hF' h c
+  ⟨kappaHom hF hF' h L M, kappaInvHom hF hF' h L M, kappaInvHom_kappaHom hF hF' h L M,
+    kappaHom_kappaInvHom hF hF' h L M⟩
 
 end Kappa
 
