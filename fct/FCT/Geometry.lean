@@ -65,18 +65,18 @@ public import FCT.Geometry.BlockThin
 public import FCT.Geometry.Proframe
 public import FCT.Geometry.FrameRestrict
 public import FCT.Geometry.FramedComplex
-public import FCT.Geometry.FramedCollapse
+public import FCT.Geometry.FramedContraction
 public import FCT.Geometry.Proframing
 public import FCT.Geometry.TrussGradient
 public import FCT.Geometry.FramedCells
 public import FCT.Geometry.LinearStep
-public import FCT.Geometry.CollapsibleProframing
-public import FCT.Geometry.TrussCollapsible
+public import FCT.Geometry.CombFlatProframing
+public import FCT.Geometry.TrussCombFlat
 public import FCT.Geometry.TrussCells
 public import FCT.Geometry.ProframedCategory
 public import FCT.Geometry.FramedCellMaps
-public import FCT.Geometry.CollapseFibres
-public import FCT.Geometry.CollapseLinear
+public import FCT.Geometry.ContractionFibres
+public import FCT.Geometry.ContractionLinear
 public import FCT.Geometry.GradientEquivalence
 public import FCT.Geometry.SphereThin
 public import FCT.Geometry.CellThin
@@ -87,12 +87,12 @@ public import FCT.Geometry.CellTransport
 public import FCT.Geometry.ProjectedCells
 public import FCT.Geometry.BaseCell
 public import FCT.Geometry.CellTower
-public import FCT.Geometry.IntegralTruss
+public import FCT.Geometry.TrussTranslation
 public import FCT.Geometry.CellBlocks
 public import FCT.Geometry.IntegralFraming
 public import FCT.Geometry.IntegralMaps
 public import FCT.Geometry.FaceMaps
-public import FCT.Geometry.BlockComplexes
+public import FCT.Geometry.BlockSets
 public import FCT.Geometry.BlockGluing
 
 /-!
@@ -165,62 +165,63 @@ framings of Conj 6.4, collar models of cut boundaries with the standard handle
 (`FCT.Geometry.CollarModel`) and the end faces and lateral wall of a completed tower
 (`FCT.Geometry.CompletionFaces`); and, for the `m = 0` case of Conj 5.36, PL homogeneity of finite
 subsets of the open cube (`FCT.Geometry.CubeHomogeneity`); and truss blocks and braces, with
-embedding braces and face blocks, DD Def 2.3.74, 2.3.101 and Constr 2.3.82, 2.3.105
+embedding braces and face blocks, DD Def 2.225, 2.242 and Constr 2.230, 2.243
 (`FCT.Geometry.Blocks`); and the obstruction at the apex of a knotted cone, Wei's Rmk 3.27
 (`FCT.Geometry.KnottedCone`); and rigidity of natural transformations between 1-truss maps, DD
-Lemma 2.3.72 (`FCT.Geometry.Rigidity`); and the epi–mono factorisation of 1-truss maps, DD
-Lemma 2.3.69 (`FCT.Geometry.EpiMono`); and the depth of an element of a closed tower as a sum of
-dimensions, DD Obs 2.3.78 (`FCT.Geometry.BlockDepth`); and shelling lists of chains
+Lemma 2.223 (`FCT.Geometry.Rigidity`); and the epi–mono factorisation of 1-truss maps, DD
+Lemma 2.221 (`FCT.Geometry.EpiMono`); and the depth of an element of a closed tower as a sum of
+dimensions (`FCT.Geometry.BlockDepth`); and shelling lists of chains
 (`FCT.Geometry.ShellingList`, importing only Tau Ceti), sections and spacers over a flag of the
 base read as chains of the total poset (`FCT.Geometry.FlagScaffold`), the shelling of the
-boundary of a closed truss block by lower sections, side spacers and upper sections, DD
-Lemmas 3.3.24 and 3.3.25 (`FCT.Geometry.BlockShelling`), and closed truss blocks as regular
-cells, DD Lemma 3.3.23, with checks on the point, the interval and the square
+boundary of a closed truss block by lower sections, side spacers and upper sections, the purity
+and shellability steps of the proof of DD Lemma 3.27 (`FCT.Geometry.BlockShelling`), and closed truss blocks as regular
+cells, DD Lemma 3.27, with checks on the point, the interval and the square
 (`FCT.Geometry.BlockCells`), and the thinness of closed truss blocks in Björner's augmented form,
-DD Lemma 3.3.26 with both end ranks (`FCT.Geometry.BlockThin`), and embedded frames and
-proframes of simplices with the gradient and integral, DD Obs 3.2.23 (`FCT.Geometry.Proframe`),
-and their restriction to faces, DD Obs 3.2.20 (`FCT.Geometry.FrameRestrict`), and framed ordered
-simplicial complexes and framed maps, DD §1.2 (`FCT.Geometry.FramedComplex`), and framed elementary
-collapses and framed collapsibility, DD Lemma 1.2.29 and Def 1.2.31
-(`FCT.Geometry.FramedCollapse`), and proframings of complexes with their gradient framings, DD
-Def 3.2.25 and 3.2.30 (`FCT.Geometry.Proframing`), and the gradient framing of a closed truss on
-its lexicographically ordered nerve, DD Constr 3.3.17 on objects (`FCT.Geometry.TrussGradient`), and
-framed regular cell complexes over PL cellular posets, DD Def 1.3.34
-(`FCT.Geometry.FramedCells`), and linear steps of proframings with their fibre collapses
-(`FCT.Geometry.LinearStep`), and the framed collapsibility of the gradient of a collapsible
-proframing, DD Def 3.2.43 and Def 1.2.31 (`FCT.Geometry.CollapsibleProframing`), and the
-collapsibility of the gradient framing of a closed truss, DD Constr 3.3.17
-(`FCT.Geometry.TrussCollapsible`), and fibrewise closed trusses over a point as collapsible framed
-regular cell complexes, collapsible on every closed cell (`FCT.Geometry.TrussCells`), and the
-category of proframed complexes with the gradient framing functor, DD Notn 3.2.28 and Term 3.2.32
+the thinness step of the proof of DD Lemma 3.27, with both end ranks (`FCT.Geometry.BlockThin`), and embedded frames and
+proframes of simplices with the gradient and integral, DD Cor 1.120 (`FCT.Geometry.Proframe`),
+and their restriction to faces, DD Obs 1.114 (`FCT.Geometry.FrameRestrict`), and framed ordered
+simplicial complexes and framed maps, DD §1.2 (`FCT.Geometry.FramedComplex`), and framed edge
+contractions and combinatorial flatness, our combinatorial counterpart of DD's flat framings, Def 1.168
+(`FCT.Geometry.FramedContraction`), and proframings of complexes with their gradient framings, DD
+Def 1.145 and 1.154 (`FCT.Geometry.Proframing`), and the gradient framing of a closed truss on
+its lexicographically ordered nerve, DD Constr 3.33 on objects (`FCT.Geometry.TrussGradient`), and
+framed regular cell complexes over PL cellular posets, DD Def 1.251
+(`FCT.Geometry.FramedCells`), and linear steps of proframings with their fibre contractions
+(`FCT.Geometry.LinearStep`), and the combinatorial flatness of the gradient of a combinatorially flat
+proframing, DD Def 1.182 and Def 1.168 (`FCT.Geometry.CombFlatProframing`), and the
+combinatorial flatness of the gradient framing of a closed truss, DD Constr 3.33
+(`FCT.Geometry.TrussCombFlat`), and fibrewise closed trusses over a point as combinatorially flat framed
+regular cell complexes, combinatorially flat on every closed cell (`FCT.Geometry.TrussCells`), and the
+category of proframed complexes with the gradient framing functor, DD Notn 1.151 and Term 1.156
 (`FCT.Geometry.ProframedCategory`), and framed cellular maps, singular maps of towers and the
-cell gradient functor from closed trusses, DD Def 1.3.57 and Constr 3.3.18
-(`FCT.Geometry.FramedCellMaps`), and the linearity of the fibres of a framed collapse on
-vertices, DD Obs 3.2.45 (`FCT.Geometry.CollapseFibres`), and framed collapses of collapsible
-framings as linear steps with the integral proframing, DD Obs 3.2.45 and Prop 3.2.46
-(`FCT.Geometry.CollapseLinear`), and the gradient–integral equivalence of collapsible proframings
-and collapsible framings, DD Prop 3.2.50 (`FCT.Geometry.GradientEquivalence`), and PL spheres as
+proframed complex translation functor from closed trusses, DD Def 1.257 and Constr 3.34
+(`FCT.Geometry.FramedCellMaps`), and the linearity of the fibres of a framed contraction on
+vertices, DD Obs 1.184 (`FCT.Geometry.ContractionFibres`), and framed contractions of combinatorially flat
+framings as linear steps with the integral proframing, compare DD Obs 1.184 and Prop 1.189
+(`FCT.Geometry.ContractionLinear`), and the gradient–integral equivalence of combinatorially flat proframings
+and combinatorially flat framings, compare DD Thm 1.190 (`FCT.Geometry.GradientEquivalence`), and PL spheres as
 pseudomanifolds, pure with every ridge in two facets (`FCT.Geometry.SphereThin`, importing only
 Tau Ceti), and the thinness of PL cellular posets (`FCT.Geometry.CellThin`), and the dichotomy of framed
-cells into section cells and spacer cells, DD Lemma 3.3.4 (`FCT.Geometry.SectionSpacer`), and
-the central bounds of a framed cell as facets, DD Lemma 3.3.6 (`FCT.Geometry.CentralBounds`), and
-the top step of a closed cell as the restriction of the top step, DD Obs 3.3.9
+regular cells into section cells and spacer cells, DD Prop 3.12 (`FCT.Geometry.SectionSpacer`), and
+the central bounds of a framed regular cell as facets, DD Lemma 3.16 (`FCT.Geometry.CentralBounds`), and
+the top step of a closed cell as the restriction of the top step, DD Lemma 3.17
 (`FCT.Geometry.FibreConvex`), and the transport of PL cellularity to closed cells and along order isomorphisms
 (`FCT.Geometry.CellTransport`), and the cellular structure on the projected complex, DD
-Lemma 3.3.10 (`FCT.Geometry.ProjectedCells`), and the base of a framed cell as a framed regular
-cell, DD Constr 3.3.12 one step (`FCT.Geometry.BaseCell`), and the integral proframed cell, DD
-Constr 3.3.12 (`FCT.Geometry.CellTower`), and the integral truss block of a framed regular
-cell, DD Constr 3.3.27 (`FCT.Geometry.IntegralTruss`), with the posets of framed regular cells
-and truss blocks, DD Thm 3.1.1 on objects, and the shellable cell boundaries of DD Cor 3.3.31
-(`FCT.Geometry.CellBlocks`), and the framing of the integral block with essential surjectivity
-of the cell gradient functor on blocks, DD Thm 3.1.1 (`FCT.Geometry.IntegralFraming`), and the
-integral singular maps of axel maps, DD Constr 3.3.28, with fullness of the cell gradient functor
+Lemma 3.18 (`FCT.Geometry.ProjectedCells`), and the base of a framed regular cell as a framed regular
+cell, DD Obs 3.20, one step (`FCT.Geometry.BaseCell`), and the tower of projected cells of
+a framed regular cell, DD Term 3.21 and Lemma 3.23 (`FCT.Geometry.CellTower`), and the truss block translating a framed regular
+cell, DD Constr 3.30 (`FCT.Geometry.TrussTranslation`), with the posets of framed regular cells
+and truss blocks, DD Thm 3.1 on objects, and the shellable cell boundaries of DD Cor 3.36
+(`FCT.Geometry.CellBlocks`), and the framing of the translated block with essential surjectivity
+of the proframed complex translation functor on blocks, DD Thm 3.1 (`FCT.Geometry.IntegralFraming`), and the
+singular truss maps translating framed cellular maps (`IsFinalVecMap`), DD Constr 3.31, with fullness of the
+proframed complex translation functor
 and the equivalences of truss blocks with framed regular cells and of closed trusses with
-collapsible framed regular cell complexes, DD Thm 3.1.1–3.1.2 (`FCT.Geometry.IntegralMaps`), and
+combinatorially flat framed regular cell complexes, DD Thm 3.1 and compare Thm 3.2 (`FCT.Geometry.IntegralMaps`), and
 the face maps of blocks and framed regular cells as framed embeddings, with rigidity
-(`FCT.Geometry.FaceMaps`), and regular block complexes, the equivalence of truss blocks and
+(`FCT.Geometry.FaceMaps`), and regular block sets, the equivalence of truss blocks and
 framed regular cells with face maps, and the fully faithful nerve of framed regular cell
-complexes (`FCT.Geometry.BlockComplexes`), and the gluing of a complex from a regular
-presheaf, with the equivalence of framed regular cell complexes and regular block complexes,
-DD Thm 3.1.3 (`FCT.Geometry.BlockGluing`).
+complexes (`FCT.Geometry.BlockSets`), and the gluing of a complex from a regular
+presheaf, with the equivalence of framed regular cell complexes and regular block sets,
+DD Thm 3.3 (`FCT.Geometry.BlockGluing`).
 -/

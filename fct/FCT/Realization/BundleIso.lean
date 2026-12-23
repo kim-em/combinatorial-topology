@@ -6,17 +6,17 @@ public import FCT.Realization.Conservativity
 /-!
 # The bundle isomorphism of conservativity, one stage
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.26 (essential
-injectivity for 1-mesh bundles) and Constr 4.2.35 (the bundle isomorphism), closed case, over a
-base with a cellular model.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Prop 4.86 (isomorphisms
+between constructible 1-mesh bundles) and Constr 4.92 (the bundle isomorphism `κ`), closed case,
+over a base with a cellular model.
 
 * `FCT.Mesh.StratHomeo`: homeomorphisms carrying strata to strata both ways, their induced
-  isomorphisms of fundamental posets (`StratHomeo.fposIso`), and `CellModel.comap`.
-* **`FCT.Mesh.MeshFamily.IsoOver.ht_eq`**: an isomorphism of the fundamental 1-truss bundles of
+  isomorphisms of entrance path posets (`StratHomeo.fposIso`), and `CellModel.comap`.
+* **`FCT.Mesh.MeshFamily.IsoOver.ht_eq`**: an isomorphism of the entrance path 1-truss bundles of
   closed 1-mesh bundles over an isomorphism of bases keeps heights and numbers of cuts; over a
   stratified homeomorphism it sends the sheet `(s, k)` to `(lab s, k)` (`isoOver_val`).
 * **`FCT.Mesh.MeshFamily.land_eq`**: the cuts of both bundles land on cuts of the same index
-  (`land_eq_of_val`, for any families with singular limits and an isomorphism of fundamental
+  (`land_eq_of_val`, for any families with singular limits and an isomorphism of entrance path
   posets taking `(s, k)` to `(lab s, k)`).
 * `MeshFamily.LandData`: these two facts, which are all the construction below uses of the truss
   isomorphism (`LandData.of_isoOver`, `LandData.of_val`).
@@ -26,8 +26,8 @@ base with a cellular model.
   taking the sheet `(s, k)` to `(lab s, k)`: the fibre maps of the cut pair, continuous and
   bijective, hence a homeomorphism (the total space of a closed bundle over a compact base is
   compact). `kappaHom`, `kappaInvHom`, and
-* **`MeshFamily.exists_hom_of_isoOver`**: closed 1-mesh bundles with isomorphic fundamental 1-truss
-  bundles over a cellular base are isomorphic.
+* **`MeshFamily.exists_hom_of_isoOver`**: closed 1-mesh bundles with isomorphic entrance path
+  1-truss bundles over a regular cell base are isomorphic.
 -/
 
 @[expose] public section
@@ -84,7 +84,7 @@ def toStratMap : StratMap τ τ' := ⟨h.toHomeomorph, h.toHomeomorph.continuous
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')]
 
-/-- **The isomorphism of fundamental posets** of a stratified homeomorphism. -/
+/-- **The isomorphism of entrance path posets** of a stratified homeomorphism. -/
 def fposIso : FPos τ ≃o FPos τ' where
   toFun := h.toStratMap.fpos
   invFun := h.symm.toStratMap.fpos
@@ -133,7 +133,7 @@ def CellModel.comap {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I
     rw [Homeomorph.symm_apply_apply, M.label] at this
     exact this
 
-/-! ### Isomorphisms of fundamental 1-truss bundles keep heights -/
+/-! ### Isomorphisms of entrance path 1-truss bundles keep heights -/
 
 /-- A strictly monotone map of `[1, b]` onto `[1, b']` is the identity. -/
 lemma eq_self_of_strictMonoOn {ψ : ℕ → ℕ} {b b' : ℕ} (hmono : StrictMonoOn ψ (Icc 1 b))
@@ -178,7 +178,7 @@ def isoFib (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') α) {x : FPos τ}
     rw [this]; exact congrArg α e.2⟩
 
 include hF hF' in
-/-- **Isomorphisms of fundamental 1-truss bundles of closed bundles keep heights.** -/
+/-- **Isomorphisms of entrance path 1-truss bundles of closed bundles keep heights.** -/
 theorem IsoOver.ht_eq (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') α) {x : FPos τ}
     (e : F.Fib x) : ht (isoFib hF hF' c e) = ht e ∧ F'.ncut (α x).1 = F.ncut x.1 := by
   obtain ⟨hn, hmin, hmax⟩ := minH_maxH_of_closed hF.2 x
@@ -271,7 +271,7 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (Is
   (h : StratHomeo τ τ') (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso)
 
 include hF hF' c in
-/-- **The sheets correspond**: an isomorphism of fundamental 1-truss bundles over a stratified
+/-- **The sheets correspond**: an isomorphism of entrance path 1-truss bundles over a stratified
 homeomorphism sends the sheet `(s, k)` to `(lab s, k)`. -/
 lemma isoOver_val (a : FPos F.tot) : (c.toOrderIso a).1 = (h.lab a.1.1, a.1.2) := by
   have h1 := (IsoOver.ht_eq hF hF' c (x := F.fproj a) ⟨a, rfl⟩).1
@@ -301,7 +301,7 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (Is
   (hn : ∀ x, F'.ncut (τ' (h.toHomeomorph x)) = F.ncut (τ x))
 
 include hL hL' hB' he hn in
-/-- **Landing indices agree** for an isomorphism of fundamental posets taking the sheet `(s, k)`
+/-- **Landing indices agree** for an isomorphism of entrance path posets taking the sheet `(s, k)`
 to `(lab s, k)`, when both families have singular limits: the cut `j` over the stratum `r` lands,
 at a point `x` of the closure of `r`, on the cut of the same index for `F` and for `F'` at
 `h x`. -/
@@ -383,7 +383,7 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
 /-- **Landing data** of two 1-mesh families over a stratified homeomorphism of their bases: the
 numbers of cuts agree, and the cut `j` over a stratum `r` lands, at a point of the closure of `r`,
 on cuts of the same index in both families. This is all the bundle isomorphism uses of an
-isomorphism of fundamental 1-truss bundles. -/
+isomorphism of entrance path 1-truss bundles. -/
 structure LandData (F : MeshFamily τ) (F' : MeshFamily τ') (h : StratHomeo τ τ') : Prop where
   ncut : ∀ x : X, F'.ncut (τ' (h.toHomeomorph x)) = F.ncut (τ x)
   land : ∀ {r : I} {j : ℕ}, j < F.ncut r → ∀ {x : X}, x ∈ closure (τ ⁻¹' {r}) →
@@ -394,7 +394,7 @@ structure LandData (F : MeshFamily τ) (F' : MeshFamily τ') (h : StratHomeo τ 
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')]
 
-/-- The landing data of an isomorphism of fundamental posets taking the sheet `(s, k)` to
+/-- The landing data of an isomorphism of entrance path posets taking the sheet `(s, k)` to
 `(lab s, k)` and keeping numbers of cuts, between families with singular limits. -/
 lemma LandData.of_val {F : MeshFamily τ} {F' : MeshFamily τ'} (hL : F.HasSingularLimits)
     (hL' : F'.HasSingularLimits) (hB' : F'.IsBundle) (h : StratHomeo τ τ')
@@ -402,7 +402,7 @@ lemma LandData.of_val {F : MeshFamily τ} {F' : MeshFamily τ'} (hL : F.HasSingu
     (hn : ∀ x, F'.ncut (τ' (h.toHomeomorph x)) = F.ncut (τ x)) : LandData F F' h :=
   ⟨hn, fun hj _ hx hx' hr ↦ land_eq_of_val hL hL' hB' h e he hn hj hx hx' hr⟩
 
-/-- The landing data of an isomorphism of fundamental 1-truss bundles of closed bundles. -/
+/-- The landing data of an isomorphism of entrance path 1-truss bundles of closed bundles. -/
 lemma LandData.of_isoOver {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle)
     (hF' : F'.IsClosedBundle) (h : StratHomeo τ τ')
     (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso) : LandData F F' h :=
@@ -488,8 +488,8 @@ lemma ncut_comap (z : P) : F'.ncut (M.ι z) = F.ncut ((M.comap h).ι z) := by
   have := L.ncut ((M.comap h).pt z)
   rwa [h.comm, (M.comap h).label_pt, lab_comap_ι] at this
 
-/-- **The cut pair of two closed 1-mesh bundles with isomorphic fundamental 1-truss bundles**, over
-the cellular model of the base of the second. -/
+/-- **The cut pair of two closed 1-mesh bundles with isomorphic entrance path 1-truss bundles**,
+over the cellular model of the base of the second. -/
 def cutPair [Finite P] : Interp.CutPair P where
   A := univ
   isLowerSet_A := isLowerSet_univ
@@ -776,7 +776,7 @@ lemma kappaStrat_symm_fst (q' : F'.total) :
   rw [Homeomorph.symm_apply_apply]
   exact (h.toHomeomorph.symm_apply_apply q.1.1).symm
 
-/-- **The bundle isomorphism** (DD Constr 4.2.35, closed case, over a cellular base) as a map of
+/-- **The bundle isomorphism** (DD Constr 4.92, closed case, over a regular cell base) as a map of
 1-mesh bundles over the stratified homeomorphism of the bases. -/
 def kappaHom : Hom F F' h.toStratMap where
   toStratMap := (kappaStrat hF hF' h L M).toStratMap
@@ -813,10 +813,10 @@ lemma kappaHom_kappaInvHom (q' : F'.total) :
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 include M in
-/-- **conservativity for closed 1-mesh bundles over a cellular base** (DD Prop 4.2.26,
+/-- **Conservativity for closed 1-mesh bundles over a regular cell base** (DD Prop 4.86,
 closed case): closed 1-mesh bundles over stratified homeomorphic bases, one of them with a cellular
-model, whose fundamental 1-truss bundles are isomorphic over the homeomorphism, are isomorphic over
-it, by mutually inverse maps of 1-mesh bundles. -/
+model, whose entrance path 1-truss bundles are isomorphic over the homeomorphism, are isomorphic
+over it, by mutually inverse maps of 1-mesh bundles. -/
 theorem exists_hom_of_isoOver (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso) :
     ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
       (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=

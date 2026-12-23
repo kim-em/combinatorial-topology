@@ -10,7 +10,7 @@ public import Mathlib.Order.Hom.Set
 
 Every 1-truss `T` is isomorphic to the coordinate 1-truss `𝕋(#T, d)`, where `d` is the dimension
 of its frame-first element, and the isomorphism is unique
-(`docs/ReferenceResults.md` row `IV4`; DD Term. 2.1.23 and Rmk. 2.1.21, Wei
+(`docs/ReferenceResults.md` row `IV4`; DD Term. 2.22 and Rmk. 2.20, Wei
 `Truss/OneTruss/TrussIso.lean:375` `truss_classification`, Wei
 `Truss/TransferThesis/IntrinsicInterval.lean:89` `existsUnique_coordinates`).  Together with
 `Coord.str` this is the equivalence of the intrinsic axioms with the coordinate model.
@@ -123,7 +123,7 @@ lemma coord_fLE_iff [NeZero X.card] {a b : T} :
 variable {S : Type v} [PartialOrder S]
 
 /-- An **isomorphism of 1-trusses**: a bijection preserving and reflecting the face and frame
-orders and preserving dimension (a balanced isomorphism, DD Rmk. 2.1.21). -/
+orders and preserving dimension (a balanced isomorphism, DD Rmk. 2.20). -/
 structure Iso (X : OneTrussStr T) (Y : OneTrussStr S) where
   /-- The isomorphism of face orders. -/
   toOrderIso : T ≃o S

@@ -6,31 +6,31 @@ public import FCT.Realization.RadialProjection
 # Radial interpolation of cut systems over `|Δ P|`
 
 The analytic core of the bundle isomorphism for conservativity (Dorn–Douglas, *Framed
-combinatorial topology*, Constr 4.2.35 and Prop 4.2.26, AMS numbering).
+combinatorial topology*, Constr 4.92 and Prop 4.86, arXiv:2112.14700).
 
 A **cut pair** `D : CutPair P` is two systems of cuts `f` and `g` over the dual cells of the cells
 of a lower set `A ⊆ P`, so over the open subspace `cellsOf A` of `|Δ P|` (the base): over the
 dual cell of `z ∈ A` there are `n z` strictly increasing cuts.  Both systems extend continuously
 to the closed dual cell `spanned (Ici z)` within the base, the cuts `g` are bounded there, and they
 land on cuts of the boundary cells in the base, **with the same index for `f` and for `g`**
-(`CutPair.land`).  This is what the fundamental trusses of two 1-mesh bundles over a cellular
+(`CutPair.land`).  This is what the entrance path trusses of two 1-mesh bundles over a cellular
 base see; for closed bundles over a compact base, `A` is everything.
 
 `CutPair.K z x` is a fibre map over a point `x` of the dual cell of `z` taking the `f`-cuts to the
 `g`-cuts.  It is defined by recursion from the vertices (the maximal cells) downwards, using the
-cone structure of closed dual cells (FCT/Realization/Catchment.lean): on the `j`-th interval it is,
+cone structure of closed dual cells (FCT/Realization/RadialProjection.lean): on the `j`-th interval it is,
 in relative coordinates `s`,
 `(s · x_z + (1 - x_z) · (K_w(relative s) - g_j(w))) / ((1 - x_z) · Δg_j(w) + x_z)`,
 where `w` is the radial projection of `x` to the link and `Δg_j(w)` the length of the limit of
 the interval over `w`.  Near the link (`x_z → 0`) this is the map over `w` read in relative
 coordinates, when the limit interval is nondegenerate; it degenerates to the linear map exactly
-when the limit interval collapses.  This replaces the radial projection areas and regular contours of the
-book: the weight `Δg_j(w)` vanishes precisely off the regular contour.
+when the limit interval collapses.  This replaces the critical regions and interval contours of DD's
+construction (Constr 4.90): the weight `Δg_j(w)` vanishes exactly where the limit interval collapses.
 
 Over a partial base, `x_z` is replaced by the collar weight `CutPair.cw z x =
 x_z / (ν(w) (1 - x_z) + x_z)`, where `ν(w)` (`CutPair.nu`) is the total coordinate of `w` on the
 cells of the base.  It is `x_z` when the base is everything, and `1`, so the map is linear, where
-`w` leaves the base: the book's radial projection areas (Constr 4.2.32) are only taken for boundary cells
+`w` leaves the base: DD's critical regions (Constr 4.90) are only taken for boundary cells
 in the base.  Only `g` needs to be bounded near the cells off the base.
 
 * `CutPair.G x = K (leastVertex x) x`, **`CutPair.G_cut`** (cuts go to cuts),
@@ -200,12 +200,12 @@ lemma radProj'_mem {z : P} {x : OrdReal P} (hx : x ∈ spanned (Ici z)) (h1 : co
   exact radProj_mem h1 hx
 
 variable [DecidableEq P] in
-lemma lt_leastVertex_catchProj' {z : P} {x : OrdReal P} (hx : x ∈ spanned (Ici z))
+lemma lt_leastVertex_radProj' {z : P} {x : OrdReal P} (hx : x ∈ spanned (Ici z))
     (h1 : coords x z < 1) : z < leastVertex (radProj' z x) :=
   radProj'_mem hx h1 (leastVertex_mem _)
 
 variable [DecidableEq P] in
-lemma not_lt_leastVertex_catchProj' {z : P} {x : OrdReal P} (hx : x ∈ dualCell z)
+lemma not_lt_leastVertex_radProj' {z : P} {x : OrdReal P} (hx : x ∈ dualCell z)
     (h1 : ¬ coords x z < 1) : ¬ z < leastVertex (radProj' z x) := by
   unfold radProj'
   rw [dite_eq_right_of_eq_false (eq_false h1), hx]
@@ -294,8 +294,8 @@ def nu [Fintype P] (w : OrdReal P) : ℝ := ∑ a ∈ Finset.univ.filter (· ∈
 
 /-- **The collar weight** of `x` over the dual cell of `z`: the collar coordinate `x_z`, rescaled
 by the weight of the base at the radial projection `w` of `x`.  It is `x_z` when the base is
-everything, and `1` when `w` lies off the base (where the book interpolates linearly, outside
-the radial projection areas of cells of the base, Constr 4.2.32). -/
+everything, and `1` when `w` lies off the base (where DD interpolates linearly, outside
+the critical regions of cells of the base, Constr 4.90). -/
 def cw [Fintype P] (z : P) (x : OrdReal P) : ℝ :=
   coords x z / (D.nu (radProj' z x) * (1 - coords x z) + coords x z)
 
@@ -662,7 +662,7 @@ def mixF (z : P) (j : ℕ) (q : OrdReal P × ℝ) : ℝ :=
 lemma lev_eq_mixF {z : P} {j : ℕ} {x : OrdReal P} (hx : x ∈ spanned (Ici z))
     (h1 : coords x z < 1) (y : ℝ) : D.lev z j x (D.sfun z j x y) = D.mixF z j (x, y) := by
   unfold lev mixF
-  simp only [lt_leastVertex_catchProj' hx h1, ite_true]
+  simp only [lt_leastVertex_radProj' hx h1, ite_true]
 
 omit [DecidableEq P] [Fintype P] in
 lemma exists_bound {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) :
@@ -762,7 +762,7 @@ lemma continuousAt_cw {z : P} {x : OrdReal P} (h1 : coords x z < 1)
     (hd : D.nu (radProj' z x) * (1 - coords x z) + coords x z ≠ 0) :
     ContinuousAt (D.cw z) x := by
   have hw : ContinuousAt (radProj' z) x :=
-    (continuousOn_catchProj' z).continuousAt ((isOpen_coords_lt z).mem_nhds h1)
+    (continuousOn_radProj' z).continuousAt ((isOpen_coords_lt z).mem_nhds h1)
   have hc := (continuous_coords_apply z).continuousAt (x := x)
   exact hc.div (((D.continuous_nu.continuousAt).comp hw).mul (continuousAt_const.sub hc) |>.add hc)
     hd
@@ -814,7 +814,7 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
       D.g z j (radProj' z q₀.1)) + D.cw z q₀.1 ≠ 0) :
     ContinuousWithinAt (D.mixF z j) ((spanned (Ici z) ∩ cellsOf D.A) ×ˢ univ) q₀ := by
   set V := {x | coords x z < 1} ∩ radProj' z ⁻¹' cellsOf D.A
-  have hV : IsOpen V := (continuousOn_catchProj' z).isOpen_inter_preimage (isOpen_coords_lt z)
+  have hV : IsOpen V := (continuousOn_radProj' z).isOpen_inter_preimage (isOpen_coords_lt z)
     (isOpen_cellsOf D.isLowerSet_A)
   set S' := (spanned (Ici z) ∩ cellsOf D.A ∩ V) ×ˢ (univ : Set ℝ)
   have hS' : S' ∈ 𝓝[(spanned (Ici z) ∩ cellsOf D.A) ×ˢ univ] q₀ := by
@@ -823,7 +823,7 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
     exact ⟨⟨hq2, hq1⟩, trivial⟩
   refine ContinuousWithinAt.mono_of_mem_nhdsWithin ?_ hS'
   have hw : ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ radProj' z q.1) S' q₀ :=
-    (((continuousOn_catchProj' z).continuousAt ((isOpen_coords_lt z).mem_nhds h1)).comp
+    (((continuousOn_radProj' z).continuousAt ((isOpen_coords_lt z).mem_nhds h1)).comp
       continuousAt_fst).continuousWithinAt
   have hmaps : MapsTo (fun q : OrdReal P × ℝ ↦ radProj' z q.1) S'
       (spanned (Ioi z) ∩ cellsOf D.A) :=
@@ -898,7 +898,7 @@ lemma lev_eq_of_cw {z : P} {j : ℕ} {x : OrdReal P} (hx : x ∈ dualCell z)
   unfold lev
   split_ifs with h
   · rcases hcase with h1 | hwA
-    · exact absurd h (not_lt_leastVertex_catchProj' hx (by rw [h1]; exact lt_irrefl _))
+    · exact absurd h (not_lt_leastVertex_radProj' hx (by rw [h1]; exact lt_irrefl _))
     · rw [D.mix_of_cw_eq_one (D.cw_eq_one_of_nu hx (D.nu_eq_zero hwA))]; rfl
   · rfl
 
@@ -914,7 +914,7 @@ lemma continuousWithinAt_termF_interior {z : P} (hz : z ∈ D.A) {j : ℕ} (hj :
   have hs := D.continuousWithinAt_sfun hz hj hsub ⟨hq₀, hq₀A⟩ hf
   by_cases hA : coords q₀.1 z < 1 ∧ radProj' z q₀.1 ∈ cellsOf D.A
   · obtain ⟨h1, hwA⟩ := hA
-    have hwz := lt_leastVertex_catchProj' hq₀ h1
+    have hwz := lt_leastVertex_radProj' hq₀ h1
     have hg := D.g_le hz (Nat.le_succ j) hj (mem_spanned_Ici_of_lt hwz) hwA
     have hd : (1 - D.cw z q₀.1) * (D.g z (j + 1) (radProj' z q₀.1) -
         D.g z j (radProj' z q₀.1)) + D.cw z q₀.1 ≠ 0 := by

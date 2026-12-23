@@ -5,23 +5,23 @@ public import FCT.Geometry.Blocks
 public import FCT.Geometry.IntervalCompletion
 
 /-!
-# The integral truss of a framed regular cell
+# The truss translation of a framed regular cell
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.3.  Truss integration
-(Constr 3.3.27) turns the integral proframed cell of a collapsible framed regular cell (the tower
-of `FrCellComplex.IsCellTower`, Constr 3.3.12) into a closed truss: each step `p : C.X → B.X`
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §3.2.  Truss translation
+(Constr 3.30) turns the tower of projected cells (DD Term 3.21) of a combinatorially flat framed regular cell (the tower
+of `FrCellComplex.IsCellTower`, DD Lemma 3.23) into a closed truss: each step `p : C.X → B.X`
 becomes a 1-truss bundle whose fibre over `z` is `p⁻¹ z` with the face order, framed by the fibre
 heights, an element being regular when it has a face in its own fibre.
 
 * `FrCellComplex.FibReg`: regular elements of a fibre.
 * **`FrCellComplex.injOn_or_spacer`**: every closed cell `Ici c` is a section cell (`p` is
   injective on it) or a spacer cell (the fibre of `c` has elements one step below and above), by
-  DD Lemma 3.3.4 for the restricted step.
+  DD Prop 3.12 for the restricted step.
 * `FrCellComplex.fibreStr`: the closed 1-truss on a fibre (`fibreStr_isClosed`).
 * **`FrCellComplex.cellBundle`**: a step of framed regular cells whose restrictions to closed
   cells are linear steps is a 1-truss bundle: the arrow fibres are bordisms.
 * `FCT.Truss.Bundle.comapIso`: reindex a bundle along an order isomorphism of the base.
-* **`FrCellComplex.exists_isBlock`** (Constr 3.3.27 on framed regular cells): every collapsible
+* **`FrCellComplex.exists_isBlock`** (Constr 3.30 on framed regular cells): every combinatorially flat
   framed regular cell with bottom is, up to order isomorphism, the total poset of a truss block
   over a point.
 -/
@@ -137,7 +137,7 @@ variable (hres : ∀ c : C.X, IsLinearStep (C.K.induce (Ici c)) (B.K.induce (Ici
 include hres
 
 omit hL in
-/-- **Closed cells are section or spacer cells** (DD Lemma 3.3.4 for the restricted step):
+/-- **Closed cells are section or spacer cells** (DD Prop 3.12 for the restricted step):
 either `p` is injective on `Ici c`, or the fibre of `c` has elements one step below and one step
 above `c`, both faces of `c`. -/
 theorem injOn_or_spacer (c : C.X) :
@@ -336,7 +336,7 @@ lemma reg_unique_aux {x y : B.X} (hxy : x ≤ y) (hne : x ≠ y) {a a' b : C.X} 
     omega
 
 include hres in
-/-- **The arrow fibres are bordisms** (DD Constr 3.3.27 (5)). -/
+/-- **The arrow fibres are bordisms** (DD Constr 3.30 (5)). -/
 theorem isBordism_fibreStr (hcell : IsCellularMap p) {x y : B.X} (hxy : x ≤ y) :
     IsBordism (fibreStr hL x) (fibreStr hL y) (fun a b => a.1 ≤ b.1) := by
   rcases eq_or_ne x y with rfl | hne
@@ -395,9 +395,9 @@ theorem isBordism_fibreStr (hcell : IsCellularMap p) {x y : B.X} (hxy : x ≤ y)
 
 end Fibre
 
-/-! ### The bundle of a step and the integral truss -/
+/-! ### The bundle of a step and the truss translation -/
 
-/-- **The 1-truss bundle of a step of framed regular cells** (DD Constr 3.3.27 (1)–(5)): the
+/-- **The 1-truss bundle of a step of framed regular cells** (DD Constr 3.30 (1)–(5)): the
 projection `p`, with the fibre 1-trusses `fibreStr`. -/
 def cellBundle (hL : IsLinearStep C.K B.K p h) (hcell : IsCellularMap p)
     (hres : ∀ c : C.X, IsLinearStep (C.K.induce (Ici c)) (B.K.induce (Ici (p c)))
@@ -415,7 +415,7 @@ lemma cellBundle_fibre_isClosed (hL : IsLinearStep C.K B.K p h) (hcell : IsCellu
     ((cellBundle hL hcell hres).fibre z).IsClosed :=
   fibreStr_isClosed hL hcell.1 hres z
 
-/-- **The integral truss of a tower of framed regular cells** (DD Constr 3.3.27): the top of a
+/-- **The truss translation of a tower of framed regular cells** (DD Constr 3.30): the top of a
 tower of framed regular cells is, up to order isomorphism, the total poset of a fibrewise closed
 truss over a point, whose bundles are the steps of the tower. -/
 theorem IsCellTower.exists_truss : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.IsCellTower n →
@@ -436,10 +436,10 @@ theorem IsCellTower.exists_truss : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.Is
     refine ⟨PartOrd.of C.X, .snoc T q, ⟨hT, fun x => ?_⟩, ⟨OrderIso.refl _⟩⟩
     exact (Bundle.comapIso_fibre_isClosed _ e x).2 (cellBundle_fibre_isClosed _ _ _ _)
 
-/-- **Truss integration of framed regular cells** (DD Constr 3.3.27 on framed regular cells):
-every collapsible framed regular cell with bottom is, up to order isomorphism, the total poset of
+/-- **Truss translation of framed regular cells** (DD Constr 3.30 on framed regular cells):
+every combinatorially flat framed regular cell with bottom is, up to order isomorphism, the total poset of
 a truss block over a point. -/
-theorem exists_isBlock {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCollapsible)
+theorem exists_isBlock {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCombFlat)
     (hx₀ : ∃ x₀ : C.X, ∀ y, x₀ ≤ y) :
     ∃ (F : PartOrd.{u}) (T : STower (PartOrd.of PUnit.{u + 1}) n F), T.IsBlock ∧
       Nonempty (F ≃o C.X) := by

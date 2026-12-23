@@ -6,22 +6,22 @@ public import FCT.Mesh.Compact
 /-!
 # The join of two 1-mesh bundles is a 1-mesh bundle
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Lemma 5.2.14 (join stability of
-1-mesh bundles), constructibility part, over unibranch (in particular cellular) base joins;
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Lemma 5.25 (join stability of
+1-mesh bundles), constructibility part, over unibranch (in particular regular cell) base joins;
 `docs/ReferenceResults.md` row DD10.
 
 ## Main declarations
 
 * `FCT.Mesh.IsBoundaryConstructible.comp_homeomorph`, `IsBoundaryConstructible.entr_subset`:
-  frontier-constructibility is invariant under homeomorphisms, and the closure of a stratum
-  contains every stratum it reaches in the fundamental order.
+  boundary-constructibility is invariant under homeomorphisms, and the closure of a stratum
+  contains every stratum it reaches in the entrance path order.
 * `FCT.Mesh.eq_of_mapClusterPt`: a function continuous on a set that is locally preconnected at
   a point, whose cluster values at that point lie in a finite set, has at most one cluster value.
 * `MeshJoin.IsGen.tendsto_nhdsSet`: along a base join stratum, a join cut converges into the cut
   set of either family.
 * `MeshJoin.isBoundaryConstructible_T`: the joined total stratification is
   boundary-constructible.
-* **`MeshJoin.isBundle_family`** (Lemma 5.2.14): over a unibranch base join, the join family is a
+* **`MeshJoin.isBundle_family`** (Lemma 5.25): over a unibranch base join, the join family is a
   1-mesh bundle.  **`MeshJoin.isBundle_bundleFamily`**,
   **`MeshJoin.isBundle_bundleFamily_of_isCellular`** and
   `MeshJoin.hasSingularLimits_bundleFamily` specialize it.
@@ -32,20 +32,20 @@ Fix a singular sheet `t` of the join family over a base join stratum `R`: the gr
 cut `c = jcutAt j` over `R`.  At a point `b` of the closure of `R`, the join cut converges along
 each stratum of the first base inside `R` to a cut of the first family over `b`, by singular
 limits.  So every cluster value of `c` at `b` is a cut over `b`.  Since `R` is locally
-preconnected at `b` (unibranch) and `c` is continuous on `R` (Lemma 5.2.18), two cluster values
+preconnected at `b` (unibranch) and `c` is continuous on `R` (Lemma 5.24), two cluster values
 would force every value in between to be one, which is impossible for a finite set.  So the closure
 of `t` meets each fibre over the closure of `R` in exactly one point, which is a cut of both
 families.
 
-The joined total stratification is boundary-constructible (Prop 5.2.7 for the two total
-stratifications, which are boundary-constructible by Obs 4.1.67).  So the closure of `t` contains
+The joined total stratification is boundary-constructible (joins of finite
+boundary-constructible stratifications, `isBoundaryConstructible_join`, applied to the two total
+stratifications, which are boundary-constructible by Obs 4.34).  So the closure of `t` contains
 the whole join stratum of each of its points.  These are therefore singular, and a singular sheet
 over a stratum `S` in the closure of `R` is the graph of a join cut over all of `S`.  By the
 uniqueness of the limit point, the closure of `t` meets the fibres over `S` in a single sheet,
 which is the unique lift.
 
-The book obtains a categorical bundle in general and passes to the posetal one over a cellular
-base join (Prop 4.1.43); here `IsBundle` is posetal, so the base join is assumed unibranch.
+Here `IsBundle` is posetal, so the base join is assumed unibranch.
 -/
 
 @[expose] public section
@@ -56,13 +56,13 @@ open Set Filter Topology Relation
 
 namespace FCT.Mesh
 
-/-! ### Frontier-constructibility -/
+/-! ### Boundary-constructibility -/
 
 section Frontier
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {I : Type*}
 
-/-- Frontier-constructibility is invariant under homeomorphisms. -/
+/-- boundary-constructibility is invariant under homeomorphisms. -/
 lemma IsBoundaryConstructible.comp_homeomorph (e : X ≃ₜ Y) {τ : Y → I}
     (h : IsBoundaryConstructible τ) : IsBoundaryConstructible (τ ∘ e) := by
   rintro r s ⟨x, hx, hxs⟩ y hy
@@ -70,7 +70,7 @@ lemma IsBoundaryConstructible.comp_homeomorph (e : X ≃ₜ Y) {τ : Y → I}
   rw [hpre, ← e.preimage_closure] at hx ⊢
   exact h r s ⟨e x, hx, hxs⟩ hy
 
-/-- The closure of a stratum contains every stratum it reaches in the fundamental order. -/
+/-- The closure of a stratum contains every stratum it reaches in the entrance path order. -/
 lemma IsBoundaryConstructible.entr_subset {τ : X → I} (h : IsBoundaryConstructible τ) {a b : I}
     (hab : Entr τ a b) : τ ⁻¹' {b} ⊆ closure (τ ⁻¹' {a}) := by
   induction hab with
@@ -226,7 +226,7 @@ theorem IsGen.exists_mem_closure (hL : G.HasSingularLimits) (hfin : (range κ).F
 
 end Generator
 
-/-! ### Frontier-constructibility of the joined total stratification -/
+/-! ### boundary-constructibility of the joined total stratification -/
 
 section Frontier
 
@@ -239,8 +239,9 @@ lemma total_eq : F.total = F'.total := by
 
 lemma τ₂_eq : τ₂ F F' = F'.tot ∘ Homeomorph.setCongr (total_eq hs) := rfl
 
-/-- **The joined total stratification is boundary-constructible** (DD Prop 5.2.7 applied to the
-total stratifications, which are boundary-constructible by Obs 4.1.67). -/
+/-- **The joined total stratification is boundary-constructible** (the join of finite
+boundary-constructible stratifications, applied to the total stratifications, which are
+boundary-constructible by Obs 4.34). -/
 theorem isBoundaryConstructible_T (hB : F.IsBundle) (hL : F.HasSingularLimits)
     (hB' : F'.IsBundle) (hL' : F'.HasSingularLimits) (hfin : (range σ).Finite)
     (hfin' : (range σ').Finite) (hfc : IsBoundaryConstructible σ)
@@ -256,7 +257,7 @@ theorem isBoundaryConstructible_T (hB : F.IsBundle) (hL : F.HasSingularLimits)
 
 end Frontier
 
-/-! ### Lemma 5.2.14 -/
+/-! ### Lemma 5.25 -/
 
 section Bundle
 
@@ -312,7 +313,7 @@ theorem isBoundaryConstructible_tot_family (hfT : IsBoundaryConstructible (T F F
   rw [closure_subtype, hIm _, hza] at this
   exact closure_subtype.2 this
 
-/-- **Join stability of 1-mesh bundles** (DD Lemma 5.2.14): over a unibranch base join, the join
+/-- **Join stability of 1-mesh bundles** (DD Lemma 5.25): over a unibranch base join, the join
 of two 1-mesh bundles with singular limits and the same support, over finite boundary-constructible
 bases, is a 1-mesh bundle. -/
 theorem isBundle_family (hU : IsUnibranch (join σ σ')) (hB : F.IsBundle)
@@ -434,12 +435,12 @@ variable (hs : ∀ b, F'.supp b = F.supp b) (hB : F.IsBundle) (hL : F.HasSingula
   (hfin' : (range σ').Finite) (hfc : IsBoundaryConstructible σ)
   (hfc' : IsBoundaryConstructible σ') (hanti : IsEntrAntisymm σ)
 
-/-- **Join stability of 1-mesh bundles** (DD Lemma 5.2.14), over a unibranch base join. -/
+/-- **Join stability of 1-mesh bundles** (DD Lemma 5.25), over a unibranch base join. -/
 theorem isBundle_bundleFamily (hU : IsUnibranch (join σ σ')) :
     (bundleFamily hs hB hL hB' hL' hfin hfin' hfc hfc' hanti).IsBundle :=
   isBundle_family hs hU hB hL hB' hL' hfin hfin' hfc hfc'
 
-/-- **Join stability of 1-mesh bundles** (DD Lemma 5.2.14), over a cellular base join. -/
+/-- **Join stability of 1-mesh bundles** (DD Lemma 5.25), over a regular cell base join. -/
 theorem isBundle_bundleFamily_of_isCellular (hC : IsCellular (join σ σ')) :
     (bundleFamily hs hB hL hB' hL' hfin hfin' hfc hfc' hanti).IsBundle :=
   isBundle_bundleFamily hs hB hL hB' hL' hfin hfin' hfc hfc' hanti hC.isUnibranch

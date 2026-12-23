@@ -6,7 +6,7 @@ public import FCT.Truss.LabelledBundleCoarsening
 /-!
 # Coarsenings of towers
 
-A *coarsening* of `n`-truss bundles over `B` (DD Term. 2.3.64 at every level, as in Term. 2.3.66
+A *coarsening* of `n`-truss bundles over `B` (DD Term. 2.214 at every level, as in Term. 2.217
 with the identity base map; PLAN §4C 3.2;
 `docs/ReferenceResults.md` §3.3) is a ladder of total maps, the identity on `B`, in which each map
 lies over the previous one and restricts on every fibre to a 1-truss coarsening (a regular
@@ -226,7 +226,7 @@ variable {B : PartOrd.{u}}
 /-- **Coarsenings of towers.**  `IsCoarsening T T' f` says that `f` is the top total map of a
 coarsening `T → T'` over `B`: for height zero `f` is the identity of `B`, and for height `n + 1`
 there is a coarsening `a` of the lower towers such that `f` is a coarsening of the top bundles
-over `a` (DD Term. 2.3.64, levelwise). -/
+over `a` (DD Term. 2.214, levelwise). -/
 def IsCoarsening : {n : ℕ} → {F F' : PartOrd.{u}} → STower B n F → STower B n F' →
     (F →o F') → Prop
   | 0, _, _, base, base, f => f = OrderHom.id

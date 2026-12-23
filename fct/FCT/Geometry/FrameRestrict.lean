@@ -5,11 +5,11 @@ public import FCT.Geometry.Proframe
 /-!
 # Restriction of frames and proframes to faces
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering).  An `n`-embedded frame `F` of the
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700).  An `n`-embedded frame `F` of the
 standard simplex `[m]` restricts along a face `f : [j] ↪ [m]` to the frame of `[j]` labelling each
-spine vector of `[j]` by the label of its image vector (Constr 1.1.57; the label of a vector is the
-least label of its spine components, Constr 1.1.55).  An `n`-embedded proframe of `[m]` restricts
-along `f` by image factorization at each step of the tower (Notn 1.1.58): the composite of the face
+spine vector of `[j]` by the label of its image vector (Constr 1.54; the label of a vector is the
+least label of its spine components, Constr 1.52).  An `n`-embedded proframe of `[m]` restricts
+along `f` by image factorization at each step of the tower (Notn 1.55): the composite of the face
 with the top projection either stays injective, giving an identity step over the induced face, or
 identifies exactly one spine vector of `[j]`, giving the degeneracy of that vector over the induced
 face.
@@ -20,7 +20,7 @@ The main results:
   restriction is functorial (`EmbFrame.restrict_refl`, `EmbFrame.restrict_trans`).
 * **`Proframe.level_restrict`**: the level of a vector in the restricted tower is the level of its
   image vector.
-* **`Proframe.grad_restrict`** and **`Proframe.int_restrict`** (DD Obs 3.2.20): gradients and
+* **`Proframe.grad_restrict`** and **`Proframe.int_restrict`** (DD Obs 1.114): gradients and
   integrals respect restriction; restriction of proframes is functorial
   (`Proframe.restrict_refl`, `Proframe.restrict_trans`).
 -/
@@ -41,7 +41,7 @@ variable {n m j k : ℕ}
 lemma face_lt (f : Fin (j + 1) ↪o Fin (m + 1)) {a b : Fin (j + 1)} (h : a < b) : f a < f b :=
   f.lt_iff_lt.2 h
 
-/-- The **restriction of a frame to a face** (Constr 1.1.57): each spine vector of the face gets the
+/-- The **restriction of a frame to a face** (Constr 1.54): each spine vector of the face gets the
 label of its image vector. -/
 def EmbFrame.restrict (F : EmbFrame n m) (f : Fin (j + 1) ↪o Fin (m + 1)) : EmbFrame n j :=
   ⟨fun i => F.label (face_lt f (Fin.castSucc_lt_succ (i := i))), by
@@ -187,7 +187,7 @@ lemma eq_zero_of_face (f : Fin (j + 1) ↪o Fin 1) : j = 0 := by
   simp only [Fintype.card_fin] at this
   omega
 
-/-- The **restriction of a proframe to a face** (DD's restriction of proframes, Notn 1.1.58): image
+/-- The **restriction of a proframe to a face** (DD's restriction of proframes, Notn 1.55): image
 factorization of the face along each step of the tower. -/
 def restrict : {n m j : ℕ} → Proframe n m → (Fin (j + 1) ↪o Fin (m + 1)) → Proframe n j
   | _, _, _, nil, f => (eq_zero_of_face f).symm ▸ nil
@@ -261,13 +261,13 @@ theorem level_restrict : {n m j : ℕ} → (P : Proframe n m) → (f : Fin (j + 
         level_of_proj_ne _ _ he']
       exact congrArg Fin.castSucc (level_restrict P (keepFace c f hc) h)
 
-/-- **Gradients respect restriction** (DD Obs 3.2.20). -/
+/-- **Gradients respect restriction** (DD Obs 1.114). -/
 theorem grad_restrict (P : Proframe n m) (f : Fin (j + 1) ↪o Fin (m + 1)) :
     (P.restrict f).grad = P.grad.restrict f :=
   EmbFrame.ext_label fun _ _ h => by
     rw [← level_eq_label, level_restrict, level_eq_label, EmbFrame.label_restrict]
 
-/-- **Integrals respect restriction** (DD Obs 3.2.20). -/
+/-- **Integrals respect restriction** (DD Obs 1.114). -/
 theorem int_restrict (F : EmbFrame n m) (f : Fin (j + 1) ↪o Fin (m + 1)) :
     int (F.restrict f) = (int F).restrict f := by
   rw [← grad_int F, int_grad, ← grad_restrict, int_grad]

@@ -284,7 +284,7 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
   set ζ₀ := q₀.1.1
   set V := {x | coords x z < 1} ∩ radProj' z ⁻¹' cellsOf D.A
   have hV : IsOpen V :=
-    (continuousOn_catchProj' z).isOpen_inter_preimage (CutPair.isOpen_coords_lt z)
+    (continuousOn_radProj' z).isOpen_inter_preimage (CutPair.isOpen_coords_lt z)
       (isOpen_cellsOf D.isLowerSet_A)
   set S' := Ov Z (spanned (Ici z) ∩ cellsOf D.A ∩ V)
   have hS' : S' ∈ 𝓝[Ov Z (spanned (Ici z) ∩ cellsOf D.A)] q₀ := by
@@ -295,7 +295,7 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
   refine ContinuousWithinAt.mono_of_mem_nhdsWithin ?_ hS'
   have hS'sub : S' ⊆ Ov Z (spanned (Ici z) ∩ cellsOf D.A) := fun _ hq ↦ hq.1
   have hw : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦ radProj' z q.1.2) S' q₀ :=
-    (((continuousOn_catchProj' z).continuousAt ((CutPair.isOpen_coords_lt z).mem_nhds h1)).comp
+    (((continuousOn_radProj' z).continuousAt ((CutPair.isOpen_coords_lt z).mem_nhds h1)).comp
       (f := fun q : (Z × OrdReal P) × ℝ ↦ q.1.2)
       (continuous_snd.comp continuous_fst).continuousAt).continuousWithinAt
   have hpw : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦ (q.1.1, radProj' z q.1.2))
@@ -395,7 +395,7 @@ lemma continuousWithinAt_termF_interior {z : P} (hz : z ∈ D.A) {j : ℕ} (hj :
   have hc : Continuous fun q : (Z × OrdReal P) × ℝ ↦ q.1.2 := continuous_snd.comp continuous_fst
   by_cases hA : coords q₀.1.2 z < 1 ∧ radProj' z q₀.1.2 ∈ cellsOf D.A
   · obtain ⟨h1, hwA⟩ := hA
-    have hwz := CutPair.lt_leastVertex_catchProj' hq₀ h1
+    have hwz := CutPair.lt_leastVertex_radProj' hq₀ h1
     have hg := (D.slice q₀.1.1).g_le hz (Nat.le_succ j) hj (CutPair.mem_spanned_Ici_of_lt hwz)
       hwA
     have hd : (1 - (D.slice q₀.1.1).cw z q₀.1.2) * ((D.slice q₀.1.1).g z (j + 1)

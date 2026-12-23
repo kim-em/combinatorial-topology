@@ -14,7 +14,7 @@ inclusion, which is injective and balanced.  For a regular map of open 1-trusses
 open, so this is a coarsening followed by an embedding; for a singular map of closed 1-trusses
 the image is closed, so this is a degeneracy followed by a face.  The factorisation is unique up
 to a unique isomorphism of 1-trusses (Dorn–Douglas, *Framed combinatorial topology*,
-Lemma 2.3.69 at `n = 1`, Term. 2.3.62 and 2.3.64; `docs/ReferenceResults.md` row `TW6`).
+Lemma 2.221 at `n = 1`, Term. 2.212 and 2.214; `docs/ReferenceResults.md` row `TW6`).
 
 ## Main declarations
 
@@ -24,7 +24,7 @@ Lemma 2.3.69 at `n = 1`, Term. 2.3.62 and 2.3.64; `docs/ReferenceResults.md` row
 * `Hom.isOpen_rangeStr`, `Hom.isClosed_rangeStr`: images of regular maps out of open 1-trusses
   are open, images of singular maps out of closed 1-trusses are closed.
 * `Hom.IsSingular.isBalanced_of_injective`: injective singular maps out of closed 1-trusses are
-  balanced (DD Obs. 2.3.63, closed half).
+  balanced (DD Obs. 2.213, closed half).
 * **`Hom.epiMono_open`**, **`Hom.epiMono_closed`**: the two factorisations.
 * **`Hom.existsUnique_iso_of_factor`**: any factorisation through a surjection followed by an
   injective balanced map has middle object uniquely isomorphic to the image, compatibly with
@@ -172,7 +172,7 @@ theorem isClosed_rangeStr (hX : X.IsClosed) (hF : F.IsSingular) : F.rangeStr.IsC
   · rw [hF _ (dim_fmin_of_isClosed hX), hy']; decide
   · rw [hF _ (dim_fmax_of_isClosed hX), hy']; decide
 
-/-- **Injective singular maps out of closed 1-trusses are balanced** (DD Obs. 2.3.63, closed
+/-- **Injective singular maps out of closed 1-trusses are balanced** (DD Obs. 2.213, closed
 half; the open half is `Hom.IsRegular.isBalanced_of_injective`). -/
 theorem IsSingular.isBalanced_of_injective {F : Hom X Y} (hX : X.IsClosed) (hF : F.IsSingular)
     (hinj : Function.Injective F.toFun) : F.IsBalanced := by
@@ -190,7 +190,7 @@ theorem IsSingular.isBalanced_of_injective {F : Hom X Y} (hX : X.IsClosed) (hF :
   subst e
   exact lt_asymm (α := X.Fr) (X.fLT_of_fCov hc) (X.fLT_of_fCov hc')
 
-/-- **Epi–mono factorisation, open case** (DD Lemma 2.3.69 at `n = 1`): a regular map of open
+/-- **Epi–mono factorisation, open case** (DD Lemma 2.221 at `n = 1`): a regular map of open
 1-trusses is a coarsening onto its image, which is open, followed by an embedding (an injective
 regular map of open 1-trusses). -/
 theorem epiMono_open (hX : X.IsOpen) (hF : F.IsRegular) :
@@ -199,7 +199,7 @@ theorem epiMono_open (hX : X.IsOpen) (hF : F.IsRegular) :
   ⟨F.isOpen_rangeStr hX hF, ⟨hF, F.corange_surjective⟩, F.rangeIncl_isBalanced.2,
     F.rangeIncl_injective, F.corange_comp_rangeIncl⟩
 
-/-- **Epi–mono factorisation, closed case** (DD Lemma 2.3.69 at `n = 1`): a singular map of
+/-- **Epi–mono factorisation, closed case** (DD Lemma 2.221 at `n = 1`): a singular map of
 closed 1-trusses is a degeneracy onto its image (a singular surjection of closed 1-trusses), which
 is closed, followed by a face (an injective singular map of closed 1-trusses). -/
 theorem epiMono_closed (hX : X.IsClosed) (hF : F.IsSingular) :

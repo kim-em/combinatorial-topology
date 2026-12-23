@@ -5,13 +5,13 @@ public import FCT.Mesh.Unibranch
 /-!
 # Regularity properties lift along 1-mesh bundles
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Lemma 4.1.64, Prop 4.1.63,
-Obs 4.1.66 and Obs 4.1.67; `docs/ReferenceResults.md` row DD14.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Prop 4.43, Rmk 4.44
+and Obs 4.34; `docs/ReferenceResults.md` row DD14.
 
-* **Finiteness and local finiteness lift** (Obs 4.1.66): `MeshFamily.finite_range_tot`,
+* **Finiteness and local finiteness lift** (our lemma): `MeshFamily.finite_range_tot`,
   `IsLocallyFinite.tot`.  Each fibre has at most `2 n + 1` strata, where `n` is its number of
   cuts.
-* **Frontier-constructibility lifts, with singular limits** (Obs 4.1.67):
+* **Boundary-constructibility lifts, with singular limits** (compare Obs 4.34):
   `MeshFamily.IsBundle.isBoundaryConstructible`, hence unconditionally over unibranch bases
   (`IsBundle.isBoundaryConstructible_of_isUnibranch`).  The closure of a sheet over `r` is the
   region between the extended sections of its bounding cuts over the closure of `r`
@@ -20,16 +20,16 @@ Obs 4.1.66 and Obs 4.1.67; `docs/ReferenceResults.md` row DD14.
   (`IsBundle.extendCut_eq_of_eq`), because the lift of a cut sheet is unique.  So the closure
   meets the fibres over `s` in the same heights everywhere.  The general case reduces to closed
   bundles through the compactification.
-* **Cellularity lifts over regular-cell bases** (Lemma 4.1.64 for regular-cell bases):
+* **Cellularity lifts over regular-cell bases** (Prop 4.43 and Rmk 4.44 for regular-cell bases):
   `IsBundle.isCellular_of_isRegularCellStrat`.  The total stratification is a constructible
   substratification of the compactification, whose strata are regular cells and which is
   boundary-constructible.
-* **Cellulability lifts along regular-cell refinements** (Prop 4.1.63 for bases that refine to a
+* **Lifting along regular-cell refinements** (our extension, for bases that refine to a
   regular-cell stratification): `IsBundle.hasCellRefinement_of_refines`, for bundles with singular
   limits.  Pull the bundle back to the refinement and apply the previous result.
 
-For fully cellular bases, Lemma 4.1.64 needs the bundle extended over the ambient cell complex,
-which goes through truss realization; it is not formalized here.
+For general regular cell stratifications as bases (DD Rmk 4.44, stated without proof), the bundle
+has to be extended over the ambient cell complex; this is not formalized here.
 -/
 
 @[expose] public section
@@ -56,8 +56,8 @@ finitely many strata. -/
 def IsLocallyFinite (τ : X → I) : Prop :=
   ∀ x, ∃ U ∈ 𝓝 x, {i | (U ∩ τ ⁻¹' {i}).Nonempty}.Finite
 
-/-- A **admitting a regular cell refinement stratification** (DD Term 4.1.62): one that refines to a cellular
-stratification. -/
+/-- A stratification that refines to a regular cell stratification (our notion, `HasCellRefinement`).
+-/
 def HasCellRefinement (σ : X → I) : Prop :=
   ∃ (J : Type u) (c : X → J) (g : J → I), (∀ x, σ x = g (c x)) ∧ IsCellular c
 
@@ -103,14 +103,14 @@ variable {F : MeshFamily σ}
 
 /-! ### Finiteness -/
 
-/-- **Finiteness lifts** (DD Obs 4.1.66). -/
+/-- **Finiteness lifts.** -/
 theorem finite_range_tot (h : (range σ).Finite) : (range F.tot).Finite := by
   refine (h.biUnion fun s _ ↦ (Set.finite_Iic (2 * F.ncut s)).image (fun n ↦ (s, n))).subset ?_
   rintro _ ⟨q, rfl⟩
   simp only [mem_iUnion, mem_image, mem_Iic]
   exact ⟨σ q.1.1, ⟨q.1.1, rfl⟩, F.height q.1.1 q.1.2, height_le q, rfl⟩
 
-/-- **Local finiteness lifts** (DD Obs 4.1.66). -/
+/-- **Local finiteness lifts.** -/
 theorem _root_.FCT.Mesh.IsLocallyFinite.tot (h : IsLocallyFinite σ) : IsLocallyFinite F.tot := by
   intro q
   obtain ⟨U, hU, hfin⟩ := h q.1.1
@@ -322,10 +322,10 @@ theorem IsBundle.extendCut_eq_of_eq (hF : F.IsBundle) (hL : F.HasSingularLimits)
   simp only at this
   omega
 
-/-! ### Frontier-constructibility -/
+/-! ### Boundary-constructibility -/
 
-/-- **Frontier-constructibility lifts, closed case** (DD Obs 4.1.67 for closed bundles with
-singular limits). -/
+/-- **Boundary-constructibility lifts, closed case** (compare DD Obs 4.34; closed bundles
+with singular limits). -/
 theorem IsBundle.isBoundaryConstructible_of_closed (hF : F.IsBundle) (hL : F.HasSingularLimits)
     (hcl : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b)) (hB : IsBoundaryConstructible σ) :
     IsBoundaryConstructible F.tot := by
@@ -368,7 +368,7 @@ theorem IsBundle.isBoundaryConstructible_of_closed (hF : F.IsBundle) (hL : F.Has
     rw [this, hhh, ← le_cut_iff_height hju, ← heu]
     exact h₂
 
-/-- **Frontier-constructibility lifts, with singular limits** (DD Obs 4.1.67): the total
+/-- **Boundary-constructibility lifts, with singular limits** (compare DD Obs 4.34): the total
 stratification of a 1-mesh bundle with singular limits over a boundary-constructible base is
 boundary-constructible.  The strata are strata of the compactification, which is a closed bundle
 with singular limits. -/
@@ -398,7 +398,7 @@ theorem IsBundle.isBoundaryConstructible (hF : F.IsBundle) (hL : F.HasSingularLi
   rw [image_tot_eq_image_compact hne]
   exact h₁
 
-/-- **Frontier-constructibility lifts over unibranch bases** (DD Obs 4.1.67): unconditional. -/
+/-- **Boundary-constructibility lifts over unibranch bases** (compare DD Obs 4.34): unconditional. -/
 theorem IsBundle.isBoundaryConstructible_of_isUnibranch (hF : F.IsBundle) (hU : IsUnibranch σ) :
     IsBoundaryConstructible F.tot :=
   hF.isBoundaryConstructible (hF.hasSingularLimits_of_isUnibranch hU) hU.frontier
@@ -446,18 +446,18 @@ theorem IsBundle.isRegularCellStrat_compact (hF : F.IsBundle) (hL : F.HasSingula
     (hC.isRegularCell hB.isRegularCell ht),
     hC.1.isBoundaryConstructible_of_closed hLC hC.2 hB.frontier⟩
 
-/-- **Cellularity lifts over regular-cell bases** (DD Lemma 4.1.64 for regular-cell bases): the
-total stratification of a 1-mesh bundle over a regular-cell stratification is cellular, as a
-constructible substratification of its compactification. -/
+/-- **Cellularity lifts over regular-cell bases** (DD Prop 4.43 and Rmk 4.44 for regular-cell
+bases): the total stratification of a 1-mesh bundle over a regular-cell stratification is a
+regular cell stratification, as a constructible substratification of its compactification. -/
 theorem IsBundle.isCellular_of_isRegularCellStrat (hF : F.IsBundle) (hB : IsRegularCellStrat σ) :
     IsCellular F.tot :=
   ⟨F.compact.total, inferInstance, inferInstance, S × ℕ, F.compact.tot, _,
     hF.isRegularCellStrat_compact (hF.hasSingularLimits_of_isUnibranch hB.isUnibranch) hB,
     isConstructibleSub_compact⟩
 
-/-- **Cellulability lifts along regular-cell refinements** (DD Prop 4.1.63 for bases that refine
-to a regular-cell stratification, for bundles with singular limits): pull the bundle back to the
-refinement; its total stratification is cellular and refines the total stratification. -/
+/-- **Lifting along regular-cell refinements** (bases that refine to a regular-cell
+stratification, for bundles with singular limits): pull the bundle back to the refinement; its
+total stratification is a regular cell stratification and refines the total stratification. -/
 theorem IsBundle.hasCellRefinement_of_refines (hF : F.IsBundle) (hL : F.HasSingularLimits)
     {J : Type u} {c : B → J} (hc : IsRegularCellStrat c) {g : J → S}
     (hσ : ∀ b, σ b = g (c b)) : HasCellRefinement F.tot := by

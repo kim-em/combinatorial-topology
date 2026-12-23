@@ -1,29 +1,30 @@
 module
 
-public import FCT.Geometry.CollapseLinear
+public import FCT.Geometry.ContractionLinear
 public import FCT.Geometry.ProframedCategory
 
 /-!
 # The gradient–integral equivalence
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  The gradient of collapsible
-proframings is an equivalence onto collapsible framings (Prop 3.2.50), with the integral
-(Prop 3.2.46, Obs 3.2.49) as inverse.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  The gradient of combinatorially flat
+proframings is an equivalence onto combinatorially flat framings, with the integral as inverse: our analogue, for
+the combinatorial combinatorial flatness of `FCT.Geometry.FramedContraction`, of DD Thm 1.190 (with
+Prop 1.189 and Constr 3.11).
 
 * `IsLinearStep.reach_fibre`: the fibres of a linear step are connected by fibre `1`-simplices.
-* **`CTower.isLadder_of_glab`**: a simplicial map out of a collapsible proframing which keeps the
+* **`CTower.isLadder_of_glab`**: a simplicial map out of a combinatorially flat proframing which keeps the
   step collapsing every vector it does not degenerate is the top of a ladder.  The lower maps are
   induced level by level: the fibres of each projection are connected by vectors of its step,
   which the map degenerates or sends to vectors of the same step.
-* **`CTower.isProframedMap_of_isMap`**: framed maps of the gradients of collapsible proframings
+* **`CTower.isProframedMap_of_isMap`**: framed maps of the gradients of combinatorially flat proframings
   are proframed maps (the integral on morphisms).
-* **`CTower.isProframedMap_of_gradFraming_eq`** (DD Prop 3.2.46, uniqueness): two collapsible
+* **`CTower.isProframedMap_of_gradFraming_eq`** (compare DD Lemma 3.7, uniqueness): two combinatorially flat
   proframings with the same gradient framing are related by proframed maps over the identity in
   both directions, hence isomorphic.
-* `IsCollapsible.finite`, `IsCollapsible.nonempty`.
-* **`ProfrComplex.flGradEquivalence`** (DD Prop 3.2.50): the gradient functor from collapsible
-  proframed complexes to collapsible framed complexes is an equivalence, being faithful, full by
-  `isProframedMap_of_isMap`, and essentially surjective by `IsCollapsible.exists_integral`.
+* `IsCombFlat.finite`, `IsCombFlat.nonempty`.
+* **`ProfrComplex.flGradEquivalence`** (compare DD Thm 1.190): the gradient functor from combinatorially flat
+  proframed complexes to combinatorially flat framed complexes is an equivalence, being faithful, full by
+  `isProframedMap_of_isMap`, and essentially surjective by `IsCombFlat.exists_integral`.
 -/
 
 @[expose] public section
@@ -77,11 +78,11 @@ theorem IsLinearStep.reach_fibre {K : OrdComplex V} {L : OrdComplex W} {p : V �
 
 namespace CTower
 
-/-- **Simplicial maps keeping steps are ladders** out of collapsible proframings: a simplicial map
+/-- **Simplicial maps keeping steps are ladders** out of combinatorially flat proframings: a simplicial map
 which degenerates every vector or sends it to a vector collapsed at the same step is the top of a
 ladder of simplicial maps. -/
 theorem isLadder_of_glab : ∀ {n : ℕ} {V W : Type u} {K : OrdComplex V} {L : OrdComplex W}
-    (T : CTower n V K) (T' : CTower n W L), T.IsCollapsible → ∀ {f : V → W}, K.IsMap L f →
+    (T : CTower n V K) (T' : CTower n W L), T.IsCombFlat → ∀ {f : V → W}, K.IsMap L f →
     (∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]),
       f a = f b ∨ ∃ h' : f a ≠ f b, T'.glab h' = T.glab (K.ne_of_isSimplex_pair h)) →
     IsLadder T T' f
@@ -143,9 +144,9 @@ theorem isLadder_of_glab : ∀ {n : ℕ} {V W : Type u} {K : OrdComplex V} {L : 
 
 variable {n : ℕ} {K : OrdComplex V} {L : OrdComplex W}
 
-/-- **Framed maps of gradients of collapsible proframings are proframed maps** (the integral on
+/-- **Framed maps of gradients of combinatorially flat proframings are proframed maps** (the integral on
 morphisms). -/
-theorem isProframedMap_of_isMap (T : CTower n V K) (T' : CTower n W L) (hT : T.IsCollapsible)
+theorem isProframedMap_of_isMap (T : CTower n V K) (T' : CTower n W L) (hT : T.IsCombFlat)
     {hp : T.IsProframing} {hp' : T'.IsProframing} {f : V → W}
     (hf : (T.gradFraming hp).IsMap (T'.gradFraming hp') f) : IsProframedMap T T' f := by
   have hl : ∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]),
@@ -159,11 +160,11 @@ theorem isProframedMap_of_isMap (T : CTower n V K) (T' : CTower n W L) (hT : T.I
       rwa [lab_gradFraming, lab_gradFraming] at this
   exact ⟨isLadder_of_glab T T' hT hf.1 hl, hl⟩
 
-/-- **Integral proframings are unique** (DD Prop 3.2.46, uniqueness): two collapsible proframings
+/-- **Integral proframings are unique** (compare DD Lemma 3.7, uniqueness): two combinatorially flat proframings
 of one complex with the same gradient framing are related by proframed maps over the identity in
 both directions. -/
-theorem isProframedMap_of_gradFraming_eq (T T' : CTower n V K) (hT : T.IsCollapsible)
-    (hT' : T'.IsCollapsible) {hp : T.IsProframing} {hp' : T'.IsProframing}
+theorem isProframedMap_of_gradFraming_eq (T T' : CTower n V K) (hT : T.IsCombFlat)
+    (hT' : T'.IsCombFlat) {hp : T.IsProframing} {hp' : T'.IsProframing}
     (e : T.gradFraming hp = T'.gradFraming hp') :
     IsProframedMap T T' id ∧ IsProframedMap T' T id := by
   refine ⟨isProframedMap_of_isMap T T' hT (hp := hp) (hp' := hp') ?_,
@@ -173,9 +174,9 @@ theorem isProframedMap_of_gradFraming_eq (T T' : CTower n V K) (hT : T.IsCollaps
 
 end CTower
 
-/-- **A collapsible framed complex is finite and nonempty.** -/
-theorem IsCollapsible.finite_nonempty {n : ℕ} {K : OrdComplex V} {F : Framing K n}
-    (hF : IsCollapsible F) : Finite V ∧ Nonempty V := by
+/-- **A combinatorially flat framed complex is finite and nonempty.** -/
+theorem IsCombFlat.finite_nonempty {n : ℕ} {K : OrdComplex V} {F : Framing K n}
+    (hF : IsCombFlat F) : Finite V ∧ Nonempty V := by
   induction hF with
   | point F hs hne => exact ⟨Finite.of_subsingleton, hne⟩
   | @step V W K L F G q k _ hkq _ _ _ _ ih =>
@@ -197,26 +198,26 @@ instance (n : ℕ) : (flGradFunctor.{u} n).Faithful where
     ext1
     exact hom_ext (congrArg (fun φ => φ.hom.1) h)
 
-/-- The gradient of collapsible proframings is full: framed maps integrate. -/
+/-- The gradient of combinatorially flat proframings is full: framed maps integrate. -/
 instance (n : ℕ) : (flGradFunctor.{u} n).Full where
   map_surjective {X Y} g := ⟨ObjectProperty.homMk
     ⟨g.hom.1, CTower.isProframedMap_of_isMap X.obj.T Y.obj.T X.property.1 g.hom.2⟩, rfl⟩
 
-/-- The gradient of collapsible proframings is essentially surjective: collapsible framings have
-integral collapsible proframings. -/
+/-- The gradient of combinatorially flat proframings is essentially surjective: combinatorially flat framings have
+integral combinatorially flat proframings. -/
 instance (n : ℕ) : (flGradFunctor.{u} n).EssSurj where
   mem_essImage Y := by
     obtain ⟨⟨V, K, F⟩, hF⟩ := Y
-    change IsCollapsible F at hF
-    obtain ⟨T, hT, e⟩ := IsCollapsible.exists_integral hF
+    change IsCombFlat F at hF
+    obtain ⟨T, hT, e⟩ := IsCombFlat.exists_integral hF
     subst e
-    exact ⟨⟨⟨V, K, T, CTower.isProframing_of_isCollapsible T hT⟩, hT,
-      (IsCollapsible.finite_nonempty hF).1, (IsCollapsible.finite_nonempty hF).2⟩, ⟨Iso.refl _⟩⟩
+    exact ⟨⟨⟨V, K, T, CTower.isProframing_of_isCombFlat T hT⟩, hT,
+      (IsCombFlat.finite_nonempty hF).1, (IsCombFlat.finite_nonempty hF).2⟩, ⟨Iso.refl _⟩⟩
 
 instance (n : ℕ) : (flGradFunctor.{u} n).IsEquivalence where
 
-/-- **The gradient–integral equivalence** (DD Prop 3.2.50): the gradient framing functor is an
-equivalence from collapsible proframed complexes to collapsible framed complexes. -/
+/-- **The gradient–integral equivalence** (compare DD Thm 1.190): the gradient framing functor is an
+equivalence from combinatorially flat proframed complexes to combinatorially flat framed complexes. -/
 def flGradEquivalence (n : ℕ) : FlProfrComplex.{u} n ≌ FlFrComplex.{u} n :=
   (flGradFunctor n).asEquivalence
 

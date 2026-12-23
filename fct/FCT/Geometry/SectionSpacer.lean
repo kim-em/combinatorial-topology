@@ -1,12 +1,12 @@
 module
 
 public import FCT.Geometry.CellThin
-public import FCT.Geometry.CollapseLinear
+public import FCT.Geometry.ContractionLinear
 
 /-!
 # Section cells and spacer cells
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.3.1.  Let `X` be a finite poset
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §3.1.2.  Let `X` be a finite poset
 with a bottom element `x₀` (a cell, in the entrance convention), whose strict upper closure
 `Ioi x₀` is a pseudomanifold of rank `r` (`ChainPseudomanifold`, true for PL cellular posets by
 `IsPLCellular.chainPseudomanifold`), and let `p : K → L` be a linear step out of an ordered
@@ -15,17 +15,17 @@ projection of the integral proframing of a framed regular cell.
 
 * `IsLinearStep.exists_extreme`: over every face of `L` there are a lowest and a highest section,
   made of fibre minima, respectively fibre maxima.
-* **`IsLinearStep.injective_or_spacer`** (DD Lemma 3.3.4): either `p` is injective (a **section
+* **`IsLinearStep.injective_or_spacer`** (DD Prop 3.12): either `p` is injective (a **section
   cell**), or the fibre over `p x₀` is `x₀⁻ → x₀ → x₀⁺`, one step below and one step above `x₀`
   (a **spacer cell**; `IsLinearStep.fibre_bot` bounds that fibre).
 * **`IsLinearStep.facet_spacer`**: in a spacer cell every facet (a chain with `r + 1` elements)
   meets some fibre twice.
-* Central section cells (DD Lemma 3.3.6, in part): in a spacer cell with bounds `x₀⁻` and `x₀⁺`,
+* Closed cells of the central bounds (DD Lemma 3.16, in part): in a spacer cell with bounds `x₀⁻` and `x₀⁺`,
   the faces of `x₀⁻` are fibre minima and those of `x₀⁺` fibre maxima
   (**`IsLinearStep.fibreMin_of_le`**, **`IsLinearStep.fibreMax_of_le`**); when `x₀⁻` (or `x₀⁺`)
   is a facet of `x₀`, conversely every fibre minimum (maximum) is a face of it
   (`IsLinearStep.le_of_fibreMin`, `IsLinearStep.le_of_fibreMax`).  The covering `x₀ ⋖ x₀^±`
-  needs the collapsibility of the closed subcells, see below; it is proved in
+  needs the combinatorial flatness of the closed subcells, see below; it is proved in
   `FCT.Geometry.CentralBounds`.
 * **`FrCellComplex.injective_or_spacer`**: the statement for framed regular cells, through the top
   step of an integral proframing (P189), which collapses exactly the vectors of top label.
@@ -36,16 +36,16 @@ image contains `x₀` in the two excluded cases, and is a ridge through `x₀`. 
 it is then a spacer over the same face going up (or down) from it, and two such spacers would
 give incomparable sections (`IsLinearStep.not_extreme`).  So the ridge lies in at most one facet.
 
-For the central section cells, a facet through `x₀⁻` is a spacer from a section `D ∋ x₀⁻` to
+For the closed cells of the central bounds, a facet through `x₀⁻` is a spacer from a section `D ∋ x₀⁻` to
 `D` with `x₀` in place of `x₀⁻`; comparing with the lowest section over the same face, which also
 contains `x₀⁻`, shows that `D` is that lowest section.
 
 The covering `x₀ ⋖ x₀⁻` cannot come from the top step alone.  Consider the vertical bigon: a
 `2`-cell `x₀` with vertices `x₀⁻` below and `x₀⁺` above it (vectors of label `2`), and two edges,
 one on each side (vectors of label `1` to both vertices).  It is PL cellular and its framing is
-collapsible, with a top step as above, yet `x₀⁻` is not a facet of `x₀`.  It fails to be a framed
+combinatorially flat, with a top step as above, yet `x₀⁻` is not a facet of `x₀`.  It fails to be a framed
 regular cell only because the framing of each edge, with two vectors of label `1` leaving its
-centre, is not collapsible.  So the proof must use collapsibility on the closed subcells, through
+centre, is not combinatorially flat.  So the proof must use combinatorial flatness on the closed subcells, through
 the top steps of their own integrals (`FCT.Geometry.CentralBounds`).
 -/
 
@@ -109,7 +109,7 @@ theorem exists_extreme [Finite V] (hL : IsLinearStep K L p h) {τ : Set W} (hτ 
     · have := eq_of_subset_of_ncard_le (mono H (by rw [hS.2, hhi.2])) (hhi' S hS) (hD S)
       exact back hhi.1 this.symm.subset
   -- every vertex over `τ` lies on a section over `τ`
-  have hflow : ∀ x ∈ Slo ∪ Shi, ∀ a, p a = p x → ∃ S ∈ 𝒮, a ∈ S := by
+  have hsecExt : ∀ x ∈ Slo ∪ Shi, ∀ a, p a = p x → ∃ S ∈ 𝒮, a ∈ S := by
     intro x hx a e
     have hxτ : p x ∈ τ := by
       rcases hx with hx | hx
@@ -120,9 +120,9 @@ theorem exists_extreme [Finite V] (hL : IsLinearStep K L p h) {τ : Set W} (hτ 
     exact ⟨S, ⟨hS, hSτ⟩, haS rfl⟩
   refine ⟨⟨Slo, hlo.1, hlo.2, fun σ hσ hστ => loLE σ ⟨hσ, hστ⟩, fun x hx a e => ?_⟩,
     ⟨Shi, hhi.1, hhi.2, fun σ hσ hστ => hiLE σ ⟨hσ, hστ⟩, fun x hx a e => ?_⟩⟩
-  · obtain ⟨S, hS, haS⟩ := hflow x (Or.inl hx) a e
+  · obtain ⟨S, hS, haS⟩ := hsecExt x (Or.inl hx) a e
     exact loLE S hS x hx a haS e.symm
-  · obtain ⟨S, hS, haS⟩ := hflow x (Or.inr hx) a e
+  · obtain ⟨S, hS, haS⟩ := hsecExt x (Or.inr hx) a e
     exact hiLE S hS a haS x hx e
 
 end IsLinearStep
@@ -352,7 +352,7 @@ lemma not_facet_extreme {x : Set X} (hx : K.IsFace x) (hr : x.ncard = r + 1) {c 
   · refine not_extreme hK hx₀ hP hL hmax hγ₂ hi₂ (H γ₂ hγ₂ hi₂ hl₂ hm₂) ?_ (Or.inr hl₂)
     rw [← ncard_image_isSec hγ₂, hi₂, hxd]
 
-/-- **Framed cells are sections or spacers** (DD Lemma 3.3.4): either `p` is injective, or the
+/-- **Framed regular cells are sections or spacers** (DD Prop 3.12): either `p` is injective, or the
 fibre over `p x₀` has an element one step below `x₀` and an element one step above it. -/
 theorem injective_or_spacer :
     Function.Injective p ∨ ∃ a b, p a = p x₀ ∧ p b = p x₀ ∧ h x₀ = h a + 1 ∧ h b = h x₀ + 1 := by
@@ -439,10 +439,10 @@ theorem facet_spacer {a : X} (ha : p a = p x₀) (hax : a ≠ x₀) {x : Set X} 
   rw [ncard_insert_of_notMem hx₀σ (toFinite σ)] at this
   omega
 
-/-! ### Central section cells -/
+/-! ### Closed cells of the central bounds -/
 
 /-- In a spacer cell, **the faces of the lower central bound `a` are fibre minima** (one half of
-DD Lemma 3.3.6): every facet through `a` is the lowest section over its image, with `x₀`
+DD Lemma 3.16): every facet through `a` is the lowest section over its image, with `x₀`
 added. -/
 theorem fibreMin_of_le {a : X} (ha : p a = p x₀) (hah : h x₀ = h a + 1) {y : X} (hy : a ≤ y)
     {c : X} (hc : p c = p y) : h y ≤ h c := by
@@ -496,7 +496,7 @@ theorem fibreMin_of_le {a : X} (ha : p a = p x₀) (hah : h x₀ = h a + 1) {y :
   exact hγm y hyγ c hc
 
 /-- In a spacer cell, **the faces of the upper central bound `b` are fibre maxima** (the other
-half of DD Lemma 3.3.6). -/
+half of DD Lemma 3.16). -/
 theorem fibreMax_of_le {b : X} (hb : p b = p x₀) (hbh : h b = h x₀ + 1) {y : X} (hy : b ≤ y)
     {c : X} (hc : p c = p y) : h c ≤ h y := by
   have hbx : b ≠ x₀ := fun e => by subst e; omega
@@ -546,7 +546,7 @@ theorem fibreMax_of_le {b : X} (hb : p b = p x₀) (hbh : h b = h x₀ + 1) {y :
   exact hγm y hyγ c hc
 
 /-- If the lower central bound `a` is a facet of `x₀` (`x₀ ⋖ a`), **every fibre minimum is a face
-of `a`**, so the faces of `a` are exactly the fibre minima (DD Lemma 3.3.6). -/
+of `a`**, so the faces of `a` are exactly the fibre minima (DD Lemma 3.16). -/
 theorem le_of_fibreMin {a : X} (ha : p a = p x₀) (hah : h x₀ = h a + 1) (hcov : x₀ ⋖ a)
     {m : X} (hm : ∀ c, p c = p m → h m ≤ h c) : a ≤ m := by
   by_cases hmo : p m = p x₀
@@ -614,17 +614,17 @@ namespace FrCellComplex
 
 variable {n : ℕ} (C : FrCellComplex.{u} n)
 
-/-- **Framed cells are sections or spacers** (DD Lemma 3.3.4) for a collapsible framed regular
+/-- **Framed regular cells are sections or spacers** (DD Prop 3.12) for a combinatorially flat framed regular
 cell `C` with bottom `x₀`: the top step `p` of an integral proframing collapses exactly the
 vectors of top label, and either it is injective, or the fibre over `p x₀` has an element one
 step below `x₀` and one step above it. -/
-theorem injective_or_spacer {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsible)
+theorem injective_or_spacer {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCombFlat)
     {x₀ : C.X} (hx₀ : ∀ y, x₀ ≤ y) :
     ∃ (W : Type u) (L : OrdComplex W) (p : C.X → W) (h : C.X → ℕ), IsLinearStep C.K L p h ∧
       (∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b) ∧
       (Function.Injective p ∨
         ∃ a b, p a = p x₀ ∧ p b = p x₀ ∧ h x₀ = h a + 1 ∧ h b = h x₀ + 1) := by
-  obtain ⟨T, hT, hTF⟩ := IsCollapsible.exists_integral hC
+  obtain ⟨T, hT, hTF⟩ := IsCombFlat.exists_integral hC
   obtain ⟨r, hr⟩ := C.plCellular.chainPseudomanifold x₀
   revert hT hTF
   cases T with

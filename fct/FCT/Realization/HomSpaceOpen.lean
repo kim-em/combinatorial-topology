@@ -238,8 +238,8 @@ theorem Hom.eventually_forall_tot_eq_open [Finite (FPos σ)]
 variable [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] {f : StratMap σ σ'}
 
 /-- **A map of families is regular exactly when its entrance path truss map is.** -/
-theorem Hom.isRegular_fund_iff (c : Hom F F' f) (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle) :
-    (c.fund hF hF').IsRegular ↔ c.IsRegular := by
+theorem Hom.isRegular_entrMap_iff (c : Hom F F' f) (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle) :
+    (c.entrMap hF hF').IsRegular ↔ c.IsRegular := by
   have key : ∀ m k : ℕ, ((if m % 2 = 0 then (1 : Fin 2) else 0) ≤ if k % 2 = 0 then 1 else 0) ↔
       (m % 2 = 0 → k % 2 = 0) := by
     intro m k
@@ -284,7 +284,7 @@ theorem isRegular_map_iff : {n : ℕ} → {B : Type u} → [TopologicalSpace B] 
     {f : StratMap σ σ'} → (h : T.Hom T' f) → ((ETrsGen.map hT hT' h).IsRegular ↔ h.IsRegular)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => Iff.rfl
   | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ =>
-    and_congr (c.isRegular_fund_iff hF hF') (isRegular_map_iff hT hT' h)
+    and_congr (c.isRegular_entrMap_iff hF hF') (isRegular_map_iff hT hT' h)
 
 /-- **The strata of images are locally constant on regular maps out of open towers** (DD Prop
 4.81, open case). Near any regular map `h` out of an open mesh tower, over a base with finitely

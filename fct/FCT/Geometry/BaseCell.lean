@@ -3,26 +3,26 @@ module
 public import FCT.Geometry.ProjectedCells
 
 /-!
-# The base of a framed cell is a framed regular cell
+# The base of a framed regular cell is a framed regular cell
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Constr 3.3.12, one step.  Let `C`
-be a nonempty collapsible `(n + 1)`-framed regular cell complex, and `p : C.X → W` the top step of
-an integral proframing `cons p T'`.  The base `W`, with the partial order of DD Lemma 3.3.10
-(`IsLinearStep.exists_cellular_order`) and the gradient framing of `T'`, is a collapsible
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Obs 3.20, one step.  Let `C`
+be a nonempty combinatorially flat `(n + 1)`-framed regular cell complex, and `p : C.X → W` the top step of
+an integral proframing `cons p T'`.  The base `W`, with the partial order of DD Lemma 3.18
+(`IsLinearStep.exists_cellular_order`) and the gradient framing of `T'`, is a combinatorially flat
 `n`-framed regular cell complex (**`FrCellComplex.exists_base`**); no bottom element is needed.  The projection `p`
 is cellular, collapses exactly the vectors of top label, and keeps the labels of the other
 vectors (shifted by `Fin.castSucc`).  It restricts to a linear step `Ici c → Ici (p c)` on every
 closed cell (**`IsLinearStep.isLinearStep_Ici`**, the hypotheses of `IsLinearStep.induce`): DD
-Obs 3.3.9 for the first projection, in the form of a restriction of linear steps.
+Lemma 3.17 for the first projection, in the form of a restriction of linear steps.
 
-The lowest element `γ w` over `w` is a section cell (DD Lemma 3.3.4 for the restricted step), so
+The lowest element `γ w` over `w` is a section cell (DD Prop 3.12 for the restricted step), so
 `γ` is an order isomorphism from `Ici w` onto the closed cell `Ici (γ w)` of `C`.  This gives PL
-cellularity of the base (`IsPLCellular.of_Ici`).  The framing of the base is collapsible on every
+cellularity of the base (`IsPLCellular.of_Ici`).  The framing of the base is combinatorially flat on every
 closed cell `Ici w`: `γ` is an isomorphism of ordered complexes from `Ici w` onto `Ici (γ w)`
 (`IsLinearStep.isSimplex_iff_minSec`), carrying the labels of the base, shifted by
-`Fin.castSucc`, to those of `C`; and collapsibility survives isomorphisms
-(`IsCollapsible.of_equiv`) and the removal of an unused top label
-(`IsCollapsible.of_map_castSucc`).
+`Fin.castSucc`, to those of `C`; and combinatorial flatness survives isomorphisms
+(`IsCombFlat.of_equiv`) and the removal of an unused top label
+(`IsCombFlat.of_map_castSucc`).
 -/
 
 @[expose] public section
@@ -35,13 +35,13 @@ universe u
 
 open Set
 
-/-- **An unused top label can be removed**: a framing is collapsible if its relabelling along
+/-- **An unused top label can be removed**: a framing is combinatorially flat if its relabelling along
 `Fin.castSucc` is. -/
-theorem IsCollapsible.of_map_castSucc {V : Type u} {K : OrdComplex V} {n : ℕ} {H : Framing K n}
-    [Finite V] [Nonempty V] (h : IsCollapsible (H.map Fin.castSuccOrderEmb)) : IsCollapsible H := by
-  obtain ⟨T, hT, hTl⟩ := IsCollapsible.exists_tower n _ h fun a b hab => by
+theorem IsCombFlat.of_map_castSucc {V : Type u} {K : OrdComplex V} {n : ℕ} {H : Framing K n}
+    [Finite V] [Nonempty V] (h : IsCombFlat (H.map Fin.castSuccOrderEmb)) : IsCombFlat H := by
+  obtain ⟨T, hT, hTl⟩ := IsCombFlat.exists_tower n _ h fun a b hab => by
     rw [Framing.lab_map]; exact (H.lab hab).isLt
-  refine CTower.isCollapsible_of_lab T hT ‹_› ‹_› (RelEmbedding.refl _) H fun a b hab => ?_
+  refine CTower.isCombFlat_of_lab T hT ‹_› ‹_› (RelEmbedding.refl _) H fun a b hab => ?_
   apply Fin.ext
   rw [RelEmbedding.refl_apply, hTl hab, Framing.lab_map]
   rfl
@@ -136,7 +136,7 @@ lemma exists_isSec_Ici (c : X) {σ₀ : Set X} (hσ₀ : σ₀ ⊆ Ici c) (hsec 
       exact ⟨z, ⟨hz, ht⟩, rfl⟩
 
 omit [Finite X] in
-/-- **The step restricts to closed cells** (DD Obs 3.3.9, the restriction of the first
+/-- **The step restricts to closed cells** (DD Lemma 3.17, the restriction of the first
 projection to a closed cell is a linear step): for a cellular linear step whose comparable pairs
 in a fibre are covering relations, `p` restricts to a linear step `Ici c → Ici (p c)`. -/
 theorem isLinearStep_Ici (hcov : ∀ ⦃u v : X⦄, u < v → p u = p v → u ⋖ v) (c : X) :
@@ -172,30 +172,30 @@ end IsLinearStep
 
 namespace FrCellComplex
 
-/-- **The base of a framed complex is a framed regular cell complex** (DD Constr 3.3.12, one
-step, and Lemma 3.3.10).  For a nonempty collapsible `(n + 1)`-framed regular cell complex `C`
-there are a collapsible `n`-framed regular cell complex `B` and a cellular linear step
+/-- **The base of a framed complex is a framed regular cell complex** (DD Obs 3.20, one
+step, and Lemma 3.18).  For a nonempty combinatorially flat `(n + 1)`-framed regular cell complex `C`
+there are a combinatorially flat `n`-framed regular cell complex `B` and a cellular linear step
 `p : C.X → B.X` which collapses exactly the vectors of top label and keeps the labels of the
 others, shifted by `Fin.castSucc`.  No bottom element is needed: every closed cell `Ici w` of the
 base is isomorphic to the closed cell of `C` at the lowest element over `w`. -/
-theorem exists_base {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsible)
+theorem exists_base {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCombFlat)
     (hne : Nonempty C.X) :
     ∃ (B : FrCellComplex.{u} n) (p : C.X → B.X) (h : C.X → ℕ), IsLinearStep C.K B.K p h ∧
       (∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b) ∧
       (∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]) (hab' : B.K.IsSimplex ![p a, p b]),
         C.F.lab hab = (B.F.lab hab').castSucc) ∧
-      IsCellularMap p ∧ B.IsCollapsible ∧
+      IsCellularMap p ∧ B.IsCombFlat ∧
       ∃ hmono : Monotone p, ∀ c : C.X,
         IsLinearStep (C.K.induce (Ici c)) (B.K.induce (Ici (p c)))
           ((show MapsTo p (Ici c) (Ici (p c)) from fun _ hx => hmono hx).restrict p _ _)
           (h ∘ Subtype.val) := by
-  obtain ⟨T, hT, hTF⟩ := IsCollapsible.exists_integral hC
+  obtain ⟨T, hT, hTF⟩ := IsCombFlat.exists_integral hC
   revert hT hTF
   cases T with
   | @cons _ _ W _ L p hp hs T' =>
   intro hT hTF
   obtain ⟨⟨h, hL⟩, hT'⟩ := hT
-  let G := T'.gradFraming (CTower.isProframing_of_isCollapsible T' hT')
+  let G := T'.gradFraming (CTower.isProframing_of_isCombFlat T' hT')
   have hlab : ∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]),
       C.F.lab hab = Fin.last n ↔ p a = p b := fun a b hab => by
     rw [← hTF, CTower.lab_gradFraming]
@@ -273,10 +273,10 @@ theorem exists_base {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsi
             hlab' h₂ h₃, hglab h₁ h₃ (hL.p_minSec a).symm (hL.p_minSec b).symm]
           rfl
         have : Nonempty (Ici w) := ⟨⟨w, le_rfl⟩⟩
-        exact IsCollapsible.of_map_castSucc (IsCollapsible.of_equiv e he hF (C.cell m)) }
+        exact IsCombFlat.of_map_castSucc (IsCombFlat.of_equiv e he hF (C.cell m)) }
   have : Nonempty W := ⟨p hne.some⟩
   exact ⟨B, p, h, hL, hlab, fun a b hab hab' => hlab' hab hab', hcell,
-    CTower.isCollapsible_gradFraming T' hT', hcell.1, hres⟩
+    CTower.isCombFlat_gradFraming T' hT', hcell.1, hres⟩
 
 end FrCellComplex
 

@@ -8,9 +8,9 @@ public import Mathlib.Data.Finset.Sort
 /-!
 # Bounded embedded 1-meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Def 4.1.9 (general 1-mesh), with
-Conv 4.1.13 (linear by default) and Conv 4.1.14 (bounded realizations by default), Term 4.1.11
-(closed and open 1-meshes) and Notn 4.1.15 (realization bounds); `docs/ReferenceResults.md`
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Def 4.7 (general 1-mesh), with
+Def 4.4 (flat 1-framings: bounded embeddings in `ℝ`), Conv 4.9 (linear by default), Term 4.11
+(closed and open 1-meshes) and Notn 4.10 (flat 1-framing bounds); `docs/ReferenceResults.md`
 row F2.
 
 A linear 1-mesh is identified with its realization: a nonempty bounded interval `supp ⊆ ℝ` of
@@ -23,19 +23,19 @@ belongs to `supp` is a cut point.
 ## Main declarations
 
 * `FCT.Mesh.Mesh1`: a bounded linear 1-mesh, given by its support and its cut set.
-* `Mesh1.lo`, `Mesh1.hi`: the realization bounds `γ⁻ ≤ γ⁺` (Notn 4.1.15), with
+* `Mesh1.lo`, `Mesh1.hi`: the framing bounds `γ⁻ ≤ γ⁺` (Notn 4.10), with
   `Ioo_subset_supp` and `supp_subset_Icc`.
 * **`Mesh1.connectedComponentIn_eq_Ioo`**: the interval stratum through a point `x` of
   `supp \ cut` is `Ioo (M.below x) (M.above x)`, the open interval between the nearest walls
-  (cut points or realization bounds) on either side, and it is nonempty.
+  (cut points or framing bounds) on either side, and it is nonempty.
 * `Mesh1.IsStratum`, `Mesh1.existsUnique_isStratum`: the strata partition the support;
   `Mesh1.isStratum_iff_of_open`: a stratum is a singleton or an open subset of `ℝ`.
 * **`Mesh1.eq_of_partition`**: the cut partition is the only finite partition of a bounded
   interval into points and open connected sets with the given points.  So `Mesh1` is exactly
-  Def 4.1.9 for supports in `ℝ`, read with "manifold without boundary" as "point or open".
+  Def 4.7 for supports in `ℝ`, read with "manifold without boundary" as "point or open".
 * `Mesh1.ncard_regular_add_one`: the number of interval strata is `|cut| - 1` plus one for each
   open end (for a nondegenerate support); `supp_eq_of_lo_eq_hi` treats the point.
-* `Mesh1.IsClosed`, `Mesh1.IsOpen` (Term 4.1.11), characterized by the end types
+* `Mesh1.IsClosed`, `Mesh1.IsOpen` (Term 4.11), characterized by the end types
   (`isClosed_iff`, `isOpen_iff`).
 * Checks: the half-open mesh `Tests.halfOpen` (`[0, 1)` cut at `0`, neither closed nor open, one
   interval stratum) and `Tests.not_exists_Icc_uncut` (a closed end must be cut).
@@ -49,7 +49,7 @@ open Set
 
 namespace FCT.Mesh
 
-/-- A bounded linear 1-mesh realized in `ℝ` (DD Def 4.1.9 with Conv 4.1.13–4.1.14).  The support
+/-- A bounded linear 1-mesh realized in `ℝ` (DD Def 4.7 with Def 4.4 and Conv 4.9).  The support
 `supp` is a nonempty bounded interval of any end type.  The point strata are the elements of the
 finite set `cut ⊆ supp`, and the interval strata are the connected components of `supp \ cut`.
 Every end of `supp` that lies in `supp` is a cut point, so that interval strata are open. -/
@@ -70,12 +70,12 @@ namespace Mesh1
 
 variable (M : Mesh1)
 
-/-! ### Realization bounds -/
+/-! ### Framing bounds -/
 
-/-- The lower realization bound `γ⁻` (Notn 4.1.15). -/
+/-- The lower framing bound `γ⁻` (Notn 4.10). -/
 def lo : ℝ := sInf M.supp
 
-/-- The upper realization bound `γ⁺` (Notn 4.1.15). -/
+/-- The upper framing bound `γ⁺` (Notn 4.10). -/
 def hi : ℝ := sSup M.supp
 
 lemma lo_le {x : ℝ} (hx : x ∈ M.supp) : M.lo ≤ x := csInf_le M.bddBelow hx
@@ -103,7 +103,7 @@ lemma lo_mem_cut_iff : M.lo ∈ M.cut ↔ M.lo ∈ M.supp :=
 lemma hi_mem_cut_iff : M.hi ∈ M.cut ↔ M.hi ∈ M.supp :=
   ⟨fun h ↦ M.cut_subset h, fun h ↦ M.isGreatest_mem _ (M.isGreatest_hi h)⟩
 
-/-- A point of `supp \ cut` lies strictly between the realization bounds. -/
+/-- A point of `supp \ cut` lies strictly between the framing bounds. -/
 lemma lo_lt_of_notMem {x : ℝ} (hx : x ∈ M.supp) (hc : x ∉ M.cut) : M.lo < x := by
   refine (M.lo_le hx).lt_of_ne fun h ↦ hc ?_
   subst h
@@ -135,7 +135,7 @@ lemma mem_supp_iff {y : ℝ} :
 
 /-! ### Walls and interval strata -/
 
-/-- The walls: the cut points together with the two realization bounds. -/
+/-- The walls: the cut points together with the two framing bounds. -/
 def walls : Finset ℝ := insert M.lo (insert M.hi M.cut)
 
 lemma lo_mem_walls : M.lo ∈ M.walls := Finset.mem_insert_self _ _
@@ -433,10 +433,10 @@ theorem supp_eq_of_lo_eq_hi (h : M.lo = M.hi) :
 
 /-! ### Closed, open and half-open 1-meshes -/
 
-/-- A closed 1-mesh (Term 4.1.11): the support is closed in `ℝ`. -/
+/-- A closed 1-mesh (Term 4.11): the support is closed in `ℝ`. -/
 def IsClosed : Prop := _root_.IsClosed M.supp
 
-/-- An open 1-mesh (Term 4.1.11): the support is open in `ℝ`. -/
+/-- An open 1-mesh (Term 4.11): the support is open in `ℝ`. -/
 def IsOpen : Prop := _root_.IsOpen M.supp
 
 lemma isClosed_iff : M.IsClosed ↔ M.lo ∈ M.supp ∧ M.hi ∈ M.supp := by

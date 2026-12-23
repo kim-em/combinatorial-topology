@@ -3,10 +3,10 @@ module
 public import FCT.Realization.EntranceTrussGen
 
 /-!
-# Mesh realizations of general truss towers are mesh bundles
+# Classifying meshes of general truss towers are mesh bundles
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.52 and Constr 4.2.71
-(the mesh realization of a general truss is an `n`-mesh, respectively an `n`-mesh bundle);
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Def 4.115 (the classifying
+mesh of a general truss is an `n`-mesh; over a base poset, an `n`-mesh bundle, our extension);
 `docs/ReferenceResults.md` row DD8.
 
 * **`MeshFamily.isBundle_genStage`**: the realization of a closed 1-truss bundle restricted to old
@@ -16,7 +16,7 @@ Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.52 a
 * **`up_mem_stage`**: in a completed stage the singular lift of an old singular element over an
   old base point is old, by the bordism condition of the truss bundle.
 * **`isBundle_stageMesh`**, **`isBundleTower_CMshGenAux`**, **`isBundleTower_CMshGen`**,
-  **`isBundleTower_CMshGenOver`**: mesh realizations of general truss towers are mesh bundle
+  **`isBundleTower_CMshGenOver`**: classifying meshes of general truss towers are mesh bundle
   towers.
 -/
 
@@ -201,7 +201,7 @@ theorem up_mem_stage {g : (p.pullback r).CplTot} (hg : g ∈ range (p.stageIncl 
 theorem isBundle_stageMesh [Fintype (p.pullback r).CplTot] : (stageMesh p r hri M).IsBundle :=
   MeshFamily.isBundle_genStage fun _ hg _ hd _ hc hgc ↦ up_mem_stage p hri hg hd hc hgc
 
-/-- **Mesh realizations of general truss towers are mesh bundle towers.** -/
+/-- **Classifying meshes of general truss towers are mesh bundle towers.** -/
 theorem isBundleTower_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) →
     {C : Type w} → [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) →
     (r : C →o B) → (hri : ∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] →
@@ -228,7 +228,7 @@ theorem hasSingularLimits_stageMesh [Fintype (p.pullback r).CplTot] :
     (stageMesh p r hri M).HasSingularLimits :=
   MeshFamily.hasSingularLimits_genStage fun _ hg _ hd _ hc hgc ↦ up_mem_stage p hri hg hd hc hgc
 
-/-- **Mesh realizations of general truss towers have singular limits** at every stage. -/
+/-- **Classifying meshes of general truss towers have singular limits** at every stage. -/
 theorem hasSingularLimits_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) →
     {C : Type w} → [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) →
     (r : C →o B) → (hri : ∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] →
@@ -241,7 +241,7 @@ theorem hasSingularLimits_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : 
     ⟨hasSingularLimits_stageMesh p hri M, hasSingularLimits_CMshGenAux t (p.stageIncl r i hri)
       (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
 
-/-- **The fundamental truss of the realization exists intrinsically**: each stage is a 1-mesh
+/-- **The entrance path truss of the realization exists intrinsically**: each stage is a 1-mesh
 bundle with singular limits, so `MeshFamily.isEntrBundle_of_isBundle` applies.  (`HasEntrBundles` is a
 proposition, so `ETrsGen` does not depend on which proof is used; `hasEntrBundles_CMshGenAux` goes
 through the identification with the truss tower instead.) -/

@@ -8,7 +8,7 @@ public import FCT.Truss.TowerCoarsening
 # Rigidity of natural transformations between 1-truss maps
 
 A natural transformation between two 1-truss maps `F G : X → Y`, read as functors of face
-posets, is a pointwise inequality `F a ≤ G a`.  DD Lemma 2.3.72: in the following cases it is an
+posets, is a pointwise inequality `F a ≤ G a`.  DD Lemma 2.223: in the following cases it is an
 identity, that is `F = G`.
 
 * **`Hom.eq_of_le_of_isOpen`**: `X` open, `F` and `G` regular (only `G` is used).
@@ -23,7 +23,7 @@ between them, and the values on the other kind are pinned by their two frame nei
 element without two neighbours is a frame end, and surjective maps send frame ends to frame ends
 (`Hom.eq_at_of_surjective`).
 
-**`STower.IsCoarsening.eq_of_le`** (DD Lemma 2.3.73, coarsening case) is the `n`-truss version for
+**`STower.IsCoarsening.eq_of_le`** (DD Lemma 2.224, coarsening case) is the `n`-truss version for
 coarsenings of towers, by induction through the snoc tower with the 1-truss case fibrewise.
 -/
 
@@ -98,7 +98,7 @@ theorem eq_at_of_isSingular {F G : Hom X Y} (hF : F.IsSingular) (h : ∀ a, F.to
   rw [hsing s₂ d₂, ← e₂] at f₂
   exact hne (Y.fLE_antisymm' f₂ f₁)
 
-/-- **Rigidity, open case** (DD Lemma 2.3.72): between regular maps out of an open 1-truss, every
+/-- **Rigidity, open case** (DD Lemma 2.223): between regular maps out of an open 1-truss, every
 natural transformation is an identity. -/
 theorem eq_of_le_of_isOpen (hX : X.IsOpen) {F G : Hom X Y} (hG : G.IsRegular)
     (h : ∀ a, F.toFun a ≤ G.toFun a) : F.toFun = G.toFun := by
@@ -107,7 +107,7 @@ theorem eq_of_le_of_isOpen (hX : X.IsOpen) {F G : Hom X Y} (hG : G.IsRegular)
   · exact eq_at_of_isRegular hG h hb (hX b hb).1 (hX b hb).2
   · exact Y.eq_of_le_of_dim_eq_one (h b) (hG b hb)
 
-/-- **Rigidity, closed case** (DD Lemma 2.3.72): between singular maps out of a closed 1-truss,
+/-- **Rigidity, closed case** (DD Lemma 2.223): between singular maps out of a closed 1-truss,
 every natural transformation is an identity. -/
 theorem eq_of_le_of_isClosed (hX : X.IsClosed) {F G : Hom X Y} (hF : F.IsSingular)
     (h : ∀ a, F.toFun a ≤ G.toFun a) : F.toFun = G.toFun := by
@@ -146,7 +146,7 @@ lemma fEnd_of_not {b : T} (h : ¬ ((∃ c, X.FLT c b) ∧ ∃ d, X.FLT b d)) :
     by_contra ht
     exact h ⟨t, (not_le (α := X.Fr)).1 ht⟩
 
-/-- **Rigidity, coarsening case** (DD Lemma 2.3.72): between surjective maps with regular target
+/-- **Rigidity, coarsening case** (DD Lemma 2.223): between surjective maps with regular target
 map (for instance coarsenings), every natural transformation is an identity. -/
 theorem eq_of_le_of_isCoarsening {F G : Hom X Y} (hF : Function.Surjective F.toFun)
     (hG : G.IsCoarsening) (h : ∀ a, F.toFun a ≤ G.toFun a) : F.toFun = G.toFun := by
@@ -157,7 +157,7 @@ theorem eq_of_le_of_isCoarsening {F G : Hom X Y} (hF : Function.Surjective F.toF
     · exact eq_at_of_surjective hF hG.2 (fEnd_of_not hn)
   · exact Y.eq_of_le_of_dim_eq_one (h b) (hG.1 b hb)
 
-/-- **Rigidity, degeneracy case** (DD Lemma 2.3.72): between surjective maps with singular source
+/-- **Rigidity, degeneracy case** (DD Lemma 2.223): between surjective maps with singular source
 map (for instance degeneracies), every natural transformation is an identity. -/
 theorem eq_of_le_of_isDegeneracy {F G : Hom X Y} (hF : F.IsSingular)
     (hF' : Function.Surjective F.toFun) (hG : Function.Surjective G.toFun)
@@ -169,7 +169,7 @@ theorem eq_of_le_of_isDegeneracy {F G : Hom X Y} (hF : F.IsSingular)
     · exact eq_at_of_isSingular hF h hb hn.1 hn.2
     · exact eq_at_of_surjective hF' hG (fEnd_of_not hn)
 
-/-- **Rigidity, balanced case** (DD Lemma 2.3.72). -/
+/-- **Rigidity, balanced case** (DD Lemma 2.223). -/
 theorem eq_of_le_of_isBalanced {F G : Hom X Y} (hF : F.IsSingular) (hG : G.IsRegular)
     (h : ∀ a, F.toFun a ≤ G.toFun a) : F.toFun = G.toFun := by
   funext a
@@ -181,13 +181,13 @@ end Hom
 
 end OneTrussStr
 
-/-! ### Rigidity for coarsenings of towers (DD Lemma 2.3.73) -/
+/-! ### Rigidity for coarsenings of towers (DD Lemma 2.224) -/
 
 namespace STower
 
 variable {B : PartOrd.{u}}
 
-/-- **Rigidity of natural transformations for `n`-truss coarsenings** (DD Lemma 2.3.73,
+/-- **Rigidity of natural transformations for `n`-truss coarsenings** (DD Lemma 2.224,
 coarsening case): two coarsenings `f g : T → T'` of towers over `B` with `f ≤ g` pointwise (a
 natural transformation of total poset maps) are equal.  By induction on the height, as in DD: the
 lower maps are comparable through the projections, hence equal, and then the 1-truss case applies

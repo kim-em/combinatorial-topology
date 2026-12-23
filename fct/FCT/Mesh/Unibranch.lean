@@ -5,8 +5,8 @@ public import FCT.Mesh.Cells
 /-!
 # Singular limits over unibranch bases
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Def 4.1.28, Term 4.1.61 (cellular
-stratifications), Lemma 4.1.64; `docs/ReferenceResults.md` row DD14.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Def 4.19 and Def 4.30, Def 4.42
+(regular cell stratifications), Prop 4.43; `docs/ReferenceResults.md` row DD14.
 
 A stratification is **unibranch** (`FCT.Mesh.IsUnibranch`) when it satisfies three conditions:
 * its strata are preconnected;
@@ -14,8 +14,8 @@ A stratification is **unibranch** (`FCT.Mesh.IsUnibranch`) when it satisfies thr
   small neighbourhoods that meet the stratum in a preconnected set;
 * it is boundary-constructible: a stratum that meets the closure of another lies in that closure.
 
-Regular-cell stratifications are unibranch (`IsRegularCellStrat.isUnibranch`).  So are cellular
-stratifications, that is constructible substratifications of those
+Stratifications by regular cells are unibranch (`IsRegularCellStrat.isUnibranch`).  So are their
+constructible substratifications, the regular cell stratifications of DD Def 4.42
 (`IsConstructibleSub.isUnibranch`, `IsCellular.isUnibranch`).
 
 **`MeshFamily.IsBundle.hasSingularLimits_of_isUnibranch`**: every 1-mesh bundle over a unibranch
@@ -54,7 +54,7 @@ local notation "𝔼" n => EuclideanSpace ℝ (Fin n)
 
 namespace FCT.Mesh
 
-/-! ### Unibranch, regular-cell and cellular stratifications -/
+/-! ### Unibranch, regular-cell and regular cell stratifications -/
 
 section Base
 
@@ -207,13 +207,13 @@ theorem IsConstructibleSub.isUnibranch {σ : X → I} {τ : Y → J} {ι : X →
     rw [h.isInducing.closure_eq_preimage_closure_image, hj]
     exact hfr (hk ▸ mem_image_of_mem ι hy)
 
-/-- A **cellular stratification** (DD Term 4.1.61): a constructible substratification of a
+/-- A **regular cell stratification** (DD Def 4.42): a constructible substratification of a
 regular-cell stratification of a Hausdorff space. -/
 def IsCellular (σ : X → I) : Prop :=
   ∃ (Y : Type u) (_ : TopologicalSpace Y) (_ : T2Space Y) (J : Type u) (τ : Y → J) (ι : X → Y),
     IsRegularCellStrat τ ∧ IsConstructibleSub σ τ ι
 
-/-- **Cellular stratifications are unibranch.** -/
+/-- **Regular cell stratifications are unibranch.** -/
 theorem IsCellular.isUnibranch {σ : X → I} (h : IsCellular σ) : IsUnibranch σ := by
   obtain ⟨Y, _, _, J, τ, ι, hτ, hι⟩ := h
   exact hι.isUnibranch hτ.isUnibranch
@@ -485,18 +485,18 @@ theorem IsBundle.hasSingularLimits_of_isUnibranch (hF : F.IsBundle) (hU : IsUnib
 
 /-! ### Consequences over unibranch bases -/
 
-/-- **Compactification over unibranch bases** (DD Constr 4.1.58): unconditional. -/
+/-- **Compactification over unibranch bases** (DD Constr 4.36): unconditional. -/
 theorem IsBundle.compact_of_isUnibranch (hF : F.IsBundle) (hU : IsUnibranch σ) :
     F.compact.IsClosedBundle :=
   (hF.compact (hF.hasSingularLimits_of_isUnibranch hU)).1
 
-/-- **Pullbacks over unibranch bases** (DD Constr 4.1.57): unconditional. -/
+/-- **Pullbacks over unibranch bases** (DD Constr 4.39): unconditional. -/
 theorem IsBundle.pullback_of_isUnibranch {B' : Type*} [TopologicalSpace B'] {S' : Type*}
     {σ' : B' → S'} (hF : F.IsBundle) (hU : IsUnibranch σ) {G : B' → B} (hG : Continuous G)
     {g : S' → S} (hσ : ∀ b', σ (G b') = g (σ' b')) : (F.pullback hG hσ).IsBundle :=
   (hF.pullback F hG hσ (hF.hasSingularLimits_of_isUnibranch hU)).1
 
-/-- **Cellularity lifts over regular-cell bases** (DD Lemma 4.1.64 for regular-cell bases):
+/-- **Cellularity lifts over regular-cell bases** (DD Prop 4.43 for regular-cell bases):
 every stratum of a 1-mesh bundle over a regular-cell stratification is a regular cell, and a
 stratum of the compactification. -/
 theorem IsBundle.isRegularCell_of_isRegularCellStrat [T2Space B] (hF : F.IsBundle)

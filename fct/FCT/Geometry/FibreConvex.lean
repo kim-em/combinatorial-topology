@@ -5,11 +5,11 @@ public import FCT.Geometry.CentralBounds
 /-!
 # The fibres of the top step are convex in closed cells
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Obs 3.3.9.  DD asserts that the
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Lemma 3.17.  DD asserts that the
 integral of the framing restricted to a closed cell `Ici c` is the restriction of the integral.
 For the first projection `p` this says that the fibres of `p` meet `Ici c` in fibres of the top
 step of `Ici c`.  This module proves the two halves of that statement for the top step of a
-collapsible framed regular cell complex.
+combinatorially flat framed regular cell complex.
 
 * **`IsLinearStep.mem_Ici_of_fibre`** (convexity): if two elements of a fibre of `p` lie in `Ici c`,
   so does every element of the fibre between them.
@@ -24,7 +24,7 @@ hypothesis is the covering theorem of `FCT.Geometry.CentralBounds`
 (`FrCellComplex.covBy_of_fibre`).  Hence (`FrCellComplex.mem_Ici_of_fibre`,
 `FrCellComplex.injOn_Ici`): the fibres of `p` are convex in every closed cell, and `p` is
 injective on every closed cell whose labels are all below the top label.  Otherwise the top step
-of the closed cell has the fibres of `p` on it (**`FrCellComplex.fibre_eq_iff`**): this is Obs 3.3.9
+of the closed cell has the fibres of `p` on it (**`FrCellComplex.fibre_eq_iff`**): this is Lemma 3.17
 for the first projection of the integral.
 
 The proof of convexity raises a section.  Let `a` and `a'` lie in `Ici c` over the same vertex,
@@ -137,7 +137,7 @@ lemma exists_succ_mem_Ici {c a a' : X} (ha : c ≤ a) (ha' : c ≤ a') (e : p a 
   · exact ⟨y, hcy, hy, hhy,
       hch.total (mem_insert_of_mem _ (mem_insert_of_mem _ rfl)) (mem_insert y _)⟩
 
-/-- **The fibres of `p` are convex in closed cells** (DD Obs 3.3.9): if two elements of a fibre
+/-- **The fibres of `p` are convex in closed cells** (DD Lemma 3.17): if two elements of a fibre
 lie in `Ici c`, so does every element of the fibre between them. -/
 theorem mem_Ici_of_fibre {c a a' b : X} (ha : c ≤ a) (ha' : c ≤ a') (hb : p b = p a)
     (e : p a' = p a) (h₁ : h a ≤ h b) (h₂ : h b ≤ h a') : c ≤ b := by
@@ -173,7 +173,7 @@ variable {n : ℕ} (C : FrCellComplex.{u} (n + 1)) {W : Type u} {L : OrdComplex 
   {h : C.X → ℕ}
 
 /-- For a map `p` collapsing exactly the vectors of top label, **comparable elements of one fibre
-are covering relations** (DD Lemma 3.3.6). -/
+are covering relations** (DD Lemma 3.16). -/
 theorem covBy_of_fibre
     (hlab : ∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b)
     ⦃u v : C.X⦄ (huv : u < v) (e : p u = p v) : u ⋖ v := by
@@ -187,14 +187,14 @@ variable (hL : IsLinearStep C.K L p h)
   (hlab : ∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b)
 include hL hlab
 
-/-- **The fibres of the top step are convex in closed cells** (DD Obs 3.3.9), for a linear step
+/-- **The fibres of the top step are convex in closed cells** (DD Lemma 3.17), for a linear step
 collapsing exactly the vectors of top label, such as the top step of an integral proframing
 (`FrCellComplex.injective_or_spacer`). -/
 theorem mem_Ici_of_fibre {c a a' b : C.X} (ha : c ≤ a) (ha' : c ≤ a') (hb : p b = p a)
     (e : p a' = p a) (h₁ : h a ≤ h b) (h₂ : h b ≤ h a') : c ≤ b :=
   hL.mem_Ici_of_fibre (fun σ => C.isFace_iff σ) (C.covBy_of_fibre hlab) ha ha' hb e h₁ h₂
 
-/-- **The top step is injective on closed cells without vectors of top label** (DD Obs 3.3.9). -/
+/-- **The top step is injective on closed cells without vectors of top label** (DD Lemma 3.17). -/
 theorem injOn_Ici {c : C.X}
     (hc : ∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), c ≤ a → c ≤ b → C.F.lab hab ≠ Fin.last n) :
     InjOn p (Ici c) := fun a ha a' ha' e => by
@@ -206,7 +206,7 @@ theorem injOn_Ici {c : C.X}
   · exact hc s hu hv ((hlab s).2 e')
   · exact hc s hv hu ((hlab s).2 e'.symm)
 
-/-- **The top step of a closed cell is the restriction of the top step** (DD Obs 3.3.9, first
+/-- **The top step of a closed cell is the restriction of the top step** (DD Lemma 3.17, first
 projection): a linear step of the closed cell `Ici c` collapsing exactly its vectors of top label
 has the fibres of `p` on `Ici c`.  (If `Ici c` has no vector of top label, `p` is injective on it
 instead, `FrCellComplex.injOn_Ici`.) -/

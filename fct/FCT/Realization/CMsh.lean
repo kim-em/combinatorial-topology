@@ -7,11 +7,11 @@ public import FCT.Realization.TowerIso
 public import FCT.Truss.StratifiedTruss
 
 /-!
-# Mesh realizations of closed truss towers
+# Classifying meshes of closed truss towers
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.45 (1-mesh bundle
-realizations of closed 1-truss bundles), Def 4.2.47 (mesh realizations of closed `n`-trusses),
-Obs 4.2.62 (mesh realization is right inverse to the fundamental truss);
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Constr 4.103 (classifying
+1-mesh bundles of closed 1-truss bundles), Def 4.105 (classifying meshes of closed `n`-trusses),
+Obs 4.108 (entrance path trusses of classifying meshes);
 `docs/ReferenceResults.md` rows DD6 and DD8.
 
 A closed 1-truss bundle `p : E → B` over a finite poset is realized over `|Δ B|` with
@@ -31,7 +31,7 @@ the sheet height of the frame-last elements.
   (`FCT.Truss.Bundle.eq_of_map_eq_of_height_eq`, `exists_height_eq`), and a point lies in the
   sheet of height `fpos e + 1` over the base stratum of `proj e` exactly when its least vertex is
   `e` (`FCT.Truss.Bundle.isPositioned_leastVertex`).
-* **`FCT.Mesh.CMsh`**: the mesh realization of a closed `n`-truss tower over the point, built stage
+* **`FCT.Mesh.CMsh`**: the classifying mesh of a closed `n`-truss tower over the point, built stage
   by stage over the previous total space, and **`FCT.Mesh.isClosedTower_CMsh`**.
 -/
 
@@ -234,7 +234,7 @@ variable {X : Type u} [TopologicalSpace X] {S : Type v} {τ : X → S}
   (p : Bundle B E) (hc : ∀ y, (p.fibre y).IsClosed) (M : CellModel τ B)
 
 /-- **The realization of a closed 1-truss bundle** over a space with a cellular model of its base
-(DD Constr 4.2.45, with simplexwise linear heights): over the dual cell of `b` the cuts are the
+(DD Constr 4.103, with simplexwise linear heights): over the dual cell of `b` the cuts are the
 sheet heights of the singular elements over `b`, between `0` and the top height. -/
 def realStage : MeshFamily τ where
   lo _ := 0
@@ -485,7 +485,7 @@ theorem isClosedBundle_realStage : (realStage p hc M).IsClosedBundle :=
 
 end MeshFamily
 
-/-! ### The fundamental truss of a realized stage -/
+/-! ### The entrance path truss of a realized stage -/
 
 namespace MeshFamily
 
@@ -504,8 +504,8 @@ lemma realCellModel_cell_snd (e : FPos (realStage p hc M).tot) :
 variable [Fact (IsEntrAntisymm τ)]
 
 variable (p hc M) in
-/-- **The fundamental 1-truss bundle of the realization is the truss bundle** (DD Obs 4.2.62, one
-stage): over the cellular models, the fundamental poset of the total stratification is `E`, its
+/-- **The entrance path 1-truss bundle of the realization is the truss bundle** (DD Obs 4.108, one
+stage): over the cellular models, the entrance path poset of the total stratification is `E`, its
 projection is `p`, frame orders are heights and dimensions are parities. -/
 def realIsoOver :
     ((realStage p hc M).entrBundle isClosedBundle_realStage).IsoOver p M.fposIso where
@@ -559,7 +559,7 @@ open FCT.Truss
 
 universe u v w
 
-/-- **The mesh realization of a closed truss tower** (DD Def 4.2.47) over a space with a cellular
+/-- **The classifying mesh of a closed truss tower** (DD Def 4.105) over a space with a cellular
 model of the base: each stage is the realization of the closed 1-truss bundle over the total space
 of the previous stage, with its cellular model. -/
 def CMshAux : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
@@ -571,7 +571,7 @@ def CMshAux : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] → [DecidableEq B
     letI : DecidableEq E := Classical.decEq _
     ⟨MeshFamily.realStage p hc M, CMshAux t ht (MeshFamily.realCellModel p hc M)⟩
 
-/-- **Mesh realizations of closed towers are closed towers.** -/
+/-- **Classifying meshes of closed towers are closed towers.** -/
 theorem isClosedTower_CMshAux : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
     (T : Truss.Tower n B) → (hT : T.IsClosed) → {X : Type u} → [TopologicalSpace X] →
     {S : Type v} → {τ : X → S} → (M : CellModel τ B) → (CMshAux T hT M).IsClosedTower
@@ -581,9 +581,9 @@ theorem isClosedTower_CMshAux : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] 
     letI : DecidableEq E := Classical.decEq _
     ⟨MeshFamily.isClosedBundle_realStage, isClosedTower_CMshAux t ht _⟩
 
-/-- **`ETrs (CMsh T) ≅ T`** (DD Obs 4.2.62) over a cellular model of the base: the fundamental truss
-of the mesh realization of a closed tower is isomorphic to the tower, over the identification of
-the fundamental poset of the base with its poset of cells. -/
+/-- **`ETrs (CMsh T) ≅ T`** (DD Obs 4.108) over a cellular model of the base: the entrance path truss
+of the classifying mesh of a closed tower is isomorphic to the tower, over the identification of
+the entrance path poset of the base with its poset of cells. -/
 def etrsCMshAuxIso : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
     (T : Truss.Tower n B) → (hT : T.IsClosed) → {X : Type u} → [TopologicalSpace X] →
     {S : Type w} → {τ : X → S} → (M : CellModel τ B) → [Fact (IsEntrAntisymm τ)] →
@@ -608,8 +608,8 @@ instance (P : Type w) [PartialOrder P] :
     Fact (IsEntrAntisymm (OrdReal.leastVertex : OrdReal P → P)) :=
   (CellModel.ordReal P).fact
 
-/-- **The mesh bundle realization of a closed truss tower** over a finite poset `B`, over
-`|Δ B|` stratified by dual cells (DD Constr 4.2.69, closed case). -/
+/-- **The classifying mesh bundle of a closed truss tower** over a finite poset `B`, over
+`|Δ B|` stratified by dual cells (Def 4.105 over a base poset; our extension). -/
 def CMshOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B] (T : Truss.Tower n B)
     (hT : T.IsClosed) : MeshTower n (OrdReal.leastVertex : OrdReal B → B) :=
   CMshAux T hT (CellModel.ordReal B)
@@ -619,7 +619,7 @@ theorem isClosedTower_CMshOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [Decidabl
   isClosedTower_CMshAux T hT _
 
 /-- **`ETrs (CMsh T) ≅ T`** for closed truss towers over a finite poset, realized over `|Δ B|`
-(DD Obs 4.2.74, closed case). -/
+(Obs 4.108 over a base poset; our extension). -/
 def etrsCMshOverIso {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B] (T : Truss.Tower n B)
     (hT : T.IsClosed) :
     Tower.Iso (ETrs (CMshOver T hT) (isClosedTower_CMshOver T hT)) T
@@ -647,7 +647,7 @@ def pointModel : CellModel pointStrat.{u, v} PUnit.{w + 1} where
   injective _ _ _ := rfl
   label _ := rfl
 
-/-- **The mesh realization `CMsh`** of a closed `n`-truss (DD Def 4.2.47): a closed `n`-mesh with
+/-- **The classifying mesh `CMsh`** of a closed `n`-truss (DD Def 4.105): a closed `n`-mesh with
 simplexwise linear heights. -/
 def CMsh {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) (hT : T.IsClosed) : NMesh n :=
   CMshAux (B := PartOrd.of PUnit.{1}) T hT pointModel.{0, 0, 0}
@@ -656,7 +656,7 @@ theorem isClosedTower_CMsh {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) 
     (CMsh T hT).IsClosedTower :=
   isClosedTower_CMshAux (B := PartOrd.of PUnit.{1}) T hT pointModel.{0, 0, 0}
 
-/-- **`ETrs (CMsh T) ≅ T`** for closed `n`-trusses (DD Obs 4.2.62). -/
+/-- **`ETrs (CMsh T) ≅ T`** for closed `n`-trusses (DD Obs 4.108). -/
 def etrsCMshIso {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) (hT : T.IsClosed) :
     Tower.Iso (ETrs (CMsh T hT) (isClosedTower_CMsh T hT)) T pointModel.{0, 0, 0}.fposIso :=
   etrsCMshAuxIso (B := PartOrd.of PUnit.{1}) T hT pointModel.{0, 0, 0}

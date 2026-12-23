@@ -8,9 +8,9 @@ public import Mathlib.Topology.LocallyConstant.Basic
 /-!
 # Joins of families of 1-meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Def 5.2.11 (joins of mesh
-bundles), the fibre part of Lemma 5.2.14 (the join of two 1-mesh bundles with the same support is
-a stratified bundle with 1-mesh fibres) and Lemma 5.2.16 for 1-mesh families;
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): joins of mesh bundles
+(compare Def 5.18), the fibre part of Lemma 5.25 (the join of two 1-mesh bundles with the same
+support is a stratified bundle with 1-mesh fibres) and Lemma 5.21 for 1-mesh families;
 `docs/ReferenceResults.md` row DD10.
 
 ## Setting
@@ -78,7 +78,7 @@ lemma height_cut {b : B} {i : ℕ} (hi : i < F.ncut (σ b)) :
     F.height b (F.cut (σ b) i b) = 2 * i + 1 :=
   F.height_eq_odd_iff.2 ⟨hi, rfl⟩
 
-/-- A point of the support that is not a cut lies strictly inside the realization bounds. -/
+/-- A point of the support that is not a cut lies strictly between the fibre bounds `lo` and `hi`. -/
 lemma lt_of_notMem {b : B} {y : ℝ} (hy : y ∈ F.supp b) (hc : y ∉ F.cutSet b) :
     F.lo b < y ∧ y < F.hi b := by
   refine ⟨?_, ?_⟩
@@ -227,7 +227,7 @@ def τ₁ (p : F.total) : S × ℕ := F.lab p.1
 /-- The second total stratification, on `F.total`. -/
 def τ₂ (p : F.total) : S' × ℕ := F'.lab p.1
 
-/-- **The join of the total stratifications** (DD Def 5.2.11). -/
+/-- **The join of the total stratifications** (compare DD Def 5.18). -/
 def T : F.total → JoinLab (τ₁ F) (τ₂ F F') := join _ _
 
 /-- Points that are cuts of both families. -/
@@ -680,7 +680,7 @@ lemma IsGen.transfer {K : Type*} {κ : B → K} {G : MeshFamily κ} (hG : IsGen 
   rw [← e₁]
   exact hP y ht (e₂.trans hn)
 
-/-- **The join of the total stratifications** (DD Lemma 5.2.14, fibre part): two points lie in
+/-- **The join of the total stratifications** (DD Lemma 5.25, fibre part): two points lie in
 the same join stratum exactly when they lie over the same join stratum of the bases and have the
 same join height. -/
 theorem T_eq_iff {p q : F.total} :
@@ -712,7 +712,7 @@ theorem card_jcut_eq {b b' : B} (h : join σ σ' b = join σ σ' b') :
     (fun x y hxy ↦ (isGen_left F F').card_jcut_eq (b := y) (b' := x) hxy)
     (fun x y hxy ↦ (isGen_right hs).card_jcut_eq (b := y) (b' := x) hxy) h
 
-/-- **Joined strata project onto joined strata** (DD Lemma 5.2.16, for 1-mesh families). -/
+/-- **Joined strata project onto joined strata** (DD Lemma 5.21, for 1-mesh families). -/
 theorem image_T_stratum (p : F.total) :
     (fun q : F.total ↦ q.1.1) '' (T F F' ⁻¹' {T F F' p}) = join σ σ' ⁻¹' {join σ σ' p.1.1} :=
   image_join_stratum (σ := σ) (σ' := σ') (π := fun q : F.total ↦ q.1.1)

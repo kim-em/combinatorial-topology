@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 /-!
 # Sections and spacers over a flag of the base, as chains of the total poset
 
-The scaffold order of `FCT.Truss.Scaffold` (DD Lemmas 2.2.29, 2.2.35) is stated for a 1-truss
+The scaffold order of `FCT.Truss.Scaffold` (DD Lemmas 2.115, 2.121) is stated for a 1-truss
 bundle over a simplex `Fin (l + 1)`.  To use it in the total poset of a bundle `p : Bundle B E`,
 this file restricts `p` along a **flag** `G : Fin (l + 1) ↪o B`, a chain of the base listed in
 order (`Bundle.overFlag`), and reads its sections and spacers as finite chains of `E` over the
@@ -26,7 +26,7 @@ range of `G` (`Section.carrier`, `Spacer.carrier`).
   sections (`Spacer.carrier_eq_union`); a frame-first element of a spacer lies in its lower
   section (`Spacer.mem_lower_of_eq_fmin`) and a frame-last one in its upper section
   (`Spacer.mem_upper_of_eq_fmax`); a spacer meets every earlier spacer inside its lower
-  section (`Spacer.inter_subset_lower`, the side step of the shelling of DD Lemma 3.3.25).
+  section (`Spacer.inter_subset_lower`, the side step of the shelling in the proof of DD Lemma 3.27).
 -/
 
 @[expose] public section
@@ -521,7 +521,7 @@ lemma eq_lower_or_upper (L : (p.overFlag G).Spacer) {y : E} (hy : y ∈ L.carrie
   · exact Or.inr (Section.eq_of_mem_carrier h hi)
 
 /-- **A spacer meets every spacer of smaller norm inside its lower section** (the side step of
-the shelling of a block boundary, DD Lemma 3.3.25). -/
+the shelling of a block boundary in the proof of DD Lemma 3.27). -/
 lemma inter_subset_lower {L L' : (p.overFlag G).Spacer} (h : L'.norm < L.norm) :
     L'.carrier ∩ L.carrier ⊆ L.lower.carrier := by
   intro y hy

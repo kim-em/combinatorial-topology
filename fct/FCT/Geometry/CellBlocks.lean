@@ -1,23 +1,23 @@
 module
 
-public import FCT.Geometry.IntegralTruss
+public import FCT.Geometry.TrussTranslation
 public import FCT.Geometry.BlockShelling
 public import FCT.Geometry.BlockDepth
 
 /-!
 # Framed regular cells are truss blocks
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.1 and §3.3.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Ch. 3 (Thm 3.1) and §3.2.
 
-* **`FrCellComplex.isCell_iff_isBlock`** (Thm 3.1.1 on objects, for the underlying posets): a
+* **`FrCellComplex.isCell_iff_isBlock`** (Thm 3.1 on objects, for the underlying posets): a
   finite poset is the cellular poset of an `n`-framed regular cell exactly when it is the total
-  poset of an `n`-truss block over a point.  Truss integration (`FrCellComplex.exists_isBlock`)
-  gives one direction and the gradient cell (`STower.toFrCellComplex`) the other.
-* **`FrCellComplex.isShellable_Ioi`** (Cor 3.3.31): in a framed regular cell complex the boundary
+  poset of an `n`-truss block over a point.  Truss translation (`FrCellComplex.exists_isBlock`)
+  gives one direction and the proframed complex translation (`STower.toFrCellComplex`) the other.
+* **`FrCellComplex.isShellable_Ioi`** (Cor 3.36): in a framed regular cell complex the boundary
   `X^{>x}` of every cell is empty or pure and shellable, since the closed cell is the total poset
-  of a truss block (DD Lemmas 3.3.24–3.3.25, `STower.isShellable_boundary`).  The PL cellularity
-  half of Cor 3.3.31 is part of the definition of `FrCellComplex` here.
-* **`FrCellComplex.isShellable_Ici`** (Cor 3.3.31, closed cells): the closed cell `X^{≥x}` of
+  of a truss block (purity and shellability steps of DD Lemma 3.27, `STower.isShellable_boundary`).  The PL cellularity
+  half of Cor 3.36 is part of the definition of `FrCellComplex` here.
+* **`FrCellComplex.isShellable_Ici`** (Cor 3.36, closed cells): the closed cell `X^{≥x}` of
   every cell is pure and shellable, the cone with apex `x` on the boundary shelling
   (`IsFacetList.cone`); `FrCellComplex.IsCell.isShellable` for a framed regular cell.
 * `isPure_orderComplex_of_orderIso`, `isShellable_orderComplex_of_orderIso`: purity and
@@ -97,7 +97,7 @@ def iciIso {X : Type*} [PartialOrder X] {x₀ : X} (hx₀ : ∀ y, x₀ ≤ y) :
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
-/-- **Framed regular cells give truss blocks** (DD Thm 3.1.1 on objects, via Constr 3.3.27):
+/-- **Framed regular cells give truss blocks** (DD Thm 3.1 on objects, via Constr 3.30):
 the cellular poset of an `n`-framed regular cell is order isomorphic to the total poset of an
 `n`-truss block over a point. -/
 theorem exists_isBlock_of_isCell {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCell) :
@@ -105,10 +105,10 @@ theorem exists_isBlock_of_isCell {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsC
       Nonempty (F ≃o C.X) := by
   obtain ⟨x₀, hx₀⟩ := hC
   obtain ⟨F, T, hT, ⟨e⟩⟩ :=
-    exists_isBlock (C.subcell x₀) (C.subcell_isCollapsible x₀) ⟨_, C.subcell_bot x₀⟩
+    exists_isBlock (C.subcell x₀) (C.subcell_isCombFlat x₀) ⟨_, C.subcell_bot x₀⟩
   exact ⟨F, T, hT, ⟨e.trans (iciIso hx₀)⟩⟩
 
-/-- **Framed regular cells and truss blocks have the same posets** (DD Thm 3.1.1 on objects, for
+/-- **Framed regular cells and truss blocks have the same posets** (DD Thm 3.1 on objects, for
 the underlying posets): a poset is order isomorphic to the cellular poset of an `n`-framed
 regular cell exactly when it is order isomorphic to the total poset of an `n`-truss block over a
 point. -/
@@ -138,7 +138,7 @@ def ioiIso {X : Type*} [PartialOrder X] {F : Type*} [PartialOrder F] {c : X} (e 
     change (e a.1).1 ≤ (e b.1).1 ↔ a.1 ≤ b.1
     exact e.le_iff_le
 
-/-- **The boundaries of framed regular cells are shellable** (DD Cor 3.3.31): in an `n`-framed
+/-- **The boundaries of framed regular cells are shellable** (DD Cor 3.36): in an `n`-framed
 regular cell complex the boundary `X^{>x}` of every cell is empty, or its order complex is pure
 of some dimension `d` and shellable. -/
 theorem isShellable_Ioi {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c : C.X) :
@@ -146,7 +146,7 @@ theorem isShellable_Ioi {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c
       IsShellable (orderComplex (Ioi c)).toPreAbstractSimplicialComplex d := by
   classical
   obtain ⟨F, T, ⟨hT, -⟩, ⟨e₀⟩⟩ :=
-    exists_isBlock (C.subcell c) (C.subcell_isCollapsible c) ⟨_, C.subcell_bot c⟩
+    exists_isBlock (C.subcell c) (C.subcell_isCombFlat c) ⟨_, C.subcell_bot c⟩
   let e : (F : Type u) ≃o Ici c := e₀
   have hx : ∀ y, e.symm ⟨c, le_rfl⟩ ≤ y := fun y =>
     e.le_iff_le.1 (by rw [e.apply_symm_apply]; exact (e y).2)
@@ -167,7 +167,7 @@ theorem isShellable_Ioi {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c
     exact ⟨d, isPure_orderComplex_of_orderIso (ioiIso e) h₁,
       isShellable_orderComplex_of_orderIso (ioiIso e) h₂⟩
 
-/-- **Closed cells of framed regular cell complexes are shellable** (DD Cor 3.3.31): the order
+/-- **Closed cells of framed regular cell complexes are shellable** (DD Cor 3.36): the order
 complex of the closed cell `X^{≥x}` of every cell is pure of some dimension `d` and shellable, a
 cone with apex `x` on the shelling of its boundary. -/
 theorem isShellable_Ici {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c : C.X) :
@@ -175,7 +175,7 @@ theorem isShellable_Ici {n : ℕ} (C : FrCellComplex.{u} n) [DecidableEq C.X] (c
       IsShellable (orderComplex (Ici c)).toPreAbstractSimplicialComplex d := by
   classical
   obtain ⟨F, T, ⟨hT, -⟩, ⟨e₀⟩⟩ :=
-    exists_isBlock (C.subcell c) (C.subcell_isCollapsible c) ⟨_, C.subcell_bot c⟩
+    exists_isBlock (C.subcell c) (C.subcell_isCombFlat c) ⟨_, C.subcell_bot c⟩
   let e : (F : Type u) ≃o Ici c := e₀
   have hx : ∀ y, e.symm ⟨c, le_rfl⟩ ≤ y := fun y =>
     e.le_iff_le.1 (by rw [e.apply_symm_apply]; exact (e y).2)

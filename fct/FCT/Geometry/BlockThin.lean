@@ -7,13 +7,13 @@ public import FCT.Truss.BundleFunctor
 public import FCT.Truss.CoarseningTermination
 
 /-!
-# Truss blocks are thin (DD Lemma 3.3.26, augmented form)
+# Truss blocks are thin (thinness step of DD Lemma 3.27, augmented form)
 
 Björner's recognition of PL spheres (`FCT.Geometry.ThinShellable`) asks that the *augmented*
 poset `P̂ = WithBot (WithTop P)` be thin: every interval of rank two has four elements.  For the
 boundary `P = Ioi x` of a truss block with initial element `x`, `P̂` is the block with a top
-adjoined, `WithTop (Ici x)`.  Dorn–Douglas, Lemma 3.3.26 (AMS numbering), proves the diamond
-property of the block itself, which covers the end of the boundary next to `x`; the end at the
+adjoined, `WithTop (Ici x)`.  Dorn–Douglas (arXiv:2112.14700), in the thinness step of the proof of
+Lemma 3.27, proves the diamond property of the block itself, which covers the end of the boundary next to `x`; the end at the
 top of `P̂` is not argued there.  Both are proved here, for every
 fibrewise closed tower over a point, in the form `IsThin (WithTop F)`.
 
@@ -50,10 +50,10 @@ singular, with one element above it over each base point above its own.
 ## Main results
 
 * **`STower.isThin_withTop`**: in a fibrewise closed tower over a point, `WithTop F` is thin.
-* **`STower.isThin_boundary`** (DD Lemma 3.3.26, both end ranks): for a block with initial
+* **`STower.isThin_boundary`** (thinness step of DD Lemma 3.27, both end ranks): for a block with initial
   element `x`, the augmented boundary `WithBot (WithTop (Ioi x))` is thin, in Björner's sense.
 * `STower.isRegularCell_block_thin`: the boundary of a closed block is pure, shellable and thin
-  (DD Lemmas 3.3.24–3.3.26), and its link is a PL sphere.
+  (the three steps of the proof of DD Lemma 3.27), and its link is a PL sphere.
 
 ## Checks
 
@@ -511,7 +511,7 @@ theorem isThin_withTop [Finite B] [Subsingleton B] : {n : ℕ} → {F : PartOrd.
     obtain ⟨hI, hT'⟩ := isThin_withTop_iff.1 (isThin_withTop T hT.1)
     exact isThin_withTop_iff.2 ⟨Bundle.isThinInterior hT.2 hI, Bundle.isThinTop hT.2 hT'⟩
 
-/-- **Truss blocks are thin** (DD Lemma 3.3.26, in Björner's augmented form): for a
+/-- **Truss blocks are thin** (thinness step of DD Lemma 3.27, in Björner's augmented form): for a
 fibrewise closed tower over a point with initial element `x`, the augmented boundary
 `WithBot (WithTop (Ioi x))` is thin.  This includes the intervals of rank two at both end
 ranks. -/
@@ -520,8 +520,8 @@ theorem isThin_boundary [Finite B] [Subsingleton B] {n : ℕ} {F : PartOrd.{v}}
     IsThin (WithBot (WithTop (Ioi x))) :=
   (isThin_withTop T hT).of_orderIso (augmentedIoiIso hx).symm
 
-/-- **The boundary of a closed block is pure, shellable and thin** (DD Lemmas 3.3.24–3.3.26),
-and its link is a PL sphere (DD Lemma 3.3.23). -/
+/-- **The boundary of a closed block is pure, shellable and thin** (the three steps of the proof of DD Lemma 3.27),
+and its link is a PL sphere (DD Lemma 3.27). -/
 theorem isRegularCell_block_thin [Finite B] [Subsingleton B] {n : ℕ} {F : PartOrd.{v}}
     (T : STower B n F) [DecidableEq F] (hT : T.IsFibClosed) {x : F} (hx : ∀ y, x ≤ y) {d : ℕ}
     (hd : totalDim (T.dimSig x) = d + 1) :

@@ -7,38 +7,39 @@ public import FCT.Realization.Equivalence
 /-!
 # Mixed realizations are constructible restrictions of finite regular cell complexes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Lemma 4.1.64 and Obs 4.1.75
-(`n`-meshes are cellular), Constr 4.2.52, 4.2.71 (mesh realizations of general trusses);
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Prop 4.43, Obs 4.52 and
+Rmk 4.53 (`n`-meshes are regular cell stratifications), Def 4.115 (classifying meshes of general
+trusses);
 `docs/ReferenceResults.md` row DD5.
 
-DD's proof of Lemma 4.1.64 over cellular bases extends the entrance path truss bundle over an
-ambient regular cell complex, realizes it, compactifies fibrewise, and exhibits the original
-total stratification as a constructible substratification of the result (Obs 4.1.65 makes the
-compactified total stratification a regular cell complex).  For the mesh realizations of general
-trusses this is literal, and we prove it here.
+DD's proof of Prop 4.43 extends the bundle over an ambient regular cell complex and exhibits the
+original total stratification as a constructible substratification of the result (Lemma 4.45
+makes the extended total stratification a regular cell complex).  For the classifying meshes of
+general trusses there is a canonical extension, the realization of the completed closed truss
+bundle, and we use it here.
 
 * `FCT.Mesh.IsRegCellPoset P`: the stratification of `|Δ P|` by dual cells is a regular-cell
   stratification.  The point is one (`isRegCellPoset_punit`), and the property passes from the
   base to the total poset of every closed 1-truss bundle (**`isRegCellPoset_of_closed`**): the
   realization of the bundle over `|Δ C|` is a closed 1-mesh bundle over a regular-cell base, so
-  its total stratification is a regular-cell stratification (closed case of Lemma 4.1.64,
+  its total stratification is a regular-cell stratification (closed case of Prop 4.43,
   `MeshFamily.IsClosedBundle.isRegularCellStrat`), and it is a cellular model of the total
   poset (`MeshFamily.realCellModel`).
 * **`PCellModel.isConstructibleSub`**: a partial cellular model is a constructible
   substratification of `|Δ P|`; so over a regular-cell poset it is cellular
   (**`PCellModel.isCellular`**).
-* **`forall_isCellular_CMshGenAux`**, **`forall_isCellular_CMshGen`**: every stage of the mesh
-  realization of a general (mixed) truss tower is cellular.  Each stage is the restriction to the
+* **`forall_isCellular_CMshGenAux`**, **`forall_isCellular_CMshGen`**: every stage of the classifying
+  mesh of a general (mixed) truss tower is cellular.  Each stage is the restriction to the
   old elements of the closed realization of the completed stage (`MeshFamily.genStage`), and
   the completed total posets are regular-cell posets by induction.  The ambient `|Δ P|` is a
   finite regular cell complex: `P` is finite.
 
 **Transfer along mesh isomorphisms.**  Cellularity of each stage passes along isomorphisms of mesh
 towers (**`MeshTower.forall_isCellular_of_hom`**, **`NMesh.forall_isCellular_of_isomorphic`**).
-So DD Obs 4.1.75 for every mixed `n`-mesh follows from conservativity of the fundamental
-truss for general meshes (every `n`-mesh is isomorphic to a mesh realization,
+So DD Rmk 4.53 for every mixed `n`-mesh follows from conservativity of the entrance path
+truss for general meshes (every `n`-mesh is isomorphic to a classifying mesh,
 **`NMesh.forall_isCellular_of_forall_isomorphic`**).  That conservativity is not proved
-here (it is lane F3's open case of Thm 4.2.1), so the mixed case of Obs 4.1.75 is reduced to it,
+here (it is lane F3's open case of Thm 4.69), so the mixed case of Rmk 4.53 is reduced to it,
 not proved.
 -/
 
@@ -147,9 +148,9 @@ theorem isCellular {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
 
 end PCellModel
 
-/-! ### Mesh realizations of general trusses are cellular -/
+/-! ### Classifying meshes of general trusses are cellular -/
 
-/-- **Every stage of the mesh realization of a general truss tower is cellular**, over a partial
+/-- **Every stage of the classifying mesh of a general truss tower is cellular**, over a partial
 cellular model of the base by a regular-cell poset: it is a constructible substratification of
 the realization of the completed total poset, a finite regular cell complex. -/
 theorem forall_isCellular_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) →
@@ -166,7 +167,7 @@ theorem forall_isCellular_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : 
     ⟨(stageModel p r hri M).isCellular hD, forall_isCellular_CMshGenAux t (p.stageIncl r i hri)
       (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M) hD⟩
 
-/-- **Mixed mesh realizations are cellular** (DD Obs 4.1.75 for the mesh realizations of general
+/-- **Mixed classifying meshes are cellular** (DD Rmk 4.53 for the classifying meshes of general
 `n`-trusses): every stage of `CMsh T` is a constructible substratification of a finite regular
 cell complex. -/
 theorem forall_isCellular_CMshGen {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) :
@@ -239,16 +240,16 @@ theorem forall_isCellular_of_isomorphic {n : ℕ} {M M' : NMesh n} (h : M.Isomor
   obtain ⟨h, k, hhk, hkh⟩ := h
   exact MeshTower.forall_isCellular_of_hom h k hhk hkh hM'
 
-/-- **Reduction of DD Obs 4.1.75 to conservativity**: an `n`-mesh isomorphic to the mesh
-realization of some general `n`-truss is cellular at every stage. -/
+/-- **Reduction of DD Rmk 4.53 to conservativity**: an `n`-mesh isomorphic to the classifying
+mesh of some general `n`-truss is cellular at every stage. -/
 theorem forall_isCellular_of_isomorphic_CMshGen {n : ℕ} {M : NMesh n}
     {T : Truss.Tower n (PartOrd.of PUnit.{1})} (h : M.Isomorphic (CMshGen T)) :
     M.Forall IsCellular :=
   forall_isCellular_of_isomorphic h (forall_isCellular_CMshGen T)
 
-/-- **DD Obs 4.1.75 (`n`-meshes are cellular), conditional on conservativity**: if every
-`n`-mesh is isomorphic to a mesh realization of a general truss (DD Prop 4.2.22 together with
-Obs 4.2.62, for general meshes), then every stage of every `n`-mesh is cellular. -/
+/-- **DD Rmk 4.53 (general `n`-meshes are regular cell), conditional on conservativity**: if every
+`n`-mesh is isomorphic to a classifying mesh of a general truss (DD Prop 4.83 together with
+Obs 4.121, for general meshes), then every stage of every `n`-mesh is cellular. -/
 theorem forall_isCellular_of_forall_isomorphic {n : ℕ}
     (hinj : ∀ M : NMesh n, M.IsBundleTower → ∃ T, M.Isomorphic (CMshGen T)) (M : NMesh n)
     (hM : M.IsBundleTower) : M.Forall IsCellular := by

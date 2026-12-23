@@ -6,7 +6,7 @@ public import Mathlib.Order.Category.PartOrd
 /-!
 # 1-truss bundles and towers
 
-A *1-truss bundle* over a poset `B` (Dorn–Douglas, *Framed combinatorial topology*, Def. 2.1.74;
+A *1-truss bundle* over a poset `B` (Dorn–Douglas, *Framed combinatorial topology*, Def. 2.54;
 `docs/ReferenceResults.md` row `U1`) is a monotone map `p : E → B` of
 posets whose point fibres are 1-trusses and whose arrow fibres are bordisms.  This file states the
 definition in its **total-poset form**, with fibres the subtypes `{e // p e = x}` carrying the
@@ -18,7 +18,7 @@ restricted face order, and builds the first examples.
 * `Collage.bundle`: the collage of a bordism of coordinate 1-trusses is a bundle over the
   two-element chain `Fin 2`.  This is the prototype *tower over a two-element base*.
 * `Tower n B`: an `n`-truss bundle over `B`, recursively a 1-truss bundle `E → B` followed by an
-  `n`-truss bundle over `E` (DD's upper truncation, Constr. 2.3.42), so that no mutual or
+  `n`-truss bundle over `E` (DD's upper truncation, Def. 2.190), so that no mutual or
   package recursion is needed; `Tower.top` is its total poset.
 * `LTower n B C`: a tower with a `C`-labelling of its top total poset, preserved strictly.
 
@@ -112,7 +112,7 @@ end IsBordism
 
 /-! ### Bundles -/
 
-/-- A **1-truss bundle** over a poset `B` in total-poset form (DD Def. 2.1.74): a monotone
+/-- A **1-truss bundle** over a poset `B` in total-poset form (DD Def. 2.54): a monotone
 projection from the total poset `E`, a 1-truss structure on every point fibre (with the
 restricted face order), and the bordism condition on every arrow fibre.  For `x = y` the arrow
 condition says that the restricted face order is the identity bordism. -/
@@ -193,7 +193,7 @@ def collageFibre (B : Bordism (str n d) (str m e)) :
   | ⟨1, _⟩ => (str m e).ofOrderIso (Collage.fibreOne B)
 
 /-- **The collage of a bordism of coordinate 1-trusses is a 1-truss bundle over the two-element
-chain** (DD Obs. 2.1.100 at the base `[1]`, totalization direction). -/
+chain** (DD Constr. 2.69 at the base `[1]`, totalization direction). -/
 def collageBundle (B : Bordism (str n d) (str m e)) : Bundle (Fin 2) (Collage B) where
   proj := Collage.proj B
   fibre := collageFibre B
@@ -221,8 +221,8 @@ end Coord
 /-! ### Towers -/
 
 /-- An **`n`-truss bundle** (a *tower*) over `B`: for `n = 0` nothing, and for `n + 1` a
-1-truss bundle `E → B` together with an `n`-truss bundle over `E` (DD Def. 2.3.27, organized by
-upper truncation, Constr. 2.3.42). -/
+1-truss bundle `E → B` together with an `n`-truss bundle over `E` (DD Def. 2.180, organized by
+upper truncation, Def. 2.190). -/
 def Tower : ℕ → PartOrd.{u} → Type (u + 1)
   | 0, _ => PUnit
   | n + 1, B => Σ E : PartOrd.{u}, Bundle B E × Tower n E
@@ -242,7 +242,7 @@ def ofBundle {B E : PartOrd.{u}} (p : Bundle B E) : Tower 1 B := ⟨E, p, PUnit.
 
 end Tower
 
-/-- A **`C`-labelled tower**: a tower with a labelling of its top total poset (DD Def. 2.3.31).
+/-- A **`C`-labelled tower**: a tower with a labelling of its top total poset (DD Def. 2.181).
 Labels are kept as functors, so maps of labelled towers will be required to preserve them
 strictly, `L = q ⋙ L'`. -/
 structure LTower (n : ℕ) (B : PartOrd.{u}) (C : Type u₁) [Category.{v₁} C] where

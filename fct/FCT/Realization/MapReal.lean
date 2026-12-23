@@ -3,11 +3,11 @@ module
 public import FCT.Realization.Equivalence
 
 /-!
-# Mesh realizations of closed truss maps
+# Classifying meshes of closed truss maps
 
-The mesh realization of maps of closed truss towers (Dorn–Douglas, *Framed combinatorial
-topology*, Constr 4.2.48 and, over cellular bases, Constr 4.2.70, AMS numbering), and naturality
-of `ETrs (CMsh T) ≅ T` (Obs 4.2.62).
+The classifying mesh of maps of closed truss towers (Dorn–Douglas, *Framed combinatorial
+topology*, arXiv:2112.14700, Def 4.106, here also over cellular bases), and
+naturality of `ETrs (CMsh T) ≅ T` (Obs 4.108).
 
 * **`FCT.Truss.Bundle.height_le_height_of_mono`**: over one base point of `|Δ B|`, heights in
   `|Δ E|` against any fibrewise monotone function are ordered like frame-position heights. Height
@@ -18,7 +18,7 @@ of `ETrs (CMsh T) ≅ T` (Obs 4.2.62).
   models (`CellModel.Compat`), compatible again with the realized models
   (`compat_realStageHom`).
 * **`FCT.Mesh.CMshAux.map`**, **`FCT.Mesh.CMsh.map`**: realizations of maps of closed truss
-  towers, and **`FCT.Mesh.ETrs.map`**, the fundamental truss of maps of closed mesh towers.
+  towers, and **`FCT.Mesh.ETrs.map`**, the entrance path truss of maps of closed mesh towers.
 * **`FCT.Mesh.isNatSq_etrsCMshAuxIso`**, **`FCT.Mesh.isNatSq_etrsCMshIso`**: naturality
   (`FCT.Truss.Tower.Hom.IsNatSq`), level by level.
 -/
@@ -296,7 +296,7 @@ lemma map_proj_map (c : p.HomOver p' α) (w : OrdReal E) :
   exact OrderHom.ext _ _ (funext c.proj_toFun)
 
 variable (p hc M p' hc' M') in
-/-- **The realization of a map of closed 1-truss bundles** (DD Constr 4.2.48, one stage): the
+/-- **The realization of a map of closed 1-truss bundles** (DD Def 4.106, one stage): the
 realized poset map of total posets, read through the homeomorphisms of the realizations with
 `|Δ E|` and `|Δ E'|`. -/
 def realStageHom (c : p.HomOver p' α) (hM : M.Compat M' f α) :
@@ -333,7 +333,7 @@ end MeshFamily
 
 /-! ### Realizations of maps of closed truss towers -/
 
-/-- **The mesh realization of a map of closed truss towers** (DD Constr 4.2.48; Constr 4.2.70 over
+/-- **The classifying mesh of a map of closed truss towers** (DD Def 4.106, extended to
 a cellular base) over compatible cellular models of the bases: the tower of realized stage
 maps. -/
 def CMshAux.map : {n : ℕ} → {B B' : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
@@ -359,13 +359,13 @@ lemma CellModel.compat_pointModel :
   φ_apply x := by rw [OrdReal.map_id]; rfl
   lab_ι _ := rfl
 
-/-- **The mesh realization of a map of closed `n`-trusses** (DD Constr 4.2.48). -/
+/-- **The classifying mesh of a map of closed `n`-trusses** (DD Def 4.106). -/
 def CMsh.map {n : ℕ} {T T' : Truss.Tower n (PartOrd.of PUnit.{1})} (hT : T.IsClosed)
     (hT' : T'.IsClosed) (c : T.Hom T' OrderHom.id) :
     (CMsh T hT).Hom (CMsh T' hT') (StratMap.id pointStrat) :=
   CMshAux.map hT hT' c CellModel.compat_pointModel
 
-/-- **The fundamental truss functor on maps of closed towers** (DD Def 4.2.13). -/
+/-- **The entrance path truss functor on maps of closed towers** (DD Def 4.77). -/
 def ETrs.map : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
     [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} →
     {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {T : MeshTower n σ} → {T' : MeshTower n σ'} →
@@ -373,13 +373,13 @@ def ETrs.map : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type
     (ETrs T hT).Hom (ETrs T' hT') f.fpos
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
   | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ =>
-    ⟨c.fund (MeshFamily.isEntrBundle_of_isClosedBundle hF) (MeshFamily.isEntrBundle_of_isClosedBundle hF'),
+    ⟨c.entrMap (MeshFamily.isEntrBundle_of_isClosedBundle hF) (MeshFamily.isEntrBundle_of_isClosedBundle hF'),
       ETrs.map hT hT' h⟩
 
 /-! ### Naturality of `ETrs (CMsh T) ≅ T` -/
 
-/-- **`ETrs (CMsh T) ≅ T` is natural** (DD Obs 4.2.62, closed case) over compatible cellular
-models: the fundamental truss map of the realization of `c` is `c`, through the isomorphisms. -/
+/-- **`ETrs (CMsh T) ≅ T` is natural** (DD Obs 4.108) over compatible cellular
+models: the entrance path truss map of the realization of `c` is `c`, through the isomorphisms. -/
 theorem isNatSq_etrsCMshAuxIso : {n : ℕ} → {B B' : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
     [Fintype B'] → [DecidableEq B'] → {T : Truss.Tower n B} → {T' : Truss.Tower n B'} →
     (hT : T.IsClosed) → (hT' : T'.IsClosed) → {α : B →o B'} → (c : T.Hom T' α) →
@@ -407,7 +407,7 @@ theorem isNatSq_etrsCMshAuxIso : {n : ℕ} → {B B' : PartOrd.{w}} → [Fintype
     conv_rhs => rw [← (MeshFamily.realCellModel p hc M).ι_cell e]
     exact ((MeshFamily.compat_realStageHom c hM).lab_ι _).symm
 
-/-- **`ETrs (CMsh T) ≅ T` is natural** for maps of closed `n`-trusses (DD Obs 4.2.62). -/
+/-- **`ETrs (CMsh T) ≅ T` is natural** for maps of closed `n`-trusses (DD Obs 4.108). -/
 theorem isNatSq_etrsCMshIso {n : ℕ} {T T' : Truss.Tower n (PartOrd.of PUnit.{1})}
     (hT : T.IsClosed) (hT' : T'.IsClosed) (c : T.Hom T' OrderHom.id) :
     Tower.Hom.IsNatSq (ETrs.map (isClosedTower_CMsh T hT) (isClosedTower_CMsh T' hT')
@@ -428,7 +428,7 @@ theorem ETrs.map_congr : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     ⟨he, hk⟩ =>
     ⟨fun t ↦ Subtype.ext (MeshFamily.Hom.lab_eq_of_toFun he t.2), ETrs.map_congr hT hT' hk⟩
 
-/-- **The realization preserves identities**, as maps (DD Constr 4.2.73, closed case). -/
+/-- **The realization preserves identities**, as maps (functoriality of the classifying mesh functor, DD Notn 4.107). -/
 theorem CMshAux.map_id : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
     {T : Truss.Tower n B} → (hT : T.IsClosed) → {X : Type u} → [TopologicalSpace X] →
     {S : Type v} → {τ : X → S} → {M : CellModel τ B} → {f : StratMap τ τ} →
@@ -443,7 +443,7 @@ theorem CMshAux.map_id : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] → [De
     rw [OrdReal.map_id]
     exact MeshFamily.realPt_realHomeo z
 
-/-- **The realization preserves composition**, as maps (DD Constr 4.2.73, closed case). -/
+/-- **The realization preserves composition**, as maps (functoriality of the classifying mesh functor, DD Notn 4.107). -/
 theorem CMshAux.map_comp : {n : ℕ} → {B B' B'' : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
     [Fintype B'] → [DecidableEq B'] → [Fintype B''] → [DecidableEq B''] →
     {T : Truss.Tower n B} → {T' : Truss.Tower n B'} → {T'' : Truss.Tower n B''} →

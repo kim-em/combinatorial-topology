@@ -1,15 +1,15 @@
 module
 
 public import FCT.Geometry.Proframing
-public import FCT.Geometry.FramedCollapse
+public import FCT.Geometry.FramedContraction
 public import FCT.Geometry.BlockShelling
 
 /-!
 # The gradient framing of a closed truss
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.3.  The cell gradient functor
-(Constr 3.3.17) sends a closed `n`-truss to the gradient framing of a proframing of the nerves of
-its face-order posets.  The nerves are ordered as in Constr 3.3.17 (2): a `1`-simplex inside a fibre
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §3.2.  The proframed complex translation functor
+(Constr 3.33) sends a closed `n`-truss to the gradient framing of a proframing of the nerves of
+its face-order posets.  The nerves are ordered as in Constr 3.33 (2): a `1`-simplex inside a fibre
 of the top bundle is ordered by the frame order of the fibre, any other by its projection.  On
 every chain this is the restriction of the **lexicographic frame order** of the truss
 (`STower.LexLT`), compare by projections, then by the frame order of the top fibre.  This file
@@ -322,7 +322,7 @@ theorem isStrictTotalOrder_lexLT : {n : ℕ} → {F : PartOrd.{u}} → (T : FCT.
         exact Or.inl ⟨e₂, h₂⟩
       · exact Or.inr (p.fibLT_trans h₁ h₂)
 
-/-- The **ordered nerve of a truss** over a point (DD Constr 3.3.17 (2)): its simplices are the
+/-- The **ordered nerve of a truss** over a point (DD Constr 3.33 (2)): its simplices are the
 chains of the face order of the top total poset, ordered by the lexicographic frame order. -/
 def cplx {n : ℕ} {F : PartOrd.{u}} (T : FCT.Truss.STower B n F) : OrdComplex F :=
   OrdComplex.ofOrient (fun σ => IsChain (· ≤ ·) σ) (fun h h' => h.mono h')
@@ -376,7 +376,7 @@ theorem exists_lift_cplx {n : ℕ} {E F : PartOrd.{u}} (T : FCT.Truss.STower B n
 
 /-! ### The gradient framing of a closed truss -/
 
-/-- The **tower of ordered nerves** of the total posets of a truss over a point (DD Constr 3.3.17
+/-- The **tower of ordered nerves** of the total posets of a truss over a point (DD Constr 3.33
 (1)–(2)). -/
 def toCTower : {n : ℕ} → {F : PartOrd.{u}} → (T : FCT.Truss.STower B n F) → CTower n F T.cplx
   | _, _, .base => CTower.nil _ inferInstance
@@ -390,7 +390,7 @@ theorem isProframing_toCTower : {n : ℕ} → {F : PartOrd.{u}} → (T : FCT.Tru
   | _, _, .snoc T p, hT => ⟨fun _ _ hx i j hi hj => p.eq_of_collapse hT.2
       ((snoc T p).cplx.injective hx) hx.1 i j hi hj, isProframing_toCTower T hT.1⟩
 
-/-- **The gradient framing of a closed truss** (DD Constr 3.3.17 on objects): the gradient framing
+/-- **The gradient framing of a closed truss** (DD Constr 3.33 on objects): the gradient framing
 of the tower of ordered nerves of its total posets. -/
 def gradFraming {n : ℕ} {F : PartOrd.{u}} (T : FCT.Truss.STower B n F) (hT : T.IsFibClosed) :
     Framing T.cplx n :=

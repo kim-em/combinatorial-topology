@@ -3,12 +3,12 @@ module
 public import FCT.Realization.BundleIsoMixed
 
 /-!
-# The bundle isomorphism of conservativity over a partial cellular base
+# The bundle isomorphism of conservativity over a partial regular cell base
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.26 (essential
-injectivity for 1-mesh bundles) and Constr 4.2.35 (the bundle isomorphism) over a base with a
-**partial** cellular model (`FCT.Mesh.PCellModel`), the base of a stage of the mesh realization of
-a general truss tower, by the reduction to closed bundles (Obs 4.2.27).
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Prop 4.86 (isomorphisms
+between 1-mesh bundles) and Constr 4.92 (the bundle isomorphism) over a base with a
+**partial** cellular model (`FCT.Mesh.PCellModel`), the base of a stage of the classifying mesh of
+a general truss tower, by our reduction to closed bundles by compactification.
 
 The source is any closed bundle; the target a closed bundle whose cuts over a cell extend to
 continuous functions on the whole closed dual cell (`GlobalCuts`).  This holds for the
@@ -116,7 +116,7 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
   {P : Type w} [PartialOrder P] {A : Set P}
 
 variable (F : MeshFamily τ) (N : PCellModel τ P A) in
-/-- **Global cuts** of a family over a partial cellular base: functions on `|Δ P|`, continuous,
+/-- **Global cuts** of a family over a partial regular cell base: functions on `|Δ P|`, continuous,
 which over the closed dual cell of each cell of the base (within the base) are the extensions of
 the cuts of that cell. -/
 structure GlobalCuts where
@@ -128,7 +128,7 @@ structure GlobalCuts where
 
 end MeshFamily
 
-/-! ### The cut pair over a partial cellular base -/
+/-! ### The cut pair over a partial regular cell base -/
 
 namespace MeshFamily
 
@@ -146,7 +146,7 @@ lemma ncut_comapP {z : P} (hz : z ∈ A) : F'.ncut (N.ι z) = F.ncut ((N.comap h
   have := L.ncut ((N.comap h).pt hz)
   rwa [h.comm, (N.comap h).label_pt hz, PCellModel.lab_comap_ι N h hz] at this
 
-/-- **The cut pair of two closed 1-mesh bundles over a partial cellular base**: the cuts of the
+/-- **The cut pair of two closed 1-mesh bundles over a partial regular cell base**: the cuts of the
 first read on the base, and global cuts of the second. -/
 def cutPairP [Finite P] : Interp.CutPair P where
   A := A
@@ -254,7 +254,7 @@ def cutPairP [Finite P] : Interp.CutPair P where
 
 end CutPairP
 
-/-! ### The bundle isomorphism over a partial cellular base -/
+/-! ### The bundle isomorphism over a partial regular cell base -/
 
 section KappaP
 
@@ -342,7 +342,7 @@ lemma supp_eq_cutPairP' (x : X) : F'.supp (h.toHomeomorph x) =
 
 variable [Fintype P] [DecidableEq P]
 
-/-- **The bundle isomorphism over a partial cellular base**, as a map of total spaces. -/
+/-- **The bundle isomorphism over a partial regular cell base**, as a map of total spaces. -/
 def kappaP (q : F.total) : F'.total :=
   ⟨(h.toHomeomorph q.1.1, (cutPairP hF hF' h L hA N gc).G ((N.comap h).φ q.1.1) q.1.2), by
     change _ ∈ F'.supp _
@@ -435,7 +435,8 @@ lemma kappaP_loc (w : F'.total) :
   obtain ⟨q, rfl⟩ := kappaP_surjective hF hF' h L hA N gc q'
   exact ⟨q, hq', rfl⟩
 
-/-- **The bundle isomorphism over a partial cellular base is a homeomorphism** of total spaces. -/
+/-- **The bundle isomorphism over a partial regular cell base is a homeomorphism** of total spaces.
+-/
 def kappaPHomeo : F.total ≃ₜ F'.total :=
   haveI : T2Space X' := N.isEmbedding.t2Space
   { Equiv.ofBijective _ ⟨kappaP_injective hF hF' h L hA N gc,
@@ -449,7 +450,7 @@ def kappaPHomeo : F.total ≃ₜ F'.total :=
 @[simp] lemma kappaPHomeo_apply (q : F.total) :
     kappaPHomeo hF hF' h L hA N gc q = kappaP hF hF' h L hA N gc q := rfl
 
-/-- **The bundle isomorphism over a partial cellular base, as a stratified homeomorphism** of
+/-- **The bundle isomorphism over a partial regular cell base, as a stratified homeomorphism** of
 total stratifications: the sheet `(s, k)` goes to `(lab s, k)`. -/
 def kappaPStrat : StratHomeo F.tot F'.tot where
   toHomeomorph := kappaPHomeo hF hF' h L hA N gc
@@ -502,7 +503,7 @@ lemma height_kappaCptP_symm (q : F'.compact.total) :
       F'.compact.height q.1.1 q.1.2 :=
   congrArg Prod.snd ((kappaCptP hB hB' hL hL' h L hE hA N gc).comm_symm q)
 
-/-- **The bundle isomorphism over a partial cellular base, mixed ends**, the restriction of that
+/-- **The bundle isomorphism over a partial regular cell base, mixed ends**, the restriction of that
 of the compactifications, as a homeomorphism of total spaces. -/
 def kappaPartHomeo : F.total ≃ₜ F'.total :=
   homeoRestrict F.total_subset_compact F'.total_subset_compact
@@ -545,7 +546,7 @@ lemma kappaPartHomeo_symm_apply (q : F'.total) :
       ⟨q.1, F'.total_subset_compact q.2⟩).1 :=
   rfl
 
-/-- **The bundle isomorphism over a partial cellular base, mixed ends, as a stratified
+/-- **The bundle isomorphism over a partial regular cell base, mixed ends, as a stratified
 homeomorphism**: the sheet `(s, k)` goes to `(lab s, k)`. -/
 def kappaPartStrat : StratHomeo F.tot F'.tot where
   toHomeomorph := kappaPartHomeo hB hB' hL hL' h L hE hA N gc
@@ -596,8 +597,8 @@ lemma kappaPartStrat_symm_fst (q' : F'.total) :
       h.toHomeomorph.symm q'.1.1 :=
   kappaPStrat_symm_fst _ _ _ _ _ _ _ _
 
-/-- **The bundle isomorphism over a partial cellular base, mixed ends** (DD Constr 4.2.35 through
-Obs 4.2.27) as a map of 1-mesh bundles. -/
+/-- **The bundle isomorphism over a partial regular cell base, mixed ends** (DD Constr 4.92, with
+our reduction to closed bundles) as a map of 1-mesh bundles. -/
 def kappaPartHom : Hom F F' h.toStratMap where
   toStratMap := (kappaPartStrat hB hB' hL hL' h L hE hA N gc).toStratMap
   fst _ := rfl
@@ -607,7 +608,7 @@ def kappaPartHom : Hom F F' h.toStratMap where
     · have : q = q' := Subtype.ext (Prod.ext hb heq)
       rw [this]
 
-/-- **The inverse bundle isomorphism over a partial cellular base, mixed ends.** -/
+/-- **The inverse bundle isomorphism over a partial regular cell base, mixed ends.** -/
 def kappaPartInvHom : Hom F' F h.symm.toStratMap where
   toStratMap := (kappaPartStrat hB hB' hL hL' h L hE hA N gc).symm.toStratMap
   fst q' := kappaPartStrat_symm_fst hB hB' hL hL' h L hE hA N gc q'
@@ -624,7 +625,7 @@ def kappaPartInvHom : Hom F' F h.symm.toStratMap where
     exact absurd hle (not_le.2 this)
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
-/-- **The bundle isomorphism induces the truss isomorphism** on fundamental posets. -/
+/-- **The bundle isomorphism induces the truss isomorphism** on entrance path posets. -/
 lemma kappaPartStrat_fposIso (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
     (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso) :
     (kappaPartStrat hB hB' hL hL' h L hE hA N gc).fposIso = c.toOrderIso := by
@@ -633,11 +634,11 @@ lemma kappaPartStrat_fposIso (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 include hB hB' hL hL' hA N gc in
-/-- **conservativity for 1-mesh bundles with singular limits over a partial cellular base**
-(DD Prop 4.2.26 through Obs 4.2.27): 1-mesh bundles with singular limits over stratified
-homeomorphic bases, the second with a partial cellular model by a lower set over which the cuts
-of its compactification are global, whose fundamental 1-truss bundles are isomorphic over the
-homeomorphism, are isomorphic over it. -/
+/-- **Conservativity for 1-mesh bundles with singular limits over a partial regular cell base**
+(DD Prop 4.86, via our reduction to closed bundles by compactification): 1-mesh bundles with
+singular limits over stratified homeomorphic bases, the second with a partial cellular model by a
+lower set over which the cuts of its compactification are global, whose entrance path 1-truss
+bundles are isomorphic over the homeomorphism, are isomorphic over it. -/
 theorem exists_hom_of_isoOver_part (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
     (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso) :
     ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),

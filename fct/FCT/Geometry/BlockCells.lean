@@ -4,11 +4,11 @@ public import FCT.Geometry.BlockShelling
 public import FCT.Geometry.ClosedCells
 
 /-!
-# Closed truss blocks are regular cells (DD Lemma 3.3.23)
+# Closed truss blocks are regular cells (DD Lemma 3.27)
 
-DD Lemma 3.3.23 (arXiv numbering 3.27): the realisation of a closed truss block is a regular
-cell.  Its proof in DD goes through the combinatorial route, Lemmas 3.3.24 (purity), 3.3.25
-(shellability) and 3.3.26 (thinness), and Björner's recognition of shellable thin complexes as PL
+DD Lemma 3.27: the realisation of a closed truss block is a regular
+cell.  Its proof in DD goes through the combinatorial route, proving purity, shellability
+and thinness (Term 3.29), and Björner's recognition of shellable thin complexes as PL
 spheres.  The recognition step is not available (neither in Mathlib nor in Tau Ceti), so the
 geometric conclusion is drawn from the cell frames of `FCT.Geometry.ClosedCells` instead, and the
 combinatorial half is recorded alongside it:
@@ -50,7 +50,7 @@ theorem standardSpherePair_boundary [Finite B] [Subsingleton B] {n : ℕ} {F : P
   rw [zero_add] at h
   exact h.standardSpherePair
 
-/-- **Closed truss blocks are regular cells** (DD Lemma 3.3.23, with Lemmas 3.3.24 and 3.3.25):
+/-- **Closed truss blocks are regular cells** (DD Lemma 3.27, with the purity and shellability steps of its proof):
 for a block of dimension `d + 1` over a point, the boundary complex is pure of dimension `d` and
 shellable, and the realised link of the initial element is a PL `d`-sphere. -/
 theorem isRegularCell_block [Finite B] [Subsingleton B] {n : ℕ} {F : PartOrd.{u}}

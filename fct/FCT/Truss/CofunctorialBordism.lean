@@ -10,16 +10,15 @@ public import FCT.Truss.BundleCoarsening
 /-!
 # Concordances versus bundle maps on the right subcategory (PLAN B1, row BU5)
 
-`FCT.Truss.BundleMapMismatch` shows that, over a point, concordances (bordisms; DD's 1-truss
-bundle bordisms) and DD's 1-truss bundle maps (DD Def. 2.1.87: diposet maps over a base map; over
-a point, 1-truss maps of fibres, DD Def. 2.1.16) do not correspond on all maps.  This file
+`FCT.Truss.BundleMapMismatch` shows that, over a point, concordances (bordisms; DD Def. 2.70)
+and DD's 1-truss bundle maps (DD Def. 2.63: diposet maps over a base map; over
+a point, 1-truss maps of fibres, DD Def. 2.15) do not correspond on all maps.  This file
 identifies the subcategories on which they do correspond, and shows that the candidate guessed
 there ("contravariant, endpoint-preserving regular maps of open fibres") is correct only on one
 side: it gives a proper subcategory of concordances.
 
-The comparison is DD's own notion of a *corepresentable* Boolean profunctor (DD Term. 2.1.42:
-`R` is corepresentable if `R = Hom_X(-, F -)` for a functor `F : Y → X`; here called
-*cofunctorial*, the book's earlier name).  For a 1-truss map
+The comparison is DD's own notion of a *cofunctorial* Boolean profunctor (DD Def. 2.30:
+`R` is cofunctorial if `R = Hom_X(-, F -)` for a functor `F : Y → X`).  For a 1-truss map
 `F : Y → X`, put `R_F a b :↔ a ⊴ F b`.
 
 ## Main results (any 1-trusses, not only open or coordinate ones)
@@ -42,7 +41,7 @@ The comparison is DD's own notion of a *corepresentable* Boolean profunctor (DD 
 
 ## Over a base
 
-* `Bundle.Hom.IsCofMap c`: a base-preserving bundle map `c : q → p` (DD Def. 2.1.87, `G = id`;
+* `Bundle.Hom.IsCofMap c`: a base-preserving bundle map `c : q → p` (DD Def. 2.63, `G = id`;
   `Bundle.Hom`) whose fibre restrictions are regular and singular-bijective.
 * `Bundle.Hom.exists_lift`: if `a ⊴ c b'` across an arrow `x ≤ y`, then `a ⊴ c b` for some
   `b ⊴ b'` over `x`.  This is the naturality of the fibrewise cofunctorial bordisms.
@@ -68,10 +67,9 @@ singular points merge.  The remaining bordisms (non-injective `fˢ`) are *functo
 singular side but are not given by any 1-truss map in either direction (see
 `BundleMapMismatch.lean`).
 
-Erratum noted on the way: an earlier version of the book claimed that any regular map of open
-trusses is balanced, omitting injectivity; that observation was removed from the current version
-of the book, and the correct injective form is DD Obs. 2.3.63 (open embeddings are balanced, with
-Terminology 2.3.62).  `collapseOpen : Open 1 → Open 0` is regular and not singular
+Erratum noted on the way: DD Obs. 2.25 claims that any regular map of open trusses is balanced,
+omitting injectivity.  That is false; the correct injective form is DD Obs. 2.213 (open embeddings are balanced, with
+Terminology 2.212).  `collapseOpen : Open 1 → Open 0` is regular and not singular
 (`Interval.lean`, Checks); injective regular maps out of open 1-trusses are balanced
 (`Hom.IsRegular.isBalanced_of_injective`).  Here `collapseOpen` is singular-bijective (vacuously), and `cof
 collapseOpen` is the bordism `Open 0 ⇸ Open 1` in which a singular point is born.
@@ -121,9 +119,8 @@ lemma IsRegular.dim_eq_zero {F : Hom X Y} (hF : F.IsRegular) {a : T}
   rw [ha] at this
   exact absurd this (by decide)
 
-/-- **Injective regular maps out of open 1-trusses are balanced** (DD Obs. 2.3.63, there with open
-target too; the injectivity-free claim of an earlier version of the book, since removed, is refuted
-by `collapseOpen`). -/
+/-- **Injective regular maps out of open 1-trusses are balanced** (DD Obs. 2.213, there with open
+target too; the injectivity-free claim of DD Obs. 2.25 is refuted by `collapseOpen`). -/
 theorem IsRegular.isBalanced_of_injective {F : Hom X Y} (hX : X.IsOpen) (hF : F.IsRegular)
     (hinj : Function.Injective F.toFun) : F.IsBalanced := by
   refine ⟨fun a ha => ?_, hF⟩
@@ -248,7 +245,7 @@ namespace Bordism
 
 variable {X : OneTrussStr T} {Y : OneTrussStr S}
 
-/-- A bordism is *cofunctorial* (DD's *corepresentable*, Term. 2.1.42) if it is `Hom_X(-, G -)` for
+/-- A bordism is *cofunctorial* (DD Def. 2.30) if it is `Hom_X(-, G -)` for
 a function
 `G`. -/
 def IsCof (B : Bordism X Y) : Prop := ∃ G : S → T, ∀ a b, B.rel a b ↔ a ≤ G b
@@ -731,7 +728,7 @@ lemma Hom.cofTrans_injective (c : Hom q p) (hc : c.IsCofMap) (x : B) :
   (OneTrussStr.Hom.isCof_cof (c.fib x) (hc x).1 (hc x).2).injective_sing
 
 /-- **Concordances versus bundle maps over a base.**  Base-preserving bundle maps `q → p` (DD
-Def. 2.1.87 with `G = id`) that are fibrewise regular and singular-bijective correspond to the
+Def. 2.63 with `G = id`) that are fibrewise regular and singular-bijective correspond to the
 natural transformations `p.toFunctor ⟶ q.toFunctor` whose components have injective singular
 functions.  Natural transformations of classifying functors are the concordances `p ⇒ q` up to
 invertible concordance (`TrsConc₁.equivalence`, `TrsConc.homEquiv`). -/

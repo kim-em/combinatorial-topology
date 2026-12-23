@@ -5,12 +5,14 @@ public import FCT.Realization.BundleIsoOpen
 /-!
 # The bundle isomorphism of conservativity, mixed ends, one stage
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.26 (essential
-injectivity for 1-mesh bundles) for 1-mesh bundles with singular limits and arbitrary end types
-over a base with a cellular model, by the reduction to closed bundles (Obs 4.2.27), and the case
-`n = 1` of conservativity of `ETrs` on general (mixed) 1-meshes.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Prop 4.86 (isomorphisms
+between constructible 1-mesh bundles), which treats closed and open bundles, extended here to
+1-mesh bundles with singular limits and arbitrary end types over a base with a cellular model, by
+reduction to closed bundles through fibrewise compactification (Constr 4.36, as DD does for open
+bundles after Prop 4.86); and the case `n = 1` of conservativity of `ETrs` on general (mixed)
+1-meshes.
 
-* **`FCT.Mesh.MeshFamily.IsoOver.minH_eq`**, **`IsoOver.endMatch`**: isomorphisms of fundamental
+* **`FCT.Mesh.MeshFamily.IsoOver.minH_eq`**, **`IsoOver.endMatch`**: isomorphisms of entrance path
   1-truss bundles match the end types of corresponding fibres (the lowest and highest sheets
   correspond and keep their dimension), and numbers of cuts; so they give landing data
   (`LandData.of_isoOver_gen`).
@@ -19,13 +21,13 @@ over a base with a cellular model, by the reduction to closed bundles (Obs 4.2.2
 * `MeshFamily.kappaMixedStrat`: the bundle isomorphism of the compactifications restricts to the
   total spaces, since it keeps heights. `kappaMixedHom`, `kappaMixedInvHom`, and
 * **`MeshFamily.exists_hom_of_isoOver_mixed`**: 1-mesh bundles with singular limits whose
-  fundamental 1-truss bundles are isomorphic over a stratified homeomorphism of bases, the target
+  entrance path 1-truss bundles are isomorphic over a stratified homeomorphism of bases, the target
   base having a cellular model, are isomorphic over it.
 * **`FCT.Mesh.etrsConserv_one`**: 1-meshes (bundle towers over the point, any end types) with
-  isomorphic fundamental trusses are isomorphic. Singular limits are automatic over the point
+  isomorphic entrance path trusses are isomorphic. Singular limits are automatic over the point
   (`MeshFamily.hasSingularLimits_point`).
-* **`FCT.Mesh.exists_isomorphic_CMshGen_one`**: every 1-mesh is isomorphic to the mesh realization
-  of a general 1-truss, its fundamental truss.
+* **`FCT.Mesh.exists_isomorphic_CMshGen_one`**: every 1-mesh is isomorphic to the classifying mesh
+  of a general 1-truss, its entrance path truss.
 -/
 
 @[expose] public section
@@ -255,7 +257,7 @@ theorem LandData.compactMixed (hB : F.IsBundle) (hB' : F'.IsBundle) (hE : EndMat
 
 end MixedLand
 
-/-! ### Isomorphisms of fundamental 1-truss bundles match end types -/
+/-! ### Isomorphisms of entrance path 1-truss bundles match end types -/
 
 section EndMatchIso
 
@@ -275,7 +277,7 @@ lemma exists_isoFibGen_eq {x : FPos τ} (b : F'.Fib (α x)) :
   exact ⟨⟨a, ha⟩, Subtype.ext (c.toOrderIso.apply_symm_apply b.1)⟩
 
 include hΦ hΦ' c in
-/-- **Isomorphisms of fundamental 1-truss bundles keep the lowest heights**: the lowest sheets
+/-- **Isomorphisms of entrance path 1-truss bundles keep the lowest heights**: the lowest sheets
 correspond, and keep their dimension. -/
 theorem IsoOver.minH_eq (x : FPos τ) : F'.minH (α x).1 = F.minH x.1 := by
   set e₀ := Fib.mk (F := F) x le_rfl (minH_le_maxH x)
@@ -329,7 +331,7 @@ lemma fposIso_mk (x : X) : (h.fposIso ⟨τ x, ⟨x, rfl⟩⟩).1 = τ' (h.toHom
   exact (h.comm x).symm
 
 include hΦ hΦ' c in
-/-- **Isomorphisms of fundamental 1-truss bundles match end types.** -/
+/-- **Isomorphisms of entrance path 1-truss bundles match end types.** -/
 theorem IsoOver.endMatch : EndMatch F F' h := by
   intro x
   set y : FPos τ := ⟨τ x, ⟨x, rfl⟩⟩
@@ -349,7 +351,7 @@ theorem IsoOver.endMatch : EndMatch F F' h := by
   · split_ifs at hmax ⊢ <;> first | rfl | (have := hc ‹_›; omega) | (have := hc' ‹_›; omega)
 
 include hΦ hΦ' c in
-/-- **Isomorphisms of fundamental 1-truss bundles keep numbers of cuts.** -/
+/-- **Isomorphisms of entrance path 1-truss bundles keep numbers of cuts.** -/
 theorem ncut_eq_of_isoOver_gen (x : X) : F'.ncut (τ' (h.toHomeomorph x)) = F.ncut (τ x) := by
   set y : FPos τ := ⟨τ x, ⟨x, rfl⟩⟩
   have hmax := IsoOver.maxH_eq hΦ hΦ' c y
@@ -361,7 +363,7 @@ theorem ncut_eq_of_isoOver_gen (x : X) : F'.ncut (τ' (h.toHomeomorph x)) = F.nc
   split_ifs at hmax he <;> omega
 
 include hΦ hΦ' c in
-/-- The landing data of an isomorphism of fundamental 1-truss bundles of families with singular
+/-- The landing data of an isomorphism of entrance path 1-truss bundles of families with singular
 limits, any end types. -/
 lemma LandData.of_isoOver_gen (hL : F.HasSingularLimits) (hL' : F'.HasSingularLimits)
     (hB' : F'.IsBundle) : LandData F F' h :=
@@ -494,8 +496,8 @@ lemma kappaMixedStrat_symm_fst (q' : F'.total) :
       h.toHomeomorph.symm q'.1.1 :=
   kappaStrat_symm_fst _ _ _ _ _ _
 
-/-- **The bundle isomorphism, mixed ends** (DD Constr 4.2.35 through Obs 4.2.27, over a cellular
-base) as a map of 1-mesh bundles. -/
+/-- **The bundle isomorphism, mixed ends** (DD Constr 4.92 through fibrewise compactification,
+over a cellular base) as a map of 1-mesh bundles. -/
 def kappaMixedHom : Hom F F' h.toStratMap where
   toStratMap := (kappaMixedStrat hB hB' hL hL' h L hE M).toStratMap
   fst _ := rfl
@@ -523,9 +525,9 @@ def kappaMixedInvHom : Hom F' F h.symm.toStratMap where
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 include hB hB' hL hL' M in
-/-- **conservativity for 1-mesh bundles with singular limits over a cellular base, any end
-types** (DD Prop 4.2.26 through Obs 4.2.27): 1-mesh bundles with singular limits over stratified
-homeomorphic bases, the second with a cellular model, whose fundamental 1-truss bundles are
+/-- **Conservativity for 1-mesh bundles with singular limits over a cellular base, any end
+types** (DD Prop 4.86, extended through fibrewise compactification): 1-mesh bundles with singular limits over stratified
+homeomorphic bases, the second with a cellular model, whose entrance path 1-truss bundles are
 isomorphic over the homeomorphism, are isomorphic over it, by mutually inverse maps of 1-mesh
 bundles. -/
 theorem exists_hom_of_isoOver_mixed (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
@@ -551,10 +553,10 @@ theorem hasSingularLimits_point (F : MeshFamily pointStrat.{u, v}) : F.HasSingul
 
 end MeshFamily
 
-/-! ### conservativity for 1-meshes -/
+/-! ### Conservativity for 1-meshes -/
 
-/-- **conservativity of `ETrs` for 1-meshes, any end types** (DD Prop 4.2.22 over the
-point, `n = 1`): 1-meshes with isomorphic fundamental trusses are isomorphic. -/
+/-- **Conservativity of `ETrs` for 1-meshes, any end types** (DD Prop 4.83 over the
+point, `n = 1`): 1-meshes with isomorphic entrance path trusses are isomorphic. -/
 theorem etrsConserv_one {M M' : NMesh 1} (hM : M.IsBundleTower) (hM' : M'.IsBundleTower)
     (hΦ : M.HasEntrBundles) (hΦ' : M'.HasEntrBundles)
     (hI : Nonempty (Tower.Iso (ETrsGen M hΦ) (ETrsGen M' hΦ') (OrderIso.refl _))) :
@@ -575,8 +577,8 @@ theorem etrsConserv_one {M M' : NMesh 1} (hM : M.IsBundleTower) (hM' : M'.IsBund
 theorem MeshTower.hasSingularLimits_one (M : NMesh 1) : M.HasSingularLimits :=
   ⟨MeshFamily.hasSingularLimits_point _, trivial⟩
 
-/-- **Every 1-mesh is isomorphic to the mesh realization of a general 1-truss**, namely of its
-fundamental truss (DD Prop 4.2.22 with Obs 4.2.62, `n = 1`, any end types). -/
+/-- **Every 1-mesh is isomorphic to the classifying mesh of a general 1-truss**, namely of its
+entrance path truss (DD Prop 4.83 with Obs 4.121, `n = 1`, any end types). -/
 theorem exists_isomorphic_CMshGen_one (M : NMesh 1) (hM : M.IsBundleTower) :
     ∃ T, M.Isomorphic (CMshGen T) := by
   have hΦ : M.HasEntrBundles :=

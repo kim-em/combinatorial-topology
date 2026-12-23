@@ -6,12 +6,12 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 /-!
 # Fibrewise compactification of 1-mesh bundles
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Constr 4.1.58 (fibrewise
-compactification) and Obs 4.1.60 (pullbacks commute with compactification);
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Constr 4.36 (fibrewise
+compactification) and Obs 4.41 (pullbacks commute with compactification);
 `docs/ReferenceResults.md` row DD14.
 
 The fibrewise compactification `MeshFamily.compact` closes every open end of every fibre by adding
-the realization bound as a new outermost cut.  Its total space is the closure of the total space
+the framing bound as a new outermost cut.  Its total space is the closure of the total space
 of the family (`total_compact`), so it is the closure of the realization, with the new end sheets
 as extra strata.
 
@@ -21,7 +21,7 @@ compactification.  For uniqueness, the new lowest and highest sheets are graphs 
 bounds, so their formal entrance paths stay on those graphs (`entr_eq_of_isClosed`).  Every other
 singular sheet comes from a sheet of the original family, and the formal entrance paths from it
 correspond to formal entrance paths of the original family (`compact_entr_old`), where lifts are
-unique.  **`pullback_compact`** is Obs 4.1.60, which holds by definition.
+unique.  **`pullback_compact`** is Obs 4.41, which holds by definition.
 
 ## The singular-limits hypothesis is needed
 
@@ -162,8 +162,8 @@ lemma loNew_eq_zero {s : S} (h : F.loNew s = 0) : F.loClosed s := by
 lemma hiNew_eq_zero {s : S} (h : F.hiNew s = 0) : F.hiClosed s := by
   unfold hiNew at h; split_ifs at h with h'; exact h'
 
-/-- **The fibrewise compactification** (DD Constr 4.1.58): every open end of every fibre is
-closed by adding its realization bound as a new outermost cut. -/
+/-- **The fibrewise compactification** (DD Constr 4.36): every open end of every fibre is
+closed by adding its framing bound as a new outermost cut. -/
 def compact : MeshFamily σ where
   lo := F.lo
   hi := F.hi
@@ -360,7 +360,7 @@ theorem compact_entr_old (hL : F.HasSingularLimits) (p₀ : F.total) (hp₀ : F.
       · rw [F.compact_cut_old hj']; exact hy
       · simp only [shift]; congr 1; ring
 
-/-- **Compactifications of 1-mesh bundles** (DD Constr 4.1.58): the fibrewise compactification of
+/-- **Compactifications of 1-mesh bundles** (DD Constr 4.36): the fibrewise compactification of
 a 1-mesh bundle with singular limits is a closed 1-mesh bundle with singular limits. -/
 theorem IsBundle.compact (hF : F.IsBundle) (hL : F.HasSingularLimits) :
     F.compact.IsClosedBundle ∧ F.compact.HasSingularLimits := by
@@ -435,7 +435,7 @@ theorem IsBundle.compact (hF : F.IsBundle) (hL : F.HasSingularLimits) :
 
 variable {B' : Type*} [TopologicalSpace B'] {S' : Type*} {σ' : B' → S'}
 
-/-- **Pullbacks commute with fibrewise compactification** (DD Obs 4.1.60). -/
+/-- **Pullbacks commute with fibrewise compactification** (DD Obs 4.41). -/
 theorem pullback_compact (F : MeshFamily σ) {G : B' → B} (hG : Continuous G) {g : S' → S}
     (hσ : ∀ b', σ (G b') = g (σ' b')) :
     (F.pullback hG hσ).compact = F.compact.pullback hG hσ := rfl

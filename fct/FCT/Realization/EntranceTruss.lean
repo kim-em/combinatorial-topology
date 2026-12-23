@@ -3,13 +3,13 @@ module
 public import FCT.Realization.BundleGen
 
 /-!
-# Fundamental trusses of closed meshes
+# Entrance path trusses of closed meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.11 (fundamental 1-truss
-bundles), Def 4.2.12 (entrance path truss bundles), Notn 4.2.14 (the functor `ETrs`);
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Constr 4.74 (entrance path 1-truss
+bundles), Def 4.76 (entrance path truss bundles), Notn 4.78 (the functor `ETrs`);
 `docs/ReferenceResults.md` row DD6.
 
-Let `F` be a family of 1-meshes over `(B, σ)`, with `Entr σ` antisymmetric.  Its total fundamental
+Let `F` be a family of 1-meshes over `(B, σ)`, with `Entr σ` antisymmetric.  Its total entrance path
 poset `FPos F.tot` (the nonempty sheets, ordered by entrance paths) maps to `FPos σ` by the base
 label (`MeshFamily.fproj`).
 
@@ -25,12 +25,12 @@ label (`MeshFamily.fproj`).
   sections of its walls (`HasSingularLimits.closure_between`).  It is a bordism by
   `FCT.Truss.isBordism_of_heights`.  Over a chain the arrow fibre is a bordism by
   `FCT.Truss.isBordism_of_generators`, with uniqueness of singular lifts from constructibility.
-* **`FCT.Mesh.ETrs`**: the fundamental truss of a closed `n`-mesh bundle over a posetal base, an
-  `n`-truss bundle over the fundamental poset of the base (`FCT.Truss.Tower`).  Over the point,
+* **`FCT.Mesh.ETrs`**: the entrance path truss of a closed `n`-mesh bundle over a posetal base, an
+  `n`-truss bundle over the entrance path poset of the base (`FCT.Truss.Tower`).  Over the point,
   `ETrs` of a closed `n`-mesh is an `n`-truss over the point.
 
 The closed case is a narrowing: DD's construction applies to all 1-mesh bundles.  For open ends
-the walls of the outer interval sheets are realization bounds rather than cuts.
+the walls of the outer interval sheets are framing bounds rather than cuts.
 -/
 
 @[expose] public section
@@ -47,7 +47,7 @@ section Instances
 
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
 
-/-- The fundamental poset of a posetal stratification. -/
+/-- The entrance path poset of a posetal stratification. -/
 instance FPos.instPartialOrder [h : Fact (IsEntrAntisymm τ)] : PartialOrder (FPos τ) :=
   FPos.partialOrder h.out
 
@@ -91,7 +91,7 @@ lemma cut_injective' {b : B} {s : S} (hb : σ b = s) {j k : ℕ} (hj : j < F.ncu
 
 variable [Fact (IsEntrAntisymm σ)]
 
-/-- The projection of fundamental posets, by the base label. -/
+/-- The projection of entrance path posets, by the base label. -/
 def fproj : FPos F.tot →o FPos σ where
   toFun t := ⟨t.1.1, by
     obtain ⟨p, hp⟩ := t.2
@@ -101,7 +101,7 @@ def fproj : FPos F.tot →o FPos σ where
 
 @[simp] lemma fproj_val (t : FPos F.tot) : (F.fproj t).1 = t.1.1 := rfl
 
-/-- The fibre of the fundamental poset over a base stratum. -/
+/-- The fibre of the entrance path poset over a base stratum. -/
 abbrev Fib (x : FPos σ) : Type v := {e : FPos F.tot // F.fproj e = x}
 
 variable {F} {x : FPos σ}
@@ -349,7 +349,7 @@ theorem closureMeets_iff_intRel (hF : F.IsClosedBundle) {x y : FPos σ}
     · show F.tot ⟨(b₀, y'), hy'⟩ = (y.1, k')
       simp [tot, hb₀y, hy'k]
 
-/-! ### The fundamental 1-truss bundle -/
+/-! ### The entrance path 1-truss bundle -/
 
 /-- Singular sheets have unique singular lifts, by constructibility. -/
 lemma Fib.uniq (hF : F.IsBundle) {x y : FPos σ} (hxy : x ≤ y) (a : F.Fib x)
@@ -382,7 +382,7 @@ lemma isBordism_self (x : FPos σ) :
     rw [Fib.le_iff, Fib.eq a, Fib.eq b, closureMeets_same_iff (Fib.nonempty a) (Fib.nonempty b)]
 
 variable (F) in
-/-- The fundamental 1-truss bundle of a family whose formal entrance paths over each base step are
+/-- The entrance path 1-truss bundle of a family whose formal entrance paths over each base step are
 bordisms, and whose singular sheets have unique singular lifts. -/
 def entrBundleOf (hstep : ∀ x y : FPos σ, ClosureMeets σ x.1 y.1 →
       IsBordism (F.fibStr x) (F.fibStr y) (fun a b ↦ ClosureMeets F.tot a.1.1 b.1.1))
@@ -413,13 +413,13 @@ theorem isBordism_step (hF : F.IsClosedBundle) {x y : FPos σ} (hxy : ClosureMee
     hmono h0 htop _ hR
 
 variable (F) in
-/-- **The fundamental 1-truss bundle** of a closed 1-mesh bundle over a posetal base
-(DD Constr 4.2.11). -/
+/-- **The entrance path 1-truss bundle** of a closed 1-mesh bundle over a posetal base
+(DD Constr 4.74). -/
 def entrBundle (hF : F.IsClosedBundle) : Truss.Bundle (FPos σ) (FPos F.tot) :=
   F.entrBundleOf (fun _ _ ↦ isBordism_step hF) (fun _ _ hxy ↦ Fib.uniq hF.1 hxy)
 
 variable (F) in
-/-- The fundamental 1-truss bundle of any family over a base whose fundamental poset is discrete,
+/-- The entrance path 1-truss bundle of any family over a base whose entrance path poset is discrete,
 for instance the point. -/
 def entrBundleDisc (hdisc : ∀ x y : FPos σ, x ≤ y → x = y) :
     Truss.Bundle (FPos σ) (FPos F.tot) :=
@@ -447,10 +447,10 @@ def entrBundleDisc (hdisc : ∀ x y : FPos σ, x ≤ y → x = y) :
 
 end MeshFamily
 
-/-! ### The fundamental truss functor on objects -/
+/-! ### The entrance path truss functor on objects -/
 
-/-- **The fundamental truss** `ETrs` of a closed `n`-mesh bundle over a posetal base
-(DD Def 4.2.12): the tower of fundamental 1-truss bundles of its stages. -/
+/-- **The entrance path truss** `ETrs` of a closed `n`-mesh bundle over a posetal base
+(DD Def 4.76): the tower of entrance path 1-truss bundles of its stages. -/
 def ETrs : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
     [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.IsClosedTower →
     Truss.Tower n (PartOrd.of (FPos σ))

@@ -14,14 +14,15 @@ with singular limits. The closed case is `FCT.Mesh.MeshTower.etrsPullIso`.
   bundles and of truss towers pull back along compatible base maps.
 * **`FCT.Mesh.MeshTower.isBundleTower_pull`**, `hasSingularLimits_pull`, `regEndsMono_pull`:
   inductive pullbacks keep bundle towers, singular limits and monotone open ends.
-* **`FCT.Mesh.MeshFamily.pullIsoGen`**, **`FCT.Mesh.MeshTower.etrsPullIsoGen`**: the fundamental
-  truss of the inductive pullback of a mesh tower is the pullback of its fundamental truss.
+* **`FCT.Mesh.MeshFamily.pullIsoGen`**, **`FCT.Mesh.MeshTower.etrsPullIsoGen`**: the entrance path
+  truss of the inductive pullback of a mesh tower is the pullback of its entrance path truss.
 * **`FCT.Mesh.etrsConservOver_refine`**: conservativity after refinement. Let a base be
   refined by a stratification with a cellular model. Two mesh bundle towers over the base with
-  singular limits and isomorphic fundamental trusses (the second with monotone open ends below
+  singular limits and isomorphic entrance path trusses (the second with monotone open ends below
   the top) have isomorphic pullbacks to the refinement. This is the first half of the reduction of
-  conservativity over admitting a regular cell refinement bases to cellular bases. The second half, descending the
-  isomorphism of pullbacks along the identity of the space to the original towers, is
+  conservativity over bases admitting a regular cell refinement to cellular bases. The second
+  half, descending the isomorphism of pullbacks along the identity of the space to the original
+  towers, is
   `FCT.Mesh.etrsConservOver_of_refine` in `FCT.Realization.PullbackDescent`.
 -/
 
@@ -144,7 +145,7 @@ theorem le_of_entr_pullback_gen {x' y' : FPos σ'} (hxy : x' ≤ y') (a : (F.pul
   exact hsub a b ((hR₂' a b).2 h)
 
 include hF hF' in
-/-- **Arrow fibres of the pullback agree with those of `F`**, for families with fundamental truss
+/-- **Arrow fibres of the pullback agree with those of `F`**, for families with entrance path truss
 bundles. -/
 theorem entr_pullback_iff_gen {t u : FPos (F.pullback hG hσ).tot} :
     Entr (F.pullback hG hσ).tot t.1 u.1 ↔
@@ -155,7 +156,7 @@ theorem entr_pullback_iff_gen {t u : FPos (F.pullback hG hσ).tot} :
     (y' := (F.pullback hG hσ).fproj u) h₁ ⟨t, rfl⟩ ⟨u, rfl⟩ h₂
 
 /-- **`ETrs` respects pullbacks**, for families with entrance path truss bundles: the total
-fundamental poset of the pullback is the pullback of the fundamental 1-truss bundle of `F`. -/
+entrance path poset of the pullback is the pullback of the entrance path 1-truss bundle of `F`. -/
 def pullIsoGen :
     FPos (F.pullback hG hσ).tot ≃o Bundle.PullTotal (F.entrBundleGen hF) (fmap hG hσ) where
   toFun t := ⟨((F.pullback hG hσ).fproj t, ⟨(g t.1.1, t.1.2), by
@@ -223,7 +224,7 @@ theorem regEndsMono_pull : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
         (MeshFamily.tot_pullbackMap (F := F) (hG := hG) (hσ := hσ))⟩
 
 /-- **`ETrs` of an inductive pullback** of a general mesh tower, over an identification `β` of
-the base with a poset mapping to the old base compatibly with the induced map of fundamental
+the base with a poset mapping to the old base compatibly with the induced map of entrance path
 posets. -/
 def etrsPullIsoGenAux : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] →
@@ -247,8 +248,8 @@ variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (Is
   {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'} [Fact (IsEntrAntisymm σ')]
 
 /-- **`ETrs` preserves pullbacks of general mesh towers** (DD arXiv:2112.14700, Rmk 4.79): the
-fundamental truss of the inductive pullback of a mesh tower with entrance path truss bundles is the
-pullback of its fundamental truss along the induced map of fundamental posets. -/
+entrance path truss of the inductive pullback of a mesh tower with entrance path truss bundles is the
+pullback of its entrance path truss along the induced map of entrance path posets. -/
 def etrsPullIsoGen {n : ℕ} (T : MeshTower n σ) (hΦ : T.HasEntrBundles) {G : B' → B}
     (hG : Continuous G) {g : S' → S} (hσ : ∀ b', σ (G b') = g (σ' b'))
     (hΦ' : (T.pull hG hσ).HasEntrBundles) :
@@ -262,9 +263,9 @@ end MeshTower
 
 /-! ### conservativity after refinement -/
 
-/-- **conservativity after refinement to a cellular base.** Let `c` refine the base
+/-- **Conservativity after refinement to a cellular base.** Let `c` refine the base
 stratification `τ` (`τ = g ∘ c`) and have a cellular model. Mesh bundle towers over `τ` with
-singular limits, with isomorphic fundamental trusses over the identity, the second with monotone
+singular limits, with isomorphic entrance path trusses over the identity, the second with monotone
 open ends below the top, have isomorphic pullbacks to `c`. -/
 theorem etrsConservOver_refine {n : ℕ} {X : Type u} [TopologicalSpace X] {I J : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {c : X → J} [Fact (IsEntrAntisymm c)] {g : J → I}
