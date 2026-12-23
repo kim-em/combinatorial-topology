@@ -4,6 +4,20 @@ public import FCT.Realization.General
 
 /-!
 # Mesh realizations of general truss towers are mesh bundles
+
+Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.52 and Constr 4.2.71
+(the mesh realization of a general truss is an `n`-mesh, respectively an `n`-mesh bundle);
+`docs/ReferenceResults.md` row DD8.
+
+* **`MeshFamily.isBundle_genStage`**: the realization of a closed 1-truss bundle restricted to old
+  elements is a 1-mesh bundle when singular lifts of old singular elements over the old base are
+  old.  Constructibility is read through the partial cellular model of the total space: formal
+  entrance paths are the order of the closed bundle, where singular lifts are unique.
+* **`up_mem_stage`**: in a completed stage the singular lift of an old singular element over an
+  old base point is old, by the bordism condition of the truss bundle.
+* **`isBundle_stageMesh`**, **`isBundleTower_CMshGenAux`**, **`isBundleTower_CMshGen`**,
+  **`isBundleTower_CMshGenOver`**: mesh realizations of general truss towers are mesh bundle
+  towers.
 -/
 
 @[expose] public section

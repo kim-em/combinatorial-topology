@@ -6,6 +6,29 @@ public import FCT.Mesh.Unibranch
 
 /-!
 # Fundamental truss bundles of general 1-mesh bundles
+
+Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.11 (fundamental 1-truss
+bundles) and Def 4.2.12, for general (open, closed or mixed) 1-mesh bundles;
+`docs/ReferenceResults.md` row DD6.
+
+The sheets of a 1-mesh bundle `F` with singular limits are sheets of its fibrewise
+compactification `F.compact` (F2, `image_tot_eq_image_compact`), which is a closed 1-mesh bundle
+(`IsBundle.compact`), and formal entrance paths between them are the same
+(**`MeshFamily.closureMeets_compact_iff`**).  So the fibres of the fundamental poset of `F` are
+those of `F.compact` with the new frame ends removed (`fibCompact`, `exists_fibCompact`), and the
+step bordisms of `F` are restrictions of those of `F.compact`:
+
+* **`FCT.Truss.IsBordism.restrictTo`**: a bordism restricts to sub-1-trusses omitting only
+  singular elements, provided singular elements of the source land in the target subtruss.  Here
+  this is constructibility of `F`: the lift in `F.compact` of an old singular sheet is the shift of
+  its lift in `F`.
+* **`MeshFamily.isBordism_step_of_isBundle`**, generalizing `closureMeets_iff_intRel` and
+  `isBordism_step` to open ends; **`MeshFamily.isFund_of_isBundle`**: every 1-mesh bundle with
+  singular limits has a fundamental 1-truss bundle (`MeshFamily.fundBundleGen`), in particular
+  every 1-mesh bundle over a unibranch base (**`isFund_of_isUnibranch`**, by F2's
+  `IsBundle.hasSingularLimits_of_isUnibranch`).
+* **`MeshTower.hasFund_of_isBundleTower`**: `ETrsGen` applies to mesh bundle towers whose stages
+  have singular limits.
 -/
 
 @[expose] public section
@@ -101,7 +124,8 @@ theorem entr_compact {t u : S × ℕ} (_ht : (F.tot ⁻¹' {t}).Nonempty) (h : E
     Entr F.compact.tot (F.shift t) (F.shift u) := by
   induction h with
   | refl => exact .refl
-  | tail _ hs ih => exact ih.tail ((closureMeets_compact_iff hs.nonempty_left hs.nonempty_right).1 hs)
+  | tail _ hs ih =>
+    exact ih.tail ((closureMeets_compact_iff hs.nonempty_left hs.nonempty_right).1 hs)
 
 variable [Fact (IsEntrAntisymm σ)]
 
@@ -179,7 +203,8 @@ theorem isBordism_step_of_isBundle (hF : F.IsBundle) (hL : F.HasSingularLimits) 
       obtain ⟨i, hi, hi'⟩ := hsing
       rw [hpc]
       refine ⟨F.loNew (F.tot p).1 + i, ?_, ?_⟩
-      · show F.loNew (F.tot p).1 + i < F.loNew (F.tot p).1 + F.ncut (F.tot p).1 + F.hiNew (F.tot p).1
+      · show F.loNew (F.tot p).1 + i <
+          F.loNew (F.tot p).1 + F.ncut (F.tot p).1 + F.hiNew (F.tot p).1
         omega
       · change (F.tot p).2 + 2 * F.loNew (F.tot p).1 = _; omega
     obtain ⟨uc, -, huniqc⟩ := hFc.1.constructible x.1 y.1 (.single hxy) pc hpx hsingc
