@@ -1,8 +1,8 @@
-# Judging demos in VS Code: a click-through for R3, R4 and R6
+# Judging demos in VS Code: a click-through for R3, R4, R6, R7 and the braided module
 
 This is the click path for PLAN §11.1 item 1 (read an existing proof as diagrams) and item 4 (edit
-a proof from the diagram panel) on Kim's Hopf-algebra proofs R3 and R6 and the module-object proof
-R4. Every file below is ready; nothing has to be typed except where a step says so. What each
+a proof from the diagram panel) on Kim's Hopf-algebra proofs R3, R6 and R7, the module-object proof
+R4 and the braided module test derived from R4 and R5. Every file below is ready; nothing has to be typed except where a step says so. What each
 step should show is checked headlessly by `diagram/widget/test/protocol.mjs` (part `demos`, the
 panel's server calls and the typed errors) and `widget/test/browser.mjs` (the real InfoView in
 Chromium, clicking the buttons). If VS Code shows something else, that is a finding.
@@ -143,6 +143,73 @@ branch. Here the marker is a step of the left block, so Insert writes block step
    `diagram_close` still closes the goal.
 5. The readable form is `Tests/Demos/R6.lean`, where both contractions are
    `lhs apply (HopfObj.antipode_right A)`.
+
+## 4. R7 `HopfObj.antipode_comul₂` (Mathlib: 52 lines, 14 slices)
+
+### Read (`Tests/Demos/ReadR7.lean`)
+
+1. Put the cursor on line 126, `rw [← BraidedCategory.hexagon_reverse_assoc, …`.
+2. The reader shows `tactic block, lines 108–159 (18 steps)`; the current one is
+   `slice_lhs 6 10 => …`. Before, the left side has the boxes
+   `Δ, Δ, Δ, 𝒮, (β_ A A).hom, (β_ A A).hom, μ, 𝒮, μ`; after,
+   `Δ, Δ, Δ, 𝒮, μ, (β_ A A).hom, 𝒮, μ`: the *reverse* hexagon read backwards fused the two
+   crossings into one crossing of `q₂` with `p₂ · S q₁`. The second and fourth steps
+   (`slice_lhs 7 8`, `slice_lhs 9 10`) are marked *(structural only)*.
+3. Scroll to `slice_lhs 3 7 => …` (line 134, with `rw [antipode_right]` on line 138): the
+   contraction of `p₂ S q₁`. After it the left side is `Δ, Δ, ε, η, (β_ A A).hom, 𝒮, μ`.
+
+### Edit as a readable script (`Tests/Demos/EditR7.lean`)
+
+The same proof as `Tests/Demos/R7.lean`, with the marker as a step of the `antipode_comul₂` block.
+
+1. Put the cursor on line 88, `diagram? [HopfObj.antipode_left A, HopfObj.antipode_right A]`.
+   The editor shows the left side `Δ, Δ, Δ, 𝒮, 𝒮, μ, (β_ A A).hom, μ` (top to bottom).
+2. Click the third `Δ`, ctrl-click the first `𝒮`, ctrl-click the first `μ`:
+   `Selected lhs layers {3, 4, 6}` (this is `p₂ S q₁`). The first offered step is
+   `lhs apply (HopfObj.antipode_right A)`, with **Insert step**. `antipode_left` is not offered:
+   the antipode is on the right port.
+3. Invalid edit: change line 89 to `lhs apply (HopfObj.antipode_left A)`. Lean reports
+   `diagram [select/no-match]: no occurrence of the source of (HopfObj.antipode_left A) on lhs`,
+   `no occurrence of Δ ≫ 𝒮 ▷ A ≫ μ that can be exposed by exchanges of independent layers`.
+   Ctrl+Z.
+4. Click **Insert step**, then delete the old line 89 below the marker; delete the marker to
+   finish. The checks at the bottom stay green.
+
+## 5. The braided module (PLAN §8.4, derived from R4 and R5)
+
+`Tests/Demos/BraidedModule.lean` is the script; `Tests/Demos/EditBraidedModule.lean` is the same
+script with the R5 morphism law of `Tests/Demos/R5.lean` copied in (as
+`R5_tensorHom_mul_hom_explicit`), so that both panes are in one file. Open it, then
+View → Editor Layout → Split Down, so the file is shown twice: use the top pane for the R5 law
+and the bottom pane for the action equation. The InfoView follows the pane with the cursor.
+
+### The R5 pane: the morphism law of `h = f ⊗ₘ g`
+
+1. Put the cursor on line 47, `diagram? [braiding_naturality_right, braiding_naturality_left]`.
+   The crossing of the multiplication has been expanded (`tensorμ_unfold`); the right side has
+   the boxes `f, g, f, g, (β_ W Y).hom, μ, μ`.
+2. Click the second `f` (layer 3), ctrl-click the crossing (layer 5):
+   `Selected rhs layers {3, 5}`. The first offered step is `rhs apply braiding_naturality_right`:
+   `f` slides up through the crossing. (The first `g`, layer 2, with the crossing offers
+   `rhs apply braiding_naturality_left`, the next line of the script.)
+3. Invalid edit (no symmetry): change line 48 to `rhs apply braiding_inv_naturality_right`. Lean
+   reports `diagram [select/no-match]: no occurrence of the source of
+   braiding_inv_naturality_right on rhs`: the crossing is `β`, not `β⁻¹`. Ctrl+Z.
+
+### The action pane: the action equation
+
+1. In the other pane, put the cursor on line 78, `diagram? [ModObj.assoc_flip X]`. The editor
+   shows the action goal: the left side `μ, f ⊗ₘ g, γ`; the right side
+   `(αₗ (A ⊗ B) (A ⊗ B) X).hom, f ⊗ₘ g, f ⊗ₘ g, γ, γ` (`h` has just been exchanged past the
+   inner action).
+2. Click the right side's fourth box, shift-click the fifth: `Selected rhs layers 4..5`. The
+   offered step is the tactic `action_rw rhs [ModObj.assoc_flip X] at 4 5`; the next script
+   line, `rhs apply (ModObj.assoc_flip X)`, is its block form. (The panel writes no block steps
+   for action goals, as in R4.)
+3. Read on: `rhs collect scalars`, then the multiplication of `A' ⊗ B'` is written out
+   (`tensor_mul_def`, the shuffle with the crossing `β_ B' A'`), and
+   `rhs apply ← (R5_tensorHom_mul_hom_explicit f g) under action` moves `h` through it, using the
+   law of the R5 pane. `close` closes the action equation.
 
 ## What is and is not checked
 
