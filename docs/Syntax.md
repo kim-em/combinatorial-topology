@@ -343,9 +343,14 @@ diagrams (atoms identified up to reducible defeq):
 * `planar`: equality in the free monoidal category on the atoms, that is, up to structural
   isomorphisms and interchange of independent layers, including components with no wires
   between them, which pass each other on either side (`Diagram.Decide.Planar`: `decEquiv_spec`,
-  `nf_eq_iff`, `not_equiv_of_refutes`). This is complete: when `normalize planar` fails, the
-  message says the sides differ in the free monoidal category. The Lean equation may still hold
-  by relations between the atoms.
+  `nf_eq_iff`, `not_equiv_of_refutes`). This is complete up to the cap below: when
+  `normalize planar` fails with a refutation, the sides differ in the free monoidal category.
+  The Lean equation may still hold by relations between the atoms. `decide` and
+  `normalize planar` first run two polynomial checks (`Diagram.Decide.PlanarFast`): equal
+  exchange normal forms prove the goal, and different readings in the free symmetric monoidal
+  category refute it (`not_equiv_of_refutesSym`). Only when neither applies is the class
+  searched, and a class of more than 2000 diagrams is inconclusive (`unsupported/decide`), not
+  refuted.
 * `braided`: when both sides are braids, composites of crossings of single strands of either
   sign after crossings of compound strands are expanded by the hexagons, equality in the braid
   group `B_n`, which is equality in the free braided monoidal category
