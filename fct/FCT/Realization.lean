@@ -42,6 +42,10 @@ public import FCT.Realization.HomLiftOpen
 public import FCT.Realization.HomContractOpen
 public import FCT.Realization.HomWeakEquiv
 public import FCT.Realization.HomSpec
+public import FCT.Realization.TowerDuality
+public import FCT.Realization.MeshDuality
+public import FCT.Realization.MeshCells
+public import FCT.Realization.HomCrsDeg
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/
