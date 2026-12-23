@@ -6,6 +6,7 @@ public import FCT.Coarsening.JoinMesh
 public import FCT.Coarsening.JoinBundle
 public import FCT.Coarsening.JoinTower
 public import FCT.Coarsening.Coarsest
+public import FCT.Coarsening.CoarsestMesh
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
 Chapter 5, §5.2, AMS numbering). -/

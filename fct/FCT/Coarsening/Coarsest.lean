@@ -30,11 +30,9 @@ is levelwise and the size is the total number of strata (**`exists_isCoarsest_pi
 
 ## Narrowing
 
-Thm 5.2.23 for `n`-meshes needs that the refining meshes of a tame stratification are closed
-under mesh joins (Key Lemma 5.2.13).  Here that is a hypothesis.  The join of two 1-mesh bundles
-is a family of 1-meshes with the joined stratification (`MeshJoin.T_eq_iff_family`), and a 1-mesh
-bundle over a unibranch base join (`MeshJoin.isBundle_family`), but the tower recursion is not yet
-proved.
+Here join closure is a hypothesis.  For closed `n`-meshes it is Key Lemma 5.2.13
+(`NMesh.exists_isJoinTower`), and Thm 5.2.23 for closed `n`-meshes is
+`NMesh.exists_coarsest_closedMesh` (FCT/Coarsening/CoarsestMesh.lean).
 -/
 
 @[expose] public section
