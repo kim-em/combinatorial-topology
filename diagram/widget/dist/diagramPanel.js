@@ -1803,6 +1803,7 @@ function DiagramEditor(props) {
   const [error, setError] = React3.useState();
   const [sel, setSel] = React3.useState();
   const [cands, setCands] = React3.useState();
+  const [rejected, setRejected] = React3.useState([]);
   const [status, setStatus] = React3.useState("");
   const [lastEdit, setLastEdit] = React3.useState();
   const [unlicensed, setUnlicensed] = React3.useState();
@@ -1843,11 +1844,13 @@ function DiagramEditor(props) {
     setUnlicensed(void 0);
     if (!sel || !scene) {
       setCands(void 0);
+      setRejected([]);
       return;
     }
     let cancelled = false;
     const g = scene.goals[sel.goal];
     setCands(void 0);
+    setRejected([]);
     rs.call(NS + "rpcSuggest", {
       protocol: PROTOCOL_VERSION,
       goals: props.goals,
@@ -1858,6 +1861,7 @@ function DiagramEditor(props) {
     }).then((r) => {
       if (cancelled) return;
       setCands(r.candidates);
+      setRejected(r.rejected ?? []);
       if (r.error) setStatus(r.error);
     }).catch((e) => {
       if (!cancelled) setStatus(errMsg2(e));
@@ -2070,6 +2074,33 @@ function DiagramEditor(props) {
           a.goal
         ] }, a.index)) })
       ] }, k)) }),
+      cands && rejected.length > 0 && /* @__PURE__ */ jsxs3("div", { className: "diagram-rejected", "data-testid": "rejected", style: { marginTop: 6 }, children: [
+        /* @__PURE__ */ jsx3("div", { style: { fontSize: 11, opacity: 0.8 }, children: "Rejected (not inserted; the source is unchanged):" }),
+        /* @__PURE__ */ jsx3("ul", { style: { margin: "2px 0" }, children: rejected.map((r, k) => /* @__PURE__ */ jsxs3(
+          "li",
+          {
+            className: "diagram-rejected-move",
+            "data-code": r.code,
+            "data-tactic": r.tactic,
+            "data-kind": r.action.kind,
+            "aria-disabled": "true",
+            style: { marginBottom: 4, opacity: 0.55 },
+            children: [
+              /* @__PURE__ */ jsx3("code", { style: { textDecoration: "line-through" }, children: props.block && r.block ? r.block : r.tactic }),
+              /* @__PURE__ */ jsxs3("div", { style: { marginLeft: 16 }, className: "diagram-rejected-reason", children: [
+                /* @__PURE__ */ jsxs3("code", { children: [
+                  "[",
+                  r.code,
+                  "]"
+                ] }),
+                " ",
+                r.message
+              ] })
+            ]
+          },
+          k
+        )) })
+      ] }),
       /* @__PURE__ */ jsxs3("div", { style: { marginTop: 6 }, children: [
         /* @__PURE__ */ jsx3("button", { disabled: busy || !lastEdit, onClick: undo, "data-testid": "undo", children: "Undo last step" }),
         /* @__PURE__ */ jsx3("span", { className: "diagram-status", "data-testid": "status", style: { marginLeft: 8 }, children: status })

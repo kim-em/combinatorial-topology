@@ -541,6 +541,25 @@ a terminal; delete the marker line to finish.
 
 Each candidate is checked as its tactic line (§3), which is what the block lowers the step to.
 
+A rule candidate that does not check is not dropped silently. When it is a near miss (a marker
+rule that does not elaborate in the goal's context, or a rule whose source has as many layers as
+the selection; for a registered law, only when its atoms match the selected ones), the panel
+lists it under the checked candidates, greyed out and with no Insert button, together with the
+code of §4 for the first failure and a short message. The panel reads the code from the
+diagnosis of the rule against the selection, layer by layer:
+
+| First failure | Code | Example (`widget/test/fixtures/Rejected.lean`) |
+|---|---|---|
+| a class instance of the rule that the context lacks | `rule/unlicensed` | R1: `` `SymmetricCategory.symmetry X (𝟙_ C)` requires `SymmetricCategory C`, which `BraidedCategory C` does not provide `` |
+| a selected layer whose atom does not unify with the rule's | `select/no-match` | `` layers 1..2 do not match the source of … : layer 2 is `…`, where the source has `…` `` |
+| over an action, a layer `c ⊴ₗ t` whose `t` unifies but whose strand `c` does not | `select/no-match` | R4: `` … layer 3, `A ⊴ₗ γ`, acts with `A` on the strand, where the source needs `B` `` |
+| all atoms unify, one at another relative wire | `type/port` | R6: `` `HopfObj.antipode_left A` expects port 1 of `𝒮` at wire 1, found wire 2 `` |
+| a Prop hypothesis of the rule left open | `rule/side-condition` | `side condition of {rule} not discharged: {goal}` |
+
+Otherwise the code is the one the check's error names, or the one its text describes. The
+diagnosis never edits the source, and `rpcPrepareEdit` checks every step again and refuses one
+that does not check.
+
 In an action block the block steps are `exchange … past`, `collect scalars`, `apply … under
 action`, `exchange under action`, `apply` and `exchange at` (`actionBlockSteps`). A move has
 several renderings, from the most readable to the most explicit:

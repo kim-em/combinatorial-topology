@@ -37,6 +37,9 @@ interface EditAction {
 interface CheckResult { tactic: string; ok: boolean; error?: string; after: GoalScene[] }
 /** `block`: the same step in the conventional block grammar, if it has one. */
 interface Candidate { action: EditAction; result: CheckResult; block?: string }
+/** A move that does not check: the line that was tried (`block`: as a block step, for display
+ * only) and why, with its `docs/Syntax.md` error code.  It is shown greyed out, never inserted. */
+interface Rejected { action: EditAction; tactic: string; block?: string; code: string; message: string }
 interface PlannedEdit {
   protocol: number; tactic: string; edit: TextDocumentEdit; newSelection: LspRange
   insertedRange: LspRange; insertedText: string
@@ -382,6 +385,7 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   const [error, setError] = React.useState<string | undefined>()
   const [sel, setSel] = React.useState<Selection | undefined>()
   const [cands, setCands] = React.useState<Candidate[] | undefined>()
+  const [rejected, setRejected] = React.useState<Rejected[]>([])
   const [status, setStatus] = React.useState<string>('')
   const [lastEdit, setLastEdit] = React.useState<PlannedEdit | undefined>()
   // a refused move that needs structure the goal does not have (`rule/unlicensed`)
@@ -415,17 +419,19 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   // Ask for checked candidates whenever the selection changes.
   React.useEffect(() => {
     setUnlicensed(undefined)
-    if (!sel || !scene) { setCands(undefined); return }
+    if (!sel || !scene) { setCands(undefined); setRejected([]); return }
     let cancelled = false
     const g = scene.goals[sel.goal]
     setCands(undefined)
-    rs.call<any, { candidates: Candidate[]; error?: string }>(NS + 'rpcSuggest', {
+    setRejected([])
+    rs.call<any, { candidates: Candidate[]; rejected?: Rejected[]; error?: string }>(NS + 'rpcSuggest', {
       protocol: PROTOCOL_VERSION, goals: props.goals, marker: props.marker, goalIndex: sel.goal,
       fingerprint: g.fingerprint,
       selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire },
     }).then(r => {
       if (cancelled) return
       setCands(r.candidates)
+      setRejected(r.rejected ?? [])
       if (r.error) setStatus(r.error)
     }).catch(e => { if (!cancelled) setStatus(errMsg(e)) })
     return () => { cancelled = true }
@@ -552,6 +558,19 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
             </div>
           </li>)}
         </ul>}
+        {cands && rejected.length > 0 && <div className="diagram-rejected" data-testid="rejected" style={{ marginTop: 6 }}>
+          <div style={{ fontSize: 11, opacity: 0.8 }}>
+            Rejected (not inserted; the source is unchanged):</div>
+          <ul style={{ margin: '2px 0' }}>
+            {rejected.map((r, k) => <li key={k} className="diagram-rejected-move" data-code={r.code}
+                data-tactic={r.tactic} data-kind={r.action.kind} aria-disabled="true"
+                style={{ marginBottom: 4, opacity: 0.55 }}>
+              <code style={{ textDecoration: 'line-through' }}>{props.block && r.block ? r.block : r.tactic}</code>
+              <div style={{ marginLeft: 16 }} className="diagram-rejected-reason">
+                <code>[{r.code}]</code> {r.message}</div>
+            </li>)}
+          </ul>
+        </div>}
         <div style={{ marginTop: 6 }}>
           <button disabled={busy || !lastEdit} onClick={undo} data-testid="undo">Undo last step</button>
           <span className="diagram-status" data-testid="status" style={{ marginLeft: 8 }}>{status}</span>

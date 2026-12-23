@@ -761,12 +761,75 @@ async function ismooth(lean) {
   await checkReplay(lean, doc, 'InternalSmooth')
 }
 
+/** Rejected moves (PLAN §11.1 item 4): a rule that does not check comes back among the rejected
+ * candidates with its `docs/Syntax.md` code and a message, the server refuses to plan its edit,
+ * and the source is unchanged.  Fixture `widget/test/fixtures/Rejected.lean`. */
+async function rejected(lean) {
+  console.log('Rejected moves: explained, never inserted')
+  const doc = new Doc(lean, join(here, 'fixtures', 'Rejected.lean'))
+  await doc.open()
+  assert.deepEqual(lean.errors(doc.uri), [], 'the fixture elaborates')
+  const orig = doc.text
+  const explain = async (needle, selection, tactic, code, message) => {
+    const p = await doc.panelAt(needle)
+    const s = await doc.scene(p)
+    const g = s.goals[0]
+    const r = await doc.call(p.pos, NS + 'rpcSuggest', {
+      protocol: P, goals: p.goals, marker: p.marker, goalIndex: 0, fingerprint: g.fingerprint, selection,
+    })
+    const rj = r.rejected.find(x => x.tactic === tactic)
+    assert.ok(rj, `no rejected ${tactic}; got ${JSON.stringify(r.rejected)}`)
+    assert.equal(rj.code, code, JSON.stringify(rj))
+    assert.equal(rj.message, message)
+    assert.ok(!r.candidates.some(c => c.result.tactic === tactic), 'a rejected move is not a checked candidate')
+    await expectReject(doc.call(p.pos, NS + 'rpcPrepareEdit', {
+      protocol: P, docVersion: s.docVersion, goals: p.goals, marker: p.marker, goalIndex: 0,
+      fingerprint: g.fingerprint, action: rj.action,
+    }), `the rejected \`${tactic}\``)
+    assert.equal(doc.text, orig, 'the source is unchanged')
+    log(`✓ [${code}] ${tactic}: ${message}`)
+    return r
+  }
+  // R6: the antipode on the wrong port; the right one is still offered first
+  const r6 = await explain('diagram? [HopfObj', { side: 'lhs', layers: [1, 3, 4] },
+    'diagram_rw lhs [HopfObj.antipode_left A] at {1, 3, 4}', 'type/port',
+    '`HopfObj.antipode_left A` expects port 1 of `𝒮` at wire 1, found wire 2')
+  assert.equal(r6.candidates[0].result.tactic, 'diagram_rw lhs [HopfObj.antipode_right A]')
+  // R1: erasing a double braid needs a symmetry; reported once, not once per direction
+  const r1 = await explain('diagram? [Symmetric', { side: 'lhs', layers: [1, 2] },
+    'diagram_rw lhs [SymmetricCategory.symmetry X (𝟙_ C)] at 1 2', 'rule/unlicensed',
+    '`SymmetricCategory.symmetry X (𝟙_ C)` requires `SymmetricCategory C`, which `BraidedCategory C` does not provide')
+  assert.equal(r1.rejected.filter(x => x.code === 'rule/unlicensed').length, 1)
+  // R4: the module law meets the inner action on the wrong strand
+  await explain('diagram? [ModObj', { side: 'rhs', layers: [3, 4] },
+    'action_rw rhs [ModObj.assoc_flip M] at 3 4', 'select/no-match',
+    'layers 3..4 do not match the source of `ModObj.assoc_flip M`: layer 3, `A ⊴ₗ γ`, acts with `A` on the strand, where the source needs `B`')
+  assert.deepEqual(lean.errors(doc.uri), [], 'the fixture still elaborates')
+}
+
+/** A registered law under the action is offered by the palette whatever the rest of the document
+ * holds (`Diagram.Widget.withCheckOptions`): the R4 block built from a marker with no rules, its
+ * `close` still failing while the steps are inserted.  Fixture `widget/test/fixtures/RegistryR4.lean`. */
+async function registryR4(lean) {
+  console.log('R4 from the registry alone, in a block that does not close yet')
+  const doc = new Doc(lean, join(here, 'fixtures', 'RegistryR4.lean'))
+  await doc.open()
+  await doc.step({ side: 'rhs', layers: [3] }, 'rhs exchange f past (A ⊴ₗ γ)', true)
+  await doc.step(['rhs', 4, 5], 'rhs apply ModuleObject.assoc_flip', true)
+  await doc.step(['lhs', 1, 2], 'lhs collect scalars', true)
+  await doc.step({ side: 'lhs', layers: [1, 2], scalar: 1 }, 'lhs apply MonHom.mul_hom under action', true)
+  await doc.step({ side: 'lhs', layers: [1], scalar: 1 }, 'lhs exchange under action', true)
+  await doc.setText(doc.text.replace(/\n *diagram\?[^\n]*/, ''))
+  assert.deepEqual(lean.errors(doc.uri), [], 'the block closes')
+}
+
 const lean = new LeanServer(pkg, { log: process.env.LSP_LOG === '1' })
 try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
-  const parts = { r3, r4, r1, r3p, blockR3, blockR4, demos, reader, replace, view, iedit, imoves, ismooth }
+  const parts = { r3, r4, r1, r3p, blockR3, blockR4, demos, reader, replace, view, iedit, imoves, ismooth,
+    rejected, registryR4 }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {
