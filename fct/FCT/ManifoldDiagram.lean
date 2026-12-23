@@ -30,5 +30,35 @@ public import FCT.ManifoldDiagram.TameStar
 public import FCT.ManifoldDiagram.TameOne
 public import FCT.ManifoldDiagram.BoxStar
 public import FCT.ManifoldDiagram.TameCone
+public import FCT.ManifoldDiagram.CellDiagram
+public import FCT.ManifoldDiagram.CapTangle
 
-/-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
+/-!
+# Manifold diagrams and tame tangles (MD arXiv:2208.13758)
+
+Dorn–Douglas, *Manifold diagrams and tame tangles*, cited by its arXiv numbering.  Stratified
+trusses are labelled snoc towers `LSTower B n P`, with faces ordered generic `≤` special.  Main
+results and their exact scope:
+
+* **MD Thm. 2.3.3 (open case), `IsNormalizedOf.isCombMDiag_iff`** (`TameCone`): for
+  `f : Z (Fin.last n) → I` with `[Fact (IsEntrAntisymm f)]` and `N` a normalized stratified truss of
+  `f` with respect to an *open* refining mesh (`IsNormalizedOf True Z f N`),
+  `N.IsCombMDiag ↔ ∀ z, IsTameFramedConicalAt Z f z`, in every dimension `n`.  Tame framed
+  conicality (`TameConical`) is MD Defn. 2.1.3 restated with mesh data, the reading of MD
+  Rmk. 2.1.9 used by the proof.  The direction combinatorial ⇒ framed conical also holds for plain
+  framed conicality: `NMesh.framedConicalAt_of_isCombMDiag` (`CellConical`).  Not covered: the
+  closed (compact) case.
+* **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
+  (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
+  `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
+  the combinatorial statement; the comparison with tame tangles (MD Thm. 3.1.25) is not formalised.
+  Positive examples with a nonempty link sphere: `Torus.isTangleTruss_planar_cap`,
+  `Torus.isTangleTruss_planar_cup` (`CapTangle`).
+* Combinatorial conicality: `isCombConicalAt_iff` (cone criterion) and `isCubeCone_iff` (splitting
+  off the maximal cube factor) in `Basic`.
+* **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
+  coarsenings and degeneracies, closed facets as duals of open cones, and a counterexample to
+  MD's `NF((T, g)†) = NF(T, g)†` (`LSTower.not_nf_dual_rsrConst`).  Combinatorial cell diagrams
+  and MD Obs. 2.4.12 are not formalised: with coarsening normal forms on closed trusses the
+  observation needs `NF` read as the dual (degeneracy) normal form.
+-/
