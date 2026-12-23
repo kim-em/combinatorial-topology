@@ -73,8 +73,10 @@ All paths below are relative to that folder. The panels are:
 
 ### Edit as a readable script (`Tests/Demos/EditBlockR3.lean`)
 
-The same proof as `Tests/Demos/R3.lean`: one `diagram conventional using HopfMonoid` block per
-branch. Here the marker is a step of the left block, so Insert writes block steps.
+The branches of `Tests/Demos/R3.lean`, as one `diagram conventional using HopfMonoid` block per
+branch after `diagram_convolution around f` (`R3.lean` itself is one block, with `convolution
+inverses around f` and its two cases). Here the marker is a step of the left block, so Insert
+writes block steps.
 
 1. Put the cursor on line 38 (the marker, inside the block).
 2. Click `Δ`, then shift-click `μ`. The note *Block steps (the marker is inside `diagram
@@ -114,7 +116,7 @@ branch. Here the marker is a step of the left block, so Insert writes block step
 4. Click **Insert** on `action_exchange rhs at 3`, then delete the old line 50 below the
    marker. The proof checks.
 5. The readable form is `Tests/Demos/R4.lean`: action-mode blocks that name no layer, e.g.
-   `rhs exchange f past (A ⊴ₗ γ[B,M])`, `lhs collect scalars`,
+   `rhs exchange f past (A ⊴ₗ γ[B,M])`, `rhs collect scalars f f`,
    `lhs apply (IsMonHom.mul_hom f) under action`. The editor writes no block steps for action
    goals yet, so these lines are typed.
 

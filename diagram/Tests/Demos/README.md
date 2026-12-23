@@ -37,5 +37,8 @@ marker is a no-op.
   `widget/test/fixtures/BlockR3.lean`).
   Block steps exist for monoidal and bicategory goals only: in an action block (R4, the braided
   module) the panel offers no step, and the action-mode commands are typed.
-- A block has no insertion step. R1 and `AntipodeUnique.lean` insert an inverse pair or a
-  counit/unit pair with `diagram_insert … above/below t` (a named pattern) before the block.
+- R1 and `AntipodeUnique.lean` are single blocks: they insert an inverse pair or a counit/unit
+  pair with the block step `insert ← r above/below (t)` (a named pattern). R3 is one block
+  whose `convolution inverses around f` has the cases `left` and `right`, and R4's `mul_smul`
+  follows the §8.4 sketch (`reassociate action`, `collect scalars f f`). The editor panel does
+  not offer these steps; they are typed.

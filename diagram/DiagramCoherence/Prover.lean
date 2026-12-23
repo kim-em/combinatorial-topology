@@ -134,6 +134,21 @@ private def fTensorHom (x : Ctx) (f g : FHom) : FHom :=
   { e := mkApp6 (hc x "tensor") f.src g.src f.tgt g.tgt f.e g.e,
     src := fTensor x f.src g.src, tgt := fTensor x f.tgt g.tgt }
 
+/-- Do two formal objects agree (syntactically, or up to reducible unfolding)?  Formal objects
+are built by `liftObj`, so objects that the goal identifies only by unfolding an instance (the
+self-action `c ⊙ₗ d`, which is `c ⊗ d` by `selfLeftAction`, is read as the atom `of (c ⊙ₗ d)`)
+lift to different formal objects, and a formal composite across them would be ill typed. -/
+private def fSame (X Y : Expr) : MetaM Bool := do
+  if X == Y then return true
+  withReducible <| isDefEq X Y
+
+/-- `f ≫ g` of formal morphisms, if the ends meet (`fSame`). -/
+private def fCompM (x : Ctx) (f g : FHom) : MetaM (Option FHom) := do
+  unless ← fSame f.tgt g.src do
+    trace[Diagram.coherence] "formal ends do not meet: {f.tgt} vs {g.src}"
+    return none
+  return some (fComp x f g)
+
 /-- Unfold an instance `inst : MonoidalCoherence X Y` to its `iso` field. -/
 private def cohIsoOf (inst : Expr) : MetaM (Option Expr) := do
   let inst' ← withReducibleAndInstances <| whnf inst
@@ -152,7 +167,7 @@ mutual
       if n == nmComp && Ctx.at e 1 x.cs then
         let some f ← liftHom? x (e.getArg! 5) | return none
         let some g ← liftHom? x (e.getArg! 6) | return none
-        return some (fComp x f g)
+        fCompM x f g
       else if n == nmWL && Ctx.at e 2 x.st then
         let some f ← liftHom? x (e.getArg! 6) | return none
         return some (fWL x (liftObj x (e.getArg! 3)) f)
@@ -171,7 +186,8 @@ mutual
         let some g ← liftHom? x (e.getArg! 8) | return none
         let some i ← cohIsoOf (e.getArg! 6) | return none
         let some (c, _) ← liftIso? x i | return none
-        return some (fComp x f (fComp x c g))
+        let some cg ← fCompM x c g | return none
+        fCompM x f cg
       else return none
     | some n, 5 =>
       if !Ctx.at e 1 x.cat then return none
@@ -207,7 +223,9 @@ mutual
     else if n == nmIsoTrans && k == 7 && Ctx.at i 1 x.cat then
       let some (f, f') ← liftIso? x (i.getArg! 5) | return none
       let some (g, g') ← liftIso? x (i.getArg! 6) | return none
-      return some (fComp x f g, fComp x g' f')
+      let some fg ← fCompM x f g | return none
+      let some gf ← fCompM x g' f' | return none
+      return some (fg, gf)
     else if n == nmIsoSymm && k == 5 && Ctx.at i 1 x.cat then
       let some (f, f') ← liftIso? x (i.getArg! 4) | return none
       return some (f', f)
@@ -225,7 +243,14 @@ mutual
       return some (fTensorHom x f g, fTensorHom x f' g')
     else if n == nmCohIso && k == 5 && Ctx.at i 1 x.cat then
       let some i' ← cohIsoOf (i.getArg! 4) | return none
-      liftIso? x i'
+      -- The instance may be one for other (only definitionally equal) ends, such as
+      -- `MonoidalCoherence.refl (c ⊗ d)` found for `c ⊗ d` and the self-action `c ⊙ₗ d`.
+      let some (h, h') ← liftIso? x i' | return none
+      unless (← fSame h.src (liftObj x (i.getArg! 2))) &&
+          (← fSame h.tgt (liftObj x (i.getArg! 3))) do
+        trace[Diagram.coherence] "coherence instance for other ends: {h.src} → {h.tgt}"
+        return none
+      return some (h, h')
     else return none
 end
 
@@ -510,6 +535,9 @@ def proveStr (x : Ctx) (X Y s t : Expr) : MetaM (Option Expr) := do
   if s == t then return some (bRefl x X Y s)
   let some s' ← liftHom? x s | return none
   let some t' ← liftHom? x t | return none
+  unless (← fSame s'.src (liftObj x X)) && (← fSame s'.tgt (liftObj x Y)) do
+    trace[Diagram.coherence] "formal ends are not those of the gap: {s'.src} → {s'.tgt}"
+    return none
   unless s'.src == t'.src && s'.tgt == t'.tgt do
     trace[Diagram.coherence] "ends differ: {s'.src} → {s'.tgt} vs {t'.src} → {t'.tgt}"
     return none

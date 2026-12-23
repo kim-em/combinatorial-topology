@@ -90,18 +90,18 @@ The derived baselines are one-line term proofs that call the R0 copies of R4 and
 | R2 | `Bimon.one_comul` | 1 / 0 | 1 / 0 | `R2.lean`:40 | 4 | 16 | 0 / 0 | 2 / 1 | 21 |
 | R2 | `Bimon.mul_counit` | 1 / 0 | 1 / 0 | `R2.lean`:48 | 4 | 16 | 0 / 0 | 2 / 1 | 15 |
 | R2 | `Bimon.compatibility` | 1 / 0 | 1 / 0 | `R2.lean`:62 | 4 | 26 | 0 / 0 | 2 / 1 | 43 |
-| R3 | `HopfObj.hom_antipode` | 25 / 10 | 11 / 0 | `R3.lean`:41 | 13 | 59 | 0 / 0 | 6 / 3 | 59 |
-| R4 | `Mod.scalarRestriction (field one_smul)` | 2 / 0 | 4 / 0 | `R4.lean`:40 | 5 | 22 | 0 / 0 | 2 / 1 | 51 |
-| R4 | `Mod.scalarRestriction (field mul_smul)` | 8 / 4 | 4 / 0 | `R4.lean`:50 | 7 | 41 | 0 / 0 | 2 / 3 | 150 |
-| R4 | `Mod.scalarRestriction_hom` | 4 / 0 | 5 / 0 | `R4.lean`:71 | 7 | 51 | 0 / 0 | 1 / 2 | 50 |
+| R3 | `HopfObj.hom_antipode` | 25 / 10 | 11 / 0 | `R3.lean`:43 | 12 | 54 | 0 / 0 | 6 / 3 | 59 |
+| R4 | `Mod.scalarRestriction (field one_smul)` | 2 / 0 | 4 / 0 | `R4.lean`:42 | 5 | 22 | 0 / 0 | 2 / 2 | 51 |
+| R4 | `Mod.scalarRestriction (field mul_smul)` | 8 / 4 | 4 / 0 | `R4.lean`:52 | 7 | 42 | 0 / 0 | 2 / 4 | 411 |
+| R4 | `Mod.scalarRestriction_hom` | 4 / 0 | 5 / 0 | `R4.lean`:73 | 7 | 51 | 0 / 0 | 1 / 2 | 56 |
 | R6 | `HopfObj.mul_antipode₁` | 9 / 4 | 5 / 0 | `R6.lean`:56 | 5 | 23 | 0 / 0 | 3 / 1 | 63 |
 | R6 | `HopfObj.mul_antipode₂` | 80 / 22 | 10 / 0 | `R6.lean`:76 | 11 | 60 | 0 / 1 | 9 / 1 | 295 |
 | R6 | `HopfObj.mul_antipode` | 16 / 0 | 9 / 0 | `R6.lean`:92 | 16 | 67 | 0 / 0 | 9 / 3 | 259 |
 | R7 | `HopfObj.antipode_comul₁` | 7 / 3 | 5 / 0 | `R7.lean`:57 | 6 | 28 | 0 / 0 | 4 / 1 | 62 |
 | R7 | `HopfObj.antipode_comul₂` | 52 / 14 | 11 / 0 | `R7.lean`:78 | 12 | 81 | 0 / 1 | 10 / 1 | 282 |
 | R7 | `HopfObj.antipode_comul` | 14 / 0 | 7 / 0 | `R7.lean`:95 | 15 | 62 | 0 / 0 | 8 / 3 | 184 |
-| R1 | `braiding_leftUnitor_aux₂` | 14 / 1 | 5 / 0 | `R1.lean`:40 | 6 | 56 | 0 / 0 | 4 / 1 | 59 |
-| R1 | `braiding_leftUnitor` | 1 / 0 | 2 / 0 | `R1.lean`:48 | 3 | 11 | 0 / 0 | 1 / 1 | 21 |
+| R1 | `braiding_leftUnitor_aux₂` | 14 / 1 | 5 / 0 | `R1.lean`:39 | 6 | 58 | 0 / 0 | 4 / 1 | 53 |
+| R1 | `braiding_leftUnitor` | 1 / 0 | 2 / 0 | `R1.lean`:47 | 3 | 11 | 0 / 0 | 1 / 1 | 18 |
 | R5 | `MonoidalCategory.tensor_associativity` | 7 / 0 | 3 / 0 | `R5.lean`:53 | 8 | 63 | 0 / 0 | 6 / 1 | 227 |
 | R5 | `MonObj.Mon_tensor_mul_assoc` | 7 / 4 | 3 / 0 | `R5.lean`:69 | 7 | 27 | 0 / 0 | 5 / 1 | 280 |
 | R5 | `MonObj.instIsMonHomTensorHom (field one_hom)` | 2 / 1 | 3 / 0 | `R5.lean`:110 | 4 | 17 | 0 / 0 | 2 / 1 | 48 |
@@ -112,13 +112,13 @@ The derived baselines are one-line term proofs that call the R0 copies of R4 and
 | R8 | `HopfObj.antipode_antipode` | 8 / 0 | 7 / 0 | `R8.lean`:39 | 12 | 53 | 0 / 0 | 5 / 3 | 36 |
 | DerivedBraidedModule | `tensor_one_def` | 4 / 0 | 16 / 0 | `BraidedModule.lean`:54 | 1 | 1 | 0 / 0 | 1 / 0 | 2 |
 | DerivedBraidedModule | `tensor_mul_def` | 4 / 0 | 16 / 0 | `BraidedModule.lean`:59 | 1 | 1 | 0 / 0 | 1 / 0 | 3 |
-| DerivedBraidedModule | `mul_smul` | 4 / 0 | 16 / 0 | `BraidedModule.lean`:68 | 13 | 174 | 0 / 0 | 5 / 2 | 771 |
-| DerivedBraidedModule | `one_smul` | 4 / 0 | 16 / 0 | `BraidedModule.lean`:84 | 8 | 80 | 0 / 0 | 4 / 1 | 133 |
+| DerivedBraidedModule | `mul_smul` | 4 / 0 | 16 / 0 | `BraidedModule.lean`:68 | 13 | 174 | 0 / 0 | 5 / 4 | 771 |
+| DerivedBraidedModule | `one_smul` | 4 / 0 | 16 / 0 | `BraidedModule.lean`:84 | 8 | 80 | 0 / 0 | 4 / 2 | 133 |
 | DerivedBraidedModule | `braidedModule` | 4 / 0 | 16 / 0 | `BraidedModule.lean`:95 | 3 | 21 | 0 / 0 | 0 / 0 | — |
-| DerivedAntipodeUnique | `antipode_unique` | 4 / 0 | 11 / 0 | `AntipodeUnique.lean`:45 | 10 | 54 | 0 / 0 | 8 / 1 | 94 |
-| DerivedAntipodeUnique | `antipode_unique_conv` | 4 / 0 | 11 / 0 | `AntipodeUnique.lean`:58 | 8 | 33 | 0 / 0 | 3 / 2 | 23 |
+| DerivedAntipodeUnique | `antipode_unique` | 4 / 0 | 11 / 0 | `AntipodeUnique.lean`:44 | 10 | 58 | 0 / 0 | 8 / 1 | 93 |
+| DerivedAntipodeUnique | `antipode_unique_conv` | 4 / 0 | 11 / 0 | `AntipodeUnique.lean`:57 | 8 | 33 | 0 / 0 | 3 / 2 | 18 |
 
-A script counts its `diagram conventional using …` header lines and one line per step, including `close`; it replaces the layer tactics of the re-proof by the grammar of `docs/Syntax.md` §1, with no numeric layer range. R4 uses the action-mode commands (`exchange f… past`, `collect scalars`, `… under action`), as its re-proof now does; `Pos / tie` counts the `#k` tie-breaks (R6 `mul_antipode₂`: `apply (MonObj.mul_assoc A) #1`; R7 `antipode_comul₂`: `at (Δ[A] ≫ A ◁ Δ[A]) #2`). Outside the blocks: R1 and the uniqueness test insert material whose source has no layers with `diagram_insert … above/below t` (a named pattern; the block has no insertion step), and the braided module restates its self-action goal with the action operations by one `show` line before its action-mode block. The braided module rows include its two definitional unfoldings of the tensor monoid (`tensor_one_def`, `tensor_mul_def`); the R5 morphism laws it uses are counted under R5.
+A script counts its `diagram conventional using …` header lines and one line per step, including `close`; it replaces the layer tactics of the re-proof by the grammar of `docs/Syntax.md` §1, with no numeric layer range. R4 uses the action-mode commands (`exchange f… past`, `reassociate action`, `collect scalars f f`, `… under action`) of the §8.4 sketch; R3 is one block whose `convolution inverses around f` has the cases `left` and `right`, each folding `f` through `Δ` or `μ` by `fold`. `Pos / tie` counts the `#k` tie-breaks (R6 `mul_antipode₂`: `apply (MonObj.mul_assoc A) #1`; R7 `antipode_comul₂`: `at (Δ[A] ≫ A ◁ Δ[A]) #2`). R1 and the uniqueness test insert material whose source has no layers by the block step `insert … above/below (t)` (a named pattern). Outside the blocks the braided module restates its self-action goal with the action operations by one `show` line before its action-mode block. The braided module rows include its two definitional unfoldings of the tensor monoid (`tensor_one_def`, `tensor_mul_def`); the R5 morphism laws it uses are counted under R5.
 
 ## 2. Reader checklist (§11.1 item 6)
 
@@ -127,7 +127,7 @@ Each line is the step a reader should find; the theorem is the one the step cite
 | Question | Item | Script line | Theorem |
 |---|---|---|---|
 | Crossing direction | R2: the middle crossing of the four-strand shuffle is the positive `(β_ M M).hom`, folded into `tensorμ M M M M` | `Demos/R2.lean:64` | `Diagram.Conventional.tensorμ_unfold` |
-| Crossing direction | R1: the inserted pair is `β_X𝟙 ≫ β_X𝟙⁻¹`; the hexagon, read backwards, folds the two positive crossings into `β_X(𝟙⊗𝟙)` | `Demos/R1.lean:43` | `BraidedCategory.braiding_tensor_right_hom` |
+| Crossing direction | R1: the inserted pair is `β_X𝟙 ≫ β_X𝟙⁻¹`; the hexagon, read backwards, folds the two positive crossings into `β_X(𝟙⊗𝟙)` | `Demos/R1.lean:42` | `BraidedCategory.braiding_tensor_right_hom` |
 | Crossing direction | R5 morphism law: `f` and then `g` slide up through the positive crossing `β_ W Y` by braiding naturality | `Demos/R5.lean:95` | `BraidedCategory.braiding_naturality_right` |
 | Crossing direction | braided module: `h ⊗ h` moves through the crossing `β_ B A` of the multiplication of `A ⊗ B` by the R5 law | `Demos/BraidedModule.lean:77` | `Diagram.Demos.R5.tensorHom_mul_hom_explicit` |
 | Crossing direction | R7: the two crossings come right-then-left, so the *reverse* hexagon, read backwards, fuses them into one crossing of `q₂` with `p₂ ⊗ q₁` | `Demos/R7.lean:81` | `BraidedCategory.hexagon_reverse` |
@@ -135,8 +135,8 @@ Each line is the step a reader should find; the theorem is the one the step cite
 | Crossing direction | R7: the result exposes the order `Δ ≫ β ≫ (𝒮 ⊗ 𝒮)` | `Demos/R7.lean:95` | `HopfObj.antipode_comul` |
 | Crossing direction | R6: the *forward* hexagon, read backwards, fuses the two crossings into one crossing of `x₂` with `y₁ ⊗ y₂` | `Demos/R6.lean:80` | `BraidedCategory.hexagon_forward` |
 | Crossing direction | R6: the result exposes the order `(𝒮 ⊗ 𝒮) ≫ β ≫ μ` | `Demos/R6.lean:92` | `HopfObj.mul_antipode` |
-| Antipode application | R3 left branch: `Δ ≫ 𝒮 ▷ B ≫ μ` after `f` slid through `Δ` | `Demos/R3.lean:46` | `HopfObj.antipode_left` |
-| Antipode application | R3 right branch: `Δ ≫ A ◁ 𝒮 ≫ μ` after `f` slid through `μ` | `Demos/R3.lean:52` | `HopfObj.antipode_right` |
+| Antipode application | R3 left branch: `Δ ≫ 𝒮 ▷ B ≫ μ` after `f` slid through `Δ` | `Demos/R3.lean:48` | `HopfObj.antipode_left` |
+| Antipode application | R3 right branch: `Δ ≫ A ◁ 𝒮 ≫ μ` after `f` slid through `μ` | `Demos/R3.lean:53` | `HopfObj.antipode_right` |
 | Antipode application | R7 `antipode_comul₁`: `S p · q` after the bimonoid fold | `Demos/R7.lean:60` | `HopfObj.antipode_left` |
 | Antipode application | R7 `antipode_comul₂`: `p₂ S q₁` (antipode on the right port) | `Demos/R7.lean:85` | `HopfObj.antipode_right` |
 | Antipode application | R7 `antipode_comul₂`: `p₁ S q₂` | `Demos/R7.lean:89` | `HopfObj.antipode_right` |
@@ -147,10 +147,10 @@ Each line is the step a reader should find; the theorem is the one the step cite
 | Antipode application | R6: `antipode_left` on `y₁ S y₂` is refused | `Demos/R6.lean:169` | `HopfObj.antipode_left` |
 | Antipode application | R8: `Δ ≫ 𝒮 ▷ A ≫ μ` after the commutativity move and the R6 fold | `Demos/R8.lean:45` | `HopfObj.antipode_left` |
 | Antipode application | R8: the commutativity move `μ = β ≫ μ` (hypothesis `comm`), without which the R6 fold has no occurrence | `Demos/R8.lean:43` | `comm` |
-| Role of f (R4) | the restricted action is `f ⊵ₗ M ≫ γ[B,M]`: `f` changes scalars before the `B`-action | `Demos/R4.lean:62` | `Mod.scalarRestriction` |
-| Role of f (R4) | `mul_smul`, right side: the outer `f` is exchanged past the inner action | `Demos/R4.lean:52` | `MonoidalLeftAction.action_exchange` |
-| Role of f (R4) | `mul_smul`, left side: the two copies of `f` are combined, under the action, by multiplicativity | `Demos/R4.lean:55` | `IsMonHom.mul_hom` |
-| Role of f (R4) | `one_smul`: `f` preserves the unit | `Demos/R4.lean:43` | `IsMonHom.one_hom` |
-| Role of f (R4) | `scalarRestriction_hom`: `f` is exchanged past `B ⊴ₗ g`, then `g` is a `B`-module map | `Demos/R4.lean:77` | `IsModHom.smul_hom` |
+| Role of f (R4) | the restricted action is `f ⊵ₗ M ≫ γ[B,M]`: `f` changes scalars before the `B`-action | `Demos/R4.lean:64` | `Mod.scalarRestriction` |
+| Role of f (R4) | `mul_smul`, right side: the outer `f` is exchanged past the inner action | `Demos/R4.lean:54` | `MonoidalLeftAction.action_exchange` |
+| Role of f (R4) | `mul_smul`, left side: the two copies of `f` are combined, under the action, by multiplicativity | `Demos/R4.lean:58` | `IsMonHom.mul_hom` |
+| Role of f (R4) | `one_smul`: `f` preserves the unit | `Demos/R4.lean:45` | `IsMonHom.one_hom` |
+| Role of f (R4) | `scalarRestriction_hom`: `f` is exchanged past `B ⊴ₗ g`, then `g` is a `B`-module map | `Demos/R4.lean:79` | `IsModHom.smul_hom` |
 | Role of f (R4) | braided module: `h = f ⊗ₘ g` plays the role of `f`, exchanged past the inner action | `Demos/BraidedModule.lean:73` | `MonoidalLeftAction.action_exchange` |
 

@@ -178,6 +178,51 @@ example : MulSmul f M := by
       close  -- coherence/failed: the scalars still differ
   exact mul_smul f M
 
+/-! ### The §8.4 R4 sketch: `reassociate action`, `collect scalars f f`, and `close` up to
+interchange inside the scalars -/
+
+example : MulSmul f M := by
+  unfold MulSmul
+  diagram conventional using ModuleObject
+    rhs exchange f past (A ⊴ₗ γ[B,M])
+    rhs reassociate action
+    rhs apply (ModObj.assoc_flip M)
+    rhs collect scalars f f
+    lhs apply (IsMonHom.mul_hom f) under action
+    close
+
+/--
+error: diagram [select/no-match]: no collectable range of scalars of rhs carries f f f
+-/
+#guard_msgs in
+example : MulSmul f M := by
+  unfold MulSmul
+  diagram conventional using ModuleObject
+    rhs exchange f past (A ⊴ₗ γ[B,M])
+    rhs apply (ModObj.assoc_flip M)
+    rhs collect scalars f f f
+    close
+
+/--
+error: diagram [unsupported/insert]: `insert` is not supported in action mode yet
+-/
+#guard_msgs in
+example : MulSmul f M := by
+  unfold MulSmul
+  diagram conventional using ModuleObject
+    lhs insert ← (MonObj.one_mul A) above (μ[A] ⊵ₗ M)
+    close
+
+/--
+error: diagram [unsupported/whisker]: `whisker` is not supported in action mode yet
+-/
+#guard_msgs in
+example : MulSmul f M := by
+  unfold MulSmul
+  diagram conventional using ModuleObject
+    whisker
+    close
+
 end Rejections
 
 section Monoidal

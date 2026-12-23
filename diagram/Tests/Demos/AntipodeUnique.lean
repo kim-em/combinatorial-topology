@@ -22,10 +22,9 @@ pair `ε ≫ η` by `1 ⋆ T` using the hypothesis `hT`, regroup by coassociativ
 contract `S ⋆ 1` using the hypothesis `hS`, and remove the counit and the unit.  The convolution
 form unfolds `Conv.mk` and uses the raw form.
 
-The two insertions are the steps outside the block: a conventional block has no step that
-inserts a rule whose source has no layers (`apply ← (ComonObj.comul_counit A)` is refused with
-`select/no-match`, "has no non-structural layers").  They are `diagram_insert`, placed by the
-named pattern `S`, with no layer number.  Every block step names its law or hypothesis.
+The script is one block.  The two insertions are the block step `insert`, placed by the named
+pattern `S`, with no layer number (`apply ← (ComonObj.comul_counit A)` would be refused: the
+source of a rewrite must have layers).  Every block step names its law or hypothesis.
 -/
 
 @[expose] public section
@@ -43,9 +42,9 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory.{v₁} C] [Braide
 theorem antipode_unique {A : C} [BimonObj A] (S T : A ⟶ A)
     (hS : Δ[A] ≫ S ▷ A ≫ μ[A] = ε[A] ≫ η[A]) (hT : Δ[A] ≫ A ◁ T ≫ μ[A] = ε[A] ≫ η[A]) :
     S = T := by
-  diagram_insert lhs [← ComonObj.comul_counit A] above S  -- Δ ≫ A ◁ ε ≫ S
-  diagram_insert lhs [← MonObj.mul_one A] below S         -- … ≫ A ◁ η ≫ μ
   diagram conventional using Bimonoid
+    lhs insert ← (ComonObj.comul_counit A) above (S)      -- Δ ≫ A ◁ ε ≫ S
+    lhs insert ← (MonObj.mul_one A) below (S)             -- … ≫ A ◁ η ≫ μ
     lhs apply ← hT                                        -- ε ≫ η is 1 ⋆ T
     lhs apply (ComonObj.comul_assoc A)
     lhs apply (MonObj.mul_assoc_flip A)
@@ -97,20 +96,13 @@ cannot be moved out of the way (it consumes an output of the outer `Δ` and feed
 example {A : C} [BimonObj A] (S T : A ⟶ A)
     (hS : Δ[A] ≫ S ▷ A ≫ μ[A] = ε[A] ≫ η[A]) (hT : Δ[A] ≫ A ◁ T ≫ μ[A] = ε[A] ≫ η[A]) :
     S = T := by
-  diagram_insert lhs [← ComonObj.comul_counit A] above S
-  diagram_insert lhs [← MonObj.mul_one A] below S
   fail_if_success
     diagram conventional using Bimonoid
+      lhs insert ← (ComonObj.comul_counit A) above (S)
+      lhs insert ← (MonObj.mul_one A) below (S)
       lhs apply ← hT
       lhs apply hS
       close
-  diagram conventional using Bimonoid
-    lhs apply ← hT
-    lhs apply (ComonObj.comul_assoc A)
-    lhs apply (MonObj.mul_assoc_flip A)
-    lhs apply hS
-    lhs apply (ComonObj.counit_comul A)
-    lhs apply (MonObj.one_mul A)
-    close
+  exact antipode_unique S T hS hT
 
 end Diagram.Demos.AntipodeUnique

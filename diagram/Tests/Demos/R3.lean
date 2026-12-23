@@ -17,12 +17,14 @@ PLAN §8.4 R3: convolution with `f`.  In the left branch slide `f` through `Δ`,
 left antipode law, then preserve `ε`.  In the right branch slide `f` through `μ`, use the right
 law, then preserve `η`.
 
-Only the frozen grammar of `docs/Syntax.md` §1 is used.  The convolution reduction is the
-ordinary tactic `diagram_convolution around f` (PLAN §11.1 item 2 allows ordinary Lean around the
-diagram steps), and each branch is one `diagram conventional` block.  No step names a layer:
-every `apply` is pattern-directed, so the elaborator finds the unique occurrence of the rule's
-source and exposes it by proved interchanges (the selection under whiskering of §8.4).  Each rule
-is the Mathlib theorem in its own direction; `←` marks a fold.
+The script is the interface example of PLAN §8.4 for R3: one block whose step `convolution
+inverses around f` splits the goal into the two convolution branches, `case left` and `case
+right` (`docs/Syntax.md`, "Block commands").  No step names a layer: every `apply` and `fold` is
+pattern-directed, so the elaborator finds the unique occurrence of the rule's source (its target,
+for `fold`) and exposes it by proved interchanges (the selection under whiskering of §8.4).  Each
+rule is the Mathlib theorem in its own direction; `fold r` rewrites by `r` from right to left.
+The sketch's header `using HopfMonoid A, HopfMonoid B` is `using HopfMonoid`: a block names one
+template, whose laws are instantiated by unification.
 -/
 
 @[expose] public section
@@ -39,16 +41,15 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory.{v₁} C] [Braide
 
 theorem hom_antipode {A B : C} [HopfObj A] [HopfObj B] (f : A ⟶ B) [IsBimonHom f] :
     f ≫ 𝒮 = 𝒮 ≫ f := by
-  diagram_convolution around f
-  case left =>                                      -- Δ ≫ (f ≫ 𝒮) ▷ A ≫ B ◁ f ≫ μ = ε ≫ η
-    diagram conventional using HopfMonoid
-      lhs apply ← (IsComonHom.hom_comul f)          -- f ≫ Δ ≫ 𝒮 ▷ B ≫ μ
+  diagram conventional using HopfMonoid
+    convolution inverses around f
+    case left =>                                    -- Δ ≫ (f ≫ 𝒮) ▷ A ≫ B ◁ f ≫ μ = ε ≫ η
+      lhs fold (IsComonHom.hom_comul f)             -- f ≫ Δ ≫ 𝒮 ▷ B ≫ μ
       lhs apply (HopfObj.antipode_left B)           -- f ≫ ε ≫ η
       lhs apply (IsComonHom.hom_counit f)           -- ε ≫ η
       close
-  case right =>                                     -- Δ ≫ f ▷ A ≫ B ◁ (𝒮 ≫ f) ≫ μ = ε ≫ η
-    diagram conventional using HopfMonoid
-      lhs apply ← (IsMonHom.mul_hom f)              -- Δ ≫ A ◁ 𝒮 ≫ μ ≫ f
+    case right =>                                   -- Δ ≫ f ▷ A ≫ B ◁ (𝒮 ≫ f) ≫ μ = ε ≫ η
+      lhs fold (IsMonHom.mul_hom f)                 -- Δ ≫ A ◁ 𝒮 ≫ μ ≫ f
       lhs apply (HopfObj.antipode_right A)          -- ε ≫ η ≫ f
       lhs apply (IsMonHom.one_hom f)                -- ε ≫ η
       close
