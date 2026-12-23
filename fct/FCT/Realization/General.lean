@@ -1150,3 +1150,59 @@ def etrsCMshGenIso {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) :
   etrsCMshGenAuxIso (B := PartOrd.of PUnit.{1}) T _ _ _ _
 
 end FCT.Mesh
+
+/-! ### Checks -/
+
+namespace FCT.Mesh.Tests
+
+open FCT.Truss FCT.Truss.Bundle FCT.Truss.LSTower
+
+/-- A lone regular element, as a tower over the point. -/
+def openOne : Truss.Tower 1 (PartOrd.of PUnit.{1}) :=
+  Tower.ofBundle (B := PartOrd.of PUnit.{1}) (E := PartOrd.of (Coord 1 1))
+    (pointBundle (Coord.str 1 1))
+
+lemma dim_openOne (f : Coord 1 1) : (pointBundle (Coord.str 1 1)).dim f = 1 := by
+  obtain ⟨i⟩ := f
+  obtain rfl : i = 0 := Subsingleton.elim _ _
+  rfl
+
+/-- **A lone regular element realizes to an open interval.** -/
+theorem supp_CMshGen_openOne :
+    ∃ h : ℝ, 0 < h ∧ (CMshGen openOne).1.supp PUnit.unit = Ioo 0 h := by
+  set p := pointBundle (Coord.str 1 1)
+  set q := p.stage (OrderHom.id : PUnit.{1} →o PUnit.{1})
+  set O := range (p.stageIncl OrderHom.id OrderHom.id fun _ ↦ rfl)
+  have hc : ∀ c, (q.fibre c).IsClosed := fun c ↦ p.stage_fibre_isClosed c
+  have hO := isOldPart_stage p (i := OrderHom.id) (r := OrderHom.id) fun _ ↦ rfl
+  have hnew (c : PUnit.{1}) (e : (p.pullback OrderHom.id).CplTot) (he : q.dim e = 0) : e ∉ O := by
+    rintro ⟨f, rfl⟩
+    rw [stage_dim_stageIncl, dim_openOne] at he
+    exact absurd he (by decide)
+  have hb (c : PUnit.{1}) : MeshFamily.bot q c ∉ O := hnew c _ (by
+    rw [dim_mk]; exact ((OneTrussStr.isClosed_iff _).1 (hc c)).1)
+  have ht (c : PUnit.{1}) : MeshFamily.top q c ∉ O := hnew c _ (by
+    rw [dim_mk]; exact ((OneTrussStr.isClosed_iff _).1 (hc c)).2)
+  have h3 (c : PUnit.{1}) : 3 ≤ q.fcard c :=
+    MeshFamily.three_le_fcard hc hO ⟨c, rfl⟩ (.inl (by
+      unfold MeshFamily.loN; split_ifs with h; exacts [absurd h (hb c), rfl]))
+  refine ⟨q.topHeight q.fh (pointModel.{0, 0, 0}.toPCell.φ PUnit.unit), ?_, ?_⟩
+  · rw [ordReal_punit_eq (pointModel.{0, 0, 0}.toPCell.φ PUnit.unit)]
+    unfold Bundle.topHeight
+    rw [AbstractSimplicialComplex.support_vertex, Finset.sum_singleton]
+    simp only [coords, AbstractSimplicialComplex.vertex_val, Finsupp.single_eq_same, one_mul,
+      Bundle.fh, Bundle.fpos_fmax]
+    have := h3 PUnit.unit
+    exact_mod_cast (by omega : 0 < q.fcard PUnit.unit - 1)
+  · ext t
+    refine (MeshFamily.mem_supp_genStage (q := q) (M := pointModel.{0, 0, 0}.toPCell) (O := O)
+      (hc := hc) (hO := hO)).trans ?_
+    simp only [hb, ht, false_and, or_false, mem_Ioo]
+
+/-- `ETrs (CMsh T) ≅ T` for the lone regular element. -/
+example : Tower.Iso (ETrsGen (CMshGen openOne) (hasFund_CMshGen _)) openOne
+    (baseIso (B := PartOrd.of PUnit.{1}) (r := OrderHom.id) (fun _ ↦ rfl)
+      pointModel.{0, 0, 0}.toPCell) :=
+  etrsCMshGenIso _
+
+end FCT.Mesh.Tests
