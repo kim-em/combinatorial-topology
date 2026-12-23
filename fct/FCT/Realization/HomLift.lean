@@ -131,7 +131,7 @@ lemma land_last_family (w : W) {z : P} {v : OrdReal P} (hv : v ∈ spanned (Ici 
     extendCut_last_eq_hi hF' hbs (by
       have := ncut_pos_of_family hF' hβg w (M.φ.symm v); rwa [label_symm M v] at this)]
 
-variable [Nonempty W]
+variable [Nonempty W] [Finite P]
 
 /-- **The family of cut pairs of two families of pullbacks** of a closed 1-mesh bundle, over the
 cellular model of the source base. -/
@@ -145,7 +145,11 @@ def transportFam : Interp.CutFam W P where
     have := ncut_pos_of_family hF' hβg (Classical.arbitrary W) (M.pt z)
     rwa [M.label_pt] at this
   continuousOn_f z _ j hj := (continuousOn_cut_family hF' M hβ hβg z hj).mono fun _ h ↦ h.1
-  continuousOn_g z _ j hj := continuousOn_cut_family hF' M hη hηg z hj
+  continuousOn_g z _ j hj := (continuousOn_cut_family hF' M hη hηg z hj).mono fun _ h ↦ h.1
+  bdd_g z _ j hj ζ₀ := by
+    obtain ⟨B, hB⟩ := Interp.exists_bound_of_continuousOn (isCompact_spanned (Ici z))
+      (continuousOn_cut_family hF' M hη hηg z hj) ζ₀
+    exact ⟨B, hB.mono fun _ h x hx ↦ h x hx.1⟩
   f_lt w z _ _ _ hij hj v hv := lt_cut_family M hβg w hij hj hv
   g_lt w z _ _ _ hij hj v hv := lt_cut_family M hηg w hij hj hv
   land w z _ j hj v hv := by

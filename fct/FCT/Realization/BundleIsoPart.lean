@@ -148,7 +148,7 @@ lemma ncut_comapP {z : P} (hz : z ∈ A) : F'.ncut (N.ι z) = F.ncut ((N.comap h
 
 /-- **The cut pair of two closed 1-mesh bundles over a partial cellular base**: the cuts of the
 first read on the base, and global cuts of the second. -/
-def cutPairP : Interp.CutPair P where
+def cutPairP [Finite P] : Interp.CutPair P where
   A := A
   isLowerSet_A := hA
   n z := F.ncut ((N.comap h).ι z)
@@ -159,6 +159,7 @@ def cutPairP : Interp.CutPair P where
     ((hF.hasSingularLimits.continuousOn_extendCut hj).mono fun x hx ↦ by
       rw [(N.comap h).closure_preimage_label hz]; exact hx.1)
   continuousOn_g z _ j _ := (gc.continuous_g z j).continuousOn
+  bdd_g z _ j _ := Interp.bdd_of_continuousOn (gc.continuous_g z j).continuousOn _
   f_lt z hz i j hij hj v hv := by
     obtain ⟨x, rfl⟩ :=
       (N.comap h).exists_eq_of_cellsOf ((show OrdReal.leastVertex v = z from hv) ▸ hz)
@@ -290,8 +291,8 @@ lemma isCompact_total_inter {F : MeshFamily τ} (hF : F.IsClosedBundle) [T2Space
 variable {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'}
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
   (h : StratHomeo τ τ') (L : LandData F F' h)
-  {P : Type w} [PartialOrder P] {A : Set P} (hA : IsLowerSet A) (N : PCellModel τ' P A)
-  (gc : F'.GlobalCuts N)
+  {P : Type w} [PartialOrder P] [Finite P] {A : Set P} (hA : IsLowerSet A)
+  (N : PCellModel τ' P A) (gc : F'.GlobalCuts N)
 
 lemma cutPairP_f (x : X) {i : ℕ} (hi : i < F.ncut (τ x)) :
     (cutPairP hF hF' h L hA N gc).f (OrdReal.leastVertex ((N.comap h).φ x)) i

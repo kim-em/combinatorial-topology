@@ -490,7 +490,7 @@ lemma ncut_comap (z : P) : F'.ncut (M.ι z) = F.ncut ((M.comap h).ι z) := by
 
 /-- **The cut pair of two closed 1-mesh bundles with isomorphic fundamental 1-truss bundles**, over
 the cellular model of the base of the second. -/
-def cutPair : Interp.CutPair P where
+def cutPair [Finite P] : Interp.CutPair P where
   A := univ
   isLowerSet_A := isLowerSet_univ
   n z := F.ncut ((M.comap h).ι z)
@@ -499,9 +499,12 @@ def cutPair : Interp.CutPair P where
   n_pos z _ := (minH_maxH_of_closed hF.2 ((M.comap h).stratum z)).1
   continuousOn_f z _ j hj := (hF.hasSingularLimits.continuousOn_extendCut hj).comp
     (M.comap h).φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv.1
-  continuousOn_g z _ j hj := (hF'.hasSingularLimits.continuousOn_extendCut
+  continuousOn_g z _ j hj := ((hF'.hasSingularLimits.continuousOn_extendCut
     (by rw [ncut_comap h L M]; exact hj)).comp
-    M.φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv
+    M.φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv).mono inter_subset_left
+  bdd_g z _ j hj := Interp.bdd_of_continuousOn ((hF'.hasSingularLimits.continuousOn_extendCut
+    (by rw [ncut_comap h L M]; exact hj)).comp
+    M.φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv) _
   f_lt z _ i j hij hj v hv := by
     have hτ : τ ((M.comap h).φ.symm v) = (M.comap h).ι z := by
       rw [label_symm (M.comap h) v]; exact congrArg _ hv
@@ -623,7 +626,7 @@ lemma isCompact_total {F : MeshFamily τ} (hF : F.IsClosedBundle) [CompactSpace 
 variable {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'}
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
   (h : StratHomeo τ τ') (L : LandData F F' h)
-  {P : Type w} [PartialOrder P] (M : CellModel τ' P)
+  {P : Type w} [PartialOrder P] [Finite P] (M : CellModel τ' P)
 
 /-- The cut pair, read at a point of the base. -/
 lemma cutPair_f (x : X) {i : ℕ} (hi : i < F.ncut (τ x)) :
