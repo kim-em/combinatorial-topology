@@ -569,6 +569,95 @@ theorem genStage_tot (z : (genStage q M O hc hO).total) :
     · exact (hpos _ h1 h2).2.2.1 (by rw [h3, hfe]; exact_mod_cast (by omega))
     · exact (hpos _ h1 h2).2.2.2 (by rw [h3, hfe]; exact_mod_cast (by omega))
 
+omit [Fintype C] [DecidableEq C] [Fintype D] in
+lemma genLabel_injOn : InjOn (genLabel q M O) (O ∩ q.proj ⁻¹' A) := by
+  rintro e ⟨heO, heA⟩ e' ⟨heO', heA'⟩ h
+  simp only [genLabel, Prod.mk.injEq] at h
+  have hc : q.proj e = q.proj e' := M.injOn heA heA' h.1
+  have h2 := h.2
+  rw [← hc] at h2
+  have hl := loN_le (q := q) (O := O) (q.proj e)
+  have h1 : loN q O (q.proj e) = 1 → 1 ≤ q.fpos e := fpos_pos_of_loN heO
+  have h1' : loN q O (q.proj e) = 1 → 1 ≤ q.fpos e' := fun h ↦ fpos_pos_of_loN heO' (hc ▸ h)
+  exact eq_of_fpos_eq hc (by omega)
+
+/-- The point of the restricted realization over a point of `|Δ D|` on an old cell over `A`. -/
+lemma exists_genPt {w : OrdReal D} (hw : OrdReal.leastVertex w ∈ O ∩ q.proj ⁻¹' A) :
+    ∃ z, genPt q M O hc hO z = w := by
+  obtain ⟨heO, heA⟩ := hw
+  set e := OrdReal.leastVertex w
+  set c := q.proj e
+  have hcy : OrdReal.leastVertex (OrdReal.map q.proj w) = c := OrdReal.leastVertex_map _ _
+  obtain ⟨x, hx⟩ : OrdReal.map q.proj w ∈ range M.φ := by
+    rw [M.range_eq]; change OrdReal.leastVertex _ ∈ A; rw [hcy]; exact heA
+  have hcx : OrdReal.leastVertex (M.φ x) = c := by rw [hx, hcy]
+  have hpos := isPositioned_leastVertex hc isHeight_fpos w
+  have hI := height_mem_Icc (p := q) isHeight_fpos w
+  have hbd : q.dim (bot q c) = 0 := by
+    rw [dim_mk]; exact ((OneTrussStr.isClosed_iff _).1 (hc c)).1
+  have htd : q.dim (top q c) = 0 := by
+    rw [dim_mk]; exact ((OneTrussStr.isClosed_iff _).1 (hc c)).2
+  have hbp : q.proj (bot q c) = q.proj e := ((q.fibre c).fmin).2
+  have htp : q.proj (top q c) = q.proj e := ((q.fibre c).fmax).2
+  have hlt : q.fpos e < q.fcard c := fpos_lt (p := q) e
+  have hmem : Bundle.height q.fh w ∈ (genStage q M O hc hO).supp x := by
+    rw [mem_supp_genStage, hcx, hx]
+    refine ⟨?_, ?_⟩
+    · by_cases hb : bot q c ∈ O
+      · rcases hI.1.lt_or_eq with h | h
+        · exact .inl h
+        · exact .inr ⟨hb, h.symm⟩
+      · left
+        have hne : e ≠ bot q c := fun h ↦ hb (h ▸ heO)
+        have h0 : 0 < q.fpos e := by
+          by_contra h0
+          exact hne (eq_of_fpos_eq hbp.symm (by rw [fpos_bot]; omega))
+        have := (hpos _ hbp hbd).2.1 (by
+          change (q.fpos (bot q c) : ℝ) < q.fpos e
+          rw [fpos_bot]; exact_mod_cast h0)
+        rwa [sheetHeight_bot hc hcy] at this
+    · by_cases ht : top q c ∈ O
+      · rcases hI.2.lt_or_eq with h | h
+        · exact .inl h
+        · exact .inr ⟨ht, h⟩
+      · left
+        have hne : e ≠ top q c := fun h ↦ ht (h ▸ heO)
+        have h0 : q.fpos e < q.fcard c - 1 := by
+          by_contra h0
+          exact hne (eq_of_fpos_eq htp.symm (by rw [fpos_top]; omega))
+        have := (hpos _ htp htd).2.2.2 (by
+          change (q.fpos e : ℝ) < q.fpos (top q c)
+          rw [fpos_top]; exact_mod_cast h0)
+        rwa [sheetHeight_top hc hcy] at this
+  refine ⟨⟨(x, Bundle.height q.fh w), hmem⟩, ?_⟩
+  have h : genEmb q M O hc hO ⟨(x, Bundle.height q.fh w), hmem⟩ =
+      realPt q hc (CellModel.ordReal C) w := Subtype.ext (Prod.ext hx rfl)
+  unfold genPt
+  rw [h, ← realHomeo_symm_apply, Homeomorph.apply_symm_apply]
+
+theorem range_genPt : range (genPt q M O hc hO) = cellsOf (O ∩ q.proj ⁻¹' A) := by
+  ext w
+  constructor
+  · rintro ⟨z, rfl⟩
+    obtain ⟨-, h1, h2⟩ := genStage_tot z
+    exact ⟨h1, h2⟩
+  · exact exists_genPt
+
+variable (q M O hc hO) in
+/-- **The restricted realization is a partial cellular model of its total stratification**, by
+the old elements over `A`. -/
+def genCellModel : PCellModel (genStage q M O hc hO).tot D (O ∩ q.proj ⁻¹' A) where
+  φ := genPt q M O hc hO
+  isEmbedding := (realHomeo q hc (CellModel.ordReal C)).isEmbedding.comp isEmbedding_genEmb
+  range_eq := range_genPt
+  ι := genLabel q M O
+  injOn := genLabel_injOn
+  label z := (genStage_tot z).1
+
+@[simp] lemma genCellModel_φ : (genCellModel q M O hc hO).φ = genPt q M O hc hO := rfl
+
+@[simp] lemma genCellModel_ι : (genCellModel q M O hc hO).ι = genLabel q M O := rfl
+
 end MeshFamily
 
 end FCT.Mesh
