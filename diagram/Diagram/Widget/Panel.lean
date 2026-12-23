@@ -90,8 +90,21 @@ structure Candidate where
   block? : Option String := none
   deriving ToJson, FromJson
 
+/-- A rejected near miss (`Diagram.Widget.Edit`, "Rejected candidates"): the move, the line that
+was checked (and its rendering as a block step, for display only), and why it fails.  The panel
+shows it greyed out, with no Insert button; `rpcPrepareEdit` refuses it. -/
+structure RejectedCandidate where
+  action : EditAction
+  tactic : String
+  block? : Option String := none
+  code : String
+  message : String
+  deriving ToJson, FromJson
+
 structure SuggestResponse where
   candidates : Array Candidate
+  /-- The rule candidates that do not check, with the reason (`docs/Syntax.md` §4 codes). -/
+  rejected : Array RejectedCandidate := #[]
   error? : Option String := none
   deriving ToJson, FromJson
 
@@ -138,7 +151,9 @@ def withGoal {α} (goals : Array Widget.InteractiveGoal) (goalIndex : Nat) (mark
     | .error e => return Except.error e
     | .ok rules =>
       let table ← g.mvarId.withContext (ruleTable rules)
-      return .ok (← (k g.mvarId table rules.size).run')
+      -- everything the request elaborates, not only the checked lines, runs without C2's
+      -- auxiliary coherence lemmas (`withCheckOptions`): the palette's own trial rewrites too
+      return .ok (← (withCheckOptions (k g.mvarId table rules.size)).run')
   match r with
   | .ok a => return a
   | .error e => reject e
@@ -186,7 +201,8 @@ def rpcSuggest (p : SuggestParams) : RequestM (RequestTask SuggestResponse) := R
     if fp != p.fingerprint then
       return { candidates := #[], error? := some "the goal changed; refresh the scene" }
     let key := s!"{doc.meta.uri}@{doc.meta.version}@{p.marker.start.line}:{p.marker.start.character}#{p.goalIndex}"
-    let cs ← suggestFor g rules nMarker p.selection (cacheKey? := some key)
+    let all ← suggestAll g rules nMarker p.selection (cacheKey? := some key)
+    let cs := all.checked
     let mode ← goalMode g
     -- over an action, each block step is checked as a step of the enclosing block
     let blocks ← if mode == "action" then
@@ -196,8 +212,16 @@ def rpcSuggest (p : SuggestParams) : RequestM (RequestTask SuggestResponse) := R
           cs.mapM fun (a, r) =>
             if a.kind == "close" then pure none else actionBlockStep? g hdr rules a r
       else pure (cs.map fun (a, _) => blockStepOf a mode rules |>.toOption)
-    return { candidates := (cs.zip blocks).map fun ((a, r), b) =>
-      { action := a, result := r, block? := b } }
+    -- a rejected move is displayed as the step it would be (inside a block: its most explicit
+    -- rendering); it is not checked as such
+    let rejected ← all.rejected.mapM fun (a, r, why) => do
+      let block? ← if mode == "action" then
+          pure (← actionBlockSteps g a rules).back?
+        else pure (a.toBlockStep mode rules).toOption
+      return { action := a, tactic := r.tactic, block?, code := why.code, message := why.message :
+               RejectedCandidate }
+    return { candidates := (cs.zip blocks).map (fun ((a, r), b) =>
+      { action := a, result := r, block? := b }), rejected }
 
 @[server_rpc_method]
 def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := RequestM.asTask do

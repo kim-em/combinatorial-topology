@@ -904,6 +904,45 @@ async function main() {
     assert.equal(ieBody(im.text), ieBody(imReplay), 'the clicked document equals ReplayInternalMoves.lean')
     log('✓ internal editor moves: contract, expand, finish at the target; biased contract, expand, finish at the source; equals the replay')
 
+    // ---- rejected moves: greyed out with the reason, never inserted (PLAN §11.1 item 4) ----
+    console.log('Rejected moves in the real InfoView')
+    const rj = await ed.open(join(here, 'fixtures', 'Rejected.lean'))
+    const rjOrig = rj.text
+    const rejectedMove = async (needle, goalText, choose, tactic, code, reason) => {
+      await show(rj, needle)
+      await waitForText(panel, goalText)
+      await choose()
+      const li = panel.locator(`li.diagram-rejected-move[data-tactic="${tactic}"]`)
+      await li.waitFor({ timeout: 120000 })
+      assert.equal(await li.getAttribute('data-code'), code)
+      await waitForText(li, `[${code}] ${reason}`)
+      assert.equal(await li.locator('button').count(), 0, 'a rejected move has no Insert button')
+      assert.equal(await panel.locator(`button[data-tactic="${tactic}"]`).count(), 0)
+      const opacity = Number(await li.evaluate(e => getComputedStyle(e).opacity))
+      assert.ok(opacity < 1, `greyed out (opacity ${opacity})`)
+      const nEdits = ed.edits.length
+      await li.click()
+      await li.locator('code').first().click()
+      await new Promise(r => setTimeout(r, 500))
+      assert.equal(ed.edits.length, nEdits, 'clicking a rejected move edits nothing')
+      assert.equal(rj.text, rjOrig, 'the source is unchanged')
+      log(`✓ greyed out, no Insert: ${tactic}  [${code}] ${reason}`)
+    }
+    await rejectedMove('diagram? [HopfObj', '(ε ⊗ₘ ε)', () => selectSet('lhs', [1, 3, 4]),
+      'diagram_rw lhs [HopfObj.antipode_left A] at {1, 3, 4}', 'type/port',
+      '`HopfObj.antipode_left A` expects port 1 of `𝒮` at wire 1, found wire 2')
+    // the checked move is still offered next to it
+    await panel.locator('button[data-tactic="diagram_rw lhs [HopfObj.antipode_right A]"]').waitFor({ timeout: 120000 })
+    await page.screenshot({ path: join(outDir, 'rejected-r6.png'), fullPage: true })
+    await rejectedMove('diagram? [Symmetric', 'β_ (𝟙_ C) X', () => select('lhs', 1, 2),
+      'diagram_rw lhs [SymmetricCategory.symmetry X (𝟙_ C)] at 1 2', 'rule/unlicensed',
+      '`SymmetricCategory.symmetry X (𝟙_ C)` requires `SymmetricCategory C`, which `BraidedCategory C` does not provide')
+    await rejectedMove('diagram? [ModObj', 'αₗ A A M', () => select('rhs', 3, 4),
+      'action_rw rhs [ModObj.assoc_flip M] at 3 4', 'select/no-match',
+      'layers 3..4 do not match the source of `ModObj.assoc_flip M`: layer 3, `A ⊴ₗ γ`, acts with `A` on the strand, where the source needs `B`')
+    await page.screenshot({ path: join(outDir, 'rejected-r4.png'), fullPage: true })
+    assert.deepEqual(lean.errors(rj.uri), [], 'the fixture still elaborates')
+
     const hookErrors = consoleErrors.filter(e => /hook|Invalid|Minified React/i.test(e))
     assert.deepEqual(hookErrors, [], 'no React hook errors (single React copy)')
     log(`✓ no React errors in the page console (${consoleErrors.length} other console errors)`)
