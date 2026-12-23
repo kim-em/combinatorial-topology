@@ -491,30 +491,33 @@ lemma ncut_comap (z : P) : F'.ncut (M.ι z) = F.ncut ((M.comap h).ι z) := by
 /-- **The cut pair of two closed 1-mesh bundles with isomorphic fundamental 1-truss bundles**, over
 the cellular model of the base of the second. -/
 def cutPair : Interp.CutPair P where
+  A := univ
+  isLowerSet_A := isLowerSet_univ
   n z := F.ncut ((M.comap h).ι z)
   f z j v := F.extendCut ((M.comap h).ι z) j ((M.comap h).φ.symm v)
   g z j v := F'.extendCut (M.ι z) j (M.φ.symm v)
   n_pos z := (minH_maxH_of_closed hF.2 ((M.comap h).stratum z)).1
-  continuousOn_f z j hj := (hF.hasSingularLimits.continuousOn_extendCut hj).comp
-    (M.comap h).φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv
-  continuousOn_g z j hj := (hF'.hasSingularLimits.continuousOn_extendCut
+  continuousOn_f z _ j hj := (hF.hasSingularLimits.continuousOn_extendCut hj).comp
+    (M.comap h).φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv.1
+  continuousOn_g z _ j hj := (hF'.hasSingularLimits.continuousOn_extendCut
     (by rw [ncut_comap h L M]; exact hj)).comp
     M.φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv
-  f_lt z i j hij hj v hv := by
+  f_lt z _ i j hij hj v hv := by
     have hτ : τ ((M.comap h).φ.symm v) = (M.comap h).ι z := by
       rw [label_symm (M.comap h) v]; exact congrArg _ hv
     rw [extendCut_eq_cut_of_continuousOn (hij.trans hj) hτ,
       extendCut_eq_cut_of_continuousOn hj hτ]
     have := F.cut_lt ((M.comap h).φ.symm v) hij (by rw [hτ]; exact hj)
     rwa [hτ] at this
-  g_lt z i j hij hj v hv := by
+  g_lt z _ i j hij hj v hv := by
     have hτ : τ' (M.φ.symm v) = M.ι z := by rw [label_symm M v]; exact congrArg _ hv
     have hj' : j < F'.ncut (M.ι z) := by rw [ncut_comap h L M]; exact hj
     rw [extendCut_eq_cut_of_continuousOn (hij.trans hj') hτ,
       extendCut_eq_cut_of_continuousOn hj' hτ]
     have := F'.cut_lt (M.φ.symm v) hij (by rw [hτ]; exact hj')
     rwa [hτ] at this
-  land z j hj v hv := by
+  land z _ j hj v hv := by
+    have hv := hv.1
     have hx := mem_closure_symm (M.comap h) hv
     have hx' : h.toHomeomorph ((M.comap h).φ.symm v) ∈
         closure (τ' ⁻¹' {h.lab ((M.comap h).ι z)}) := by
@@ -526,7 +529,8 @@ def cutPair : Interp.CutPair P where
     refine ⟨m, hm, ?_, ?_⟩
     · rw [he, extendCut_self _ hm]
     · rw [he', extendCut_self _ (by rw [ncut_comap h L M]; exact hm)]
-  land_zero z v hv := by
+  land_zero z _ v hv := by
+    have hv := hv.1
     have hx := mem_closure_symm (M.comap h) hv
     have hxs := subset_closure (show (M.comap h).φ.symm v ∈
       τ ⁻¹' {(M.comap h).ι (OrdReal.leastVertex v)} from label_symm _ v)
@@ -540,7 +544,8 @@ def cutPair : Interp.CutPair P where
     · rw [extendCut_zero_eq_lo hF' hy ((minH_maxH_of_closed hF'.2 (M.stratum z)).1),
         extendCut_zero_eq_lo hF' hys
           ((minH_maxH_of_closed hF'.2 (M.stratum (OrdReal.leastVertex v))).1)]
-  land_last z v hv := by
+  land_last z _ v hv := by
+    have hv := hv.1
     have hx := mem_closure_symm (M.comap h) hv
     have hxs := subset_closure (show (M.comap h).φ.symm v ∈
       τ ⁻¹' {(M.comap h).ι (OrdReal.leastVertex v)} from label_symm _ v)
@@ -641,11 +646,11 @@ def kappa (q : F.total) : F'.total :=
     have := q.2
     change q.1.2 ∈ F.supp q.1.1 at this
     rw [supp_eq_cutPair hF hF' h L M] at this
-    exact (cutPair hF hF' h L M).G_mem_Icc rfl this⟩
+    exact (cutPair hF hF' h L M).G_mem_Icc trivial rfl this⟩
 
 lemma continuous_kappa : Continuous (kappa hF hF' h L M) :=
   Continuous.subtype_mk ((h.toHomeomorph.continuous.comp (continuous_fst.comp
-    continuous_subtypeVal)).prodMk ((cutPair hF hF' h L M).continuous_Gp.comp
+    continuous_subtypeVal)).prodMk (((cutPair hF hF' h L M).continuous_Gp rfl).comp
       (((M.comap h).φ.continuous.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
         (continuous_snd.comp continuous_subtypeVal)))) _
 
@@ -668,9 +673,9 @@ lemma height_kappa (q : F.total) :
   have hk := L.ncut x
   refine (height_eq_of_cmp' hk.symm (fun i hi ↦ ?_) (fun i hi ↦ ?_)).symm
   · rw [← cutPair_f hF hF' h L M x hi, ← cutPair_g hF hF' h L M x hi]
-    exact D.lt_iff_lt_G rfl hy (by rw [cutPair_n]; exact hi)
+    exact D.lt_iff_lt_G trivial rfl hy (by rw [cutPair_n]; exact hi)
   · rw [← cutPair_f hF hF' h L M x hi, ← cutPair_g hF hF' h L M x hi]
-    exact D.eq_iff_eq_G rfl hy (by rw [cutPair_n]; exact hi)
+    exact D.eq_iff_eq_G trivial rfl hy (by rw [cutPair_n]; exact hi)
 
 lemma kappa_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'.1.2) :
     (kappa hF hF' h L M q).1.2 < (kappa hF hF' h L M q').1.2 := by
@@ -679,7 +684,7 @@ lemma kappa_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'.
   rw [← hb] at hy'
   change (cutPair hF hF' h L M).G _ q.1.2 < (cutPair hF hF' h L M).G _ q'.1.2
   rw [← hb]
-  exact (cutPair hF hF' h L M).strictMonoOn_G rfl hy hy' hlt
+  exact (cutPair hF hF' h L M).strictMonoOn_G trivial rfl hy hy' hlt
 
 lemma kappa_injective : Function.Injective (kappa hF hF' h L M) := by
   intro q q' he
@@ -698,7 +703,7 @@ lemma kappa_surjective : Function.Surjective (kappa hF hF' h L M) := by
   have hx : h.toHomeomorph x = x' := h.toHomeomorph.apply_symm_apply x'
   have hq' : y' ∈ F'.supp (h.toHomeomorph x) := by rw [hx]; exact hq
   rw [supp_eq_cutPair' hF hF' h L M] at hq'
-  obtain ⟨y, hy, hGy⟩ := (cutPair hF hF' h L M).exists_G_eq rfl hq'
+  obtain ⟨y, hy, hGy⟩ := (cutPair hF hF' h L M).exists_G_eq trivial rfl hq'
   have hyx : y ∈ F.supp x := by rw [supp_eq_cutPair hF hF' h L M]; exact hy
   exact ⟨⟨(x, y), hyx⟩, Subtype.ext (Prod.ext hx hGy)⟩
 
