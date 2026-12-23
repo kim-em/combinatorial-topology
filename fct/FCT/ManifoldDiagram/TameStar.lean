@@ -227,7 +227,7 @@ Rmk. 2.1.9 not formalised here: in every open `n`-mesh refining a posetal `f`, a
 satisfying the cone criterion, the restricted stratification of the shrunk-star submesh is tame
 framed conical at the point over `z`.  MD obtains it from the classifying mesh of the cone truss
 (Obs. 2.3.2); it amounts to a cell-tracking framed chart of the star by an open mesh refining
-`𝕀ᵏ × cone(l)`. -/
+`𝕀ᵏ × cone(l)`.  Proved for `n = 1` in `TameOne` (`hasTameStarCharts_one`). -/
 def HasTameStarCharts (n : ℕ) : Prop :=
   ∀ {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type u} {f : Z (Fin.last n) → I}
     [Fact (IsEntrAntisymm f)] (M : NMesh n) (hO : M.IsOpenTower) (hR : M.Refines Z f)
