@@ -27,7 +27,8 @@ the `:=` that ends its statement to the next command at column 0):
   `action_scalar_rw` list, `diagram_insert`, `diagram_slide`, `diagram_contract_antipode`,
   `diagram_exact`, a block `apply` or `slide`, an ordinary `rw` rule or `exact`, a term proof);
 * structural steps: `diagram_exchange`/`action_exchange`/`action_scalar_exchange`/block
-  `exchange`, `diagram_expand`, `action_collect`, `diagram_convolution`, and the closes;
+  `exchange`, `diagram_expand`, `action_collect`, `diagram_convolution`, block `via` (it cites
+  no law: `decide braided` checks it), and the closes;
 * baseline citations: the lemma names in the baseline's `rw`/`simp`/`simp_rw`/`simp only` lists
   and `exact`/`apply` heads (most are structural bookkeeping: associativity, whiskering);
 * time: `elaborating proof of <decl>` of `lake env lean -Dtrace.profiler=true`, minimum over the
@@ -314,7 +315,7 @@ def bracket_list(line, at):
 
 STRUCT = re.compile(r'\b(diagram_exchange|action_exchange|action_scalar_exchange|diagram_expand|'
                     r'action_collect|diagram_convolution|diagram_close|action_close)\b|'
-                    r'^\s*(?:(?:lhs|rhs)\s+)?(?:exchange|close)\b')
+                    r'^\s*(?:(?:lhs|rhs)\s+)?(?:exchange|close|via)\b')
 
 def moves(ls, mode):
     """(law moves, structural steps, numeric positions, tie-breaks) of a body."""
@@ -472,7 +473,7 @@ def render():
       'i.e. `slice_lhs`/`slice_rhs` plus every numeric layer position (`at i j`, `at i..j`) of '
       'a diagram step; **tie**: occurrence tie-breaks (`occ n`, `#k`, `including t`). '
       '**Moves**: steps that cite a law or hypothesis; **str**: structural steps (exchange, '
-      'expand, collect, convolution reduction, close). **Cit**: lemma names cited by the '
+      'expand, collect, convolution reduction, close, `via`). **Cit**: lemma names cited by the '
       "baseline's `rw`/`simp` lists and `exact`/`apply` (mostly structural bookkeeping).")
     w(f"- **ms**: `elaborating proof of <decl>` (`lake env lean -Dtrace.profiler=true`), minimum "
       f"of {inp['runs']} runs, baseline and re-proof measured in the same session on "
@@ -538,9 +539,10 @@ def render():
       f"{lr['code']} lines with {lr['pos']} positional selectors as re-proofs: "
       f"{round(100 * (lb - lr['code']) / lb)}% fewer lines, so the target "
       f"{'is met' if ok else 'is **not** met'}. "
-      'The saving is not hidden in an opaque tactic: each remaining line is one named law in '
-      'the direction of its Lean theorem (`diagram_contract_antipode` is the one Hopf-specific '
-      'shortcut and cites `antipode_left`/`antipode_right`), and the structural bookkeeping '
+      'The saving is not hidden in an opaque tactic: each remaining step is one named law in '
+      'the direction of its Lean theorem, or a `via` step that writes out the picture a run of '
+      'braided structural moves (naturality of crossings, hexagons, crossings with units) '
+      'reaches, checked by `decide braided`; and the structural bookkeeping '
       'that the baseline spells out (`slice_lhs` ranges, `Category.assoc`, `whisker_exchange`, '
       '`tensorHom_def`) is done by the checked coherence factorisation of every step. The '
       'shared cost of that machinery is in §1.3; it is not counted against any one proof.')

@@ -37,4 +37,12 @@ example (M : D) [ModObj B M] :
   diagram conventional using ModuleObject
     decide
 
+/-- error: diagram [unsupported/decide]: `lhs via` closes its side condition by `decide braided`, which is not available in action mode -/
+#guard_msgs in
+example (M : D) [ModObj B M] :
+    η[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) = (λₗ M).hom := by
+  diagram conventional using ModuleObject
+    lhs via ((η[A] ≫ f) ⊵ₗ M ≫ γ[B,M])
+    close
+
 end Diagram.Tests.NormalizeAction

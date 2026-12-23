@@ -1,5 +1,7 @@
 import Diagram.Tactic.Select
 import Diagram.Tactic.Convolution
+import Diagram.Tactic.Block
+import Diagram.Tactic.Template.Mathlib
 import Mathlib.CategoryTheory.Monoidal.Hopf_
 import Tests.MathlibProofs.Check
 import Tests.MathlibProofs.Audit
@@ -15,7 +17,9 @@ Breitner (#26430).  Baseline: `Tests/MathlibProofs/R7AntipodeComul.lean`.
 
 The source asks (`Hopf_.lean:200`) for "a version of `slice_lhs` that zooms through
 whiskerings": here every move names its law and its occurrence is found, under whatever
-whiskers, and exposed by interchanges of independent layers.  The bimonoid law is used through the
+whiskers, and exposed by interchanges of independent layers.  In `antipode_comul₂` the purely
+braided runs are `via` steps that state the picture they reach, checked by `decide braided`
+(`docs/Syntax.md`, "`side via (t)`").  The bimonoid law is used through the
 reconstructed R2 theorem `DiagramTests.Reproofs.R2.compatibility`, not through
 `Bimon.compatibility`, which is denylisted.
 
@@ -26,6 +30,7 @@ open CategoryTheory MonoidalCategory
 open scoped MonObj ComonObj HopfObj
 open DiagramTests.Reproofs (R2.compatibility)
 open Diagram.Conventional (tensorμ_unfold)
+open Diagram.Templates
 
 universe v₁ u₁
 
@@ -52,10 +57,10 @@ theorem antipode_comul₁ (A : C) [HopfObj A] :
   diagram_rw lhs [MonObj.tensorObj.one_def]
   diagram_close
 
-/-- `(p₁ S q₂) ⊗ (p₂ S q₁) = ε ⊗ ε`: lift `𝒮 ⊗ 𝒮` above the crossing, fuse the two crossings by
-the reverse hexagon read backwards, lift `μ` above the fused crossing, regroup the
-comultiplications so that `p₂ ⊗ q₁` is one `Δ`, contract `p₂ S q₁`, push its unit through the
-crossing and its counit into `Δ`, and contract `p₁ S q₂`. -/
+/-- `(p₁ S q₂) ⊗ (p₂ S q₁) = ε ⊗ ε`: redraw the two crossings as one crossing of `q₂` with
+`p₂ · S q₁` (`via`, checked by `decide braided`: naturality, the reverse hexagon read backwards,
+naturality), regroup the comultiplications so that `p₂ ⊗ q₁` is one `Δ`, contract `p₂ S q₁`,
+let its unit absorb the crossing, push its counit into `Δ`, and contract `p₁ S q₂`. -/
 theorem antipode_comul₂ (A : C) [HopfObj A] :
     Δ[A] ≫
       Δ[A] ▷ A ≫
@@ -69,17 +74,17 @@ theorem antipode_comul₂ (A : C) [HopfObj A] :
       (α_ A A (A ⊗ A)).inv ≫
       (μ[A] ⊗ₘ μ[A]) =
     ε[A] ≫ (λ_ (𝟙_ C)).inv ≫ (η[A] ⊗ₘ η[A]) := by
-  diagram_rw lhs [← BraidedCategory.braiding_naturality]          -- 𝒮 ⊗ 𝒮 above the crossing
-  diagram_rw lhs [← BraidedCategory.hexagon_reverse A A A]        -- q₂ crosses p₂ ⊗ q₁ at once
-  diagram_rw lhs [← BraidedCategory.braiding_naturality_left]     -- … and then p₂ · S q₁
-  diagram_rw lhs [← ComonObj.comul_assoc A]                       -- x ↦ p₁ ⊗ (p₂ ⊗ q)
-  diagram_rw lhs [ComonObj.comul_assoc A] including A ◁ A ◁ Δ[A]  -- p₂ ⊗ q ↦ (p₂ ⊗ q₁) ⊗ q₂
-  diagram_contract_antipode                                       -- p₂ S q₁ = ε · 1
-  diagram_rw lhs [BraidedCategory.braiding_naturality_left]       -- 1 below the crossing
-  diagram_rw lhs [braiding_tensorUnit_left]                       -- crossing the unit is trivial
-  diagram_rw lhs [ComonObj.counit_comul A]                        -- ε absorbed by its Δ
-  diagram_contract_antipode                                       -- p₁ S q₂ = ε · 1
-  diagram_close                                                   -- ε, η, η commute
+  diagram conventional using HopfMonoid
+    lhs via (Δ[A] ≫ Δ[A] ▷ A ⊗≫ A ◁ A ◁ Δ[A] ≫ A ◁ A ◁ 𝒮[A] ▷ A ≫  -- q₂ crosses p₂ · S q₁
+      A ◁ A ◁ A ◁ 𝒮[A] ⊗≫ A ◁ μ[A] ▷ A ≫ A ◁ (β_ A A).hom ⊗≫ μ[A] ▷ A)
+    lhs apply ← (ComonObj.comul_assoc A)                       -- x ↦ p₁ ⊗ (p₂ ⊗ q)
+    lhs apply (ComonObj.comul_assoc A) at (Δ[A] ≫ A ◁ Δ[A]) #2  -- p₂ ⊗ q ↦ (p₂ ⊗ q₁) ⊗ q₂
+    lhs apply (HopfObj.antipode_right A)                       -- p₂ S q₁ = ε · 1
+    lhs via (Δ[A] ≫ A ◁ Δ[A] ≫ A ◁ A ◁ 𝒮[A] ≫ A ◁ ε[A] ▷ A ⊗≫  -- the unit absorbs the crossing
+      A ◁ A ◁ η[A] ⊗≫ μ[A] ▷ A)
+    lhs apply (ComonObj.counit_comul A)                        -- ε absorbed by its Δ
+    lhs apply (HopfObj.antipode_right A)                       -- p₁ S q₂ = ε · 1
+    close                                                      -- ε, η, η commute
 
 /-- `𝒮 ≫ Δ = Δ ≫ β ≫ (𝒮 ⊗ 𝒮)`: both sides are the convolution inverse of `Δ` in
 `Conv A (A ⊗ A)`. -/

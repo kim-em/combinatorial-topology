@@ -29,6 +29,7 @@ command     ::= "select" selector
                                                  -- internal only (K5); "#k": k-th checked candidate, 1-based
               | "normalize" profile              -- conventional: with a side; internal: on the current cell (NORM)
               | "diagram?" ("[" term,* "]")?     -- conventional only, no side: the editor marker (§2)
+              | "via" "(" term ")"               -- conventional only: the side := term, checked by `decide braided` (§2)
 terminal    ::= "close"                          -- conventional
               | "normalize" profile              -- conventional, without a side (NORM)
               | "finish" term                    -- internal
@@ -49,7 +50,7 @@ profile     ::= "internal"                       -- internal mode
 
 Comments, blank lines and surrounding ordinary tactics are preserved verbatim. Words reserved
 for later extensions (not yet accepted): `focus`, `whisker`, `insert_unit`,
-`contract`, `expand`, `slice`, `bias`, `via`. `normalize` is accepted in both modes and `decide` in internal mode (§2,
+`contract`, `expand`, `slice`, `bias`. `via` is accepted in conventional mode (§2, "`side via (t)`"). `normalize` is accepted in both modes and `decide` in internal mode (§2,
 "`normalize <profile>` and `decide`"). `contract`, `expand` and `bias` (in `contract`) are
 accepted in internal mode only (§2, "homotopy moves"); they remain reserved in conventional mode.
 A `height` (`s0`, `r2`) is an internal height name, 0-based like `Height`, not one of the 1-based
@@ -462,6 +463,42 @@ layer-tactic form (`Tests/Widget/ReplayR4.lean`):
 The `reassociate` and `collect scalars f f` of the §8.4 sketch are not needed, because the action
 redisplay reassociates.
 
+### Conventional mode: `side via (t)` (approved by Kim)
+
+Interface change (additive): a conventional step that replaces the current side by a term the
+user writes. Every existing script and replay is unchanged.
+
+| Command | Judgment | Precondition | Postcondition |
+|---|---|---|---|
+| `side via (t)` | `InterpEq` step | `t` elaborates, without unassigned metavariables, to a morphism with the side's source and target, and `decide braided` proves `side = t` | side := `t`, exactly as written (no redisplay) |
+
+The side condition `side = t` is closed by the decision of `decide braided` (§2, "Decided
+fragments"), with the atoms of both sides read as in that profile: a run of structural steps
+(naturality of crossings, hexagons, crossings with units and counits, interchange, coherence)
+becomes one line that states the picture it arrives at. `via` cites no law, so it cannot use a
+relation between the atoms (`mul_assoc`, `antipode_right`, …): those stay `apply` steps. When
+the decision refutes `side = t`, the step fails with `decide/refuted`; when it is inconclusive,
+with `unsupported/decide`. In action mode `decide` is not available, so `via` is
+`unsupported/decide` there. A side may be omitted (default `lhs`), as for every step. The
+selection is cleared.
+
+| Code | When | Message |
+|---|---|---|
+| `decide/refuted` | `decide braided` refutes `side = t` | `` `{side} via`: the {side} is not equal to the term: {reason} `` |
+| `unsupported/decide` | `decide braided` is inconclusive on `side = t`, or the block is in action mode | `` `{side} via`: no decision in `braided` that the {side} equals the term: {reason} `` / `` `{side} via` closes its side condition by `decide braided`, which is not available in action mode `` |
+| `goal/mvars` | `t` has unassigned metavariables after elaboration | `` the term of `{side} via` contains unassigned metavariables; write the whole picture `` |
+
+Example (`Tests/Reproofs/R6MulAntipode.lean`, `mul_antipode₂`): the forward hexagon read
+backwards and the naturality of the fused crossing become one step,
+
+```
+    lhs via (Δ[A] ▷ A ⊗≫ A ◁ (β_ A A).hom ≫ A ◁ Δ[A] ▷ A ⊗≫  -- x₂ crosses y before Δ y
+      A ◁ A ◁ 𝒮[A] ▷ A ≫ A ◁ A ◁ A ◁ 𝒮[A] ⊗≫ A ◁ μ[A] ▷ A ⊗≫ μ[A] ▷ A ≫ μ[A])
+```
+
+Rationale: a run of structural braided moves is easier to read as the picture it reaches, and
+`decide braided` already checks such equations; the step reuses its codes.
+
 ### Conventional mode: the editor marker `diagram?` as a step
 
 The editor marker `diagram? [r₀, r₁, …]` (`Diagram.Widget.diagramBlockMarker`, declared in
@@ -525,6 +562,7 @@ on its own line), the same marker inserts tactic lines instead (`docs/ClickThrou
 | action mode: `side normalize action` | the side's `reifyA` display (`Term.denote_toPath`) |
 | `decide p?` | `planar`: `decideLayered`; `braided`: `decideBraided`, as for `normalize braided` |
 | `diagram? [rules]` | the marker tactic (`Diagram.Widget.diagramBlockMarker`): goal unchanged |
+| `side via (t)` | `replaceSide` by `t`, with `side = t` proved by `decideBraided` (as `decide braided`) |
 
 The action fragment uses the `action_*` counterparts with the same index conventions. A named
 pattern selector is resolved to a layer range first, with explicit tie-breaking

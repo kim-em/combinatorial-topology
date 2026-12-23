@@ -38,6 +38,7 @@ values `aᵢ` for its explicit parameters, in order (on the same line as `using`
 | `normalize p` (last) | the closer of profile `p` (`Diagram.Tactic.Profile`): `proveCoherent` (`monoidal`, `bicategory`), `proveCoherentModExchange` then `decideLayered` (`planar`), then also `provePermBraid` and the braided `decideLayered` (`braided`), `action_close` (`action`) |
 | `side normalize p` | the side's layered display (`monoidal`, `bicategory`), or the least diagram of its class, `planarNormalize` (`planar`, `braided`) |
 | `decide p?` (last) | `decideLayered` in profile `p` (`planar`, the default, or `braided`): closes the goal, or fails with `decide/refuted` when the sides differ in the free fragment |
+| `side? via (t)` | `replaceSide` by `t`, with the side condition `side = t` closed by `decideBraided` (as `decide braided`) |
 
 **Action mode** (interface request D1-1).  When the goal contains a `MonoidalLeftAction`
 operation, the layers are those of `Diagram.Tactic.Action.reifyA` and the steps lower to the
@@ -138,6 +139,9 @@ syntax (name := convNormalize) (diagSide)? &"normalize " diagProfile : diagramCo
 /-- `decide p?` (last): decide equality in the free fragment of profile `p` (`planar`, the
 default, or `braided`), closing the goal or refuting it there (`decide/refuted`). -/
 syntax (name := convDecide) &"decide" (ppSpace colGt diagProfile)? : diagramConvStep
+
+/-- `side? via (t)`: replace the side by the term `t`, proving `side = t` by `decide braided`. -/
+syntax (name := convVia) (diagSide)? &"via " "(" term ")" : diagramConvStep
 
 /-- Conventional mode of the `diagram` block.  The template arguments must be on the line of
 `using`. -/
@@ -534,6 +538,28 @@ def runConvDecide (pstx : Syntax) (action : Bool) : TacticM Unit := withMainCont
   | .refuted why => fail' "decide/refuted" why
   | .inconclusive why => fail' "unsupported/decide" m!"no decision in `{p.name}`: {why}"
 
+/-- `side via (t)`: replace the side by the user-written term `t`.  The side condition
+`side = t` is closed by `decide braided` (`decideBraided`); a refutation fails with
+`decide/refuted`, an inconclusive answer with `unsupported/decide`, as for `decide braided`. -/
+def runVia (rhs : Bool) (t : Term) (action : Bool) : TacticM Unit := withMainContext do
+  let e ← sideExpr rhs
+  let step := m!"`{sideName rhs} via`"
+  if action then
+    throwErrorAt t m!"diagram [unsupported/decide]: {step} closes its side condition by \
+      `decide braided`, which is not available in action mode"
+  let new ← Term.elabTermEnsuringType t (← inferType e)
+  Term.synthesizeSyntheticMVarsNoPostponing
+  let new ← instantiateMVars new
+  if new.hasExprMVar then
+    throwErrorAt t m!"diagram [goal/mvars]: the term of {step} contains unassigned \
+      metavariables; write the whole picture"
+  match ← decideBraided e new with
+  | .equal pf => replaceSide rhs new pf
+  | .refuted why => throwErrorAt t m!"diagram [decide/refuted]: {step}: the {sideName rhs} is \
+      not equal to the term: {why}"
+  | .inconclusive why => throwErrorAt t m!"diagram [unsupported/decide]: {step}: no decision \
+      in `braided` that the {sideName rhs} equals the term: {why}"
+
 /-- `side normalize action`: rewrite the side to its layered display in action mode (the
 display of `action_show`), proved by the reification `Term.denote_toPath`. -/
 def runNormalizeSideA (C : Expr) (rhs : Bool) : TacticM Unit := withMainContext do
@@ -790,7 +816,7 @@ end ActionMode
 /-- The step kinds elaborated by the block itself; any other kind is an extension step. -/
 def builtinSteps : List SyntaxNodeKind :=
   [``convSelect, ``convApply, ``convExchange, ``convSlide, ``convExchangePast, ``convCollect,
-   ``convApplyUnder, ``convExchangeUnder, ``convClose, ``convNormalize, ``convDecide]
+   ``convApplyUnder, ``convExchangeUnder, ``convClose, ``convNormalize, ``convDecide, ``convVia]
 
 /-- Elaborate a conventional block. -/
 @[tactic diagramConventional] def evalDiagramConventional : Tactic := fun stx => withMainContext do
@@ -845,6 +871,9 @@ def builtinSteps : List SyntaxNodeKind :=
             throwError "diagram [unsupported/open-block]: `decide` closes the goal, so it must be \
               the last step"
           runConvDecide st.raw[1] C?.isSome
+          return none
+        if k == ``convVia then
+          runVia rhs ⟨st.raw[3]⟩ C?.isSome
           return none
         if k == ``convNormalize then
           let p ← convProfile st.raw[2]
