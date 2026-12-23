@@ -11,8 +11,9 @@ between 1-mesh bundles) and Constr 4.92 (the bundle isomorphism) over a base wit
 **partial** cellular model (`FCT.Mesh.PCellModel`), the base of a stage of the classifying mesh of
 a general truss tower, by our reduction to closed bundles by compactification.
 
-The source is any closed bundle; the target a closed bundle whose cuts over a cell extend to
-continuous functions on the whole closed dual cell (`GlobalCuts`).  This holds for the
+The source is any closed family with continuous bounds and singular limits
+(`MeshFamily.IsClosedLim`, for instance a closed bundle); the target a closed bundle whose cuts
+over a cell extend to continuous functions on the whole closed dual cell (`GlobalCuts`).  This holds for the
 compactification of the realization of a general stage (`globalCuts_stageMesh`), whose cuts are
 sheet heights.
 

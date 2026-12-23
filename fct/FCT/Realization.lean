@@ -34,6 +34,7 @@ public import FCT.Realization.PullbackGen
 public import FCT.Realization.PullbackDescent
 public import FCT.Realization.KappaLim
 public import FCT.Realization.CrsMsh
+public import FCT.Realization.CrsMshGen
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/

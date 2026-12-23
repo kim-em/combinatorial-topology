@@ -22,17 +22,31 @@ built stage by stage over partial cellular models (`FCT.Realization.General`), s
 one stage at a time.
 
 * Over a homeomorphism `f` of the bases carrying the cell of `a` into the cell of `β a`
-  (`PCellModel.CrsCompat`), the completed stage map `c̄ : q → q'` over `β` is a coarsening of
-  closed 1-truss bundles.  The **coarsened family** `crsFamP` keeps, of the closed realization of
-  `q` over the partial base, the cuts of the elements retained by `c̄`, over the base
-  stratification pulled back from the target.  It is closed, with singular limits, and has landing
-  data against the closed realization `fullStage q'` of `q'` over the partial base, whose cuts are
-  global sheet heights.  The bundle isomorphism over a partial regular cell base
-  (`MeshFamily.kappaPStrat`) gives a homeomorphism `crsHomeoP` of the closed realizations carrying
-  the cell of `e` into the cell of `c̄ e` (`leastVertex_crsHomeoP`).
-* When `c̄` keeps old and new elements apart (`c̄ e` is old iff `e` is old), this homeomorphism
-  restricts to the realizations restricted to the old elements (`crsHomeoOld`), which are the
-  stages of the classifying meshes.
+  (`PCellModel.CrsCompat`), a coarsening `c̄ : q → q'` over `β` of closed 1-truss bundles is
+  realized over the partial bases.  The **coarsened family** `crsFamP` keeps, of the closed
+  realization of `q`, the cuts of the elements retained by `c̄`, over the base stratification
+  pulled back from the target.  It is closed, with singular limits, and has landing data against
+  the closed realization `fullStage q'` of `q'`, whose cuts are global sheet heights.  The bundle
+  isomorphism over a partial regular cell base (`MeshFamily.kappaPHomeo`) gives a homeomorphism
+  `crsHomeoP` of the closed realizations carrying the cell of `e` into the cell of `c̄ e`
+  (`leastVertex_crsHomeoP`).  This needs the old base cells of the target to be downward closed.
+* When `c̄` keeps old and new elements apart, this homeomorphism restricts to the realizations
+  restricted to the old elements (`crsHomeoOld`), which are the stages of the classifying meshes.
+* Obs 4.124, one stage: an **endpoint-preserving** coarsening `c` (fibrewise regular, surjective,
+  and keeping singular endpoints singular, `OneTrussStr.Hom.IsEPC`) completes, after pulling back
+  along a map `β` of completed bases compatible with the retractions, to a coarsening
+  `c.crsStageMap` of completed stages (from `FCT.Geometry.CompletionCoarsening`), which carries old
+  elements along `c` and new elements to new elements.
+
+## The hypotheses
+
+* **Endpoint preservation** (`Tower.Hom.IsEndPres`).  DD's coarsenings (Term 4.27) preserve
+  endpoint types; the repository's 1-truss coarsenings need not.  Without it the completion has no
+  coarsening: the closed point coarsens to the open point, whose completion has new ends that
+  nothing old may go to.
+* **Monotone regular ends of the target** below the top (`Tower.RegEndsMono`).  It keeps the old
+  cells of every completed stage of the target downward closed, which the bundle isomorphism over
+  a partial base uses.  Open towers, and towers of height at most two over the point, have it.
 
 ## Main declarations
 
@@ -40,6 +54,15 @@ one stage at a time.
   `isClosedLim_crsFamP`, `landData_crsFamP`, `height_crsFamP`.
 * **`MeshFamily.crsHomeoP`**, `leastVertex_crsHomeoP`; **`MeshFamily.crsHomeoOld`**,
   `crsStageP`, `crsStagePHom`, `crsStageP_compat`.
+* **`Bundle.HomOver.crsStageMap`**, `crsStageMap_stageIncl`, `stageRetr_crsStageMap`,
+  `mem_range_of_crsStageMap`; `Tower.Hom.IsEndPres`.
+* `stageCrs`, `stageCrsHom`, `stageCrs_compat`; **`CrsMshGenAux`**,
+  **`isCoarsening_CrsMshGenAux`**, **`isNatSq_etrsCrsMshGenAux`**.
+* **`CrsMshGen`**, **`isCoarsening_CrsMshGen`**, **`isNatSq_etrsCrsMshGen`**: over the point.
+  Check: `Tests.collapseLeftTower` (`r s r s r → r s r`, open).
+
+The stage maps are homeomorphisms carrying strata into strata; they are not claimed to be
+simplexwise linear.
 -/
 
 @[expose] public section
