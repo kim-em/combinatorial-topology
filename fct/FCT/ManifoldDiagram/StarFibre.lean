@@ -3,6 +3,7 @@ module
 public import FCT.ManifoldDiagram.OpenStar
 public import FCT.Realization.BundleIsoOpen
 public import Mathlib.Analysis.Convex.PartitionOfUnity
+public import FCT.Truss.Determination
 
 /-!
 # Fibres of open stars (MD arXiv:2208.13758, Lemma 2.3.1, Obs. 2.3.2)
@@ -44,6 +45,10 @@ from the bordism axioms of the entrance path truss bundle (DD arXiv:2112.14700, 
   `isEmbedding_shrinkIncl`) into `F`, shifting heights by `2 a` (**`tot_shrinkIncl`**).
 * **`hasSingularLimits_shrink`**, **`isBundle_shrink`**, **`isOpenBundle_shrink`**: the shrunk
   open star is an open 1-mesh bundle with singular limits.
+* `shrinkSheet` (the sheet of `F` containing a sheet of the shrunk star), and
+  **`shrinkSheet_le_iff`**: it reflects the entrance path order, by singular determination of
+  bordisms (DD Lemma 2.51) applied to the restriction of `F`'s bordisms to the bands.  Hence
+  **`shrinkFPosIso : FPos (shrink E).tot ≃o Set.Iic x'`**: one level of the local brace.
 -/
 
 @[expose] public section
@@ -685,8 +690,8 @@ theorem exists_shrink [NormalSpace (starSet (F.fproj x'))] [ParacompactSpace (st
     [T1Space (starSet (F.fproj x'))] (z : starSet (F.fproj x')) {y : ℝ}
     (hy : y ∈ Ioo (bandLo (starBand hO hE x') z) (bandHi (starBand hO hE x') z)) :
     ∃ lo' hi' : C(starSet (F.fproj x'), ℝ),
-      (∀ b : starSet (F.fproj x'), bandLo (starBand hO hE x') b < lo' b ∧ lo' b < bandIn (starBand hO hE x') b ∧
-        bandTop (starBand hO hE x') b < hi' b ∧ hi' b < bandHi (starBand hO hE x') b ∧
+      (∀ b : starSet (F.fproj x'), bandLo (starBand hO hE x') b < lo' b ∧
+        lo' b < bandIn (starBand hO hE x') b ∧ bandTop (starBand hO hE x') b < hi' b ∧ hi' b < bandHi (starBand hO hE x') b ∧
         lo' b < hi' b) ∧ lo' z < y ∧ y < hi' z := by
   classical
   set D := starBand hO hE x'
@@ -941,6 +946,154 @@ theorem exists_shrinkData (hfin : (range F.tot).Finite) (hfinσ : (range σ).Fin
     fun b => (h b).2.2.2.1, fun b => (h b).2.2.2.2⟩, h₁, h₂⟩
 
 end ShrinkBundle
+
+/-! ### The entrance path poset of the shrunk open star -/
+
+section ShrinkPoset
+
+variable {B : Type*} [TopologicalSpace B] {S : Type*} {σ : B → S} {F : MeshFamily σ}
+  [Fact (IsEntrAntisymm σ)]
+  (hO : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) (hE : F.IsEntrBundle)
+  {x' : FPos F.tot} (E : ShrinkData (starBand hO hE x') (starSet (F.fproj x')))
+
+/-- The sheet of `F` containing a sheet of the shrunk open star (heights shifted by `2 a`). -/
+def shrinkSheet (t : FPos (shrink E).tot) : FPos F.tot :=
+  ⟨(t.1.1, t.1.2 + 2 * (starBand hO hE x').a t.1.1), by
+    obtain ⟨p, hp⟩ := t.2
+    have hp : (shrink E).tot p = t.1 := hp
+    refine ⟨shrinkIncl E hO p, ?_⟩
+    change F.tot (shrinkIncl E hO p) = _
+    rw [tot_shrinkIncl, hp]⟩
+
+@[simp] lemma shrinkSheet_val (t : FPos (shrink E).tot) :
+    (shrinkSheet hO hE E t).1 = (t.1.1, t.1.2 + 2 * (starBand hO hE x').a t.1.1) := rfl
+
+lemma shrinkSheet_of (p : (shrink E).total) :
+    shrinkSheet hO hE E (FPos.of _ p) = FPos.of F.tot (shrinkIncl E hO p) :=
+  Subtype.ext (tot_shrinkIncl E hO p).symm
+
+lemma shrinkSheet_mono : Monotone (shrinkSheet hO hE E) := fun _ _ h =>
+  Entr.map (ψ := fun u : S × ℕ => (u.1, u.2 + 2 * (starBand hO hE x').a u.1))
+    (isEmbedding_shrinkIncl E hO).continuous (tot_shrinkIncl E hO) h
+
+lemma shrinkSheet_injective : Function.Injective (shrinkSheet hO hE E) := fun t t' h => by
+  have h := congrArg Subtype.val h
+  simp only [shrinkSheet_val, Prod.mk.injEq] at h
+  obtain ⟨h₁, h₂⟩ := h
+  rw [h₁] at h₂
+  exact Subtype.ext (Prod.ext h₁ (by omega))
+
+/-- **Sheets of the shrunk open star lie in the open star.** -/
+lemma shrinkSheet_le (t : FPos (shrink E).tot) : shrinkSheet hO hE E t ≤ x' := by
+  rw [← FPos.of_rep t, shrinkSheet_of]
+  set p := t.rep
+  refine (fpos_le_iff_band hO hE x' _).2 ⟨p.1.1.2, ?_⟩
+  exact (mem_supp_band _ hO).1 (shrink_supp_subset E hO p.1.1 p.2)
+
+/-- **Every sheet of the open star is a sheet of the shrunk open star.** -/
+lemma exists_shrinkSheet {e : FPos F.tot} (he : e ≤ x') : ∃ t, shrinkSheet hO hE E t = e := by
+  set q := e.rep
+  have hq : FPos.of F.tot q = e := FPos.of_rep e
+  rw [← hq] at he
+  obtain ⟨hb, h₁, h₂⟩ := (fpos_le_iff_height hO hE x' q).1 he
+  let b : starSet (F.fproj x') := ⟨q.1.1, hb⟩
+  have hmax : (shrink E).maxH (σ q.1.1) = 2 * (starBand hO hE x').c (σ q.1.1) := by
+    simp [maxH, shrink]
+  have hne : ((shrink E).tot ⁻¹' {(σ q.1.1,
+      F.height q.1.1 q.1.2 - 2 * (starBand hO hE x').a (σ q.1.1))}).Nonempty := by
+    refine tot_nonempty_iff.2 ⟨⟨b, rfl⟩, ?_, ?_⟩
+    · simp [minH, shrink]
+    · rw [hmax]; omega
+  refine ⟨⟨_, hne⟩, ?_⟩
+  rw [← hq]
+  refine Subtype.ext (Prod.ext rfl ?_)
+  change F.height q.1.1 q.1.2 - 2 * (starBand hO hE x').a (σ q.1.1) +
+    2 * (starBand hO hE x').a (σ q.1.1) = F.height q.1.1 q.1.2
+  omega
+
+/-- **The shrunk open star has the entrance path order of the open star**: sheets of the shrunk
+star are below each other iff their sheets in `F` are.  Over one base stratum both orders are
+`FibRel`; across base strata the restriction of `F`'s bordism to the bands is a bordism of the
+fibres of the shrunk star with the same singular rows, so it is the shrunk star's bordism by
+singular determination (DD Lemma 2.51). -/
+theorem shrinkSheet_le_iff (hB : F.IsBundle) (hL : F.HasSingularLimits)
+    (hfinσ : (range σ).Finite) {t t' : FPos (shrink E).tot} :
+    shrinkSheet hO hE E t ≤ shrinkSheet hO hE E t' ↔ t ≤ t' := by
+  refine ⟨fun h => ?_, fun h => shrinkSheet_mono hO hE E h⟩
+  let r := (shrink E).fproj t
+  let s := (shrink E).fproj t'
+  have hψ' := shrinkSheet_le hO hE E t'
+  have hrs : r ≤ s := by
+    change Entr (restrStrat σ (starSet (F.fproj x'))) t.1.1 t'.1.1
+    exact (entr_starStrat_iff hfinσ (F.fproj x') (r := t.1.1)
+      (t := F.fproj (shrinkSheet hO hE E t')) (F.fproj.monotone hψ')).2 (F.fproj.monotone h)
+  have hG := isEntrBundle_of_isOpenBundle (isOpenBundle_shrink hO hE x' hB hL E)
+    (hasSingularLimits_shrink hO hE x' hB hL E) hrs
+  let rF := F.fproj (shrinkSheet hO hE E t)
+  let sF := F.fproj (shrinkSheet hO hE E t')
+  have hF := hE (F.fproj.monotone h)
+  let φ : (shrink E).Fib r → F.Fib rF := fun a => ⟨shrinkSheet hO hE E a.1, Subtype.ext (Fib.fst a)⟩
+  let φ' : (shrink E).Fib s → F.Fib sF := fun a =>
+    ⟨shrinkSheet hO hE E a.1, Subtype.ext (Fib.fst a)⟩
+  have htφ : ∀ a, MeshFamily.ht (φ a) = MeshFamily.ht a + 2 * (starBand hO hE x').a r.1 :=
+    fun a => by
+      change a.1.1.2 + 2 * (starBand hO hE x').a a.1.1.1 = a.1.1.2 + _
+      rw [Fib.fst a]
+  have htφ' : ∀ a, MeshFamily.ht (φ' a) = MeshFamily.ht a + 2 * (starBand hO hE x').a s.1 :=
+    fun a => by
+      change a.1.1.2 + 2 * (starBand hO hE x').a a.1.1.1 = a.1.1.2 + _
+      rw [Fib.fst a]
+  have hdim : ∀ a, (F.fibStr rF).dim (φ a) = ((shrink E).fibStr r).dim a := fun a => by
+    simp only [fibStr_dim, htφ, Nat.add_mul_mod_self_left]
+  have hdim' : ∀ a, (F.fibStr sF).dim (φ' a) = ((shrink E).fibStr s).dim a := fun a => by
+    simp only [fibStr_dim, htφ', Nat.add_mul_mod_self_left]
+  have hinj : Function.Injective φ := fun a a' e =>
+    Subtype.ext (shrinkSheet_injective hO hE E (congrArg Subtype.val e))
+  have hinj' : Function.Injective φ' := fun a a' e =>
+    Subtype.ext (shrinkSheet_injective hO hE E (congrArg Subtype.val e))
+  have hR : Truss.IsBordism ((shrink E).fibStr r) ((shrink E).fibStr s)
+      (fun a b => shrinkSheet hO hE E a.1 ≤ shrinkSheet hO hE E b.1) :=
+    { nonempty := let ⟨a, b, hab⟩ := hG.nonempty; ⟨a, b, shrinkSheet_mono hO hE E hab⟩
+      mono := fun _ _ _ _ ha hb hab =>
+        (shrinkSheet_mono hO hE E ha).trans (hab.trans (shrinkSheet_mono hO hE E hb))
+      sing_exists := fun a ha =>
+        let ⟨b, hb, hab⟩ := hG.sing_exists a ha; ⟨b, hb, shrinkSheet_mono hO hE E hab⟩
+      sing_unique := fun a b b' hb hb' hab hab' ha => hinj' (hF.sing_unique (φ a) (φ' b) (φ' b')
+        (by rw [hdim']; exact hb) (by rw [hdim']; exact hb') hab hab' (by rw [hdim]; exact ha))
+      reg_exists := fun b hb =>
+        let ⟨a, ha, hab⟩ := hG.reg_exists b hb; ⟨a, ha, shrinkSheet_mono hO hE E hab⟩
+      reg_unique := fun a a' b ha ha' hab hab' hb => hinj (hF.reg_unique (φ a) (φ a') (φ' b)
+        (by rw [hdim]; exact ha) (by rw [hdim]; exact ha') hab hab' (by rw [hdim']; exact hb))
+      bimono := fun a a' b b' haa hbb hab' hab =>
+        hF.bimono (a := φ a) (a' := φ a') (b := φ' b) (b' := φ' b')
+          (show MeshFamily.ht (φ a) < MeshFamily.ht (φ a') by
+            rw [htφ, htφ]; exact Nat.add_lt_add_right haa _)
+          (show MeshFamily.ht (φ' b) < MeshFamily.ht (φ' b') by
+            rw [htφ', htφ']; exact Nat.add_lt_add_right hbb _) hab' hab }
+  have hs : ∀ (a : (shrink E).Fib r) (b : (shrink E).Fib s), ((shrink E).fibStr r).dim a = 0 →
+      shrinkSheet hO hE E a.1 ≤ shrinkSheet hO hE E b.1 → a.1 ≤ b.1 := by
+    intro a b ha hab
+    obtain ⟨b₀, hb₀, hab₀⟩ := hG.sing_exists a ha
+    have hbs := hF.dim_eq_zero_of_rel (a := φ a) (b := φ' b) (by rw [hdim]; exact ha) hab
+    have e := hF.sing_unique (φ a) (φ' b) (φ' b₀) hbs (by rw [hdim']; exact hb₀) hab
+      (shrinkSheet_mono hO hE E hab₀) (by rw [hdim]; exact ha)
+    rw [hinj' e]
+    exact hab₀
+  exact hR.le_of_sing hG hs ⟨t, rfl⟩ ⟨t', rfl⟩ h
+
+/-- **The entrance path poset of the shrunk open star is `Set.Iic x'`.** -/
+def shrinkFPosIso (hB : F.IsBundle) (hL : F.HasSingularLimits) (hfinσ : (range σ).Finite) :
+    FPos (shrink E).tot ≃o Iic x' where
+  toEquiv := Equiv.ofBijective (fun t => ⟨shrinkSheet hO hE E t, shrinkSheet_le hO hE E t⟩)
+    ⟨fun _ _ e => shrinkSheet_injective hO hE E (congrArg Subtype.val e), fun e =>
+      let ⟨t, ht⟩ := exists_shrinkSheet hO hE E e.2; ⟨t, Subtype.ext ht⟩⟩
+  map_rel_iff' := shrinkSheet_le_iff hO hE E hB hL hfinσ
+
+@[simp] lemma shrinkFPosIso_val (hB : F.IsBundle) (hL : F.HasSingularLimits)
+    (hfinσ : (range σ).Finite) (t : FPos (shrink E).tot) :
+    (shrinkFPosIso hO hE E hB hL hfinσ t).1 = shrinkSheet hO hE E t := rfl
+
+end ShrinkPoset
 
 end MeshFamily
 
