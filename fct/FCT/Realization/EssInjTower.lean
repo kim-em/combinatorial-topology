@@ -1,7 +1,7 @@
 module
 
 public import FCT.Realization.BundleIso
-public import FCT.Realization.Equivalence
+public import FCT.Realization.MapReal
 
 /-!
 # Essential injectivity of `ETrs` for closed `n`-meshes
@@ -20,6 +20,8 @@ bundle isomorphism (Prop 4.2.26, Constr 4.2.35; FCT/Realization/BundleIso.lean).
   1-truss bundle isomorphism, composed with the inverse of `realIsoOver`, gives the bundle
   isomorphism `MeshFamily.kappaStrat`; on fundamental posets it is the given isomorphism, so the
   induction continues over it, with the cellular model `realCellModel` of the realized stage.
+  On fundamental trusses both maps are the given isomorphism through `etrsCMshAuxIso` (natural
+  squares, used for fullness in FCT/Realization/FullTower.lean).
 * **`FCT.Mesh.etrsEssInjClosed`**: `ETrsEssInjClosed n` for all `n`. Both meshes are compared with
   the mesh realization of the fundamental truss of the second.
 -/
@@ -107,6 +109,20 @@ def Tower.Iso.refl : {n : ℕ} → {B : PartOrd.{u}} → (t : Tower n B) → Tow
 def Tower.Iso.cast {n : ℕ} {B : PartOrd.{u}} {B' : PartOrd.{u'}} {t : Tower n B} {t' : Tower n B'}
     {α α' : B ≃o B'} (I : Tower.Iso t t' α) (h : α = α') : Tower.Iso t t' α' := h ▸ I
 
+lemma Tower.Hom.IsNatSq.of_cast_left {n : ℕ} {B B' : PartOrd.{u}} {C C' : PartOrd.{u'}}
+    {T : Tower n B} {T' : Tower n B'} {S : Tower n C} {S' : Tower n C'} {a : B →o B'}
+    {β β₂ : B ≃o C} {β' : B' ≃o C'} {a' : C →o C'} {x : T.Hom T' a} {I : Tower.Iso T S β}
+    {J : Tower.Iso T' S' β'} {y : S.Hom S' a'} (e : β = β₂) :
+    Tower.Hom.IsNatSq x (I.cast e) J y → Tower.Hom.IsNatSq x I J y := by
+  subst e; exact fun h ↦ h
+
+lemma Tower.Hom.IsNatSq.of_cast_right {n : ℕ} {B B' : PartOrd.{u}} {C C' : PartOrd.{u'}}
+    {T : Tower n B} {T' : Tower n B'} {S : Tower n C} {S' : Tower n C'} {a : B →o B'}
+    {β : B ≃o C} {β' β₂ : B' ≃o C'} {a' : C →o C'} {x : T.Hom T' a} {I : Tower.Iso T S β}
+    {J : Tower.Iso T' S' β'} {y : S.Hom S' a'} (e : β' = β₂) :
+    Tower.Hom.IsNatSq x I (J.cast e) y → Tower.Hom.IsNatSq x I J y := by
+  subst e; exact fun h ↦ h
+
 end FCT.Truss
 
 namespace FCT.Mesh
@@ -158,17 +174,22 @@ end MeshFamily
 from DD Prop 4.2.26): a closed mesh tower whose fundamental truss is isomorphic to a closed truss
 tower `U`, over a stratified homeomorphism `h` of bases followed by a cellular model of the second
 base, is isomorphic over `h` to the mesh realization of `U`, by maps of mesh towers inverse to each
-other on total spaces. -/
+other on total spaces. On fundamental trusses both maps are the given isomorphism, through
+`etrsCMshAuxIso` (natural squares over the identity of `U`). -/
 theorem exists_iso_CMshAux : {n : ℕ} → {X : Type u} → [TopologicalSpace X] → {I : Type v} →
     {τ : X → I} → [Fact (IsEntrAntisymm τ)] → (T : MeshTower n τ) → (hT : T.IsClosedTower) →
     {X' : Type u} → [TopologicalSpace X'] → {I' : Type v} → {τ' : X' → I'} →
-    [Fact (IsEntrAntisymm τ')] → {B : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
+    [Fact (IsEntrAntisymm τ')] → {B : PartOrd.{v}} → [Fintype B] → [DecidableEq B] →
     (U : Truss.Tower n B) → (hU : U.IsClosed) → (N : CellModel τ' B) → (h : StratHomeo τ τ') →
-    Tower.Iso (ETrs T hT) U (h.fposIso.trans N.fposIso) →
+    (J : Tower.Iso (ETrs T hT) U (h.fposIso.trans N.fposIso)) →
     ∃ (k : T.Hom (CMshAux U hU N) h.toStratMap) (k' : (CMshAux U hU N).Hom T h.symm.toStratMap),
-      (k.comp k').Eqv (MeshTower.Hom.id T) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _)
+      (k.comp k').Eqv (MeshTower.Hom.id T) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _) ∧
+      Tower.Hom.IsNatSq (ETrs.map hT (isClosedTower_CMshAux U hU N) k) J
+        (etrsCMshAuxIso U hU N) (Tower.Hom.id U) ∧
+      Tower.Hom.IsNatSq (ETrs.map (isClosedTower_CMshAux U hU N) hT k')
+        (etrsCMshAuxIso U hU N) J (Tower.Hom.id U)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ =>
-    ⟨PUnit.unit, PUnit.unit, trivial, trivial⟩
+    ⟨PUnit.unit, PUnit.unit, trivial, trivial, trivial, trivial⟩
   | _ + 1, _, _, _, _, _, ⟨F, T⟩, ⟨hF, hT⟩, _, _, _, _, _, _, _, _, ⟨E, p, t⟩, ⟨hc, ht⟩, N, h,
     ⟨c, I⟩ => by
     let _ := p.fintypeTotal
@@ -185,11 +206,17 @@ theorem exists_iso_CMshAux : {n : ℕ} → {X : Type u} → [TopologicalSpace X]
       change c.toOrderIso a = r.toOrderIso (((c.trans r.symm).cast hα).toOrderIso a)
       rw [IsoOver.cast_toOrderIso]
       exact (r.toOrderIso.apply_symm_apply _).symm
-    obtain ⟨k, k', hk, hk'⟩ := exists_iso_CMshAux T hT t ht (MeshFamily.realCellModel p hc N) κ
-      (I.cast hβ)
-    exact ⟨⟨MeshFamily.kappaHom hF hF' h c' N, k⟩, ⟨MeshFamily.kappaInvHom hF hF' h c' N, k'⟩,
+    obtain ⟨k, k', hk, hk', nk, nk'⟩ := exists_iso_CMshAux T hT t ht
+      (MeshFamily.realCellModel p hc N) κ (I.cast hβ)
+    refine ⟨⟨MeshFamily.kappaHom hF hF' h c' N, k⟩, ⟨MeshFamily.kappaInvHom hF hF' h c' N, k'⟩,
       ⟨MeshFamily.kappaInvHom_kappaHom hF hF' h c' N, hk⟩,
-      ⟨MeshFamily.kappaHom_kappaInvHom hF hF' h c' N, hk'⟩⟩
+      ⟨MeshFamily.kappaHom_kappaInvHom hF hF' h c' N, hk'⟩,
+      ⟨fun e ↦ ?_, Tower.Hom.IsNatSq.of_cast_left hβ nk⟩,
+      ⟨fun e ↦ ?_, Tower.Hom.IsNatSq.of_cast_right hβ nk'⟩⟩
+    · change (MeshFamily.realCellModel p hc N).fposIso (κ.fposIso e) = c.toOrderIso e
+      rw [hβ]; rfl
+    · change c.toOrderIso (κ.fposIso.symm e) = (MeshFamily.realCellModel p hc N).fposIso e
+      rw [hβ, OrderIso.trans_apply, OrderIso.apply_symm_apply]
 
 /-! ### Over the point -/
 
@@ -229,9 +256,9 @@ theorem etrsEssInjClosed (n : ℕ) : ETrsEssInjClosed n := by
   intro M M' hM hM' ⟨I⟩
   set U := ETrs M' hM'
   have hU : U.IsClosed := isClosed_ETrs M' hM'
-  obtain ⟨a, a', ha, ha'⟩ := exists_iso_CMshAux M hM U hU fposPointModel
+  obtain ⟨a, a', ha, ha', -⟩ := exists_iso_CMshAux M hM U hU fposPointModel
     (StratHomeo.refl pointStrat) (I.cast fposIso_point_eq)
-  obtain ⟨b, b', hb, hb'⟩ := exists_iso_CMshAux M' hM' U hU fposPointModel
+  obtain ⟨b, b', hb, hb', -⟩ := exists_iso_CMshAux M' hM' U hU fposPointModel
     (StratHomeo.refl pointStrat) ((Tower.Iso.refl U).cast fposIso_point_eq)
   exact ⟨a.comp b', b.comp a', MeshTower.Hom.Eqv.cancel a a' b b' ha hb',
     MeshTower.Hom.Eqv.cancel b b' a a' hb ha'⟩
