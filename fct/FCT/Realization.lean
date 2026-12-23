@@ -32,6 +32,8 @@ public import FCT.Realization.MapGen
 public import FCT.Realization.NotLocallyCompact
 public import FCT.Realization.PullbackGen
 public import FCT.Realization.PullbackDescent
+public import FCT.Realization.HomSpace
+public import FCT.Realization.HomFibre
 
 /-! Realization: `n`-mesh towers, their fundamental trusses `ETrs`, and mesh realizations of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, AMS numbering). -/
