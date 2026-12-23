@@ -12,10 +12,10 @@ Prop 4.82: the entrance path truss functor carries mesh coarsenings to endpoint-
 coarsenings and mesh degeneracies to truss degeneracies (Term 2.214, Term 2.217), and is locally
 constant on the spaces of mesh coarsenings and of mesh degeneracies.
 
-* `MeshFamily.Hom.FibSurj` (surjective on every fibre), `MeshFamily.Hom.SameEnds` (the fibres over
+* `MeshFamily.Hom.SameEnds` (the fibres over
   `b` and over its image have the same endpoint type), and **`MeshFamily.Hom.IsDegeneracy`**: a
   singular map of 1-mesh families that is fibrewise surjective between fibres of the same endpoint
-  type. **`MeshTower.Hom.IsDegeneracy`**: every level is one.
+  type (with `MeshFamily.Hom.FibSurj` of HomFibre). **`MeshTower.Hom.IsDegeneracy`**: every level is one.
 * **`MeshFamily.Hom.entrMap_fib_isDegeneracy`**, **`MeshTower.isDegeneracy_etrsGenMap`**: the
   entrance path truss map of a mesh degeneracy is a truss degeneracy (`Tower.Hom.IsDegeneracy`,
   with the same endpoint types).
@@ -51,11 +51,6 @@ namespace MeshFamily
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
   {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'}
   {F : MeshFamily σ} {F' : MeshFamily σ'} {f : StratMap σ σ'}
-
-/-- A map of 1-mesh families is **surjective on fibres**: every point over `f b` is the image of a
-point over `b`. -/
-def Hom.FibSurj (c : Hom F F' f) : Prop :=
-  ∀ b (q : F'.total), q.1.1 = f.toFun b → ∃ p : F.total, p.1.1 = b ∧ c.toFun p = q
 
 /-- A map of 1-mesh families keeps **endpoint types**: the fibre over `b` and the fibre over its
 image have closed lower ends together, and closed upper ends together. -/

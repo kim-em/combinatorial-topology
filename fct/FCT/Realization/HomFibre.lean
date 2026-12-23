@@ -150,6 +150,106 @@ lemma Hom.isSingular_mix {d c : Hom F F' f} (hd : d.IsSingular)
     (t : unitInterval) : (d.mix c hl t).IsSingular :=
   fun z hz ↦ by rw [d.tot_mix c hl t z]; exact hd z hz
 
+/-- A map of 1-mesh families is **surjective on fibres**: every point over `f b` is the image of a
+point over `b`. -/
+def Hom.FibSurj (c : Hom F F' f) : Prop :=
+  ∀ b (q : F'.total), q.1.1 = f.toFun b → ∃ p : F.total, p.1.1 = b ∧ c.toFun p = q
+
+/-- A map of 1-mesh families is **strictly increasing on fibres**. -/
+def Hom.FibStrictMono (c : Hom F F' f) : Prop :=
+  ∀ p q : F.total, p.1.1 = q.1.1 → p.1.2 < q.1.2 → (c.toFun p).1.2 < (c.toFun q).1.2
+
+/-- Mixing maps strictly increasing on fibres gives a map strictly increasing on fibres. -/
+lemma Hom.FibStrictMono.mix {d c : Hom F F' f} (hd : d.FibStrictMono) (hc : c.FibStrictMono)
+    (hl : ∀ z, F'.tot (d.toFun z) = F'.tot (c.toFun z)) (t : unitInterval) :
+    (d.mix c hl t).FibStrictMono := fun p q hpq h ↦ by
+  change (1 - (t : ℝ)) * (d.toFun p).1.2 + t * (c.toFun p).1.2 <
+    (1 - (t : ℝ)) * (d.toFun q).1.2 + t * (c.toFun q).1.2
+  have h₁ := sub_pos.2 (hd p q hpq h)
+  have h₂ := sub_pos.2 (hc p q hpq h)
+  have ht₀ : (0 : ℝ) ≤ t := t.2.1
+  have ht₁ : (t : ℝ) ≤ 1 := t.2.2
+  have key : 0 < (1 - (t : ℝ)) * ((d.toFun q).1.2 - (d.toFun p).1.2) +
+      t * ((c.toFun q).1.2 - (c.toFun p).1.2) := by
+    rcases lt_or_eq_of_le ht₁ with ht | ht
+    · exact add_pos_of_pos_of_nonneg (mul_pos (by linarith) h₁) (mul_nonneg ht₀ h₂.le)
+    · rw [ht]; simpa using h₂
+  linarith
+
+/-- A map surjective on fibres into a family with closed lower ends sends the lower end of each
+fibre to the lower end of the image fibre. -/
+lemma Hom.FibSurj.lo_eq {d : Hom F F' f} (hd : d.FibSurj)
+    (hF' : ∀ b, F'.loClosed (σ' b)) (q : F.total) (hq : q.1.2 = F.lo q.1.1) :
+    (d.toFun q).1.2 = F'.lo (f.toFun q.1.1) := by
+  have hb := d.fst q
+  refine le_antisymm ?_ (hb ▸ F'.lo_le_of_mem (d.toFun q).2)
+  have hm : F'.lo (f.toFun q.1.1) ∈ F'.supp (f.toFun q.1.1) :=
+    ⟨Or.inr ⟨hF' _, rfl⟩, by
+      rcases eq_or_lt_of_le (F'.lo_le_hi (f.toFun q.1.1)) with h | h
+      · exact Or.inr ⟨(F'.closed_of_eq _ h).2, h⟩
+      · exact Or.inl h⟩
+  obtain ⟨p, hp, hpq⟩ := hd q.1.1 ⟨(f.toFun q.1.1, _), hm⟩ rfl
+  have := d.mono q p hp.symm (by rw [hq, ← hp]; exact F.lo_le_of_mem p.2)
+  rw [hpq] at this
+  exact this
+
+/-- A map surjective on fibres into a family with closed upper ends sends the upper end of each
+fibre to the upper end of the image fibre. -/
+lemma Hom.FibSurj.hi_eq {d : Hom F F' f} (hd : d.FibSurj)
+    (hF' : ∀ b, F'.hiClosed (σ' b)) (q : F.total) (hq : q.1.2 = F.hi q.1.1) :
+    (d.toFun q).1.2 = F'.hi (f.toFun q.1.1) := by
+  have hb := d.fst q
+  refine le_antisymm (hb ▸ F'.le_hi_of_mem (d.toFun q).2) ?_
+  have hm : F'.hi (f.toFun q.1.1) ∈ F'.supp (f.toFun q.1.1) :=
+    ⟨by
+      rcases eq_or_lt_of_le (F'.lo_le_hi (f.toFun q.1.1)) with h | h
+      · exact Or.inr ⟨(F'.closed_of_eq _ h).1, h.symm⟩
+      · exact Or.inl h, Or.inr ⟨hF' _, rfl⟩⟩
+  obtain ⟨p, hp, hpq⟩ := hd q.1.1 ⟨(f.toFun q.1.1, _), hm⟩ rfl
+  have := d.mono p q hp (by rw [hq, ← hp]; exact F.le_hi_of_mem p.2)
+  rw [hpq] at this
+  exact this
+
+/-- **Mixing maps surjective on fibres between closed families gives a map surjective on fibres**,
+by the intermediate value theorem on each fibre. -/
+lemma Hom.FibSurj.mix (hF : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b))
+    (hF' : ∀ b, F'.loClosed (σ' b) ∧ F'.hiClosed (σ' b)) {d c : Hom F F' f} (hd : d.FibSurj)
+    (hc : c.FibSurj) (hl : ∀ z, F'.tot (d.toFun z) = F'.tot (c.toFun z)) (t : unitInterval) :
+    (d.mix c hl t).FibSurj := by
+  intro b q hq
+  have hle := F.lo_le_hi b
+  have hmem : ∀ y ∈ Icc (F.lo b) (F.hi b), y ∈ F.supp b := fun y hy ↦
+    ⟨by
+      rcases eq_or_lt_of_le hy.1 with h | h
+      · exact Or.inr ⟨(hF b).1, h.symm⟩
+      · exact Or.inl h, by
+      rcases eq_or_lt_of_le hy.2 with h | h
+      · exact Or.inr ⟨(hF b).2, h⟩
+      · exact Or.inl h⟩
+  let e : Icc (F.lo b) (F.hi b) → F.total := fun y ↦ ⟨(b, y.1), hmem y.1 y.2⟩
+  have he : Continuous e :=
+    (continuous_const.prodMk continuous_subtypeVal).subtype_mk _
+  let φ : Icc (F.lo b) (F.hi b) → ℝ := fun y ↦ ((d.mix c hl t).toFun (e y)).1.2
+  have hφ : Continuous φ :=
+    continuous_snd.comp (continuous_subtypeVal.comp ((d.mix c hl t).continuous.comp he))
+  have : PreconnectedSpace (Icc (F.lo b) (F.hi b)) :=
+    Subtype.preconnectedSpace isPreconnected_Icc
+  have hlo : φ ⟨F.lo b, le_rfl, hle⟩ = F'.lo (f.toFun b) := by
+    change (1 - (t : ℝ)) * (d.toFun (e _)).1.2 + t * (c.toFun (e _)).1.2 = _
+    rw [hd.lo_eq (fun b ↦ (hF' b).1) _ rfl, hc.lo_eq (fun b ↦ (hF' b).1) _ rfl]
+    ring
+  have hhi : φ ⟨F.hi b, hle, le_rfl⟩ = F'.hi (f.toFun b) := by
+    change (1 - (t : ℝ)) * (d.toFun (e _)).1.2 + t * (c.toFun (e _)).1.2 = _
+    rw [hd.hi_eq (fun b ↦ (hF' b).2) _ rfl, hc.hi_eq (fun b ↦ (hF' b).2) _ rfl]
+    ring
+  have hqm : q.1.2 ∈ Icc (φ ⟨F.lo b, le_rfl, hle⟩) (φ ⟨F.hi b, hle, le_rfl⟩) := by
+    rw [hlo, hhi, ← hq]
+    exact ⟨F'.lo_le_of_mem q.2, F'.le_hi_of_mem q.2⟩
+  obtain ⟨y, hy⟩ := intermediate_value_univ _ _ hφ hqm
+  refine ⟨e y, rfl, Subtype.ext (Prod.ext ?_ hy)⟩
+  change (d.toFun (e y)).1.1 = q.1.1
+  rw [d.fst, hq]
+
 end MeshFamily
 
 namespace MeshTower
