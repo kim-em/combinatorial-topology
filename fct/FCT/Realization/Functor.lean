@@ -17,8 +17,9 @@ Maps of truss towers and of mesh towers, and the fundamental truss on maps (Dorn
 * **`FCT.Mesh.MeshTower.Hom`**: maps of mesh towers (Def 4.1.84), and **`FCT.Mesh.ETrsGen.map`**
   with **`ETrsGen.map_id`** and **`ETrsGen.map_comp`**: `ETrs` is a functor.
 
-Mesh realizations of truss maps (Constr 4.2.70, 4.2.72), and hence naturality of the isomorphisms
-`ETrs (CMsh T) ≅ T`, are not formalized.
+Mesh realizations of closed truss maps, and naturality of the isomorphisms `ETrs (CMsh T) ≅ T`,
+are in `FCT.Realization.MapReal`; realizations of general truss maps (Constr 4.2.72) are not
+formalized.
 -/
 
 @[expose] public section
