@@ -5,15 +5,16 @@ public import FCT.Realization.CMsh
 /-!
 # Mesh realizations of general truss towers
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.52 (mesh realizations
-of general `n`-trusses), Constr 4.2.71 (realization of general truss bundles), Obs 4.2.62 (mesh
-realization is right inverse to the fundamental truss); `docs/ReferenceResults.md` rows DD6 and
-DD8.
+Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.11 and Def 4.2.12
+(fundamental truss bundles), Constr 4.2.52 (mesh realizations of general `n`-trusses),
+Constr 4.2.71 (realization of general truss bundles), Obs 4.2.62 and Obs 4.2.74 (mesh realization
+is right inverse to the fundamental truss); `docs/ReferenceResults.md` rows DD6 and DD8.
 
-A general truss bundle is realized by adding its missing ends fibrewise, realizing the closed
-completion, and restricting to the original strata.  The restriction is modelled by a **partial
-cellular model**: a stratified space embedded in `|Δ P|` onto the cells of a set `A ⊆ P`, strata
-going to dual cells (`FCT.Mesh.PCellModel`).
+A general truss stage is realized by completing it fibrewise over the completed base
+(`FCT.Truss.Bundle.stage`), realizing the closed completion, and restricting to the old strata over
+the realization of the old base.  The restriction is modelled by a **partial cellular model**: a
+stratified space embedded in `|Δ P|` onto the cells of a set `A ⊆ P`, strata going to dual cells
+(`FCT.Mesh.PCellModel`).
 
 * **`PCellModel.closureMeets_iff`**, **`PCellModel.entr_iff`**, **`PCellModel.fposIso`**: the
   fundamental poset of a partial cellular model by `(P, A)` is `A` with the order of `P`.
@@ -22,6 +23,17 @@ going to dual cells (`FCT.Mesh.PCellModel`).
   whose only new elements are fibre ends: the cuts are the sheet heights of the old singular
   elements, and an end is open where its frame end is new.  Its total space has a partial cellular
   model by `(D, O ∩ q⁻¹ A)` (**`MeshFamily.genCellModel`**).
+* **`isOldPart_stage`**: the old elements of a completed stage are such a set `O`.
+* **`MeshFamily.IsFund`**, **`MeshFamily.fundBundleGen`**: a 1-mesh family whose formal entrance
+  paths over base arrows are bordisms has a fundamental 1-truss bundle; closed bundles do
+  (`MeshFamily.isFund_of_isClosedBundle`), and so does any family identified with a truss bundle
+  through its fundamental posets (**`MeshFamily.FundIso.isFund`**, **`FundIso.isoOver`**).
+* **`fundIso_stageMesh`**: the realization of a general stage is identified with the stage.
+* **`FCT.Mesh.ETrsGen`** (agreeing with `ETrs` on closed towers, `eTrsGen_eq_eTrs`),
+  **`FCT.Mesh.CMshGenAux`**, **`FCT.Mesh.CMshGen`**, **`FCT.Mesh.CMshGenOver`**, and
+  **`etrsCMshGenIso`**, **`etrsCMshGenOverIso`**: `ETrs (CMsh T) ≅ T` for general `n`-trusses and
+  for general truss towers over a finite poset.  Check: `Tests.supp_CMshGen_openOne` (a lone
+  regular element realizes to an open interval).
 -/
 
 @[expose] public section
@@ -59,7 +71,8 @@ lemma leastVertex_mem (x : X) : OrdReal.leastVertex (M.φ x) ∈ A := by
   exact this
 
 lemma exists_pt {a : P} (ha : a ∈ A) : ∃ x, M.φ x = AbstractSimplicialComplex.vertex _ a := by
-  have : AbstractSimplicialComplex.vertex (TauCeti.AbstractSimplicialComplex.orderComplex P) a ∈ range M.φ := by
+  have : AbstractSimplicialComplex.vertex (TauCeti.AbstractSimplicialComplex.orderComplex P) a ∈
+      range M.φ := by
     rw [M.range_eq]
     change OrdReal.leastVertex _ ∈ A
     rw [show OrdReal.leastVertex _ = a from vertex_mem_dualCell a]; exact ha
@@ -539,7 +552,8 @@ theorem genStage_tot (z : (genStage q M O hc hO).total) :
   · change τ z.1.1 = M.ι c
     rw [M.label, hcx]
   · change (genStage q M O hc hO).height z.1.1 z.1.2 = q.fpos e + 1 - 2 * loN q O c
-    have hn : (genStage q M O hc hO).ncut (τ z.1.1) = (q.fcard c + 1) / 2 - loN q O c - hiN q O c := by
+    have hn : (genStage q M O hc hO).ncut (τ z.1.1) =
+        (q.fcard c + 1) / 2 - loN q O c - hiN q O c := by
       show M.lift (fun c ↦ (q.fcard c + 1) / 2 - loN q O c - hiN q O c) 0 (τ z.1.1) = _
       rw [M.lift_label, hcx]
     have hcut (j : ℕ) : (genStage q M O hc hO).cut (τ z.1.1) j z.1.1 =
@@ -560,8 +574,8 @@ theorem genStage_tot (z : (genStage q M O hc hO).total) :
       rw [hn] at hj
       exact ⟨proj_elt _ _, dim_elt_two_mul hc (by omega), by rw [fh, fpos_elt (by omega)]⟩
     have hfe : q.fh e = (q.fpos e : ℝ) := rfl
-    refine (genStage q M O hc hO).height_eq_of_cuts (by rw [hn]; omega) (fun j hj hk ↦ ?_) (fun j hj hk ↦ ?_)
-      (fun j hj hk ↦ ?_) (fun j hj hk ↦ ?_)
+    refine (genStage q M O hc hO).height_eq_of_cuts (by rw [hn]; omega) (fun j hj hk ↦ ?_)
+      (fun j hj hk ↦ ?_) (fun j hj hk ↦ ?_) (fun j hj hk ↦ ?_)
     all_goals obtain ⟨h1, h2, h3⟩ := hs j hj
     all_goals rw [hcut, ht]
     · exact (hpos _ h1 h2).1 (by rw [h3, hfe]; exact_mod_cast (by omega))
@@ -723,7 +737,8 @@ theorem isOldPart_stage :
     rintro ⟨⟨c, w⟩, hw⟩ ⟨b, hb⟩ hz
     rcases w with _ | ⟨⟨c', f⟩, ha⟩ | _
     · left
-      exact congrArg Subtype.val (eq_fmin (X := (p.stage r).fibre c) (a := ⟨⟨(c, .lft), hw⟩, rfl⟩) fun t ↦ (fLE_lft :
+      exact congrArg Subtype.val (eq_fmin (X := (p.stage r).fibre c)
+        (a := ⟨⟨(c, .lft), hw⟩, rfl⟩) fun t ↦ (fLE_lft :
         ((p.pullback r).fibre c).cpl.FLE (lft hw) ((p.pullback r).cplFibreIso c t)))
     · exfalso
       change c' = c at hw
@@ -733,7 +748,8 @@ theorem isOldPart_stage :
       subst hf
       exact hz ⟨f, rfl⟩
     · right
-      exact congrArg Subtype.val (eq_fmax (X := (p.stage r).fibre c) (a := ⟨⟨(c, .rgt), hw⟩, rfl⟩) fun t ↦ (fLE_rgt :
+      exact congrArg Subtype.val (eq_fmax (X := (p.stage r).fibre c)
+        (a := ⟨⟨(c, .rgt), hw⟩, rfl⟩) fun t ↦ (fLE_rgt :
         ((p.pullback r).fibre c).cpl.FLE ((p.pullback r).cplFibreIso c t) (rgt hw)))
   single := by
     rintro _ ⟨b, rfl⟩ h
@@ -917,7 +933,8 @@ def stageModel : PCellModel (stageMesh p r hri M).tot (p.pullback r).CplTot
     (inter_eq_left.2 (range_stageIncl_subset p hri))
 
 omit [Fintype C] [DecidableEq C] [Fintype (p.pullback r).CplTot] in
-lemma stageIncl_stageRetr_of_mem {z : (p.pullback r).CplTot} (hz : z ∈ range (p.stageIncl r i hri)) :
+lemma stageIncl_stageRetr_of_mem {z : (p.pullback r).CplTot}
+    (hz : z ∈ range (p.stageIncl r i hri)) :
     p.stageIncl r i hri (p.stageRetr r z) = z := by
   obtain ⟨f, rfl⟩ := hz; rfl
 
@@ -1045,7 +1062,8 @@ theorem eTrsGen_eq_eTrs : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
   | 0, _, _, _, _, _, _, _ => rfl
   | n + 1, _, _, _, σ, _, ⟨F, T⟩, ⟨hF, hT⟩ => by
     change (⟨PartOrd.of (FPos F.tot), F.fundBundleGen _, ETrsGen T _⟩ :
-        Truss.Tower (n + 1) (PartOrd.of (FPos σ))) = ⟨PartOrd.of (FPos F.tot), F.fundBundle hF, ETrs T hT⟩
+        Truss.Tower (n + 1) (PartOrd.of (FPos σ))) =
+      ⟨PartOrd.of (FPos F.tot), F.fundBundle hF, ETrs T hT⟩
     rw [eTrsGen_eq_eTrs T hT]
     rfl
 

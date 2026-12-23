@@ -9,6 +9,7 @@ public import FCT.Realization.Cellular
 public import FCT.Realization.TowerIso
 public import FCT.Realization.CMsh
 public import FCT.Realization.PullbackTower
+public import FCT.Realization.General
 
 /-! Realization: `n`-mesh towers, their fundamental trusses `ETrs`, and mesh realizations of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, AMS numbering). -/
