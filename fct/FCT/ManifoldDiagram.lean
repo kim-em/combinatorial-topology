@@ -8,5 +8,8 @@ public import FCT.ManifoldDiagram.ApexSplit
 public import FCT.ManifoldDiagram.FramedConical
 public import FCT.ManifoldDiagram.LinkCrit
 public import FCT.ManifoldDiagram.FramedConicalOne
+public import FCT.ManifoldDiagram.FramedLocal
+public import FCT.ManifoldDiagram.TransverseStrata
+public import FCT.ManifoldDiagram.CubeProduct
 
 /-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
