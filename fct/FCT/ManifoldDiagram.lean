@@ -18,5 +18,9 @@ public import FCT.ManifoldDiagram.StarTower
 public import FCT.ManifoldDiagram.ConeModel
 public import FCT.ManifoldDiagram.RealVertex
 public import FCT.ManifoldDiagram.CubeCone
+public import FCT.ManifoldDiagram.CellCoarsening
+public import FCT.ManifoldDiagram.ConeShift
+public import FCT.ManifoldDiagram.BraceBridge
+public import FCT.ManifoldDiagram.CellConical
 
 /-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
