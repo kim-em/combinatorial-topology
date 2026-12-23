@@ -27,7 +27,8 @@ the `:=` that ends its statement to the next command at column 0):
   `action_scalar_rw` list, `diagram_insert`, `diagram_slide`, `diagram_contract_antipode`,
   `diagram_exact`, a block `apply` or `slide`, an ordinary `rw` rule or `exact`, a term proof);
 * structural steps: `diagram_exchange`/`action_exchange`/`action_scalar_exchange`/block
-  `exchange`, `diagram_expand`, `action_collect`, `diagram_convolution`, and the closes;
+  `exchange`, `diagram_expand`, `action_collect`, `diagram_convolution`, block `via` (it cites
+  no law: `decide braided` checks it), and the closes;
 * baseline citations: the lemma names in the baseline's `rw`/`simp`/`simp_rw`/`simp only` lists
   and `exact`/`apply` heads (most are structural bookkeeping: associativity, whiskering);
 * time: `elaborating proof of <decl>` of `lake env lean -Dtrace.profiler=true`, minimum over the
@@ -203,19 +204,20 @@ def locate(rel, text):
                          f'{rel}: {text!r}')
     return src[:k + len(text) - len(text.lstrip())].count('\n') + 1
 
-# Why the regressions of §1.2 occur (checked against the table by hand when it changes).
+# Why some re-proofs of §1.2 are longer or slower than their baselines (checked against the table
+# by hand when it changes).
 REGRESSION_NOTE = (
     'R2 is even: each baseline is a one-word `simp` over the `@[simp]` bimonoid lemmas, and each '
     're-proof is one `diagram_exact` that names the laws used (`compatibility`: the '
     'compatibility law read backwards, with `tensorμ` unfolded into its middle crossing). R4: the '
     're-proof and the script are action-mode blocks (`Tests/Demos/R4.lean`, §1.5) and name no '
-    'layer; each of the three laws spends a header line and a `close` line, and `one_smul` and '
-    '`mul_smul` each spend a `collect scalars` line so that `IsMonHom` applies under the action: '
-    'eight lines of bookkeeping, against three lines of difference (`Mod.scalarRestriction` '
-    'itself, `smul := …` and its two '
+    'layer. In the re-proof each step names one law: `apply` brings its occurrence together by '
+    'exchanges and `apply … under action` collects the scalars it spans, so each law spends only '
+    'a header line and a `close` line on bookkeeping; the script names the exchange and the '
+    'collection, for the reader (`Mod.scalarRestriction` itself, `smul := …` and its two '
     'fields, is not counted on either side, since Mathlib\'s `where` lines are outside its '
-    'regions). The re-proof of `mul_smul` edits the right side only, one step fewer than the '
-    'script, and its `close` and collection over five layers cost the time. R5: the '
+    'regions). The time of `mul_smul` is spent in its `close` over five layers and in the '
+    'searches for the exchange and the collection. R5: the '
     're-proofs are shorter than the baselines, and the coherence factorisation of each step costs '
     'more than Mathlib\'s `simp`/`monoidal` there.')
 
@@ -314,7 +316,7 @@ def bracket_list(line, at):
 
 STRUCT = re.compile(r'\b(diagram_exchange|action_exchange|action_scalar_exchange|diagram_expand|'
                     r'action_collect|diagram_convolution|diagram_close|action_close)\b|'
-                    r'^\s*(?:(?:lhs|rhs)\s+)?(?:exchange|close)\b')
+                    r'^\s*(?:(?:lhs|rhs)\s+)?(?:exchange|close|via)\b')
 
 def moves(ls, mode):
     """(law moves, structural steps, numeric positions, tie-breaks) of a body."""
@@ -472,7 +474,7 @@ def render():
       'i.e. `slice_lhs`/`slice_rhs` plus every numeric layer position (`at i j`, `at i..j`) of '
       'a diagram step; **tie**: occurrence tie-breaks (`occ n`, `#k`, `including t`). '
       '**Moves**: steps that cite a law or hypothesis; **str**: structural steps (exchange, '
-      'expand, collect, convolution reduction, close). **Cit**: lemma names cited by the '
+      'expand, collect, convolution reduction, close, `via`). **Cit**: lemma names cited by the '
       "baseline's `rw`/`simp` lists and `exact`/`apply` (mostly structural bookkeeping).")
     w(f"- **ms**: `elaborating proof of <decl>` (`lake env lean -Dtrace.profiler=true`), minimum "
       f"of {inp['runs']} runs, baseline and re-proof measured in the same session on "
@@ -533,20 +535,25 @@ def render():
     lb, lr, _ = total_row('**`mul_antipode₂` + `antipode_comul₂`**', [rows_by_key[k] for k in LONG])
     w('')
     ok = lr['code'] <= lb / 2
-    w(f"**The 50% target (§11.1 item 6).** The two long helper bodies take {lb} code lines and "
+    w('**Line counts are a comparison, not a target.** A re-proof is written to be read; it is '
+      'not shortened at the cost of clarity, and being longer than Mathlib is recorded below, '
+      'not refused.')
+    w('')
+    w(f"**The 50% design goal (§11.1 item 6).** The two long helper bodies take {lb} code lines and "
       f"{sum(rows_by_key[k][0]['slices'] for k in LONG)} positional slices in Mathlib and "
       f"{lr['code']} lines with {lr['pos']} positional selectors as re-proofs: "
-      f"{round(100 * (lb - lr['code']) / lb)}% fewer lines, so the target "
+      f"{round(100 * (lb - lr['code']) / lb)}% fewer lines, so the design goal "
       f"{'is met' if ok else 'is **not** met'}. "
-      'The saving is not hidden in an opaque tactic: each remaining line is one named law in '
-      'the direction of its Lean theorem (`diagram_contract_antipode` is the one Hopf-specific '
-      'shortcut and cites `antipode_left`/`antipode_right`), and the structural bookkeeping '
+      'The saving is not hidden in an opaque tactic: each remaining step is one named law in '
+      'the direction of its Lean theorem, or a `via` step that writes out the picture a run of '
+      'braided structural moves (naturality of crossings, hexagons, crossings with units) '
+      'reaches, checked by `decide braided`; and the structural bookkeeping '
       'that the baseline spells out (`slice_lhs` ranges, `Category.assoc`, `whisker_exchange`, '
       '`tensorHom_def`) is done by the checked coherence factorisation of every step. The '
       'shared cost of that machinery is in §1.3; it is not counted against any one proof.')
     w('')
-    w('**Regressions (§11.1 item 6).** ' + ('; '.join(regress) if regress else 'none') + '. '
-      + REGRESSION_NOTE)
+    w('**Longer or slower than the baseline (§11.1 item 6 records these).** '
+      + ('; '.join(regress) if regress else 'none') + '. ' + REGRESSION_NOTE)
     w('')
     w('### 1.3 Shared template cost (not in any target total)')
     w('')

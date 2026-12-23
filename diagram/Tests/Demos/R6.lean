@@ -13,7 +13,7 @@ import Tests.MathlibProofs.Audit
 Mathlib `Mathlib/CategoryTheory/Monoidal/Hopf_.lean:272–431` (plan pin 275–434), Kim Morrison
 (#13317), Yuma Mizuno (#24646, #26705, #16852), Robin Carlier (#25922), David Loeffler (#47012),
 Yaël Dillies (#28406, #29660, #29641), Ruben Van de Velde (#20154), Joël Riou (#17904).
-Baseline: `Tests/MathlibProofs/R6MulAntipode.lean`; layer-tactic re-proof:
+Baseline: `Tests/MathlibProofs/R6MulAntipode.lean`; re-proof:
 `Tests/Reproofs/R6MulAntipode.lean`.
 
 PLAN §8.4 R6: in `Conv (A ⊗ A) A` around `μ`, use the reconstructed R2 law

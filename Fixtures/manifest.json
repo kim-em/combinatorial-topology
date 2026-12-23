@@ -5,6 +5,30 @@
  "lean": "v4.38.0-rc2",
  "entries": [
   {
+   "id": "block-via",
+   "kind": "fixture",
+   "file": "Fixtures/examples/block-via.json",
+   "schema": "diagram-fixture/1",
+   "origin": "original",
+   "reuse": "repository licence",
+   "signature": "BraidedMonoidal",
+   "signatureHash": "sha256:686b146c0f4cfa1b36934799f5be491cfb8a34e2e6d3e9e995eafff5c9273d6b",
+   "dimension": 2,
+   "data": [
+    "layered/1"
+   ],
+   "expected": [
+    "InterpEq"
+   ],
+   "expectedFailures": [
+    "decide/refuted",
+    "goal/mvars",
+    "unsupported/decide"
+   ],
+   "proofFile": "diagram/Tests/Fixtures/BlockVia.lean",
+   "screenshots": []
+  },
+  {
    "id": "cut-interval-braiding",
    "kind": "fixture",
    "file": "Fixtures/examples/cut-interval-braiding.json",
