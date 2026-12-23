@@ -10,6 +10,7 @@ public import FCT.Coarsening.CoarsestMesh
 public import FCT.Coarsening.Transport
 public import FCT.Coarsening.Stages
 public import FCT.Coarsening.TowerPush
+public import FCT.Coarsening.OpenPush
 public import FCT.Coarsening.RelJoin
 public import FCT.Coarsening.MinCoarsest
 
