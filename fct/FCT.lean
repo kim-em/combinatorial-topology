@@ -5,5 +5,6 @@ public import FCT.Truss
 public import FCT.Geometry
 public import FCT.Tangle
 public import FCT.Mesh
+public import FCT.Realization
 
 /-! Framed combinatorial topology and Tau Ceti integration. -/

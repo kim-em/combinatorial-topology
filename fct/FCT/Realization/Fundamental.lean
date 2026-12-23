@@ -371,31 +371,77 @@ lemma Fib.uniq (hF : F.IsBundle) {x y : FPos σ} (hxy : x ≤ y) (a : F.Fib x)
   have e₂ := huniq b'.1.1 (Fib.fst b') (by rw [hp, ← Fib.eq a]; exact h')
   exact Subtype.ext (Subtype.ext (e₁.trans e₂.symm))
 
+/-- Over one base stratum the formal entrance paths are the face order of the fibre, the identity
+bordism. -/
+lemma isBordism_self (x : FPos σ) :
+    IsBordism (F.fibStr x) (F.fibStr x) (fun a b ↦ ClosureMeets F.tot a.1.1 b.1.1) :=
+  (IsBordism.id _).congr fun a b ↦ by
+    change a ≤ b ↔ _
+    rw [Fib.le_iff, Fib.eq a, Fib.eq b, closureMeets_same_iff (Fib.nonempty a) (Fib.nonempty b)]
+
 variable (F) in
-/-- **The fundamental 1-truss bundle** of a closed 1-mesh bundle over a posetal base
-(DD Constr 4.2.5). -/
-def fundBundle (hF : F.IsClosedBundle) : Truss.Bundle (FPos σ) (FPos F.tot) where
+/-- The fundamental 1-truss bundle of a family whose formal entrance paths over each base step are
+bordisms, and whose singular sheets have unique singular lifts. -/
+def fundBundleOf (hstep : ∀ x y : FPos σ, ClosureMeets σ x.1 y.1 →
+      IsBordism (F.fibStr x) (F.fibStr y) (fun a b ↦ ClosureMeets F.tot a.1.1 b.1.1))
+    (huniq : ∀ x y : FPos σ, x ≤ y → ∀ (a : F.Fib x) (b b' : F.Fib y),
+      (F.fibStr x).dim a = 0 → (F.fibStr y).dim b = 0 → (F.fibStr y).dim b' = 0 →
+        a.1 ≤ b.1 → a.1 ≤ b'.1 → b = b') :
+    Truss.Bundle (FPos σ) (FPos F.tot) where
   proj := F.fproj
   fibre := F.fibStr
-  arrow {x y} hxy := by
-    refine isBordism_of_generators (G := fun x y : FPos σ ↦ ClosureMeets σ x.1 y.1)
+  arrow {_ _} hxy :=
+    isBordism_of_generators (G := fun x y : FPos σ ↦ ClosureMeets σ x.1 y.1)
       (C := fun a b : FPos F.tot ↦ ClosureMeets F.tot a.1 b.1)
       (fun x y h ↦ FPos.reflTransGen_of_entr x h y.2)
       (fun a b h ↦ FPos.reflTransGen_of_entr a h b.2)
-      (fun a b h ↦ Relation.ReflTransGen.single h)
-      (fun a b h ↦ closureMeets_fst h)
-      (fun x y hxy ↦ ?_) (fun x y hxy ↦ Fib.uniq hF.1 hxy) hxy
-    obtain ⟨ψ, hmono, h0, htop, hR⟩ := closureMeets_iff_intRel hF hxy
-    obtain ⟨hnx, hminx, hmaxx⟩ := minH_maxH_of_closed hF.2 x
-    obtain ⟨hny, hminy, hmaxy⟩ := minH_maxH_of_closed hF.2 y
-    refine isBordism_of_heights (F.fibStr x) (F.fibStr y) ht ht ht_injective ht_injective
-      (fun _ _ ↦ Iff.rfl) (fun _ _ ↦ Iff.rfl) fibStr_dim fibStr_dim
-      (fun _ _ ↦ Fib.le_iff) (fun _ _ ↦ Fib.le_iff) (n := F.ncut x.1) (n' := F.ncut y.1)
-      (fun k ↦ by rw [exists_ht_iff, hminx, hmaxx]) (fun k ↦ by rw [exists_ht_iff, hminy, hmaxy])
-      hmono h0 htop _ hR
+      (fun _ _ h ↦ Relation.ReflTransGen.single h)
+      (fun _ _ h ↦ closureMeets_fst h) hstep huniq hxy
+
+/-- Formal entrance paths over one base step of a closed 1-mesh bundle form a bordism. -/
+theorem isBordism_step (hF : F.IsClosedBundle) {x y : FPos σ} (hxy : ClosureMeets σ x.1 y.1) :
+    IsBordism (F.fibStr x) (F.fibStr y) (fun a b ↦ ClosureMeets F.tot a.1.1 b.1.1) := by
+  obtain ⟨ψ, hmono, h0, htop, hR⟩ := closureMeets_iff_intRel hF hxy
+  obtain ⟨hnx, hminx, hmaxx⟩ := minH_maxH_of_closed hF.2 x
+  obtain ⟨hny, hminy, hmaxy⟩ := minH_maxH_of_closed hF.2 y
+  exact isBordism_of_heights (F.fibStr x) (F.fibStr y) ht ht ht_injective ht_injective
+    (fun _ _ ↦ Iff.rfl) (fun _ _ ↦ Iff.rfl) fibStr_dim fibStr_dim
+    (fun _ _ ↦ Fib.le_iff) (fun _ _ ↦ Fib.le_iff) (n := F.ncut x.1) (n' := F.ncut y.1)
+    (fun k ↦ by rw [exists_ht_iff, hminx, hmaxx]) (fun k ↦ by rw [exists_ht_iff, hminy, hmaxy])
+    hmono h0 htop _ hR
+
+variable (F) in
+/-- **The fundamental 1-truss bundle** of a closed 1-mesh bundle over a posetal base
+(DD Constr 4.2.5). -/
+def fundBundle (hF : F.IsClosedBundle) : Truss.Bundle (FPos σ) (FPos F.tot) :=
+  F.fundBundleOf (fun _ _ ↦ isBordism_step hF) (fun _ _ hxy ↦ Fib.uniq hF.1 hxy)
+
+variable (F) in
+/-- The fundamental 1-truss bundle of any family over a base whose fundamental poset is discrete,
+for instance the point. -/
+def fundBundleDisc (hdisc : ∀ x y : FPos σ, x ≤ y → x = y) :
+    Truss.Bundle (FPos σ) (FPos F.tot) :=
+  F.fundBundleOf
+    (fun x y hxy ↦ by
+      obtain rfl := hdisc x y (Relation.ReflTransGen.single hxy)
+      exact isBordism_self x)
+    (fun x y hxy a b b' ha _ _ h h' ↦ by
+      obtain rfl := hdisc x y hxy
+      rw [fibStr_dim] at ha
+      have ha : ht a % 2 = 1 := by
+        rcases Nat.mod_two_eq_zero_or_one (ht a) with e | e
+        · simp [e] at ha
+        · exact e
+      have h₁ := Fib.le_iff.1 (show a ≤ b from h)
+      have h₂ := Fib.le_iff.1 (show a ≤ b' from h')
+      unfold FibRel at h₁ h₂
+      exact ht_injective (by omega))
 
 @[simp] lemma fundBundle_proj (hF : F.IsClosedBundle) (t : FPos F.tot) :
     ((F.fundBundle hF).proj t).1 = t.1.1 := rfl
+
+@[simp] lemma fundBundle_fibre (hF : F.IsClosedBundle) (x : FPos σ) :
+    (F.fundBundle hF).fibre x = F.fibStr x := rfl
 
 end MeshFamily
 
