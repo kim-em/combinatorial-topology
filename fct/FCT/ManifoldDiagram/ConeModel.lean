@@ -19,6 +19,9 @@ the cone stratum is framed conical.
   cone-stratum point of a mesh refining a cone model is framed conical (from
   `framedConicalAt_of_braceIso`, with no homogeneity hypothesis left).
 * `MeshTower.isOpen_mem`, **`NMesh.isOpen_supp_last`**: the supports of an open tower are open.
+* `NMesh.rayStrat`, **`NMesh.isConeStrat_rayStrat`**, **`NMesh.rayStrat_eq_iff`**: the cone
+  stratification read off along rays from `c` in a cube `c + ε • 𝕀ⁿ` inside a star-shaped region,
+  and its strata.
 * **`NMesh.framedConicalAt_of_star`**: a star-shaped criterion.  If the stratification is
   constant along the half-open segments from `c` inside an open neighbourhood `V` of `c`, and `c`
   is alone in its stratum in `V`, then it is framed conical at `c`, with `k = 0`: the framed
@@ -176,6 +179,87 @@ lemma projClosed_restrict {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} (hZ : F
 
 variable {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type*} {f : Z (Fin.last n) → I}
 
+/-- The cone stratification read off along rays from `c`: `none` at `0`, and at `v ≠ 0` the fibre
+of `F` through the point `c + ε • (2 ‖v‖)⁻¹ • v` of the ray of `v` in the cube `c + ε • 𝕀ⁿ`. -/
+def rayStrat {J : Type*} (c : Fin n → ℝ) (ε : ℝ) (F : (Fin n → ℝ) → J) :
+    (Fin n → ℝ) → Option (Set (Fin n → ℝ)) := fun v =>
+  if v = 0 then none else some (F ⁻¹' {F (c + ε • (2 * ‖v‖)⁻¹ • v)})
+
+/-- **The ray stratification is a cone stratification.** -/
+theorem isConeStrat_rayStrat {J : Type*} (c : Fin n → ℝ) (ε : ℝ) (F : (Fin n → ℝ) → J) :
+    IsConeStrat (rayStrat c ε F) := by
+  classical
+  refine ⟨by simp only [rayStrat, ↓reduceIte], fun v hv => by
+    simp only [rayStrat, hv, ↓reduceIte, ne_eq, reduceCtorEq, not_false_eq_true], fun v t ht => ?_⟩
+  by_cases hv : v = 0
+  · rw [hv, smul_zero]
+  · have htv : t • v ≠ 0 := smul_ne_zero ht.ne' hv
+    simp only [rayStrat, hv, htv, ↓reduceIte, Option.some.injEq]
+    have hvn : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+    have e : (2 * (t * ‖v‖))⁻¹ • t • v = (2 * ‖v‖)⁻¹ • v := by
+      rw [smul_smul]
+      congr 1
+      field_simp
+    rw [norm_smul, Real.norm_of_nonneg ht.le, e]
+
+/-- **The ray stratification sees the strata of a star-shaped `F` on the cube `c + ε • 𝕀ⁿ`.**
+If the cube `c + ε • 𝕀ⁿ` (`ε > 0`) lies in `V`, `F` is constant along the half-open segments from
+`c` in `V`, and `c` is alone in its stratum in `V`, then for `p, q ∈ 𝕀ⁿ` the ray strata of `p` and
+`q` agree iff `F (c + ε • p) = F (c + ε • q)`. -/
+theorem rayStrat_eq_iff {J : Type*} {c : Fin n → ℝ} {ε : ℝ} (hε : 0 < ε) {V : Set (Fin n → ℝ)}
+    (hmem : ∀ p : Fin n → ℝ, ‖p‖ < 1 → c + ε • p ∈ V) {F : (Fin n → ℝ) → J}
+    (hray : ∀ v ∈ V, ∀ l : ℝ, 0 < l → l ≤ 1 → c + l • (v - c) ∈ V ∧ F (c + l • (v - c)) = F v)
+    (hown : ∀ v ∈ V, F v = F c → v = c) {p q : Fin n → ℝ} (hp : ‖p‖ < 1) (hq : ‖q‖ < 1) :
+    rayStrat c ε F p = rayStrat c ε F q ↔ F (c + ε • p) = F (c + ε • q) := by
+  classical
+  have hσ : ∀ w w' : Fin n → ℝ, F ⁻¹' {F w} = F ⁻¹' {F w'} ↔ F w = F w' := fun w w' => by
+    constructor
+    · intro h
+      have : w ∈ F ⁻¹' {F w'} := h ▸ (rfl : F w = F w)
+      exact this
+    · intro h
+      simp only [h]
+  -- `F` is constant on the open ray of `u` within `V`
+  have hray' : ∀ (u : Fin n → ℝ) (a b : ℝ), 0 < a → 0 < b → c + a • u ∈ V → c + b • u ∈ V →
+      F (c + a • u) = F (c + b • u) := by
+    intro u a b ha hb hau hbu
+    have key : ∀ a b : ℝ, 0 < a → 0 < b → a ≤ b → c + b • u ∈ V →
+        F (c + a • u) = F (c + b • u) := by
+      intro a b ha hb hab hbu
+      have h := (hray _ hbu (a / b) (div_pos ha hb) ((div_le_one hb).2 hab)).2
+      rwa [add_sub_cancel_left, smul_smul, div_mul_cancel₀ _ hb.ne'] at h
+    rcases le_total a b with hab | hab
+    · exact key a b ha hb hab hbu
+    · exact (key b a hb ha hab hau).symm
+  have hne : ∀ v : Fin n → ℝ, ‖v‖ < 1 → v ≠ 0 →
+      rayStrat c ε F v = some (F ⁻¹' {F (c + ε • v)}) := by
+    intro v hv hv0
+    simp only [rayStrat, hv0, ↓reduceIte, Option.some.injEq]
+    have hvn : 0 < ‖v‖ := norm_pos_iff.2 hv0
+    have hh : ‖(2 * ‖v‖)⁻¹ • v‖ < 1 := by
+      rw [norm_smul, Real.norm_of_nonneg (by positivity), inv_mul_eq_div,
+        div_lt_one (by positivity)]
+      linarith
+    refine (hσ _ _).2 ?_
+    rw [smul_smul]
+    exact hray' v _ _ (mul_pos hε (by positivity)) hε (by rw [← smul_smul]; exact hmem _ hh)
+      (hmem _ hv)
+  have h0 : rayStrat c ε F 0 = none := by simp only [rayStrat, ↓reduceIte]
+  have hzero : ∀ v : Fin n → ℝ, ‖v‖ < 1 → v ≠ 0 → F c ≠ F (c + ε • v) := by
+    intro v hv hv0 h
+    have := hown _ (hmem _ hv) h.symm
+    rw [add_eq_left, smul_eq_zero] at this
+    exact this.elim (fun h => hε.ne' h) hv0
+  by_cases hp0 : p = 0
+  · by_cases hq0 : q = 0
+    · simp only [hp0, hq0]
+    · rw [hp0, h0, hne q hq hq0, smul_zero, add_zero]
+      exact ⟨fun h => absurd h (by simp), fun h => absurd h (hzero q hq hq0)⟩
+  · by_cases hq0 : q = 0
+    · rw [hq0, h0, hne p hp hp0, smul_zero, add_zero]
+      exact ⟨fun h => absurd h (by simp), fun h => absurd h.symm (hzero p hp hp0)⟩
+    · rw [hne p hp hp0, hne q hq hq0, Option.some.injEq, hσ]
+
 /-- **A star-shaped criterion for framed conicality** (the conical structure at a vertex).  Let
 `V ⊆ Z n` be an open neighbourhood of `c` on which `f` is read off a function `F`, constant along
 the half-open segments from `c` (`c + λ (v - c)`, `0 < λ ≤ 1`), with `c` alone in its stratum.
@@ -230,48 +314,11 @@ theorem framedConicalAt_of_star (hZ : FramedHomeo.ProjClosed Z) (hZo : IsOpen (Z
         exact A.isOpenEmbedding.comp (isOpen_openCube n).isOpenEmbedding_subtypeVal }
   have hUφ : ∀ p : openCube n, (U.φ (Fin.last n) p).1 = c + ε • p.1 := hφl
   -- the labels along rays
-  let σ : (Fin n → ℝ) → Set (Fin n → ℝ) := fun w => F ⁻¹' {F w}
-  have hσ : ∀ w w', σ w = σ w' ↔ F w = F w' := fun w w' => by
-    constructor
-    · intro h
-      have : w ∈ σ w' := h ▸ (rfl : F w = F w)
-      exact this
-    · intro h
-      simp only [σ, h]
-  have hray' : ∀ (u : Fin n → ℝ) (a b : ℝ), 0 < a → 0 < b → c + a • u ∈ V → c + b • u ∈ V →
-      F (c + a • u) = F (c + b • u) := by
-    intro u a b ha hb hau hbu
-    have key : ∀ a b : ℝ, 0 < a → 0 < b → a ≤ b → c + b • u ∈ V →
-        F (c + a • u) = F (c + b • u) := by
-      intro a b ha hb hab hbu
-      have h := (hray _ hbu (a / b) (div_pos ha hb) ((div_le_one hb).2 hab)).2
-      rwa [add_sub_cancel_left, smul_smul, div_mul_cancel₀ _ hb.ne'] at h
-    rcases le_total a b with hab | hab
-    · exact key a b ha hb hab hbu
-    · exact (key b a hb ha hab hau).symm
-  let g : (Fin n → ℝ) → Option (Set (Fin n → ℝ)) := fun v =>
-    if v = 0 then none else some (σ (c + (ε / (2 * ‖v‖)) • v))
-  have hg0 : g 0 = none := by simp only [g, ↓reduceIte]
-  have hgne : ∀ p : openCube n, p.1 ≠ 0 → g p.1 = some (σ (c + ε • p.1)) := by
-    intro p hp
-    simp only [g, hp, ↓reduceIte, Option.some.injEq]
-    have hpn : 0 < ‖p.1‖ := norm_pos_iff.2 hp
-    refine (hσ _ _).2 (hray' _ _ _ (div_pos hε (by positivity)) hε ?_
-      (hmem _ (mem_openCube_iff_norm.1 p.2)))
-    refine hmemV _ ?_
-    rw [norm_smul, Real.norm_of_nonneg (div_pos hε (by positivity)).le, div_mul_eq_mul_div,
-      mul_div_assoc, div_mul_cancel_right₀ hpn.ne']
-    · linarith
-  have hgc : IsConeStrat g := by
-    refine ⟨hg0, fun v hv => by simp only [g, hv, ↓reduceIte, ne_eq, reduceCtorEq,
-      not_false_eq_true], fun v t ht => ?_⟩
-    by_cases hv : v = 0
-    · rw [hv, smul_zero]
-    · have htv : t • v ≠ 0 := smul_ne_zero ht.ne' hv
-      simp only [g, hv, htv, ↓reduceIte, Option.some.injEq]
-      rw [norm_smul, Real.norm_of_nonneg ht.le, smul_smul]
-      congr 3
-      field_simp
+  let g := rayStrat c ε F
+  have hgc : IsConeStrat g := isConeStrat_rayStrat c ε F
+  have hgeq : ∀ p q : openCube n, g p.1 = g q.1 ↔ F (c + ε • p.1) = F (c + ε • q.1) :=
+    fun p q => rayStrat_eq_iff hε hmem hray hown (mem_openCube_iff_norm.1 p.2)
+      (mem_openCube_iff_norm.1 q.2)
   have hcl : ∀ p : openCube n, coneLabel 0 n (Nat.zero_add n) g p = g p.1 := fun p => by
     rw [coneLabel]
     congr 1
@@ -282,34 +329,20 @@ theorem framedConicalAt_of_star (hZ : FramedHomeo.ProjClosed Z) (hZo : IsOpen (Z
   have h0 : (0 : Fin n → ℝ) ∈ openCube n := fun _ => ⟨by norm_num, by norm_num⟩
   refine ⟨0, n, Nat.zero_add n, Set (Fin n → ℝ), g, U, hgc, fun p q hpq => ?_,
     fun p q hp hpq => ?_, ⟨0, h0⟩, fun _ _ => rfl, Subtype.ext ?_⟩
-  · rw [hcl, hcl] at hpq
-    by_cases hp : p.1 = 0
-    · by_cases hq : q.1 = 0
-      · rw [show p = q from Subtype.ext (hp.trans hq.symm)]
-      · rw [hp, hg0, hgne q hq] at hpq
-        exact absurd hpq (by simp)
-    · by_cases hq : q.1 = 0
-      · rw [hq, hg0, hgne p hp] at hpq
-        exact absurd hpq (by simp)
-      · rw [hgne p hp, hgne q hq, Option.some.injEq, hσ] at hpq
-        rw [hfφ, hfφ, hpq]
+  · rw [hcl, hcl, hgeq] at hpq
+    rw [hfφ, hfφ, hpq]
   · rw [hcl, hcl]
     by_cases hq : q.1 = 0
     · have hS : {r : openCube n | coneLabel 0 n (Nat.zero_add n) g r =
           coneLabel 0 n (Nat.zero_add n) g q} = {r : openCube n | r.1 = 0} := by
         ext r
-        simp only [mem_ofPred_eq, hcl, hq, hg0]
+        simp only [mem_ofPred_eq, hcl, hq]
+        rw [show g 0 = none from hgc.zero]
         exact hgc.eq_none_iff r.1
       rw [hS, (isClosed_eq continuous_subtypeVal continuous_const).closure_eq] at hp
       rw [show p.1 = 0 from hp, hq]
-    · by_cases hp0 : p.1 = 0
-      · exfalso
-        rw [hfφ, hfφ, hp0, smul_zero, add_zero] at hpq
-        have := hown _ (hmem _ (mem_openCube_iff_norm.1 q.2)) hpq.symm
-        rw [add_eq_left, smul_eq_zero] at this
-        exact this.elim (fun h => hε.ne' h) hq
-      · rw [hgne p hp0, hgne q hq, Option.some.injEq, hσ, ← hfφ, ← hfφ]
-        exact hpq
+    · rw [hgeq, ← hfφ, ← hfφ]
+      exact hpq
   · rw [hUφ]
     simp only [smul_zero, add_zero]
 

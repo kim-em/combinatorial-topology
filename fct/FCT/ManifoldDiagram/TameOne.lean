@@ -4,7 +4,7 @@ public import FCT.ManifoldDiagram.TameStar
 public import FCT.ManifoldDiagram.FramedConicalOne
 
 /-!
-# Tame star charts in dimension one
+# Tame star charts in dimensions zero and one
 
 MD arXiv:2208.13758, Obs. 2.3.2 (the classifying mesh of a local brace is a framed neighbourhood
 of the cell), in the tame form `HasTameStarCharts` of `TameStar`, for `n = 1`; with it, Thm. 2.3.3
@@ -26,6 +26,8 @@ of the cell), in the tame form `HasTameStarCharts` of `TameStar`, for `n = 1`; w
 * `hasTameStarCharts_one`: `HasTameStarCharts 1`, via the shrunk star at the point.
 * `IsNormalizedOf.isCombMDiag_iff_one`: for `n = 1`, combinatorial manifold diagrams are exactly
   the everywhere tame framed conical stratifications.
+* `tameFramedConicalAt_zero`, `hasTameStarCharts_zero`, `IsNormalizedOf.isCombMDiag_iff_zero`: the
+  same in dimension zero, where every point is tame framed conical with the point chart.
 -/
 
 @[expose] public section
@@ -633,6 +635,54 @@ theorem IsNormalizedOf.isCombMDiag_iff_one {Z : ∀ k : Fin 2, Set (Fin k → �
     {N : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) 1 (FPos f)} (hN : IsNormalizedOf True Z f N) :
     N.IsCombMDiag ↔ ∀ z, IsTameFramedConicalAt Z f z :=
   hN.isCombMDiag_iff_of_hasTameStarCharts hasTameStarCharts_one
+
+/-- The framed homeomorphism of the open `0`-cube onto any supports `Z` in dimension zero. -/
+def framedHomeoZero {Z : ∀ k : Fin 1, Set (Fin k → ℝ)} (hZ : ∀ v : Fin 0 → ℝ, v ∈ Z 0) :
+    FramedHomeo (cubes 0) Z where
+  e k :=
+    { toFun := fun v => ⟨v.1, by obtain rfl : k = 0 := Fin.fin_one_eq_zero k; exact hZ _⟩
+      invFun := fun w => ⟨w.1, fun i => absurd i.2 (by have := k.2; omega)⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      continuous_toFun := continuous_subtypeVal.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.subtype_mk _ }
+  framed _ hk := absurd hk (Nat.not_lt_zero _)
+  mono _ hk := absurd hk (Nat.not_lt_zero _)
+
+/-- **Every point of an open `0`-mesh is tame framed conical** (MD arXiv:2208.13758, Defn. 2.1.5,
+`n = 0`): the chart is the point `𝕀⁰` itself, with `k = m = 0`. -/
+theorem tameFramedConicalAt_zero {Z : ∀ k : Fin 1, Set (Fin k → ℝ)} {I : Type*}
+    {f : Z (Fin.last 0) → I} (M : NMesh 0) (hO : M.IsOpenTower) (hR : M.Refines Z f)
+    (z : M.TopSp) : M.TameFramedConicalAt hO hR z := by
+  have hZ : ∀ v : Fin 0 → ℝ, v ∈ Z 0 := fun v => (hR.supp 0 v).1 (MeshTower.mem_zero _ _)
+  have hsubZ : Subsingleton (Z (Fin.last 0)) :=
+    ⟨fun a b => Subtype.ext (funext fun i => absurd i.2 (by simp))⟩
+  have hsub : Subsingleton M.TopSp := (M.zHomeo hR.supp).injective.subsingleton
+  set U : FramedEmb Z := FramedEmb.ofFramedHomeo (framedHomeoZero hZ)
+  have hNR : M.Refines (cubes 0) (coneLabel 0 0 rfl (fun _ : Fin 0 → ℝ => (none : Option Unit))) :=
+    ⟨fun k v => by
+      obtain rfl : k = 0 := Fin.fin_one_eq_zero k
+      exact ⟨fun _ i => i.elim0, fun _ => MeshTower.mem_zero _ _⟩, fun _ _ _ => rfl⟩
+  refine ⟨0, 0, rfl, Unit, fun _ => none, U,
+    ⟨rfl, fun v hv => absurd (Subsingleton.elim v 0) hv, fun _ _ _ => rfl⟩,
+    fun p q _ => congrArg f (Subsingleton.elim _ _), fun _ _ _ _ => rfl,
+    ⟨⟨0, fun i => i.elim0⟩, fun j => j.elim0, Subsingleton.elim _ _⟩, ?_,
+    ⟨M, hO, hNR⟩, M, hO, hNR, OrderHom.id, STower.IsLowerEmbOver.refl _,
+    fun _ => congrArg (cellOf M _) (Subsingleton.elim _ _)⟩
+  refine isEntrAntisymm_of_rank (fun _ => 0) fun r s ⟨p, hp, hps⟩ => Or.inl ?_
+  obtain ⟨x, hx⟩ := closure_nonempty_iff.1 ⟨p, hp⟩
+  exact (hx.symm.trans hps : _)
+
+/-- **Tame star charts in dimension zero** (MD arXiv:2208.13758, Obs. 2.3.2, tame form, `n = 0`). -/
+theorem hasTameStarCharts_zero : HasTameStarCharts.{u} 0 := fun _ _ _ _ _ =>
+  tameFramedConicalAt_zero _ _ _ _
+/-- **Combinatorial manifold diagrams in dimension zero are exactly the tame framed conical
+stratifications** (MD arXiv:2208.13758, Thm. 2.3.3, open case, `n = 0`). -/
+theorem IsNormalizedOf.isCombMDiag_iff_zero {Z : ∀ k : Fin 1, Set (Fin k → ℝ)}
+    {I : Type u} {f : Z (Fin.last 0) → I} [Fact (IsEntrAntisymm f)]
+    {N : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) 0 (FPos f)} (hN : IsNormalizedOf True Z f N) :
+    N.IsCombMDiag ↔ ∀ z, IsTameFramedConicalAt Z f z :=
+  hN.isCombMDiag_iff_of_hasTameStarCharts hasTameStarCharts_zero
 
 end NMesh
 

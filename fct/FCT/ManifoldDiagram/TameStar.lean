@@ -112,7 +112,7 @@ namespace NMesh
 
 open MeshTower MeshFamily
 
-variable {n : ℕ} (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp)
+variable {n : ℕ} (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) [StarChoice M hO z]
   {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type*} {f : Z (Fin.last n) → I}
 
 /-- **The shrunk star is a lower subtower** (MD arXiv:2208.13758, proof of Thm. 2.3.3, the

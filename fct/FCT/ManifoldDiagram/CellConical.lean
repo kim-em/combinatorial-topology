@@ -47,7 +47,7 @@ variable {n : ℕ}
 
 section Cells
 
-variable (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+variable (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) [StarChoice M hO z] {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
   {I : Type*} {f : Z (Fin.last n) → I}
 
 /-- **The cell of a point of the shrunk-star supports, in the local brace** of the cell of `z` in
@@ -65,7 +65,7 @@ lemma topIso_braceCell (v : M.starSupp hO z (Fin.last n)) :
     (M.braceCell hO z v) (cast_heq _ _).symm]
   have h := braceTopIso_starTowerIso M hO (hasSingularLimits_of_isOpenTower M hO)
     (M.hasEntrBundlesOpen hO) finite_range_pointStrat z (pointStarBase _) PUnit.unit rfl
-    (hasEntrBundlesOpen _ (M.isOpenTower_starMesh hO z))
+    StarChoice.choice (hasEntrBundlesOpen _ (M.isOpenTower_starMesh hO z))
     (cellOf (M.starMesh hO z) _ (((M.starMesh hO z).zHomeo (M.starSupp_mem hO z)).symm v))
   refine (congrArg Subtype.val h).trans ?_
   rw [starCell]

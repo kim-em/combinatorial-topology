@@ -18,7 +18,9 @@ that model and transfers framed conicality from it.
   along `β` to the point), labelled by the labels of `U` (`coneStrat`).  Its apex cell is a single
   point (`NMesh.eq_of_fpos_eq_of_dimSig`) alone in its stratum, so it is framed conical there
   (`framedConicalAt_of_pointCell`), and so is `𝕀ᵏ × coneMesh` along `𝕀ᵏ × apex`
-  (`framedConicalAt_cubeIter_of_pointCell`).
+  (`framedConicalAt_cubeIter_of_pointCell`).  **`NMesh.exists_apex_coneMesh`** names the apex,
+  and **`NMesh.exists_starRegion_coneMesh`** gives the star-shaped open star of the apex in flat
+  coordinates (radiality at the apex, from `exists_starRegion_of_linModel`).
 * **`NMesh.framedConicalAt_of_hom_cone`**: let `d` be an endpoint-preserving coarsening of the
   entrance path truss of an open mesh `N` onto the `k`-fold shift of the rebased tower of a
   stratified open cone `U`, and let the strata of `g` be read off the labels of `U` through `d`.
@@ -238,17 +240,17 @@ theorem refines_coneMesh : (coneMesh β U).Refines (coneSupp β U) (coneStrat β
 
 variable {β U}
 
-/-- **The model is framed conical along `𝕀ᵏ × apex`.**  Let `U` have a top cell `u`, singular at
-every level and alone in its stratum, and let the rebased tower of `U` be open.  Then every point
-of `𝕀ᵏ × coneMesh U` whose projection carries the label of `u` is framed conical. -/
-theorem framedConicalAt_coneMesh_cubeIter (hT : (coneTower β U).IsOpen) (u : U.top)
-    (hu0 : ∀ i, U.tower.dimSig u i = 0) (huo : U.IsOwnStratum u) (k : ℕ)
-    (w : cubeSuppIter k (coneSupp β U) (Fin.last (m + k + 1)))
-    (hw : coneStrat β U (cubeTailIter k w) = U.label.obj u) :
-    FramedConicalAt (cubeSuppIter k (coneSupp β U)) (cubeStratIter k (coneStrat β U)) w := by
+/-- **The apex of `coneMesh U`.**  Let `U` have a top cell `u`, singular at every level and alone in
+its stratum.  Then `coneMesh U` has a point `z₀` with the label of `u`, the only point with that
+label, and alone in its cell. -/
+theorem exists_apex_coneMesh (u : U.top) (hu0 : ∀ i, U.tower.dimSig u i = 0)
+    (huo : U.IsOwnStratum u) : ∃ z₀ : (coneMesh β U).TopSp,
+      coneStrat β U ((coneMesh β U).zHomeo (coneSupp_iff β U) z₀) = U.label.obj u ∧
+      (∀ p, coneStrat β U ((coneMesh β U).zHomeo (coneSupp_iff β U) p) = U.label.obj u →
+        p = z₀) ∧
+      ∀ p, FPos.of (coneMesh β U).topStrat p = FPos.of (coneMesh β U).topStrat z₀ → p = z₀ := by
   set M := coneMesh β U
   have hΦ := hasEntrBundles_coneMesh β U
-  have hO : M.IsOpenTower := isOpenTower_CMshGenAux (coneTower β U) hT ptI ptR ptR_ptI ptPCell
   set u' : (coneTower β U).top := cast (top_coneTower β U).symm u with hu'
   have hcast : ∀ e : (coneTower β U).top, coneLab β U e = U.label.obj u → e = u' := by
     intro e he
@@ -275,9 +277,14 @@ theorem framedConicalAt_coneMesh_cubeIter (hT : (coneTower β U).IsOpen) (u : U.
     have : cellOf M hΦ p = cellOf M hΦ z₀ := congrArg (topIso M hΦ).symm hp
     rw [this, hz₀]
     exact hsig
-  have hcellEq : ∀ p : M.TopSp, coneLab β U ((coneIso β U).topIso (cellOf M hΦ p)) =
-      U.label.obj u → p = z₀ := by
-    intro p hp
+  have hstrat : ∀ p : M.TopSp, coneStrat β U (M.zHomeo (coneSupp_iff β U) p) =
+      coneLab β U ((coneIso β U).topIso (cellOf M hΦ p)) := fun p => by
+    unfold coneStrat
+    rw [Homeomorph.symm_apply_apply]
+  refine ⟨z₀, ?_, fun p hp => ?_, hpt⟩
+  · rw [hstrat, hz₀]
+    simp only [cell₀, OrderIso.apply_symm_apply, coneLab, hu', cast_cast, cast_eq]
+  · rw [hstrat] at hp
     have h1 := hcast _ hp
     have h2 : cellOf M hΦ p = cell₀ := by
       change _ = (coneIso β U).topIso.symm u'
@@ -285,20 +292,58 @@ theorem framedConicalAt_coneMesh_cubeIter (hT : (coneTower β U).IsOpen) (u : U.
     refine hpt p ?_
     have h3 : cellOf M hΦ p = cellOf M hΦ z₀ := h2.trans hz₀.symm
     simpa [cellOf] using h3
-  have hstrat : ∀ p : M.TopSp, coneStrat β U (M.zHomeo (coneSupp_iff β U) p) =
-      coneLab β U ((coneIso β U).topIso (cellOf M hΦ p)) := fun p => by
-    unfold coneStrat
-    rw [Homeomorph.symm_apply_apply]
-  have hz₀l : coneStrat β U (M.zHomeo (coneSupp_iff β U) z₀) = U.label.obj u := by
-    rw [hstrat, hz₀]
-    simp only [cell₀, OrderIso.apply_symm_apply, coneLab, hu', cast_cast, cast_eq]
+
+/-- **The model is framed conical along `𝕀ᵏ × apex`.**  Let `U` have a top cell `u`, singular at
+every level and alone in its stratum, and let the rebased tower of `U` be open.  Then every point
+of `𝕀ᵏ × coneMesh U` whose projection carries the label of `u` is framed conical. -/
+theorem framedConicalAt_coneMesh_cubeIter (hT : (coneTower β U).IsOpen) (u : U.top)
+    (hu0 : ∀ i, U.tower.dimSig u i = 0) (huo : U.IsOwnStratum u) (k : ℕ)
+    (w : cubeSuppIter k (coneSupp β U) (Fin.last (m + k + 1)))
+    (hw : coneStrat β U (cubeTailIter k w) = U.label.obj u) :
+    FramedConicalAt (cubeSuppIter k (coneSupp β U)) (cubeStratIter k (coneStrat β U)) w := by
+  set M := coneMesh β U
+  have hO : M.IsOpenTower := isOpenTower_CMshGenAux (coneTower β U) hT ptI ptR ptR_ptI ptPCell
+  obtain ⟨z₀, hz₀l, hcellEq, hpt⟩ := exists_apex_coneMesh u hu0 huo (β := β)
   refine framedConicalAt_cubeIter_of_pointCell M hO (refines_coneMesh β U) z₀ hpt
     (fun p _ hp => ?_) k w ?_
   · rw [hz₀l] at hp
-    exact congrArg _ (hcellEq p (by rw [← hstrat]; exact hp))
+    exact congrArg _ (hcellEq p hp)
   · have h := hcellEq ((M.zHomeo (coneSupp_iff β U)).symm (cubeTailIter k w))
-      (by rw [← hstrat, Homeomorph.apply_symm_apply]; exact hw)
+      (by rw [Homeomorph.apply_symm_apply]; exact hw)
     rw [← h, Homeomorph.apply_symm_apply]
+
+/-- **The open star of the apex of `coneMesh U` is star-shaped** (radiality at the apex).  Let `U`
+have a top cell `u`, singular at every level and alone in its stratum, and let the rebased tower of
+`U` be open.  Then the flat coordinates `c` of the apex have an open neighbourhood `V` inside the
+support, on which the stratification `coneStrat` is constant along the half-open segments
+`c + l • (v - c)`, `0 < l ≤ 1`, and on which `c` is the only point with the label of `u`. -/
+theorem exists_starRegion_coneMesh (hT : (coneTower β U).IsOpen) (u : U.top)
+    (hu0 : ∀ i, U.tower.dimSig u i = 0) (huo : U.IsOwnStratum u) :
+    ∃ (c : coneSupp β U (Fin.last (m + 1))) (V : Set (Fin (m + 1) → ℝ)), IsOpen V ∧ c.1 ∈ V ∧
+      coneStrat β U c = U.label.obj u ∧
+      (∀ v : coneSupp β U (Fin.last (m + 1)), v.1 ∈ V → coneStrat β U v = U.label.obj u →
+        v = c) ∧
+      ∀ v : coneSupp β U (Fin.last (m + 1)), v.1 ∈ V → ∀ l : ℝ, 0 < l → l ≤ 1 →
+        ∃ v' : coneSupp β U (Fin.last (m + 1)), v'.1 = c.1 + l • (v.1 - c.1) ∧ v'.1 ∈ V ∧
+          coneStrat β U v' = coneStrat β U v := by
+  set M := coneMesh β U
+  have hO : M.IsOpenTower := isOpenTower_CMshGenAux (coneTower β U) hT ptI ptR ptR_ptI ptPCell
+  have hΦ := hasEntrBundles_coneMesh β U
+  obtain ⟨z₀, hz₀l, hcellEq, hpt⟩ := exists_apex_coneMesh u hu0 huo (β := β)
+  obtain ⟨D, _, _, _, A, Φ, _π, H, hlin⟩ := exists_linModel (coneTower β U) ptI ptR ptR_ptI ptPCell
+  obtain ⟨V, hVo, hcV, hVw, hray⟩ :=
+    exists_starRegion_of_linModel M hO Φ H (fun w => (hlin w).2) (coneSupp_iff β U) z₀ hpt
+  have hcell : ∀ p q : M.TopSp, FPos.of M.topStrat p = FPos.of M.topStrat q →
+      coneStrat β U (M.zHomeo (coneSupp_iff β U) p) =
+        coneStrat β U (M.zHomeo (coneSupp_iff β U) q) := fun p q h =>
+    (refines_coneMesh β U).strat _ _ (congrArg Subtype.val h)
+  refine ⟨M.zHomeo (coneSupp_iff β U) z₀, V, hVo, hcV, hz₀l, fun v hv hl => ?_,
+    fun v hv l hl0 hl1 => ?_⟩
+  · rw [← (M.zHomeo (coneSupp_iff β U)).apply_symm_apply v] at hl ⊢
+    rw [hcellEq _ hl]
+  · rw [← (M.zHomeo (coneSupp_iff β U)).apply_symm_apply v] at hv ⊢
+    obtain ⟨w', hw', hw'V, hlab⟩ := hray _ hv l hl0 hl1
+    exact ⟨_, hw', hw'V, hcell _ _ hlab⟩
 
 variable (β U) in
 lemma hasEntrBundles_cubeIter (hT : (coneTower β U).IsOpen) (k : ℕ) :
