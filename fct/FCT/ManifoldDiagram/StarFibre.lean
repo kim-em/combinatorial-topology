@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.PartitionOfUnity
 
 The open star of a sheet `x'` of a 1-mesh family `F` (the points whose sheet lies below `x'`)
 meets each fibre over the base star in an open interval between two cuts.  This file proves that
-from the bordism axioms of the entrance path truss bundle (DD arXiv:2112.14700, Def 2.50, Constr
+from the bordism axioms of the entrance path truss bundle (DD arXiv:2112.14700, Def. 2.40, Constr
 4.74), and identifies the open star with the band of `F` over the open star of the base.
 
 * **`IsBordism.rel_of_between`**: for a bordism `R`, the elements related to a fixed `b` form a
@@ -23,13 +23,27 @@ from the bordism axioms of the entrance path truss bundle (DD arXiv:2112.14700, 
   in the open star of `fproj x'` and its height is in the band, that is, it lies strictly between
   `bandLo` and `bandHi`.  **`starSet_eq_band`** restates this as an equality of sets, and
   **`image_starSet`**: the open star projects onto the open star of the base.
-* **`upperSemicontinuousOn_bandLo`**, **`lowerSemicontinuousOn_bandHi`**: on the base star the
-  band bounds are semicontinuous (finitely many sheets), but not continuous in general, so the
-  open star itself need not be a band with continuous bounds.
+* **`eventually_bandLo_lt`**, **`eventually_lt_bandHi`**: on the base star the band bounds are
+  upper resp. lower semicontinuous (the open star is open).  They are not continuous in general:
+  over a point stratum, a cut that is not the limit of any cut of a neighbouring stratum bounds
+  the open star there, while over the neighbouring stratum the bound is a lower cut.  So the open
+  star itself need not be a band with continuous bounds, and it is shrunk instead.
 * **`exists_continuous_between`**: on a normal paracompact space a continuous function fits
   strictly between an upper semicontinuous function and a pointwise larger lower semicontinuous
-  one (Katětov–Tong form, via partitions of unity).  This is the shrinking step that replaces
-  the band bounds by continuous ones.
+  one (Katětov–Tong form, via partitions of unity).
+* `bandIn`, `bandTop`: the lowest and highest cut of a band (its bounds if it has none).
+  **`le_of_le_of_isSing`**: singular sheets above a singular sheet of the open star, over the base
+  star, lie in the open star (constructibility).  **`limit_mem_starHeights`**: limits of cuts of
+  the open star are cuts of the open star.  Hence **`eventually_lt_bandIn`** and
+  **`eventually_bandTop_lt`**: the extreme cuts are lower resp. upper semicontinuous.
+* **`exists_shrink`**, **`exists_shrinkData`**: continuous bounds `lo' < hi'` over the base star,
+  strictly between the band bounds and the extreme cuts, with a given point of the open star
+  between them.
+* `ShrinkData`, **`MeshFamily.shrink E`**: the shrunk open star, the open family over the base
+  star between `lo'` and `hi'` with the cuts of the band; `shrinkIncl` (an embedding,
+  `isEmbedding_shrinkIncl`) into `F`, shifting heights by `2 a` (**`tot_shrinkIncl`**).
+* **`hasSingularLimits_shrink`**, **`isBundle_shrink`**, **`isOpenBundle_shrink`**: the shrunk
+  open star is an open 1-mesh bundle with singular limits.
 -/
 
 @[expose] public section
@@ -390,7 +404,214 @@ theorem eventually_lt_bandHi (hfin : (range F.tot).Finite) (hlo : Continuous F.l
     ⟨(le_max_right _ _).trans_lt h₁, h₂⟩] with b hb
   exact ((le_max_left _ _).trans_lt h₁).trans hb.2
 
+/-! ### The inner bounds of a band: its extreme cuts -/
+
+lemma starBand_a_eq (t : FPos σ) : (starBand hO hE x').a t.1 = starA hO hE x' t := by
+  simp only [starBand]
+  split_ifs with h
+  · rfl
+  · exact absurd t.2 h
+
+lemma starBand_c_eq (t : FPos σ) : (starBand hO hE x').c t.1 = starC hO hE x' t := by
+  simp only [starBand]
+  split_ifs with h
+  · rfl
+  · exact absurd t.2 h
+
 end Star
+
+section Inner
+
+omit [Fact (IsEntrAntisymm σ)]
+
+variable (D : F.BandData)
+
+/-- The lowest cut of a band, or its upper bound if it has no cuts. -/
+def bandIn (b : B) : ℝ := if D.c (σ b) = 0 then bandHi D b else F.cut (σ b) (D.a (σ b)) b
+
+/-- The highest cut of a band, or its lower bound if it has no cuts. -/
+def bandTop (b : B) : ℝ :=
+  if D.c (σ b) = 0 then bandLo D b else F.cut (σ b) (D.a (σ b) + D.c (σ b) - 1) b
+
+variable (hO : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b))
+include hO
+
+lemma bandLo_lt_bandIn (b : B) : bandLo D b < bandIn D b := by
+  have := D.le (σ b)
+  unfold bandIn
+  split_ifs with h
+  · exact bandLo_lt_bandHi D hO b
+  · exact bandLo_lt_cut D hO le_rfl (by omega)
+
+lemma bandIn_le_bandHi (b : B) : bandIn D b ≤ bandHi D b := by
+  unfold bandIn
+  split_ifs with h
+  · exact le_rfl
+  · exact (cut_lt_bandHi D hO (by omega)).le
+
+lemma bandLo_le_bandTop (b : B) : bandLo D b ≤ bandTop D b := by
+  have := D.le (σ b)
+  unfold bandTop
+  split_ifs with h
+  · exact le_rfl
+  · exact (bandLo_lt_cut D hO (by omega) (by omega)).le
+
+lemma bandTop_lt_bandHi (b : B) : bandTop D b < bandHi D b := by
+  unfold bandTop
+  split_ifs with h
+  · exact bandLo_lt_bandHi D hO b
+  · exact cut_lt_bandHi D hO (by omega)
+
+omit hO in
+/-- The cuts of a band lie between its inner bounds. -/
+lemma bandIn_le_cut {b : B} {j : ℕ} (h₁ : D.a (σ b) ≤ j) (h₂ : j < D.a (σ b) + D.c (σ b)) :
+    bandIn D b ≤ F.cut (σ b) j b := by
+  have := D.le (σ b)
+  simp only [bandIn, show D.c (σ b) ≠ 0 by omega, ↓reduceIte]
+  exact F.cut_le h₁ (by omega)
+
+omit hO in
+lemma cut_le_bandTop {b : B} {j : ℕ} (h₁ : D.a (σ b) ≤ j) (h₂ : j < D.a (σ b) + D.c (σ b)) :
+    F.cut (σ b) j b ≤ bandTop D b := by
+  have := D.le (σ b)
+  simp only [bandTop, show D.c (σ b) ≠ 0 by omega, ↓reduceIte]
+  exact F.cut_le (by omega) (by omega)
+
+end Inner
+
+section StarInner
+
+variable (hO : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) (hE : F.IsEntrBundle)
+  (x' : FPos F.tot) (hB : F.IsBundle)
+
+include hB in
+/-- **Singular sheets above a singular sheet of the open star stay in it** (over the base star):
+both enter a unique sheet over the base stratum of `x'`, by constructibility. -/
+theorem le_of_le_of_isSing {u w : FPos F.tot} (hu : F.IsSing u.1) (hux : u ≤ x') (huw : u ≤ w)
+    (hw : F.IsSing w.1) (hwx : F.fproj w ≤ F.fproj x') : w ≤ x' := by
+  obtain ⟨p, hp⟩ := u.2
+  obtain ⟨p', hp'⟩ := w.2
+  have hp : F.tot p = u.1 := hp
+  have hp' : F.tot p' = w.1 := hp'
+  have hux' : Entr σ u.1.1 x'.1.1 := F.fproj.monotone hux
+  obtain ⟨U, -, hU⟩ := hB.constructible _ _ hux' p (congrArg Prod.fst hp) (hp ▸ hu)
+  obtain ⟨V, ⟨hV, hwV, -⟩, -⟩ := hB.constructible _ _ hwx p' (congrArg Prod.fst hp') (hp' ▸ hw)
+  have h₁ : x'.1 = U := hU _ rfl (hp ▸ hux)
+  have h₂ : V = U := hU _ hV (hp ▸ (show Entr F.tot u.1 w.1 from huw).trans (hp' ▸ hwV))
+  change Entr F.tot w.1 x'.1
+  rw [h₁, ← h₂, ← hp']
+  exact hwV
+
+variable (hL : F.HasSingularLimits) (hfin : (range F.tot).Finite) (hfinσ : (range σ).Finite)
+
+/-- The sheet of a cut, over a base stratum, as an element of the entrance path poset. -/
+abbrev cutSheet (t : FPos σ) {i : ℕ} (hi : i < F.ncut t.1) : F.Fib t :=
+  Fib.mkO hO t (k := 2 * i + 1) (by omega)
+
+include hE hB in
+/-- **Limits of cuts of the band are cuts of the band**: if the cut `i` over `s` is a cut of the
+open star and tends to the cut `j` over `σ b₀`, then the cut `j` is a cut of the open star. -/
+theorem limit_mem_starHeights {b₀ : B} (hb₀ : FPos.of σ b₀ ≤ F.fproj x') {s : S}
+    (hcl : b₀ ∈ closure (σ ⁻¹' {s})) {i : ℕ} (hi : i < F.ncut s)
+    (hin : 2 * (starBand hO hE x').a s ≤ 2 * i + 1 ∧
+      2 * i + 1 ≤ 2 * (starBand hO hE x').a s + 2 * (starBand hO hE x').c s)
+    {j : ℕ} (hj : j < F.ncut (σ b₀))
+    (hlim : Tendsto (F.cut s i) (𝓝[σ ⁻¹' {s}] b₀) (𝓝 (F.cut (σ b₀) j b₀))) :
+    2 * (starBand hO hE x').a (σ b₀) ≤ 2 * j + 1 ∧
+      2 * j + 1 ≤ 2 * (starBand hO hE x').a (σ b₀) + 2 * (starBand hO hE x').c (σ b₀) := by
+  have hne : (σ ⁻¹' {s}).Nonempty := by
+    by_contra h
+    rw [not_nonempty_iff_eq_empty] at h
+    rw [h, closure_empty] at hcl
+    exact hcl
+  let t : FPos σ := ⟨s, hne⟩
+  have ht : t ≤ FPos.of σ b₀ := Relation.ReflTransGen.single ⟨b₀, hcl, rfl⟩
+  have htx := ht.trans hb₀
+  let u := cutSheet hO t hi
+  let w := cutSheet hO (FPos.of σ b₀) hj
+  have hux : u.1 ≤ x' := by
+    rw [le_iff_starHeights hO hE x' htx, ← starBand_c_eq hO hE x' t,
+      ← starBand_a_eq hO hE x' t]
+    exact hin
+  have huw : u.1 ≤ w.1 := by
+    refine Relation.ReflTransGen.single ⟨⟨(b₀, F.cut (σ b₀) j b₀), F.cut_mem b₀ hj⟩, ?_, ?_⟩
+    · have : NeBot (𝓝[σ ⁻¹' {s}] b₀) := mem_closure_iff_nhdsWithin_neBot.1 hcl
+      rw [closure_subtype]
+      refine mem_closure_of_tendsto
+        ((tendsto_id.mono_left nhdsWithin_le_nhds).prodMk_nhds hlim) ?_
+      filter_upwards [self_mem_nhdsWithin] with x (hx : σ x = s)
+      refine ⟨⟨(x, F.cut s i x), hx ▸ F.cut_mem x (hx ▸ hi)⟩, ?_, rfl⟩
+      exact F.tot_eq_sing_iff.2 ⟨hx, hi, rfl⟩
+    · exact F.tot_eq_sing_iff.2 ⟨rfl, hj, rfl⟩
+  have hwx : w.1 ≤ x' :=
+    le_of_le_of_isSing x' hB ⟨i, hi, rfl⟩ hux huw ⟨j, hj, rfl⟩ (by rw [w.2]; exact hb₀)
+  have := (le_iff_starHeights hO hE x' hb₀ w).1 hwx
+  rw [starBand_a, starBand_c]
+  exact this
+
+include hE hB hL hfin hfinσ in
+/-- **The lowest cut of the open star is lower semicontinuous** on the base star: its cuts tend to
+cuts of the open star (singular limits and constructibility), and the upper bound is lower
+semicontinuous where there are no cuts. -/
+theorem eventually_lt_bandIn (hlo : Continuous F.lo) (hhi : Continuous F.hi) {b₀ : B}
+    (hb₀ : FPos.of σ b₀ ≤ F.fproj x') {y : ℝ} (hy : y < bandIn (starBand hO hE x') b₀) :
+    ∀ᶠ b in 𝓝 b₀, y < bandIn (starBand hO hE x') b := by
+  set D := starBand hO hE x' with hD
+  have key : ∀ s ∈ range σ, ∀ᶠ b in 𝓝 b₀, b ∈ σ ⁻¹' {s} → y < bandIn D b := by
+    intro s _
+    rw [← eventually_nhdsWithin_iff]
+    by_cases hcl : b₀ ∈ closure (σ ⁻¹' {s})
+    · by_cases hc : D.c s = 0
+      · filter_upwards [nhdsWithin_le_nhds (eventually_lt_bandHi hO hE x' hfin hlo hhi hb₀
+          (hy.trans_le (bandIn_le_bandHi D hO b₀))), self_mem_nhdsWithin] with b hb (hbs : σ b = s)
+        simp only [bandIn, hbs, hc, ↓reduceIte]
+        exact hb
+      · have hle := D.le s
+        have hi : D.a s < F.ncut s := by omega
+        obtain ⟨j, hj, hlim⟩ := hL s _ hi b₀ hcl
+        have hin := limit_mem_starHeights hO hE x' hB hb₀ hcl hi (by rw [← hD]; omega) hj hlim
+        rw [← hD] at hin
+        have hlt : y < F.cut (σ b₀) j b₀ :=
+          hy.trans_le (bandIn_le_cut D (by omega) (by omega))
+        filter_upwards [hlim (Ioi_mem_nhds hlt), self_mem_nhdsWithin] with b hb (hbs : σ b = s)
+        simp only [bandIn, hbs, hc, ↓reduceIte]
+        exact hb
+    · rw [notMem_closure_iff_nhdsWithin_eq_bot.1 hcl]
+      exact eventually_bot
+  filter_upwards [(eventually_all_finite hfinσ).2 key] with b hb
+  exact hb (σ b) ⟨b, rfl⟩ rfl
+
+include hE hB hL hfin hfinσ in
+/-- **The highest cut of the open star is upper semicontinuous** on the base star. -/
+theorem eventually_bandTop_lt (hlo : Continuous F.lo) (hhi : Continuous F.hi) {b₀ : B}
+    (hb₀ : FPos.of σ b₀ ≤ F.fproj x') {y : ℝ} (hy : bandTop (starBand hO hE x') b₀ < y) :
+    ∀ᶠ b in 𝓝 b₀, bandTop (starBand hO hE x') b < y := by
+  set D := starBand hO hE x' with hD
+  have key : ∀ s ∈ range σ, ∀ᶠ b in 𝓝 b₀, b ∈ σ ⁻¹' {s} → bandTop D b < y := by
+    intro s _
+    rw [← eventually_nhdsWithin_iff]
+    by_cases hcl : b₀ ∈ closure (σ ⁻¹' {s})
+    · by_cases hc : D.c s = 0
+      · filter_upwards [nhdsWithin_le_nhds (eventually_bandLo_lt hO hE x' hfin hlo hhi hb₀
+          ((bandLo_le_bandTop D hO b₀).trans_lt hy)), self_mem_nhdsWithin] with b hb (hbs : σ b = s)
+        simp only [bandTop, hbs, hc, ↓reduceIte]
+        exact hb
+      · have hle := D.le s
+        have hi : D.a s + D.c s - 1 < F.ncut s := by omega
+        obtain ⟨j, hj, hlim⟩ := hL s _ hi b₀ hcl
+        have hin := limit_mem_starHeights hO hE x' hB hb₀ hcl hi (by rw [← hD]; omega) hj hlim
+        rw [← hD] at hin
+        have hlt : F.cut (σ b₀) j b₀ < y :=
+          (cut_le_bandTop D (by omega) (by omega)).trans_lt hy
+        filter_upwards [hlim (Iio_mem_nhds hlt), self_mem_nhdsWithin] with b hb (hbs : σ b = s)
+        simp only [bandTop, hbs, hc, ↓reduceIte]
+        exact hb
+    · rw [notMem_closure_iff_nhdsWithin_eq_bot.1 hcl]
+      exact eventually_bot
+  filter_upwards [(eventually_all_finite hfinσ).2 key] with b hb
+  exact hb (σ b) ⟨b, rfl⟩ rfl
+
+end StarInner
 
 end MeshFamily
 
@@ -407,6 +628,321 @@ theorem exists_continuous_between {X : Type*} [TopologicalSpace X] [NormalSpace 
   exists_continuous_forall_mem_convex_of_local_const (t := fun x => Ioo (f x) (g x))
     (fun _ => convex_Ioo _ _) fun x =>
       ⟨(f x + g x) / 2, (hf x _ (by linarith [hfg x])).and (hg x _ (by linarith [hfg x]))⟩
+
+section Update
+
+variable {X : Type*} [TopologicalSpace X] [T1Space X] [DecidableEq X] {f : X → ℝ}
+
+/-- Raising an upper semicontinuous function at one point keeps it upper semicontinuous. -/
+lemma usc_update (hf : ∀ x y, f x < y → ∀ᶠ x' in 𝓝 x, f x' < y) (z : X) {A : ℝ} (hA : f z ≤ A) :
+    ∀ x y, Function.update f z A x < y → ∀ᶠ x' in 𝓝 x, Function.update f z A x' < y := by
+  intro x y hxy
+  by_cases hx : x = z
+  · subst hx
+    rw [Function.update_self] at hxy
+    filter_upwards [hf x y (hA.trans_lt hxy)] with x' hx'
+    by_cases h : x' = x
+    · rw [h, Function.update_self]; exact hxy
+    · rwa [Function.update_of_ne h]
+  · rw [Function.update_of_ne hx] at hxy
+    filter_upwards [hf x y hxy, eventually_ne_nhds hx] with x' hx' hne
+    rwa [Function.update_of_ne hne]
+
+/-- Lowering a lower semicontinuous function at one point keeps it lower semicontinuous. -/
+lemma lsc_update (hf : ∀ x y, y < f x → ∀ᶠ x' in 𝓝 x, y < f x') (z : X) {A : ℝ} (hA : A ≤ f z) :
+    ∀ x y, y < Function.update f z A x → ∀ᶠ x' in 𝓝 x, y < Function.update f z A x' := by
+  intro x y hxy
+  by_cases hx : x = z
+  · subst hx
+    rw [Function.update_self] at hxy
+    filter_upwards [hf x y (hxy.trans_le hA)] with x' hx'
+    by_cases h : x' = x
+    · rw [h, Function.update_self]; exact hxy
+    · rwa [Function.update_of_ne h]
+  · rw [Function.update_of_ne hx] at hxy
+    filter_upwards [hf x y hxy, eventually_ne_nhds hx] with x' hx' hne
+    rwa [Function.update_of_ne hne]
+
+end Update
+
+namespace MeshFamily
+
+section Shrink
+
+variable {B : Type*} [TopologicalSpace B] {S : Type*} {σ : B → S} {F : MeshFamily σ}
+  [Fact (IsEntrAntisymm σ)]
+
+variable (hO : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) (hE : F.IsEntrBundle)
+  (x' : FPos F.tot) (hB : F.IsBundle) (hL : F.HasSingularLimits) (hfin : (range F.tot).Finite)
+  (hfinσ : (range σ).Finite)
+
+include hB hL hfin hfinσ in
+/-- **Continuous bounds inside the open star**: over the open star of the base, continuous
+functions `lo' < hi'` with `bandLo < lo' <` the lowest cut of the band and the highest cut of the
+band `< hi' < bandHi`, and with a given point of the open star strictly between them.  The open
+star itself has semicontinuous bounds only; the band between `lo'` and `hi'` is the shrunk star. -/
+theorem exists_shrink [NormalSpace (starSet (F.fproj x'))] [ParacompactSpace (starSet (F.fproj x'))]
+    [T1Space (starSet (F.fproj x'))] (z : starSet (F.fproj x')) {y : ℝ}
+    (hy : y ∈ Ioo (bandLo (starBand hO hE x') z) (bandHi (starBand hO hE x') z)) :
+    ∃ lo' hi' : C(starSet (F.fproj x'), ℝ),
+      (∀ b : starSet (F.fproj x'), bandLo (starBand hO hE x') b < lo' b ∧ lo' b < bandIn (starBand hO hE x') b ∧
+        bandTop (starBand hO hE x') b < hi' b ∧ hi' b < bandHi (starBand hO hE x') b ∧
+        lo' b < hi' b) ∧ lo' z < y ∧ y < hi' z := by
+  classical
+  set D := starBand hO hE x'
+  obtain ⟨hlo, hhi⟩ := And.intro hB.continuous_lo hB.continuous_hi
+  have hval : Continuous ((↑) : starSet (F.fproj x') → B) := continuous_subtypeVal
+  -- the lower bound
+  set f₁ : starSet (F.fproj x') → ℝ := fun b => bandLo D b
+  set g₁ : starSet (F.fproj x') → ℝ :=
+    Function.update (fun b => bandIn D b) z (min (bandIn D z) y)
+  have hf₁ : ∀ b t, f₁ b < t → ∀ᶠ b' in 𝓝 b, f₁ b' < t := fun b t h =>
+    hval.continuousAt.eventually (eventually_bandLo_lt hO hE x' hfin hlo hhi b.2 h)
+  have hg₁ := lsc_update (f := fun b : starSet (F.fproj x') => bandIn D b)
+    (fun b t h => hval.continuousAt.eventually
+      (eventually_lt_bandIn hO hE x' hB hL hfin hfinσ hlo hhi b.2 h)) z
+    (min_le_left (bandIn D z) y)
+  have hfg₁ : ∀ b, f₁ b < g₁ b := by
+    intro b
+    by_cases hb : b = z
+    · subst hb
+      simp only [f₁, g₁, Function.update_self]
+      exact lt_min (bandLo_lt_bandIn D hO _) hy.1
+    · simp only [f₁, g₁, Function.update_of_ne hb]
+      exact bandLo_lt_bandIn D hO _
+  obtain ⟨lo', hlo'⟩ := exists_continuous_between hf₁ hg₁ hfg₁
+  -- the upper bound
+  set f₂ : starSet (F.fproj x') → ℝ :=
+    Function.update (fun b => max (bandTop D b) (lo' b)) z (max (max (bandTop D z) (lo' z)) y)
+  set g₂ : starSet (F.fproj x') → ℝ := fun b => bandHi D b
+  have hf₂ := usc_update (f := fun b : starSet (F.fproj x') => max (bandTop D b) (lo' b))
+    (fun b t h => by
+      rw [max_lt_iff] at h
+      filter_upwards [hval.continuousAt.eventually
+        (eventually_bandTop_lt hO hE x' hB hL hfin hfinσ hlo hhi b.2 h.1),
+        lo'.continuous.continuousAt (Iio_mem_nhds h.2)] with b' h₁ h₂
+      exact max_lt h₁ h₂) z (le_max_left (max (bandTop D z) (lo' z)) y)
+  have hg₂ : ∀ b t, t < g₂ b → ∀ᶠ b' in 𝓝 b, t < g₂ b' := fun b t h =>
+    hval.continuousAt.eventually (eventually_lt_bandHi hO hE x' hfin hlo hhi b.2 h)
+  have hlo'_hi : ∀ b : starSet (F.fproj x'), lo' b < bandHi D b := fun b => by
+    have h := (hlo' b).2
+    by_cases hb : b = z
+    · subst hb
+      simp only [Function.update_self] at h
+      exact (h.trans_le (min_le_left _ _)).trans_le (bandIn_le_bandHi D hO _)
+    · simp only [Function.update_of_ne hb] at h
+      exact h.trans_le (bandIn_le_bandHi D hO _)
+  have hfg₂ : ∀ b, f₂ b < g₂ b := by
+    intro b
+    by_cases hb : b = z
+    · subst hb
+      simp only [f₂, g₂, Function.update_self]
+      exact max_lt (max_lt (bandTop_lt_bandHi D hO _) (hlo'_hi _)) hy.2
+    · simp only [f₂, g₂, Function.update_of_ne hb]
+      exact max_lt (bandTop_lt_bandHi D hO _) (hlo'_hi _)
+  obtain ⟨hi', hhi'⟩ := exists_continuous_between hf₂ hg₂ hfg₂
+  have hf₂ge : ∀ b : starSet (F.fproj x'), max (bandTop D b) (lo' b) ≤ f₂ b := fun b => by
+    by_cases hb : b = z
+    · subst hb; simp only [f₂, Function.update_self]; exact le_max_left _ _
+    · simp only [f₂, Function.update_of_ne hb]; exact le_rfl
+  have hg₁le : ∀ b : starSet (F.fproj x'), g₁ b ≤ bandIn D b := fun b => by
+    by_cases hb : b = z
+    · subst hb; simp only [g₁, Function.update_self]; exact min_le_left _ _
+    · simp only [g₁, Function.update_of_ne hb]; exact le_rfl
+  refine ⟨lo', hi', fun b => ⟨(hlo' b).1, (hlo' b).2.trans_le (hg₁le b),
+    (le_max_left _ _).trans_lt (((hf₂ge b)).trans_lt (hhi' b).1), (hhi' b).2,
+    (le_max_right _ _).trans_lt ((hf₂ge b).trans_lt (hhi' b).1)⟩, ?_, ?_⟩
+  · have h := (hlo' z).2
+    simp only [Function.update_self] at h
+    exact h.trans_le (min_le_right _ _)
+  · have h := (hhi' z).1
+    simp only [Function.update_self] at h
+    exact (le_max_right _ _).trans_lt h
+
+end Shrink
+
+/-! ### The shrunk band -/
+
+section ShrinkFamily
+
+variable {B : Type*} [TopologicalSpace B] {S : Type*} {σ : B → S} {F : MeshFamily σ}
+
+/-- **Shrinking data** for a band over a subset `U` of the base: continuous bounds `lo' < hi'`
+strictly between the band bounds and its extreme cuts. -/
+structure ShrinkData (D : F.BandData) (U : Set B) where
+  /-- The new lower bound. -/
+  lo : C(U, ℝ)
+  /-- The new upper bound. -/
+  hi : C(U, ℝ)
+  bandLo_lt : ∀ b : U, bandLo D b < lo b
+  lt_bandIn : ∀ b : U, lo b < bandIn D b
+  bandTop_lt : ∀ b : U, bandTop D b < hi b
+  lt_bandHi : ∀ b : U, hi b < bandHi D b
+  lo_lt_hi : ∀ b : U, lo b < hi b
+
+variable {D : F.BandData} {U : Set B} (E : ShrinkData D U)
+
+/-- **The shrunk band**: over `U`, the open family between the continuous bounds of `E`, with the
+cuts of the band. -/
+def shrink : MeshFamily (restrStrat σ U) where
+  lo := E.lo
+  hi := E.hi
+  loClosed _ := False
+  hiClosed _ := False
+  ncut := D.c
+  cut s i b := F.cut s (D.a s + i) b.1
+  lo_le_hi b := (E.lo_lt_hi b).le
+  closed_of_eq b h := absurd h (E.lo_lt_hi b).ne
+  cut_lt b i j hij hj := F.cut_lt b.1 (by omega) (by have := D.le (σ b.1); exact
+    (show D.a (σ b.1) + j < F.ncut (σ b.1) by change j < D.c (σ b.1) at hj; omega))
+  cut_mem b i hi := by
+    change i < D.c (σ b.1) at hi
+    have h₂ : D.a (σ b.1) + i < D.a (σ b.1) + D.c (σ b.1) := by omega
+    exact ⟨Or.inl ((E.lt_bandIn b).trans_le
+        (bandIn_le_cut D (b := b.1) (Nat.le_add_right _ _) h₂)),
+      Or.inl ((cut_le_bandTop D (b := b.1) (Nat.le_add_right _ _) h₂).trans_lt (E.bandTop_lt b))⟩
+  lo_cut _ h := h.elim
+  hi_cut _ h := h.elim
+  continuousOn_lo _ := E.lo.continuous.continuousOn
+  continuousOn_hi _ := E.hi.continuous.continuousOn
+  continuousOn_cut s i hi := by
+    have hlt : D.a s + i < F.ncut s := by have := D.le s; change i < D.c s at hi; omega
+    refine ((F.continuousOn_cut s _ hlt).comp continuous_subtypeVal.continuousOn ?_)
+    intro b hb
+    exact hb
+
+lemma continuous_shrink_lo : Continuous (shrink E).lo := E.lo.continuous
+
+lemma continuous_shrink_hi : Continuous (shrink E).hi := E.hi.continuous
+
+lemma isOpen_shrink (b : U) : ¬ (shrink E).loClosed (restrStrat σ U b) ∧
+    ¬ (shrink E).hiClosed (restrStrat σ U b) := ⟨id, id⟩
+
+lemma mem_supp_shrink {b : U} {y : ℝ} : y ∈ (shrink E).supp b ↔ y ∈ Ioo (E.lo b) (E.hi b) := by
+  simp [supp, shrink]
+
+/-- The heights in the shrunk band are those of the band. -/
+lemma height_shrink (hF : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) (b : U) (y : ℝ) :
+    (shrink E).height b y = (band D hF).height b.1 y := rfl
+
+/-- **The shrunk band lies in the band.** -/
+lemma shrink_supp_subset (hF : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) (b : U) :
+    (shrink E).supp b ⊆ (band D hF).supp b.1 := fun y hy => by
+  rw [mem_supp_shrink] at hy
+  exact (mem_supp_band D hF).2 ⟨(E.bandLo_lt b).trans hy.1, hy.2.trans (E.lt_bandHi b)⟩
+
+/-- **Heights in the shrunk band are heights in the family shifted by `2 a`.** -/
+theorem height_shrink_add (hF : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) {b : U} {y : ℝ}
+    (hy : y ∈ (shrink E).supp b) :
+    F.height b.1 y = (shrink E).height b y + 2 * D.a (σ b.1) := by
+  rw [height_shrink E hF]
+  exact height_band D hF (shrink_supp_subset E hF b hy)
+
+/-- The inclusion of the shrunk band into the family. -/
+def shrinkIncl (hF : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) (p : (shrink E).total) :
+    F.total :=
+  ⟨(p.1.1.1, p.1.2), band_supp_subset D hF _ (shrink_supp_subset E hF p.1.1 p.2)⟩
+
+lemma isEmbedding_shrinkIncl (hF : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) :
+    IsEmbedding (shrinkIncl E hF) := by
+  refine IsEmbedding.of_comp ?_ continuous_subtypeVal ?_
+  · exact (((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd).comp
+      continuous_subtypeVal).subtype_mk _
+  · change IsEmbedding (fun p : (shrink E).total => (p.1.1.1, p.1.2))
+    exact ((IsEmbedding.subtypeVal.prodMap IsEmbedding.id).comp IsEmbedding.subtypeVal)
+
+/-- **The inclusion of the shrunk band respects strata**, with the height shift `2 a`. -/
+theorem tot_shrinkIncl (hF : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b))
+    (p : (shrink E).total) :
+    F.tot (shrinkIncl E hF p) =
+      (((shrink E).tot p).1, ((shrink E).tot p).2 + 2 * D.a ((shrink E).tot p).1) :=
+  Prod.ext rfl (height_shrink_add E hF p.2)
+
+end ShrinkFamily
+
+/-! ### The shrunk open star is an open 1-mesh bundle -/
+
+section ShrinkBundle
+
+variable {B : Type*} [TopologicalSpace B] {S : Type*} {σ : B → S} {F : MeshFamily σ}
+  [Fact (IsEntrAntisymm σ)]
+  (hO : ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)) (hE : F.IsEntrBundle)
+  (x' : FPos F.tot) (hB : F.IsBundle) (hL : F.HasSingularLimits)
+  (E : ShrinkData (starBand hO hE x') (starSet (F.fproj x')))
+
+include hB hL in
+/-- **The shrunk open star has singular limits**: the cuts of `F` in the open star tend to cuts of
+`F` in the open star (`limit_mem_starHeights`). -/
+theorem hasSingularLimits_shrink : (shrink E).HasSingularLimits := by
+  set D := starBand hO hE x' with hD
+  intro r i hi b hb
+  change i < D.c r at hi
+  have hb' : b.1 ∈ closure (σ ⁻¹' {r}) :=
+    map_mem_closure continuous_subtypeVal hb fun y hy => hy
+  have hle := D.le r
+  have hlt : D.a r + i < F.ncut r := by omega
+  obtain ⟨j, hj, hlim⟩ := hL r _ hlt b.1 hb'
+  have hin := limit_mem_starHeights hO hE x' hB b.2 hb' hlt (by rw [← hD]; omega) hj hlim
+  rw [← hD] at hin
+  refine ⟨j - D.a (σ b.1), by change _ < D.c (σ b.1); omega, ?_⟩
+  have e : D.a (σ b.1) + (j - D.a (σ b.1)) = j := by omega
+  change Tendsto (fun b' : starSet (F.fproj x') => F.cut r (D.a r + i) b'.1) _
+    (𝓝 (F.cut (σ b.1) (D.a (σ b.1) + (j - D.a (σ b.1))) b.1))
+  rw [e]
+  exact hlim.comp (continuous_subtypeVal.continuousWithinAt.tendsto_nhdsWithin fun y hy => hy)
+
+include hB hL in
+/-- **The shrunk open star is a 1-mesh bundle**: singular lifts exist by singular limits, and are
+unique because they are unique in `F` (the inclusion shifts heights by `2 a`). -/
+theorem isBundle_shrink : (shrink E).IsBundle := by
+  refine ⟨continuous_shrink_lo E, continuous_shrink_hi E, ?_⟩
+  intro r s hrs p hpr hsing
+  obtain ⟨j, hj, hentr⟩ := (hasSingularLimits_shrink hO hE x' hB hL E).exists_sing_lift hrs p hpr
+    hsing
+  refine ⟨(s, 2 * j + 1), ⟨rfl, hentr, ⟨j, hj, rfl⟩⟩, fun v hv hpv => ?_⟩
+  let ψ : S × ℕ → S × ℕ := fun t => (t.1, t.2 + 2 * (starBand hO hE x').a t.1)
+  have hcont : Continuous (shrinkIncl E hO) := (isEmbedding_shrinkIncl E hO).continuous
+  have hc : ∀ q, F.tot (shrinkIncl E hO q) = ψ ((shrink E).tot q) := tot_shrinkIncl E hO
+  have hrs' : Entr σ r s := hrs.of_restrStrat
+  obtain ⟨i, hi, hpi⟩ := hsing
+  have hi' : i < (starBand hO hE x').c r := by rw [← hpr]; exact hi
+  have hle := (starBand hO hE x').le r
+  have hsing' : F.IsSing (F.tot (shrinkIncl E hO p)) := by
+    rw [hc]
+    refine ⟨(starBand hO hE x').a r + i, ?_, ?_⟩
+    · change (starBand hO hE x').a r + i < F.ncut ((shrink E).tot p).1
+      rw [show ((shrink E).tot p).1 = r from hpr]
+      omega
+    · change ((shrink E).tot p).2 + 2 * (starBand hO hE x').a ((shrink E).tot p).1 = _
+      rw [hpi, show ((shrink E).tot p).1 = r from hpr]
+      ring
+  obtain ⟨U', -, hU'⟩ := hB.constructible r s hrs' (shrinkIncl E hO p) hpr hsing'
+  have h₁ := hU' (ψ v) hv (by rw [hc]; exact Entr.map hcont hc hpv)
+  have h₂ := hU' (ψ (s, 2 * j + 1)) rfl (by rw [hc]; exact Entr.map hcont hc hentr)
+  have h := h₁.trans h₂.symm
+  simp only [ψ, Prod.mk.injEq, hv] at h
+  exact Prod.ext hv (by omega)
+
+include hB hL in
+theorem isOpenBundle_shrink : (shrink E).IsOpenBundle :=
+  ⟨isBundle_shrink hO hE x' hB hL E, isOpen_shrink E⟩
+
+omit E in
+include hB hL in
+/-- **Shrinking data exist** around any point of the open star (normal paracompact T1 base star,
+finitely many strata). -/
+theorem exists_shrinkData (hfin : (range F.tot).Finite) (hfinσ : (range σ).Finite)
+    [NormalSpace (starSet (F.fproj x'))] [ParacompactSpace (starSet (F.fproj x'))]
+    [T1Space (starSet (F.fproj x'))] (z : starSet (F.fproj x')) {y : ℝ}
+    (hy : y ∈ Ioo (bandLo (starBand hO hE x') z) (bandHi (starBand hO hE x') z)) :
+    ∃ E : ShrinkData (starBand hO hE x') (starSet (F.fproj x')), E.lo z < y ∧ y < E.hi z := by
+  obtain ⟨lo', hi', h, h₁, h₂⟩ := exists_shrink hO hE x' hB hL hfin hfinσ z hy
+  exact ⟨⟨lo', hi', fun b => (h b).1, fun b => (h b).2.1, fun b => (h b).2.2.1,
+    fun b => (h b).2.2.2.1, fun b => (h b).2.2.2.2⟩, h₁, h₂⟩
+
+end ShrinkBundle
+
+end MeshFamily
 
 end Mesh
 
