@@ -46,11 +46,11 @@ action tactics:
 
 | Step | Lowered to |
 |---|---|
-| `side? apply ←? r (at s)?` | `rwA` on the range of `s` (or the selection), else on the unique window matching the rule |
+| `side? apply ←? r (at s)?` | `rwA` on the range of `s` (or the selection), else on the unique occurrence of the rule that `exchangeA` steps can expose (`exposeA`), after those steps |
 | `side? exchange at s` | `exchangeA` (as `action_exchange side at i`) |
 | `side? exchange f… past s` | `exchangeA` at the layer of `s` and its unique neighbouring scalar `φ ⊵ₗ d` mentioning `f…` |
 | `side? collect scalars (at s)?` | `collectA` on the range of `s`, else on the unique maximal collectable range |
-| `side? apply ←? r under action (at s)?` | `scalarEditA` with the pattern-directed rewrite of `φ`, in the unique scalar where `r` applies (or the scalar layer `s`) |
+| `side? apply ←? r under action (at s)?` | `scalarEditA` with the pattern-directed rewrite of `φ`, in the unique scalar where `r` applies (or the scalar layer `s`); if there is none, `collectA` first on the least range whose collected scalar contains the source (or the range `s`) |
 | `side? exchange under action (at s)?` | `scalarEditA` with `exchangeLayers` at the unique exchangeable pair inside `φ` (or in the scalar layer `s`) |
 | `close` | `action_close` |
 
@@ -654,6 +654,73 @@ def succeedingA {α} (C : Expr) (rhs : Bool) (cs : List α)
 def showRanges (rs : List (Nat × Nat)) : String :=
   ", ".intercalate (rs.map fun (a, b) => if a == b then s!"{a}" else s!"{a}..{b}")
 
+/-- Bound on the arrangements of a side that `apply` in action mode visits while exposing an
+occurrence by exchanges. -/
+def exposeCap : Nat := 512
+
+/-- An occurrence of a rule on an action side that exchanges can expose: the layers it consists
+of (0-based, numbered as on the side before the step, sorted), the exchanges `i` (1-based, layers
+`i`, `i+1`) that bring it together, in order, and its window `i..j` after them. -/
+structure ExposedA where
+  /-- The layers of the occurrence, as on the side before the step. -/
+  occ : List Nat
+  /-- The exchanges exposing it. -/
+  path : List Nat
+  /-- Its window after the exchanges. -/
+  window : Nat × Nat
+
+/-- The occurrences of the rule `h` on a side, in the order in which a breadth-first search over
+the exchanges of `action_exchange` exposes them (at most `exposeCap` arrangements). Two windows
+are the same occurrence when they consist of the same layers; the first (fewest exchanges) is
+kept. -/
+def exposeA (C : Expr) (rhs : Bool) (h : Expr) : TacticM (Array ExposedA) := withMainContext do
+  let e₀ ← sideExpr rhs
+  let n := (← reifyA C e₀).layers.length
+  -- Windows have the length of the rule's source when it reifies (`rwA` matches the display of
+  -- the window against it), otherwise every length is tried.
+  let len? ← do
+    let st ← saveState
+    let r ← try
+        let some (_, l, _) := (← instantiateMVars (← inferType h)).eq? | pure none
+        pure (some (← reifyA C (← instantiateMVars l)).layers.length)
+      catch _ => pure none
+    st.restore
+    pure (r.filter (· ≥ 1))
+  let swap (ids : List Nat) (i : Nat) : List Nat :=
+    (ids.set (i - 1) ids[i]!).set i ids[i - 1]!
+  let mut seen : Std.HashSet (List Nat) := {List.range n}
+  let mut queue : Array (Expr × List Nat × List Nat) := #[(e₀, List.range n, [])]
+  let mut found : Array ExposedA := #[]
+  let mut occs : Std.HashSet (List Nat) := {}
+  let mut q := 0
+  while q < queue.size do
+    let (e, ids, path) := queue[q]!
+    q := q + 1
+    for a in [0:n] do
+      for b in [a:n] do
+        if let some m := len? then
+          if b + 1 - a != m then continue
+        let st ← saveState
+        let ok ← try discard <| rwA C e (a + 1) (b + 1) h; pure true catch _ => pure false
+        st.restore
+        if ok then
+          let occ := ((ids.drop a).take (b + 1 - a)).mergeSort
+          unless occs.contains occ do
+            occs := occs.insert occ
+            found := found.push { occ, path, window := (a + 1, b + 1) }
+    for i in [1:n] do
+      let ids' := swap ids i
+      if seen.contains ids' || seen.size ≥ exposeCap then continue
+      let st ← saveState
+      match ← (try some <$> exchangeA C e i catch _ => pure none) with
+      | some (e', _) =>
+        if (← try pure (← reifyA C e').layers.length catch _ => pure 0) == n then
+          seen := seen.insert ids'
+          queue := queue.push (e', ids', path ++ [i])
+        else st.restore
+      | none => st.restore
+  return found
+
 /-- `apply` in action mode. -/
 def runApplyA (cx : Ctx) (C : Expr) (sel : Selection) (rhs symm : Bool)
     (r : TSyntax `diagConvRule) (s? : Option (TSyntax `diagConvSel)) : TacticM Unit :=
@@ -669,13 +736,17 @@ def runApplyA (cx : Ctx) (C : Expr) (sel : Selection) (rhs symm : Bool)
   let (i, j) ← match range? with
     | some r => pure r
     | none =>
-      let n := (← sideLayersA C rhs).length
-      let ws := (List.range n).flatMap fun a => (List.range (n - a)).map fun d => (a + 1, a + 1 + d)
-      match ← succeedingA C rhs ws (fun (i, j) C e => rwA C e i j h) with
-      | [w] => pure w
+      -- Without a selector: the unique occurrence that exchanges of independent layers can
+      -- expose, brought together by those exchanges first (as monoidal `apply`).
+      match (← exposeA C rhs h).toList with
+      | [o] =>
+        for i in o.path do
+          withCode "select/no-match" m!"layers {i}..{i+1} are not independent" <|
+            runMoveA C rhs fun C e => exchangeA C e i
+        pure o.window
       | [] => fail "select/no-match" m!"no layers of {sideName rhs} match the {what} of {r}"
-      | ws => fail "select/ambiguous" m!"the {what} of {r} matches {ws.length} times (layers \
-          {showRanges ws}); add `at s` to choose"
+      | os => fail "select/ambiguous" m!"the {what} of {r} matches {os.length} times (layers \
+          {", ".intercalate (os.map (showOcc ·.occ))}); add `at s` to choose"
   withCode "select/no-match" m!"layers {i}..{j} do not match the {what} of {r}" <|
     runMoveA C rhs fun C e => rwA C e i j h
 
@@ -764,7 +835,10 @@ def scalarLayers (cx : Ctx) (C : Expr) (rhs : Bool) (s? : Option (TSyntax `diagC
       throwErrorAt s "diagram [select/no-match]: layer {k} is not a scalar `φ ⊵ₗ d`"
     return [k]
 
-/-- `apply r under action`. -/
+/-- `apply r under action`.  Without a selector, when no single scalar contains the source of
+`r` (target with `←`), the scalars it spans are collected first: the least range of layers
+whose `collect scalars` gives a scalar that contains it.  With `at i..j` (`i < j`), that range
+is collected. -/
 def runApplyUnder (cx : Ctx) (C : Expr) (rhs symm : Bool) (r : TSyntax `diagConvRule)
     (s? : Option (TSyntax `diagConvSel)) : TacticM Unit := withMainContext do
   let h ← elabBlockRule cx r symm
@@ -773,14 +847,43 @@ def runApplyUnder (cx : Ctx) (C : Expr) (rhs symm : Bool) (r : TSyntax `diagConv
     scalarEditA C e k fun φ => do
       let (φ', pf, _) ← rewriteAuto φ h
       pure (φ', pf)
-  let ks ← scalarLayers cx C rhs s?
+  -- collect `i..j`, then edit the collected scalar (layer `i`)
+  let collectEdit (w : Nat × Nat) (C e : Expr) : TermElabM (Expr × Expr) := do
+    let (e₁, p₁) ← collectA C e w.1 w.2
+    let (e₂, p₂) ← edit w.1 C e₁
+    return (e₂, ← mkEqTrans p₁ p₂)
   let what := if symm then "target" else "source"
-  let k ← match ← succeedingA C rhs ks edit with
-    | [k] => pure k
+  let range? ← match s? with
+    | some s => do
+      let (i, j) ← resolveSelA cx C rhs s
+      pure (if i < j then some (i, j) else none)
+    | none => pure none
+  if let some w := range? then
+    withCode "select/no-match" m!"layers {w.1}..{w.2} cannot be collected into one scalar \
+        containing the {what} of {r}" <|
+      runMoveA C rhs (collectEdit w)
+    Term.synthesizeSyntheticMVarsNoPostponing
+    return
+  let ks ← scalarLayers cx C rhs s?
+  match ← succeedingA C rhs ks edit with
+  | [k] => runMoveA C rhs (edit k)
+  | [] =>
+    if s?.isSome then
+      fail "select/no-match" m!"no scalar of {sideName rhs} contains the {what} of {r}"
+    -- the least ranges whose collected scalar contains the source
+    let n := (← sideLayersA C rhs).length
+    let ws := (List.range n).flatMap fun a =>
+      (List.range (n - a)).filterMap fun d => if d ≥ 1 then some (a + 1, a + 1 + d) else none
+    let ok ← succeedingA C rhs ws collectEdit
+    let least := ok.filter fun (i, j) =>
+      !ok.any fun (i', j') => i ≤ i' ∧ j' ≤ j ∧ (i', j') != (i, j)
+    match least with
+    | [w] => runMoveA C rhs (collectEdit w)
     | [] => fail "select/no-match" m!"no scalar of {sideName rhs} contains the {what} of {r}"
-    | ks => fail "select/ambiguous" m!"the {what} of {r} occurs in {ks.length} scalars \
-        (layers {showRanges (ks.map fun k => (k, k))}); add `at s` to choose"
-  runMoveA C rhs (edit k)
+    | ws => fail "select/ambiguous" m!"the {what} of {r} occurs in {ws.length} ranges of \
+        scalars (layers {showRanges ws}); add `at s` to choose"
+  | ks => fail "select/ambiguous" m!"the {what} of {r} occurs in {ks.length} scalars \
+      (layers {showRanges (ks.map fun k => (k, k))}); add `at s` to choose"
   Term.synthesizeSyntheticMVarsNoPostponing
 
 /-- `exchange under action`. -/

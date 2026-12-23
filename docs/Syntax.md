@@ -437,11 +437,11 @@ monoidal script and replay is unchanged. In action mode:
 
 | Command | Judgment | Precondition | Postcondition |
 |---|---|---|---|
-| `apply r (at s)?` | `InterpEq` step | layers of `s` (or the selection) display as the source of `r`; without either, exactly one range of layers does | side rewritten (`rwA`), redisplayed |
+| `apply r (at s)?` | `InterpEq` step | layers of `s` (or the selection) display as the source of `r`; without either, the source has exactly one occurrence that exchanges of independent layers (`exchange at`) can expose | without a selector, the exchanges that expose the occurrence first; then side rewritten (`rwA`), redisplayed |
 | `exchange at s` | `InterpEq` step | `s` is `i..i+1`: a scalar directly under the common `c ⊴ₗ -` stack, next to a layer strictly inside it | the two swap (`action_exchange`); redisplayed |
 | `exchange f… past s` | `InterpEq` step | `s` is one layer; exactly one neighbour is a scalar `φ ⊵ₗ d` whose `φ` mentions every `f` and that can be exchanged with it | as `exchange at` on that pair |
 | `collect scalars (at s)?` | `InterpEq` step | the layers of `s`, or else the unique maximal range of 2 or more layers that are scalars, `c ⊴ₗ` scalars or `αₗ`, from `c ⊙ₗ d` to `c' ⊙ₗ d` | one scalar `Φ ⊵ₗ d` with `Φ` a morphism of `C` (`collectA`, proved by action coherence) |
-| `apply r under action (at s)?` | `InterpEq` step | exactly one scalar layer (or the scalar layer `s`) whose `φ` contains an occurrence of the source of `r` that interchanges can expose | `φ` rewritten by the pattern-directed monoidal rewrite (`scalarEditA`); redisplayed |
+| `apply r under action (at s)?` | `InterpEq` step | exactly one scalar layer (or the scalar layer `s`) whose `φ` contains an occurrence of the source of `r` that interchanges can expose; if no scalar does (and there is no selector), exactly one least range of layers whose `collect scalars` gives such a `φ`; with `at i..j` (`i < j`), that range | the range collected first, if any (`collectA`); then `φ` rewritten by the pattern-directed monoidal rewrite (`scalarEditA`); redisplayed |
 | `exchange under action (at s)?` | `InterpEq` step | exactly one pair of adjacent independent layers inside the scalars (or inside the scalar layer `s`) | the pair swaps by `whisker_exchange` inside `φ` |
 | `close` | `InterpEq` | the two sides have the same layers, or the same string diagram in the collage bicategory | closed by `action_close` |
 
@@ -452,14 +452,29 @@ a pattern `(t) #k` is matched factor by factor against consecutive layers by `is
 a wildcard; `(A ⊴ₗ γ[B,M])` names the inner action of R4. In `exchange f… past s` the word
 `past` is the last identifier of the list.
 
+Interface change (additive, approved by Kim): `apply r` without a selector exposes its
+occurrence by exchanges, as monoidal `apply r` does, and `apply r under action` collects the
+scalars the source of `r` spans. A script that already names the exchange or the collection is
+unchanged. An exposed occurrence is the set of layers of the side that match the source of `r`
+after some exchanges (`action_exchange`), found by a breadth-first search over at most 512
+arrangements of the side; the step performs the fewest exchanges that bring it together. Two
+occurrences make `apply r` ambiguous (`select/ambiguous`, the layers listed as `i..j` or
+`{i, j, …}` as numbered before the step); since `#k` is monoidal only, choose one with an
+explicit `exchange` first. The collected range of `apply r under action` is the least one, by
+inclusion, among those whose collected scalar contains the source; two such ranges are
+`select/ambiguous`, and `at i..j` names one. No error code is new.
+
 Rationale: R4's `mul_smul` is edited on the right side under the action (PLAN §8.4). In the
 script `Tests/Demos/R4.lean` the block replaces the numeric `action_* … at i j` steps of the
 layer-tactic form (`Tests/Widget/ReplayR4.lean`):
 `rhs exchange f past (A ⊴ₗ γ[B,M])`, `rhs apply (ModObj.assoc_flip M)`, `lhs collect scalars`,
 `lhs apply (IsMonHom.mul_hom f) under action`, `lhs exchange under action`, `close`. The re-proof
-`Tests/Reproofs/R4ScalarRestriction.lean` edits the right side only: after `assoc_flip`,
-`rhs collect scalars` and `rhs apply ← (IsMonHom.mul_hom f) under action` give
-`(μ ≫ f) ⊵ₗ M ≫ γ`, which `close` identifies with the left side.
+`Tests/Reproofs/R4ScalarRestriction.lean` edits the right side only, and leaves the exchange
+and the collection implicit: `rhs apply (ModObj.assoc_flip M)` first exchanges `f` past
+`A ⊴ₗ γ[B,M]`, and `rhs apply ← (IsMonHom.mul_hom f) under action` first collects
+`A ◁ f ≫ f ▷ B ≫ μ`, giving `(μ ≫ f) ⊵ₗ M ≫ γ`, which `close` identifies with the left side.
+Its `one_smul` is `lhs apply (IsMonHom.one_hom f) under action`, `lhs apply (ModObj.one_smul M)`,
+`close`.
 The `reassociate` and `collect scalars f f` of the §8.4 sketch are not needed, because the action
 redisplay reassociates.
 
@@ -549,9 +564,11 @@ on its own line), the same marker inserts tactic lines instead (`docs/ClickThrou
 | `side apply [←] r #k` | `diagram_rw side [← r] occ k` |
 | `side exchange at i..(i+1)` | `diagram_exchange side at i` |
 | action mode: `side apply [←] r at i..j` | `action_rw side [← r] at i j` |
+| action mode: `side apply [←] r` (no selector) | `action_exchange side at i` for each exposing exchange, then `action_rw side [← r] at i j` |
 | action mode: `side exchange at i..(i+1)`, `side exchange f… past s` | `action_exchange side at i` |
 | action mode: `side collect scalars at i..j` | `action_collect side at i j` |
 | action mode: `side apply [←] r under action at k` | `action_scalar_rw` at scalar `k`, pattern-directed inside it |
+| action mode: `side apply [←] r under action` spanning scalars `i..j` (or `at i..j`) | `action_collect side at i j`, then `action_scalar_rw` at scalar `i` |
 | action mode: `side exchange under action at k` | `action_scalar_exchange side at k i` |
 | action mode: `close` | `action_close` |
 | `close` | `diagram_close` |
