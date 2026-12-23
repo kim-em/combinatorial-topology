@@ -86,11 +86,12 @@ theorem isClosed_ETrs : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → 
 /-! ### Isomorphisms of mesh towers -/
 
 /-- Two mesh towers over the same base are **isomorphic** if there are mutually inverse maps
-of mesh towers between them over the identity of the base. -/
+of mesh towers between them over the identity of the base.  Composites are compared as maps
+(`MeshTower.Hom.Eqv`), so label maps only matter on the labels of nonempty strata. -/
 def MeshTower.Isomorphic {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
     (T T' : MeshTower n σ) : Prop :=
   ∃ (h : T.Hom T' (StratMap.id σ)) (k : T'.Hom T (StratMap.id σ)),
-    h.comp k = MeshTower.Hom.id T ∧ k.comp h = MeshTower.Hom.id T'
+    (h.comp k).Eqv (MeshTower.Hom.id T) ∧ (k.comp h).Eqv (MeshTower.Hom.id T')
 
 /-! ### The statement -/
 

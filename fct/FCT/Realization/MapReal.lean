@@ -413,4 +413,79 @@ theorem isNatSq_etrsCMshIso {n : ℕ} {T T' : Truss.Tower n (PartOrd.of PUnit.{1
       (CMsh.map hT hT' c)) (etrsCMshIso T hT) (etrsCMshIso T' hT') c :=
   isNatSq_etrsCMshAuxIso hT hT' c CellModel.compat_pointModel _ _
 
+/-! ### Functoriality of the realization, on maps -/
+
+/-- **`ETrs` respects agreement of maps**, closed towers. -/
+theorem ETrs.map_congr : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
+    {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] →
+    {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {T : MeshTower n σ} →
+    {T' : MeshTower n σ'} → (hT : T.IsClosedTower) → (hT' : T'.IsClosedTower) →
+    {f g : StratMap σ σ'} → {h : T.Hom T' f} → {k : T.Hom T' g} → h.Eqv k →
+    (ETrs.map hT hT' h).Eqv (ETrs.map hT hT' k)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨_, hT⟩, ⟨_, hT'⟩, _, _, ⟨_, _⟩, ⟨_, _⟩,
+    ⟨he, hk⟩ =>
+    ⟨fun t ↦ Subtype.ext (MeshFamily.Hom.lab_eq_of_toFun he t.2), ETrs.map_congr hT hT' hk⟩
+
+/-- **The realization preserves identities**, as maps (DD Constr 4.2.73, closed case). -/
+theorem CMshAux.map_id : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
+    {T : Truss.Tower n B} → (hT : T.IsClosed) → {X : Type u} → [TopologicalSpace X] →
+    {S : Type v} → {τ : X → S} → {M : CellModel τ B} → {f : StratMap τ τ} →
+    (hM : M.Compat M f OrderHom.id) →
+    (CMshAux.map hT hT (Tower.Hom.id T) hM).Eqv (MeshTower.Hom.id (CMshAux T hT M))
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, ⟨E, p, _⟩, ⟨hc, ht⟩, _, _, _, _, M, _, hM => by
+    let := p.fintypeTotal
+    let : DecidableEq E := Classical.decEq _
+    refine ⟨fun z ↦ ?_, CMshAux.map_id ht (MeshFamily.compat_realStageHom _ hM)⟩
+    change MeshFamily.realPt p hc _ (OrdReal.map OrderHom.id _) = z
+    rw [OrdReal.map_id]
+    exact MeshFamily.realPt_realHomeo z
+
+/-- **The realization preserves composition**, as maps (DD Constr 4.2.73, closed case). -/
+theorem CMshAux.map_comp : {n : ℕ} → {B B' B'' : PartOrd.{w}} → [Fintype B] → [DecidableEq B] →
+    [Fintype B'] → [DecidableEq B'] → [Fintype B''] → [DecidableEq B''] →
+    {T : Truss.Tower n B} → {T' : Truss.Tower n B'} → {T'' : Truss.Tower n B''} →
+    (hT : T.IsClosed) → (hT' : T'.IsClosed) → (hT'' : T''.IsClosed) → {α : B →o B'} →
+    {β : B' →o B''} → (c : T.Hom T' α) → (d : T'.Hom T'' β) →
+    {X : Type u} → [TopologicalSpace X] → {S : Type v} → {τ : X → S} → {M : CellModel τ B} →
+    {X' : Type u} → [TopologicalSpace X'] → {S' : Type v} → {τ' : X' → S'} →
+    {M' : CellModel τ' B'} → {X'' : Type u} → [TopologicalSpace X''] → {S'' : Type v} →
+    {τ'' : X'' → S''} → {M'' : CellModel τ'' B''} → {f : StratMap τ τ'} → {g : StratMap τ' τ''} →
+    {e : StratMap τ τ''} → (hM : M.Compat M' f α) → (hM' : M'.Compat M'' g β) →
+    (hM'' : M.Compat M'' e (β.comp α)) →
+    (CMshAux.map hT hT'' (c.comp d) hM'').Eqv
+      ((CMshAux.map hT hT' c hM).comp (CMshAux.map hT' hT'' d hM'))
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
+    _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, _, _, _, ⟨E, p, _⟩, ⟨E', p', _⟩, ⟨E'', p'', _⟩, ⟨hc, ht⟩,
+    ⟨hc', ht'⟩, ⟨hc'', ht''⟩, _, _, ⟨c, h⟩, ⟨d, k⟩, _, _, _, _, M, _, _, _, _, M', _, _, _, _,
+    M'', _, _, _, hM, hM', hM'' => by
+    let := p.fintypeTotal
+    let : DecidableEq E := Classical.decEq _
+    let := p'.fintypeTotal
+    let : DecidableEq E' := Classical.decEq _
+    let := p''.fintypeTotal
+    let : DecidableEq E'' := Classical.decEq _
+    refine ⟨fun z ↦ ?_, CMshAux.map_comp ht ht' ht'' h k (MeshFamily.compat_realStageHom c hM)
+      (MeshFamily.compat_realStageHom d hM') (MeshFamily.compat_realStageHom (c.comp d) hM'')⟩
+    change MeshFamily.realPt p'' hc'' M'' (OrdReal.map (d.toFun.comp c.toFun) _) =
+      MeshFamily.realPt p'' hc'' M'' (OrdReal.map d.toFun (MeshFamily.realHomeo p' hc' M'
+        (MeshFamily.realPt p' hc' M' (OrdReal.map c.toFun _))))
+    rw [MeshFamily.realHomeo_realPt, OrdReal.map_comp]
+    rfl
+
+/-- **`CMsh` preserves identities**, as maps. -/
+theorem CMsh.map_id {n : ℕ} {T : Truss.Tower n (PartOrd.of PUnit.{1})} (hT : T.IsClosed) :
+    (CMsh.map hT hT (Tower.Hom.id T)).Eqv (MeshTower.Hom.id (CMsh T hT)) :=
+  CMshAux.map_id hT CellModel.compat_pointModel
+
+/-- **`CMsh` preserves composition**, as maps. -/
+theorem CMsh.map_comp {n : ℕ} {T T' T'' : Truss.Tower n (PartOrd.of PUnit.{1})}
+    (hT : T.IsClosed) (hT' : T'.IsClosed) (hT'' : T''.IsClosed) (c : T.Hom T' OrderHom.id)
+    (d : T'.Hom T'' OrderHom.id) :
+    (CMsh.map hT hT'' (c.comp d)).Eqv ((CMsh.map hT hT' c).comp (CMsh.map hT' hT'' d)) :=
+  CMshAux.map_comp hT hT' hT'' c d CellModel.compat_pointModel CellModel.compat_pointModel
+    CellModel.compat_pointModel
+
 end FCT.Mesh
