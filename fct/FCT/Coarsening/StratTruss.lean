@@ -2,6 +2,7 @@ module
 
 public import FCT.Coarsening.JoinRegEnds
 public import FCT.Realization.EtrsCoarsening
+public import FCT.Realization.MeshCells
 public import FCT.Truss.StratifiedEndPres
 public import FCT.Truss.TowerRelabel
 
@@ -44,19 +45,13 @@ noncomputable section
 
 open Set Topology CategoryTheory
 
-/-! ### Top maps of truss tower maps, and the snoc form of tower coarsenings -/
+/-! ### Top maps of truss tower maps (defined in `FCT.Realization.MeshCells`), and the snoc form of tower coarsenings -/
 
 namespace FCT.Truss
 
 universe u
 
 namespace Tower
-
-/-- The **top total map** of a map of truss towers. -/
-def Hom.top : {n : ℕ} → {B B' : PartOrd.{u}} → {T : Tower n B} → {T' : Tower n B'} →
-    {α : B →o B'} → T.Hom T' α → (T.top →o T'.top)
-  | 0, _, _, _, _, α, _ => α
-  | _ + 1, _, _, ⟨_, _, t⟩, ⟨_, _, t'⟩, _, ⟨_, h⟩ => Hom.top (T := t) (T' := t') h
 
 @[simp] lemma Hom.top_zero {B B' : PartOrd.{u}} {T : Tower 0 B} {T' : Tower 0 B'} {α : B →o B'}
     (h : T.Hom T' α) : h.top = α := rfl
