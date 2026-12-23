@@ -8,13 +8,13 @@ public import FCT.Mesh.Lifts
 Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Prop 4.1.63, Obs 4.1.67;
 `docs/ReferenceResults.md` rows DD4 and DD14.
 
-## Frontier-constructibility of the total stratification needs more than a frontier-constructible base
+## Frontier-constructibility of the total stratification needs more than a boundary-constructible base
 
 `Tests.slit` is a 1-mesh bundle over a slit cylinder.
 * **Base.** The cylinder `S¹ × ℝ`, minus the open lower half-strip of angles in `(0, 1/2)` and
   heights below `0`. It is stratified by the line `s` of angle `0` and its complement `r`. Both
-  strata are connected, and `s` lies in the closure of `r`. The base is frontier-constructible
-  (`Tests.isFrontierConstructible_slitσ`).
+  strata are connected, and `s` lies in the closure of `r`. The base is boundary-constructible
+  (`Tests.isBoundaryConstructible_slitσ`).
 * **Fibres.** The fibre is `(-1, 1)` with one cut, at the angle coordinate. So it is the pullback
   of `Tests.circ`.
 * **Bundle.** Near points of `s` at height `≥ 0`, the cut over `r` approaches from both sides of
@@ -22,9 +22,9 @@ Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Prop 4.1.63, Ob
   `1`. Below height `0`, only the second side is present. The open end is not in the total space,
   so the cut sheet over `r` has a unique lift over `s`. The family is a 1-mesh bundle
   (`Tests.isBundle_slit`).
-* **Not frontier-constructible.** The closure of the cut sheet over `r` meets the cut sheet over
-  `s` only at heights `≥ 0`. So the total stratification is not frontier-constructible
-  (`Tests.not_isFrontierConstructible_slit`). Compare `MeshFamily.IsBundle.isFrontierConstructible`,
+* **Not boundary-constructible.** The closure of the cut sheet over `r` meets the cut sheet over
+  `s` only at heights `≥ 0`. So the total stratification is not boundary-constructible
+  (`Tests.not_isFrontierConstructible_slit`). Compare `MeshFamily.IsBundle.isBoundaryConstructible`,
   which assumes singular limits.
 
 ## Pullback to a cellular refinement needs singular limits
@@ -123,8 +123,8 @@ lemma isClosed_slitσ_true : IsClosed (slitσ ⁻¹' {True}) := by
   rw [this]
   exact isClosed_eq continuous_slitProj continuous_const
 
-/-- **The slit cylinder is frontier-constructible.** -/
-theorem isFrontierConstructible_slitσ : IsFrontierConstructible slitσ := by
+/-- **The slit cylinder is boundary-constructible.** -/
+theorem isBoundaryConstructible_slitσ : IsBoundaryConstructible slitσ := by
   rintro r s ⟨x, hx, hxs⟩ y hy
   by_cases hrs : r = s
   · subst hrs; exact subset_closure hy
@@ -204,10 +204,10 @@ theorem isBundle_slit : slit.IsBundle := by
   rw [hp'] at hpv
   rw [hstay v hpv, hv]
 
-/-- **The total stratification of the slit family is not frontier-constructible**: the point of
+/-- **The total stratification of the slit family is not boundary-constructible**: the point of
 angle `0`, height `-1` and fibre coordinate `0` lies on the cut sheet over the line, which meets
 the closure of the cut sheet over the complement, but it is not in that closure. -/
-theorem not_isFrontierConstructible_slit : ¬ IsFrontierConstructible slit.tot := by
+theorem not_isFrontierConstructible_slit : ¬ IsBoundaryConstructible slit.tot := by
   intro h
   set b₁ : slitCyl := ⟨(((0 : ℝ) : UnitAddCircle), -1), Or.inr fun h ↦ by
     rw [angle_coe ⟨le_rfl, one_pos⟩] at h; exact lt_irrefl _ h.1⟩

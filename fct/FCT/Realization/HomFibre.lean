@@ -153,7 +153,7 @@ variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (Is
 /-- The one-stage tower of a 1-mesh family. -/
 abbrev one (F : MeshFamily σ) : MeshTower 1 σ := ⟨F, PUnit.unit⟩
 
-variable {F : MeshFamily σ} {F' : MeshFamily σ'} (hF : F.IsFund) (hF' : F'.IsFund)
+variable {F : MeshFamily σ} {F' : MeshFamily σ'} (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle)
 
 omit [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] in
 lemma continuous_fst_one :
@@ -271,14 +271,14 @@ contractible** (DD Prop 4.99 and Rmk 4.100 at `n = 1`): over every singular map 
 trusses the fibre is nonempty and contractible, so weakly contractible. -/
 theorem contractibleSpace_singFib_closed {F F' : MeshFamily pointStrat.{0, 0}}
     (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-    (c : (ETrsGen (one F) ⟨MeshFamily.isFund_of_isClosedBundle hF, trivial⟩).Hom
-      (ETrsGen (one F') ⟨MeshFamily.isFund_of_isClosedBundle hF', trivial⟩) OrderHom.id)
+    (c : (ETrsGen (one F) ⟨MeshFamily.isEntrBundle_of_isClosedBundle hF, trivial⟩).Hom
+      (ETrsGen (one F') ⟨MeshFamily.isEntrBundle_of_isClosedBundle hF', trivial⟩) OrderHom.id)
     (hc : c.IsSingular) :
     ContractibleSpace (SingFib (f := StratMap.id pointStrat) _ _ c) := by
   have := locallyCompactSpace_total hF
   obtain ⟨e, he⟩ := exists_etrsSing_eq (one F) (one F') ⟨hF, trivial⟩ ⟨hF', trivial⟩ c hc
-  exact contractibleSpace_singFib_one (MeshFamily.isFund_of_isClosedBundle hF)
-    (MeshFamily.isFund_of_isClosedBundle hF') c ⟨e, he⟩
+  exact contractibleSpace_singFib_one (MeshFamily.isEntrBundle_of_isClosedBundle hF)
+    (MeshFamily.isEntrBundle_of_isClosedBundle hF') c ⟨e, he⟩
 
 end MeshTower
 

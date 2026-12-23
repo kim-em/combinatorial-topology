@@ -1,7 +1,7 @@
 module
 
 public import FCT.Mesh.MixedReal
-public import FCT.Realization.EssInjOpenTower
+public import FCT.Realization.ConservativityOpenTower
 
 /-!
 # Open meshes, and meshes with monotone open ends, are cellular
@@ -31,7 +31,7 @@ open FCT.Truss
 theorem forall_isCellular_of_isOpenTower {n : ℕ} (M : NMesh n) (hM : M.IsOpenTower)
     (hL : M.HasSingularLimits) : M.Forall IsCellular := by
   have hB := MeshTower.isBundleTower_of_isOpenTower hM
-  set U := (ETrsGen M (MeshTower.hasFund_of_isOpenTower hM hL)).reBase
+  set U := (ETrsGen M (MeshTower.hasEntrBundles_of_isOpenTower hM hL)).reBase
     (B' := PartOrd.of PUnit.{1}) pointModel.{0, 0, 0}.fposIso.symm
   have hU : U.IsOpen := Tower.isOpen_reBase _ _ (isOpen_ETrsGen M hM _)
   have e : ∀ {α β : FPos pointStrat.{0, 0} ≃o PUnit.{1}}, α = β :=
@@ -45,7 +45,7 @@ limits whose fundamental truss has monotone regular ends below the top is cellul
 DD arXiv:2112.14700, Rmk 4.53). -/
 theorem forall_isCellular_of_regEndsMono {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits)
-    (hE : (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)).RegEndsMono) :
+    (hE : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)).RegEndsMono) :
     M.Forall IsCellular :=
   forall_isCellular_of_isomorphic_CMshGen (isomorphic_CMshGen_etrsPoint M hM hL hE)
 

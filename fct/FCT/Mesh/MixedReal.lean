@@ -11,7 +11,7 @@ Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Lemma 4.1.64 an
 (`n`-meshes are cellular), Constr 4.2.52, 4.2.71 (mesh realizations of general trusses);
 `docs/ReferenceResults.md` row DD5.
 
-DD's proof of Lemma 4.1.64 over cellular bases extends the fundamental truss bundle over an
+DD's proof of Lemma 4.1.64 over cellular bases extends the entrance path truss bundle over an
 ambient regular cell complex, realizes it, compactifies fibrewise, and exhibits the original
 total stratification as a constructible substratification of the result (Obs 4.1.65 makes the
 compactified total stratification a regular cell complex).  For the mesh realizations of general
@@ -35,9 +35,9 @@ trusses this is literal, and we prove it here.
 
 **Transfer along mesh isomorphisms.**  Cellularity of each stage passes along isomorphisms of mesh
 towers (**`MeshTower.forall_isCellular_of_hom`**, **`NMesh.forall_isCellular_of_isomorphic`**).
-So DD Obs 4.1.75 for every mixed `n`-mesh follows from essential injectivity of the fundamental
+So DD Obs 4.1.75 for every mixed `n`-mesh follows from conservativity of the fundamental
 truss for general meshes (every `n`-mesh is isomorphic to a mesh realization,
-**`NMesh.forall_isCellular_of_forall_isomorphic`**).  That essential injectivity is not proved
+**`NMesh.forall_isCellular_of_forall_isomorphic`**).  That conservativity is not proved
 here (it is lane F3's open case of Thm 4.2.1), so the mixed case of Obs 4.1.75 is reduced to it,
 not proved.
 -/
@@ -239,14 +239,14 @@ theorem forall_isCellular_of_isomorphic {n : ℕ} {M M' : NMesh n} (h : M.Isomor
   obtain ⟨h, k, hhk, hkh⟩ := h
   exact MeshTower.forall_isCellular_of_hom h k hhk hkh hM'
 
-/-- **Reduction of DD Obs 4.1.75 to essential injectivity**: an `n`-mesh isomorphic to the mesh
+/-- **Reduction of DD Obs 4.1.75 to conservativity**: an `n`-mesh isomorphic to the mesh
 realization of some general `n`-truss is cellular at every stage. -/
 theorem forall_isCellular_of_isomorphic_CMshGen {n : ℕ} {M : NMesh n}
     {T : Truss.Tower n (PartOrd.of PUnit.{1})} (h : M.Isomorphic (CMshGen T)) :
     M.Forall IsCellular :=
   forall_isCellular_of_isomorphic h (forall_isCellular_CMshGen T)
 
-/-- **DD Obs 4.1.75 (`n`-meshes are cellular), conditional on essential injectivity**: if every
+/-- **DD Obs 4.1.75 (`n`-meshes are cellular), conditional on conservativity**: if every
 `n`-mesh is isomorphic to a mesh realization of a general truss (DD Prop 4.2.22 together with
 Obs 4.2.62, for general meshes), then every stage of every `n`-mesh is cellular. -/
 theorem forall_isCellular_of_forall_isomorphic {n : ℕ}

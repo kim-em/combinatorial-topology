@@ -12,15 +12,15 @@ Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Lemma 5.2.14 (j
 
 ## Main declarations
 
-* `FCT.Mesh.IsFrontierConstructible.comp_homeomorph`, `IsFrontierConstructible.entr_subset`:
+* `FCT.Mesh.IsBoundaryConstructible.comp_homeomorph`, `IsBoundaryConstructible.entr_subset`:
   frontier-constructibility is invariant under homeomorphisms, and the closure of a stratum
   contains every stratum it reaches in the fundamental order.
 * `FCT.Mesh.eq_of_mapClusterPt`: a function continuous on a set that is locally preconnected at
   a point, whose cluster values at that point lie in a finite set, has at most one cluster value.
 * `MeshJoin.IsGen.tendsto_nhdsSet`: along a base join stratum, a join cut converges into the cut
   set of either family.
-* `MeshJoin.isFrontierConstructible_T`: the joined total stratification is
-  frontier-constructible.
+* `MeshJoin.isBoundaryConstructible_T`: the joined total stratification is
+  boundary-constructible.
 * **`MeshJoin.isBundle_family`** (Lemma 5.2.14): over a unibranch base join, the join family is a
   1-mesh bundle.  **`MeshJoin.isBundle_bundleFamily`**,
   **`MeshJoin.isBundle_bundleFamily_of_isCellular`** and
@@ -37,8 +37,8 @@ would force every value in between to be one, which is impossible for a finite s
 of `t` meets each fibre over the closure of `R` in exactly one point, which is a cut of both
 families.
 
-The joined total stratification is frontier-constructible (Prop 5.2.7 for the two total
-stratifications, which are frontier-constructible by Obs 4.1.67).  So the closure of `t` contains
+The joined total stratification is boundary-constructible (Prop 5.2.7 for the two total
+stratifications, which are boundary-constructible by Obs 4.1.67).  So the closure of `t` contains
 the whole join stratum of each of its points.  These are therefore singular, and a singular sheet
 over a stratum `S` in the closure of `R` is the graph of a join cut over all of `S`.  By the
 uniqueness of the limit point, the closure of `t` meets the fibres over `S` in a single sheet,
@@ -63,15 +63,15 @@ section Frontier
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {I : Type*}
 
 /-- Frontier-constructibility is invariant under homeomorphisms. -/
-lemma IsFrontierConstructible.comp_homeomorph (e : X ≃ₜ Y) {τ : Y → I}
-    (h : IsFrontierConstructible τ) : IsFrontierConstructible (τ ∘ e) := by
+lemma IsBoundaryConstructible.comp_homeomorph (e : X ≃ₜ Y) {τ : Y → I}
+    (h : IsBoundaryConstructible τ) : IsBoundaryConstructible (τ ∘ e) := by
   rintro r s ⟨x, hx, hxs⟩ y hy
   have hpre : (τ ∘ e) ⁻¹' {r} = e ⁻¹' (τ ⁻¹' {r}) := rfl
   rw [hpre, ← e.preimage_closure] at hx ⊢
   exact h r s ⟨e x, hx, hxs⟩ hy
 
 /-- The closure of a stratum contains every stratum it reaches in the fundamental order. -/
-lemma IsFrontierConstructible.entr_subset {τ : X → I} (h : IsFrontierConstructible τ) {a b : I}
+lemma IsBoundaryConstructible.entr_subset {τ : X → I} (h : IsBoundaryConstructible τ) {a b : I}
     (hab : Entr τ a b) : τ ⁻¹' {b} ⊆ closure (τ ⁻¹' {a}) := by
   induction hab with
   | refl => exact subset_closure
@@ -239,19 +239,19 @@ lemma total_eq : F.total = F'.total := by
 
 lemma τ₂_eq : τ₂ F F' = F'.tot ∘ Homeomorph.setCongr (total_eq hs) := rfl
 
-/-- **The joined total stratification is frontier-constructible** (DD Prop 5.2.7 applied to the
-total stratifications, which are frontier-constructible by Obs 4.1.67). -/
-theorem isFrontierConstructible_T (hB : F.IsBundle) (hL : F.HasSingularLimits)
+/-- **The joined total stratification is boundary-constructible** (DD Prop 5.2.7 applied to the
+total stratifications, which are boundary-constructible by Obs 4.1.67). -/
+theorem isBoundaryConstructible_T (hB : F.IsBundle) (hL : F.HasSingularLimits)
     (hB' : F'.IsBundle) (hL' : F'.HasSingularLimits) (hfin : (range σ).Finite)
-    (hfin' : (range σ').Finite) (hfc : IsFrontierConstructible σ)
-    (hfc' : IsFrontierConstructible σ') : IsFrontierConstructible (T F F') := by
-  have h₂ : IsFrontierConstructible (τ₂ F F') := by
+    (hfin' : (range σ').Finite) (hfc : IsBoundaryConstructible σ)
+    (hfc' : IsBoundaryConstructible σ') : IsBoundaryConstructible (T F F') := by
+  have h₂ : IsBoundaryConstructible (τ₂ F F') := by
     rw [τ₂_eq hs]
-    exact (hB'.isFrontierConstructible hL' hfc').comp_homeomorph _
+    exact (hB'.isBoundaryConstructible hL' hfc').comp_homeomorph _
   have hf₂ : (range (τ₂ F F')).Finite := by
     rw [τ₂_eq hs]
     exact (F'.finite_range_tot hfin').subset (range_comp_subset_range _ _)
-  exact isFrontierConstructible_join (hB.isFrontierConstructible hL hfc) h₂
+  exact isBoundaryConstructible_join (hB.isBoundaryConstructible hL hfc) h₂
     (F.finite_range_tot hfin) hf₂
 
 end Frontier
@@ -282,9 +282,9 @@ lemma image_T_eq (p : F.total) :
   · rintro ⟨hq, he⟩
     exact ⟨hm.1 hq, (T_eq_iff_family hs (p := ⟨q, hm.1 hq⟩) (q := p)).2 he⟩
 
-/-- The total stratification of the join family is frontier-constructible. -/
-theorem isFrontierConstructible_tot_family (hfT : IsFrontierConstructible (T F F')) :
-    IsFrontierConstructible (family F F' hs hcut hlo hhi).tot := by
+/-- The total stratification of the join family is boundary-constructible. -/
+theorem isBoundaryConstructible_tot_family (hfT : IsBoundaryConstructible (T F F')) :
+    IsBoundaryConstructible (family F F' hs hcut hlo hhi).tot := by
   set J := family F F' hs hcut hlo hhi
   have hm : ∀ {q : B × ℝ}, q ∈ J.total ↔ q ∈ F.total := mem_total_family hs
   have hTJ : ∀ {p q : F.total}, T F F' p = T F F' q ↔ J.lab p.1 = J.lab q.1 :=
@@ -313,20 +313,20 @@ theorem isFrontierConstructible_tot_family (hfT : IsFrontierConstructible (T F F
   exact closure_subtype.2 this
 
 /-- **Join stability of 1-mesh bundles** (DD Lemma 5.2.14): over a unibranch base join, the join
-of two 1-mesh bundles with singular limits and the same support, over finite frontier-constructible
+of two 1-mesh bundles with singular limits and the same support, over finite boundary-constructible
 bases, is a 1-mesh bundle. -/
 theorem isBundle_family (hU : IsUnibranch (join σ σ')) (hB : F.IsBundle)
     (hL : F.HasSingularLimits) (hB' : F'.IsBundle) (hL' : F'.HasSingularLimits)
-    (hfin : (range σ).Finite) (hfin' : (range σ').Finite) (hfc : IsFrontierConstructible σ)
-    (hfc' : IsFrontierConstructible σ') : (family F F' hs hcut hlo hhi).IsBundle := by
+    (hfin : (range σ).Finite) (hfin' : (range σ').Finite) (hfc : IsBoundaryConstructible σ)
+    (hfc' : IsBoundaryConstructible σ') : (family F F' hs hcut hlo hhi).IsBundle := by
   set J := family F F' hs hcut hlo hhi
   have hm : ∀ {q : B × ℝ}, q ∈ J.total ↔ q ∈ F.total := mem_total_family hs
   have hTJ : ∀ {p q : F.total}, T F F' p = T F F' q ↔ J.lab p.1 = J.lab q.1 :=
     T_eq_iff_family hs
   have hIm : ∀ p : F.total, ((↑) : F.total → B × ℝ) '' (T F F' ⁻¹' {T F F' p}) =
       ((↑) : J.total → B × ℝ) '' (J.tot ⁻¹' {J.lab p.1}) := image_T_eq hs
-  have hfT := isFrontierConstructible_T hs hB hL hB' hL' hfin hfin' hfc hfc'
-  have hfJ : IsFrontierConstructible J.tot := isFrontierConstructible_tot_family hs hfT
+  have hfT := isBoundaryConstructible_T hs hB hL hB' hL' hfin hfin' hfc hfc'
+  have hfJ : IsBoundaryConstructible J.tot := isBoundaryConstructible_tot_family hs hfT
   refine ⟨hlo, hhi, ?_⟩
   intro r s hrs p hpr hsing
   obtain ⟨j, hj, hpj⟩ := hsing
@@ -402,7 +402,7 @@ theorem isBundle_family (hU : IsUnibranch (join σ σ')) (hB : F.IsBundle)
     exact Prod.ext rfl (congrArg (J.height q'.1.1) hy.symm)
   -- the closure of `R` contains the target stratum
   have hSR : join σ σ' ⁻¹' {s} ⊆ closure R :=
-    (show IsFrontierConstructible (join σ σ') from hU.frontier).entr_subset hrs
+    (show IsBoundaryConstructible (join σ σ') from hU.frontier).entr_subset hrs
   obtain ⟨b, hbs⟩ := entr_nonempty hrs ⟨p.1.1, hpr⟩
   obtain ⟨y, hyF, hyΓ⟩ := (isGen_left F F').exists_mem_closure hL hfin hRσ hjR (hSR hbs)
   set q₀ : F.total := ⟨(b, y), hyF⟩
@@ -431,8 +431,8 @@ section JoinBundle
 
 variable (hs : ∀ b, F'.supp b = F.supp b) (hB : F.IsBundle) (hL : F.HasSingularLimits)
   (hB' : F'.IsBundle) (hL' : F'.HasSingularLimits) (hfin : (range σ).Finite)
-  (hfin' : (range σ').Finite) (hfc : IsFrontierConstructible σ)
-  (hfc' : IsFrontierConstructible σ') (hanti : IsEntrAntisymm σ)
+  (hfin' : (range σ').Finite) (hfc : IsBoundaryConstructible σ)
+  (hfc' : IsBoundaryConstructible σ') (hanti : IsEntrAntisymm σ)
 
 /-- **Join stability of 1-mesh bundles** (DD Lemma 5.2.14), over a unibranch base join. -/
 theorem isBundle_bundleFamily (hU : IsUnibranch (join σ σ')) :

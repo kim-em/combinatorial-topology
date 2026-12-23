@@ -3,7 +3,7 @@ module
 public import FCT.Realization.BundleIsoMixed
 
 /-!
-# The bundle isomorphism of essential injectivity over a partial cellular base
+# The bundle isomorphism of conservativity over a partial cellular base
 
 Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.26 (essential
 injectivity for 1-mesh bundles) and Constr 4.2.35 (the bundle isomorphism) over a base with a
@@ -625,21 +625,21 @@ def kappaPartInvHom : Hom F' F h.symm.toStratMap where
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 /-- **The bundle isomorphism induces the truss isomorphism** on fundamental posets. -/
-lemma kappaPartStrat_fposIso (hΦ : F.IsFund) (hΦ' : F'.IsFund)
-    (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso) :
+lemma kappaPartStrat_fposIso (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
+    (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso) :
     (kappaPartStrat hB hB' hL hL' h L hE hA N gc).fposIso = c.toOrderIso := by
   ext a
   exact Subtype.ext (isoOver_val_gen hΦ hΦ' c a).symm
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 include hB hB' hL hL' hA N gc in
-/-- **Essential injectivity for 1-mesh bundles with singular limits over a partial cellular base**
+/-- **conservativity for 1-mesh bundles with singular limits over a partial cellular base**
 (DD Prop 4.2.26 through Obs 4.2.27): 1-mesh bundles with singular limits over stratified
 homeomorphic bases, the second with a partial cellular model by a lower set over which the cuts
 of its compactification are global, whose fundamental 1-truss bundles are isomorphic over the
 homeomorphism, are isomorphic over it. -/
-theorem exists_hom_of_isoOver_part (hΦ : F.IsFund) (hΦ' : F'.IsFund)
-    (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso) :
+theorem exists_hom_of_isoOver_part (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
+    (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso) :
     ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
       (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=
   have L := LandData.of_isoOver_gen hΦ hΦ' h c hL hL' hB'

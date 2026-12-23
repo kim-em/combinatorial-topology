@@ -12,7 +12,7 @@ A stratification is **unibranch** (`FCT.Mesh.IsUnibranch`) when it satisfies thr
 * its strata are preconnected;
 * each stratum is locally connected at its closure points: every closure point has arbitrarily
   small neighbourhoods that meet the stratum in a preconnected set;
-* it is frontier-constructible: a stratum that meets the closure of another lies in that closure.
+* it is boundary-constructible: a stratum that meets the closure of another lies in that closure.
 
 Regular-cell stratifications are unibranch (`IsRegularCellStrat.isUnibranch`).  So are cellular
 stratifications, that is constructible substratifications of those

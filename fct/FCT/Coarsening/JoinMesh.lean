@@ -17,7 +17,7 @@ bases); `docs/ReferenceResults.md` row DD10.
   of that family of a fixed index (`IsGen.exists_jcutAt_eq`).
 * **`MeshJoin.continuousOn_jcutAt`** (Lemma 5.2.18): each join cut is continuous on each base join
   stratum, when both families are 1-mesh bundles with singular limits over finite,
-  frontier-constructible bases, the first of which has no cycles.
+  boundary-constructible bases, the first of which has no cycles.
 * **`MeshJoin.family`**: the join as a family of 1-meshes over `join σ σ'`, and
   **`MeshJoin.tot_family`**: its total stratification is the join height.  With
   `MeshJoin.T_eq_iff` this gives **`MeshJoin.T_eq_iff_family`**: the join of the total
@@ -152,7 +152,7 @@ theorem IsGen.exists_jcutAt_eq {b : B} {j : ℕ} (hj : j < (jcut F F' b).card) :
 /-- **Being a point of continuity of a join cut is constant on strata of either base**
 (the propagation step of DD Lemma 5.2.18). -/
 theorem IsGen.continuousWithinAt_of_eq (hB : G.IsBundle) (hL : G.HasSingularLimits)
-    (hfin : (range κ).Finite) (hfc : IsFrontierConstructible κ) {R : Set B} (hR : IsSat κ R)
+    (hfin : (range κ).Finite) (hfc : IsBoundaryConstructible κ) {R : Set B} (hR : IsSat κ R)
     {j : ℕ} (hj : ∀ b ∈ R, j < (jcut F F' b).card) {b b' : B} (hb : b ∈ R) (hbb' : κ b' = κ b)
     (hc : ContinuousWithinAt (jcutAt F F' j) R b) :
     ContinuousWithinAt (jcutAt F F' j) R b' := by
@@ -253,8 +253,8 @@ theorem exists_continuousWithinAt (hfin : (range σ).Finite) (hanti : IsEntrAnti
 continuous on each base join stratum. -/
 theorem continuousOn_jcutAt (hs : ∀ b, F'.supp b = F.supp b) (hB : F.IsBundle)
     (hL : F.HasSingularLimits) (hB' : F'.IsBundle) (hL' : F'.HasSingularLimits)
-    (hfin : (range σ).Finite) (hfin' : (range σ').Finite) (hfc : IsFrontierConstructible σ)
-    (hfc' : IsFrontierConstructible σ') (hanti : IsEntrAntisymm σ) (l : JoinLab σ σ')
+    (hfin : (range σ).Finite) (hfin' : (range σ').Finite) (hfc : IsBoundaryConstructible σ)
+    (hfc' : IsBoundaryConstructible σ') (hanti : IsEntrAntisymm σ) (l : JoinLab σ σ')
     {j : ℕ} (hj : ∀ b, join σ σ' b = l → j < (jcut F F' b).card) :
     ContinuousOn (jcutAt F F' j) (join σ σ' ⁻¹' {l}) := by
   set R := join σ σ' ⁻¹' {l}
@@ -561,11 +561,11 @@ theorem T_eq_iff_family {p q : F.total} :
   rw [T_eq_iff hs, lab_family, lab_family, Prod.ext_iff]
 
 /-- **Join stability of 1-mesh bundles, family part** (DD Lemma 5.2.14): the join of two 1-mesh
-bundles with singular limits and the same support, over finite frontier-constructible bases the
+bundles with singular limits and the same support, over finite boundary-constructible bases the
 first of which has no cycles, is a family of 1-meshes over the join of the bases. -/
 def bundleFamily (hB : F.IsBundle) (hL : F.HasSingularLimits) (hB' : F'.IsBundle)
     (hL' : F'.HasSingularLimits) (hfin : (range σ).Finite) (hfin' : (range σ').Finite)
-    (hfc : IsFrontierConstructible σ) (hfc' : IsFrontierConstructible σ')
+    (hfc : IsBoundaryConstructible σ) (hfc' : IsBoundaryConstructible σ')
     (hanti : IsEntrAntisymm σ) : MeshFamily (join σ σ') :=
   family F F' hs (fun l j hj ↦ continuousOn_jcutAt hs hB hL hB' hL' hfin hfin' hfc hfc' hanti l
       fun b hb ↦ by

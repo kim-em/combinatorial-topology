@@ -4,9 +4,9 @@ public import FCT.Realization.BundleIso
 public import FCT.Realization.MapReal
 
 /-!
-# Essential injectivity of `ETrs` for closed `n`-meshes
+# conservativity of `ETrs` for closed `n`-meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.22 (essential injectivity
+Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.22 (conservativity
 of the fundamental truss functor), closed case, by induction on the dimension from the one-stage
 bundle isomorphism (Prop 4.2.26, Constr 4.2.35; FCT/Realization/BundleIso.lean).
 
@@ -22,7 +22,7 @@ bundle isomorphism (Prop 4.2.26, Constr 4.2.35; FCT/Realization/BundleIso.lean).
   induction continues over it, with the cellular model `realCellModel` of the realized stage.
   On fundamental trusses both maps are the given isomorphism through `etrsCMshAuxIso` (natural
   squares, used for fullness in FCT/Realization/FullTower.lean).
-* **`FCT.Mesh.etrsEssInjClosed`**: `ETrsEssInjClosed n` for all `n`. Both meshes are compared with
+* **`FCT.Mesh.etrsConservClosed`**: `ETrsConservClosed n` for all `n`. Both meshes are compared with
   the mesh realization of the fundamental truss of the second.
 -/
 
@@ -160,7 +160,7 @@ namespace MeshFamily
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-  (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+  (h : StratHomeo τ τ') (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso)
   (L : LandData F F' h)
   {P : Type w} [PartialOrder P] [Fintype P] [DecidableEq P] (M : CellModel τ' P)
 
@@ -173,7 +173,7 @@ lemma kappaStrat_fposIso : (kappaStrat hF hF' h L M).fposIso = c.toOrderIso := b
 
 end MeshFamily
 
-/-- **Essential injectivity onto mesh realizations** (DD Prop 4.2.22, closed case, by induction
+/-- **conservativity onto mesh realizations** (DD Prop 4.2.22, closed case, by induction
 from DD Prop 4.2.26): a closed mesh tower whose fundamental truss is isomorphic to a closed truss
 tower `U`, over a stratified homeomorphism `h` of bases followed by a cellular model of the second
 base, is isomorphic over `h` to the mesh realization of `U`, by maps of mesh towers inverse to each
@@ -252,11 +252,11 @@ def fposPointModel : CellModel pointStrat.{u, v} (FPos pointStrat.{u, v}) where
 lemma fposIso_point_eq {α β : FPos pointStrat.{u, v} ≃o FPos pointStrat.{u, v}} : α = β :=
   DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _
 
-/-- **Essential injectivity of `ETrs` for closed `n`-meshes** (DD Prop 4.2.22, closed case over
+/-- **conservativity of `ETrs` for closed `n`-meshes** (DD Prop 4.2.22, closed case over
 the point): closed `n`-meshes with isomorphic fundamental trusses are isomorphic. Both are
 isomorphic to the mesh realization of the fundamental truss of the second (`exists_iso_CMshAux`).
 -/
-theorem etrsEssInjClosed (n : ℕ) : ETrsEssInjClosed n := by
+theorem etrsConservClosed (n : ℕ) : ETrsConservClosed n := by
   intro M M' hM hM' ⟨I⟩
   set U := ETrs M' hM'
   have hU : U.IsClosed := isClosed_ETrs M' hM'

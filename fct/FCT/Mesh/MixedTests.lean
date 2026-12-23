@@ -168,7 +168,7 @@ theorem fibreStratum_halfOpen :
     · rintro ⟨h₁, h₂⟩
       exact ⟨⟨h₁.le, h₂⟩, by rw [hheight y h₁.le]; simp [h₁.ne']⟩
 
-/-! ### Audit of essential injectivity for degeneracies and coarsenings (Obs 4.2.23) -/
+/-! ### Audit of conservativity for degeneracies and coarsenings (Obs 4.2.23) -/
 
 /-- The single singular point and the single regular element, as 1-trusses. -/
 def toOpenPoint : OneTrussStr.Hom (str 1 0) (str 1 1) where
@@ -184,7 +184,7 @@ def toClosedPoint : OneTrussStr.Hom (str 1 1) (str 1 0) where
 
 /-- **Isomorphisms of 1-trusses need not be balanced**: 1-truss maps carry no dimension
 condition, so the closed point and the open point are isomorphic as 1-trusses.  Their meshes, a
-point and an open interval, are not homeomorphic, so essential injectivity (DD Prop 4.2.22) is a
+point and an open interval, are not homeomorphic, so conservativity (DD Prop 4.2.22) is a
 statement about balanced isomorphisms, as the book's parenthetical says. -/
 theorem unbalanced_iso :
     (∀ a, toClosedPoint.toFun (toOpenPoint.toFun a) = a) ∧

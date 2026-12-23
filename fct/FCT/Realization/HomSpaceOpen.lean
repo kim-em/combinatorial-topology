@@ -238,7 +238,7 @@ theorem Hom.eventually_forall_tot_eq_open [Finite (FPos σ)]
 variable [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] {f : StratMap σ σ'}
 
 /-- **A map of families is regular exactly when its entrance path truss map is.** -/
-theorem Hom.isRegular_fund_iff (c : Hom F F' f) (hF : F.IsFund) (hF' : F'.IsFund) :
+theorem Hom.isRegular_fund_iff (c : Hom F F' f) (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle) :
     (c.fund hF hF').IsRegular ↔ c.IsRegular := by
   have key : ∀ m k : ℕ, ((if m % 2 = 0 then (1 : Fin 2) else 0) ≤ if k % 2 = 0 then 1 else 0) ↔
       (m % 2 = 0 → k % 2 = 0) := by
@@ -280,7 +280,7 @@ def Hom.IsRegular : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S :
 theorem isRegular_map_iff : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     {S : Type v} → {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} →
     [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] →
-    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasFund) → (hT' : T'.HasFund) →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) →
     {f : StratMap σ σ'} → (h : T.Hom T' f) → ((ETrsGen.map hT hT' h).IsRegular ↔ h.IsRegular)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => Iff.rfl
   | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ =>
@@ -323,21 +323,21 @@ variable [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] {T : MeshTower n
   {T' : MeshTower n σ'} {f : StratMap σ σ'}
 
 /-- The entrance path truss functor on regular maps. -/
-def etrsReg (hT : T.HasFund) (hT' : T'.HasFund) (e : RegHomSp T T' f) :
+def etrsReg (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : RegHomSp T T' f) :
     (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos :=
   etrsSp hT hT' ⟨e.1, regHomSp_subset T T' f e.2⟩
 
-theorem etrsReg_eq (hT : T.HasFund) (hT' : T'.HasFund) (e : RegHomSp T T' f) (h : T.Hom T' f)
+theorem etrsReg_eq (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : RegHomSp T T' f) (h : T.Hom T' f)
     (he : h.data = e.1) : etrsReg hT hT' e = ETrsGen.map hT hT' h :=
   etrsSp_eq hT hT' _ h he
 
 /-- The **fibre** of the entrance path truss functor on regular maps over a truss map. -/
-def RegFib (hT : T.HasFund) (hT' : T'.HasFund) (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) :
+def RegFib (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) :
     Set (RegHomSp T T' f) :=
   etrsReg hT hT' ⁻¹' {c}
 
 /-- The entrance path truss map of a regular map is regular. -/
-theorem isRegular_etrsReg (hT : T.HasFund) (hT' : T'.HasFund) (e : RegHomSp T T' f) :
+theorem isRegular_etrsReg (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : RegHomSp T T' f) :
     (etrsReg hT hT' e).IsRegular := by
   obtain ⟨h, hs, he⟩ := e.2
   rw [etrsReg_eq hT hT' e h he]
@@ -346,8 +346,8 @@ theorem isRegular_etrsReg (hT : T.HasFund) (hT' : T'.HasFund) (e : RegHomSp T T'
 /-- **Continuity of the entrance path truss functor on regular maps out of open towers** (DD Prop
 4.81, open case): over a base with finitely many strata, the entrance path truss map is locally
 constant on the space of regular maps out of an open mesh tower. -/
-theorem isLocallyConstant_etrsReg [Finite (FPos σ)] (hT : T.IsOpenTower) (hTf : T.HasFund)
-    (hT'f : T'.HasFund) : IsLocallyConstant (etrsReg hTf hT'f (f := f)) := by
+theorem isLocallyConstant_etrsReg [Finite (FPos σ)] (hT : T.IsOpenTower) (hTf : T.HasEntrBundles)
+    (hT'f : T'.HasEntrBundles) : IsLocallyConstant (etrsReg hTf hT'f (f := f)) := by
   rw [IsLocallyConstant.iff_eventually_eq]
   intro x
   obtain ⟨h, hh, hx⟩ := x.2
@@ -360,8 +360,8 @@ theorem isLocallyConstant_etrsReg [Finite (FPos σ)] (hT : T.IsOpenTower) (hTf :
 
 /-- **The entrance path truss functor is continuous on regular maps out of open towers**, into
 the discrete set of truss maps (DD Prop 4.81, open case). -/
-theorem continuous_etrsReg [Finite (FPos σ)] (hT : T.IsOpenTower) (hTf : T.HasFund)
-    (hT'f : T'.HasFund) : @Continuous _ _ _ ⊥ (etrsReg hTf hT'f (f := f)) :=
+theorem continuous_etrsReg [Finite (FPos σ)] (hT : T.IsOpenTower) (hTf : T.HasEntrBundles)
+    (hT'f : T'.HasEntrBundles) : @Continuous _ _ _ ⊥ (etrsReg hTf hT'f (f := f)) :=
   @IsLocallyConstant.continuous _ _ _ ⊥ _ (isLocallyConstant_etrsReg hT hTf hT'f)
 
 end MeshTower
@@ -371,8 +371,8 @@ the image of the regular hom space**: the fibres of `etrsReg` over regular truss
 (the nonemptiness half of DD Prop 4.99, open case), via fullness (`etrsFullOpen`). -/
 theorem exists_etrsReg_eq {n : ℕ} (M M' : NMesh n) (hM : M.IsOpenTower) (hM' : M'.IsOpenTower)
     (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
-    (c : (ETrsGen M (MeshTower.hasFund_of_isOpenTower hM hL)).Hom
-      (ETrsGen M' (MeshTower.hasFund_of_isOpenTower hM' hL')) OrderHom.id) (hc : c.IsRegular) :
+    (c : (ETrsGen M (MeshTower.hasEntrBundles_of_isOpenTower hM hL)).Hom
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isOpenTower hM' hL')) OrderHom.id) (hc : c.IsRegular) :
     ∃ e : MeshTower.RegHomSp M M' (StratMap.id pointStrat),
       MeshTower.etrsReg _ _ e = c := by
   obtain ⟨h, rfl⟩ := etrsFullOpen n M M' hM hM' hL hL' c hc

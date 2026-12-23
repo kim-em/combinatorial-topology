@@ -447,31 +447,31 @@ variable [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] {T : MeshTower n
 
 /-- **The fundamental truss functor on hom spaces**: a point of the hom space goes to the
 fundamental truss map of any map of mesh towers with these maps of stages. -/
-def etrsSp (hT : T.HasFund) (hT' : T'.HasFund) (e : HomSp T T' f) :
+def etrsSp (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : HomSp T T' f) :
     (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos :=
   ETrsGen.map hT hT' e.2.choose
 
 /-- `etrsSp` is `ETrsGen.map`. -/
-theorem etrsSp_eq (hT : T.HasFund) (hT' : T'.HasFund) (e : HomSp T T' f) (h : T.Hom T' f)
+theorem etrsSp_eq (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : HomSp T T' f) (h : T.Hom T' f)
     (he : h.data = e.1) : etrsSp hT hT' e = ETrsGen.map hT hT' h :=
   Tower.Hom.eq_of_eqv _ _ (ETrsGen.map_congr hT hT'
     (Hom.eqv_of_data_eq _ _ (e.2.choose_spec.trans he.symm)))
 
-theorem etrsSp_data (hT : T.HasFund) (hT' : T'.HasFund) (h : T.Hom T' f) :
+theorem etrsSp_data (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (h : T.Hom T' f) :
     etrsSp hT hT' ⟨h.data, h, rfl⟩ = ETrsGen.map hT hT' h :=
   etrsSp_eq hT hT' _ h rfl
 
 /-- The fundamental truss functor on singular maps. -/
-def etrsSing (hT : T.HasFund) (hT' : T'.HasFund) (e : SingHomSp T T' f) :
+def etrsSing (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : SingHomSp T T' f) :
     (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos :=
   etrsSp hT hT' ⟨e.1, singHomSp_subset T T' f e.2⟩
 
-theorem etrsSing_eq (hT : T.HasFund) (hT' : T'.HasFund) (e : SingHomSp T T' f) (h : T.Hom T' f)
+theorem etrsSing_eq (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : SingHomSp T T' f) (h : T.Hom T' f)
     (he : h.data = e.1) : etrsSing hT hT' e = ETrsGen.map hT hT' h :=
   etrsSp_eq hT hT' _ h he
 
 /-- The **fibre** of the fundamental truss functor on singular maps over a truss map. -/
-def SingFib (hT : T.HasFund) (hT' : T'.HasFund) (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) :
+def SingFib (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) :
     Set (SingHomSp T T' f) :=
   etrsSing hT hT' ⁻¹' {c}
 
@@ -496,11 +496,11 @@ lemma Hom.lab_eq_of_tot {c : Hom F F' f} {d : Hom F F' g}
 variable [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')]
 
 /-- The dimension of an element of the fundamental 1-truss bundle: odd heights are singular. -/
-lemma fundBundleGen_dim (hF : F.IsFund) (e : FPos F.tot) :
-    (F.fundBundleGen hF).dim e = if e.1.2 % 2 = 0 then 1 else 0 := rfl
+lemma entrBundleGen_dim (hF : F.IsEntrBundle) (e : FPos F.tot) :
+    (F.entrBundleGen hF).dim e = if e.1.2 % 2 = 0 then 1 else 0 := rfl
 
 /-- **A map of families is singular exactly when its fundamental truss map is.** -/
-theorem Hom.isSingular_fund_iff (c : Hom F F' f) (hF : F.IsFund) (hF' : F'.IsFund) :
+theorem Hom.isSingular_fund_iff (c : Hom F F' f) (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle) :
     (c.fund hF hF').IsSingular ↔ c.IsSingular := by
   have key : ∀ m k : ℕ, ((if m % 2 = 0 then (1 : Fin 2) else 0) ≤ if k % 2 = 0 then 1 else 0) ↔
       (m % 2 = 0 → k % 2 = 0) := by
@@ -536,7 +536,7 @@ map. -/
 theorem ETrsGen.map_eqv_of_labEq : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     {S : Type v} → {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} →
     [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] →
-    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasFund) → (hT' : T'.HasFund) →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) →
     {f g : StratMap σ σ'} → {h : T.Hom T' f} → {k : T.Hom T' g} → h.LabEq k →
     (ETrsGen.map hT hT' h).Eqv (ETrsGen.map hT hT' k)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
@@ -549,7 +549,7 @@ theorem ETrsGen.map_eqv_of_labEq : {n : ℕ} → {B : Type u} → [TopologicalSp
 theorem isSingular_map_iff : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     {S : Type v} → {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} →
     [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] →
-    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasFund) → (hT' : T'.HasFund) →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) →
     {f : StratMap σ σ'} → (h : T.Hom T' f) → ((ETrsGen.map hT hT' h).IsSingular ↔ h.IsSingular)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => Iff.rfl
   | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ =>
@@ -561,7 +561,7 @@ variable {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
   {T' : MeshTower n σ'} {f : StratMap σ σ'}
 
 /-- The fundamental truss map of a singular map is singular. -/
-theorem isSingular_etrsSing (hT : T.HasFund) (hT' : T'.HasFund) (e : SingHomSp T T' f) :
+theorem isSingular_etrsSing (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : SingHomSp T T' f) :
     (etrsSing hT hT' e).IsSingular := by
   obtain ⟨h, hs, he⟩ := e.2
   rw [etrsSing_eq hT hT' e h he]
@@ -572,8 +572,8 @@ theorem isSingular_etrsSing (hT : T.HasFund) (hT' : T'.HasFund) (e : SingHomSp T
 space of singular maps of closed mesh towers. -/
 theorem isLocallyConstant_etrsSing [Finite (FPos σ)] (hT : T.IsClosedTower)
     (hT' : T'.IsClosedTower) :
-    IsLocallyConstant (etrsSing (T.hasFund_of_isClosedTower hT)
-      (T'.hasFund_of_isClosedTower hT') (f := f)) := by
+    IsLocallyConstant (etrsSing (T.hasEntrBundles_of_isClosedTower hT)
+      (T'.hasEntrBundles_of_isClosedTower hT') (f := f)) := by
   rw [IsLocallyConstant.iff_eventually_eq]
   intro x
   obtain ⟨h, -, hx⟩ := x.2
@@ -587,8 +587,8 @@ theorem isLocallyConstant_etrsSing [Finite (FPos σ)] (hT : T.IsClosedTower)
 /-- **The fundamental truss functor is continuous on singular maps of closed towers**, into the
 discrete set of truss maps (DD Prop 4.81). -/
 theorem continuous_etrsSing [Finite (FPos σ)] (hT : T.IsClosedTower) (hT' : T'.IsClosedTower) :
-    @Continuous _ _ _ ⊥ (etrsSing (T.hasFund_of_isClosedTower hT)
-      (T'.hasFund_of_isClosedTower hT') (f := f)) :=
+    @Continuous _ _ _ ⊥ (etrsSing (T.hasEntrBundles_of_isClosedTower hT)
+      (T'.hasEntrBundles_of_isClosedTower hT') (f := f)) :=
   @IsLocallyConstant.continuous _ _ _ ⊥ _ (isLocallyConstant_etrsSing hT hT')
 
 end MeshTower
@@ -601,8 +601,8 @@ nonemptiness half of DD Prop 4.99 together with Rmk 4.100, via the mesh realizat
 (`etrsFullClosed`). -/
 theorem exists_etrsSing_eq {n : ℕ} (M M' : NMesh n) (hM : M.IsClosedTower)
     (hM' : M'.IsClosedTower)
-    (c : (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-      (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id) (hc : c.IsSingular) :
+    (c : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+      (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id) (hc : c.IsSingular) :
     ∃ e : MeshTower.SingHomSp M M' (StratMap.id pointStrat),
       MeshTower.etrsSing _ _ e = c := by
   obtain ⟨h, rfl⟩ := etrsFullClosed n M M' hM hM' c hc

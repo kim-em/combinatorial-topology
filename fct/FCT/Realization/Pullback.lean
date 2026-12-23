@@ -1,6 +1,6 @@
 module
 
-public import FCT.Realization.Fundamental
+public import FCT.Realization.EntranceTruss
 public import FCT.Truss.LabelledBundleCoarsening
 
 /-!
@@ -167,8 +167,8 @@ theorem le_of_entr_pullback {x' y' : FPos σ'} (hxy : x' ≤ y') (a : (F.pullbac
   have hfwd : ∀ {t u : S' × ℕ}, Entr (F.pullback hG hσ).tot t u →
       Entr F.tot (g t.1, t.2) (g u.1, u.2) :=
     fun h ↦ Entr.map (ψ := fun t : S' × ℕ ↦ (g t.1, t.2)) continuous_pullbackMap hc h
-  have hR₁ := ((F.pullback hG hσ).fundBundle hF').arrow hxy
-  have hR₂ := ((F.fundBundle hF).arrow ((fmap hG hσ).monotone hxy)).of_iso
+  have hR₁ := ((F.pullback hG hσ).entrBundle hF').arrow hxy
+  have hR₂ := ((F.entrBundle hF).arrow ((fmap hG hσ).monotone hxy)).of_iso
     (F.pullFib hG hσ (x' := x')) (F.pullFib hG hσ (x' := y'))
   have hR₂' : ∀ (a : (F.pullback hG hσ).Fib x') (b : (F.pullback hG hσ).Fib y'),
       ((F.pullFib hG hσ).toOrderIso a).1 ≤ ((F.pullFib hG hσ).toOrderIso b).1 ↔
@@ -200,7 +200,7 @@ theorem entr_pullback_iff {t u : FPos (F.pullback hG hσ).tot} :
 /-- **`ETrs` respects pullbacks**: the total fundamental poset of the pullback is the pullback
 of the fundamental 1-truss bundle of `F`. -/
 def pullIso :
-    FPos (F.pullback hG hσ).tot ≃o Bundle.PullTotal (F.fundBundle hF) (fmap hG hσ) where
+    FPos (F.pullback hG hσ).tot ≃o Bundle.PullTotal (F.entrBundle hF) (fmap hG hσ) where
   toFun t := ⟨((F.pullback hG hσ).fproj t, ⟨(g t.1.1, t.1.2), by
       have := t.2
       have hs' : (σ' ⁻¹' {t.1.1}).Nonempty := ((F.pullback hG hσ).fproj t).2
@@ -228,14 +228,14 @@ def pullIso :
 
 /-- The isomorphism lies over the base. -/
 lemma pullIso_proj (t : FPos (F.pullback hG hσ).tot) :
-    ((F.fundBundle hF).pullback (fmap hG hσ)).proj (F.pullIso hF hG hσ t) =
-      ((F.pullback hG hσ).fundBundle (F.isClosedBundle_pullback hF hG hσ)).proj t := rfl
+    ((F.entrBundle hF).pullback (fmap hG hσ)).proj (F.pullIso hF hG hσ t) =
+      ((F.pullback hG hσ).entrBundle (F.isClosedBundle_pullback hF hG hσ)).proj t := rfl
 
 /-- **On every fibre the isomorphism is an isomorphism of 1-trusses**: it preserves dimensions
 and frame orders. -/
 def pullFibreIso' (x' : FPos σ') :
-    (((F.pullback hG hσ).fundBundle (F.isClosedBundle_pullback hF hG hσ)).fibre x').Iso
-      (((F.fundBundle hF).pullback (fmap hG hσ)).fibre x') where
+    (((F.pullback hG hσ).entrBundle (F.isClosedBundle_pullback hF hG hσ)).fibre x').Iso
+      (((F.entrBundle hF).pullback (fmap hG hσ)).fibre x') where
   toOrderIso :=
     { toFun a := ⟨F.pullIso hF hG hσ a.1, a.2⟩
       invFun z := ⟨(F.pullIso hF hG hσ).symm z.1, by

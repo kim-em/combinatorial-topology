@@ -13,7 +13,7 @@ Maps of truss towers and of mesh towers, and the fundamental truss on maps (Dorn
 * **`FCT.Mesh.StratMap`**: a stratified map together with its map of labels, inducing the map of
   fundamental posets **`StratMap.fpos`** (functorial on the nose).
 * **`FCT.Mesh.MeshFamily.Hom`**: a map of 1-mesh families over a stratified base map, fibrewise
-  monotone (Def 4.1.51), and **`MeshFamily.Hom.fund`**, its fundamental 1-truss bundle map.
+  monotone (Def 4.1.51), and **`MeshFamily.Hom.entrMap`**, its fundamental 1-truss bundle map.
 * **`FCT.Mesh.MeshTower.Hom`**: maps of mesh towers (Def 4.1.84), and **`FCT.Mesh.ETrsGen.map`**
   with **`ETrsGen.map_id`** and **`ETrsGen.map_comp`**: `ETrs` is a functor.
 
@@ -188,10 +188,10 @@ lemma Hom.lab_fst {f : StratMap σ σ'} (c : Hom F F' f) (t : FPos F.tot) :
   change σ' (c.toFun p).1.1 = f.lab (σ p.1.1)
   rw [c.fst, f.comm]
 
-/-- **The fundamental 1-truss bundle is functorial** (DD Def 4.2.13, fundamental truss bundle
+/-- **The fundamental 1-truss bundle is functorial** (DD Def 4.2.13, entrance path truss bundle
 maps). -/
-def Hom.fund {f : StratMap σ σ'} (c : Hom F F' f) (hF : F.IsFund) (hF' : F'.IsFund) :
-    (F.fundBundleGen hF).HomOver (F'.fundBundleGen hF') f.fpos where
+def Hom.entrMap {f : StratMap σ σ'} (c : Hom F F' f) (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle) :
+    (F.entrBundleGen hF).HomOver (F'.entrBundleGen hF') f.fpos where
   toFun := c.toStratMap.fpos
   proj_toFun t := Subtype.ext (c.lab_fst t)
   frame_mono x s t hst := by
@@ -275,12 +275,12 @@ lemma Hom.lab_eq_of_toFun {c : Hom F F' f} {d : Hom F F' g} (h : ∀ z, c.toFun 
 end MeshFamily
 
 /-- **The fundamental truss functor on maps** (DD Def 4.2.13, Notn 4.2.14): a map of mesh towers
-whose stages have fundamental truss bundles induces a map of their fundamental trusses over the
+whose stages have entrance path truss bundles induces a map of their fundamental trusses over the
 induced map of fundamental posets of the bases. -/
 def ETrsGen.map : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
     [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} →
     {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {T : MeshTower n σ} → {T' : MeshTower n σ'} →
-    (hT : T.HasFund) → (hT' : T'.HasFund) → {f : StratMap σ σ'} → T.Hom T' f →
+    (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) → {f : StratMap σ σ'} → T.Hom T' f →
     (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
   | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ =>
@@ -288,7 +288,7 @@ def ETrsGen.map : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : T
 
 /-- **`ETrs` preserves identities.** -/
 theorem ETrsGen.map_id : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
-    {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hT : T.HasFund) →
+    {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hT : T.HasEntrBundles) →
     ETrsGen.map hT hT (MeshTower.Hom.id T) = Tower.Hom.id (ETrsGen T hT)
   | 0, _, _, _, _, _, _, _ => rfl
   | _ + 1, _, _, _, _, _, ⟨_, T⟩, ⟨_, hT⟩ => by
@@ -301,7 +301,7 @@ theorem ETrsGen.map_comp : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
     {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {B'' : Type u} →
     [TopologicalSpace B''] → {S'' : Type v} → {σ'' : B'' → S''} → [Fact (IsEntrAntisymm σ'')] →
     {T : MeshTower n σ} → {T' : MeshTower n σ'} → {T'' : MeshTower n σ''} →
-    (hT : T.HasFund) → (hT' : T'.HasFund) → (hT'' : T''.HasFund) → {f : StratMap σ σ'} →
+    (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) → (hT'' : T''.HasEntrBundles) → {f : StratMap σ σ'} →
     {g : StratMap σ' σ''} → (h : T.Hom T' f) → (k : T'.Hom T'' g) →
     ETrsGen.map hT hT'' (h.comp k) = (ETrsGen.map hT hT' h).comp (ETrsGen.map hT' hT'' k)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => rfl
@@ -314,7 +314,7 @@ theorem ETrsGen.map_comp : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
 theorem ETrsGen.map_congr : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] →
     {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {T : MeshTower n σ} →
-    {T' : MeshTower n σ'} → (hT : T.HasFund) → (hT' : T'.HasFund) → {f g : StratMap σ σ'} →
+    {T' : MeshTower n σ'} → (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) → {f g : StratMap σ σ'} →
     {h : T.Hom T' f} → {k : T.Hom T' g} → h.Eqv k →
     (ETrsGen.map hT hT' h).Eqv (ETrsGen.map hT hT' k)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial

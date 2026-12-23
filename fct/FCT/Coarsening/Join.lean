@@ -7,7 +7,7 @@ public import FCT.Mesh.Lifts
 
 Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Def 5.2.1 and Constr 5.2.2
 (the join of two stratifications as their finest common coarsening), Notn 5.2.5, Prop 5.2.7
-(joins of finite frontier-constructible, cellulable stratifications) and Obs 5.2.8 (joins of
+(joins of finite boundary-constructible, admitting a regular cell refinement stratifications) and Obs 5.2.8 (joins of
 stratified maps); the abstract form of Lemma 5.2.16 (joined strata project onto joined strata).
 `docs/ReferenceResults.md` row DD10.
 
@@ -30,7 +30,7 @@ a union of join strata (`IsSat.mem_of_join_eq`).
 * **`join_eq_iff_meets`**: Constr 5.2.2.
 * `isPreconnected_join`: when the strata of `τ` and `τ'` are preconnected, so are the join strata
   (Constr 5.2.2 takes the strata of the join to be the connected unions).
-* `finite_range_join`, **`isFrontierConstructible_join`**, `IsCellulable.join`: Prop 5.2.7.
+* `finite_range_join`, **`isBoundaryConstructible_join`**, `HasCellRefinement.join`: Prop 5.2.7.
 * **`Coarsens.join_comp`**: Obs 5.2.8.
 * **`image_join_stratum`**: Lemma 5.2.16, for any map whose strata map onto strata.
 * Test: `Tests.join_crossing`, two crossing partitions of the plane whose join is indiscrete.
@@ -287,10 +287,10 @@ lemma closure_eq_biUnion {K : Type*} {ρ : X → K} (hρ : (range ρ).Finite) {A
   conv_lhs => rw [hAU]
   exact (hρ.subset inter_subset_left).closure_biUnion _
 
-/-- For a finite frontier-constructible stratification `ρ` coarsened by the join, the points of
+/-- For a finite boundary-constructible stratification `ρ` coarsened by the join, the points of
 a join stratum `m` in the closure of a join stratum `l` form a union of strata of `ρ`. -/
 lemma isSat_closure_inter {K : Type*} {ρ : X → K} (hρ : (range ρ).Finite)
-    (hρF : IsFrontierConstructible ρ) (hj : Coarsens (join τ τ') ρ) (l m : JoinLab τ τ') :
+    (hρF : IsBoundaryConstructible ρ) (hj : Coarsens (join τ τ') ρ) (l m : JoinLab τ τ') :
     IsSat ρ (closure (join τ τ' ⁻¹' {l}) ∩ join τ τ' ⁻¹' {m}) := by
   have hsat : IsSat ρ (join τ τ' ⁻¹' {l}) :=
     fun a b hab ha ↦ ((hj a b hab).symm.trans ha :)
@@ -301,20 +301,20 @@ lemma isSat_closure_inter {K : Type*} {ρ : X → K} (hρ : (range ρ).Finite)
   obtain ⟨k, hk, hak⟩ := ha
   exact ⟨k, hk, hρF k (ρ a) ⟨a, hak, rfl⟩ hab.symm⟩
 
-/-- **Joins of finite frontier-constructible stratifications are frontier-constructible**
+/-- **Joins of finite boundary-constructible stratifications are boundary-constructible**
 (DD Prop 5.2.7). -/
-theorem isFrontierConstructible_join (hτ : IsFrontierConstructible τ)
-    (hτ' : IsFrontierConstructible τ') (hf : (range τ).Finite) (hf' : (range τ').Finite) :
-    IsFrontierConstructible (join τ τ') := by
+theorem isBoundaryConstructible_join (hτ : IsBoundaryConstructible τ)
+    (hτ' : IsBoundaryConstructible τ') (hf : (range τ).Finite) (hf' : (range τ').Finite) :
+    IsBoundaryConstructible (join τ τ') := by
   rintro l m ⟨x, hxl, hxm⟩ y hy
   have h₁ := isSat_closure_inter hf hτ coarsens_join_left l m
   have h₂ := isSat_closure_inter hf' hτ' coarsens_join_right l m
   exact (h₁.mem_of_join_eq h₂ ((hxm : _ = m).trans (hy : _ = m).symm) ⟨hxl, hxm⟩).1
 
-/-- **Joins of cellulable stratifications are cellulable** (part of DD Prop 5.2.7): a cellular
+/-- **Joins of admitting a regular cell refinement stratifications are admitting a regular cell refinement** (part of DD Prop 5.2.7): a cellular
 refinement of the first stratification refines the join. -/
-theorem IsCellulable.join [Nonempty X] (hτ : IsCellulable τ) :
-    IsCellulable (FCT.Mesh.join τ τ') := by
+theorem HasCellRefinement.join [Nonempty X] (hτ : HasCellRefinement τ) :
+    HasCellRefinement (FCT.Mesh.join τ τ') := by
   obtain ⟨J, c, g, hcg, hc⟩ := hτ
   refine ⟨J, c, FCT.Mesh.join τ τ' ∘ Function.invFun τ ∘ g, fun x ↦ ?_, hc⟩
   have : τ (Function.invFun τ (τ x)) = τ x := Function.invFun_eq ⟨x, rfl⟩

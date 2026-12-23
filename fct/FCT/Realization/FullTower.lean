@@ -1,6 +1,6 @@
 module
 
-public import FCT.Realization.EssInjTower
+public import FCT.Realization.ConservativityTower
 
 /-!
 # Fullness of `ETrs` for closed `n`-meshes, and the closed equivalence
@@ -105,12 +105,12 @@ theorem ETrsGen.map_heq : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
     {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {T : MeshTower n σ} →
     {T' : MeshTower n σ'} → (hT : T.IsClosedTower) → (hT' : T'.IsClosedTower) →
     {f : StratMap σ σ'} → (h : T.Hom T' f) →
-    HEq (ETrsGen.map (T.hasFund_of_isClosedTower hT) (T'.hasFund_of_isClosedTower hT') h)
+    HEq (ETrsGen.map (T.hasEntrBundles_of_isClosedTower hT) (T'.hasEntrBundles_of_isClosedTower hT') h)
       (ETrs.map hT hT' h)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => HEq.rfl
   | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, T⟩, ⟨_, T'⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ => by
-    exact hom_heq (c.fund (MeshFamily.isFund_of_isClosedBundle hF)
-      (MeshFamily.isFund_of_isClosedBundle hF')) (eTrsGen_eq_eTrs T hT) (eTrsGen_eq_eTrs T' hT')
+    exact hom_heq (c.fund (MeshFamily.isEntrBundle_of_isClosedBundle hF)
+      (MeshFamily.isEntrBundle_of_isClosedBundle hF')) (eTrsGen_eq_eTrs T hT) (eTrsGen_eq_eTrs T' hT')
       (ETrsGen.map_heq hT hT' h)
 
 /-- The model of the point by its fundamental poset is compatible with the identity. -/
@@ -122,7 +122,7 @@ lemma CellModel.compat_fposPointModel :
 /-- **Fullness of `ETrs` for closed `n`-meshes** (DD §4.2.3, `π₀`-part of weak faithfulness, closed
 case over the point): every map of the fundamental trusses of closed `n`-meshes is the fundamental
 truss map of a map of meshes, namely the mesh realization of the truss map between the mesh
-realizations, conjugated by the isomorphisms of essential injectivity. -/
+realizations, conjugated by the isomorphisms of conservativity. -/
 theorem etrsFullClosed (n : ℕ) : ETrsFullClosed n := by
   intro M M' hM hM' c _
   set U := ETrs M hM
@@ -133,8 +133,8 @@ theorem etrsFullClosed (n : ℕ) : ETrsFullClosed n := by
     (StratHomeo.refl pointStrat) ((Tower.Iso.refl U).cast fposIso_point_eq)
   obtain ⟨-, b', -, -, -, nb'⟩ := exists_iso_CMshAux M' hM' U' hU' fposPointModel
     (StratHomeo.refl pointStrat) ((Tower.Iso.refl U').cast fposIso_point_eq)
-  have hty : (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-      (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id = U.Hom U' OrderHom.id := by
+  have hty : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+      (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id = U.Hom U' OrderHom.id := by
     rw [eTrsGen_eq_eTrs, eTrsGen_eq_eTrs]
   set c₀ : U.Hom U' OrderHom.id := cast hty c
   let g := CMshAux.map hU hU' c₀ CellModel.compat_fposPointModel
@@ -159,6 +159,6 @@ theorem etrsFullClosed (n : ℕ) : ETrsFullClosed n := by
 `1`-categorical shadow: `ETrs` on closed `n`-meshes is essentially surjective, essentially
 injective, and full. -/
 theorem meshTrussEquivClosed (n : ℕ) : MeshTrussEquivClosed n :=
-  ⟨etrsEssSurjClosed n, etrsEssInjClosed n, etrsFullClosed n⟩
+  ⟨etrsEssSurjClosed n, etrsConservClosed n, etrsFullClosed n⟩
 
 end FCT.Mesh

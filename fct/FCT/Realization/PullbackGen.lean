@@ -1,10 +1,10 @@
 module
 
 public import FCT.Realization.PullbackTower
-public import FCT.Realization.EssInjOpenTower
+public import FCT.Realization.ConservativityOpenTower
 
 /-!
-# `ETrs` of pullbacks of general mesh towers, and essential injectivity after refinement
+# `ETrs` of pullbacks of general mesh towers, and conservativity after refinement
 
 Dorn–Douglas, *Framed combinatorial topology*, DD arXiv:2112.14700, Constr 4.65 and Rmk 4.79
 (`ETrs` preserves inductive pullbacks), for general (open, closed or mixed) mesh bundle towers
@@ -16,13 +16,13 @@ with singular limits. The closed case is `FCT.Mesh.MeshTower.etrsPullIso`.
   inductive pullbacks keep bundle towers, singular limits and monotone open ends.
 * **`FCT.Mesh.MeshFamily.pullIsoGen`**, **`FCT.Mesh.MeshTower.etrsPullIsoGen`**: the fundamental
   truss of the inductive pullback of a mesh tower is the pullback of its fundamental truss.
-* **`FCT.Mesh.etrsEssInjOver_refine`**: essential injectivity after refinement. Let a base be
+* **`FCT.Mesh.etrsConservOver_refine`**: conservativity after refinement. Let a base be
   refined by a stratification with a cellular model. Two mesh bundle towers over the base with
   singular limits and isomorphic fundamental trusses (the second with monotone open ends below
   the top) have isomorphic pullbacks to the refinement. This is the first half of the reduction of
-  essential injectivity over cellulable bases to cellular bases. The second half, descending the
+  conservativity over admitting a regular cell refinement bases to cellular bases. The second half, descending the
   isomorphism of pullbacks along the identity of the space to the original towers, is
-  `FCT.Mesh.etrsEssInjOver_of_refine` in `FCT.Realization.PullbackDescent`.
+  `FCT.Mesh.etrsConservOver_of_refine` in `FCT.Realization.PullbackDescent`.
 -/
 
 @[expose] public section
@@ -109,12 +109,12 @@ namespace MeshFamily
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (IsEntrAntisymm σ)]
   {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'} [Fact (IsEntrAntisymm σ')]
   {G : B' → B} {g : S' → S}
-  (F : MeshFamily σ) (hF : F.IsFund) (hG : Continuous G) (hσ : ∀ b', σ (G b') = g (σ' b'))
-  (hF' : (F.pullback hG hσ).IsFund)
+  (F : MeshFamily σ) (hF : F.IsEntrBundle) (hG : Continuous G) (hσ : ∀ b', σ (G b') = g (σ' b'))
+  (hF' : (F.pullback hG hσ).IsEntrBundle)
 
 include hF hF' in
 /-- Entrance paths of `F` between the images of two sheets of the pullback come from entrance
-paths of the pullback, for families with fundamental truss bundles. -/
+paths of the pullback, for families with entrance path truss bundles. -/
 theorem le_of_entr_pullback_gen {x' y' : FPos σ'} (hxy : x' ≤ y') (a : (F.pullback hG hσ).Fib x')
     (b : (F.pullback hG hσ).Fib y') (h : Entr F.tot (g x'.1, ht a) (g y'.1, ht b)) :
     a.1 ≤ b.1 := by
@@ -154,10 +154,10 @@ theorem entr_pullback_iff_gen {t u : FPos (F.pullback hG hσ).tot} :
   exact F.le_of_entr_pullback_gen hF hG hσ hF' (x' := (F.pullback hG hσ).fproj t)
     (y' := (F.pullback hG hσ).fproj u) h₁ ⟨t, rfl⟩ ⟨u, rfl⟩ h₂
 
-/-- **`ETrs` respects pullbacks**, for families with fundamental truss bundles: the total
+/-- **`ETrs` respects pullbacks**, for families with entrance path truss bundles: the total
 fundamental poset of the pullback is the pullback of the fundamental 1-truss bundle of `F`. -/
 def pullIsoGen :
-    FPos (F.pullback hG hσ).tot ≃o Bundle.PullTotal (F.fundBundleGen hF) (fmap hG hσ) where
+    FPos (F.pullback hG hσ).tot ≃o Bundle.PullTotal (F.entrBundleGen hF) (fmap hG hσ) where
   toFun t := ⟨((F.pullback hG hσ).fproj t, ⟨(g t.1.1, t.1.2), by
       have := t.2
       have hs' : (σ' ⁻¹' {t.1.1}).Nonempty := ((F.pullback hG hσ).fproj t).2
@@ -180,10 +180,10 @@ def pullIsoGen :
 variable {B₂ : PartOrd.{v}} (γ : B₂ →o FPos σ) (β : FPos σ' ≃o B₂)
   (hγ : ∀ x, γ (β x) = fmap hG hσ x)
 
-/-- **One stage of `ETrs` of a pullback**, for families with fundamental truss bundles. -/
+/-- **One stage of `ETrs` of a pullback**, for families with entrance path truss bundles. -/
 def pullIsoOverGen :
-    ((F.pullback hG hσ).fundBundleGen hF').IsoOver ((F.fundBundleGen hF).pullback γ) β where
-  toOrderIso := (F.pullIsoGen hF hG hσ hF').trans ((F.fundBundleGen hF).pullTotalCongr β hγ)
+    ((F.pullback hG hσ).entrBundleGen hF').IsoOver ((F.entrBundleGen hF).pullback γ) β where
+  toOrderIso := (F.pullIsoGen hF hG hσ hF').trans ((F.entrBundleGen hF).pullTotalCongr β hγ)
   proj_apply _ := rfl
   frame_iff _ _ := Iff.rfl
   dim_eq _ := rfl
@@ -228,8 +228,8 @@ posets. -/
 def etrsPullIsoGenAux : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] →
     {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] →
-    (T : MeshTower n σ) → (hΦ : T.HasFund) → {G : B' → B} → (hG : Continuous G) →
-    {g : S' → S} → (hσ : ∀ b', σ (G b') = g (σ' b')) → (hΦ' : (T.pull hG hσ).HasFund) →
+    (T : MeshTower n σ) → (hΦ : T.HasEntrBundles) → {G : B' → B} → (hG : Continuous G) →
+    {g : S' → S} → (hσ : ∀ b', σ (G b') = g (σ' b')) → (hΦ' : (T.pull hG hσ).HasEntrBundles) →
     {B₂ : PartOrd.{v}} → (γ : B₂ →o FPos σ) → (β : FPos σ' ≃o B₂) →
     (∀ x, γ (β x) = MeshFamily.fmap hG hσ x) →
     Tower.Iso (ETrsGen (T.pull hG hσ) hΦ') (Tower.pull γ (ETrsGen T hΦ)) β
@@ -239,19 +239,19 @@ def etrsPullIsoGenAux : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → 
     ⟨F.pullIsoOverGen hF hG hσ hF' γ β hγ,
       etrsPullIsoGenAux T hT (g := fun t : _ × ℕ ↦ (g t.1, t.2)) MeshFamily.continuous_pullbackMap
         (MeshFamily.tot_pullbackMap (F := F) (hG := hG) (hσ := hσ)) hT'
-        (B₂ := PartOrd.of (Bundle.PullTotal (F.fundBundleGen hF) γ))
-        ((F.fundBundleGen hF).pullSnd γ) (F.pullIsoOverGen hF hG hσ hF' γ β hγ).toOrderIso
+        (B₂ := PartOrd.of (Bundle.PullTotal (F.entrBundleGen hF) γ))
+        ((F.entrBundleGen hF).pullSnd γ) (F.pullIsoOverGen hF hG hσ hF' γ β hγ).toOrderIso
         fun _ ↦ Subtype.ext rfl⟩
 
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (IsEntrAntisymm σ)]
   {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'} [Fact (IsEntrAntisymm σ')]
 
 /-- **`ETrs` preserves pullbacks of general mesh towers** (DD arXiv:2112.14700, Rmk 4.79): the
-fundamental truss of the inductive pullback of a mesh tower with fundamental truss bundles is the
+fundamental truss of the inductive pullback of a mesh tower with entrance path truss bundles is the
 pullback of its fundamental truss along the induced map of fundamental posets. -/
-def etrsPullIsoGen {n : ℕ} (T : MeshTower n σ) (hΦ : T.HasFund) {G : B' → B}
+def etrsPullIsoGen {n : ℕ} (T : MeshTower n σ) (hΦ : T.HasEntrBundles) {G : B' → B}
     (hG : Continuous G) {g : S' → S} (hσ : ∀ b', σ (G b') = g (σ' b'))
-    (hΦ' : (T.pull hG hσ).HasFund) :
+    (hΦ' : (T.pull hG hσ).HasEntrBundles) :
     Tower.Iso (ETrsGen (T.pull hG hσ) hΦ')
       (Tower.pull (B' := PartOrd.of (FPos σ')) (MeshFamily.fmap hG hσ) (ETrsGen T hΦ))
       (OrderIso.refl _) :=
@@ -260,33 +260,33 @@ def etrsPullIsoGen {n : ℕ} (T : MeshTower n σ) (hΦ : T.HasFund) {G : B' → 
 
 end MeshTower
 
-/-! ### Essential injectivity after refinement -/
+/-! ### conservativity after refinement -/
 
-/-- **Essential injectivity after refinement to a cellular base.** Let `c` refine the base
+/-- **conservativity after refinement to a cellular base.** Let `c` refine the base
 stratification `τ` (`τ = g ∘ c`) and have a cellular model. Mesh bundle towers over `τ` with
 singular limits, with isomorphic fundamental trusses over the identity, the second with monotone
 open ends below the top, have isomorphic pullbacks to `c`. -/
-theorem etrsEssInjOver_refine {n : ℕ} {X : Type u} [TopologicalSpace X] {I J : Type}
+theorem etrsConservOver_refine {n : ℕ} {X : Type u} [TopologicalSpace X] {I J : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {c : X → J} [Fact (IsEntrAntisymm c)] {g : J → I}
     (hcg : ∀ x, τ (id x) = g (c x)) {P : Type} [PartialOrder P] [Fintype P] [DecidableEq P]
     (N : PCellModel c P (range (OrderHom.id : P →o P))) (T T' : MeshTower n τ)
     (hT : T.IsBundleTower) (hT' : T'.IsBundleTower) (hL : T.HasSingularLimits)
     (hL' : T'.HasSingularLimits) (hE' : T'.RegEndsMono)
-    (Jt : Tower.Iso (ETrsGen T (MeshTower.hasFund_of_isBundleTower T hT hL))
-      (ETrsGen T' (MeshTower.hasFund_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
+    (Jt : Tower.Iso (ETrsGen T (MeshTower.hasEntrBundles_of_isBundleTower T hT hL))
+      (ETrsGen T' (MeshTower.hasEntrBundles_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
     (T.pull continuous_id hcg).Isomorphic (T'.pull continuous_id hcg) := by
   obtain ⟨hP, hLP⟩ := MeshTower.isBundleTower_pull T hT hL continuous_id hcg
   obtain ⟨hP', hLP'⟩ := MeshTower.isBundleTower_pull T' hT' hL' continuous_id hcg
   have hE := MeshTower.regEndsMono_pull T' hE' continuous_id hcg
-  refine etrsEssInjOver_of_regEndsMono N _ _ hP hP' hLP hLP'
+  refine etrsConservOver_of_regEndsMono N _ _ hP hP' hLP hLP'
     (regEndsMono_ETrsGen _ hE _) ?_
   let φ := MeshFamily.fmap (σ' := c) continuous_id hcg
   have K := ((MeshTower.etrsPullIsoGen T _ continuous_id hcg
-      (MeshTower.hasFund_of_isBundleTower _ hP hLP)).trans
+      (MeshTower.hasEntrBundles_of_isBundleTower _ hP hLP)).trans
     (Jt.pull (B₂ := PartOrd.of (FPos c)) (B₂' := PartOrd.of (FPos c)) φ φ (OrderIso.refl _)
       fun _ ↦ rfl)).trans
     (MeshTower.etrsPullIsoGen T' _ continuous_id hcg
-      (MeshTower.hasFund_of_isBundleTower _ hP' hLP')).symm
+      (MeshTower.hasEntrBundles_of_isBundleTower _ hP' hLP')).symm
   exact K.cast (DFunLike.ext _ _ fun _ ↦ rfl)
 
 end FCT.Mesh

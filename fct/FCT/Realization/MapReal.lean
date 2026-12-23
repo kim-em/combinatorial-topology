@@ -373,7 +373,7 @@ def ETrs.map : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type
     (ETrs T hT).Hom (ETrs T' hT') f.fpos
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
   | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ =>
-    ⟨c.fund (MeshFamily.isFund_of_isClosedBundle hF) (MeshFamily.isFund_of_isClosedBundle hF'),
+    ⟨c.fund (MeshFamily.isEntrBundle_of_isClosedBundle hF) (MeshFamily.isEntrBundle_of_isClosedBundle hF'),
       ETrs.map hT hT' h⟩
 
 /-! ### Naturality of `ETrs (CMsh T) ≅ T` -/

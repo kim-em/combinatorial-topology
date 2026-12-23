@@ -3,9 +3,9 @@ module
 public import FCT.Realization.MapReal
 
 /-!
-# Essential injectivity for closed 1-meshes
+# conservativity for closed 1-meshes
 
-The case `n = 1` over the point of essential injectivity of the fundamental truss (Dorn–Douglas,
+The case `n = 1` over the point of conservativity of the fundamental truss (Dorn–Douglas,
 *Framed combinatorial topology*, Prop 4.2.22, AMS numbering).
 
 * **`FCT.Mesh.PL.plMap`**: the piecewise linear map between two strictly increasing finite
@@ -17,7 +17,7 @@ The case `n = 1` over the point of essential injectivity of the fundamental trus
 * **`FCT.Mesh.MeshFamily.natCard_fpos`**: a closed 1-mesh with `k` cuts has `2 k - 1` strata, so
   isomorphic fundamental posets force equal numbers of cuts (`ncut_eq_of_orderIso`).
 * **`FCT.Mesh.MeshFamily.plHom`**: the piecewise linear isomorphism taking cuts to cuts, which
-  preserves heights (`height_plMap`), and **`FCT.Mesh.etrsEssInjClosed_one`**.
+  preserves heights (`height_plMap`), and **`FCT.Mesh.etrsConservClosed_one`**.
 -/
 
 @[expose] public section
@@ -356,10 +356,10 @@ theorem ncut_eq_of_orderIso (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
 
 end MeshFamily
 
-/-- **Essential injectivity for closed 1-meshes** (DD Prop 4.2.22, `n = 1` over the point):
+/-- **conservativity for closed 1-meshes** (DD Prop 4.2.22, `n = 1` over the point):
 closed 1-meshes with isomorphic fundamental trusses are isomorphic, by the piecewise linear map
 taking cuts to cuts. -/
-theorem etrsEssInjClosed_one : ETrsEssInjClosed 1 := by
+theorem etrsConservClosed_one : ETrsConservClosed 1 := by
   rintro ⟨F, ⟨⟩⟩ ⟨F', ⟨⟩⟩ ⟨hF, h₁⟩ ⟨hF', h₂⟩ ⟨I⟩
   obtain ⟨i, -⟩ := I
   have hk := MeshFamily.ncut_eq_of_orderIso hF hF' i.toOrderIso

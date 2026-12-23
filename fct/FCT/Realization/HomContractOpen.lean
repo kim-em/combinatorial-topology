@@ -3,7 +3,7 @@ module
 public import FCT.Realization.HomLiftOpen
 public import FCT.Realization.HomContract
 public import FCT.Realization.HomSpaceOpen
-public import FCT.Realization.EssInjOpenTower
+public import FCT.Realization.ConservativityOpenTower
 
 /-!
 # Contractibility of the fibres of the entrance path truss functor on regular maps of open meshes
@@ -104,13 +104,13 @@ variable {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
   {T' : MeshTower n σ'} {f : StratMap σ σ'}
 
 /-- The **fibre** of the entrance path truss functor on the space of all maps over a truss map. -/
-def HomFib (hT : T.HasFund) (hT' : T'.HasFund) (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) :
+def HomFib (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) :
     Set (HomSp T T' f) :=
   etrsSp hT hT' ⁻¹' {c}
 
 /-- Any two maps in a fibre of the entrance path truss functor, given as points of the hom space,
 are carried by maps of mesh towers sending every point to the same stratum. -/
-lemma sameLab_of_etrsSp_eq (hT : T.HasFund) (hT' : T'.HasFund) {e e' : HomSp T T' f}
+lemma sameLab_of_etrsSp_eq (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) {e e' : HomSp T T' f}
     {h h' : T.Hom T' f} (he : h.data = e.1) (he' : h'.data = e'.1)
     (hee : etrsSp hT hT' e = etrsSp hT hT' e') : h.SameLab h' :=
   Hom.sameLab_of_labEq (Hom.labEq_of_map_eqv hT hT' (by
@@ -164,7 +164,7 @@ source has partial cellular models of its bases by lower sets and the target is 
 tower with singular limits. -/
 theorem contractibleSpace_homFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
     (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
-    (hTf : T.HasFund) (hT'f : T'.HasFund)
+    (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
     (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos) (hne : (HomFib hTf hT'f c).Nonempty) :
     ContractibleSpace (HomFib hTf hT'f c) := by
   obtain ⟨e₀, he₀⟩ := hne
@@ -198,7 +198,7 @@ source has partial cellular models of its bases by lower sets and the target is 
 tower with singular limits. -/
 theorem contractibleSpace_regFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
     (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
-    (hTf : T.HasFund) (hT'f : T'.HasFund)
+    (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
     (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos) (hne : (RegFib hTf hT'f c).Nonempty) :
     ContractibleSpace (RegFib hTf hT'f c) := by
   obtain ⟨e₀, he₀⟩ := hne
@@ -275,7 +275,7 @@ theorem NMesh.hasPCells {n : ℕ} (M : NMesh n) (hM : M.IsOpenTower) (hL : M.Has
     M.HasPCells.{0, 0, 0} := by
   have hB := MeshTower.isBundleTower_of_isOpenTower hM
   have hU := Tower.regEndsMono_of_isOpen _
-    (isOpen_ETrsGen M hM (MeshTower.hasFund_of_isBundleTower M hB hL))
+    (isOpen_ETrsGen M hM (MeshTower.hasEntrBundles_of_isBundleTower M hB hL))
   obtain ⟨k, k', hk, hk'⟩ := isomorphic_CMshGen_etrsPoint M hB hL hU
   exact MeshTower.hasPCells_of_iso _ _ (fun _ ↦ rfl) (fun _ ↦ rfl) k k' hk hk'
     (MeshTower.hasPCells_CMshGenAux _ (Tower.regEndsMono_reBase _ _ hU) _ _ _
@@ -287,8 +287,8 @@ of entrance path trusses the fibre is nonempty (`exists_etrsReg_eq`) and contrac
 contractible. -/
 theorem contractibleSpace_regFib_nmesh {n : ℕ} (M M' : NMesh n) (hM : M.IsOpenTower)
     (hM' : M'.IsOpenTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
-    (c : (ETrsGen M (MeshTower.hasFund_of_isOpenTower hM hL)).Hom
-      (ETrsGen M' (MeshTower.hasFund_of_isOpenTower hM' hL')) OrderHom.id) (hc : c.IsRegular) :
+    (c : (ETrsGen M (MeshTower.hasEntrBundles_of_isOpenTower hM hL)).Hom
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isOpenTower hM' hL')) OrderHom.id) (hc : c.IsRegular) :
     ContractibleSpace (MeshTower.RegFib (f := StratMap.id pointStrat) _ _ c) := by
   obtain ⟨e, he⟩ := exists_etrsReg_eq M M' hM hM' hL hL' c hc
   exact MeshTower.contractibleSpace_regFib hM (M.hasPCells hM hL)
@@ -304,8 +304,8 @@ variable {n : ℕ} (M M' : NMesh n) (hM : M.IsOpenTower) (hM' : M'.IsOpenTower)
 /-- The regular maps of the entrance path trusses of two open `n`-meshes with singular limits, as
 a discrete space. -/
 def RegTrussHom : Type :=
-  {c : (ETrsGen M (MeshTower.hasFund_of_isOpenTower hM hL)).Hom
-    (ETrsGen M' (MeshTower.hasFund_of_isOpenTower hM' hL')) OrderHom.id // c.IsRegular}
+  {c : (ETrsGen M (MeshTower.hasEntrBundles_of_isOpenTower hM hL)).Hom
+    (ETrsGen M' (MeshTower.hasEntrBundles_of_isOpenTower hM' hL')) OrderHom.id // c.IsRegular}
 
 instance : TopologicalSpace (RegTrussHom M M' hM hM' hL hL') := ⊥
 
@@ -314,8 +314,8 @@ instance : DiscreteTopology (RegTrussHom M M' hM hM' hL hL') := ⟨rfl⟩
 /-- The entrance path truss functor on regular maps of open `n`-meshes with singular limits, as
 truss maps over the identity. -/
 def etrsRegPt (e : MeshTower.RegHomSp M M' (StratMap.id pointStrat)) :
-    (ETrsGen M (MeshTower.hasFund_of_isOpenTower hM hL)).Hom
-      (ETrsGen M' (MeshTower.hasFund_of_isOpenTower hM' hL')) OrderHom.id :=
+    (ETrsGen M (MeshTower.hasEntrBundles_of_isOpenTower hM hL)).Hom
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isOpenTower hM' hL')) OrderHom.id :=
   MeshTower.etrsReg _ _ e
 
 lemma isRegular_etrsRegPt (e : MeshTower.RegHomSp M M' (StratMap.id pointStrat)) :
@@ -370,7 +370,7 @@ theorem etrsRegMap_homotopyEquiv : ∃ g : C(RegTrussHom M M' hM hM' hL hL',
       refine continuous_iff_continuousAt.2 fun p ↦ ?_
       set c := φ p.2
       set U := (univ : Set unitInterval) ×ˢ (MeshTower.etrsReg
-        (MeshTower.hasFund_of_isOpenTower hM hL) (MeshTower.hasFund_of_isOpenTower hM' hL')
+        (MeshTower.hasEntrBundles_of_isOpenTower hM hL) (MeshTower.hasEntrBundles_of_isOpenTower hM' hL')
         (f := StratMap.id pointStrat) ⁻¹' {c.1})
       have hU : IsOpen U :=
         isOpen_univ.prod ((MeshTower.isLocallyConstant_etrsReg hM _ _).isOpen_fiber _)

@@ -1,13 +1,13 @@
 module
 
 public import FCT.Realization.BundleIsoPart
-public import FCT.Realization.EssInjTower
+public import FCT.Realization.ConservativityTower
 public import FCT.Realization.EquivalenceOpen
 
 /-!
-# Essential injectivity of `ETrs` for open `n`-meshes
+# conservativity of `ETrs` for open `n`-meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.22 (essential injectivity
+Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.22 (conservativity
 of the fundamental truss functor), open case, by induction on the dimension from the one-stage
 bundle isomorphism over partial cellular bases (Prop 4.2.26, Constr 4.2.35, Obs 4.2.27;
 FCT/Realization/BundleIsoPart.lean).
@@ -18,11 +18,11 @@ FCT/Realization/BundleIsoPart.lean).
   truss is isomorphic to an open truss tower `U`, over a stratified homeomorphism of bases followed
   by a partial cellular model by a lower set, is isomorphic over that homeomorphism to the mesh
   realization `CMshGenAux` of `U`.  At each stage the fundamental 1-truss bundle isomorphism,
-  composed with the inverse of `fundIso_stageMesh`, gives the bundle isomorphism
+  composed with the inverse of `entrIso_stageMesh`, gives the bundle isomorphism
   `MeshFamily.kappaPartStrat`; on fundamental posets it is the given isomorphism, so the induction
   continues over it, with the partial cellular model `stageModel` of the realized stage, whose
   cells form a lower set since the fibres are open (`isLowerSet_range_stageIncl`).
-* **`FCT.Mesh.etrsEssInjOpen`**: `ETrsEssInjOpen n` for all `n`.  Both meshes are compared with
+* **`FCT.Mesh.etrsConservOpen`**: `ETrsConservOpen n` for all `n`.  Both meshes are compared with
   the mesh realization of the fundamental truss of the second.
 
 **Beyond open targets.**  The induction only needs the old cells of each completed stage below the
@@ -36,10 +36,10 @@ towers have it, and so does every tower of height at most two over the point.  O
 (DD arXiv:2112.14700, Prop 4.83) beyond closed and open meshes:
 
 * **`FCT.Mesh.exists_iso_CMshGen_of_regEndsMono`**, **`isomorphic_CMshGen_etrsPoint`**;
-* **`FCT.Mesh.etrsEssInj_of_regEndsMono`**, `etrsEssInj_of_meshRegEndsMono`;
-* **`FCT.Mesh.etrsEssInj_of_le_two`**: `n`-meshes with singular limits, `n ≤ 2`, of any end types.
-* Over a base with a cellular model (bundle form): **`FCT.Mesh.etrsEssInjOver_of_regEndsMono`**,
-  `etrsEssInjOver_of_meshRegEndsMono`, and **`etrsEssInjOver_one`** for 1-mesh bundles of any end
+* **`FCT.Mesh.etrsConserv_of_regEndsMono`**, `etrsConserv_of_meshRegEndsMono`;
+* **`FCT.Mesh.etrsConserv_of_le_two`**: `n`-meshes with singular limits, `n ≤ 2`, of any end types.
+* Over a base with a cellular model (bundle form): **`FCT.Mesh.etrsConservOver_of_regEndsMono`**,
+  `etrsConservOver_of_meshRegEndsMono`, and **`etrsConservOver_one`** for 1-mesh bundles of any end
   types.
 
 Without monotone regular ends the old cells need not form a lower set, and the realized stage need
@@ -138,8 +138,8 @@ def RegEndsMono : Prop :=
   ∀ ⦃x y : FPos τ⦄, x ≤ y → (¬ F.loClosed x.1 → ¬ F.loClosed y.1) ∧
     (¬ F.hiClosed x.1 → ¬ F.hiClosed y.1)
 
-lemma regEndsMono_fundBundleGen (hF : F.IsFund) (hM : F.RegEndsMono) :
-    (F.fundBundleGen hF).RegEndsMono := fun x y hxy ↦
+lemma regEndsMono_fundBundleGen (hF : F.IsEntrBundle) (hM : F.RegEndsMono) :
+    (F.entrBundleGen hF).RegEndsMono := fun x y hxy ↦
   ⟨fun h ↦ (lOpen_fibStr y).2 ((hM hxy).1 ((lOpen_fibStr x).1 h)),
     fun h ↦ (rOpen_fibStr y).2 ((hM hxy).2 ((rOpen_fibStr x).1 h))⟩
 
@@ -148,7 +148,7 @@ end MeshFamily
 /-- **The fundamental truss of an open tower is open.** -/
 theorem isOpen_ETrsGen : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.IsOpenTower →
-    (hΦ : T.HasFund) → (ETrsGen T hΦ).IsOpen
+    (hΦ : T.HasEntrBundles) → (ETrsGen T hΦ).IsOpen
   | 0, _, _, _, _, _, _, _, _ => trivial
   | _ + 1, _, _, _, _, _, ⟨_, T⟩, ⟨hF, hT⟩, ⟨_, hΦT⟩ =>
     ⟨fun x ↦ MeshFamily.isOpen_fibStr hF.2 x, isOpen_ETrsGen T hT hΦT⟩
@@ -218,28 +218,28 @@ def MeshTower.RegEndsMono : {n : ℕ} → {B : Type u} → [TopologicalSpace B] 
 /-- **The fundamental truss of a tower with monotone open ends has monotone regular ends.** -/
 theorem regEndsMono_ETrsGen : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.RegEndsMono →
-    (hΦ : T.HasFund) → (ETrsGen T hΦ).RegEndsMono
+    (hΦ : T.HasEntrBundles) → (ETrsGen T hΦ).RegEndsMono
   | 0, _, _, _, _, _, _, _, _ => trivial
   | _ + 1, _, _, _, _, _, ⟨_, T⟩, ⟨hF, hT⟩, ⟨hΦ, hΦT⟩ =>
     ⟨fun hn ↦ MeshFamily.regEndsMono_fundBundleGen hΦ (hF hn), regEndsMono_ETrsGen T hT hΦT⟩
 
 /-! ### The induction -/
 
-/-- **Essential injectivity onto mesh realizations of open trusses** (DD Prop 4.2.22, open case,
+/-- **conservativity onto mesh realizations of open trusses** (DD Prop 4.2.22, open case,
 by induction from DD Prop 4.2.26): a mesh bundle tower with singular limits whose fundamental
 truss is isomorphic to an open truss tower `U`, over a stratified homeomorphism `h` of bases
 followed by a partial cellular model of the second base by a lower set, is isomorphic over `h` to
 the mesh realization of `U`, by maps of mesh towers inverse to each other on total spaces. -/
 theorem exists_iso_CMshGenAux : {n : ℕ} → {X : Type u} → [TopologicalSpace X] → {I : Type v} →
     {τ : X → I} → [Fact (IsEntrAntisymm τ)] → (T : MeshTower n τ) → T.IsBundleTower →
-    T.HasSingularLimits → (hΦ : T.HasFund) →
+    T.HasSingularLimits → (hΦ : T.HasEntrBundles) →
     {X' : Type u} → [TopologicalSpace X'] → {I' : Type v} → {τ' : X' → I'} →
     [Fact (IsEntrAntisymm τ')] → {B : PartOrd.{0}} → (U : Truss.Tower n B) → U.RegEndsMono →
     {C : Type} → [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) →
     (r : C →o B) → (hri : ∀ x, r (i x) = x) → (0 < n → IsLowerSet (range i)) →
     (N : PCellModel τ' C (range i)) → (h : StratHomeo τ τ') →
     (J : Tower.Iso (ETrsGen T hΦ) U (h.fposIso.trans (baseIso hri N))) →
-    (hΦ' : (CMshGenAux U i r hri N).HasFund) →
+    (hΦ' : (CMshGenAux U i r hri N).HasEntrBundles) →
     ∃ (k : T.Hom (CMshGenAux U i r hri N) h.toStratMap)
       (k' : (CMshGenAux U i r hri N).Hom T h.symm.toStratMap),
       (k.comp k').Eqv (MeshTower.Hom.id T) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _) ∧
@@ -256,8 +256,8 @@ theorem exists_iso_CMshGenAux : {n : ℕ} → {X : Type u} → [TopologicalSpace
     let _ : DecidableEq (p.pullback r).CplTot := Classical.decEq _
     have hB' := isBundle_stageMesh p hri N
     have hL' := hasSingularLimits_stageMesh p hri N
-    have hΦ' := (fundIso_stageMesh p hri N).isFund
-    let r' := (fundIso_stageMesh p hri N).isoOver
+    have hΦ' := (entrIso_stageMesh p hri N).isEntrBundle
+    let r' := (entrIso_stageMesh p hri N).isoOver
     have hα : (h.fposIso.trans (baseIso hri N)).trans (baseIso hri N).symm = h.fposIso := by
       ext a; simp only [OrderIso.trans_apply, OrderIso.symm_apply_apply]
     set c' := (c.trans r'.symm).cast hα
@@ -293,22 +293,22 @@ theorem exists_iso_CMshGenAux : {n : ℕ} → {X : Type u} → [TopologicalSpace
 lemma isLowerSet_range_id {P : Type*} [PartialOrder P] :
     IsLowerSet (range (OrderHom.id : P →o P)) := fun _ b _ _ ↦ ⟨b, rfl⟩
 
-/-- **Essential injectivity of `ETrs` for mesh bundles over a cellular base**: mesh bundle towers
+/-- **conservativity of `ETrs` for mesh bundles over a cellular base**: mesh bundle towers
 with singular limits over a base with a cellular model (a partial cellular model by all cells), with
 isomorphic fundamental trusses over the identity, are isomorphic over the identity of the base,
 provided the second has monotone regular ends below the top. Both are compared with the mesh
 realization of the fundamental truss of the second, rebased to the cells. -/
-theorem etrsEssInjOver_of_regEndsMono {n : ℕ} {X : Type u} [TopologicalSpace X] {I : Type}
+theorem etrsConservOver_of_regEndsMono {n : ℕ} {X : Type u} [TopologicalSpace X] {I : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {P : Type} [PartialOrder P] [Fintype P] [DecidableEq P]
     (N : PCellModel τ P (range (OrderHom.id : P →o P))) (T T' : MeshTower n τ)
     (hT : T.IsBundleTower) (hT' : T'.IsBundleTower) (hL : T.HasSingularLimits)
     (hL' : T'.HasSingularLimits)
-    (hE' : (ETrsGen T' (MeshTower.hasFund_of_isBundleTower T' hT' hL')).RegEndsMono)
-    (J : Tower.Iso (ETrsGen T (MeshTower.hasFund_of_isBundleTower T hT hL))
-      (ETrsGen T' (MeshTower.hasFund_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
+    (hE' : (ETrsGen T' (MeshTower.hasEntrBundles_of_isBundleTower T' hT' hL')).RegEndsMono)
+    (J : Tower.Iso (ETrsGen T (MeshTower.hasEntrBundles_of_isBundleTower T hT hL))
+      (ETrsGen T' (MeshTower.hasEntrBundles_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
     T.Isomorphic T' := by
   let β := baseIso (B := PartOrd.of P) (i := OrderHom.id) (r := OrderHom.id) (fun _ ↦ rfl) N
-  let U := (ETrsGen T' (MeshTower.hasFund_of_isBundleTower T' hT' hL')).reBase
+  let U := (ETrsGen T' (MeshTower.hasEntrBundles_of_isBundleTower T' hT' hL')).reBase
     (B' := PartOrd.of P) β.symm
   have hU : U.RegEndsMono := Tower.regEndsMono_reBase _ _ hE'
   have e : ((OrderIso.refl _).trans β.symm.symm) = (StratHomeo.refl τ).fposIso.trans β :=
@@ -316,36 +316,36 @@ theorem etrsEssInjOver_of_regEndsMono {n : ℕ} {X : Type u} [TopologicalSpace X
   have e' : β.symm.symm = (StratHomeo.refl τ).fposIso.trans β := DFunLike.ext _ _ fun _ ↦ rfl
   obtain ⟨a, a', ha, ha', -⟩ := exists_iso_CMshGenAux T hT hL _ U hU OrderHom.id OrderHom.id
     (fun _ ↦ rfl) (fun _ ↦ isLowerSet_range_id) N (StratHomeo.refl τ)
-    ((J.trans (Tower.reBaseIso _ _).symm).cast e) (hasFund_CMshGenAux U _ _ _ N)
+    ((J.trans (Tower.reBaseIso _ _).symm).cast e) (hasEntrBundles_CMshGenAux U _ _ _ N)
   obtain ⟨b, b', hb, hb', -⟩ := exists_iso_CMshGenAux T' hT' hL' _ U hU OrderHom.id OrderHom.id
     (fun _ ↦ rfl) (fun _ ↦ isLowerSet_range_id) N (StratHomeo.refl τ)
-    ((Tower.reBaseIso _ _).symm.cast e') (hasFund_CMshGenAux U _ _ _ N)
+    ((Tower.reBaseIso _ _).symm.cast e') (hasEntrBundles_CMshGenAux U _ _ _ N)
   exact ⟨a.comp b', b.comp a', MeshTower.Hom.Eqv.cancel a a' b b' ha hb',
     MeshTower.Hom.Eqv.cancel b b' a a' hb ha'⟩
 
-/-- **Essential injectivity of `ETrs` for 1-mesh bundles over a cellular base**, of any end
+/-- **conservativity of `ETrs` for 1-mesh bundles over a cellular base**, of any end
 types, with singular limits. -/
-theorem etrsEssInjOver_one {X : Type u} [TopologicalSpace X] {I : Type}
+theorem etrsConservOver_one {X : Type u} [TopologicalSpace X] {I : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {P : Type} [PartialOrder P] [Fintype P] [DecidableEq P]
     (N : PCellModel τ P (range (OrderHom.id : P →o P))) (T T' : MeshTower 1 τ)
     (hT : T.IsBundleTower) (hT' : T'.IsBundleTower) (hL : T.HasSingularLimits)
     (hL' : T'.HasSingularLimits)
-    (J : Tower.Iso (ETrsGen T (MeshTower.hasFund_of_isBundleTower T hT hL))
-      (ETrsGen T' (MeshTower.hasFund_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
+    (J : Tower.Iso (ETrsGen T (MeshTower.hasEntrBundles_of_isBundleTower T hT hL))
+      (ETrsGen T' (MeshTower.hasEntrBundles_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
     T.Isomorphic T' :=
-  etrsEssInjOver_of_regEndsMono N T T' hT hT' hL hL' (Tower.regEndsMono_one _) J
+  etrsConservOver_of_regEndsMono N T T' hT hT' hL hL' (Tower.regEndsMono_one _) J
 
-/-- **Essential injectivity of `ETrs` for mesh bundles over a cellular base**, with the condition
+/-- **conservativity of `ETrs` for mesh bundles over a cellular base**, with the condition
 stated on the mesh bundle (`MeshTower.RegEndsMono`). -/
-theorem etrsEssInjOver_of_meshRegEndsMono {n : ℕ} {X : Type u} [TopologicalSpace X] {I : Type}
+theorem etrsConservOver_of_meshRegEndsMono {n : ℕ} {X : Type u} [TopologicalSpace X] {I : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {P : Type} [PartialOrder P] [Fintype P] [DecidableEq P]
     (N : PCellModel τ P (range (OrderHom.id : P →o P))) (T T' : MeshTower n τ)
     (hT : T.IsBundleTower) (hT' : T'.IsBundleTower) (hL : T.HasSingularLimits)
     (hL' : T'.HasSingularLimits) (hE' : T'.RegEndsMono)
-    (J : Tower.Iso (ETrsGen T (MeshTower.hasFund_of_isBundleTower T hT hL))
-      (ETrsGen T' (MeshTower.hasFund_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
+    (J : Tower.Iso (ETrsGen T (MeshTower.hasEntrBundles_of_isBundleTower T hT hL))
+      (ETrsGen T' (MeshTower.hasEntrBundles_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
     T.Isomorphic T' :=
-  etrsEssInjOver_of_regEndsMono N T T' hT hT' hL hL' (regEndsMono_ETrsGen T' hE' _) J
+  etrsConservOver_of_regEndsMono N T T' hT hT' hL hL' (regEndsMono_ETrsGen T' hE' _) J
 
 /-! ### Over the point -/
 
@@ -354,15 +354,15 @@ monotone regular ends below the top** to which its fundamental truss is isomorph
 the fundamental truss isomorphisms. -/
 theorem exists_iso_CMshGen_of_regEndsMono {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits) (U : Truss.Tower n (PartOrd.of PUnit.{1})) (hU : U.RegEndsMono)
-    (J : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)) U
+    (J : Tower.Iso (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)) U
       ((StratHomeo.refl pointStrat).fposIso.trans (baseIso (B := PartOrd.of PUnit.{1})
         (r := OrderHom.id) (fun _ ↦ rfl) pointModel.{0, 0, 0}.toPCell))) :
     ∃ (k : M.Hom (CMshGen U) (StratHomeo.refl pointStrat).toStratMap)
       (k' : (CMshGen U).Hom M (StratHomeo.refl pointStrat).symm.toStratMap),
       (k.comp k').Eqv (MeshTower.Hom.id M) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _) ∧
-      Tower.Hom.IsNatSq (ETrsGen.map _ (hasFund_CMshGen U) k) J (etrsCMshGenIso U)
+      Tower.Hom.IsNatSq (ETrsGen.map _ (hasEntrBundles_CMshGen U) k) J (etrsCMshGenIso U)
         (Tower.Hom.id U) ∧
-      Tower.Hom.IsNatSq (ETrsGen.map (hasFund_CMshGen U) _ k') (etrsCMshGenIso U) J
+      Tower.Hom.IsNatSq (ETrsGen.map (hasEntrBundles_CMshGen U) _ k') (etrsCMshGenIso U) J
         (Tower.Hom.id U) :=
   exists_iso_CMshGenAux M hM hL _ U hU OrderHom.id OrderHom.id
     (fun _ ↦ rfl) (fun _ ↦ isLowerSet_range_id) pointModel.{0, 0, 0}.toPCell
@@ -372,20 +372,20 @@ theorem exists_iso_CMshGen_of_regEndsMono {n : ℕ} (M : NMesh n) (hM : M.IsBund
 `n`-truss**, namely of its fundamental truss (DD Prop 4.2.22 with Obs 4.2.62, open case). -/
 theorem exists_iso_CMshGen_open {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits) (U : Truss.Tower n (PartOrd.of PUnit.{1})) (hU : U.IsOpen)
-    (J : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)) U
+    (J : Tower.Iso (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)) U
       ((StratHomeo.refl pointStrat).fposIso.trans (baseIso (B := PartOrd.of PUnit.{1})
         (r := OrderHom.id) (fun _ ↦ rfl) pointModel.{0, 0, 0}.toPCell))) :
     ∃ (k : M.Hom (CMshGen U) (StratHomeo.refl pointStrat).toStratMap)
       (k' : (CMshGen U).Hom M (StratHomeo.refl pointStrat).symm.toStratMap),
       (k.comp k').Eqv (MeshTower.Hom.id M) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _) ∧
-      Tower.Hom.IsNatSq (ETrsGen.map _ (hasFund_CMshGen U) k) J (etrsCMshGenIso U)
+      Tower.Hom.IsNatSq (ETrsGen.map _ (hasEntrBundles_CMshGen U) k) J (etrsCMshGenIso U)
         (Tower.Hom.id U) ∧
-      Tower.Hom.IsNatSq (ETrsGen.map (hasFund_CMshGen U) _ k') (etrsCMshGenIso U) J
+      Tower.Hom.IsNatSq (ETrsGen.map (hasEntrBundles_CMshGen U) _ k') (etrsCMshGenIso U) J
         (Tower.Hom.id U) :=
   exists_iso_CMshGen_of_regEndsMono M hM hL U (Tower.regEndsMono_of_isOpen U hU) J
 
 /-- The fundamental truss of an `n`-mesh, rebased to the point. -/
-abbrev etrsPoint {n : ℕ} (M : NMesh n) (hΦ : M.HasFund) : Truss.Tower n (PartOrd.of PUnit.{1}) :=
+abbrev etrsPoint {n : ℕ} (M : NMesh n) (hΦ : M.HasEntrBundles) : Truss.Tower n (PartOrd.of PUnit.{1}) :=
   (ETrsGen M hΦ).reBase (B' := PartOrd.of PUnit.{1}) pointModel.{0, 0, 0}.fposIso.symm
 
 /-- **Every `n`-mesh with singular limits whose fundamental truss has monotone regular ends below
@@ -393,25 +393,25 @@ the top is isomorphic to a mesh realization**, namely of its fundamental truss r
 point. -/
 theorem isomorphic_CMshGen_etrsPoint {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits)
-    (hU : (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)).RegEndsMono) :
-    M.Isomorphic (CMshGen (etrsPoint M (MeshTower.hasFund_of_isBundleTower M hM hL))) := by
+    (hU : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)).RegEndsMono) :
+    M.Isomorphic (CMshGen (etrsPoint M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL))) := by
   have e : ∀ {α β : FPos pointStrat.{0, 0} ≃o PUnit.{1}}, α = β :=
     DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _
   obtain ⟨a, a', ha, ha', -⟩ := exists_iso_CMshGen_of_regEndsMono M hM hL _
     (Tower.regEndsMono_reBase _ _ hU) ((Tower.reBaseIso _ _).symm.cast e)
   exact ⟨a, a', ha, ha'⟩
 
-/-- **Essential injectivity of `ETrs` for `n`-meshes with monotone open ends**: `n`-meshes with
+/-- **conservativity of `ETrs` for `n`-meshes with monotone open ends**: `n`-meshes with
 singular limits and isomorphic fundamental trusses are isomorphic, provided the second has
 monotone open ends below the top (`MeshTower.RegEndsMono`; open meshes have them). Both are
 compared with the mesh realization of the fundamental truss of the second. -/
-theorem etrsEssInj_of_regEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTower)
+theorem etrsConserv_of_regEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
-    (hE' : (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')).RegEndsMono)
-    (I : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL))
-      (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')) (OrderIso.refl _)) :
+    (hE' : (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')).RegEndsMono)
+    (I : Tower.Iso (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL))
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')) (OrderIso.refl _)) :
     M.Isomorphic M' := by
-  set U := etrsPoint M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')
+  set U := etrsPoint M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')
   have hU : U.RegEndsMono := Tower.regEndsMono_reBase _ _ hE'
   have e : ∀ {α β : FPos pointStrat.{0, 0} ≃o PUnit.{1}}, α = β :=
     DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _
@@ -422,33 +422,33 @@ theorem etrsEssInj_of_regEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTow
   exact ⟨a.comp b', b.comp a', MeshTower.Hom.Eqv.cancel a a' b b' ha hb',
     MeshTower.Hom.Eqv.cancel b b' a a' hb ha'⟩
 
-/-- **Essential injectivity of `ETrs` for mesh towers with monotone open ends**, stated on the
+/-- **conservativity of `ETrs` for mesh towers with monotone open ends**, stated on the
 meshes. -/
-theorem etrsEssInj_of_meshRegEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTower)
+theorem etrsConserv_of_meshRegEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
     (hE' : M'.RegEndsMono)
-    (I : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL))
-      (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')) (OrderIso.refl _)) :
+    (I : Tower.Iso (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL))
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')) (OrderIso.refl _)) :
     M.Isomorphic M' :=
-  etrsEssInj_of_regEndsMono M M' hM hM' hL hL' (regEndsMono_ETrsGen M' hE' _) I
+  etrsConserv_of_regEndsMono M M' hM hM' hL hL' (regEndsMono_ETrsGen M' hE' _) I
 
-/-- **Essential injectivity of `ETrs` for `n`-meshes, `n ≤ 2`**, of any end types: `n`-meshes
+/-- **conservativity of `ETrs` for `n`-meshes, `n ≤ 2`**, of any end types: `n`-meshes
 with singular limits and isomorphic fundamental trusses are isomorphic. -/
-theorem etrsEssInj_of_le_two {n : ℕ} (hn : n ≤ 2) (M M' : NMesh n) (hM : M.IsBundleTower)
+theorem etrsConserv_of_le_two {n : ℕ} (hn : n ≤ 2) (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
-    (I : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL))
-      (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')) (OrderIso.refl _)) :
+    (I : Tower.Iso (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL))
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')) (OrderIso.refl _)) :
     M.Isomorphic M' :=
-  etrsEssInj_of_regEndsMono M M' hM hM' hL hL' (Tower.regEndsMono_of_le_two _ hn) I
+  etrsConserv_of_regEndsMono M M' hM hM' hL hL' (Tower.regEndsMono_of_le_two _ hn) I
 
-/-- **Essential injectivity of `ETrs` for open `n`-meshes** (DD Prop 4.2.22 over the point, open
+/-- **conservativity of `ETrs` for open `n`-meshes** (DD Prop 4.2.22 over the point, open
 case): open `n`-meshes with singular limits and isomorphic fundamental trusses are isomorphic.
 Both are isomorphic to the mesh realization of the fundamental truss of the second. -/
-theorem etrsEssInjOpen (n : ℕ) : ETrsEssInjOpen n := by
+theorem etrsConservOpen (n : ℕ) : ETrsConservOpen n := by
   intro M M' hM hM' hL hL' ⟨I⟩
   have hB := MeshTower.isBundleTower_of_isOpenTower hM
   have hB' := MeshTower.isBundleTower_of_isOpenTower hM'
-  set U := (ETrsGen M' (MeshTower.hasFund_of_isOpenTower hM' hL')).reBase
+  set U := (ETrsGen M' (MeshTower.hasEntrBundles_of_isOpenTower hM' hL')).reBase
     (B' := PartOrd.of PUnit.{1}) pointModel.{0, 0, 0}.fposIso.symm
   have hU : U.IsOpen := Tower.isOpen_reBase _ _ (isOpen_ETrsGen M' hM' _)
   have e : ∀ {α β : FPos pointStrat.{0, 0} ≃o PUnit.{1}}, α = β :=

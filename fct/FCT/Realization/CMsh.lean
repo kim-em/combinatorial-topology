@@ -508,7 +508,7 @@ variable (p hc M) in
 stage): over the cellular models, the fundamental poset of the total stratification is `E`, its
 projection is `p`, frame orders are heights and dimensions are parities. -/
 def realIsoOver :
-    ((realStage p hc M).fundBundle isClosedBundle_realStage).IsoOver p M.fposIso where
+    ((realStage p hc M).entrBundle isClosedBundle_realStage).IsoOver p M.fposIso where
   toOrderIso := (realCellModel p hc M).fposIso
   proj_apply e := by
     change p.proj ((realCellModel p hc M).cell e) = M.cell _

@@ -239,7 +239,7 @@ theorem IsClosedBundle.isRegularCellStrat [T2Space B] (hF : F.IsClosedBundle)
     (hB : IsRegularCellStrat σ) : IsRegularCellStrat F.tot :=
   ⟨fun _ ht ↦ IsRegularCell.of_image_val (isClosed_total_of_closed hF.1 hF.2)
     (hF.isRegularCell hB.isRegularCell ht),
-    hF.1.isFrontierConstructible_of_closed hF.hasSingularLimits hF.2 hB.frontier⟩
+    hF.1.isBoundaryConstructible_of_closed hF.hasSingularLimits hF.2 hB.frontier⟩
 
 end MeshFamily
 

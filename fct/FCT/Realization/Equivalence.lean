@@ -10,11 +10,11 @@ combinatorial topology*, Thm 4.2.1, AMS numbering), in its 1-categorical shadow.
 
 * **`FCT.Mesh.isClosed_ETrs`**: the fundamental truss of a closed `n`-mesh is a closed `n`-truss.
 * **`FCT.Mesh.MeshTrussEquivClosed`**: `ETrs` is essentially surjective (`ETrsEssSurjClosed`),
-  essentially injective (`ETrsEssInjClosed`, Prop 4.2.22) and full on singular maps
+  conservative (`ETrsConservClosed`, Prop 4.2.22) and full on singular maps
   (`ETrsFullClosed`) on closed `n`-meshes.
 * **`FCT.Mesh.etrsEssSurjClosed`**: essential surjectivity, by the mesh realization `CMsh`.
 
-Essential injectivity and fullness are stated, not proved. The `∞`-categorical content of the
+conservativity and fullness are stated, not proved. The `∞`-categorical content of the
 theorem (contractible fibres of the maps of mapping spaces) is not formalized.
 -/
 
@@ -56,7 +56,7 @@ namespace MeshFamily
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (IsEntrAntisymm σ)]
   {F : MeshFamily σ}
 
-/-- **The fibres of the fundamental truss bundle of a closed 1-mesh bundle are closed.** -/
+/-- **The fibres of the entrance path truss bundle of a closed 1-mesh bundle are closed.** -/
 theorem isClosed_fibStr (hF : F.IsClosedBundle) (x : FPos σ) : (F.fibStr x).IsClosed := by
   intro a ha
   obtain ⟨b, hb⟩ := x.2
@@ -102,9 +102,9 @@ def ETrsEssSurjClosed (n : ℕ) : Prop :=
     ∃ (M : NMesh n) (hM : M.IsClosedTower), Nonempty (Tower.Iso (ETrs M hM) T
       pointModel.{0, 0, 0}.fposIso)
 
-/-- **Essential injectivity** of `ETrs` on closed `n`-meshes (DD Prop 4.2.22 over the point):
+/-- **conservativity** of `ETrs` on closed `n`-meshes (DD Prop 4.2.22 over the point):
 closed `n`-meshes with isomorphic fundamental trusses are isomorphic. -/
-def ETrsEssInjClosed (n : ℕ) : Prop :=
+def ETrsConservClosed (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsClosedTower) (hM' : M'.IsClosedTower),
     Nonempty (Tower.Iso (ETrs M hM) (ETrs M' hM') (OrderIso.refl _)) → M.Isomorphic M'
 
@@ -114,8 +114,8 @@ weak faithfulness (DD §4.2.3); the contractibility of the fibres of the map of 
 not formalized. -/
 def ETrsFullClosed (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsClosedTower) (hM' : M'.IsClosedTower)
-    (c : (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-      (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id), c.IsSingular →
+    (c : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+      (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id), c.IsSingular →
     ∃ h : M.Hom M' (StratMap.id pointStrat), ETrsGen.map _ _ h = c
 
 /-- **The weak equivalence of meshes and trusses, closed case** (DD Thm 4.2.1), in its
@@ -123,7 +123,7 @@ def ETrsFullClosed (n : ℕ) : Prop :=
 (`isClosed_ETrs`, `ETrsGen.map_id`, `ETrsGen.map_comp`) is essentially surjective, essentially
 injective, and full on singular maps. -/
 def MeshTrussEquivClosed (n : ℕ) : Prop :=
-  ETrsEssSurjClosed n ∧ ETrsEssInjClosed n ∧ ETrsFullClosed n
+  ETrsEssSurjClosed n ∧ ETrsConservClosed n ∧ ETrsFullClosed n
 
 /-- **`ETrs` is essentially surjective on closed `n`-meshes**, by the mesh realization
 (DD Obs 4.2.62). -/

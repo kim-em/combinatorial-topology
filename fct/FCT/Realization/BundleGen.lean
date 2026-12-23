@@ -7,7 +7,7 @@ public import FCT.Realization.Tower
 /-!
 # Truss bundles from generating steps
 
-Two combinatorial lemmas used to build the fundamental truss bundle of a 1-mesh bundle
+Two combinatorial lemmas used to build the entrance path truss bundle of a 1-mesh bundle
 (DD Constr 4.2.11; `docs/ReferenceResults.md` row DD6).
 
 * **`FCT.Truss.isBordism_of_generators`**: let `p : E → B` be a monotone map of posets with

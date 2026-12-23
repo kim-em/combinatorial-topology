@@ -1,7 +1,7 @@
 module
 
 public import FCT.Realization.HomLift
-public import FCT.Realization.EssInjTower
+public import FCT.Realization.ConservativityTower
 public import FCT.Realization.Equivalence
 
 /-!
@@ -110,7 +110,7 @@ stratum. -/
 theorem Hom.labEq_of_map_eqv : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] →
     {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {T : MeshTower n σ} →
-    {T' : MeshTower n σ'} → (hT : T.HasFund) → (hT' : T'.HasFund) → {f g : StratMap σ σ'} →
+    {T' : MeshTower n σ'} → (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) → {f g : StratMap σ σ'} →
     {h : T.Hom T' f} → {k : T.Hom T' g} → (ETrsGen.map hT hT' h).Eqv (ETrsGen.map hT hT' k) →
     h.LabEq k
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
@@ -179,10 +179,10 @@ stratum; lifting the constant homotopy of the base map (`exists_lift`) contracts
 any of its points within the fibre. -/
 theorem contractibleSpace_singFib [LocallyCompactSpace B] (hT : T.IsClosedTower)
     (hT' : T'.IsClosedTower) (hC : T.HasCells.{u, v, w})
-    (c : (ETrsGen T (T.hasFund_of_isClosedTower hT)).Hom
-      (ETrsGen T' (T'.hasFund_of_isClosedTower hT')) f.fpos)
+    (c : (ETrsGen T (T.hasEntrBundles_of_isClosedTower hT)).Hom
+      (ETrsGen T' (T'.hasEntrBundles_of_isClosedTower hT')) f.fpos)
     (hne : (SingFib _ _ c).Nonempty) : ContractibleSpace (SingFib _ _ c) := by
-  set X := SingFib (T.hasFund_of_isClosedTower hT) (T'.hasFund_of_isClosedTower hT') c
+  set X := SingFib (T.hasEntrBundles_of_isClosedTower hT) (T'.hasEntrBundles_of_isClosedTower hT') c
   obtain ⟨e₀, he₀⟩ := hne
   let x₀ : X := ⟨e₀, he₀⟩
   choose wit hwit using fun x : X ↦ x.1.2
@@ -263,8 +263,8 @@ contractible** (DD Prop 4.99 and Rmk 4.100): over every singular map of entrance
 fibre is nonempty (`exists_etrsSing_eq`) and contractible, so weakly contractible. -/
 theorem contractibleSpace_singFib_nmesh {n : ℕ} (M M' : NMesh n) (hM : M.IsClosedTower)
     (hM' : M'.IsClosedTower)
-    (c : (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-      (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id) (hc : c.IsSingular) :
+    (c : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+      (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id) (hc : c.IsSingular) :
     ContractibleSpace (MeshTower.SingFib (f := StratMap.id pointStrat) _ _ c) := by
   obtain ⟨e, he⟩ := exists_etrsSing_eq M M' hM hM' c hc
   exact MeshTower.contractibleSpace_singFib hM hM' (M.hasCells hM) c ⟨e, he⟩
@@ -278,8 +278,8 @@ variable {n : ℕ} (M M' : NMesh n) (hM : M.IsClosedTower) (hM' : M'.IsClosedTow
 /-- The singular maps of the entrance path trusses of two closed `n`-meshes, as a discrete space.
 -/
 def SingTrussHom : Type :=
-  {c : (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-    (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id // c.IsSingular}
+  {c : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+    (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id // c.IsSingular}
 
 instance : TopologicalSpace (SingTrussHom M M' hM hM') := ⊥
 
@@ -288,8 +288,8 @@ instance : DiscreteTopology (SingTrussHom M M' hM hM') := ⟨rfl⟩
 /-- The entrance path truss functor on singular maps of closed `n`-meshes, as truss maps over the
 identity. -/
 def etrsSingPt (e : MeshTower.SingHomSp M M' (StratMap.id pointStrat)) :
-    (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-      (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id :=
+    (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+      (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id :=
   MeshTower.etrsSing _ _ e
 
 lemma isSingular_etrsSingPt (e : MeshTower.SingHomSp M M' (StratMap.id pointStrat)) :
@@ -343,7 +343,7 @@ theorem etrsSingMap_homotopyEquiv : ∃ g : C(SingTrussHom M M' hM hM',
       refine continuous_iff_continuousAt.2 fun p ↦ ?_
       set c := φ p.2
       set U := (univ : Set unitInterval) ×ˢ (MeshTower.etrsSing
-        (M.hasFund_of_isClosedTower hM) (M'.hasFund_of_isClosedTower hM')
+        (M.hasEntrBundles_of_isClosedTower hM) (M'.hasEntrBundles_of_isClosedTower hM')
         (f := StratMap.id pointStrat) ⁻¹' {c.1})
       have hU : IsOpen U :=
         isOpen_univ.prod ((MeshTower.isLocallyConstant_etrsSing hM hM').isOpen_fiber _)
