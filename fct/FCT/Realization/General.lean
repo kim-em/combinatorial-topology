@@ -25,7 +25,7 @@ stratified space embedded in `|Δ P|` onto the cells of a set `A ⊆ P`, strata 
   model by `(D, O ∩ q⁻¹ A)` (**`MeshFamily.genCellModel`**).
 * **`isOldPart_stage`**: the old elements of a completed stage are such a set `O`.
 * **`MeshFamily.IsEntrBundle`**, **`MeshFamily.entrBundleGen`**: a 1-mesh family whose formal entrance
-  paths over base arrows are bordisms has a entrance path 1-truss bundle; closed bundles do
+  paths over base arrows are bordisms has an entrance path 1-truss bundle; closed bundles do
   (`MeshFamily.isEntrBundle_of_isClosedBundle`), and so does any family identified with a truss bundle
   through its entrance path posets (**`MeshFamily.EntrIso.isEntrBundle`**, **`EntrIso.isoOver`**).
 * **`entrIso_stageMesh`**: the realization of a general stage is identified with the stage.
@@ -1030,7 +1030,7 @@ universe u v w
 
 namespace MeshTower
 
-/-- Every stage of a mesh tower has a entrance path truss bundle (`MeshFamily.IsEntrBundle`). -/
+/-- Every stage of a mesh tower has an entrance path truss bundle (`MeshFamily.IsEntrBundle`). -/
 def HasEntrBundles : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
     [Fact (IsEntrAntisymm σ)] → MeshTower n σ → Prop
   | 0, _, _, _, _, _, _ => True
@@ -1082,7 +1082,7 @@ def CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {
     ⟨stageMesh p r hri M, CMshGenAux t (p.stageIncl r i hri) (p.stageRetr r)
       (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
 
-/-- Every stage of the realization of a general tower has a entrance path truss bundle. -/
+/-- Every stage of the realization of a general tower has an entrance path truss bundle. -/
 theorem hasEntrBundles_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {C : Type w} →
     [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) → (r : C →o B) →
     (hri : ∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] → {S : Type v} →

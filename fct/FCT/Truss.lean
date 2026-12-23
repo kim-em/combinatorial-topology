@@ -41,6 +41,7 @@ public import FCT.Truss.StratifiedNormalForm
 public import FCT.Truss.StratifiedClosed
 public import FCT.Truss.CoarseningTermination
 public import FCT.Truss.StratifiedEndPres
+public import FCT.Truss.CoarseningPushout
 public import FCT.Truss.SnocClassifier
 public import FCT.Truss.TowerRelabel
 public import FCT.Truss.LowerEmbedding
@@ -112,7 +113,8 @@ descent of stratifications along coarsenings, DD 5.69 part 1 (`FCT.Truss.Stratif
 confluence without termination, the open case of DD 5.69 (`FCT.Truss.StratifiedNormalForm`), with the endpoint-preserving
 normal form of a labelled 1-truss of any endpoint type (`FCT.Truss.StratifiedClosed`), termination of coarsening
 chains over finite bases (`FCT.Truss.CoarseningTermination`), and the terminal endpoint-preserving
-coarsening at every height, DD 5.69 for mixed and closed towers (`FCT.Truss.StratifiedEndPres`); and
+coarsening at every height, DD 5.69 for mixed and closed towers (`FCT.Truss.StratifiedEndPres`), with
+pushouts of endpoint-preserving coarsenings over finite bases, DD 5.71 combinatorially (`FCT.Truss.CoarseningPushout`); and
 the snoc-form classifier of fibrewise-open labelled towers, which determines them up to labelled
 isomorphism, strictly (`FCT.Truss.SnocClassifier`), with relabelling of labelled snoc towers
 along functors (`FCT.Truss.TowerRelabel`), and lower embeddings of snoc towers, along which

@@ -24,7 +24,7 @@ step bordisms of `F` are restrictions of those of `F.compact`:
   its lift in `F`.
 * **`MeshFamily.isBordism_step_of_isBundle`**, generalizing `closureMeets_iff_intRel` and
   `isBordism_step` to open ends; **`MeshFamily.isEntrBundle_of_isBundle`**: every 1-mesh bundle with
-  singular limits has a entrance path 1-truss bundle (`MeshFamily.entrBundleGen`), in particular
+  singular limits has an entrance path 1-truss bundle (`MeshFamily.entrBundleGen`), in particular
   every 1-mesh bundle over a unibranch base (**`isEntrBundle_of_isUnibranch`**, by F2's
   `IsBundle.hasSingularLimits_of_isUnibranch`).
 * **`MeshTower.hasEntrBundles_of_isBundleTower`**: `ETrsGen` applies to mesh bundle towers whose stages
