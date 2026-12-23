@@ -428,6 +428,7 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
       protocol: PROTOCOL_VERSION, goals: props.goals, marker: props.marker, goalIndex: sel.goal,
       fingerprint: g.fingerprint,
       selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire },
+      ...(props.block ? { block: true } : {}),
     }).then(r => {
       if (cancelled) return
       setCands(r.candidates)
@@ -525,7 +526,7 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
           <button data-testid="palette-cupcap" disabled={busy}
             title="insert a cup and a cap (a snake) on the selected strand, pairing it with a dual"
             onClick={() => apply({ kind: 'cupcap', side: cupCapAt.side, i: cupCapAt.boundary!, j: cupCapAt.boundary!,
-              rule: 0, symm: false, wire: cupCapAt.wire }, cupCapAt.goal)}>cup/cap</button>
+              rule: 0, symm: false, wire: cupCapAt.wire }, cupCapAt.goal, props.block)}>cup/cap</button>
           {cands && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.8 }}>
             {cupCaps.length === 0 ? 'no dual of this strand' :
               `${cupCaps.length} pairing${cupCaps.length === 1 ? '' : 's'} below`}</span>}

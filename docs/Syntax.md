@@ -642,14 +642,35 @@ The marker proves nothing, so a block with the marker checks exactly when it che
 While the cursor is on the marker, the InfoView shows the diagram editor (`DiagramPanel`) on
 the block's goal at that step, with `block` set in its props. The palette is the marker's
 rules, as written, followed by the laws of the template registry (`ruleTable`). The panel
-offers only the checked candidates that have a block step (`EditAction.toBlockStep`):
+offers only the checked candidates that have a block step: on monoidal and bicategory goals
 `side exchange at i..i+1`, `side apply ←? r at i..j` and the pattern-directed `side apply ←? r`
-(no chosen occurrence), on monoidal and bicategory goals. A rule that is not an identifier is
-written in parentheses, `(r)`. The other checked candidates are counted under the list; they
-need a tactic line outside the block. `close` is not offered, since the block already ends with
-a terminal; delete the marker line to finish.
+(no chosen occurrence) (`EditAction.toBlockStep`), and the block commands below. A rule that is
+not an identifier is written in parentheses, `(r)`. The other checked candidates are counted
+under the list; they need a tactic line outside the block. `close` is not offered, since the
+block already ends with a terminal; delete the marker line to finish.
 
-Each candidate is checked as its tactic line (§3), which is what the block lowers the step to.
+`exchange` and `apply` are checked as their tactic line (§3), which is what the block lowers the
+step to. The block commands of §8.4 are run as steps of the block itself, with the block's
+template (the header is read from the server's copy of the document), like the action-mode steps
+below (`blockCandidates`, `blockStepFor?`). A rendering is kept when it leaves the goal of the
+move's tactic line; `whisker` and `reassociate`, which have none, when they check and change the
+goal. The panel requests these with `block: true` (`SuggestParams.block?`).
+
+| Move (selection) | Renderings, in order |
+|---|---|
+| insertion on a strand at the cut below layer `b` (an inverse pair, a unit law, a marker rule with a structural side; also the cup/cap entry) | `side insert ←? r below (t)` for layer `b`, then `side insert ←? r above (t)` for layer `b+1` |
+| the same insertion, when its rule is a law of the registry | `side insert_unit below (t)` / `above (t)`, with `#k` when several unit laws fit |
+| a rewrite by `← r` (range or pattern), beside `side apply ← r` | `side fold r`, `side fold r at i..j` |
+| any selection | `whisker` |
+| any selection on `side` | `side reassociate` (`side reassociate action` over an action) |
+
+A layer `t` is named by its atom, then by its displayed factor with its whiskering
+(`select/ambiguous` when the name is not unique, and the next rendering is tried). `focus`,
+`slice` and `convolution inverses` open nested steps and are not offered. Example (harness
+fixture `widget/test/fixtures/BlockR1.lean`, replay `Tests/Widget/ReplayBlockR1.lean`): R1 from
+the panel alone, `lhs insert ← (Iso.hom_inv_id (β_ X (𝟙_ C))) below ((β_ X (𝟙_ C)).hom)`,
+`lhs fold BraidedMonoidal.hexagon_forward`, the naturality rule of the marker, and
+`lhs apply Iso.hom_inv_id`.
 
 A rule candidate that does not check is not dropped silently. When it is a near miss (a marker
 rule that does not elaborate in the goal's context, or a rule whose source has as many layers as
@@ -665,7 +686,11 @@ diagnosis of the rule against the selection, layer by layer:
 | over an action, a layer `c ⊴ₗ t` whose `t` unifies but whose strand `c` does not | `select/no-match` | R4: `` … layer 3, `A ⊴ₗ γ`, acts with `A` on the strand, where the source needs `B` `` |
 | all atoms unify, one at another relative wire | `type/port` | R6: `` `HopfObj.antipode_left A` expects port 1 of `𝒮` at wire 1, found wire 2 `` |
 | a Prop hypothesis of the rule left open | `rule/side-condition` | `side condition of {rule} not discharged: {goal}` |
+| on a strand, a marker rule with a structural side whose other side the wires do not determine | `select/ambiguous` | `` `← Iso.hom_inv_id` does not determine what to insert here: the wires do not fix its metavariables; supply its arguments explicitly `` (`widget/test/fixtures/BlockR1.lean`) |
 
+An insertion on a strand is a near miss when the marker rule has a structural side (no layers);
+inside a block, an insertion that does not fit is explained by its `insert` step's own error
+(`` the target of {r} does not fit below layer {k} ``).
 Otherwise the code is the one the check's error names, or the one its text describes. The
 diagnosis never edits the source, and `rpcPrepareEdit` checks every step again and refuses one
 that does not check.
@@ -691,7 +716,7 @@ offered on a range of action layers are the marker's, then the registered laws t
 checks by the action rewrite `rwA`; inside a scalar, the registered laws that rewrite the
 selected layers of `φ`. Example (`Tests/Demos/EditBlockR4.lean`, harness fixture
 `widget/test/fixtures/BlockR4.lean`): selecting rhs layer 3 of `mul_smul` offers
-`rhs exchange f past (A ⊴ₗ γ)`.
+`rhs exchange f past (A ⊴ₗ γ)` and `rhs reassociate action`.
 Insert writes the step as a new line above the marker, at the marker's indentation, so the
 marker then shows the goal after the inserted step. Example (`Tests/Demos/EditBlockR3.lean`):
 

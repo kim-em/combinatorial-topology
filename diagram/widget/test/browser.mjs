@@ -574,6 +574,52 @@ async function main() {
     log(`✓ R1 rebuilt by gestures, no errors: ${ir1Lines.join(' · ')}`)
     assert.equal(ir1Lines.length, 5, 'insert, hexagon, naturality, cancel, close')
 
+    // ---- R1 rebuilt inside a conventional block: the block commands of PLAN §8.4 ----
+    console.log('R1 inside a conventional block (insert, fold, whisker, insert_unit)')
+    const br1 = await startDoc(join(here, 'fixtures', 'BlockR1.lean'))
+    const dropMarker1 = async () => {
+      await ed.setText(br1.uri, br1.text.replace(/\n *diagram\?[^\n]*/, ''))
+      if (br1.text.includes('diagram?')) await show(br1, 'diagram?')
+    }
+    await node('lhs', 1).waitFor({ timeout: 180000 })
+    await pickStrand('lhs', 1, 0)
+    await panel.locator('[data-testid=block-note]').waitFor({ timeout: 120000 })
+    assert.equal(await panel.locator('ul.diagram-candidates button:not([data-block])').count(), 0,
+      'inside a block every Insert button inserts a block step')
+    // the marker's unapplied `Iso.hom_inv_id` is explained, greyed out, with no Insert button
+    {
+      const rj = panel.locator('[data-testid=rejected] li.diagram-rejected-move[data-kind=insert]')
+      await rj.first().waitFor({ timeout: 120000 })
+      assert.equal(await rj.first().getAttribute('data-code'), 'select/ambiguous')
+      assert.match(await rj.first().textContent(), /lhs insert ← Iso\.hom_inv_id below .*does not determine what to insert here/)
+      log('✓ rejected insertion shown:', (await rj.first().textContent()).slice(0, 120))
+    }
+    await accept(br1, 'lhs insert ← (Iso.hom_inv_id (β_ X (𝟙_ C))) below ((β_ X (𝟙_ C)).hom)', 'block')
+    await node('lhs', 3).waitFor({ timeout: 120000 })
+    await select('lhs', 1, 2)
+    await accept(br1, 'lhs fold BraidedMonoidal.hexagon_forward', 'block')
+    await select('lhs', 1, 1)
+    await accept(br1, 'lhs apply ← (BraidedCategory.braiding_naturality_right X (λ_ (𝟙_ C)).hom)', 'block')
+    await select('lhs', 1, 2)
+    await accept(br1, 'lhs apply Iso.hom_inv_id', 'block')
+    await page.screenshot({ path: join(outDir, 'block-r1.png'), fullPage: true })
+    await dropMarker1()
+    await node('lhs', 2).waitFor({ timeout: 180000 })
+    await select('lhs', 1, 1)
+    await accept(br1, 'whisker', 'block')
+    await select('lhs', 1, 2)
+    await accept(br1, 'lhs apply MonoidObject.one_mul', 'block')
+    await dropMarker1()
+    await node('lhs', 1).waitFor({ timeout: 180000 })
+    await pickStrand('lhs', 0, 0)
+    await accept(br1, 'lhs insert_unit above (S) #4', 'block')
+    await dropMarker1()
+    await ed.settle(br1.uri)
+    assert.deepEqual(lean.errors(br1.uri), [])
+    const replayB1 = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayBlockR1.lean'), 'utf8')
+    assert.ok(replayB1.endsWith(br1.text.split('\n').filter(l => !l.includes('-- editor only')).join('\n')))
+    log('✓ clicking "Insert step" produced exactly Tests/Widget/ReplayBlockR1.lean')
+
     // ---- the reader's replacement of a block by a checked diagram-tactic script ----
 
     // ---- several goals: parallel panes ----

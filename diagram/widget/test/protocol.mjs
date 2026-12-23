@@ -57,7 +57,7 @@ class Doc {
       : sel
     const r = await this.call(panel.pos, NS + 'rpcSuggest', {
       protocol: P, goals: panel.goals, marker: panel.marker, goalIndex: 0, fingerprint: g.fingerprint,
-      selection,
+      selection, ...(block ? { block: true } : {}),
     })
     const text = c => block ? c.block : c.result.tactic
     const c = r.candidates.find(c => text(c) === tactic)
@@ -216,6 +216,17 @@ async function blockR3(lean) {
     block: true,
   }), '`close` as a block step')
   log('✓ candidates carry their block steps:', JSON.stringify(blocks))
+  {
+    // beside `apply ← r` the block offers `fold r` (the §8.4 sketch's form), checked as a step
+    const rf = await doc.call(p0.pos, NS + 'rpcSuggest', {
+      protocol: P, goals: p0.goals, marker: p0.marker, goalIndex: 0, fingerprint: s0.goals[0].fingerprint,
+      selection: { side: 'lhs', layers: [1, 2, 4] }, block: true,
+    })
+    const bs = rf.candidates.map(c => c.block)
+    assert.ok(bs.includes('lhs apply ← (IsComonHom.hom_comul f)') && bs.includes('lhs fold (IsComonHom.hom_comul f)'),
+      JSON.stringify(bs))
+    log('✓ `fold` beside `apply ←`:', JSON.stringify(bs))
+  }
   await doc.step({ side: 'lhs', layers: [1, 2, 4] }, 'lhs apply ← (IsComonHom.hom_comul f)', true)
   await doc.step(['lhs', 2, 4], 'lhs apply (HopfObj.antipode_left B)', true)
   await doc.step(['lhs', 1, 2], 'lhs apply (IsComonHom.hom_counit f)', true)
@@ -281,8 +292,85 @@ async function blockR4(lean) {
     protocol: P, goals: pd.goals, marker: pd.marker, goalIndex: 0, fingerprint: sd.goals[0].fingerprint,
     selection: { side: 'rhs', layers: [3] },
   })
-  assert.deepEqual(rd.candidates.map(c => c.block), ['rhs exchange f past (A ⊴ₗ γ)'])
-  log('✓ EditBlockR4: rhs layer 3 offers the block step', rd.candidates[0].block)
+  // and the §8.4 sketch's `reassociate action`, a block step with no tactic line
+  assert.deepEqual(rd.candidates.map(c => c.block), ['rhs exchange f past (A ⊴ₗ γ)', 'rhs reassociate action'])
+  log('✓ EditBlockR4: rhs layer 3 offers the block steps', rd.candidates.map(c => c.block).join(', '))
+}
+
+/** R1 and two smaller goals rebuilt in conventional blocks from the panel alone, with the block
+ * commands of PLAN §8.4: `insert` on a strand, `fold`, `whisker`, `insert_unit … #k`. */
+async function blockR1(lean) {
+  console.log('R1 inside a conventional block (insert, fold, whisker, insert_unit)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'BlockR1.lean'))
+  await doc.open()
+  const suggest = async (selection) => {
+    const p = await doc.panelAt('diagram?')
+    assert.equal(p.block, true, 'the marker inside the block says so')
+    const s = await doc.scene(p)
+    const r = await doc.call(p.pos, NS + 'rpcSuggest', {
+      protocol: P, goals: p.goals, marker: p.marker, goalIndex: 0, fingerprint: s.goals[0].fingerprint,
+      selection, block: true,
+    })
+    return { p, s, r }
+  }
+  const strand = { side: 'lhs', layers: [], boundary: 1, wire: 0 }
+  {
+    const { p, s, r } = await suggest(strand)
+    const inserts = r.candidates.filter(c => c.action.kind === 'insert').map(c => c.block)
+    assert.equal(inserts[0], 'lhs insert ← (Iso.hom_inv_id (β_ X (𝟙_ C))) below ((β_ X (𝟙_ C)).hom)',
+      JSON.stringify(inserts))
+    assert.equal(r.candidates.find(c => c.block === inserts[0]).result.tactic,
+      'diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] at 1 wire 0', 'checked against its tactic line')
+    assert.ok(!r.candidates.some(c => c.block === 'whisker'), 'no strand passes beside every layer')
+    log('✓ the strand offers', inserts.length, 'insert steps, first', inserts[0])
+    // the marker's unapplied `Iso.hom_inv_id` is a rejected near miss, explained and never inserted
+    const rj = r.rejected.find(x => x.action.kind === 'insert')
+    assert.ok(rj, JSON.stringify(r.rejected))
+    assert.equal(rj.code, 'select/ambiguous')
+    assert.equal(rj.block, 'lhs insert ← Iso.hom_inv_id below ((β_ X (𝟙_ C)).hom)')
+    assert.equal(rj.message, '`← Iso.hom_inv_id` does not determine what to insert here: the wires do not fix its metavariables; supply its arguments explicitly')
+    const before = doc.text
+    await expectReject(doc.call(p.pos, NS + 'rpcPrepareEdit', {
+      protocol: P, docVersion: s.docVersion, goals: p.goals, marker: p.marker, goalIndex: 0,
+      fingerprint: s.goals[0].fingerprint, action: rj.action, block: true,
+    }), 'the rejected insertion')
+    // `whisker` does not apply here: refused before anything is edited
+    await expectReject(doc.call(p.pos, NS + 'rpcPrepareEdit', {
+      protocol: P, docVersion: s.docVersion, goals: p.goals, marker: p.marker, goalIndex: 0,
+      fingerprint: s.goals[0].fingerprint, block: true,
+      action: { kind: 'whisker', side: 'lhs', i: 0, j: 0, rule: 0, symm: false },
+    }), '`whisker` with no outer strand')
+    assert.equal(doc.text, before, 'the source is unchanged')
+    log(`✓ [${rj.code}] ${rj.block}: ${rj.message}`)
+  }
+  await doc.step(strand, 'lhs insert ← (Iso.hom_inv_id (β_ X (𝟙_ C))) below ((β_ X (𝟙_ C)).hom)', true)
+  {
+    const { r } = await suggest({ side: 'lhs', layers: [1, 2] })
+    const blocks = r.candidates.map(c => c.block)
+    assert.ok(blocks.includes('lhs apply ← BraidedMonoidal.hexagon_forward'), JSON.stringify(blocks))
+    log('✓ beside `apply ←` the panel offers `fold`:', blocks.filter(b => b?.includes('fold')).join(', '))
+  }
+  await doc.step(['lhs', 1, 2], 'lhs fold BraidedMonoidal.hexagon_forward', true)
+  await doc.step(['lhs', 1, 1], 'lhs apply ← (BraidedCategory.braiding_naturality_right X (λ_ (𝟙_ C)).hom)', true)
+  await doc.step(['lhs', 1, 2], 'lhs apply Iso.hom_inv_id', true)
+  const dropMarker = async () => { await doc.setText(doc.text.replace(/\n *diagram\?[^\n]*/, '')) }
+  await dropMarker()
+  // whisker: the strand `X` passes beside every layer
+  await doc.step(['lhs', 1, 1], 'whisker', true)
+  await doc.step(['lhs', 1, 2], 'lhs apply MonoidObject.one_mul', true)
+  await dropMarker()
+  // insert_unit: four unit laws of `Bimonoid` fit above `S`; the fourth is the counit law
+  {
+    const { r } = await suggest({ side: 'lhs', layers: [], boundary: 0, wire: 0 })
+    const units = r.candidates.filter(c => c.action.kind === 'insertUnit').map(c => c.block)
+    assert.deepEqual(units, [1, 2, 3, 4].map(k => `lhs insert_unit above (S) #${k}`))
+    log('✓ insert_unit candidates:', units.join(', '))
+  }
+  await doc.step({ side: 'lhs', layers: [], boundary: 0, wire: 0 }, 'lhs insert_unit above (S) #4', true)
+  await dropMarker()
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  assert.ok(!/ at \d/.test(doc.text.split('theorem')[1]), 'no positional ranges in the script')
+  await checkReplay(lean, doc, 'BlockR1')
 }
 
 async function reader(lean) {
@@ -357,7 +445,18 @@ async function demos(lean) {
       selection: { side, layers },
     })
     return { doc, p, g, labels: g.sides.map(sd => sd.layers.map(l => l.label)),
-             tactics: r.candidates.map(c => c.result.tactic), blocks: r.candidates.map(c => c.block) }
+             tactics: r.candidates.map(c => c.result.tactic), blocks: r.candidates.map(c => c.block),
+             rejected: r.rejected ?? [] }
+  }
+  /** The rejected move whose line mentions `rule`: its code and message, as the panel shows them
+   * (greyed out, with no Insert button). */
+  const rejectedFor = (o, rule, code, message) => {
+    const rj = o.rejected.find(x => x.tactic.includes(rule))
+    assert.ok(rj, `no rejected ${rule}: ${JSON.stringify(o.rejected)}`)
+    assert.equal(rj.code, code, JSON.stringify(rj))
+    assert.equal(rj.message, message)
+    log(`✓ rejected [${rj.code}] ${(o.p.block && rj.block) || rj.tactic}: ${rj.message}`)
+    return rj
   }
   // R3, tactic marker: select Δ, 𝒮, μ (layers 2..4)
   const e3 = await offers('EditR3', 'diagram? [HopfObj', [2, 3, 4])
@@ -366,6 +465,7 @@ async function demos(lean) {
   assert.equal(e3.tactics[0], 'diagram_rw lhs [HopfObj.antipode_left B]')
   assert.ok(!e3.tactics.some(t => t.includes('antipode_right')), 'the swapped port is not offered')
   log('✓ EditR3: layers 2..4 offer', e3.tactics[0], '(not antipode_right)')
+  rejectedFor(e3, 'antipode_right', 'type/port', '`HopfObj.antipode_right B` expects port 1 of `𝒮` at wire 2, found wire 1')
   // R3, block marker: the same selection offers the block step
   const b3 = await offers('EditBlockR3', 'diagram? [HopfObj', [2, 3, 4])
   assert.equal(b3.p.block, true)
@@ -383,6 +483,7 @@ async function demos(lean) {
   assert.equal(e6.tactics[0], 'diagram_rw lhs [HopfObj.antipode_right A]')
   assert.ok(!e6.tactics.some(t => t.includes('antipode_left')), 'the swapped port is not offered')
   log('✓ EditR6: layers {1, 3, 4} offer', e6.tactics[0], '(not antipode_left)')
+  rejectedFor(e6, 'antipode_left', 'type/port', '`HopfObj.antipode_left A` expects port 1 of `𝒮` at wire 1, found wire 2')
   // R7 antipode_comul₂, block marker: ctrl-click Δ, 𝒮, μ of `p₂ S q₁` (layers 3, 4, 6)
   const e7 = await offers('EditR7', 'diagram? [HopfObj', [3, 4, 6])
   assert.equal(e7.p.block, true)
@@ -390,6 +491,7 @@ async function demos(lean) {
   assert.equal(e7.blocks[0], 'lhs apply (HopfObj.antipode_right A)')
   assert.ok(!e7.tactics.some(t => t.includes('antipode_left')), 'the swapped port is not offered')
   log('✓ EditR7: layers {3, 4, 6} offer the block step', e7.blocks[0], '(not antipode_left)')
+  rejectedFor(e7, 'antipode_left', 'type/port', '`HopfObj.antipode_left A` expects port 1 of `𝒮` at wire 1, found wire 2')
   // braided module, the R5 pane: f (rhs layer 3) and the crossing (layer 5) offer the naturality
   // step; g (layer 2) and the crossing offer the other one
   const m5 = await offers('EditBraidedModule', 'diagram? [braiding', [3, 5], 'rhs')
@@ -405,7 +507,10 @@ async function demos(lean) {
   assert.deepEqual(ma.labels[0], ['μ', 'f ⊗ₘ g', 'γ'])
   assert.deepEqual(ma.labels[1], ['(αₗ (A ⊗ B) (A ⊗ B) X).hom', 'f ⊗ₘ g', 'f ⊗ₘ g', 'γ', 'γ'])
   assert.equal(ma.tactics[0], 'action_rw rhs [ModObj.assoc_flip X] at 4 5')
-  log('✓ EditBraidedModule (action pane): rhs 4..5 offer', ma.tactics[0])
+  // the marker is a step of an action block: the panel offers the block step
+  assert.equal(ma.p.block, true)
+  assert.equal(ma.blocks[0], 'rhs apply (ModObj.assoc_flip X)')
+  log('✓ EditBraidedModule (action pane): rhs 4..5 offer', ma.tactics[0], 'as the block step', ma.blocks[0])
   // the typed invalid edits (swapped antipode ports; a law before its exchange): coded errors at
   // the typed line, and the panel's file is otherwise unchanged
   const invalid = async ({ doc }, line, typed, want) => {
@@ -861,7 +966,7 @@ try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
-  const parts = { r3, r4, r1, r3p, blockR3, blockR4, demos, reader, replace, view, iedit, imoves, ismooth,
+  const parts = { r3, r4, r1, r3p, blockR3, blockR4, blockR1, demos, reader, replace, view, iedit, imoves, ismooth,
     rejected, registryR4 }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')

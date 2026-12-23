@@ -52,6 +52,9 @@ laws whose index keys occur in the selection.  Every candidate is still elaborat
 | `scalarRewrite` | layers `i..j` inside scalar `k`, rule | `action_scalar_rw s [r] at k i j` |
 | `scalarExchange` | layer `i` inside scalar `k` | `action_scalar_exchange s at k i` |
 | `close` | — | `diagram_close` / `action_close` |
+| `fold` | as `rewrite` (`i = 0`: as `pattern`), `symm` set | the same `diagram_rw`; block step `side fold r` |
+| `insertUnit` | as `insert` | the same `diagram_insert`; block step `side insert_unit … #k` |
+| `whisker`, `reassociate` | — | none: block steps only ("Block commands in a monoidal block") |
 
 **Insertion rules (U4).**  At a cut or strand, the marker rules are tried as insertions first, then
 the registry's insertion rules of that cut (`Diagram.Tactic.Template.insertionsAt`: laws read with
@@ -72,15 +75,18 @@ and `ᘁX` from `[RigidCategory C]`).  A strand with no cup/cap pair is refused 
 `EditAction.toBlockStep` renders the same action as a step of a conventional `diagram` block
 (`Diagram.Tactic.Block`, `docs/Syntax.md`): `side exchange at i..i+1`, `side apply ←? r at i..j`,
 `side apply ←? r` (pattern, first occurrence only) and `close`; `blockScript` assembles a whole
-block `diagram conventional using T …`.  Kinds outside the block grammar (`rewriteSet`, `slide`
-through a crossing, `insert`, `pattern` with `occ`/`including`, the action fragment) are refused, so
-a script that needs them keeps the tactic-line form.
+block `diagram conventional using T …`.  Kinds outside its grammar (`rewriteSet`, `slide`
+through a crossing, `pattern` with `occ`/`including`, the action fragment) are refused, so a
+script that needs them keeps the tactic-line form; `insert` and the other block commands need
+the goal and are rendered by `monoidalBlockSteps`.
 
 **The marker inside a block.**  Written as a step of a `diagram conventional` block, the marker
 (`diagramBlockMarker`, an extension step of `Diagram.Tactic.Block`) shows the same panel on the
 block's current goal, and the panel's Insert button then writes `toBlockStep`'s line (each
-candidate carries it as `Candidate.block?`).  The step is checked as its tactic line, which is
-what the block lowers it to.  `close` has no block step there: the block already ends with it,
+candidate carries it as `Candidate.block?`).  An `exchange` or `apply` step is checked as its
+tactic line, which is what the block lowers it to; the block commands of PLAN §8.4 (`insert`,
+`insert_unit`, `fold`, `whisker`, `reassociate`) are run as steps of the block itself
+(`blockCandidates`, "Block commands in a monoidal block" below).  `close` has no block step there: the block already ends with it,
 so the user deletes the marker line to finish.  In an action block the block step is instead
 found among several renderings of the move, each run as a step of the block itself
 (`actionBlockStep?`, "Block steps over an action" below).
@@ -155,7 +161,8 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
       throw s!"`{what}` is only available for monoidal and bicategory goals"
   let range : Except String Unit := do
     unless 1 ≤ a.i ∧ a.i ≤ a.j do throw s!"bad layer range {a.i}..{a.j}"
-  match a.kind with
+  -- `insert_unit` lowers to the insertion of the unit law it picks
+  match (if a.kind == "insertUnit" then "insert" else a.kind) with
   | "exchange" =>
     unless 1 ≤ a.i do throw "layer indices start at 1"
     return s!"{pre}_exchange {a.side} at {a.i}"
@@ -199,6 +206,15 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     return s!"action_scalar_exchange {a.side} at {k} {a.i}"
   | "close" => return s!"{pre}_close"
   | "cupcap" => throw "a cup/cap pair is resolved against its goal (`planAction`)"
+  -- the block commands of PLAN §8.4 that lower to a tactic line: `fold r` is the rewrite by
+  -- `← r` (a selected range, or the pattern's unique occurrence when `i = 0`)
+  | "fold" =>
+    monoidalOnly "fold"
+    if a.i == 0 then return s!"diagram_rw {a.side} [{← rule}]"
+    range
+    return s!"diagram_rw {a.side} [{← rule}] at {a.i} {a.j}"
+  | "whisker" | "reassociate" =>
+    throw s!"`{a.kind}` is a step of a conventional block only (the marker inside a block)"
   | k => throw s!"unknown action kind '{k}'"
 
 /-- A rule text as a rule of the block grammar: an identifier as is, anything else in
@@ -231,6 +247,12 @@ def EditAction.toBlockStep (a : EditAction) (mode : String) (rules : Array Strin
       throw "a chosen occurrence has no step in the block grammar; use the tactic line"
     return s!"{a.side} apply {← rule}"
   | "close" => return "close"
+  | "fold" =>
+    let some r := rules[a.rule]? | throw s!"no rule number {a.rule} in the palette"
+    let r := (if a.symm then "" else "← ") ++ blockRuleText r
+    return if a.i == 0 then s!"{a.side} fold {r}" else s!"{a.side} fold {r} at {sel a.i a.j}"
+  | "whisker" => return "whisker"
+  | "reassociate" => return s!"{a.side} reassociate"
   | k => throw s!"`{k}` has no step in the conventional block grammar; use the tactic line"
 
 /-- A conventional block `diagram conventional using T` with the given steps, the steps indented
@@ -411,11 +433,11 @@ def cupCapUnlicensed (g : MVarId) (side : String) (b n : Nat) : MetaM String := 
 
 end Registry
 
-/-- The tactic line for `a` on goal `g`, checked.  Fails (as `Except.error`) if the action is
-not in the vocabulary, the rule index is wrong, or the step does not elaborate. -/
-def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
-    TermElabM (Except String CheckResult) := do
-  let mode ← goalMode g
+/-- An insertion as the server checks it: a cup/cap pair (`cupcap`) resolved to the `insert` of
+its rule, and the rule table extended by the insertion rules of the cut when the rule index is
+past it (`insertionTable`). -/
+def resolveInsert (g : MVarId) (mode : String) (rules : Array String) (a : EditAction) :
+    MetaM (Except String (EditAction × Array String)) := do
   -- a cup/cap pair is the `rule`-th cup/cap insertion on the strand (`cupCapRules`), or refused
   -- as `rule/unlicensed` if the strand has none
   let mut a := a
@@ -430,10 +452,20 @@ def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
       | return .error "the cup/cap pair is not an insertion rule of its cut"
     a := { a with kind := "insert", rule := rules.size + k, symm := r.symm, wire? := some r.left }
   -- an `insert` past the table refers to the insertion rules of its cut (`insertionTable`)
-  let rules ← if a.kind == "insert" && a.rule ≥ rules.size &&
+  let rules ← if (a.kind == "insert" || a.kind == "insertUnit") && a.rule ≥ rules.size &&
       (mode == "monoidal" || mode == "bicategory") then
       pure (rules ++ insertionTexts (← insertionTable g a.side a.i))
     else pure rules
+  return .ok (a, rules)
+
+/-- The tactic line for `a` on goal `g`, checked.  Fails (as `Except.error`) if the action is
+not in the vocabulary, the rule index is wrong, or the step does not elaborate. -/
+def planAction (g : MVarId) (rules : Array String) (a : EditAction) :
+    TermElabM (Except String CheckResult) := do
+  let mode ← goalMode g
+  let (a, rules) ← match ← resolveInsert g mode rules a with
+    | .ok r => pure r
+    | .error e => return .error e
   match a.toTactic mode rules with
   | .error e => return .error e
   | .ok text =>
@@ -788,6 +820,19 @@ def diagnoseRule (g : MVarId) (mode : String) (rules : Array String) (a : EditAc
     | return if marker then some { code := "goal/not-equation", message := s!"{rule} is not an equation" }
       else none
   let l := if a.symm then rhs else lhs
+  -- an insertion: a near miss when the rule's source has no layers (it is an insertion that does
+  -- not fit there); the code is read off the check's error
+  if a.kind == "insert" then
+    let l ← instantiateMVars l
+    let n ← if l.isAppOfArity ``CategoryTheory.CategoryStruct.id 3 then pure 0 else
+      try pure (← Diagram.Conventional.reifyPattern l).size catch _ => pure 1
+    unless n == 0 do return none
+    -- a rule whose inserted side is not determined by the cut
+    if (raw.splitOn "uninstantiated metavariables").length > 1 then
+      return some { code := "select/ambiguous", message :=
+        s!"{rule} does not determine what to insert here: the wires do not fix its metavariables; \
+          supply its arguments explicitly" }
+    return some (classifyError a.kind raw)
   let (lS, rS) ← Diagram.Tactic.goalSides g
   let side := if a.side == "rhs" then rS else lS
   let found ← match a.kind, mode with
@@ -954,7 +999,8 @@ def suggestAll (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
   let mut failed : Array (EditAction × String × String) := #[]
   let mut tried : Array (Nat × Bool) := #[]
   for (a, r?) in all do
-    unless a.kind == "rewrite" || a.kind == "rewriteSet" || a.kind == "scalarRewrite" do continue
+    unless a.kind == "rewrite" || a.kind == "rewriteSet" || a.kind == "scalarRewrite" ||
+      (a.kind == "insert" && a.rule < nMarker) do continue
     let some (.error e) := r? | continue
     let .ok text := a.toTactic mode rules | continue
     if okRules.contains (a.rule, a.symm) || tried.contains (a.rule, a.symm) then continue
@@ -1041,9 +1087,9 @@ def parseBlockHeader (env : Environment) (hdr : String) :
   return (⟨stx[3]⟩, stx[4].getArgs.map (⟨·⟩))
 
 /-- Run `text` as one step of the conventional block with header `hdr` on `g`, without changing
-the state; the goals it leaves, as displayed in their scenes (`GoalScene.goal`). -/
-def checkBlockStep (g : MVarId) (hdr : Ident × Array Term) (text : String) :
-    TermElabM (Except String (Array String)) := do
+the state; the scenes of the goals it leaves. -/
+def runBlockStep (g : MVarId) (hdr : Ident × Array Term) (text : String) :
+    TermElabM (Except String (Array GoalScene)) := do
   let stx ← match Parser.runParserCategory (← getEnv) `diagramConvStep text "<diagram-widget>" with
     | .ok stx => pure stx
     | .error e => return .error s!"parse error: {e}"
@@ -1056,8 +1102,13 @@ def checkBlockStep (g : MVarId) (hdr : Ident × Array Term) (text : String) :
           discard <| Diagram.Tactic.Block.evalStep cx C? none ⟨stx⟩ false
         Term.synthesizeSyntheticMVarsNoPostponing
         pure gs
-      return .ok (← gs.toArray.zipIdx.mapM fun (g', k) => return (← sceneOfGoal k g').goal)
+      return .ok (← gs.toArray.zipIdx.mapM fun (g', k) => sceneOfGoal k g')
     catch ex => return .error (← ex.toMessageData.toString)
+
+/-- `runBlockStep`, with the goals it leaves as displayed in their scenes (`GoalScene.goal`). -/
+def checkBlockStep (g : MVarId) (hdr : Ident × Array Term) (text : String) :
+    TermElabM (Except String (Array String)) := do
+  return (← runBlockStep g hdr text).map (·.map (·.goal))
 
 /-- The free variables of `e`, in order of first occurrence. -/
 partial def fvarsIn (e : Expr) (acc : Array FVarId := #[]) : Array FVarId :=
@@ -1129,6 +1180,189 @@ def actionBlockStep? (g : MVarId) (hdr : Ident × Array Term) (rules : Array Str
     if let .ok got ← checkBlockStep g hdr t then
       if got == want then return some t
   return none
+
+/-! ## Block commands in a monoidal block
+
+At a marker inside a monoidal (or bicategory) block, the panel also offers the block commands of
+PLAN §8.4 (`docs/Syntax.md`, "block commands of §8.4"), each run as a step of the block itself
+(`runBlockStep`, with the block's header) like the action-mode steps above:
+
+| kind | selection | renderings, in order | kept when |
+|---|---|---|---|
+| `insert` (and `cupcap`) | a strand at cut `b` | `side insert ←? r below (t)` for the layer `t` above the cut, then `side insert ←? r above (t)` for the layer below it | it leaves the goal of `diagram_insert` |
+| `insertUnit` | as `insert`, for an insertion rule of the registry | `side insert_unit below (t)`, `… above (t)`, each also with `#k` | as `insert` |
+| `fold` | as a rewrite by `← r` (range or pattern) | `side fold r`, then `side fold r at i..j` | it leaves the goal of `diagram_rw side [← r] …` |
+| `whisker` | any | `whisker` | it checks and changes the goal |
+| `reassociate` | any, on its side | `side reassociate` (over an action `side reassociate action`) | it checks and changes the goal |
+
+A layer `t` is named by its atom, or by its displayed factor (with whiskering) when the atom is not
+unique on the side; the step itself refuses an ambiguous name (`select/ambiguous`), so the next
+rendering is tried.  `whisker` and `reassociate` have no tactic line: they are checked only as
+block steps, and only offered inside a block.  `focus`, `slice` and `convolution inverses` open
+nested steps, so they are not offered (they are written by hand around a marker).
+-/
+
+/-- The ways to name layer `k` (0-based) of `side` in a step: `(atom)`, then `(displayed factor)`
+if it differs. -/
+def layerNames (g : MVarId) (side : String) (k : Nat) : MetaM (Array String) := g.withContext do
+  try
+    let (l, r) ← Diagram.Tactic.goalSides g
+    let D ← Diagram.Conventional.reify (if side == "rhs" then r else l)
+    let some ℓ := D.layers[k]? | return #[]
+    let a ← ppOneLine ℓ.atom
+    let t ← ppOneLine (← ℓ.toExpr)
+    return if a == t then #[s!"({a})"] else #[s!"({a})", s!"({t})"]
+  catch _ => return #[]
+
+/-- The renderings of a move as a step of a monoidal block, most readable first (see the section
+docstring).  `a` is resolved (`resolveInsert`) and `rules` is its rule table.  Must be run in the
+goal's context. -/
+def monoidalBlockSteps (g : MVarId) (a : EditAction) (rules : Array String) :
+    MetaM (Array String) := do
+  let s := a.side
+  let sel (i j : Nat) : String := if i == j then s!"{i}" else s!"{i}..{j}"
+  match a.kind with
+  | "insert" | "insertUnit" =>
+    -- the layer above the cut (inserted below it), then the layer below the cut
+    let above ← if a.i ≥ 1 then layerNames g s (a.i - 1) else pure #[]
+    let below ← layerNames g s a.i
+    let places := above.map ("below " ++ ·) ++ below.map ("above " ++ ·)
+    -- `insert_unit`: the `#k` variants are tried by `blockStepFor?` when the step is ambiguous
+    if a.kind == "insertUnit" then return places.map (s!"{s} insert_unit " ++ ·)
+    let some r₀ := rules[a.rule]? | return #[]
+    let r := (if a.symm then "← " else "") ++ blockRuleText r₀
+    return places.map (s!"{s} insert {r} " ++ ·)
+  | "fold" =>
+    let some r₀ := rules[a.rule]? | return #[]
+    let r := (if a.symm then "" else "← ") ++ blockRuleText r₀
+    return #[s!"{s} fold {r}"] ++ (if a.i == 0 then #[] else #[s!"{s} fold {r} at {sel a.i a.j}"])
+  | "whisker" => return #["whisker"]
+  | "reassociate" => return #[s!"{s} reassociate"]
+  | _ => return #[]
+
+/-- The kinds whose block step is found by running its renderings as steps of a monoidal block
+(`monoidalBlockSteps`); the others lower to their tactic line (`EditAction.toBlockStep`). -/
+def checkedBlockKinds : List String := ["insert", "cupcap", "insertUnit", "fold", "whisker", "reassociate"]
+
+/-- The block step of a move whose tactic line left the goals of `res`, at a marker inside a block
+with header `hdr`: over an action `actionBlockStep?`; in a monoidal block, for the kinds of
+`checkedBlockKinds`, the first rendering (`monoidalBlockSteps`) that leaves the same goals, else
+`toBlockStep`.  `none` if there is none (the move then needs a tactic line outside the block). -/
+def blockStepFor? (g : MVarId) (hdr : Ident × Array Term) (rules : Array String)
+    (a : EditAction) (res : CheckResult) : TermElabM (Option String) := do
+  let mode ← goalMode g
+  if a.kind == "close" then return none
+  if mode == "action" then return ← actionBlockStep? g hdr rules a res
+  unless checkedBlockKinds.contains a.kind do return (a.toBlockStep mode rules).toOption
+  let .ok (a, rules) ← resolveInsert g mode rules a | return none
+  let want := res.after.map (·.goal)
+  for t in ← g.withContext (monoidalBlockSteps g a rules) do
+    match ← checkBlockStep g hdr t with
+    | .ok got => if got == want then return some t
+    | .error e =>
+      -- an ambiguous `insert_unit` lists its `m` candidates: try `#1` … `#m`
+      if a.kind == "insertUnit" then
+        let m := if (e.splitOn "[select/ambiguous]").length > 1 then
+            (((e.splitOn " unit laws fit")[0]!.splitOn "[select/ambiguous]: ").getLast!.toNat?).getD 0
+          else 0
+        for k in [1:min m 16 + 1] do
+          if let .ok got ← checkBlockStep g hdr s!"{t} #{k}" then
+            if got == want then return some s!"{t} #{k}"
+  return none
+
+/-- A move that is a block step only (`whisker`, `reassociate`), checked by running it as a step
+of the block: its result (with the step as `tactic`), or why it does not apply.  A step that
+leaves the goal as it was is refused (it is no move). -/
+def planBlockOnly (g : MVarId) (hdr : Ident × Array Term) (a : EditAction) :
+    TermElabM (Except String CheckResult) := do
+  let some text := (← g.withContext (monoidalBlockSteps g a #[]))[0]? | return .error s!"no step `{a.kind}`"
+  -- over an action, as in the §8.4 sketch of R4
+  let text := if a.kind == "reassociate" && (← goalMode g) == "action" then text ++ " action" else text
+  match ← runBlockStep g hdr text with
+  | .error e => return .error e
+  | .ok after =>
+    let before ← sceneOfGoal 0 g
+    if after.map (·.goal) == #[before.goal] then
+      return .error s!"`{text}` leaves the goal unchanged"
+    return .ok { tactic := text, ok := true, after }
+
+/-- A move at a marker inside a block, checked as the step it inserts: its block step and its
+result.  Over an action, and in a monoidal block for the kinds of `checkedBlockKinds`, the block
+step is run as a step of the block (`blockStepFor?`, `planBlockOnly`); otherwise it lowers to the
+checked tactic line (`toBlockStep`). -/
+def planBlockAction (g : MVarId) (hdr? : Option (Ident × Array Term)) (rules : Array String)
+    (a : EditAction) : TermElabM (Except String (String × CheckResult)) := do
+  let mode ← goalMode g
+  if a.kind == "close" then
+    return .error "the block already ends with `close`; delete the marker line to finish"
+  let needsHdr := mode == "action" || checkedBlockKinds.contains a.kind
+  let some hdr := hdr? | if needsHdr then
+      return .error "the marker is not a step of a conventional block" else
+      match a.toBlockStep mode rules with
+      | .error e => return .error e
+      | .ok t => return match ← planAction g rules a with
+        | .ok r => .ok (t, r)
+        | .error e => .error e
+  if a.kind == "reassociate" || (mode != "action" && a.kind == "whisker") then
+    return match ← planBlockOnly g hdr a with
+      | .ok r => .ok (r.tactic, r)
+      | .error e => .error e
+  if mode != "action" && !checkedBlockKinds.contains a.kind then
+    if let .error e := a.toBlockStep mode rules then return .error e
+  match ← planAction g rules a with
+  | .error e => return .error e
+  | .ok res =>
+    match ← blockStepFor? g hdr rules a res with
+    | some t => return .ok (t, res)
+    | none => return .error s!"`{res.tactic}` has no step in the conventional block grammar \
+        here; use the tactic line outside the block"
+
+/-- The candidates at a marker inside a block with header `hdr`, from the checked candidates `cs`
+of the selection `sel` (`suggestAll`): each with its block step (`blockStepFor?`), followed, in a
+monoidal block, by the block commands derived from them (a rewrite by `← r` as `fold r`, an
+insertion of a registered law as `insert_unit`) and by the goal-level `whisker` and
+`side reassociate` when they change the goal.  `cacheKey?` caches the goal-level checks per goal,
+as `suggestAll` does. -/
+def blockCandidates (g : MVarId) (hdr : Ident × Array Term) (rules : Array String)
+    (sel : Selection) (cs : Array (EditAction × CheckResult)) (cacheKey? : Option String := none) :
+    TermElabM (Array (EditAction × CheckResult × Option String)) := withCheckOptions do
+  let mode ← goalMode g
+  let steps ← parMap cs fun (a, r) => blockStepFor? g hdr rules a r
+  let mut out := (cs.zip steps).map fun ((a, r), b) => (a, r, b.join)
+  -- derived block commands, each checked against its tactic line's goals
+  let mut derived : Array (EditAction × CheckResult) := #[]
+  for (a, r) in cs do
+    if mode == "action" then continue
+    if (a.kind == "rewrite" || a.kind == "pattern") && a.symm && a.occ?.isNone &&
+        a.including?.isNone then
+      derived := derived.push ({ a with kind := "fold" }, r)
+    if a.kind == "insert" && a.rule ≥ rules.size then
+      derived := derived.push ({ a with kind := "insertUnit" }, r)
+  let dsteps ← parMap derived fun (a, r) => blockStepFor? g hdr rules a r
+  let mut seen : Array String := out.filterMap (·.2.2)
+  for ((a, r), b) in derived.zip dsteps do
+    let some (some t) := b | continue
+    if seen.contains t then continue
+    seen := seen.push t
+    out := out.push (a, r, some t)
+  -- goal-level steps, cached per goal
+  let key? ← cacheKey?.mapM fun k => return s!"{k}\n{← g.withContext do ppGoal g}"
+  let base : EditAction := { kind := "", side := sel.side, i := 0, j := 0, rule := 0, symm := false }
+  -- `whisker` is monoidal only; `reassociate` also redisplays an action side
+  let goalLevel := (if mode == "action" then #[] else #[{ base with kind := "whisker", side := "lhs" }]) ++
+    #[{ base with kind := "reassociate" }]
+  let results ← parMap goalLevel fun a => do
+    let text := s!"block:{(a.toBlockStep mode rules).toOption.getD a.kind}"
+    if let some key := key? then
+      if let some r := (← suggestCache.get).checks[(key, text)]? then return r
+    let r ← planBlockOnly g hdr a
+    if let some key := key? then
+      suggestCache.modify fun c => { c with checks := c.checks.insert (key, text) r }
+    return r
+  for (a, r?) in goalLevel.zip results do
+    let some (.ok r) := r? | continue
+    out := out.push (a, r, some r.tactic)
+  return out
 
 /-! ## The marker `diagram? [rules]` -/
 

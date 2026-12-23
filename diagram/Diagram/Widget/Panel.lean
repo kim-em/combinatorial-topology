@@ -79,6 +79,11 @@ structure SuggestParams where
   goalIndex : Nat
   fingerprint : String
   selection : Selection
+  /-- The marker is a step of a conventional block (`MarkerProps.block`): the candidates are block
+  steps, checked as steps of the block (`blockCandidates`), including the block commands that have
+  no tactic line.  Over an action the block steps are computed whenever the marker has a block
+  header. -/
+  block? : Option Bool := none
   deriving RpcEncodable
 
 structure Candidate where
@@ -204,24 +209,39 @@ def rpcSuggest (p : SuggestParams) : RequestM (RequestTask SuggestResponse) := R
     let all ← suggestAll g rules nMarker p.selection (cacheKey? := some key)
     let cs := all.checked
     let mode ← goalMode g
-    -- over an action, each block step is checked as a step of the enclosing block
-    let blocks ← if mode == "action" then
-        match ← blockHeaderOf doc.meta.text p.marker with
-        | none => pure (cs.map fun _ => none)
-        | some hdr =>
-          cs.mapM fun (a, r) =>
-            if a.kind == "close" then pure none else actionBlockStep? g hdr rules a r
-      else pure (cs.map fun (a, _) => blockStepOf a mode rules |>.toOption)
+    -- inside a block, each block step is checked as a step of the enclosing block
+    -- (`blockCandidates`); outside, the candidates are the tactic lines
+    let hdr? ← if p.block?.getD false || mode == "action" then blockHeaderOf doc.meta.text p.marker
+      else pure none
+    let cands ← match hdr? with
+      | some hdr => blockCandidates g hdr rules p.selection cs (cacheKey? := some key)
+      | none =>
+        pure <| cs.map fun (a, r) =>
+          (a, r, if mode == "action" then none else blockStepOf a mode rules |>.toOption)
     -- a rejected move is displayed as the step it would be (inside a block: its most explicit
     -- rendering); it is not checked as such
     let rejected ← all.rejected.mapM fun (a, r, why) => do
       let block? ← if mode == "action" then
           pure (← actionBlockSteps g a rules).back?
+        else if a.kind == "insert" then
+          match ← resolveInsert g mode rules a with
+          | .ok (a', rules') => pure (← g.withContext (monoidalBlockSteps g a' rules'))[0]?
+          | .error _ => pure none
         else pure (a.toBlockStep mode rules).toOption
+      -- inside a block, a rejected insertion that does not fit is explained by the block step's
+      -- own coded error
+      let why ← match hdr?, block?, a.kind with
+        | some hdr, some t, "insert" =>
+          if why.code != "select/no-match" then pure why else
+          match ← runBlockStep g hdr t with
+          | .error e => pure ((codedMessage? e).map (fun (code, m) =>
+              ({ code, message := oneLine m } : Rejection)) |>.getD why)
+          | .ok _ => pure why
+        | _, _, _ => pure why
       return { action := a, tactic := r.tactic, block?, code := why.code, message := why.message :
                RejectedCandidate }
-    return { candidates := (cs.zip blocks).map (fun ((a, r), b) =>
-      { action := a, result := r, block? := b }), rejected }
+    return { candidates := cands.map (fun (a, r, b) => { action := a, result := r, block? := b }),
+             rejected }
 
 @[server_rpc_method]
 def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := RequestM.asTask do
@@ -234,26 +254,11 @@ def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := Requ
   let r ← withGoal p.goals p.goalIndex p.marker fun g rules _ => do
     let fp ← goalFingerprint g
     if fp != p.fingerprint then return .error "the goal changed since the scene was computed"
-    let mode ← goalMode g
-    if block && p.action.kind == "close" then
-      return Except.error "the block already ends with `close`; delete the marker line to finish"
-    -- a monoidal block step lowers to the checked tactic line (`Diagram.Tactic.Block`)
-    let step : Option String ← if block && mode != "action" then
-        match blockStepOf p.action mode rules with
-        | .ok t => pure (some t)
-        | .error e => return Except.error e
-      else pure none
-    match ← planAction g rules p.action with
-    | .error e => return Except.error e
-    | .ok res =>
-      unless block && mode == "action" do return Except.ok (step.getD res.tactic)
-      -- over an action the block step itself is run as a step of the enclosing block
-      let some hdr ← blockHeaderOf doc.meta.text p.marker
-        | return Except.error "the marker is not a step of a conventional block"
-      match ← actionBlockStep? g hdr rules p.action res with
-      | some t => return Except.ok t
-      | none => return Except.error s!"`{res.tactic}` has no step in the conventional block \
-          grammar here; use the tactic line outside the block"
+    unless block do
+      return (← planAction g rules p.action).map (·.tactic)
+    -- the block step, checked as a step of the enclosing block (`planBlockAction`)
+    let hdr? ← blockHeaderOf doc.meta.text p.marker
+    return (← planBlockAction g hdr? rules p.action).map (·.1)
   match r with
   | .error e => reject e
   | .ok text =>
