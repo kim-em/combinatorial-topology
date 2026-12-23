@@ -2,6 +2,7 @@ module
 
 public import FCT.Coarsening.Join
 public import FCT.Realization.Tower
+public import FCT.Mesh.MixedCells
 public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
@@ -69,14 +70,6 @@ variable {F}
 
 lemma mem_supp_of_lt {b : B} {y : ℝ} (h₁ : F.lo b < y) (h₂ : y < F.hi b) : y ∈ F.supp b :=
   ⟨Or.inl h₁, Or.inl h₂⟩
-
-lemma lo_le_cut {b : B} {i : ℕ} (hi : i < F.ncut (σ b)) : F.lo b ≤ F.cut (σ b) i b := by
-  rcases (F.cut_mem b hi).1 with h | ⟨-, h⟩
-  exacts [h.le, h.ge]
-
-lemma cut_le_hi {b : B} {i : ℕ} (hi : i < F.ncut (σ b)) : F.cut (σ b) i b ≤ F.hi b := by
-  rcases (F.cut_mem b hi).2 with h | ⟨-, h⟩
-  exacts [h.le, h.le]
 
 lemma cut_mem_supp {b : B} {i : ℕ} (hi : i < F.ncut (σ b)) : F.cut (σ b) i b ∈ F.supp b :=
   F.cut_mem b hi
@@ -158,7 +151,7 @@ theorem eventually_height_below {b : B} {i : ℕ} (hi : i < F.ncut (σ b))
       rcases (F.cut_mem b hi).1 with h | ⟨hcl, -⟩
       · exact h
       · exact absurd ⟨rfl, hcl⟩ hlo
-    · exact (lo_le_cut (by omega)).trans_lt (F.cut_lt b hpos hi)
+    · exact (lo_le_cut _ (by omega)).trans_lt (F.cut_lt b hpos hi)
   have e₁ : ∀ᶠ y' in 𝓝 (F.cut (σ b) i b), ∀ j, j + 1 = i → F.cut (σ b) j b < y' := by
     rcases Nat.eq_zero_or_pos i with h0 | hpos
     · exact Eventually.of_forall fun y' j hj ↦ by omega
@@ -166,7 +159,7 @@ theorem eventually_height_below {b : B} {i : ℕ} (hi : i < F.ncut (σ b))
       rwa [show j = i - 1 by omega]
   filter_upwards [nhdsWithin_le_nhds e₁, nhdsWithin_le_nhds (eventually_gt_nhds hlo'),
     self_mem_nhdsWithin] with y' h₁ h₃ (h₄ : y' < _)
-  exact ⟨mem_supp_of_lt h₃ (h₄.trans_le (cut_le_hi hi)),
+  exact ⟨mem_supp_of_lt h₃ (h₄.trans_le (cut_le_hi _ hi)),
     height_eq_of_between hi.le h₁ fun _ ↦ h₄⟩
 
 /-- Just above a cut that is not a closed upper end, the points have the height of the interval
@@ -179,7 +172,7 @@ theorem eventually_height_above {b : B} {i : ℕ} (hi : i < F.ncut (σ b))
     · rcases (F.cut_mem b hi).2 with h | ⟨hcl, -⟩
       · exact h
       · exact absurd ⟨hlast, hcl⟩ hhi
-    · exact (F.cut_lt b (show i < i + 1 by omega) (by omega)).trans_le (cut_le_hi (by omega))
+    · exact (F.cut_lt b (show i < i + 1 by omega) (by omega)).trans_le (cut_le_hi _ (by omega))
   have e₂ : ∀ᶠ y' in 𝓝 (F.cut (σ b) i b), i + 1 < F.ncut (σ b) →
       y' < F.cut (σ b) (i + 1) b := by
     by_cases hlt : i + 1 < F.ncut (σ b)
@@ -188,7 +181,7 @@ theorem eventually_height_above {b : B} {i : ℕ} (hi : i < F.ncut (σ b))
     · exact Eventually.of_forall fun _ h ↦ absurd h hlt
   filter_upwards [nhdsWithin_le_nhds e₂, nhdsWithin_le_nhds (eventually_lt_nhds hhi'),
     self_mem_nhdsWithin] with y' h₂ h₃ (h₄ : _ < y')
-  refine ⟨mem_supp_of_lt ((lo_le_cut hi).trans_lt h₄) h₃,
+  refine ⟨mem_supp_of_lt ((lo_le_cut _ hi).trans_lt h₄) h₃,
     height_eq_of_between (by omega) (fun j hj ↦ ?_) h₂⟩
   rwa [show j = i by omega]
 
