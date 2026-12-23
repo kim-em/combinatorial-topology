@@ -11,5 +11,7 @@ public import FCT.ManifoldDiagram.FramedConicalOne
 public import FCT.ManifoldDiagram.FramedLocal
 public import FCT.ManifoldDiagram.TransverseStrata
 public import FCT.ManifoldDiagram.CubeProduct
+public import FCT.ManifoldDiagram.ProductMesh
+public import FCT.ManifoldDiagram.OpenStar
 
 /-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
