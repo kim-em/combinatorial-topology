@@ -11,7 +11,8 @@ topology*) call a stratified `n`-truss **normalized** if every label preserving 
 out of it is the identity (Def. 5.3), and claim (Prop. 5.69) that truss coarsenings are
 **confluent**: all chains of non-identity truss coarsenings of `T` end in the same normalized truss
 `NF T`, and the truss coarsening `T → NF T` is unique.  DD prove this geometrically through joins of
-open meshes; their Rmk 5.71 claims a combinatorial pushout proof without giving it.
+open meshes; their Rmk 5.71 claims a combinatorial pushout proof without giving it (pushouts of
+endpoint-preserving coarsenings are constructed in `FCT.Truss.CoarseningPushout`).
 
 Here the combinatorial content is derived from CN6 (`LSTower.exists_isTop'`, the terminal
 outgoing labelled coarsening), restricted to stratified towers (`FCT.Truss.StratifiedTruss`).
