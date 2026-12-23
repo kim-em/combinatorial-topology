@@ -4,6 +4,7 @@ public import FCT.ManifoldDiagram.OpenStar
 public import FCT.Realization.BundleIsoOpen
 public import Mathlib.Analysis.Convex.PartitionOfUnity
 public import FCT.Truss.Determination
+public import FCT.Geometry.LocalBrace
 
 /-!
 # Fibres of open stars (MD arXiv:2208.13758, Lemma 2.3.1, Obs. 2.3.2)
@@ -48,7 +49,9 @@ from the bordism axioms of the entrance path truss bundle (DD arXiv:2112.14700, 
 * `shrinkSheet` (the sheet of `F` containing a sheet of the shrunk star), and
   **`shrinkSheet_le_iff`**: it reflects the entrance path order, by singular determination of
   bordisms (DD Lemma 2.51) applied to the restriction of `F`'s bordisms to the bands.  Hence
-  **`shrinkFPosIso : FPos (shrink E).tot ≃o Set.Iic x'`**: one level of the local brace.
+  **`shrinkFPosIso : FPos (shrink E).tot ≃o Set.Iic x'`**, and **`entrIso_shrink`**: the
+  entrance path bundle of the shrunk star is `(F.entrBundleGen hE).restrict x'` (one level of the
+  local brace, `Bundle.restrict`) over `starFPosIso`.
 -/
 
 @[expose] public section
@@ -1092,6 +1095,24 @@ def shrinkFPosIso (hB : F.IsBundle) (hL : F.HasSingularLimits) (hfinσ : (range 
 @[simp] lemma shrinkFPosIso_val (hB : F.IsBundle) (hL : F.HasSingularLimits)
     (hfinσ : (range σ).Finite) (t : FPos (shrink E).tot) :
     (shrinkFPosIso hO hE E hB hL hfinσ t).1 = shrinkSheet hO hE E t := rfl
+
+/-- **One level of the local brace**: the entrance path bundle of the shrunk open star is the
+restriction of the entrance path bundle of `F` to `Set.Iic x'`, over the entrance path poset of the
+base star, `Set.Iic (fproj x')` (`starFPosIso`).  Heights shift by the even `2 a`, so frame orders
+and dimensions agree. -/
+theorem entrIso_shrink (hB : F.IsBundle) (hL : F.HasSingularLimits) (hfinσ : (range σ).Finite) :
+    (shrink E).EntrIso ((F.entrBundleGen hE).restrict x') (starFPosIso hfinσ (F.fproj x'))
+      (shrinkFPosIso hO hE E hB hL hfinσ) where
+  proj_apply _ := Subtype.ext (Subtype.ext rfl)
+  frame_iff {y} a b := by
+    change a.1.1.2 + 2 * (starBand hO hE x').a a.1.1.1 ≤
+      b.1.1.2 + 2 * (starBand hO hE x').a b.1.1.1 ↔ a.1.1.2 ≤ b.1.1.2
+    rw [Fib.fst a, Fib.fst b]
+    omega
+  dim_eq t := by
+    change (if (t.1.2 + 2 * (starBand hO hE x').a t.1.1) % 2 = 0 then (1 : Fin 2) else 0) =
+      if t.1.2 % 2 = 0 then 1 else 0
+    rw [Nat.add_mul_mod_self_left]
 
 end ShrinkPoset
 
