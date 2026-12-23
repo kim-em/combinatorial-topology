@@ -14,8 +14,9 @@ combinatorial topology*, Thm 4.69, arXiv:2112.14700), in its 1-categorical shado
   (`ETrsFullClosed`) on closed `n`-meshes.
 * **`FCT.Mesh.etrsEssSurjClosed`**: essential surjectivity, by the classifying mesh `CMsh`.
 
-Conservativity and fullness are stated, not proved. The `∞`-categorical content of the
-theorem (contractible fibres of the maps of mapping spaces) is not formalized.
+Conservativity and fullness are stated here and proved later (`etrsConservClosed`,
+`etrsFullClosed`). The enriched statement, with the hom spaces up to homotopy, is
+`MeshTrussWeakEquivClosed` (FCT/Realization/HomWeakEquiv.lean).
 -/
 
 @[expose] public section
@@ -111,7 +112,7 @@ def ETrsConservClosed (n : ℕ) : Prop :=
 /-- **Fullness** of `ETrs` on closed `n`-meshes and singular maps: every singular map of the
 entrance path trusses is the entrance path truss map of a map of meshes. This is the `π₀`-part of
 weak faithfulness (DD §4.2.3); the contractibility of the fibres of the map of mapping spaces is
-not formalized. -/
+`ETrsWeakEquivHomClosed` (FCT/Realization/HomWeakEquiv.lean). -/
 def ETrsFullClosed (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsClosedTower) (hM' : M'.IsClosedTower)
     (c : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom

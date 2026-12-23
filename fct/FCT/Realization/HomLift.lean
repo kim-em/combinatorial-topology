@@ -22,6 +22,9 @@ continuously in `(w, x, y)`, and they are the identity where `β (w, -) = η (w,
 * **`MeshFamily.Hom.transport`**: a continuous family of maps of 1-mesh families into `F'` over
   the base maps `β (w, -)` is carried to a continuous family over the base maps `η (w, -)`, with
   the same strata of images, and unchanged where `β (w, -) = η (w, -)`.
+* **`MeshTower.exists_lift_rel`**, **`MeshTower.exists_lift`**: lifting homotopies of base maps
+  through closed mesh towers, in a based form that keeps the lift constant wherever the family and
+  the homotopy already are.
 -/
 
 @[expose] public section
@@ -386,6 +389,14 @@ def Hom.Agree : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Typ
   | _ + 1, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, _, _, h, k =>
     (∀ z, (Sigma.fst h).toFun z = (Sigma.fst k).toFun z) ∧ Hom.Agree (Sigma.snd h) (Sigma.snd k)
 
+/-- Every map of mesh towers agrees with itself. -/
+theorem Hom.agree_refl : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
+    {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → {f : StratMap σ σ'} → (h : T.Hom T' f) →
+    h.Agree h
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, _, ⟨_, h⟩ => ⟨fun _ ↦ rfl, Hom.agree_refl h⟩
+
 /-- Two maps of mesh towers send every point to the same stratum, stage by stage (as
 `Hom.LabEq`, by projections). -/
 def Hom.SameLab : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
@@ -405,8 +416,11 @@ maps over `Φ`, from `h` to the constant family at `h x₀`, sending every point
 
 At each stage the map is transported along `Φ` from both ends (`MeshFamily.Hom.transport`), and
 the two transports are combined fibrewise with the time as weight (`MeshFamily.Hom.mix`); the
-upper stages are lifted along the resulting homotopy of their base maps. -/
-theorem exists_lift : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
+upper stages are lifted along the resulting homotopy of their base maps. 
+**Based form**: on the points `x` of a set `Q` where `h x` agrees with `h x₀` and `Φ` is
+constantly `β (x₀, -)`, the lift is constantly `h x₀` (both transports are the identity there, and
+mixing equal maps changes nothing). -/
+theorem exists_lift_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     {T : MeshTower n σ} → {T' : MeshTower n σ'} → T.HasCells.{u, v, w} → T'.IsClosedTower →
     {X : Type w'} → [TopologicalSpace X] → (x₀ : X) → {f : X → StratMap σ σ'} →
@@ -416,12 +430,17 @@ theorem exists_lift : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S
     (Φ : (X × unitInterval) × B → B') → Continuous Φ → (∀ p b, (f' p).toFun b = Φ (p, b)) →
     (∀ p, σ' (Φ p) = g (σ p.2)) → (∀ x b, Φ ((x, 0), b) = β (x, b)) →
     (∀ x b, Φ ((x, 1), b) = β (x₀, b)) →
+    (Q : X → Prop) → (∀ x, Q x → (h x).Agree (h x₀)) →
+    (∀ x, Q x → ∀ t b, Φ ((x, t), b) = β (x₀, b)) →
     ∃ H : ∀ p, T.Hom T' (f' p), Hom.IsContFam H ∧ (∀ p, (H p).SameLab (h x₀)) ∧
-      (∀ x, (H (x, 0)).Agree (h x)) ∧ ∀ x, (H (x, 1)).Agree (h x₀)
+      (∀ x, (H (x, 0)).Agree (h x)) ∧ (∀ x, (H (x, 1)).Agree (h x₀)) ∧
+      ∀ x, Q x → ∀ t, (H (x, t)).Agree (h x₀)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    _, _ => ⟨fun _ ↦ PUnit.unit, trivial, fun _ ↦ trivial, fun _ ↦ trivial, fun _ ↦ trivial⟩
+    _, _, _, _, _ =>
+    ⟨fun _ ↦ PUnit.unit, trivial, fun _ ↦ trivial, fun _ ↦ trivial, fun _ ↦ trivial,
+      fun _ _ _ ↦ trivial⟩
   | _ + 1, B, _, _, _, B', _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨⟨P, _, _, _, ⟨M⟩⟩, hT⟩, ⟨hF', hT'⟩, X, _,
-    x₀, f, β, hβ, hfβ, g, hβg, h, ⟨hc, hk⟩, hl, f', Φ, hΦ, hfΦ, hΦg, h0, h1 => by
+    x₀, f, β, hβ, hfβ, g, hβg, h, ⟨hc, hk⟩, hl, f', Φ, hΦ, hfΦ, hΦg, h0, h1, Q, hQh, hQΦ => by
     have : Nonempty (X × unitInterval) := ⟨(x₀, 0)⟩
     have hl1 : ∀ x q, F'.tot ((Sigma.fst (h x)).toFun q) = F'.tot ((Sigma.fst (h x₀)).toFun q) :=
       fun x ↦ (hl x).1
@@ -471,16 +490,44 @@ theorem exists_lift : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S
       change F'.tot (((c' w).mix (c'' w) (hlab w) w.2).toFun q) = _
       rw [MeshFamily.Hom.tot_mix, MeshFamily.Hom.tot_transport]
       exact hl1 w.1 q
+    have hQc : ∀ x, Q x → ∀ t q, (c (x, t)).toFun q = (Sigma.fst (h x₀)).toFun q := by
+      intro x hx t q
+      have e₂ : (c'' (x, t)).toFun q = (Sigma.fst (h x₀)).toFun q :=
+        MeshFamily.Hom.transport_eq _ _ _ _ _ _ _ _ _ (fun b ↦ (hQΦ x hx t b).symm) q
+      have e₁' : (c' (x, t)).toFun q = (Sigma.fst (h x)).toFun q :=
+        MeshFamily.Hom.transport_eq (w := (x, t)) _ _ _ _ _ _ _ _ _
+          (fun b ↦ ((h0 x b).symm.trans (hQΦ x hx 0 b)).trans (hQΦ x hx t b).symm) q
+      have e₁ : (c' (x, t)).toFun q = (c'' (x, t)).toFun q :=
+        (e₁'.trans ((hQh x hx).1 q)).trans e₂.symm
+      change ((c' (x, t)).mix (c'' (x, t)) (hlab (x, t)) t).toFun q = _
+      rw [MeshFamily.Hom.mix_of_eq _ _ _ _ e₁, e₂]
     -- the upper stages, over the homotopy `c` of their base maps
-    obtain ⟨K, hK, hKl, hK0, hK1⟩ := exists_lift hT hT' x₀
+    obtain ⟨K, hK, hKl, hK0, hK1, hKQ⟩ := exists_lift_rel hT hT' x₀
       (f := fun x ↦ (Sigma.fst (h x)).toStratMap) (fun p ↦ (Sigma.fst (h p.1)).toFun p.2) hc
       (fun _ _ ↦ rfl) (g := (Sigma.fst (h x₀)).lab)
       (fun p ↦ by rw [hl1]; exact (Sigma.fst (h x₀)).comm p.2) (fun x ↦ Sigma.snd (h x)) hk
       (fun x ↦ (hl x).2) (f' := fun p ↦ (c p).toStratMap) (fun p ↦ (c p.1).toFun p.2) hcc
       (fun _ _ ↦ rfl) (fun p ↦ by rw [htot]; exact (Sigma.fst (h x₀)).comm p.2)
-      hc0 hc1
+      hc0 hc1 Q (fun x hx ↦ (hQh x hx).2) hQc
     exact ⟨fun p ↦ ⟨c p, K p⟩, ⟨hcc, hK⟩, fun p ↦ ⟨htot p, hKl p⟩, fun x ↦ ⟨hc0 x, hK0 x⟩,
-      fun x ↦ ⟨hc1 x, hK1 x⟩⟩
+      fun x ↦ ⟨hc1 x, hK1 x⟩, fun x hx t ↦ ⟨hQc x hx t, hKQ x hx t⟩⟩
+
+/-- `exists_lift_rel` without the based part. -/
+theorem exists_lift {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
+    {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'} {T : MeshTower n σ}
+    {T' : MeshTower n σ'} (hC : T.HasCells.{u, v, w}) (hT' : T'.IsClosedTower)
+    {X : Type w'} [TopologicalSpace X] (x₀ : X) {f : X → StratMap σ σ'} (β : X × B → B')
+    (hβ : Continuous β) (hfβ : ∀ x b, (f x).toFun b = β (x, b)) {g : S → S'}
+    (hβg : ∀ p, σ' (β p) = g (σ p.2)) (h : ∀ x, T.Hom T' (f x)) (hh : Hom.IsContFam h)
+    (hl : ∀ x, (h x).SameLab (h x₀)) {f' : X × unitInterval → StratMap σ σ'}
+    (Φ : (X × unitInterval) × B → B') (hΦ : Continuous Φ) (hfΦ : ∀ p b, (f' p).toFun b = Φ (p, b))
+    (hΦg : ∀ p, σ' (Φ p) = g (σ p.2)) (h0 : ∀ x b, Φ ((x, 0), b) = β (x, b))
+    (h1 : ∀ x b, Φ ((x, 1), b) = β (x₀, b)) :
+    ∃ H : ∀ p, T.Hom T' (f' p), Hom.IsContFam H ∧ (∀ p, (H p).SameLab (h x₀)) ∧
+      (∀ x, (H (x, 0)).Agree (h x)) ∧ ∀ x, (H (x, 1)).Agree (h x₀) := by
+  obtain ⟨H, a, b, c, d, -⟩ := exists_lift_rel hC hT' x₀ β hβ hfβ hβg h hh hl Φ hΦ hfΦ hΦg h0 h1
+    (fun _ ↦ False) (fun _ h ↦ h.elim) (fun _ h ↦ h.elim)
+  exact ⟨H, a, b, c, d⟩
 
 end MeshTower
 

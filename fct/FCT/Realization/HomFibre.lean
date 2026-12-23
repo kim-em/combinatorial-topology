@@ -137,6 +137,14 @@ lemma Hom.mix_one (d c : Hom F F' f) (hl : ∀ z, F'.tot (d.toFun z) = F'.tot (c
     (z : F.total) : (d.mix c hl 1).toFun z = c.toFun z :=
   Subtype.ext (Prod.ext (d.base_eq c z) (by simp [Hom.mix_val]))
 
+/-- Mixing two maps that agree at a point gives their common value there. -/
+lemma Hom.mix_of_eq (d c : Hom F F' f) (hl : ∀ z, F'.tot (d.toFun z) = F'.tot (c.toFun z))
+    (t : unitInterval) {z : F.total} (h : d.toFun z = c.toFun z) :
+    (d.mix c hl t).toFun z = c.toFun z :=
+  Subtype.ext (Prod.ext (d.base_eq c z) (by
+    change (1 - (t : ℝ)) * (d.toFun z).1.2 + t * (c.toFun z).1.2 = (c.toFun z).1.2
+    rw [h]; ring))
+
 lemma Hom.isSingular_mix {d c : Hom F F' f} (hd : d.IsSingular)
     (hl : ∀ z, F'.tot (d.toFun z) = F'.tot (c.toFun z))
     (t : unitInterval) : (d.mix c hl t).IsSingular :=
