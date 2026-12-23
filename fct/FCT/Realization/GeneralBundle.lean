@@ -166,7 +166,8 @@ theorem hasSingularLimits_genStage
   refine (((continuous_sheetHeight g).comp M.isEmbedding.continuous).tendsto b).mono_left
     nhdsWithin_le_nhds |>.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with x (hx : τ x = M.ι c)
-  have hxc : OrdReal.leastVertex (M.φ x) = c := M.injOn (M.leastVertex_mem x) hcA ((M.label x).symm.trans hx)
+  have hxc : OrdReal.leastVertex (M.φ x) = c :=
+    M.injOn (M.leastVertex_mem x) hcA ((M.label x).symm.trans hx)
   show _ = M.lift (fun c ↦ q.sheetHeight q.fh (q.elt c (2 * (i + loN q O c))) (M.φ x)) 0 (M.ι c)
   rw [M.lift_ι _ _ hcA]
   rfl
