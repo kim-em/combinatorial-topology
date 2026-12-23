@@ -16,6 +16,10 @@ public import FCT.Coarsening.MinCoarsest
 public import FCT.Coarsening.OpenJoin
 public import FCT.Coarsening.MinCoarsestMesh
 public import FCT.Coarsening.JoinRegEnds
+public import FCT.Coarsening.StratTruss
+public import FCT.Coarsening.Classify
+public import FCT.Coarsening.ClassifyConverse
+public import FCT.Coarsening.ClassifyRealize
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
 arXiv:2112.14700, §5.1). -/
