@@ -17,8 +17,9 @@ Maps of truss towers and of mesh towers, and the fundamental truss on maps (Dorn
 * **`FCT.Mesh.MeshTower.Hom`**: maps of mesh towers (Def 4.1.84), and **`FCT.Mesh.ETrsGen.map`**
   with **`ETrsGen.map_id`** and **`ETrsGen.map_comp`**: `ETrs` is a functor.
 
-Mesh realizations of truss maps (Constr 4.2.70, 4.2.72), and hence naturality of the isomorphisms
-`ETrs (CMsh T) ≅ T`, are not formalized.
+Mesh realizations of closed truss maps, and naturality of the isomorphisms `ETrs (CMsh T) ≅ T`,
+are in `FCT.Realization.MapReal`; realizations of general truss maps (Constr 4.2.72) are not
+formalized.
 -/
 
 @[expose] public section
@@ -75,6 +76,14 @@ theorem Hom.comp_assoc : {n : ℕ} → {B B' B'' B''' : PartOrd.{u}} → {T : To
     ⟨e, l⟩ => by
     simp only [Hom.comp]
     exact Sigma.ext rfl (heq_of_eq (Hom.comp_assoc h k l))
+
+/-- Two maps of truss towers, possibly over different base maps, **agree** if their total maps
+agree on every level. -/
+def Hom.Eqv : {n : ℕ} → {B B' : PartOrd.{u}} → {T : Tower n B} → {T' : Tower n B'} →
+    {α β : B →o B'} → T.Hom T' α → T.Hom T' β → Prop
+  | 0, _, _, _, _, _, _, _, _ => True
+  | _ + 1, _, _, ⟨_, _, _⟩, ⟨_, _, _⟩, _, _, ⟨c, h⟩, ⟨d, k⟩ =>
+    (∀ e, c.toFun e = d.toFun e) ∧ Hom.Eqv h k
 
 end FCT.Truss.Tower
 
@@ -237,7 +246,33 @@ def Hom.comp : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type
   | _ + 1, _, _, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨_, _⟩, _, _, ⟨c, h⟩, ⟨d, k⟩ =>
     ⟨c.comp d, Hom.comp h k⟩
 
+/-- Two maps of mesh towers, possibly over different base maps, **agree** if their maps of total
+spaces agree on every level.  Their label maps then agree on the labels of nonempty strata
+(`MeshFamily.Hom.lab_eq_of_toFun`); off those they carry no information. -/
+def Hom.Eqv : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
+    {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → {f g : StratMap σ σ'} → T.Hom T' f →
+    T.Hom T' g → Prop
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => True
+  | _ + 1, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, _, _, ⟨c, h⟩, ⟨d, k⟩ =>
+    (∀ z, c.toFun z = d.toFun z) ∧ Hom.Eqv h k
+
 end MeshTower
+
+namespace MeshFamily
+
+variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
+  {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'}
+  {F : MeshFamily σ} {F' : MeshFamily σ'} {f g : StratMap σ σ'}
+
+/-- Maps of 1-mesh families with the same total map have the same label map on the labels of
+nonempty strata. -/
+lemma Hom.lab_eq_of_toFun {c : Hom F F' f} {d : Hom F F' g} (h : ∀ z, c.toFun z = d.toFun z)
+    {t : S × ℕ} (ht : (F.tot ⁻¹' {t}).Nonempty) : c.lab t = d.lab t := by
+  obtain ⟨z, rfl⟩ := ht
+  rw [← c.comm, ← d.comm, h]
+
+end MeshFamily
 
 /-- **The fundamental truss functor on maps** (DD Def 4.2.13, Notn 4.2.14): a map of mesh towers
 whose stages have fundamental truss bundles induces a map of their fundamental trusses over the
@@ -274,5 +309,17 @@ theorem ETrsGen.map_comp : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
     ⟨_, hT'⟩, ⟨_, hT''⟩, _, _, ⟨_, h⟩, ⟨_, k⟩ => by
     simp only [ETrsGen.map, MeshTower.Hom.comp, ETrsGen, Tower.Hom.comp]
     exact Sigma.ext rfl (heq_of_eq (ETrsGen.map_comp hT hT' hT'' h k))
+
+/-- **`ETrs` respects agreement of maps.** -/
+theorem ETrsGen.map_congr : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
+    {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] →
+    {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {T : MeshTower n σ} →
+    {T' : MeshTower n σ'} → (hT : T.HasFund) → (hT' : T'.HasFund) → {f g : StratMap σ σ'} →
+    {h : T.Hom T' f} → {k : T.Hom T' g} → h.Eqv k →
+    (ETrsGen.map hT hT' h).Eqv (ETrsGen.map hT hT' k)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨_, hT⟩, ⟨_, hT'⟩, _, _, ⟨_, _⟩, ⟨_, _⟩,
+    ⟨he, hk⟩ =>
+    ⟨fun t ↦ Subtype.ext (MeshFamily.Hom.lab_eq_of_toFun he t.2), ETrsGen.map_congr hT hT' hk⟩
 
 end FCT.Mesh
