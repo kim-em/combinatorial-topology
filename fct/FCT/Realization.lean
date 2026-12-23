@@ -25,6 +25,7 @@ public import FCT.Realization.EquivalenceOpen
 public import FCT.Realization.BundleIsoOpen
 public import FCT.Realization.BundleIsoMixed
 public import FCT.Realization.CellularOne
+public import FCT.Realization.CellularOpen
 public import FCT.Realization.BundleIsoPart
 public import FCT.Realization.EssInjOpenTower
 public import FCT.Realization.MapGen
