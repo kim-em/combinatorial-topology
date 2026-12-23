@@ -19,10 +19,9 @@ crossings into `β_X(𝟙⊗𝟙)` by the hexagon, slide the unitor `λ_𝟙` in
 and cancel the crossing against its inverse.  Unit strands carry no wires, so the left side of
 `aux₂` is the single crossing `β_X𝟙` on one wire and the right side is structural.
 
-The insertion is the one step outside the block: a conventional block has no step that inserts
-a rule whose source has no layers (`apply ← (Iso.hom_inv_id _)` is refused with
-`select/no-match`, "has no non-structural layers").  It is `diagram_insert`, placed by the
-named pattern `(β_ X (𝟙_ C)).hom`, with no layer number.  Every block step names its law.
+The script is one block.  The insertion is the block step `insert`, placed by the named pattern
+`(β_ X (𝟙_ C)).hom`, with no layer number (`apply ← (Iso.hom_inv_id _)` would be refused: the
+source of a rewrite must have layers).  Every block step names its law.
 -/
 
 @[expose] public section
@@ -38,8 +37,8 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCatego
 
 theorem braiding_leftUnitor_aux₂ (X : C) :
     ((β_ X (𝟙_ C)).hom ▷ 𝟙_ C) ≫ ((λ_ X).hom ▷ 𝟙_ C) = (ρ_ X).hom ▷ 𝟙_ C := by
-  diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] below (β_ X (𝟙_ C)).hom
-  diagram conventional using BraidedMonoidal          -- β_X𝟙, β_X𝟙, β_X𝟙⁻¹
+  diagram conventional using BraidedMonoidal          -- β_X𝟙
+    lhs insert ← (Iso.hom_inv_id (β_ X (𝟙_ C))) below ((β_ X (𝟙_ C)).hom)  -- β_X𝟙, β_X𝟙, β_X𝟙⁻¹
     lhs apply ← braiding_tensor_right_hom              -- β_X(𝟙⊗𝟙), β_X𝟙⁻¹ (the hexagon)
     lhs apply ← (braiding_naturality_right X (λ_ (𝟙_ C)).hom)  -- λ_𝟙 slides in: β_X𝟙, β_X𝟙⁻¹
     lhs apply Iso.hom_inv_id                           -- the crossing cancels its inverse
@@ -84,21 +83,18 @@ of a compound strand `β_(Y⊗Z)X`, has no occurrence either. -/
 
 example (X : C) :
     ((β_ X (𝟙_ C)).hom ▷ 𝟙_ C) ≫ ((λ_ X).hom ▷ 𝟙_ C) = (ρ_ X).hom ▷ 𝟙_ C := by
-  diagram_insert lhs [← Iso.hom_inv_id (β_ X (𝟙_ C))] below (β_ X (𝟙_ C)).hom
   fail_if_success
     diagram conventional using BraidedMonoidal
+      lhs insert ← (Iso.hom_inv_id (β_ X (𝟙_ C))) below ((β_ X (𝟙_ C)).hom)
       lhs apply ← braiding_tensor_right_hom
       lhs apply ← (braiding_naturality_right X (λ_ (𝟙_ C)).hom)
       lhs apply Iso.inv_hom_id
       close
   fail_if_success
     diagram conventional using BraidedMonoidal
+      lhs insert ← (Iso.hom_inv_id (β_ X (𝟙_ C))) below ((β_ X (𝟙_ C)).hom)
       lhs apply ← braiding_tensor_left_hom
       close
-  diagram conventional using BraidedMonoidal
-    lhs apply ← braiding_tensor_right_hom
-    lhs apply ← (braiding_naturality_right X (λ_ (𝟙_ C)).hom)
-    lhs apply Iso.hom_inv_id
-    close
+  exact braiding_leftUnitor_aux₂ X
 
 end Diagram.Demos.R1

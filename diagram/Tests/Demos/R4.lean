@@ -15,10 +15,12 @@ Yaël Dillies.  Baseline: `Tests/MathlibProofs/R4ScalarRestriction.lean`; layer-
 
 PLAN §8.4 R4, in the generality of the pinned statement: `C` monoidal acting on an arbitrary `D`.
 The restricted action is `f ⊵ₗ M ≫ γ[B,M]`.  In `mul_smul` the right side is edited under the
-action: `f` is exchanged past the inner action, `ModObj.assoc_flip` regroups the two actions,
-and on the left the two scalars are collected and combined by `IsMonHom.mul_hom` under the
-action.  The raw laws are proved first, then packaged (PLAN §11.1 item 3).  The block is in
-action mode (`docs/Syntax.md`, "Conventional mode over an action"); no step names a layer.
+action, as in the interface example of PLAN §8.4 for R4: `f` is exchanged past the inner action,
+the side is reassociated, `ModObj.assoc_flip` regroups the two actions and the scalars carrying
+the two copies of `f` are collected; on the left `IsMonHom.mul_hom` is applied under the action,
+and `close` identifies the two scalars up to interchange.  The raw laws are proved first, then
+packaged (PLAN §11.1 item 3).  The block is in action mode (`docs/Syntax.md`, "Conventional mode
+over an action"); no step names a layer.  The sketch's `(action B M)` is written `(A ⊴ₗ γ[B,M])`.
 -/
 
 @[expose] public section
@@ -50,11 +52,11 @@ theorem mul_smul (M : D) [ModObj B M] :
       (αₗ A A M).hom ≫ A ⊴ₗ (f ⊵ₗ M ≫ γ[B,M]) ≫ (f ⊵ₗ M ≫ γ[B,M]) := by
   diagram conventional using ModuleObject
     rhs exchange f past (A ⊴ₗ γ[B,M])               -- f past the inner action
+    rhs reassociate action                           -- the canonical display of the side
     rhs apply (ModObj.assoc_flip M)                  -- … ≫ (αₗ B B M).inv ≫ μ ⊵ₗ M ≫ γ
-    lhs collect scalars                              -- (μ ≫ f) ⊵ₗ M ≫ γ
+    rhs collect scalars f f                          -- (A ◁ f ≫ f ▷ B ≫ μ) ⊵ₗ M ≫ γ
     lhs apply (IsMonHom.mul_hom f) under action      -- (f ▷ A ≫ B ◁ f ≫ μ) ⊵ₗ M ≫ γ
-    lhs exchange under action                        -- (A ◁ f ≫ f ▷ B ≫ μ) ⊵ₗ M ≫ γ
-    close
+    close                                            -- the scalars agree up to interchange
 
 /-- `Mod.scalarRestriction`, rebuilt from the two laws. -/
 @[instance_reducible]

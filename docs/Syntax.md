@@ -20,7 +20,7 @@ command     ::= "select" selector
               | "exchange" ident+ "past" selector  -- action mode only (D1)
               | "exchange" "under" "action" ("at" selector)?  -- action mode only (D1)
               | "apply" "←"? rule "under" "action" ("at" selector)?  -- action mode only (D1)
-              | "collect" "scalars" ("at" selector)?  -- action mode only (D1)
+              | "collect" "scalars" ident* ("at" selector)?  -- action mode only (D1; names: §2, block commands)
               | "slide" ident+ "at" selector
               | "start" term                     -- internal only, must be the first step
               | "attach" ident "at" boundary ("#" num)?  -- internal only; "#k": k-th occurrence, 1-based
@@ -30,11 +30,20 @@ command     ::= "select" selector
               | "normalize" profile              -- conventional: with a side; internal: on the current cell (NORM)
               | "diagram?" ("[" term,* "]")?     -- conventional only, no side: the editor marker (§2)
               | "via" "(" term ")"               -- conventional only: the side := term, checked by `decide braided` (§2)
+              | "insert" "←"? rule ("above" | "below") "(" term ")"   -- monoidal only (§2, block commands)
+              | "insert_unit" ("above" | "below") "(" term ")" ("#" num)?  -- monoidal only; "#k": k-th candidate
+              | "fold" "←"? rule ("#" num)? ("at" selector)?  -- conventional: `apply` read right to left
+              | "reassociate" "action"?          -- conventional: the side's canonical display
+              | "focus" selector "=>" NL block'  -- monoidal only; block' has no terminal and no side
+              | "slice" selector "=>" NL block'  -- monoidal only; as `focus`, without the outer strands
+              | "whisker"                        -- monoidal only, no side: drop the outer strands of the goal
 terminal    ::= "close"                          -- conventional
               | "normalize" profile              -- conventional, without a side (NORM)
               | "finish" term                    -- internal
               | "decide"                         -- internal, as the only step (NORM)
               | "decide" profile?                -- conventional: planar (default) or braided (N5)
+              | "convolution" "inverses" "around" term case case   -- conventional, no side (§2)
+case        ::= "case" ("left" | "right") "=>" NL block   -- each case once, in either order
 
 rule        ::= ident | "(" term ")"
 selector    ::= layer | layer ".." layer         -- 1-based, inclusive
@@ -49,8 +58,9 @@ profile     ::= "internal"                       -- internal mode
 ```
 
 Comments, blank lines and surrounding ordinary tactics are preserved verbatim. Words reserved
-for later extensions (not yet accepted): `focus`, `whisker`, `insert_unit`,
-`contract`, `expand`, `slice`, `bias`. `via` is accepted in conventional mode (§2, "`side via (t)`"). `normalize` is accepted in both modes and `decide` in internal mode (§2,
+for later extensions (not yet accepted): `contract`, `expand` and `bias` in conventional mode.
+`focus`, `whisker`, `insert_unit`, `slice`, `insert`, `fold`, `reassociate` and `convolution
+inverses` are accepted in conventional mode (§2, "Conventional mode: block commands of §8.4"). `via` is accepted in conventional mode (§2, "`side via (t)`"). `normalize` is accepted in both modes and `decide` in internal mode (§2,
 "`normalize <profile>` and `decide`"). `contract`, `expand` and `bias` (in `contract`) are
 accepted in internal mode only (§2, "homotopy moves"); they remain reserved in conventional mode.
 A `height` (`s0`, `r2`) is an internal height name, 0-based like `Height`, not one of the 1-based
@@ -475,8 +485,9 @@ and the collection implicit: `rhs apply (ModObj.assoc_flip M)` first exchanges `
 `A ◁ f ≫ f ▷ B ≫ μ`, giving `(μ ≫ f) ⊵ₗ M ≫ γ`, which `close` identifies with the left side.
 Its `one_smul` is `lhs apply (IsMonHom.one_hom f) under action`, `lhs apply (ModObj.one_smul M)`,
 `close`.
-The `reassociate` and `collect scalars f f` of the §8.4 sketch are not needed, because the action
-redisplay reassociates.
+The `reassociate` and `collect scalars f f` of the §8.4 sketch are optional, because the action
+redisplay reassociates; both are now accepted (§2, "block commands of §8.4"), and
+`Tests/Demos/R4.lean` follows the sketch.
 
 ### Conventional mode: `side via (t)` (approved by Kim)
 
@@ -513,6 +524,105 @@ backwards and the naturality of the fused crossing become one step,
 
 Rationale: a run of structural braided moves is easier to read as the picture it reaches, and
 `decide braided` already checks such equations; the step reuses its codes.
+
+### Conventional mode: block commands of §8.4 (interface request, PLAN §8.2 C3)
+
+Interface change (additive): the commands that PLAN §8.2 C3 lists for the readable scripts and
+that the §8.4 sketches use. Every existing script and replay is unchanged. Each is lowered to the
+C2 step functions of the layer tactics (§3), so the proof term is the C2 one.
+
+| Command | Judgment | Precondition | Postcondition |
+|---|---|---|---|
+| `side insert ←? r above (t)` / `below (t)` | `InterpEq` step | exactly one layer of the side has atom or displayed factor `t` (`select/ambiguous` otherwise; a factor with its whiskering names one); the source of `r` (target with `←`) has no layers; its ports fit on the inputs (`above`) or outputs (`below`) of that layer | the other side of `r` is inserted there (`insertNear`); redisplayed |
+| `side insert_unit above (t) [#k]` / `below (t) [#k]` | `InterpEq` step | as `insert`, with `r` ranging over the laws of the block's template (own or inherited) with an empty side, read from that side (`insertionsAt`: `MonoidObject.one_mul` read right to left inserts `η ▷ M ≫ μ`), that fit on the wires of the layer; exactly one, or at least `k`, in the registry's order | the unit is inserted (`insertAt` at the cut and wire of the candidate); an ambiguous `insert_unit` lists the candidates as `insert` steps |
+| `side fold ←? r [#k] [at s]` | `InterpEq` step | as `apply ← r` (`apply r` with `←`): the target of `r` occurs | the target is folded into the source of `r`; redisplayed |
+| `side reassociate` | `InterpEq` step | the side reifies (`action` only in action mode, where it is accepted without the word as well) | side := its canonical layered display (`normalize monoidal`, `bicategory` or, in action mode, `action` with a side); unchanged when it is already displayed so |
+| `whisker` | `InterpEq` reduction | some strands `L` (on the left) or `R` (on the right) pass beside every layer of both sides | goal := `l₀ = r₀`, where `l = L ◁ l₀ ▷ R` and `r = L ◁ r₀ ▷ R` up to coherence; `l = r` follows by congruence. The new goal implies the old one and may be stronger (whiskering need not be faithful) |
+| `side focus s => steps` | `InterpEq` step | `s` resolves to layers `i..j` of the side; the nested steps have no side (or `lhs`), no terminal and no `whisker` | the nested steps edit the composite `w` of layers `i..j` (with their whiskering) on the auxiliary goal `w = ?w'`, giving `h : w = w'`; side := the side with `i..j` rewritten by `h` (`rewriteBlock`, the widest compatible whiskering); redisplayed |
+| `side slice s => steps` | `InterpEq` step | as `focus` | as `focus`, with `w` the layers `i..j` without the strands that pass beside all of them (selection under whiskering, PLAN §8.4); `h` is whiskered back by `rewriteBlock` |
+| `convolution inverses around t` `case left => …` `case right => …` (last) | `InterpEq` | the goal is `l = r` of morphisms `M ⟶ N` with `[ComonObj M]`, `[MonObj N]`, and `t : M ⟶ N`; both cases are given, each a block ending with a terminal | goals `left : Δ ≫ l ▷ M ≫ N ◁ t ≫ μ = ε ≫ η` and `right : Δ ≫ t ▷ M ≫ N ◁ r ≫ μ = ε ≫ η` (`l ⋆ t = 1`, `t ⋆ r = 1` in `Conv M N`), each closed by its case; `l = r` by `left_inv_eq_right_inv` (`conv_eq_of_inverses`) |
+
+`insert`, `insert_unit`, `focus`, `slice` and `whisker` are monoidal only: in action mode they are
+`unsupported/insert`, `unsupported/insert_unit`, `unsupported/focus`, `unsupported/slice` and
+`unsupported/whisker`. `fold`, `reassociate` and `convolution inverses` work in both modes (a case
+is in action mode when its goal is). The selection is cleared after each of them. Inside `focus`
+and `slice` the nested steps start from an empty selection, and their layer numbers are those of
+the focused morphism.
+
+Two additions in action mode, used by the R4 sketch:
+
+* `side collect scalars f₁ … fₙ [at s]`: without names, as before, the unique maximal collectable
+  range; with names, the unique maximal collectable range among those whose scalars contain each
+  `fᵢ` as often as it is named (`collect scalars f f` collects the scalars carrying the two copies
+  of `f`). None: `select/no-match` (`` no collectable range of scalars of {side} carries {f…} ``).
+* `close` also accepts two sides with the same layers whose scalars agree up to interchange of
+  independent layers inside them: each left scalar `φ` is replaced by the right one `ψ`
+  (`scalarEditA`, with `φ = ψ` proved by `proveCoherentModExchange`), then `action_close` closes.
+
+**Self-action rules in a monoidal block.** A monoidal goal over the self-action of `C` (a module
+action `γ[A,X] : A ⊙ₗ X ⟶ X` with `X : C`) is read with `⊗`. A rule stated with the action
+operations (`ModObj.one_smul X : η ⊵ₗ X ≫ γ = (λₗ X).hom`) is restated with `⊗`, `▷`, `◁`, `α_`,
+`λ_` when its action is `selfLeftAction` (a checked type ascription; the operations unfold to
+them), and an acting category the rule leaves open is the category of `X`. A rule over another
+action is `unsupported/action` (`` {r} is stated with the operations of a monoidal action … that
+are not the self-action of the goal's category … ``).
+
+The compiled coherence prover checks that the formal objects of every composite it builds meet
+(`DiagramCoherence.Prover`, `fSame`). The self-action object `c ⊙ₗ d` lifts to the atom
+`of (c ⊙ₗ d)`, not to `of c ⊗ of d`, while `MonoidalCoherence (c ⊗ d) (c ⊙ₗ d)` is found by
+unfolding the instance; such a step falls back to Mathlib's `monoidal` instead of producing a
+proof that the kernel rejects.
+
+| Code | When | Message |
+|---|---|---|
+| `select/no-match` | `insert`/`insert_unit`: no layer is `t` | `` pattern {t} does not occur on {side} `` |
+| `select/ambiguous` | `insert`/`insert_unit`: several layers are `t` | `` pattern {t} matches {m} times (layers {ks}); name the layer with its whiskering `` |
+| `select/no-match` | `insert`: the source of `r` has layers | `` the {source} of {r} has {n} layers; `insert` inserts a rule whose {source} is structural (use `apply` to rewrite layers) `` |
+| `select/no-match` | `insert`: the rule does not fit on the layer's wires | `` the {target} of {r} does not fit {above/below} layer {k} `` |
+| `select/no-match` | `insert_unit`: no unit law of the template fits | `` `{T}` has no unit law that fits {above/below} layer {k} `` |
+| `select/ambiguous` | `insert_unit`: several fit, no `#k` | `` {m} unit laws fit {above/below} layer {k}; add #k to choose: `` and one line `#i: {side} insert ←? ({r}) {above/below} ({t})  -- inserts {material}` per candidate |
+| `select/out-of-range` | `insert_unit … #k` with fewer than `k` candidates | `` no unit law #{k} ({m} fit {above/below} layer {k'}) `` |
+| `select/no-match` | `whisker`: no outer strand | `` no strand passes on the left or on the right of every layer of both sides `` |
+| `unsupported/open-block` | `focus`/`slice`: a terminal or `whisker` among the nested steps | `` the steps of `{focus}` edit the selected layers and end with the last one; … `` |
+| `unsupported/focus`, `unsupported/slice` | a nested step with `rhs` | `` the steps of `{focus}` edit the selected layers; write them without a side (or with `lhs`) `` |
+| `unsupported/convolution` | the goal or `t` does not fit `conv_eq_of_inverses` | `` `convolution inverses around {t}` needs an equation `l = r` of morphisms `M ⟶ N` with `[ComonObj M]` and `[MonObj N]`, and `{t} : M ⟶ N` `` |
+| `select/no-match` | a case other than `left`, `right` | `` `convolution inverses` has the cases `left` and `right`, not `{n}` `` |
+| `decode/duplicate-name` | a case given twice | `` case `{n}` is given twice `` |
+| `unsupported/open-block` | a case missing, or `convolution inverses` not last | `` case `{n}` of `convolution inverses` is missing `` |
+| `unsupported/action` | a rule over an action other than the self-action, in a monoidal block | as above |
+
+Example (`Tests/Demos/R3.lean`, the §8.4 interface example for R3):
+
+```
+    diagram conventional using HopfMonoid
+      convolution inverses around f
+      case left =>
+        lhs fold (IsComonHom.hom_comul f)
+        lhs apply (HopfObj.antipode_left B)
+        lhs apply (IsComonHom.hom_counit f)
+        close
+      case right =>
+        lhs fold (IsMonHom.mul_hom f)
+        lhs apply (HopfObj.antipode_right A)
+        lhs apply (IsMonHom.one_hom f)
+        close
+```
+
+and the R4 `mul_smul` field (`Tests/Demos/R4.lean`; the sketch's `(action B M)` is the pattern
+`(A ⊴ₗ γ[B,M])`):
+
+```
+    diagram conventional using ModuleObject
+      rhs exchange f past (A ⊴ₗ γ[B,M])
+      rhs reassociate action
+      rhs apply (ModObj.assoc_flip M)
+      rhs collect scalars f f
+      lhs apply (IsMonHom.mul_hom f) under action
+      close
+```
+
+The sketch's header `using HopfMonoid A, HopfMonoid B` (two templates) is not supported: a block
+names one template, and the laws of others are ordinary rule terms.
 
 ### Conventional mode: the editor marker `diagram?` as a step
 
@@ -621,6 +731,14 @@ on its own line), the same marker inserts tactic lines instead (`docs/ClickThrou
 | `decide p?` | `planar`: `decideLayered`; `braided`: `decideBraided`, as for `normalize braided` |
 | `diagram? [rules]` | the marker tactic (`Diagram.Widget.diagramBlockMarker`): goal unchanged |
 | `side via (t)` | `replaceSide` by `t`, with `side = t` proved by `decideBraided` (as `decide braided`) |
+| `side insert ←? r above (t)` / `below (t)` | `insertNear` (as `diagram_insert side [←? r] above t` / `below t`) |
+| `side insert_unit above (t) #k` | `insertAt` at the candidate's cut and wire (as `diagram_insert side [←? r] at k wire n`) |
+| `side fold ←? r …` | as `side apply ←?' r …` with the direction reversed |
+| `side reassociate` | as `side normalize monoidal` / `bicategory` (action mode: `side normalize action`) |
+| `whisker` | `proveCoherent` for `l = L ◁ l₀ ▷ R` and `r = L ◁ r₀ ▷ R`, then `congrArg` |
+| `side focus s => …` / `side slice s => …` | the nested steps on `w = ?w'`, then `rewriteBlock` (as `diagram_rw side [h] at i j`) |
+| `convolution inverses around t` | `refine conv_eq_of_inverses t ?left ?right` (as `diagram_convolution around t`), then each case as a block |
+| action mode: `close` with scalars equal up to interchange | `action_scalar_rw` by `proveCoherentModExchange` on each differing scalar, then `action_close` |
 
 The action fragment uses the `action_*` counterparts with the same index conventions. A named
 pattern selector is resolved to a layer range first, with explicit tie-breaking
@@ -671,6 +789,8 @@ located at the offending command. Required messages (placeholders in `{}`):
 | `unsupported/slide` | `slide` in an action block | `` `slide` is not supported in action mode yet `` |
 | `unsupported/syntax` | `exchange f… s` without `past` | ``expected `exchange f… past s` `` |
 | `unsupported/syntax` | an extension step (such as `diagram?`) that changes the goal | `an extension step must leave the goal unchanged` |
+| `unsupported/convolution` | `convolution inverses around t` on a goal that is not `l = r : M ⟶ N` over a comonoid and a monoid | `` `convolution inverses around {t}` needs an equation … `` |
+| `unsupported/action` | monoidal block: a rule over an action that is not the self-action of the goal's category | `` {r} is stated with the operations of a monoidal action … `` |
 | `unsupported/<feature>` | command or mode not implemented | `{command} is not supported in {mode} mode yet` |
 
 The C0 layer tactics should adopt these codes in their messages (currently `diagram: …` /

@@ -25,9 +25,11 @@ the `:=` that ends its statement to the next command at column 0):
   separately;
 * law moves: steps that cite a law or hypothesis (each rule of a `diagram_rw`/`action_rw`/
   `action_scalar_rw` list, `diagram_insert`, `diagram_slide`, `diagram_contract_antipode`,
-  `diagram_exact`, a block `apply` or `slide`, an ordinary `rw` rule or `exact`, a term proof);
+  `diagram_exact`, a block `apply`, `fold`, `slide`, `insert` or `insert_unit`, an ordinary `rw`
+  rule or `exact`, a term proof);
 * structural steps: `diagram_exchange`/`action_exchange`/`action_scalar_exchange`/block
-  `exchange`, `diagram_expand`, `action_collect`, `diagram_convolution`, block `via` (it cites
+  `exchange`, `diagram_expand`, `action_collect`/block `collect`, `diagram_convolution`/block
+  `convolution inverses`, block `reassociate`, `whisker`, `focus`, `slice`, block `via` (it cites
   no law: `decide braided` checks it), and the closes;
 * baseline citations: the lemma names in the baseline's `rw`/`simp`/`simp_rw`/`simp only` lists
   and `exact`/`apply` heads (most are structural bookkeeping: associativity, whiskering);
@@ -348,7 +350,8 @@ def bracket_list(line, at):
 
 STRUCT = re.compile(r'\b(diagram_exchange|action_exchange|action_scalar_exchange|diagram_expand|'
                     r'action_collect|diagram_convolution|diagram_close|action_close)\b|'
-                    r'^\s*(?:(?:lhs|rhs)\s+)?(?:exchange|close|via)\b')
+                    r'^\s*(?:(?:lhs|rhs)\s+)?(?:exchange|close|via|collect|reassociate|whisker|'
+                    r'focus|slice|convolution)\b')
 
 def moves(ls, mode):
     """(law moves, structural steps, numeric positions, tie-breaks) of a body."""
@@ -358,7 +361,8 @@ def moves(ls, mode):
     for l in code:
         pos += len(re.findall(r'\bslice_(?:lhs|rhs)\b', l))
         diag = re.search(r'\b(diagram_\w+|action_\w+)\b', l)
-        block = re.match(r'\s*(?:(?:lhs|rhs)\s+)?(apply|slide|select|exchange)\b', l)
+        block = re.match(r'\s*(?:(?:lhs|rhs)\s+)?(apply|slide|select|exchange|fold|insert|'
+                         r'insert_unit|focus|slice)\b', l)
         if diag or block:
             pos += len(re.findall(r'\bat\s+\d+(?:\s*\.\.\s*\d+|\s+\d+)*', l))
             pos += len(re.findall(r'^\s*(?:(?:lhs|rhs)\s+)?select\s+\d', l))
@@ -368,7 +372,7 @@ def moves(ls, mode):
             law += top_level_items(bracket_list(l, m.end() - 1))
         law += len(re.findall(r'\b(diagram_insert|diagram_slide|diagram_contract_antipode|'
                               r'diagram_exact)\b', l))
-        if re.match(r'\s*(?:(?:lhs|rhs)\s+)?(apply|slide)\b', l): law += 1
+        if re.match(r'\s*(?:(?:lhs|rhs)\s+)?(apply|slide|fold|insert|insert_unit)\b', l): law += 1
         if re.match(r'\s*exact\b', l): law += 1
     if term: law += 1
     return dict(law=law, struct=struct, pos=pos, tie=tie)
@@ -642,12 +646,14 @@ def render():
     w('A script counts its `diagram conventional using …` header lines and one line per step, '
       'including `close`; it replaces the layer tactics of the re-proof by the grammar of '
       '`docs/Syntax.md` §1, with no numeric layer range. R4 uses the action-mode commands '
-      '(`exchange f… past`, `collect scalars`, `… under action`), as its re-proof now does; `Pos / tie` counts the `#k` '
+      '(`exchange f… past`, `reassociate action`, `collect scalars f f`, `… under action`) of '
+      'the §8.4 sketch; R3 is one block whose `convolution inverses around f` has the cases '
+      '`left` and `right`, each folding `f` through `Δ` or `μ` by `fold`. `Pos / tie` counts the `#k` '
       'tie-breaks (R6 `mul_antipode₂`: `apply (MonObj.mul_assoc A) #1`; R7 `antipode_comul₂`: '
-      '`at (Δ[A] ≫ A ◁ Δ[A]) #2`). Outside the blocks: R1 and the uniqueness test insert '
-      'material whose source has no layers with `diagram_insert … above/below t` (a named '
-      'pattern; the block has no insertion step), and the braided module restates its self-action '
-      'goal with the action operations by one `show` line before its action-mode block. The '
+      '`at (Δ[A] ≫ A ◁ Δ[A]) #2`). R1 and the uniqueness test insert material whose source has '
+      'no layers by the block step `insert … above/below (t)` (a named pattern). Outside the '
+      'blocks the braided module restates its self-action goal with the action operations by '
+      'one `show` line before its action-mode block. The '
       'braided module rows include its two definitional unfoldings of the tensor monoid '
       '(`tensor_one_def`, `tensor_mul_def`); the R5 morphism laws it uses are counted under R5.')
     w('')

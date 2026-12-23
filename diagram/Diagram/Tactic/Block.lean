@@ -10,6 +10,10 @@ public meta import Diagram.Tactic.Profile
 public import Diagram.Tactic.Profile
 public meta import Diagram.Conventional.CouponDecide
 public import Diagram.Conventional.CouponDecide
+public meta import Diagram.Tactic.Template.Palette
+public import Diagram.Tactic.Template.Palette
+public meta import Diagram.Conventional.Convolution
+public import Diagram.Conventional.Convolution
 
 /-!
 # The conventional `diagram` block (`docs/Syntax.md`, PLAN §8.2 C3)
@@ -39,6 +43,17 @@ values `aᵢ` for its explicit parameters, in order (on the same line as `using`
 | `side normalize p` | the side's layered display (`monoidal`, `bicategory`), or the least diagram of its class, `planarNormalize` (`planar`, `braided`) |
 | `decide p?` (last) | `decideLayered` in profile `p` (`planar`, the default, or `braided`): closes the goal, or fails with `decide/refuted` when the sides differ in the free fragment |
 | `side? via (t)` | `replaceSide` by `t`, with the side condition `side = t` closed by `decideBraided` (as `decide braided`) |
+| `side? insert ←? r above (t)` / `below (t)` | `insertNear` (as `diagram_insert side [←? r] above t`), after checking that the source of `r` has no layers |
+| `side? insert_unit above (t) #k?` / `below (t) #k?` | the unique (or `k`-th) unit law of `T` from `insertionsAt` that fits on the wires of the layer `t`, by `insertAt` |
+| `side? fold ←? r …` | `apply` with the direction reversed |
+| `side? reassociate` | `side normalize monoidal` (or `bicategory`; in action mode `action`) |
+| `whisker` | the goal `l₀ = r₀` of the sides without the strands passing beside every layer, by coherence and `congrArg` |
+| `side? focus s => steps` / `side? slice s => steps` | the nested steps on `w = ?w'` for the layers of `s` (`slice`: without their outer strands), then `rewriteBlock` by `w = w'` |
+| `convolution inverses around t` `case left => …` `case right => …` | `refine conv_eq_of_inverses t ?left ?right` (as `diagram_convolution around t`), each case a block |
+
+A rule stated with the operations of the self-action of the goal's category (`selfLeftAction`)
+is restated with `⊗` in a monoidal block (`selfActionRule`), so that `apply (ModObj.one_smul X)`
+works on a module over `C` itself written with `▷`.
 
 **Action mode** (interface request D1-1).  When the goal contains a `MonoidalLeftAction`
 operation, the layers are those of `Diagram.Tactic.Action.reifyA` and the steps lower to the
@@ -52,7 +67,8 @@ action tactics:
 | `side? collect scalars (at s)?` | `collectA` on the range of `s`, else on the unique maximal collectable range |
 | `side? apply ←? r under action (at s)?` | `scalarEditA` with the pattern-directed rewrite of `φ`, in the unique scalar where `r` applies (or the scalar layer `s`); if there is none, `collectA` first on the least range whose collected scalar contains the source (or the range `s`) |
 | `side? exchange under action (at s)?` | `scalarEditA` with `exchangeLayers` at the unique exchangeable pair inside `φ` (or in the scalar layer `s`) |
-| `close` | `action_close` |
+| `side? collect scalars f… (at s)?` | as above; with names, the maximal range whose scalars carry `f…` |
+| `close` | `action_close`; scalars that differ only by interchange are first made equal (`scalarEditA`, `proveCoherentModExchange`) |
 
 `exchange … past`, `collect scalars` and `… under action` are rejected in a monoidal block
 (`unsupported/action`), and `slide` in an action block (`unsupported/slide`).
@@ -121,9 +137,10 @@ syntax (name := convExchangePast) (diagSide)? &"exchange " (colGt ident)+ diagCo
   diagramConvStep
 -- (`past` is the last identifier: a non-reserved keyword after `ident+` would be read as one
 -- more identifier.)
-/-- `side? collect scalars (at s)?`: merge a range of scalar layers into one (action mode). -/
-syntax (name := convCollect) (diagSide)? &"collect" &" scalars" (" at " diagConvSel)? :
-  diagramConvStep
+/-- `side? collect scalars f… (at s)?`: merge a range of scalar layers into one (action mode); the
+named morphisms pick the range whose scalars carry them. -/
+syntax (name := convCollect) (diagSide)? &"collect" &" scalars" (ppSpace colGt ident)*
+  (" at " diagConvSel)? : diagramConvStep
 /-- `side? apply ←? r under action (at s)?`: rewrite inside a scalar `φ ⊵ₗ d` (action mode). -/
 syntax (name := convApplyUnder) (diagSide)? "apply " ("← ")? diagConvRule &" under" &" action"
   (" at " diagConvSel)? : diagramConvStep
@@ -142,6 +159,40 @@ syntax (name := convDecide) &"decide" (ppSpace colGt diagProfile)? : diagramConv
 
 /-- `side? via (t)`: replace the side by the term `t`, proving `side = t` by `decide braided`. -/
 syntax (name := convVia) (diagSide)? &"via " "(" term ")" : diagramConvStep
+
+/-- `side? insert ←? r (above | below) (t)`: insert the other side of `r`, whose source (target
+with `←`) has no layers, directly above (on the inputs of) or below (on the outputs of) the unique
+layer `t`. -/
+syntax (name := convInsert) (diagSide)? &"insert " ("← ")? diagConvRule (&" above" <|> &" below")
+  " (" term ")" : diagramConvStep
+/-- `side? insert_unit (above | below) (t) (#k)?`: insert a unit (a law of the template with an
+empty side, read from that side) above or below the layer `t`; `#k` picks the `k`-th candidate. -/
+syntax (name := convInsertUnit) (diagSide)? &"insert_unit" (&" above" <|> &" below")
+  " (" term ")" (" #" num)? : diagramConvStep
+/-- `side? fold ←? r (#k)? (at s)?`: rewrite by `r` from right to left (`apply ← r`): the target
+of `r` is folded into its source. -/
+syntax (name := convFold) (diagSide)? &"fold " ("← ")? diagConvRule (" #" num)?
+  (" at " diagConvSel)? : diagramConvStep
+/-- `side? reassociate action?`: redisplay the side canonically (its layered display). -/
+syntax (name := convReassociate) (diagSide)? &"reassociate" (ppSpace colGt &"action")? :
+  diagramConvStep
+/-- `whisker`: remove the strands that pass on the left or right of every layer of both sides,
+leaving the equation between the whiskered morphisms. -/
+syntax (name := convWhisker) &"whisker" : diagramConvStep
+/-- `side? focus s => steps`: edit the layers `s` (with their whiskering) by the nested steps,
+then put the result back. -/
+syntax (name := convFocus) (diagSide)? &"focus " diagConvSel " =>"
+  ppIndent(many1Indent(ppLine diagramConvStep)) : diagramConvStep
+/-- `side? slice s => steps`: edit the layers `s` without the strands they share on the left and
+right by the nested steps, then whisker the result back. -/
+syntax (name := convSlice) (diagSide)? &"slice " diagConvSel " =>"
+  ppIndent(many1Indent(ppLine diagramConvStep)) : diagramConvStep
+/-- A branch `case left => steps` / `case right => steps` of `convolution inverses`. -/
+syntax convCase := "case " ident " =>" ppIndent(many1Indent(ppLine diagramConvStep))
+/-- `convolution inverses around t` followed by `case left => …` and `case right => …`: prove
+`l = r` (of morphisms `M ⟶ N`, `M` a comonoid, `N` a monoid) as two convolution inverses of `t`. -/
+syntax (name := convConvolution) &"convolution " &"inverses " &"around " term:max
+  (ppLine colGe convCase)+ : diagramConvStep
 
 /-- Conventional mode of the `diagram` block.  The template arguments must be on the line of
 `using`. -/
@@ -296,6 +347,54 @@ def showOcc (sel : List Nat) : String :=
     else "{" ++ ", ".intercalate (ls.map toString) ++ "}"
   | _, _ => "{}"
 
+/-- Is `e` an operation of a monoidal left action (`⊙ₗ`, `⊵ₗ`, `⊴ₗ`, `⊙ₗₘ`, `αₗ`, `λₗ`)? -/
+def isActionOp (e : Expr) : Bool :=
+  match e.getAppFn with
+  | .const n _ => n.getPrefix == ``CategoryTheory.MonoidalCategory.MonoidalLeftActionStruct
+  | _ => false
+
+/-- A rule of a monoidal block stated with the operations of the self-action of the goal's
+category (`MonoidalLeftAction.selfLeftAction`, under which `c ⊙ₗ d` is `c ⊗ d`), restated with
+`⊗`, `▷`, `◁`, `⊗ₘ`, `α_`, `λ_`: definitionally the same statement (a type ascription, checked).
+When the rule leaves the acting category open, as `ModObj.one_smul X` does for `X : C`, it is
+taken to be the category of `X` acting on itself.  A rule over any other action is refused with
+`unsupported/action`: a monoidal block cannot read `⊙ₗ`. -/
+def selfActionRule (r : TSyntax `diagConvRule) (h : Expr) : TacticM Expr := do
+  let ty ← instantiateMVars (← inferType h)
+  unless (ty.find? isActionOp).isSome do return h
+  -- an open acting category: the category of the module object, acting on itself
+  for m in (← getMVars ty) do
+    if ← m.isAssigned then continue
+    let mty ← instantiateMVars (← m.getType)
+    unless mty.isAppOfArity ``CategoryTheory.MonoidalCategory.MonoidalLeftAction 5 do continue
+    -- `@MonoidalLeftAction C D [Category C] [Category D] [MonoidalCategory C]`
+    let D := mty.getArg! 1
+    if D.hasExprMVar then continue
+    let st ← saveState
+    try
+      let self ← mkAppOptM ``CategoryTheory.MonoidalCategory.MonoidalLeftAction #[D, D, none, none, none]
+      unless ← isDefEq mty self do throwError "no self-action"
+      let inst ← synthInstance (← instantiateMVars self)
+      -- a pending instance argument is a synthetic metavariable, which `isDefEq` leaves alone
+      m.assign inst
+    catch _ => st.restore
+  let ty ← instantiateMVars ty
+  let isSelf (op : Expr) : Bool :=
+    op.getAppArgs.any fun a => (a.find? (·.isConstOf ``CategoryTheory.MonoidalCategory.selfLeftAction)).isSome
+  let ty' ← Meta.transform ty (post := fun e => do
+    if isActionOp e && isSelf e then
+      if let some e' ← unfoldProjInst? e then return .visit e'.headBeta
+    return .continue)
+  if (ty'.find? isActionOp).isSome then
+    fail "unsupported/action" m!"{r} is stated with the operations of a monoidal action \
+      (`⊙ₗ`, `⊵ₗ`, `⊴ₗ`, `αₗ`, `λₗ`) that are not the self-action of the goal's category; a \
+      monoidal block reads `⊗` only. Over an action, restate the goal with `⊵ₗ`, `⊴ₗ`, `αₗ` (by \
+      `show`) to edit it in action mode{indentExpr ty'}"
+  unless ← isDefEq ty ty' do
+    fail "unsupported/action" m!"{r}: the self-action form of the rule is not definitionally its \
+      tensor form{indentExpr ty'}"
+  mkExpectedTypeHint h ty'
+
 /-- `apply`. -/
 def runApply (cx : Ctx) (sel : Selection) (rhs symm : Bool) (r : TSyntax `diagConvRule)
     (k? : Option (TSyntax `num)) (s? : Option (TSyntax `diagConvSel)) : TacticM Unit :=
@@ -310,6 +409,7 @@ def runApply (cx : Ctx) (sel : Selection) (rhs symm : Bool) (r : TSyntax `diagCo
       supported in conventional mode yet; the selection already fixes the occurrence"
   let h ← elabBlockRule cx r symm
   Term.synthesizeSyntheticMVars (postpone := .yes)
+  let h ← selfActionRule r h
   let e ← sideExpr rhs
   let what := if symm then "target" else "source"
   let (new, pf) ← match range? with
@@ -806,22 +906,48 @@ def runExchangePast (cx : Ctx) (C : Expr) (rhs : Bool) (fs : Array Ident)
   withCode "select/no-match" m!"layers {i}..{i+1} are not independent" <|
     runMoveA C rhs fun C e => exchangeA C e i
 
-/-- `collect scalars`. -/
-def runCollect (cx : Ctx) (C : Expr) (rhs : Bool) (s? : Option (TSyntax `diagConvSel)) :
-    TacticM Unit := withMainContext do
+/-- The number of occurrences of `m` in `e`. -/
+partial def countOcc (m e : Expr) : Nat :=
+  if e == m then 1 else match e with
+    | .app f a => countOcc m f + countOcc m a
+    | .lam _ t b _ | .forallE _ t b _ => countOcc m t + countOcc m b
+    | .letE _ t v b _ => countOcc m t + countOcc m v + countOcc m b
+    | .mdata _ b | .proj _ _ b => countOcc m b
+    | _ => 0
+
+/-- `collect scalars f… (at s)?`: the unique maximal collectable range, among those whose
+scalars contain the named morphisms (each as often as it is named), if any are named. -/
+def runCollect (cx : Ctx) (C : Expr) (rhs : Bool) (fs : Array Ident)
+    (s? : Option (TSyntax `diagConvSel)) : TacticM Unit := withMainContext do
   let (i, j) ← match s? with
     | some s => resolveSelA cx C rhs s
     | none =>
-      let n := (← sideLayersA C rhs).length
+      let ls := (← sideLayersA C rhs).toArray
+      let n := ls.size
       let ws := (List.range n).flatMap fun a =>
         (List.range (n - a)).filterMap fun d => if d ≥ 1 then some (a + 1, a + 1 + d) else none
+      let ms ← fs.mapM fun f => do instantiateMVars (← elabTerm f none)
+      -- the named morphisms, with multiplicity, in the scalars of `i..j`
+      let carries (w : Nat × Nat) : Bool :=
+        let φs := ((List.range n).filter fun q => w.1 ≤ q + 1 ∧ q + 1 ≤ w.2).filterMap fun q =>
+          match ls[q]?.map (·.core) with
+          | some (Diagram.Tactic.Action.Core.scalar φ _) => some φ
+          | _ => none
+        ms.all fun m => φs.foldl (· + countOcc m ·) 0 ≥ ms.toList.count m
+      let ws := if fs.isEmpty then ws else ws.filter carries
       let ok ← succeedingA C rhs ws (fun (i, j) C e => collectA C e i j)
-      let maximal := ok.filter fun (i, j) =>
-        !ok.any fun (i', j') => i' ≤ i ∧ j ≤ j' ∧ (i', j') != (i, j)
-      match maximal with
+      let chosen :=
+        ok.filter fun (i, j) => !ok.any fun (i', j') => i' ≤ i ∧ j ≤ j' ∧ (i', j') != (i, j)
+      let names := " ".intercalate (fs.toList.map (·.getId.toString))
+      match chosen with
       | [w] => pure w
-      | [] => fail "select/no-match" m!"no two adjacent layers of {sideName rhs} are \
-          collectable scalars"
+      | [] =>
+        if fs.isEmpty then
+          fail "select/no-match" m!"no two adjacent layers of {sideName rhs} are collectable \
+            scalars"
+        else
+          fail "select/no-match" m!"no collectable range of scalars of {sideName rhs} carries \
+            {names}"
       | ws => fail "select/ambiguous" m!"{ws.length} ranges of scalars can be collected \
           (layers {showRanges ws}); add `at s` to choose"
   withCode "select/no-match" m!"layers {i}..{j} cannot be collected into one scalar" <|
@@ -913,8 +1039,33 @@ def runExchangeUnder (cx : Ctx) (C : Expr) (rhs : Bool) (s? : Option (TSyntax `d
 
 /-- `close` in action mode. -/
 def runCloseA : TacticM Unit := withMainContext do
-  withCode "coherence/failed" m!"the two sides are not equal up to coherence of the action" do
-    evalTactic (← `(tactic| action_close))
+  let st ← saveState
+  try evalTactic (← `(tactic| action_close)) catch ex => do
+    st.restore
+    -- Scalars that differ only by interchange inside them: make the left one the right one
+    -- (`scalarEditA` with `proveCoherentModExchange`), then close again.
+    let some C ← actingCat? | throw ex
+    let attempt : TacticM Bool := do
+      let (l, r) ← goalSides (← getMainGoal)
+      let RL ← Diagram.Tactic.Action.reifyA C l
+      let RR ← Diagram.Tactic.Action.reifyA C r
+      unless RL.layers.length == RR.layers.length do return false
+      let mut changed := false
+      for (q, (a, b)) in (List.range RL.layers.length).zip (RL.layers.zip RR.layers) do
+        if let (.scalar φ _, .scalar ψ _) := (a.core, b.core) then
+          if ← withReducible <| isDefEq φ ψ then continue
+          runMoveA C false fun C e =>
+            Diagram.Tactic.Action.scalarEditA C e (q + 1) fun φ' => do
+              pure (ψ, ← proveCoherentModExchange φ' ψ)
+          changed := true
+      if !changed then return false
+      evalTactic (← `(tactic| action_close))
+      return true
+    let ok ← try attempt catch _ => pure false
+    unless ok do
+      st.restore
+      withCode "coherence/failed" m!"the two sides are not equal up to coherence of the action"
+        (throw ex)
 
 /-- Reject an action-only command in a monoidal block. -/
 def actionOnly {α} (what : String) : TacticM α :=
@@ -922,10 +1073,183 @@ def actionOnly {α} (what : String) : TacticM α :=
 
 end ActionMode
 
+/-! ## Insertions, `reassociate`, `whisker` -/
+
+/-- Elaborate a layer pattern `t` of a step (generators of the template named by their names). -/
+def elabLayerPattern (cx : Ctx) (t : Term) : TacticM Expr := do
+  let p ← elabTerm (← substGenerators cx t) none (mayPostpone := true)
+  Term.synthesizeSyntheticMVars (postpone := .yes)
+  instantiateMVars p
+
+/-- The unique layer of a side whose atom or displayed factor is `t` (as `insertNear` finds it):
+the side's diagram, the layer (0-based) and the elaborated `t`. -/
+def namedLayer (cx : Ctx) (rhs : Bool) (t : Term) : TacticM (LDiagram × Nat × Expr) :=
+    withRef t do
+  let D ← reify (← sideExpr rhs)
+  let p ← elabLayerPattern cx t
+  let mut hits : Array Nat := #[]
+  for k in [0:D.layers.size] do
+    let ℓ := D.layers[k]!
+    let ok ← withReducible <| withNewMCtxDepth do
+      pure ((← isDefEq ℓ.atom p) || (← isDefEq (← ℓ.toExpr) p))
+    if ok then hits := hits.push k
+  match hits.toList with
+  | [k] => return (D, k, p)
+  | [] => fail "select/no-match" m!"pattern {t} does not occur on {sideName rhs}"
+  | ks => fail "select/ambiguous" m!"pattern {t} matches {ks.length} times (layers \
+      {", ".intercalate (ks.map (toString <| · + 1))}); name the layer with its whiskering"
+
+/-- `insert ←? r above/below (t)`: `insertNear`, after checking that the source of `r` (target
+with `←`) has no layers. -/
+def runInsert (cx : Ctx) (rhs symm below : Bool) (r : TSyntax `diagConvRule) (t : Term) :
+    TacticM Unit := withMainContext do
+  let (D, k, p) ← namedLayer cx rhs t
+  let h ← elabBlockRule cx r symm
+  Term.synthesizeSyntheticMVars (postpone := .yes)
+  let h ← selfActionRule r h
+  let what := if symm then "target" else "source"
+  if let some (_, l, _) := (← whnfR (← instantiateMVars (← inferType h))).eq? then
+    let n ← try pure (← reifyPattern l).size catch _ => pure 0
+    if n > 0 then
+      fail "select/no-match" m!"the {what} of {r} has {n} layers; `insert` inserts a rule whose \
+        {what} is structural (use `apply` to rewrite layers){indentExpr l}"
+  let where_ := if below then "below" else "above"
+  let (new, pf) ← withCode "select/no-match"
+      m!"the {if symm then "source" else "target"} of {r} does not fit {where_} layer {k + 1}\
+        {indentExpr D.layers[k]!.atom}"
+    (insertNear (← sideExpr rhs) p h below)
+  Term.synthesizeSyntheticMVarsNoPostponing
+  replaceSide rhs new pf
+
+/-- `insert_unit above/below (t) #k?`: the insertion rules of the template's laws with an empty
+side (`Diagram.Tactic.Template.insertionsAt`) that fit on the inputs (outputs) of the layer `t`,
+in the registry's order; the unique one, or the `k`-th. -/
+def runInsertUnit (cx : Ctx) (rhs below : Bool) (t : Term) (k? : Option (TSyntax `num)) :
+    TacticM Unit := withMainContext do
+  let (D, k, _) ← namedLayer cx rhs t
+  let ℓ := D.layers[k]!
+  let cut := if below then k + 1 else k
+  let span := if below then ℓ.tgt.length else ℓ.src.length
+  let e ← sideExpr rhs
+  let rs ← Diagram.Tactic.Template.insertionsAt e cut
+  -- a law is the template's own or inherited one when it has the same original declaration
+  let key (l : Law) : Name := if l.source.isAnonymous then l.decl else l.source
+  let keys := cx.T.laws.map key
+  let allLaws := (allTemplates (← getEnv)).flatMap (·.laws)
+  let cands := rs.toList.filter fun r =>
+    r.kind == "law" && (allLaws.any fun l => l.decl == r.decl && keys.contains (key l)) &&
+      ℓ.pos ≤ r.left && r.left + r.width ≤ ℓ.pos + span
+  let where_ := if below then "below" else "above"
+  let line (r : Diagram.Tactic.Template.InsertionRule) : String :=
+    s!"{sideName rhs} insert {if r.symm then "← " else ""}({r.text}) {where_} ({(t.raw.reprint.getD "t").trimAscii.toString})  -- inserts {r.display}"
+  let r ← match cands, k? with
+    | [r], none => pure r
+    | [], _ => fail "select/no-match" m!"`{cx.T.name}` has no unit law that fits {where_} layer \
+        {k + 1}{indentExpr ℓ.atom}"
+    | rs, none => fail "select/ambiguous" m!"{rs.length} unit laws fit {where_} layer {k + 1}; \
+        add #k to choose:{indentD (MessageData.joinSep ((rs.zip (List.range rs.length)).map
+          fun (r, i) => m!"#{i + 1}: {line r}") Format.line)}"
+    | rs, some n =>
+      match rs[n.getNat - 1]? with
+      | some r => if n.getNat ≥ 1 then pure r else
+          throwErrorAt n "diagram [select/out-of-range]: no unit law #{n.getNat}"
+      | none => throwErrorAt n "diagram [select/out-of-range]: no unit law #{n.getNat} \
+          ({rs.length} fit {where_} layer {k + 1})"
+  let stx ← match Parser.runParserCategory (← getEnv) `term r.text with
+    | .ok s => pure s
+    | .error err => fail "unsupported/syntax" m!"cannot read the unit law {r.text}: {err}"
+  let h ← elabRule ⟨stx⟩ r.symm
+  let (new, pf) ← withCode "select/no-match" m!"the unit law {r.text} does not fit {where_} \
+      layer {k + 1}" (insertAt e cut h (some r.left))
+  Term.synthesizeSyntheticMVarsNoPostponing
+  replaceSide rhs new pf
+
+/-- `reassociate`: the side's canonical layered display. -/
+def runReassociate (stx : Syntax) (C? : Option Expr) (rhs action : Bool) : TacticM Unit := do
+  match C? with
+  | some C => runNormalizeSideA C rhs
+  | none =>
+    if action then
+      fail "unsupported/action" m!"`reassociate action` is not supported in monoidal mode yet"
+    let two ← isTwoCell (← withMainContext (sideExpr rhs))
+    runNormalizeSide stx (if two then .bicategory else .monoidal) rhs
+
+/-- The object `X₁ ⊗ (X₂ ⊗ ⋯)` of a list of wires of the category of `like` (`𝟙_` if empty). -/
+def tensorOfWires (like : Expr) : List Expr → MetaM Expr
+  | [] => do
+    let C ← inferType like
+    mkAppOptM ``CategoryTheory.MonoidalCategoryStruct.tensorUnit #[C, none, none]
+  | [w] => pure w
+  | w :: ws => do
+    let rest ← tensorOfWires like ws
+    mkAppM ``CategoryTheory.MonoidalCategoryStruct.tensorObj #[w, rest]
+
+/-- `whisker`: the strands `L` on the left and `R` on the right of every layer of both sides are
+removed.  With `l = glue (L ◁ l₀ ▷ R)` and `r = glue (L ◁ r₀ ▷ R)` (by coherence), the goal
+becomes `l₀ = r₀`, and `l = r` follows by congruence. -/
+def runWhisker : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let (l, r) ← goalSides g
+  if ← isTwoCell l then
+    fail "unsupported/whisker" m!"`whisker` is not supported for 2-cells of a bicategory yet"
+  let Dl ← reify l
+  let Dr ← reify r
+  let ls := Dl.layers.toList ++ Dr.layers.toList
+  if ls.isEmpty then
+    fail "select/no-match" m!"both sides are structural; there is nothing to whisker (use `close`)"
+  let srcW ← wiresOf Dl.src
+  let tgtW ← wiresOf Dl.tgt
+  let s := ((ls.map (·.left.length)).min?.getD srcW.length)
+  let t := ((ls.map (·.right.length)).min?.getD 0)
+  let t := min t (srcW.length - s)
+  if s == 0 && t == 0 then
+    fail "select/no-match" m!"no strand passes on the left or on the right of every layer of \
+      both sides"
+  let L := srcW.take s
+  let R := srcW.drop (srcW.length - t)
+  unless tgtW.length ≥ s + t do
+    fail "select/no-match" m!"the outer strands do not reach the target"
+  let inner (D : LDiagram) : MetaM (List Expr) := D.layers.toList.mapM fun ℓ =>
+    wrap (ℓ.left.drop s) ℓ.atom (ℓ.right.take (ℓ.right.length - t))
+  let X ← tensorOfWires Dl.src ((srcW.drop s).take (srcW.length - s - t))
+  let Y ← tensorOfWires Dl.src ((tgtW.drop s).take (tgtW.length - s - t))
+  let l₀ ← glue X Y (← inner Dl)
+  let r₀ ← glue X Y (← inner Dr)
+  let F ← withLocalDeclD `x (← inferType l₀) fun x => do
+    mkLambdaFVars #[x] (← glue Dl.src Dl.tgt [← wrap L x R])
+  let lW := F.beta #[l₀]
+  let rW := F.beta #[r₀]
+  let p₁ ← withCode "coherence/failed" m!"the left side is not its outer strands whiskering the \
+    rest" (proveCoherent l lW)
+  let p₂ ← withCode "coherence/failed" m!"the right side is not its outer strands whiskering the \
+    rest" (proveCoherent r rW)
+  let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l₀ r₀) (← g.getTag)
+  let mid ← mkCongrArg F m
+  g.assign (← mkEqTrans p₁ (← mkEqTrans mid (← mkEqSymm p₂)))
+  replaceMainGoal [m.mvarId!]
+
 /-- The step kinds elaborated by the block itself; any other kind is an extension step. -/
 def builtinSteps : List SyntaxNodeKind :=
   [``convSelect, ``convApply, ``convExchange, ``convSlide, ``convExchangePast, ``convCollect,
-   ``convApplyUnder, ``convExchangeUnder, ``convClose, ``convNormalize, ``convDecide, ``convVia]
+   ``convApplyUnder, ``convExchangeUnder, ``convClose, ``convNormalize, ``convDecide, ``convVia,
+   ``convInsert, ``convInsertUnit, ``convFold, ``convReassociate, ``convWhisker, ``convFocus,
+   ``convSlice, ``convConvolution]
+
+/-- Is `s` the keyword `w` (an atom, or the node of a non-reserved keyword)? -/
+def isWord (s : Syntax) (w : String) : Bool :=
+  s.getAtomVal == w || (s.getNumArgs == 1 && s[0].getAtomVal == w)
+
+/-- The steps that close the goal (and so end a block). -/
+def isTerminal (st : TSyntax `diagramConvStep) : Bool :=
+  let k := st.raw.getKind
+  k == ``convClose || k == ``convDecide || k == ``convConvolution ||
+    (k == ``convNormalize && st.raw[0].getNumArgs == 0)
+
+/-- The step kinds whose first argument is an optional side. -/
+def sidedSteps : List SyntaxNodeKind :=
+  [``convSelect, ``convApply, ``convExchange, ``convSlide, ``convExchangePast, ``convCollect,
+   ``convApplyUnder, ``convExchangeUnder, ``convNormalize, ``convVia, ``convInsert,
+   ``convInsertUnit, ``convFold, ``convReassociate, ``convFocus, ``convSlice]
 
 /-- The template and context of a block header `diagram conventional using t args…`. -/
 def blockCtx (t : Ident) (args : Array Term) : TacticM Ctx := do
@@ -937,13 +1261,114 @@ def blockCtx (t : Ident) (args : Array Term) : TacticM Ctx := do
       `diagram internal using`"
   return { T, args }
 
+mutual
+
+/-- Run the steps of a block (or of a `case` of `convolution inverses`) on the main goal, from
+the empty selection.  The last step must be a terminal. -/
+partial def runBlockSteps (cx : Ctx) (steps : Array (TSyntax `diagramConvStep)) :
+    TacticM Unit := do
+  let some last := steps.back? | throwUnsupportedSyntax
+  unless isTerminal last do
+    throwErrorAt last "diagram [unsupported/open-block]: a conventional block ends with `close`, \
+      `normalize <profile>`, `decide` or `convolution inverses`"
+  let mut sel : Selection := none
+  let C? ← actingCat?
+  for st in steps do
+    sel ← evalStep cx C? sel st (st == last)
+
+/-- `side focus s => steps` (`slice := false`) and `side slice s => steps`: the layers `i..j` of
+`s`, with their whiskering (`focus`) or without the strands they share on the left and right
+(`slice`), as a morphism `w`; the nested steps edit `w` to `w'` on the auxiliary goal
+`w = ?w'`, and `w = w'` rewrites the layers (`rewriteBlock`, as `diagram_rw side [h] at i j`). -/
+partial def runFocus (cx : Ctx) (sel : Selection) (rhs slice : Bool) (s : TSyntax `diagConvSel)
+    (steps : Array (TSyntax `diagramConvStep)) : TacticM Unit := withMainContext do
+  let what := if slice then "slice" else "focus"
+  let _ := sel
+  let (i, j) ← resolveSel cx rhs s
+  for st in steps do
+    if isTerminal st || st.raw.getKind == ``convWhisker then
+      throwErrorAt st "diagram [unsupported/open-block]: the steps of `{what}` edit the selected \
+        layers and end with the last one; `close`, `normalize p`, `decide`, `whisker` and \
+        `convolution inverses` act on the whole goal"
+    if sidedSteps.contains st.raw.getKind && st.raw[0].getNumArgs != 0 && isRhs (some ⟨st.raw[0][0]⟩) then
+      throwErrorAt st "diagram [unsupported/{what}]: the steps of `{what}` edit the selected \
+        layers; write them without a side (or with `lhs`)"
+  let e ← sideExpr rhs
+  let D ← reify e
+  let (_, block, _) ← splitBlock D i j
+  let (sL, sR) := if slice then
+      ((block.map (·.left.length)).min?.getD 0, (block.map (·.right.length)).min?.getD 0)
+    else (0, 0)
+  let inner ← block.mapM fun ℓ =>
+    wrap (ℓ.left.drop sL) ℓ.atom (ℓ.right.take (ℓ.right.length - sR))
+  let (X, _) ← homEnds inner.head!
+  let (_, Y) ← homEnds inner.getLast!
+  let w ← glue X Y inner
+  let w' ← mkFreshExprMVar (← inferType w)
+  let a ← mkFreshExprSyntheticOpaqueMVar (← mkEq w w')
+  let saved ← getGoals
+  setGoals [a.mvarId!]
+  let mut sel' : Selection := none
+  for st in steps do
+    sel' ← evalStep cx none sel' st false
+  let [m] ← getGoals | throwError "diagram [unsupported/{what}]: the steps of `{what}` must \
+    leave one goal"
+  let (wn, _) ← goalSides m
+  unless ← isDefEq w' wn do throwError "diagram [unsupported/{what}]: the focused goal changed"
+  m.assign (← mkEqRefl wn)
+  setGoals saved
+  let h ← instantiateMVars a
+  let (new, pf) ← withCode "select/no-match" m!"the edited layers {i}..{j} do not fit back"
+    (rewriteBlock e i j h)
+  replaceSide rhs new pf
+
+/-- `convolution inverses around t` with its cases: `refine conv_eq_of_inverses t ?left ?right`
+(as `diagram_convolution around t`), then each case's steps as a block on its goal. -/
+partial def runConvolution (cx : Ctx) (t : Term) (cases : Array Syntax) : TacticM Unit := do
+  let g ← getMainGoal
+  let rest ← getGoals
+  let gs ← withCode "unsupported/convolution" m!"`convolution inverses around {t}` needs an \
+      equation `l = r` of morphisms `M ⟶ N` with `[ComonObj M]` and `[MonObj N]`, and \
+      `{t} : M ⟶ N`" do
+    setGoals [g]
+    evalTactic (← `(tactic| refine Diagram.Conventional.conv_eq_of_inverses $t ?left ?right))
+    getGoals
+  -- the holes, in order (their tags carry the quotation's macro scopes)
+  let [gl, gr] := gs | throwError "diagram [unsupported/convolution]: `convolution inverses` \
+    expects the two goals `left` and `right`"
+  gl.setTag `left
+  gr.setTag `right
+  let todo : List (Name × MVarId) := [(`left, gl), (`right, gr)]
+  let mut seen : NameSet := {}
+  for c in cases do
+    -- the case node, possibly inside the group of `(ppLine colGe convCase)+`
+    let c := if c.getNumArgs == 4 then c else c[0]
+    let n : Ident := ⟨c[1]⟩
+    let steps : Array (TSyntax `diagramConvStep) := c[3].getArgs.map (⟨·⟩)
+    unless n.getId == `left || n.getId == `right do
+      throwErrorAt n "diagram [select/no-match]: `convolution inverses` has the cases `left` and \
+        `right`, not `{n.getId}`"
+    if seen.contains n.getId then
+      throwErrorAt n "diagram [decode/duplicate-name]: case `{n.getId}` is given twice"
+    seen := seen.insert n.getId
+    let some (_, m) := todo.find? (·.1 == n.getId) | throwErrorAt n "diagram [select/no-match]: \
+      no goal `{n.getId}`"
+    setGoals [m]
+    withRef c <| runBlockSteps cx steps
+    unless (← getGoals).isEmpty do
+      throwErrorAt c "diagram [unsupported/open-block]: case `{n.getId}` leaves goals"
+  for n in [`left, `right] do
+    unless seen.contains n do
+      throwError "diagram [unsupported/open-block]: case `{n}` of `convolution inverses` is missing"
+  setGoals (rest.filter (· != g))
+
 /-- Elaborate one step `st` of a block on the main goal, given the selection so far; returns the
 selection after it.  `isLast` says whether `st` is the block's last step (`close`, `decide` and
 `normalize p` without a side must be).  The diagram editor runs a single candidate step through
 this function to check it (`Diagram.Widget`, the marker inside a block).  `C?` is the acting
 category of an action block (`actingCat?` on the block's goal). -/
-def evalStep (cx : Ctx) (C? : Option Expr) (sel : Selection) (st : TSyntax `diagramConvStep)
-    (isLast : Bool) : TacticM Selection := withRef st do
+partial def evalStep (cx : Ctx) (C? : Option Expr) (sel : Selection)
+    (st : TSyntax `diagramConvStep) (isLast : Bool) : TacticM Selection := withRef st do
   let k := st.raw.getKind
   unless builtinSteps.contains k do
     if (tacticElabAttribute.getEntries (← getEnv) k).isEmpty then throwUnsupportedSyntax
@@ -978,6 +1403,48 @@ def evalStep (cx : Ctx) (C? : Option Expr) (sel : Selection) (st : TSyntax `diag
       if let some C := C? then runNormalizeSideA C rhs
       else runNormalizeSide st.raw[2] p rhs
     return none
+  if k == ``convConvolution then
+    unless isLast do
+      throwError "diagram [unsupported/open-block]: `convolution inverses` closes the goal by its \
+        cases, so it must be the last step"
+    runConvolution cx ⟨st.raw[3]⟩ st.raw[4].getArgs
+    return none
+  if k == ``convFold then
+    -- `fold r` is `apply ← r`, `fold ← r` is `apply r`
+    let symm := st.raw[2].getNumArgs == 0
+    let r : TSyntax `diagConvRule := ⟨st.raw[3]⟩
+    let k? : Option (TSyntax `num) := if st.raw[4].getNumArgs == 0 then none else some ⟨st.raw[4][1]⟩
+    match C? with
+    | some C =>
+      if let some k := k? then
+        throwErrorAt k "diagram [unsupported/occurrence]: `#k` is not supported in action mode; \
+          use a pattern selector `at (t) #k`"
+      runApplyA cx C sel rhs symm r (optSel st.raw[5])
+    | none => runApply cx sel rhs symm r k? (optSel st.raw[5])
+    return none
+  if k == ``convReassociate then
+    runReassociate st C? rhs (st.raw[2].getNumArgs != 0)
+    return none
+  if k == ``convInsert || k == ``convInsertUnit || k == ``convWhisker || k == ``convFocus ||
+      k == ``convSlice then
+    if C?.isSome then
+      let what := if k == ``convInsert then "insert" else if k == ``convInsertUnit then
+        "insert_unit" else if k == ``convWhisker then "whisker" else if k == ``convFocus then
+        "focus" else "slice"
+      fail s!"unsupported/{what}" m!"`{what}` is not supported in action mode yet"
+    if k == ``convInsert then
+      let below := isWord st.raw[4] "below"
+      runInsert cx rhs (st.raw[2].getNumArgs != 0) below ⟨st.raw[3]⟩ ⟨st.raw[6]⟩
+    else if k == ``convInsertUnit then
+      let below := isWord st.raw[2] "below"
+      let k? : Option (TSyntax `num) :=
+        if st.raw[6].getNumArgs == 0 then none else some ⟨st.raw[6][1]⟩
+      runInsertUnit cx rhs below ⟨st.raw[4]⟩ k?
+    else if k == ``convWhisker then
+      runWhisker
+    else
+      runFocus cx sel rhs (k == ``convSlice) ⟨st.raw[2]⟩ (st.raw[4].getArgs.map (⟨·⟩))
+    return none
   if k == ``convApplyUnder || k == ``convExchangeUnder || k == ``convExchangePast ||
       k == ``convCollect then
     let some C := C? | actionOnly <|
@@ -994,7 +1461,7 @@ def evalStep (cx : Ctx) (C? : Option Expr) (sel : Selection) (st : TSyntax `diag
         throwErrorAt st "diagram [unsupported/syntax]: expected `exchange f… past s`"
       runExchangePast cx C rhs ids.pop ⟨st.raw[3]⟩
     else
-      runCollect cx C rhs (optSel st.raw[3])
+      runCollect cx C rhs (st.raw[3].getArgs.map (⟨·⟩)) (optSel st.raw[4])
     return none
   match C? with
   | some C =>
@@ -1041,6 +1508,8 @@ def evalStep (cx : Ctx) (C? : Option Expr) (sel : Selection) (st : TSyntax `diag
       pure none
     | _ => throwUnsupportedSyntax
 
+end
+
 /-- Elaborate a conventional block. -/
 @[tactic diagramConventional] def evalDiagramConventional : Tactic := fun stx => withMainContext do
     let t : Ident := ⟨stx[3]⟩
@@ -1059,16 +1528,6 @@ def evalStep (cx : Ctx) (C? : Option Expr) (sel : Selection) (st : TSyntax `diag
       let ms ← getMVars ty
       throwError "diagram [goal/mvars]: the goal contains unassigned metavariables: \
         {ms.map Expr.mvar}"
-    let some last := steps.back? | throwUnsupportedSyntax
-    let isNormClose (st : TSyntax `diagramConvStep) : Bool :=
-      (st.raw.getKind == ``convNormalize && st.raw[0].getNumArgs == 0) ||
-        st.raw.getKind == ``convDecide
-    unless last.raw.getKind == ``convClose || isNormClose last do
-      throwErrorAt last "diagram [unsupported/open-block]: a conventional block ends with `close` \
-        or `normalize <profile>`"
-    let mut sel : Selection := none
-    let C? ← actingCat?
-    for st in steps do
-      sel ← evalStep cx C? sel st (st == last)
+    runBlockSteps cx steps
 
 end Diagram.Tactic.Block
