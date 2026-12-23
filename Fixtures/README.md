@@ -59,6 +59,11 @@ such as `in 1`, `out 2`, layer `index` are **1-based**. Heights: `r<i>` regular,
   (`docs/Syntax.md`): `a ; 1 ; b`, two scalars with a weak unit between them. It is not
   `Normal internal`, it is `Equiv internal` to `a ; b`, and `a ; b` is not equivalent to `b ; a`
   (a refutation, not a failure to decide). Lean side: `diagram/Tests/Fixtures/WeakUnitNormalize.lean`.
+- `examples/block-via.json` — the conventional step `side via (t)` (`docs/Syntax.md`): a
+  commutator of pure braids on three strands below a three-input atom `m`. `via` to the same
+  braid with a cancelling pair inserted is a witness; `via` to `σ₁ ⊗≫ m` is refuted
+  (`decide/refuted`); `via` to `α ≫ m`, the same string diagram with the same phases, is
+  inconclusive (`unsupported/decide`), not refuted. Lean side: `diagram/Tests/Fixtures/BlockVia.lean`.
 
 ## Manifest
 

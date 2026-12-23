@@ -1,0 +1,313 @@
+{
+  "schema": "diagram-fixture/1",
+  "id": "block-via",
+  "title": "The block step `via`: a commutator of pure braids below a three-input atom",
+  "conventions": "docs/Conventions.md@M2",
+  "origin": {
+    "kind": "original",
+    "author": "conventional block (via)",
+    "source": "docs/Syntax.md, \"`side via (t)`\"",
+    "reuse": "repository licence"
+  },
+  "signature": {
+    "name": "BraidedMonoidal",
+    "template": "BraidedMonoidal",
+    "generators": [
+      {
+        "name": "star",
+        "dim": 0
+      },
+      {
+        "name": "X",
+        "dim": 1,
+        "source": [
+          "star"
+        ],
+        "target": [
+          "star"
+        ]
+      },
+      {
+        "name": "Y",
+        "dim": 1,
+        "source": [
+          "star"
+        ],
+        "target": [
+          "star"
+        ]
+      },
+      {
+        "name": "beta",
+        "dim": 2,
+        "source": [
+          "X",
+          "X"
+        ],
+        "target": [
+          "X",
+          "X"
+        ],
+        "lean": "(β_ X X).hom",
+        "invertible": true,
+        "strands": [
+          [
+            "in 1",
+            "out 2"
+          ],
+          [
+            "in 2",
+            "out 1"
+          ]
+        ],
+        "crossing": "positive"
+      },
+      {
+        "name": "betaInv",
+        "dim": 2,
+        "source": [
+          "X",
+          "X"
+        ],
+        "target": [
+          "X",
+          "X"
+        ],
+        "lean": "(β_ X X).inv",
+        "invertible": true,
+        "strands": [
+          [
+            "in 1",
+            "out 2"
+          ],
+          [
+            "in 2",
+            "out 1"
+          ]
+        ],
+        "crossing": "negative"
+      },
+      {
+        "name": "m",
+        "dim": 2,
+        "source": [
+          "X",
+          "X",
+          "X"
+        ],
+        "target": [
+          "Y"
+        ],
+        "lean": "m",
+        "strands": null
+      }
+    ]
+  },
+  "dimension": 2,
+  "display": {
+    "time": "down"
+  },
+  "views": {
+    "layered": {
+      "kind": "layered/1",
+      "comment": "Conventional mode: the pure braid σ₁² σ₂² σ₁⁻² σ₂⁻², then m; layer k is the k-th displayed ≫ factor (1-based).",
+      "source": [
+        "X",
+        "X",
+        "X"
+      ],
+      "target": [
+        "Y"
+      ],
+      "layers": [
+        {
+          "index": 1,
+          "left": [],
+          "atom": "beta",
+          "in": [
+            "X",
+            "X"
+          ],
+          "out": [
+            "X",
+            "X"
+          ],
+          "right": [
+            "X"
+          ]
+        },
+        {
+          "index": 2,
+          "left": [],
+          "atom": "beta",
+          "in": [
+            "X",
+            "X"
+          ],
+          "out": [
+            "X",
+            "X"
+          ],
+          "right": [
+            "X"
+          ]
+        },
+        {
+          "index": 3,
+          "left": [
+            "X"
+          ],
+          "atom": "beta",
+          "in": [
+            "X",
+            "X"
+          ],
+          "out": [
+            "X",
+            "X"
+          ],
+          "right": []
+        },
+        {
+          "index": 4,
+          "left": [
+            "X"
+          ],
+          "atom": "beta",
+          "in": [
+            "X",
+            "X"
+          ],
+          "out": [
+            "X",
+            "X"
+          ],
+          "right": []
+        },
+        {
+          "index": 5,
+          "left": [],
+          "atom": "betaInv",
+          "in": [
+            "X",
+            "X"
+          ],
+          "out": [
+            "X",
+            "X"
+          ],
+          "right": [
+            "X"
+          ]
+        },
+        {
+          "index": 6,
+          "left": [],
+          "atom": "betaInv",
+          "in": [
+            "X",
+            "X"
+          ],
+          "out": [
+            "X",
+            "X"
+          ],
+          "right": [
+            "X"
+          ]
+        },
+        {
+          "index": 7,
+          "left": [
+            "X"
+          ],
+          "atom": "betaInv",
+          "in": [
+            "X",
+            "X"
+          ],
+          "out": [
+            "X",
+            "X"
+          ],
+          "right": []
+        },
+        {
+          "index": 8,
+          "left": [
+            "X"
+          ],
+          "atom": "betaInv",
+          "in": [
+            "X",
+            "X"
+          ],
+          "out": [
+            "X",
+            "X"
+          ],
+          "right": []
+        },
+        {
+          "index": 9,
+          "left": [],
+          "atom": "m",
+          "in": [
+            "X",
+            "X",
+            "X"
+          ],
+          "out": [
+            "Y"
+          ],
+          "right": []
+        }
+      ]
+    }
+  },
+  "denotation": {
+    "lean": "(β_ X X).hom ▷ X ≫ (β_ X X).hom ▷ X ⊗≫ X ◁ (β_ X X).hom ≫ X ◁ (β_ X X).hom ⊗≫ (β_ X X).inv ▷ X ≫ (β_ X X).inv ▷ X ⊗≫ X ◁ (β_ X X).inv ≫ X ◁ (β_ X X).inv ≫ m",
+    "file": "diagram/Tests/Fixtures/BlockVia.lean"
+  },
+  "expected": [
+    {
+      "judgment": "InterpEq",
+      "target": "Mathlib",
+      "template": "BraidedMonoidal",
+      "outcome": "witness",
+      "rhs": "the same braid with σ₂⁻¹ σ₂ inserted before the last crossing",
+      "script": [
+        "lhs via (… ≫ X ◁ ((β_ X X).inv ≫ (β_ X X).hom ≫ (β_ X X).inv) ≫ m)",
+        "close"
+      ],
+      "declaration": "Diagram.Fixtures.BlockVia.via_witness"
+    }
+  ],
+  "expectedFailures": [
+    {
+      "gesture": "via to σ₁ followed by m",
+      "script": [
+        "lhs via ((β_ X X).hom ▷ X ⊗≫ m)"
+      ],
+      "error": "decide/refuted",
+      "note": "a different string diagram: decide braided refutes the side condition"
+    },
+    {
+      "gesture": "via to the associator followed by m",
+      "script": [
+        "lhs via ((α_ X X X).hom ≫ m)"
+      ],
+      "error": "unsupported/decide",
+      "note": "the same string diagram with the same phases; the commutator is not decided, so the step is inconclusive, not refuted"
+    },
+    {
+      "gesture": "via to a term with a hole",
+      "script": [
+        "rhs via (_ ≫ m)"
+      ],
+      "error": "goal/mvars"
+    }
+  ],
+  "proofFile": "diagram/Tests/Fixtures/BlockVia.lean",
+  "screenshots": []
+}

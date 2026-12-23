@@ -12,9 +12,9 @@ Open this file in VS Code with the Lean extension, put the cursor inside a proof
 proof from the **Proof reader** panel in the InfoView. The questions, with folded answers, are in
 `docs/reader-trial/self-test.md`.
 
-The proofs are copies of `Tests/Reproofs/R6MulAntipode.lean` (`mul_antipode₂`) and
-`Tests/Reproofs/R4ScalarRestriction.lean` (`one_smul`, `mul_smul`). The explanatory comments
-are removed so that the reader works from the diagrams alone.
+The proofs are taken from `Tests/Reproofs/R6MulAntipode.lean` (`mul_antipode₂`, one law per
+layer-tactic step) and `Tests/Reproofs/R4ScalarRestriction.lean` (`one_smul`, `mul_smul`). The
+explanatory comments are removed so that the reader works from the diagrams alone.
 -/
 
 open CategoryTheory MonoidalCategory

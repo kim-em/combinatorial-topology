@@ -1,5 +1,7 @@
 import Diagram.Tactic.Select
 import Diagram.Tactic.Convolution
+import Diagram.Tactic.Block
+import Diagram.Tactic.Template.Mathlib
 import Mathlib.CategoryTheory.Monoidal.Hopf_
 import Tests.MathlibProofs.Check
 import Tests.MathlibProofs.Audit
@@ -15,6 +17,8 @@ Baseline: `Tests/MathlibProofs/R6MulAntipode.lean`.
 
 Strands: the inputs are `x ⊗ y`, `Δ x = x₁ ⊗ x₂`, `Δ y = y₁ ⊗ y₂`.  No layer numbers: every move
 names its law, and the occurrence is found and exposed by interchanges of independent layers.
+In `mul_antipode₂` the purely braided runs are `via` steps that state the picture they reach,
+checked by `decide braided` (`docs/Syntax.md`, "`side via (t)`").
 `Comon.tensorObj_comul`/`tensorObj_counit` are the allowed expandable inputs (PLAN §8.4); the
 bimonoid law is the reconstructed R2 theorem `DiagramTests.Reproofs.R2.compatibility`.
 -/
@@ -23,6 +27,7 @@ open CategoryTheory MonoidalCategory
 open scoped MonObj ComonObj HopfObj
 open DiagramTests.Reproofs (R2.compatibility)
 open Diagram.Conventional (tensorμ_unfold)
+open Diagram.Templates
 
 universe v₁ u₁
 
@@ -50,9 +55,10 @@ theorem mul_antipode₁ (A : C) [HopfObj A] :
   diagram_rw lhs [Comon.tensorObj_counit]
   diagram_close
 
-/-- `(x y) ⋆ S(y) S(x) = ε`: regroup the multiplications, fuse the two crossings by the forward
-hexagon read backwards, slide `Δ y` through the fused crossing, contract `y₁ S(y₂)`, clear its
-unit and counit, and contract `x₁ S(x₂)`. -/
+/-- `(x y) ⋆ S(y) S(x) = ε`: regroup the multiplications, redraw the two crossings as one
+crossing of `x₂` with `y` before `Δ y` (`via`, checked by `decide braided`: the forward hexagon
+read backwards and naturality), contract `y₁ S(y₂)`, clear its unit, let the counit `ε y` absorb
+the crossing, and contract `x₁ S(x₂)`. -/
 theorem mul_antipode₂ (A : C) [HopfObj A] :
     (Δ[A] ⊗ₘ Δ[A]) ≫
       (α_ A A (A ⊗ A)).hom ≫
@@ -66,16 +72,16 @@ theorem mul_antipode₂ (A : C) [HopfObj A] :
       A ◁ (𝒮[A] ⊗ₘ 𝒮[A]) ≫
       A ◁ μ[A] ≫ μ[A] =
     (ε[A] ⊗ₘ ε[A]) ≫ (λ_ (𝟙_ C)).hom ≫ η[A] := by
-  diagram_rw lhs [MonObj.mul_assoc_flip A]                      -- (x₁y₁ · S y₂) · S x₂
-  diagram_rw lhs [MonObj.mul_assoc A] including μ[A] ▷ A ▷ A    -- (x₁ · y₁ S y₂) · S x₂
-  diagram_rw lhs [← BraidedCategory.hexagon_forward A A A]      -- x₂ crosses y₁ ⊗ y₂ at once
-  diagram_rw lhs [BraidedCategory.braiding_naturality_right]    -- … so x₂ crosses y before Δ
-  diagram_contract_antipode                                     -- y₁ S y₂ = ε y · 1
-  diagram_rw lhs [MonObj.mul_one]                               -- x₁ · 1 = x₁
-  diagram_rw lhs [← BraidedCategory.braiding_naturality_right]  -- ε y before the crossing
-  diagram_rw lhs [braiding_tensorUnit_right]                    -- crossing the unit is trivial
-  diagram_contract_antipode                                     -- x₁ S x₂ = ε x · 1
-  diagram_close                                                 -- the two counits commute
+  diagram conventional using HopfMonoid
+    lhs apply (MonObj.mul_assoc_flip A)                    -- (x₁y₁ · S y₂) · S x₂
+    lhs apply (MonObj.mul_assoc A) #1                      -- (x₁ · y₁ S y₂) · S x₂
+    lhs via (Δ[A] ▷ A ⊗≫ A ◁ (β_ A A).hom ≫ A ◁ Δ[A] ▷ A ⊗≫  -- x₂ crosses y before Δ y
+      A ◁ A ◁ 𝒮[A] ▷ A ≫ A ◁ A ◁ A ◁ 𝒮[A] ⊗≫ A ◁ μ[A] ▷ A ⊗≫ μ[A] ▷ A ≫ μ[A])
+    lhs apply (HopfObj.antipode_right A)                   -- y₁ S y₂ = ε y · 1
+    lhs apply (MonObj.mul_one A)                           -- x₁ · 1 = x₁
+    lhs via (Δ[A] ▷ A ⊗≫ A ◁ A ◁ ε[A] ⊗≫ A ◁ 𝒮[A] ≫ μ[A])  -- ε y absorbs the crossing
+    lhs apply (HopfObj.antipode_right A)                   -- x₁ S x₂ = ε x · 1
+    close                                                  -- the two counits commute
 
 /-- `μ ≫ 𝒮 = (𝒮 ⊗ 𝒮) ≫ β ≫ μ`: both sides are the convolution inverse of `μ`. -/
 theorem mul_antipode (A : C) [HopfObj A] :
