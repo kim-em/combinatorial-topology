@@ -565,6 +565,35 @@ end CutPairOf
 
 /-! ### The bundle isomorphism -/
 
+/-! ### Homeomorphisms from local compactness -/
+
+/-- **A continuous bijection is a homeomorphism** if every point of the target has a
+neighbourhood that is the image of a compact set: the inverse is continuous on each such image
+(compact to Hausdorff).  This replaces compactness of the whole source for bundle isomorphisms
+over non-compact (partial cellular) bases. -/
+theorem continuous_symm_of_isCompact_image_mem_nhds {Z W : Type*} [TopologicalSpace Z]
+    [TopologicalSpace W] [T2Space W] (e : Z ≃ W) (he : Continuous e)
+    (hloc : ∀ w, ∃ T : Set Z, IsCompact T ∧ e '' T ∈ 𝓝 w) : Continuous e.symm := by
+  refine continuous_iff_continuousAt.2 fun w ↦ ?_
+  obtain ⟨T, hT, hTw⟩ := hloc w
+  have : CompactSpace T := isCompact_iff_compactSpace.1 hT
+  let g : T → e '' T := fun z ↦ ⟨e z, mem_image_of_mem _ z.2⟩
+  have hg : Continuous g := (he.comp continuous_subtypeVal).subtype_mk _
+  have hbij : Function.Bijective g :=
+    ⟨fun a b hab ↦ Subtype.ext (e.injective (congrArg Subtype.val hab)),
+      fun ⟨_, z, hz, hzw⟩ ↦ ⟨⟨z, hz⟩, Subtype.ext hzw⟩⟩
+  set G := Equiv.ofBijective g hbij
+  have hG : Continuous G.symm :=
+    (Continuous.homeoOfEquivCompactToT2 (f := G) hg).symm.continuous
+  have hon : ContinuousOn e.symm (e '' T) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    have : (e '' T).domRestrict e.symm = Subtype.val ∘ G.symm := by
+      funext w'
+      exact e.symm_apply_eq.2 (congrArg Subtype.val (G.apply_symm_apply w')).symm
+    rw [this]
+    exact continuous_subtypeVal.comp hG
+  exact hon.continuousAt hTw
+
 section Kappa
 
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
