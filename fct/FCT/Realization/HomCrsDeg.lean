@@ -2,7 +2,7 @@ module
 
 public import FCT.Realization.HomSpec
 public import FCT.Geometry.Rigidity
-public import FCT.Realization.CrsMsh
+public import FCT.Realization.CrsMshGen
 
 /-!
 # The entrance path truss functor on degeneracies and coarsenings
@@ -13,7 +13,11 @@ degeneracies and truss coarsenings. As in DD, this follows from the continuity i
 specialization topology (Prop 4.80, `MeshTower.continuous_etrsSp`) and the rigidity of natural
 transformations between truss degeneracies and between truss coarsenings (Lemma 2.224).
 
-* `Tower.Hom.IsDegeneracy` (fibrewise singular surjections at every level).
+* `Tower.Hom.IsDegeneracy` (fibrewise singular surjections between 1-trusses of the same
+  endpoint type at every level, DD Term 2.214, Term 2.217; `OneTrussStr.Hom.SameEnds`), with
+  `OneTrussStr.Hom.sameEnds_iff` (for surjections: endpoints keep their dimensions). Truss
+  coarsenings are `Tower.Hom.IsCoarsening` (CrsMsh.lean), with endpoint preservation
+  `Tower.Hom.IsEndPres` (CrsMshGen.lean) for DD's endpoint condition.
 * **`Tower.Hom.eqv_of_le_of_isCoarsening`**, **`Tower.Hom.eqv_of_le_of_isDegeneracy`** and
   `Tower.Hom.eq_of_le_of_isCoarsening`, `eq_of_le_of_isDegeneracy`: in the hom preorder of maps of
   truss towers, comparable coarsenings (degeneracies) are equal (DD Lemma 2.224, cases (3) and
@@ -21,14 +25,14 @@ transformations between truss degeneracies and between truss coarsenings (Lemma 
 * `isLocallyConstant_of_rigid`: a map into a preorder, continuous for the lower set topology, is
   locally constant on the preimage of a set of pairwise incomparable elements.
 * **`MeshTower.isLocallyConstant_etrsCrs`**, **`MeshTower.isLocallyConstant_etrsDeg`**: on the
-  subspace of maps of mesh towers whose entrance path truss maps are coarsenings (degeneracies),
+  subspace of maps of mesh towers whose entrance path truss maps are endpoint-preserving
+  coarsenings (degeneracies),
   over bases with finitely many strata, the entrance path truss functor is locally constant (DD
   Prop 4.82), with `continuous_etrsCrs`, `continuous_etrsDeg` into the discrete topology.
 
-Degeneracies are taken without DD's endpoint condition (the rigidity does not use it). The mesh side
-is the space of maps whose entrance path truss map is a coarsening (degeneracy), which contains the
-mesh coarsenings (degeneracies) of DD Term 4.59; that `ETrs` sends mesh coarsenings and mesh
-degeneracies to truss coarsenings and degeneracies is not formalized here.
+The mesh side is the space of maps whose entrance path truss map is a coarsening (degeneracy).
+That it contains the mesh coarsenings and degeneracies of DD Term 4.59 is
+`MeshTower.mem_crsHomSp` and `MeshTower.mem_degHomSp` (HomCrsMsh.lean).
 -/
 
 @[expose] public section
@@ -41,15 +45,40 @@ namespace FCT.Truss
 
 universe u
 
+namespace OneTrussStr.Hom
+
+variable {T : Type u} [PartialOrder T] {T' : Type u} [PartialOrder T'] {X : OneTrussStr T}
+  {Y : OneTrussStr T'}
+
+/-- A map of 1-trusses between 1-trusses of the **same endpoint type** (DD Term 2.214): the lower
+ends are both regular or both singular, and likewise the upper ends. -/
+def SameEnds (_ : Hom X Y) : Prop := (X.LOpen ↔ Y.LOpen) ∧ (X.ROpen ↔ Y.ROpen)
+
+/-- For a surjection, the same endpoint type means that **endpoints keep their dimensions**. -/
+theorem sameEnds_iff (F : Hom X Y) (hs : Function.Surjective F.toFun) :
+    F.SameEnds ↔ ∀ a, X.IsEnd a → Y.dim (F.toFun a) = X.dim a := by
+  have key : ∀ i j : Fin 2, (i = 1 ↔ j = 1) ↔ j = i := by decide
+  unfold SameEnds
+  rw [X.lOpen_iff_dim_fmin, Y.lOpen_iff_dim_fmin, X.rOpen_iff_dim_fmax, Y.rOpen_iff_dim_fmax,
+    ← map_fmin hs, ← map_fmax hs, key, key]
+  constructor
+  · rintro ⟨h₁, h₂⟩ a (ha | ha)
+    · rw [eq_fmin ha]; exact h₁
+    · rw [eq_fmax ha]; exact h₂
+  · exact fun h ↦ ⟨h _ (.inl X.fmin_fLE), h _ (.inr X.fLE_fmax)⟩
+
+end OneTrussStr.Hom
+
 namespace Tower
 
-/-- A map of towers is a **degeneracy** if each of its levels is fibrewise a singular surjection.
--/
+/-- A map of towers is a **degeneracy** if each of its levels is fibrewise a singular surjection
+between 1-trusses of the same endpoint type (DD Term 2.214, Term 2.217). -/
 def Hom.IsDegeneracy : {n : ℕ} → {B B' : PartOrd.{u}} → {T : Tower n B} → {T' : Tower n B'} →
     {α : B →o B'} → T.Hom T' α → Prop
   | 0, _, _, _, _, _, _ => True
   | _ + 1, _, _, ⟨_, _, _⟩, ⟨_, _, _⟩, _, ⟨c, h⟩ =>
-    (∀ x, (c.fib x).IsSingular ∧ Function.Surjective (c.fib x).toFun) ∧ Hom.IsDegeneracy h
+    (∀ x, (c.fib x).IsSingular ∧ Function.Surjective (c.fib x).toFun ∧ (c.fib x).SameEnds) ∧
+      Hom.IsDegeneracy h
 
 /-- **Rigidity for coarsenings of towers** (DD Lemma 2.224 (3)): coarsenings over equal base maps
 compared on every level agree on every level. -/
@@ -75,8 +104,8 @@ theorem Hom.eqv_of_le_of_isDegeneracy : {n : ℕ} → {B B' : PartOrd.{u}} → {
     ⟨hd, hk⟩ => by
     subst hab
     have key : ∀ e, c.toFun e = d.toFun e := fun e ↦ by
-      have := OneTrussStr.Hom.eq_of_le_of_isDegeneracy (hc (p.proj e)).1 (hc (p.proj e)).2
-        (hd (p.proj e)).2 (fun s ↦ (hcd s.1 : c.toFun s.1 ≤ d.toFun s.1))
+      have := OneTrussStr.Hom.eq_of_le_of_isDegeneracy (hc (p.proj e)).1 (hc (p.proj e)).2.1
+        (hd (p.proj e)).2.1 (fun s ↦ (hcd s.1 : c.toFun s.1 ≤ d.toFun s.1))
       exact congrArg Subtype.val (congrFun this ⟨e, rfl⟩)
     exact ⟨key, Hom.eqv_of_le_of_isDegeneracy h k (OrderHom.ext _ _ (funext key)) hhk hh hk⟩
 
@@ -119,9 +148,10 @@ variable {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
   [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] {T : MeshTower n σ}
   {T' : MeshTower n σ'} {f : StratMap σ σ'}
 
-/-- The maps of mesh towers whose entrance path truss maps are coarsenings. -/
+/-- The maps of mesh towers whose entrance path truss maps are endpoint-preserving coarsenings
+(DD Term 2.214, Term 2.217). -/
 def CrsHomSp (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) : Set (HomSp T T' f) :=
-  etrsSp hT hT' ⁻¹' {c | c.IsCoarsening}
+  etrsSp hT hT' ⁻¹' {c | c.IsCoarsening ∧ c.IsEndPres}
 
 /-- The maps of mesh towers whose entrance path truss maps are degeneracies. -/
 def DegHomSp (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) : Set (HomSp T T' f) :=
@@ -132,7 +162,7 @@ theorem isLocallyConstant_etrsCrs [Finite (FPos σ)] [Finite (FPos σ')] (hT : T
     (hT' : T'.HasEntrBundles) :
     IsLocallyConstant fun e : CrsHomSp (f := f) hT hT' ↦ etrsSp hT hT' e.1 :=
   isLocallyConstant_of_rigid _ (eventually_etrsSp_le hT hT') _
-    fun _ ha _ hb hab ↦ Tower.Hom.eq_of_le_of_isCoarsening hab ha hb
+    fun _ ha _ hb hab ↦ Tower.Hom.eq_of_le_of_isCoarsening hab ha.1 hb.1
 
 /-- **The entrance path truss functor is locally constant on degeneracies** (DD Prop 4.82). -/
 theorem isLocallyConstant_etrsDeg [Finite (FPos σ)] [Finite (FPos σ')] (hT : T.HasEntrBundles)
