@@ -17,7 +17,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const pkg = join(here, '..', '..')
 const update = process.argv.includes('--update')
 const NS = 'Diagram.Widget.'
-const P = 2
+const P = 3
 
 const log = (...a) => console.log('  ', ...a)
 
@@ -42,8 +42,11 @@ class Doc {
     return { pos, marker: w.props.marker, block: w.props.block, goals: g?.goals ?? [] }
   }
   async scene(panel) {
-    const s = await this.call(panel.pos, NS + 'rpcScene', { protocol: P, goals: panel.goals, marker: panel.marker })
+    const s = await this.call(panel.pos, NS + 'rpcScene', {
+      protocol: P, goals: panel.goals, marker: panel.marker, ...(panel.block ? { block: true } : {}),
+    })
     assert.equal(s.schema, 'diagram.scene'); assert.equal(s.version, 2); assert.equal(s.protocol, P)
+    assert.ok(typeof s.snapshot === 'string' && s.snapshot.length > 0, 'the scene carries a snapshot token')
     return s
   }
   /** Select (`[side, i, j]` for layers `i..j`, or a `Selection` object), pick the candidate with
@@ -56,15 +59,14 @@ class Doc {
       ? { side: sel[0], layers: Array.from({ length: sel[2] - sel[1] + 1 }, (_, k) => sel[1] + k) }
       : sel
     const r = await this.call(panel.pos, NS + 'rpcSuggest', {
-      protocol: P, goals: panel.goals, marker: panel.marker, goalIndex: 0, fingerprint: g.fingerprint,
-      selection, ...(block ? { block: true } : {}),
+      protocol: P, goalIndex: 0, snapshot: scene.snapshot,
+      selection,
     })
     const text = c => block ? c.block : c.result.tactic
     const c = r.candidates.find(c => text(c) === tactic)
     assert.ok(c, `no candidate '${tactic}' for ${sel}; got ${JSON.stringify(r.candidates.map(text))}`)
     const pe = await this.call(panel.pos, NS + 'rpcPrepareEdit', {
-      protocol: P, docVersion: scene.docVersion, goals: panel.goals, marker: panel.marker, goalIndex: 0,
-      fingerprint: g.fingerprint, action: c.action, ...(block ? { block: true } : {}),
+      protocol: P, snapshot: scene.snapshot, docVersion: scene.docVersion, goalIndex: 0, action: c.action,
     })
     assert.equal(pe.tactic, tactic)
     assert.equal(pe.edit.textDocument.version, this.version, 'edit is versioned with the current document')
@@ -74,8 +76,16 @@ class Doc {
   }
 }
 
-async function expectReject(p, what) {
-  try { await p } catch (e) { log(`✓ refused ${what}: ${e.message}`); return e }
+/** Every refusal is coded, `diagram [code]: message` (docs/Conventions.md §9); with `code`, it is
+ * that code. */
+async function expectReject(p, what, code) {
+  try { await p } catch (e) {
+    const m = /^(?:diagram|action) \[([A-Za-z0-9/-]+)\]/.exec(e.message)
+    assert.ok(m, `the refusal of ${what} is not coded: ${e.message}`)
+    if (code) assert.equal(m[1], code, `the refusal of ${what}: ${e.message}`)
+    log(`✓ refused ${what}: ${e.message.slice(0, 160)}`)
+    return e
+  }
   assert.fail(`expected the server to refuse ${what}`)
 }
 
@@ -117,18 +127,23 @@ async function r3(lean) {
   const orig = doc.text
   await doc.setText(orig.replace('namespace Diagram', '-- typing…\nnamespace Diagram'))
   await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
-    protocol: P, docVersion: s0.docVersion, goals: p0.goals, marker: p0.marker, goalIndex: 0,
-    fingerprint: s0.goals[0].fingerprint, action,
-  }), 'a stale document version')
+    protocol: P, docVersion: s0.docVersion, goalIndex: 0,
+    snapshot: s0.snapshot, action,
+  }), 'a stale document version', 'edit/stale-version')
+  // the same token with the current version: the token itself is stale
+  await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
+    protocol: P, docVersion: doc.version, goalIndex: 0, snapshot: s0.snapshot, action,
+  }), 'a token of an older version', 'edit/stale-version')
   await doc.setText(orig)
-  // wrong protocol, wrong fingerprint, a move that does not check, a palette index out of range
+  // wrong protocol, unknown token, a move that does not check, a palette index out of range
   const p1 = await doc.panelAt('diagram?'); const s1 = await doc.scene(p1)
-  const base = { protocol: P, docVersion: s1.docVersion, goals: p1.goals, marker: p1.marker, goalIndex: 0, fingerprint: s1.goals[0].fingerprint }
-  await expectReject(doc.call(p1.pos, NS + 'rpcPrepareEdit', { ...base, protocol: 99, action }), 'protocol 99')
-  await expectReject(doc.call(p1.pos, NS + 'rpcPrepareEdit', { ...base, fingerprint: 'beef', action }), 'a changed goal fingerprint')
+  const base = { protocol: P, docVersion: s1.docVersion, goalIndex: 0, snapshot: s1.snapshot }
+  await expectReject(doc.call(p1.pos, NS + 'rpcPrepareEdit', { ...base, protocol: 99, action }), 'protocol 99', 'decode/version')
+  await expectReject(doc.call(p1.pos, NS + 'rpcPrepareEdit', { ...base, snapshot: 'beef', action }), 'an unknown token', 'select/stale')
   await expectReject(doc.call(p1.pos, NS + 'rpcPrepareEdit', { ...base, action: { ...action, i: 1, j: 1 } }), 'an exchange of dependent layers')
   await expectReject(doc.call(p1.pos, NS + 'rpcPrepareEdit', { ...base, action: { ...action, kind: 'rewrite', i: 1, j: 3, rule: 9 } }), 'palette index 9')
-  await expectReject(doc.call(p1.pos, NS + 'rpcPrepareEdit', { ...base, marker: { start: { line: 0, character: 0 }, end: { line: 0, character: 6 } }, action }), 'a marker range without the marker')
+  await expectReject(doc.call(p1.pos, NS + 'rpcScene', { protocol: P, goals: p1.goals, marker: { start: { line: 0, character: 0 }, end: { line: 0, character: 6 } } }),
+    'a marker range without the marker', 'edit/out-of-range')
   assert.equal(doc.text, orig, 'refusals leave the source intact')
 
   await doc.step(['lhs', 3, 3], 'diagram_exchange lhs at 3')
@@ -205,22 +220,21 @@ async function blockR3(lean) {
   assert.deepEqual(s0.goals[0].sides[0].layers.map(l => l.label), ['Δ', 'f', '𝒮', 'f', 'μ'])
   // the candidates carry their block steps; `close` has none (the block ends with it)
   const r = await doc.call(p0.pos, NS + 'rpcSuggest', {
-    protocol: P, goals: p0.goals, marker: p0.marker, goalIndex: 0, fingerprint: s0.goals[0].fingerprint,
+    protocol: P, goalIndex: 0, snapshot: s0.snapshot,
     selection: { side: 'lhs', layers: [3] },
   })
   const blocks = r.candidates.map(c => c.block).filter(b => b !== undefined && b !== null)
   assert.ok(blocks.includes('lhs exchange at 3..4'), JSON.stringify(blocks))
   await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
-    protocol: P, docVersion: s0.docVersion, goals: p0.goals, marker: p0.marker, goalIndex: 0,
-    fingerprint: s0.goals[0].fingerprint, action: { kind: 'close', side: 'lhs', i: 0, j: 0, rule: 0, symm: false },
-    block: true,
+    protocol: P, docVersion: s0.docVersion, goalIndex: 0,
+    snapshot: s0.snapshot, action: { kind: 'close', side: 'lhs', i: 0, j: 0, rule: 0, symm: false },
   }), '`close` as a block step')
   log('✓ candidates carry their block steps:', JSON.stringify(blocks))
   {
     // beside `apply ← r` the block offers `fold r` (the §8.4 sketch's form), checked as a step
     const rf = await doc.call(p0.pos, NS + 'rpcSuggest', {
-      protocol: P, goals: p0.goals, marker: p0.marker, goalIndex: 0, fingerprint: s0.goals[0].fingerprint,
-      selection: { side: 'lhs', layers: [1, 2, 4] }, block: true,
+      protocol: P, goalIndex: 0, snapshot: s0.snapshot,
+      selection: { side: 'lhs', layers: [1, 2, 4] },
     })
     const bs = rf.candidates.map(c => c.block)
     assert.ok(bs.includes('lhs apply ← (IsComonHom.hom_comul f)') && bs.includes('lhs fold (IsComonHom.hom_comul f)'),
@@ -250,14 +264,14 @@ async function blockR4(lean) {
   const s0 = await doc.scene(p0)
   assert.equal(s0.goals[0].mode, 'action')
   const r = await doc.call(p0.pos, NS + 'rpcSuggest', {
-    protocol: P, goals: p0.goals, marker: p0.marker, goalIndex: 0, fingerprint: s0.goals[0].fingerprint,
+    protocol: P, goalIndex: 0, snapshot: s0.snapshot,
     selection: { side: 'lhs', layers: [1, 2] },
   })
   const blocks = r.candidates.map(c => c.block).filter(b => b !== undefined && b !== null)
   assert.deepEqual(blocks, ['lhs collect scalars'], JSON.stringify(r.candidates.map(c => [c.result.tactic, c.block])))
   // `close` and a move whose tactic line does not check are refused as block steps
-  const base = { protocol: P, docVersion: s0.docVersion, goals: p0.goals, marker: p0.marker, goalIndex: 0,
-                 fingerprint: s0.goals[0].fingerprint, block: true }
+  const base = { protocol: P, docVersion: s0.docVersion, goalIndex: 0,
+                 snapshot: s0.snapshot }
   await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
     ...base, action: { kind: 'close', side: 'lhs', i: 0, j: 0, rule: 0, symm: false } }), '`close` as a block step')
   await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
@@ -289,7 +303,7 @@ async function blockR4(lean) {
   assert.equal(pd.block, true)
   const sd = await demo.scene(pd)
   const rd = await demo.call(pd.pos, NS + 'rpcSuggest', {
-    protocol: P, goals: pd.goals, marker: pd.marker, goalIndex: 0, fingerprint: sd.goals[0].fingerprint,
+    protocol: P, goalIndex: 0, snapshot: sd.snapshot,
     selection: { side: 'rhs', layers: [3] },
   })
   // and the §8.4 sketch's `reassociate action`, a block step with no tactic line
@@ -308,8 +322,8 @@ async function blockR1(lean) {
     assert.equal(p.block, true, 'the marker inside the block says so')
     const s = await doc.scene(p)
     const r = await doc.call(p.pos, NS + 'rpcSuggest', {
-      protocol: P, goals: p.goals, marker: p.marker, goalIndex: 0, fingerprint: s.goals[0].fingerprint,
-      selection, block: true,
+      protocol: P, goalIndex: 0, snapshot: s.snapshot,
+      selection,
     })
     return { p, s, r }
   }
@@ -331,13 +345,13 @@ async function blockR1(lean) {
     assert.equal(rj.message, '`← Iso.hom_inv_id` does not determine what to insert here: the wires do not fix its metavariables; supply its arguments explicitly')
     const before = doc.text
     await expectReject(doc.call(p.pos, NS + 'rpcPrepareEdit', {
-      protocol: P, docVersion: s.docVersion, goals: p.goals, marker: p.marker, goalIndex: 0,
-      fingerprint: s.goals[0].fingerprint, action: rj.action, block: true,
+      protocol: P, docVersion: s.docVersion, goalIndex: 0,
+      snapshot: s.snapshot, action: rj.action,
     }), 'the rejected insertion')
     // `whisker` does not apply here: refused before anything is edited
     await expectReject(doc.call(p.pos, NS + 'rpcPrepareEdit', {
-      protocol: P, docVersion: s.docVersion, goals: p.goals, marker: p.marker, goalIndex: 0,
-      fingerprint: s.goals[0].fingerprint, block: true,
+      protocol: P, docVersion: s.docVersion, goalIndex: 0,
+      snapshot: s.snapshot,
       action: { kind: 'whisker', side: 'lhs', i: 0, j: 0, rule: 0, symm: false },
     }), '`whisker` with no outer strand')
     assert.equal(doc.text, before, 'the source is unchanged')
@@ -441,7 +455,7 @@ async function demos(lean) {
     const s = await doc.scene(p)
     const g = s.goals[0]
     const r = await doc.call(p.pos, NS + 'rpcSuggest', {
-      protocol: P, goals: p.goals, marker: p.marker, goalIndex: 0, fingerprint: g.fingerprint,
+      protocol: P, goalIndex: 0, snapshot: s.snapshot,
       selection: { side, layers },
     })
     return { doc, p, g, labels: g.sides.map(sd => sd.layers.map(l => l.label)),
@@ -573,7 +587,20 @@ async function replace(lean) {
   const k = v3.sections.findIndex(s => s.kind === 'tactics' && s.steps.length === 6)
   assert.ok(k >= 0, 'the first branch')
   const t0 = Date.now()
-  const r = await d3.call(at3, NS + 'rpcReplaceBlock', { protocol: P, position: at3, section: k, fromStep: 0 })
+  // the reader's token is bound to the document version: after an edit it is refused
+  {
+    const typed = d3.text + '\n-- typing\n'
+    const orig3 = d3.text
+    await d3.setText(typed)
+    await expectReject(d3.call(at3, NS + 'rpcReplaceBlock', { protocol: P, snapshot: v3.snapshot, section: k, fromStep: 0 }),
+      'a replacement from a reader view of an older version', 'edit/stale-version')
+    await expectReject(d3.call(at3, NS + 'rpcReplaceBlock', { protocol: P, snapshot: 'nonsense', section: k, fromStep: 0 }),
+      'a replacement with an unknown token', 'select/stale')
+    assert.equal(d3.text, typed, 'nothing was edited')
+    await d3.setText(orig3)
+  }
+  const v3b = await d3.call(at3, NS + 'rpcProofSteps', { protocol: P, position: at3 })
+  const r = await d3.call(at3, NS + 'rpcReplaceBlock', { protocol: P, snapshot: v3b.snapshot, section: k, fromStep: 0 })
   const ms = Date.now() - t0
   assert.equal(r.schema, 'diagram.replace')
   assert.ok(r.ok, `replacement: ${r.error}`)
@@ -599,7 +626,7 @@ async function replace(lean) {
   const v1 = await d1.call(at, NS + 'rpcProofSteps', { protocol: P, position: at })
   const kc = v1.sections.findIndex(s => s.kind === 'calc')
   const t1 = Date.now()
-  const r1 = await d1.call(at, NS + 'rpcReplaceBlock', { protocol: P, position: at, section: kc, fromStep: 0 })
+  const r1 = await d1.call(at, NS + 'rpcReplaceBlock', { protocol: P, snapshot: v1.snapshot, section: kc, fromStep: 0 })
   log(`  R1 calc chain (${Date.now() - t1} ms): ${r1.ok ? r1.script.join(' | ') : 'refused: ' + r1.error}`)
   // U4: the chain's bare `simp` inserts `β ≫ β⁻¹`; the search now tries one insertion per step
   assert.ok(r1.ok, `R1 replacement: ${r1.error}`)
@@ -739,10 +766,11 @@ async function view(lean) {
   for (const h of [0, 1, 2, 3, 4]) checkBuffers(await slice(w, [0, h]), `frame ${h} of h ; k`)
   checkBuffers(w1, 'S0 S0 of w')
   log('✓ 4-cell w: R0 = h ; k, R1 = id (a ; b), S0 meets w; nested path [S0, S0]; adapter on its frames')
-  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: 99, view: w.props.view, path: [] }), 'protocol 99')
+  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: 99, view: w.props.view, path: [] }), 'protocol 99', 'decode/version')
+  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: w.props.view, path: 'R0' }), 'a malformed path', 'decode/version')
   await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: w.props.view, path: [0, 0, 0, 0, 0] }), 'a path longer than the dimension')
   await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: w.props.view, path: [], maxDim: 4 }), 'maxDim 4')
-  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: 123456, path: [] }), 'an unknown view token')
+  await expectReject(doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: 123456, path: [] }), 'an unknown view token', 'select/stale')
   const bad = await doc.call(w.pos, NS + 'rpcSlice', { protocol: P, view: w.props.view, path: [3] })
   assert.ok(bad.error && /out of range/.test(bad.error), 'an out-of-range height is reported')
   log('✓ refusals: protocol, path length, maxDim; out-of-range height reported')
@@ -782,7 +810,23 @@ async function iedit(lean) {
   const v0 = await panel('diagram? internal using Mon\n    start fff')
   await expectReject(doc.call(v0.pos, NS + 'rpcInternalEdit', { protocol: P, docVersion: r0.docVersion + 7, view: v0.props.view, occ: [0, 3], index: 0 }), 'a stale document version')
   await expectReject(doc.call(v0.pos, NS + 'rpcInternalEdit', { protocol: P, docVersion: r0.docVersion, view: v0.props.view, occ: [0, 3], index: 99 }), 'move number 99')
-  await expectReject(doc.call(v0.pos, NS + 'rpcInternalSuggest', { protocol: P, view: v0.props.view, occ: [0] }), 'an occurrence of the wrong dimension')
+  await expectReject(doc.call(v0.pos, NS + 'rpcInternalSuggest', { protocol: P, view: v0.props.view, occ: [0] }), 'an occurrence of the wrong dimension', 'select/out-of-range')
+  {
+    // a manual edit above the block: the view token is bound to the text it was elaborated from
+    const orig = doc.text
+    const typed = orig.replace('namespace Diagram.Tests.InternalEdit', '-- typing\nnamespace Diagram.Tests.InternalEdit')
+    assert.notEqual(typed, orig)
+    await doc.setText(typed)
+    await expectReject(doc.call(v0.pos, NS + 'rpcInternalSuggest', { protocol: P, view: v0.props.view, occ: [0, 3] }),
+      'moves of a view elaborated from an older text', 'select/stale')
+    await expectReject(doc.call(v0.pos, NS + 'rpcInternalEdit', { protocol: P, docVersion: doc.version, view: v0.props.view, occ: [0, 3], index: 0 }),
+      'an edit of a view elaborated from an older text', 'select/stale')
+    await expectReject(doc.call(v0.pos, NS + 'rpcInternalEdit', { protocol: P, docVersion: doc.version, view: v0.props.view, occ: '0.3', index: 0 }),
+      'a malformed internal edit', 'decode/version')
+    assert.equal(doc.text, typed, 'nothing was edited')
+    await doc.setText(orig)
+    log('✓ the internal view is refused after a manual edit above its block; nothing was edited')
+  }
   await take('diagram? internal using Mon\n    start fff', [0, 3], 'attach m at target #2')
   await take('diagram? internal using Mon\n    start fff', [2, 1], 'attach m at target')
   const last = await panel('diagram? internal using Mon\n    start fff')
@@ -913,7 +957,7 @@ async function rejected(lean) {
     const s = await doc.scene(p)
     const g = s.goals[0]
     const r = await doc.call(p.pos, NS + 'rpcSuggest', {
-      protocol: P, goals: p.goals, marker: p.marker, goalIndex: 0, fingerprint: g.fingerprint, selection,
+      protocol: P, goalIndex: 0, snapshot: s.snapshot, selection,
     })
     const rj = r.rejected.find(x => x.tactic === tactic)
     assert.ok(rj, `no rejected ${tactic}; got ${JSON.stringify(r.rejected)}`)
@@ -921,8 +965,8 @@ async function rejected(lean) {
     assert.equal(rj.message, message)
     assert.ok(!r.candidates.some(c => c.result.tactic === tactic), 'a rejected move is not a checked candidate')
     await expectReject(doc.call(p.pos, NS + 'rpcPrepareEdit', {
-      protocol: P, docVersion: s.docVersion, goals: p.goals, marker: p.marker, goalIndex: 0,
-      fingerprint: g.fingerprint, action: rj.action,
+      protocol: P, docVersion: s.docVersion, goalIndex: 0,
+      snapshot: s.snapshot, action: rj.action,
     }), `the rejected \`${tactic}\``)
     assert.equal(doc.text, orig, 'the source is unchanged')
     log(`✓ [${code}] ${tactic}: ${message}`)
@@ -961,13 +1005,168 @@ async function registryR4(lean) {
   assert.deepEqual(lean.errors(doc.uri), [], 'the block closes')
 }
 
+/** Editor integrity (PLAN §11.2, §11.3): every view carries a server-owned token bound to the
+ * document, its version and the goals; a manual edit mid-script, a stale cursor, malformed
+ * payloads and an RPC reconnect are refused or survived with coded messages, and nothing is
+ * edited.  Works on a copy of `fixtures/R3.lean` in test/out/. */
+async function integrity(lean) {
+  console.log('Editor integrity: snapshot tokens, stale views, malformed payloads')
+  mkdirSync(join(here, 'out'), { recursive: true })
+  const file = join(here, 'out', 'IntegrityR3.lean')
+  writeFileSync(file, readFileSync(join(here, 'fixtures', 'R3.lean'), 'utf8'))
+  const doc = new Doc(lean, file)
+  await doc.open()
+  const suggest = (pos, scene, selection, goalIndex = 0) =>
+    doc.call(pos, NS + 'rpcSuggest', { protocol: P, snapshot: scene.snapshot, goalIndex, selection })
+  // each view gets its own opaque token; both stay valid while the document does not change
+  const p0 = await doc.panelAt('diagram?')
+  const s0 = await doc.scene(p0), s0b = await doc.scene(p0)
+  assert.notEqual(s0.snapshot, s0b.snapshot, 'every view has its own token')
+  assert.ok(!JSON.stringify(s0.snapshot).includes(doc.uri), 'the token is opaque')
+  for (const s of [s0, s0b]) assert.ok((await suggest(p0.pos, s, { side: 'lhs', layers: [3] })).candidates.length > 0)
+  log('✓ two views, two tokens, both valid')
+  // the token survives a new RPC session (a reloaded InfoView): it is owned by the server
+  {
+    const sess = await lean.rpcConnect(doc.uri)
+    const r = await lean.rpcCall(doc.uri, sess, p0.pos, NS + 'rpcSuggest',
+      { protocol: P, snapshot: s0.snapshot, goalIndex: 0, selection: { side: 'lhs', layers: [3] } })
+    assert.ok(r.candidates.some(c => c.result.tactic === 'diagram_exchange lhs at 3'))
+    log('✓ the token is valid in a new RPC session')
+  }
+  await doc.step(['lhs', 3, 3], 'diagram_exchange lhs at 3')
+  await doc.step(['lhs', 1, 3], 'diagram_rw lhs [← IsComonHom.hom_comul f] at 1 3')
+  // a manual edit mid-script, while the panel shows the view of the previous version: the user
+  // deletes the last inserted step by hand
+  const p1 = await doc.panelAt('diagram?')
+  const s1 = await doc.scene(p1)
+  const manual = doc.text.replace(/\n *diagram_rw lhs \[← IsComonHom\.hom_comul f\] at 1 3/, '')
+  assert.notEqual(manual, doc.text)
+  await doc.setText(manual)
+  const sel = { side: 'lhs', layers: [2, 4] }
+  await expectReject(suggest(p1.pos, s1, sel), 'moves for a view of the previous version', 'edit/stale-version')
+  const action = { kind: 'rewrite', side: 'lhs', i: 2, j: 4, rule: 1, symm: false }
+  await expectReject(doc.call(p1.pos, NS + 'rpcPrepareEdit',
+    { protocol: P, snapshot: s1.snapshot, docVersion: doc.version, goalIndex: 0, action }),
+    'an edit from a view of the previous version', 'edit/stale-version')
+  // the InfoView may still hold the goals of the previous elaboration: a view of them is refused
+  const pm = { ...p1, marker: (await doc.panelAt('diagram?')).marker }
+  await expectReject(doc.call(p1.pos, NS + 'rpcScene', { protocol: P, goals: pm.goals, marker: pm.marker }),
+    'a view of goals elaborated before the manual edit', 'select/stale')
+  assert.equal(doc.text, manual, 'nothing was edited')
+  // with the new goals the panel gets a new view, which checks moves against the edited script
+  const p2 = await doc.panelAt('diagram?')
+  const s2 = await doc.scene(p2)
+  assert.notEqual(s2.goals[0].fingerprint, s1.goals[0].fingerprint)
+  const r2 = await suggest(p2.pos, s2, { side: 'lhs', layers: [1, 2, 3] })
+  assert.ok(r2.candidates.some(c => c.result.tactic === 'diagram_rw lhs [← IsComonHom.hom_comul f] at 1 3'),
+    JSON.stringify(r2.candidates.map(c => c.result.tactic)))
+  log('✓ manual edit mid-script: the old view and the old goals are refused; the new view follows the edited script')
+  // text after the marker does not change its goals: the old goals still give a view, but every
+  // token of the previous version is refused
+  const tail = doc.text + '\n-- a comment after the proof\n'
+  await doc.setText(tail)
+  const s3 = await doc.scene(p2)
+  assert.equal(s3.docVersion, doc.version)
+  assert.notEqual(s3.snapshot, s2.snapshot)
+  const sel3 = { side: 'lhs', layers: [3] }
+  await expectReject(suggest(p2.pos, s2, sel3), 'the token of the version before the comment', 'edit/stale-version')
+  assert.ok((await suggest(p2.pos, s3, sel3)).candidates.length > 0)
+  log('✓ an edit after the marker: the same goals give a new view; the old token is refused')
+  // a stale cursor: a line inserted above the marker moves it; the old marker range is refused
+  const shifted = doc.text.replace('namespace Diagram', '-- a line above\nnamespace Diagram')
+  await doc.setText(shifted)
+  const p4 = await doc.panelAt('diagram?')
+  await expectReject(doc.call(p4.pos, NS + 'rpcScene', { protocol: P, goals: p4.goals, marker: p2.marker }),
+    'the marker range of the previous version', 'edit/out-of-range')
+  // goals of an earlier elaboration that agree with the current ones (same metavariables, same
+  // statements) are accepted: the view runs in the server's current contexts
+  const s4a = await doc.call(p4.pos, NS + 'rpcScene', { protocol: P, goals: p2.goals, marker: p4.marker })
+  assert.equal(s4a.docVersion, doc.version)
+  log('✓ stale cursor: the old marker range is refused')
+  // malformed payloads: coded refusals, never a crash; the server keeps answering
+  const s4 = await doc.scene(p4)
+  const errs4 = JSON.stringify(lean.errors(doc.uri))
+  const call = (m, params) => doc.call(p4.pos, NS + m, params)
+  const malformed = [
+    ['rpcSuggest', { protocol: P }, 'a request with no fields', 'decode/version'],
+    ['rpcSuggest', 42, 'a number as the request', 'decode/version'],
+    ['rpcSuggest', { protocol: P, snapshot: s4.snapshot, goalIndex: 0, selection: 'lhs' }, 'a string as the selection', 'decode/version'],
+    ['rpcSuggest', { protocol: P, snapshot: s4.snapshot, goalIndex: -1, selection: sel }, 'a negative goal index', 'decode/version'],
+    ['rpcSuggest', { protocol: P, snapshot: s4.snapshot, goalIndex: 5, selection: sel }, 'goal 5 of a one-goal view', 'select/out-of-range'],
+    ['rpcSuggest', { protocol: P, snapshot: 17, goalIndex: 0, selection: sel }, 'a number as the token', 'decode/version'],
+    ['rpcSuggest', { protocol: 2, snapshot: s4.snapshot, goalIndex: 0, goals: p4.goals, selection: sel }, 'a protocol 2 request', 'decode/version'],
+    ['rpcPrepareEdit', { protocol: P, snapshot: s4.snapshot, docVersion: doc.version, goalIndex: 0, action: { kind: 'exchange' } }, 'an action with missing fields', 'decode/version'],
+    ['rpcPrepareEdit', { protocol: P, snapshot: s4.snapshot, docVersion: doc.version, goalIndex: 0, action: { ...action, kind: 'eval' } }, 'an action outside the vocabulary', 'decode/version'],
+    ['rpcPrepareEdit', { protocol: P, snapshot: s4.snapshot, docVersion: doc.version, goalIndex: 0, action: { ...action, i: 40, j: 99 } }, 'layers outside the side'],
+    ['rpcScene', { protocol: P, goals: 'x', marker: p4.marker }, 'a string as the goals', 'decode/version'],
+    ['rpcScene', { protocol: P, goals: [{ ...p4.goals[0], ctx: { p: '987654321' } }], marker: p4.marker }, 'a forged context reference', 'decode/version'],
+    ['rpcScene', { protocol: P, goals: p4.goals, marker: { start: { line: 9999, character: 0 }, end: { line: 9999, character: 8 } } }, 'a marker outside the document', 'edit/out-of-range'],
+    ['rpcPrepareUndo', { protocol: P, insertedRange: 'all', insertedText: '' }, 'a string as the range', 'decode/version'],
+    ['rpcProofSteps', { protocol: P, position: { line: 9999, character: 0 } }, 'a position outside the document', 'select/out-of-range'],
+    ['rpcReplaceBlock', { protocol: P, snapshot: s4.snapshot, section: 0, fromStep: 0 }, 'an editor token for the reader', 'select/stale'],
+  ]
+  for (const [m, params, what, code] of malformed) await expectReject(call(m, params), what, code)
+  // out-of-range selections either offer nothing or are refused with a code
+  for (const selection of [{ side: 'lhs', layers: [40, 41] }, { side: 'middle', layers: [1] }, { side: 'lhs', layers: [], boundary: 30, wire: 9 }]) {
+    try {
+      const r = await suggest(p4.pos, s4, selection)
+      assert.equal(r.candidates.length, 0, `nothing for ${JSON.stringify(selection)}`)
+    } catch (e) { assert.ok(/^diagram \[[a-z]+\/[a-z-]+\]/.test(e.message), `uncoded: ${e.message}`) }
+  }
+  assert.equal(doc.text, shifted, 'nothing was edited')
+  assert.ok((await suggest(p4.pos, await doc.scene(p4), sel3)).candidates.length > 0, 'the server still answers')
+  assert.equal(JSON.stringify(lean.errors(doc.uri)), errs4, 'the diagnostics are unchanged')
+  log(`✓ ${malformed.length + 3} malformed payloads refused with codes; the server keeps answering`)
+}
+
+/** Several goals at one marker: one token for the view, goal indices checked against it, a refused
+ * move on one goal leaves the document and the others untouched, and a move on the second goal is
+ * inserted with `on_goal 2 =>`, so it runs on that goal.  Works on a copy of `fixtures/Multi.lean`. */
+async function multi(lean) {
+  console.log('Several goals (one view, per-goal moves)')
+  const file = join(here, 'out', 'MultiGoal.lean')
+  mkdirSync(join(here, 'out'), { recursive: true })
+  writeFileSync(file, readFileSync(join(here, 'fixtures', 'Multi.lean'), 'utf8'))
+  const doc = new Doc(lean, file)
+  await doc.open()
+  assert.deepEqual(lean.errors(doc.uri), [])
+  const p = await doc.panelAt('diagram?')
+  const s = await doc.scene(p)
+  assert.equal(s.goals.length, 2)
+  const suggest = (goalIndex, selection) =>
+    doc.call(p.pos, NS + 'rpcSuggest', { protocol: P, snapshot: s.snapshot, goalIndex, selection })
+  await expectReject(suggest(2, { side: 'lhs', layers: [1] }), 'goal 3 of a two-goal view', 'select/out-of-range')
+  const orig = doc.text
+  await expectReject(doc.call(p.pos, NS + 'rpcPrepareEdit', {
+    protocol: P, snapshot: s.snapshot, docVersion: doc.version, goalIndex: 1,
+    action: { kind: 'exchange', side: 'lhs', i: 1, j: 1, rule: 0, symm: false } }), 'an exchange of dependent layers on goal 2')
+  assert.equal(doc.text, orig, 'the refusal edits nothing')
+  // the refusal does not consume the token: both goals still have their moves
+  const r0 = await suggest(0, { side: 'lhs', layers: [3] })
+  assert.ok(r0.candidates.some(c => c.result.tactic === 'diagram_exchange lhs at 3'), JSON.stringify(r0.candidates.map(c => c.result.tactic)))
+  const r1 = await suggest(1, { side: 'lhs', layers: [1, 2] })
+  const c = r1.candidates.find(c => c.result.tactic === 'diagram_rw lhs [IsComonHom.hom_comul f]')
+  assert.ok(c, JSON.stringify(r1.candidates.map(c => c.result.tactic)))
+  const pe = await doc.call(p.pos, NS + 'rpcPrepareEdit',
+    { protocol: P, snapshot: s.snapshot, docVersion: doc.version, goalIndex: 1, action: c.action })
+  assert.equal(pe.tactic, 'on_goal 2 => diagram_rw lhs [IsComonHom.hom_comul f]')
+  await doc.setText(applyEdits(doc.text, pe.edit.edits))
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  const after = await doc.scene(await doc.panelAt('diagram?'))
+  assert.equal(after.goals.length, 1 + c.result.after.length, 'the step acted on the second goal only')
+  assert.equal(after.goals[0].fingerprint, s.goals[0].fingerprint, 'the first goal is untouched')
+  if (after.goals.length > 1) assert.notEqual(after.goals[1].fingerprint, s.goals[1].fingerprint, 'the second goal moved')
+  await expectReject(suggest(0, { side: 'lhs', layers: [3] }), 'the token of the view before the edit', 'edit/stale-version')
+  log(`✓ goal 2 edited by \`${pe.tactic}\`; goal 1 untouched; the old token is refused`)
+}
+
 const lean = new LeanServer(pkg, { log: process.env.LSP_LOG === '1' })
 try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
   const parts = { r3, r4, r1, r3p, blockR3, blockR4, blockR1, demos, reader, replace, view, iedit, imoves, ismooth,
-    rejected, registryR4 }
+    rejected, registryR4, integrity, multi }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {

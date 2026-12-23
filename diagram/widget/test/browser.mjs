@@ -261,11 +261,41 @@ async function main() {
     await waitForText(panel, 'refused')
     assert.equal(ed.edits.length, nEdits, 'no edit was applied')
     assert.equal(r3.text, typed, 'the source is unchanged')
-    log('✓ stale scene refused:', (await panel.locator('[data-testid=status]').textContent()).slice(0, 110))
+    const status = await panel.locator('[data-testid=status]').textContent()
+    assert.ok(status.includes('[edit/stale-version]') && status.includes('being refreshed'), status)
+    log('✓ stale scene refused:', status.slice(0, 110))
     await ed.setText(r3.uri, typed.replace('-- typing\n', ''))
     await show(r3, 'diagram?')
     await select('lhs', 1, 2)
+    // typing after the proof while the panel shows the move: the click is refused, the panel takes
+    // a new view by itself (a new token, the selection kept), and the next click inserts the move
+    const hom = 'button[data-tactic="diagram_rw lhs [IsComonHom.hom_counit f] at 1 2"]'
+    await panel.locator(hom).waitFor({ timeout: 120000 })
+    const token0 = await panel.getAttribute('data-snapshot')
+    const noted = r3.text + '-- a note\n'
+    const nNoted = ed.edits.length
+    const statusOf = async () => (await panel.locator('[data-testid=status]').textContent()) ?? ''
+    const before = await statusOf()
+    await ed.setText(r3.uri, noted, false)
+    await panel.locator(hom).click()
+    for (const t0 = Date.now(); ; await new Promise(r => setTimeout(r, 100))) {
+      const st = await statusOf()
+      if (st !== before && st.includes('being refreshed')) break
+      if (Date.now() - t0 > 120000) throw new Error(`timeout waiting for the refusal; status: ${st}`)
+    }
+    assert.equal(ed.edits.length, nNoted, 'no edit was applied')
+    assert.equal(r3.text, noted, 'the source is as typed')
+    await ed.settle(r3.uri)
+    for (const t0 = Date.now(); ; await new Promise(r => setTimeout(r, 100))) {
+      const t = await panel.getAttribute('data-snapshot')
+      if (t && t !== token0) break
+      if (Date.now() - t0 > 120000) throw new Error('timeout waiting for a new view after the refusal')
+    }
+    log('✓ refused while typing after the proof; the panel took a new view without editing the source')
     await accept(r3, 'diagram_rw lhs [IsComonHom.hom_counit f] at 1 2')
+    assert.ok(r3.text.endsWith('-- a note\n'), 'the typed note is kept')
+    await ed.setText(r3.uri, r3.text.slice(0, -'-- a note\n'.length))
+    await show(r3, 'diagram?')
     await select('lhs', 1, 1)
     await accept(r3, 'diagram_close')
     await page.screenshot({ path: join(outDir, 'r3-closed.png'), fullPage: true })
@@ -636,7 +666,14 @@ async function main() {
     await panel.locator('[data-testid=pane-1] svg[data-side=lhs] g.diagram-node[data-layer="2"]').click({ modifiers: ['Shift'] })
     await panel.locator('button[data-tactic="diagram_rw lhs [IsComonHom.hom_comul f]"]').waitFor({ timeout: 120000 })
     log('✓ two goal panes, focus one, checked moves for the second goal')
-    void mg
+    // inserting it edits the second goal only: the line runs under `on_goal 2`
+    const nMulti = ed.edits.length
+    await panel.locator('button[data-tactic="diagram_rw lhs [IsComonHom.hom_comul f]"]').click()
+    await waitFor(() => ed.edits.length > nMulti, 'the edit for goal 2')
+    await ed.settle(mg.uri)
+    assert.ok(mg.text.includes('  on_goal 2 => diagram_rw lhs [IsComonHom.hom_comul f]\n  diagram?'), mg.text)
+    assert.deepEqual(lean.errors(mg.uri), [], 'the edited document has no errors')
+    log('✓ Insert on goal 2 wrote `on_goal 2 => diagram_rw lhs [IsComonHom.hom_comul f]`')
 
     // ---- the proof reader on verbatim Mathlib source ----
     console.log('Proof reader (verbatim Mathlib source)')

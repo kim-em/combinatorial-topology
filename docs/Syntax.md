@@ -695,6 +695,30 @@ Otherwise the code is the one the check's error names, or the one its text descr
 diagnosis never edits the source, and `rpcPrepareEdit` checks every step again and refuses one
 that does not check.
 
+**Stale views and malformed requests.** Every view the server hands the panel carries an opaque,
+server-owned snapshot token (`Diagram.Widget.Snapshot`): the editor's scene is bound to the
+document URI, its version, the marker and the goals at the marker (each in the server's own
+elaboration context); the proof reader's view to the URI, the version and the cursor. A move is
+previewed (`rpcSuggest`) and inserted (`rpcPrepareEdit`, `rpcReplaceBlock`) only by presenting
+the token, so the client names a goal by its index in the view and never sends a goal, a
+context or a position of its own. A request that does not fit the document is refused with a
+code and edits nothing; the panel then requests a new view by itself and shows the refusal in its
+status line:
+
+| Refusal | Code | Message |
+|---|---|---|
+| the document was edited since the view was made (any change, including a manual edit of the script) | `edit/stale-version` | `` the view was made for version {v} of the document, which is now at version {w}: request a new view; nothing was edited `` |
+| the token is unknown (expired, or the server restarted) or is the reader's | `select/stale` | `` this view is unknown to the server or has expired (for example after a restart): request a new view; nothing was edited `` |
+| the goals the InfoView sent are not the goals of the current elaboration at the marker | `select/stale` | `` the goals shown are not those of the current elaboration of the document (version {v}) at the marker: wait for the new goals `` |
+| the marker range no longer holds `diagram?` (the cursor moved with the text) | `edit/out-of-range` | `` the marker range does not hold `diagram?` `` |
+| a goal index beyond the view's goals | `select/out-of-range` | `` no goal number {k}: the view has {n} goal(s) `` |
+| a payload that does not decode, an action kind outside the vocabulary, or another protocol version | `decode/version` | `` malformed `{method}` request for protocol 3: {decoder error} `` |
+
+The internal editor's view (`diagram? internal`) is bound to the source text up to the end of its
+block and is refused with `select/stale` once that text changes. A move on goal `k > 1` of the
+goals at the marker is inserted as `on_goal k => tac`, so it runs on that goal and leaves the
+others as they are.
+
 In an action block the block steps are `exchange … past`, `collect scalars`, `apply … under
 action`, `exchange under action`, `apply` and `exchange at` (`actionBlockSteps`). A move has
 several renderings, from the most readable to the most explicit:

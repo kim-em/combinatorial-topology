@@ -67,6 +67,9 @@ structure ProofView where
   /-- Innermost section first. -/
   sections : Array ProofSection := #[]
   error? : Option String := none
+  /-- The server-owned token of this view (`Diagram.Widget.Snapshot`), which `rpcReplaceBlock`
+  presents. -/
+  snapshot : String := ""
   deriving ToJson, FromJson, Inhabited
 
 /-- At most this many goals are rendered before and after each step. -/

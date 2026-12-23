@@ -6,7 +6,7 @@
 
 export const SCENE_SCHEMA = 'diagram.scene'
 export const SCENE_VERSION = 2
-export const PROTOCOL_VERSION = 2
+export const PROTOCOL_VERSION = 3
 
 export interface Wire { id: number; label: string; sort: 'C' | 'D' | 'U' | string }
 export interface Layer {
@@ -41,6 +41,8 @@ export interface GoalScene {
 export interface Scene {
   schema: string; version: number; protocol: number; uri: string; docVersion: number
   palette: string[]; registryLaws?: number; goals: GoalScene[]; error?: string
+  /** The server-owned token of this view, presented by every preview and edit request. */
+  snapshot: string
 }
 
 /** Validate one diagram; returns an error message or `undefined`. */

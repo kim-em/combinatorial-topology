@@ -254,6 +254,12 @@ panel does not offer them; they are typed.
   InfoView (`browser.mjs`, which ends with exactly `Tests/Widget/ReplayBlockR3.lean`,
   `ReplayBlockR4.lean` and `ReplayBlockR1.lean`); the rejected moves quoted above; every file
   builds and replays without the editor (`scripts/replay.sh Tests/Demos/*.lean`).
+- Also checked headlessly: if you type in a file while its panel is shown, the panel's next
+  **Insert** is refused with `edit/stale-version`, the file is left exactly as you typed it, and
+  the panel takes a new view by itself (`protocol.mjs`, parts `r3` and `integrity`;
+  `browser.mjs`, R3). A manual edit of an earlier line of the script, goals that the InfoView has
+  not refreshed yet, a stale marker position and malformed requests are refused with the codes of
+  `docs/Syntax.md` ("Stale views and malformed requests").
 - Not checked by a machine: VS Code itself (the extension's InfoView, themes, Ctrl+Z across
   inserted lines). `diagram/docs-notes/U1-editor.md` lists what still needs a human.
 - Measurements and the reader checklist (crossing direction, each antipode application, the role

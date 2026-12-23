@@ -2,6 +2,7 @@ module
 
 public import Diagram.Widget.Scene
 public import Diagram.Widget.Edit
+public import Diagram.Widget.Snapshot
 public import Diagram.Widget.Reader
 public import Diagram.Widget.Replace
 public import Diagram.Widget.Panel
