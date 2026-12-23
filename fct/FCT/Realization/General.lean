@@ -433,6 +433,142 @@ def genStage : MeshFamily τ where
     · exact (continuous_sheetHeight _).comp M.isEmbedding.continuous
     · exact continuous_const
 
+variable {M} {hc : ∀ y, (q.fibre y).IsClosed} {hO : IsOldPart q A O}
+
+lemma genStage_lift_ncut {c : C} (hcA : c ∈ A) :
+    (genStage q M O hc hO).ncut (M.ι c) = (q.fcard c + 1) / 2 - loN q O c - hiN q O c := by
+  unfold genStage; exact M.lift_ι (fun c ↦ (q.fcard c + 1) / 2 - loN q O c - hiN q O c) 0 hcA
+
+lemma mem_supp_genStage {x : X} {t : ℝ} :
+    t ∈ (genStage q M O hc hO).supp x ↔
+      (0 < t ∨ (bot q (OrdReal.leastVertex (M.φ x)) ∈ O ∧ t = 0)) ∧
+      (t < q.topHeight q.fh (M.φ x) ∨
+        (top q (OrdReal.leastVertex (M.φ x)) ∈ O ∧ t = q.topHeight q.fh (M.φ x))) := by
+  unfold supp genStage
+  simp only [mem_ofPred_eq, M.lift_label]
+
+variable [Fintype D]
+
+variable (q M O hc hO) in
+/-- The realization restricted to old elements sits in the realization over all of `|Δ C|`. -/
+def genEmb (z : (genStage q M O hc hO).total) :
+    (realStage q hc (CellModel.ordReal C)).total :=
+  ⟨(M.φ z.1.1, z.1.2), by
+    change _ ∈ (realStage q hc (CellModel.ordReal C)).supp _
+    rw [mem_supp_realStage]
+    exact ⟨(genStage q M O hc hO).lo_le_of_mem z.2, (genStage q M O hc hO).le_hi_of_mem z.2⟩⟩
+
+omit [Fintype D] in
+lemma isEmbedding_genEmb : IsEmbedding (genEmb q M O hc hO) :=
+  ((M.isEmbedding.prodMap IsEmbedding.id).comp IsEmbedding.subtypeVal).codRestrict _ _
+
+variable (q M O hc hO) in
+/-- The point of `|Δ D|` of a point of the restricted realization. -/
+def genPt (z : (genStage q M O hc hO).total) : OrdReal D :=
+  realHomeo q hc (CellModel.ordReal C) (genEmb q M O hc hO z)
+
+lemma genEmb_eq (z : (genStage q M O hc hO).total) :
+    genEmb q M O hc hO z = realPt q hc (CellModel.ordReal C) (genPt q M O hc hO z) :=
+  ((realHomeo q hc (CellModel.ordReal C)).symm_apply_apply _).symm
+
+lemma φ_eq_map (z : (genStage q M O hc hO).total) :
+    M.φ z.1.1 = OrdReal.map q.proj (genPt q M O hc hO z) :=
+  congrArg (fun z' ↦ z'.1.1) (genEmb_eq z)
+
+lemma snd_eq_height (z : (genStage q M O hc hO).total) :
+    z.1.2 = Bundle.height q.fh (genPt q M O hc hO z) :=
+  congrArg (fun z' ↦ z'.1.2) (genEmb_eq z)
+
+variable (q M O) in
+/-- The label of the sheet realizing an old element. -/
+def genLabel (e : D) : S × ℕ := (M.ι (q.proj e), q.fpos e + 1 - 2 * loN q O (q.proj e))
+
+omit [Fintype C] [DecidableEq C] [Fintype D] in
+lemma fpos_pos_of_loN {e : D} (heO : e ∈ O) (h : loN q O (q.proj e) = 1) : 1 ≤ q.fpos e := by
+  by_contra h0
+  have he : e = bot q (q.proj e) :=
+    eq_of_fpos_eq (by rw [((q.fibre _).fmin).2]) (by rw [fpos_bot]; omega)
+  simp [loN, ← he, heO] at h
+
+omit [Fintype C] [DecidableEq C] [Fintype D] in
+lemma fpos_lt_of_hiN {e : D} (heO : e ∈ O) (h : hiN q O (q.proj e) = 1) :
+    q.fpos e + 2 ≤ q.fcard (q.proj e) := by
+  have hlt := fpos_lt (p := q) e
+  have hodd := fmax_fcard_odd (p := q)
+  by_contra h0
+  have he : e = top q (q.proj e) :=
+    eq_of_fpos_eq (by rw [((q.fibre _).fmax).2]) (by rw [fpos_top]; omega)
+  simp [hiN, ← he, heO] at h
+
+/-- **The sheets of the restricted realization are the dual cells of old elements.** -/
+theorem genStage_tot (z : (genStage q M O hc hO).total) :
+    (genStage q M O hc hO).tot z = genLabel q M O (OrdReal.leastVertex (genPt q M O hc hO z)) ∧
+      OrdReal.leastVertex (genPt q M O hc hO z) ∈ O ∧
+      q.proj (OrdReal.leastVertex (genPt q M O hc hO z)) ∈ A := by
+  set w := genPt q M O hc hO z
+  set e := OrdReal.leastVertex w
+  set c := q.proj e
+  have hx := φ_eq_map z
+  have ht := snd_eq_height z
+  have hcx : OrdReal.leastVertex (M.φ z.1.1) = c := by rw [hx, OrdReal.leastVertex_map]
+  have hcy : OrdReal.leastVertex (OrdReal.map q.proj w) = c := by rw [OrdReal.leastVertex_map]
+  have hA : c ∈ A := hcx ▸ M.leastVertex_mem z.1.1
+  have hpos := isPositioned_leastVertex hc isHeight_fpos w
+  have hmem := mem_supp_genStage.1 z.2
+  rw [hcx, hx] at hmem
+  have hbd : q.dim (bot q c) = 0 := by
+    rw [dim_mk]; exact ((OneTrussStr.isClosed_iff _).1 (hc c)).1
+  have htd : q.dim (top q c) = 0 := by
+    rw [dim_mk]; exact ((OneTrussStr.isClosed_iff _).1 (hc c)).2
+  have hbp : q.proj (bot q c) = q.proj e := ((q.fibre c).fmin).2
+  have htp : q.proj (top q c) = q.proj e := ((q.fibre c).fmax).2
+  have heO : e ∈ O := by
+    by_contra heO
+    rcases hO.ends e hA heO with he | he
+    · have h1 := (hpos _ hbp hbd).2.2.1 (by rw [← he])
+      rw [sheetHeight_bot hc hcy, ← ht] at h1
+      rcases hmem.1 with h2 | ⟨h2, -⟩
+      · linarith
+      · exact heO (he ▸ h2)
+    · have h1 := (hpos _ htp htd).1 (by rw [← he])
+      rw [sheetHeight_top hc hcy, ← ht] at h1
+      rcases hmem.2 with h2 | ⟨h2, -⟩
+      · linarith
+      · exact heO (he ▸ h2)
+  refine ⟨Prod.ext ?_ ?_, heO, hA⟩
+  · change τ z.1.1 = M.ι c
+    rw [M.label, hcx]
+  · change (genStage q M O hc hO).height z.1.1 z.1.2 = q.fpos e + 1 - 2 * loN q O c
+    have hn : (genStage q M O hc hO).ncut (τ z.1.1) = (q.fcard c + 1) / 2 - loN q O c - hiN q O c := by
+      show M.lift (fun c ↦ (q.fcard c + 1) / 2 - loN q O c - hiN q O c) 0 (τ z.1.1) = _
+      rw [M.lift_label, hcx]
+    have hcut (j : ℕ) : (genStage q M O hc hO).cut (τ z.1.1) j z.1.1 =
+        q.sheetHeight q.fh (q.elt c (2 * (j + loN q O c))) (OrdReal.map q.proj w) := by
+      show M.lift (fun c ↦ q.sheetHeight q.fh (q.elt c (2 * (j + loN q O c))) (M.φ z.1.1)) 0
+        (τ z.1.1) = _
+      rw [M.lift_label, hcx, hx]
+    have hlt : q.fpos e < q.fcard c := fpos_lt (p := q) e
+    have hodd := fmax_fcard_odd hc c
+    have hl := loN_le (q := q) (O := O) c
+    have hh := hiN_le (q := q) (O := O) c
+    have hl1 : loN q O c = 1 → 1 ≤ q.fpos e := fpos_pos_of_loN heO
+    have hh1 : hiN q O c = 1 → q.fpos e + 2 ≤ q.fcard c := fpos_lt_of_hiN heO
+    have hs (j : ℕ) (hj : j < (genStage q M O hc hO).ncut (τ z.1.1)) :
+        q.proj (q.elt c (2 * (j + loN q O c))) = q.proj e ∧
+          q.dim (q.elt c (2 * (j + loN q O c))) = 0 ∧
+          q.fh (q.elt c (2 * (j + loN q O c))) = ((2 * (j + loN q O c) : ℕ) : ℝ) := by
+      rw [hn] at hj
+      exact ⟨proj_elt _ _, dim_elt_two_mul hc (by omega), by rw [fh, fpos_elt (by omega)]⟩
+    have hfe : q.fh e = (q.fpos e : ℝ) := rfl
+    refine (genStage q M O hc hO).height_eq_of_cuts (by rw [hn]; omega) (fun j hj hk ↦ ?_) (fun j hj hk ↦ ?_)
+      (fun j hj hk ↦ ?_) (fun j hj hk ↦ ?_)
+    all_goals obtain ⟨h1, h2, h3⟩ := hs j hj
+    all_goals rw [hcut, ht]
+    · exact (hpos _ h1 h2).1 (by rw [h3, hfe]; exact_mod_cast (by omega))
+    · exact (hpos _ h1 h2).2.1 (by rw [h3, hfe]; exact_mod_cast (by omega))
+    · exact (hpos _ h1 h2).2.2.1 (by rw [h3, hfe]; exact_mod_cast (by omega))
+    · exact (hpos _ h1 h2).2.2.2 (by rw [h3, hfe]; exact_mod_cast (by omega))
+
 end MeshFamily
 
 end FCT.Mesh
