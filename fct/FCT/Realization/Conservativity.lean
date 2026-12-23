@@ -17,7 +17,7 @@ The case `n = 1` over the point of conservativity of the entrance path truss (Do
 * **`FCT.Mesh.MeshFamily.natCard_fpos`**: a closed 1-mesh with `k` cuts has `2 k - 1` strata, so
   isomorphic entrance path posets force equal numbers of cuts (`ncut_eq_of_orderIso`).
 * **`FCT.Mesh.MeshFamily.plHom`**: the piecewise linear isomorphism taking cuts to cuts, which
-  preserves heights (`height_plMap`), and **`FCT.Mesh.etrsEssInjClosed_one`**.
+  preserves heights (`height_plMap`), and **`FCT.Mesh.etrsConservClosed_one`**.
 -/
 
 @[expose] public section
@@ -359,7 +359,7 @@ end MeshFamily
 /-- **Conservativity for closed 1-meshes** (DD Prop 4.83, `n = 1` over the point):
 closed 1-meshes with isomorphic entrance path trusses are isomorphic, by the piecewise linear map
 taking cuts to cuts. -/
-theorem etrsEssInjClosed_one : ETrsEssInjClosed 1 := by
+theorem etrsConservClosed_one : ETrsConservClosed 1 := by
   rintro ⟨F, ⟨⟩⟩ ⟨F', ⟨⟩⟩ ⟨hF, h₁⟩ ⟨hF', h₂⟩ ⟨I⟩
   obtain ⟨i, -⟩ := I
   have hk := MeshFamily.ncut_eq_of_orderIso hF hF' i.toOrderIso

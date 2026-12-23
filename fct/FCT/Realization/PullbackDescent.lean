@@ -7,7 +7,7 @@ public import FCT.Realization.PullbackGen
 
 Dorn–Douglas, *Framed combinatorial topology*, DD arXiv:2112.14700, §4. Maps of mesh towers are
 compared with their inductive pullbacks along a homeomorphism of base spaces. This finishes the
-reduction of essential injectivity of the fundamental truss functor over a base that refines to a
+reduction of conservativity of the entrance path truss functor over a base that refines to a
 cellular one, to the cellular case.
 
 * **`FCT.Mesh.MeshFamily.Hom.height_eq_of_inv`**: mutually inverse maps of 1-mesh families
@@ -18,9 +18,9 @@ cellular one, to the cellular case.
   of the original families, with the same label on heights.
 * **`FCT.Mesh.MeshTower.isomorphic_of_isomorphic_pull`**: if the inductive pullbacks of two mesh
   towers along a homeomorphism of bases are isomorphic, then so are the towers.
-* **`FCT.Mesh.etrsEssInjOver_of_refine`**: essential injectivity over a base that refines to a
+* **`FCT.Mesh.etrsConservOver_of_refine`**: conservativity over a base that refines to a
   stratification with a cellular model. Mesh bundle towers with singular limits and isomorphic
-  fundamental trusses over the identity, the second with monotone open ends below the top, are
+  entrance path trusses over the identity, the second with monotone open ends below the top, are
   isomorphic.
 -/
 
@@ -405,20 +405,20 @@ theorem isomorphic_of_isomorphic_pull_id {n : ℕ} (T T' : MeshTower n σ) {σ' 
 
 end MeshTower
 
-/-- **Essential injectivity over a base that refines to a cellular one.** Let `c` refine the base
+/-- **Conservativity over a base that refines to a cellular one.** Let `c` refine the base
 stratification `τ` (`τ = g ∘ c`) and have a cellular model. Mesh bundle towers over `τ` with
-singular limits and isomorphic fundamental trusses over the identity, the second with monotone
+singular limits and isomorphic entrance path trusses over the identity, the second with monotone
 open ends below the top, are isomorphic. -/
-theorem etrsEssInjOver_of_refine {n : ℕ} {X : Type u} [TopologicalSpace X] {I J : Type}
+theorem etrsConservOver_of_refine {n : ℕ} {X : Type u} [TopologicalSpace X] {I J : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {c : X → J} [Fact (IsEntrAntisymm c)] {g : J → I}
     (hcg : ∀ x, τ (id x) = g (c x)) {P : Type} [PartialOrder P] [Fintype P] [DecidableEq P]
     (N : PCellModel c P (range (OrderHom.id : P →o P))) (T T' : MeshTower n τ)
     (hT : T.IsBundleTower) (hT' : T'.IsBundleTower) (hL : T.HasSingularLimits)
     (hL' : T'.HasSingularLimits) (hE' : T'.RegEndsMono)
-    (Jt : Tower.Iso (ETrsGen T (MeshTower.hasFund_of_isBundleTower T hT hL))
-      (ETrsGen T' (MeshTower.hasFund_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
+    (Jt : Tower.Iso (ETrsGen T (MeshTower.hasEntrBundles_of_isBundleTower T hT hL))
+      (ETrsGen T' (MeshTower.hasEntrBundles_of_isBundleTower T' hT' hL')) (OrderIso.refl _)) :
     T.Isomorphic T' :=
   MeshTower.isomorphic_of_isomorphic_pull_id T T' hcg
-    (etrsEssInjOver_refine hcg N T T' hT hT' hL hL' hE' Jt)
+    (etrsConservOver_refine hcg N T T' hT hT' hL hL' hE' Jt)
 
 end FCT.Mesh

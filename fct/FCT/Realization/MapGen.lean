@@ -1,6 +1,6 @@
 module
 
-public import FCT.Realization.EssInjOpenTower
+public import FCT.Realization.ConservativityOpenTower
 
 /-!
 # Classifying meshes of general truss maps, and fullness of `ETrs` on open meshes
@@ -291,7 +291,7 @@ theorem isNatSq_etrsCMshGenAuxIso : {n : ℕ} → {B B' : PartOrd.{w}} → {T : 
     {M' : PCellModel τ' C' (range i')} → {f : StratMap τ τ'} → {γ : C →o C'} →
     (hγ : ∀ x, γ x = i' (α (r x))) → (hM : M.Compat M' f γ) →
     [Fact (IsEntrAntisymm τ)] → [Fact (IsEntrAntisymm τ')] →
-    (hΦ : (CMshGenAux T i r hri M).HasFund) → (hΦ' : (CMshGenAux T' i' r' hri' M').HasFund) →
+    (hΦ : (CMshGenAux T i r hri M).HasEntrBundles) → (hΦ' : (CMshGenAux T' i' r' hri' M').HasEntrBundles) →
     Tower.Hom.IsNatSq (ETrsGen.map hΦ hΦ' (CMshGenAux.map c i r hri i' r' hri' hγ hM))
       (etrsCMshGenAuxIso T i r hri M) (etrsCMshGenAuxIso T' i' r' hri' M') c
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
@@ -335,46 +335,46 @@ classifying meshes, conjugated by the isomorphisms of conservativity. Regularity
 truss map is not used. -/
 theorem etrsFull_of_regEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
-    (hU : (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)).RegEndsMono)
-    (hU' : (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')).RegEndsMono)
-    (c : (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)).Hom
-      (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')) OrderHom.id) :
+    (hU : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)).RegEndsMono)
+    (hU' : (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')).RegEndsMono)
+    (c : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)).Hom
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')) OrderHom.id) :
     ∃ h : M.Hom M' (StratMap.id pointStrat), ETrsGen.map _ _ h = c := by
-  let hΦ := MeshTower.hasFund_of_isBundleTower M hM hL
-  let hΦ' := MeshTower.hasFund_of_isBundleTower M' hM' hL'
+  let hΦ := MeshTower.hasEntrBundles_of_isBundleTower M hM hL
+  let hΦ' := MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL'
   let U := ETrsGen M hΦ
   let U' := ETrsGen M' hΦ'
   let N := fposPointModel.{0, 0}.toPCell
   obtain ⟨a, -, -, -, na, -⟩ := exists_iso_CMshGenAux M hM hL hΦ U hU OrderHom.id OrderHom.id
     (fun _ ↦ rfl) (fun _ ↦ isLowerSet_range_id) N (StratHomeo.refl pointStrat)
     ((Tower.Iso.refl U).cast (DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _))
-    (hasFund_CMshGenAux U _ _ _ N)
+    (hasEntrBundles_CMshGenAux U _ _ _ N)
   obtain ⟨-, b', -, -, -, nb'⟩ := exists_iso_CMshGenAux M' hM' hL' hΦ' U' hU' OrderHom.id
     OrderHom.id (fun _ ↦ rfl) (fun _ ↦ isLowerSet_range_id) N (StratHomeo.refl pointStrat)
     ((Tower.Iso.refl U').cast (DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _))
-    (hasFund_CMshGenAux U' _ _ _ N)
+    (hasEntrBundles_CMshGenAux U' _ _ _ N)
   let g := CMshGenAux.map c OrderHom.id OrderHom.id (fun _ ↦ rfl) OrderHom.id OrderHom.id
     (fun _ ↦ rfl) (M := N) (M' := N) (fun _ ↦ rfl) PCellModel.compat_fposPointModel
   refine ⟨a.comp (g.comp b'), ?_⟩
   have hnat := na.comp ((isNatSq_etrsCMshGenAuxIso c _ _ _ _ _ _ (fun _ ↦ rfl)
-    PCellModel.compat_fposPointModel (hasFund_CMshGenAux U _ _ _ N)
-    (hasFund_CMshGenAux U' _ _ _ N)).comp nb')
+    PCellModel.compat_fposPointModel (hasEntrBundles_CMshGenAux U _ _ _ N)
+    (hasEntrBundles_CMshGenAux U' _ _ _ N)).comp nb')
   have hE := Tower.Hom.IsNatSq.eqv_of_refl
     (Tower.Hom.IsNatSq.of_cast_right _ (Tower.Hom.IsNatSq.of_cast_left _ hnat))
   rw [Tower.Hom.id_comp, Tower.Hom.comp_id] at hE
   have e₁ : ETrsGen.map hΦ hΦ' (a.comp (g.comp b')) =
-      (ETrsGen.map hΦ (hasFund_CMshGenAux U _ _ _ N) a).comp
-        ((ETrsGen.map _ (hasFund_CMshGenAux U' _ _ _ N) g).comp (ETrsGen.map _ hΦ' b')) := by
-    exact (ETrsGen.map_comp hΦ (hasFund_CMshGenAux U _ _ _ N) hΦ' a (g.comp b')).trans
-      (congrArg _ (ETrsGen.map_comp _ (hasFund_CMshGenAux U' _ _ _ N) hΦ' g b'))
+      (ETrsGen.map hΦ (hasEntrBundles_CMshGenAux U _ _ _ N) a).comp
+        ((ETrsGen.map _ (hasEntrBundles_CMshGenAux U' _ _ _ N) g).comp (ETrsGen.map _ hΦ' b')) := by
+    exact (ETrsGen.map_comp hΦ (hasEntrBundles_CMshGenAux U _ _ _ N) hΦ' a (g.comp b')).trans
+      (congrArg _ (ETrsGen.map_comp _ (hasEntrBundles_CMshGenAux U' _ _ _ N) hΦ' g b'))
   rw [← e₁] at hE
   exact Tower.Hom.eq_of_eqv _ _ hE
 
 /-- **Fullness of `ETrs` for `n`-meshes, `n ≤ 2`**, of any end types with singular limits. -/
 theorem etrsFull_of_le_two {n : ℕ} (hn : n ≤ 2) (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
-    (c : (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)).Hom
-      (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')) OrderHom.id) :
+    (c : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)).Hom
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')) OrderHom.id) :
     ∃ h : M.Hom M' (StratMap.id pointStrat), ETrsGen.map _ _ h = c :=
   etrsFull_of_regEndsMono M M' hM hM' hL hL' (Tower.regEndsMono_of_le_two _ hn)
     (Tower.regEndsMono_of_le_two _ hn) c
@@ -394,6 +394,6 @@ theorem etrsFullOpen (n : ℕ) : ETrsFullOpen n := by
 `1`-categorical shadow: `ETrs` on open `n`-meshes with singular limits is essentially surjective,
 conservative, and full on regular maps. -/
 theorem meshTrussEquivOpen (n : ℕ) : MeshTrussEquivOpen n :=
-  ⟨etrsEssSurjOpen n, etrsEssInjOpen n, etrsFullOpen n⟩
+  ⟨etrsEssSurjOpen n, etrsConservOpen n, etrsFullOpen n⟩
 
 end FCT.Mesh

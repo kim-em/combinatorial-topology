@@ -9,8 +9,8 @@ public import Mathlib.CategoryTheory.EssentialImage
 
 Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700).  An **`n`-embedded frame** of the
 standard simplex `[m]` (Def 1.36) is an injective labelling of its spine vectors `i → i + 1` by
-the numerals `1, …, n`; the label of an arbitrary vector `a → b` is the least label of its
-component spine vectors (Constr 1.52).  A **framed map** (Def 1.62) is a simplicial map that,
+the numerals `1, …, n`; the label of an arbitrary vector `a → b` is the least label of the
+spine vectors `i → i + 1` with `a ≤ i < b` (Constr 1.52).  A **framed map** (Def 1.62) is a simplicial map that,
 on every vector it does not degenerate, preserves the label.
 
 An **`n`-embedded proframe** of `[m]` (Def 1.82) is a tower
@@ -69,7 +69,7 @@ lemma val_succAbove' {m : ℕ} (j : Fin (m + 1)) (k : Fin m) :
 vectors `i → i + 1` (`i : Fin m`) by `Fin n`. -/
 abbrev EmbFrame (n m : ℕ) : Type := Fin m ↪ Fin n
 
-/-- The component spine vectors of the vector `a → b` of `[m]`. -/
+/-- The spine vectors `i → i + 1`, `a ≤ i < b`, spanned by the vector `a → b` of `[m]`. -/
 def spineOf {m : ℕ} (a b : Fin (m + 1)) : Finset (Fin m) :=
   univ.filter fun i => a ≤ i.castSucc ∧ i.succ ≤ b
 
@@ -98,7 +98,7 @@ lemma spineOf_union {a b c : Fin (m + 1)} (hab : a ≤ b) (hbc : b ≤ c) :
   rw [mem_union, mem_spineOf, mem_spineOf, mem_spineOf]
   omega
 
-/-- The **frame label of a vector** `a → b`: the least label of its component spine vectors (DD's
+/-- The **frame label of a vector** `a → b`: the least label of the spine vectors it spans (DD's
 frame restriction to vectors). -/
 def EmbFrame.label (F : EmbFrame n m) {a b : Fin (m + 1)} (h : a < b) : Fin n :=
   (spineOf a b).inf' (spineOf_nonempty h) F

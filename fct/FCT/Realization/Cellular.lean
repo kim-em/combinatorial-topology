@@ -1,6 +1,6 @@
 module
 
-public import FCT.Realization.Fundamental
+public import FCT.Realization.EntranceTruss
 public import FCT.Geometry.OrderCells
 
 /-!

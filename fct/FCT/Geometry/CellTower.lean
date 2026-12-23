@@ -6,13 +6,13 @@ public import FCT.Geometry.BaseCell
 # The tower of projected cells of a framed regular cell
 
 Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Term 3.21 and Lemma 3.23.
-Iterating `FrCellComplex.exists_base`, a nonempty collapsible `n`-framed regular cell complex
+Iterating `FrCellComplex.exists_base`, a nonempty combinatorially flat `n`-framed regular cell complex
 `C` is the top of a **tower of framed regular cells**
 
   `C = X_n → X_{n-1} → ⋯ → X_1 → X_0 = [0]`
 
 (`FrCellComplex.IsCellTower`, **`FrCellComplex.isCellTower`**).  Each step is a step of framed
-regular cells (`FrCellComplex.IsCellStep`): a cellular linear step onto a collapsible framed
+regular cells (`FrCellComplex.IsCellStep`): a cellular linear step onto a combinatorially flat framed
 regular cell complex, collapsing exactly the vectors of top label and keeping the other labels.
 A bottom element of `C`, when there is one, goes to a bottom element of each level.  Each step restricts to a step of framed regular cells between the closed subcells
 `C.subcell c → B.subcell (p c)` (**`FrCellComplex.IsCellStep.subcell`**).  Following these
@@ -46,7 +46,7 @@ def subcell {n : ℕ} (C : FrCellComplex.{u} n) (c : C.X) : FrCellComplex.{u} n 
         invFun := fun u => ⟨⟨u.1, x.2.trans u.2⟩, u.2⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
-    refine IsCollapsible.of_equiv e (fun _ => Iff.rfl) (fun a b hab hab' => ?_) (C.cell x.1)
+    refine IsCombFlat.of_equiv e (fun _ => Iff.rfl) (fun a b hab hab' => ?_) (C.cell x.1)
     have h₁ := OrdComplex.isSimplex_induce_pair.1 hab
     have h₂ := OrdComplex.isSimplex_induce_pair.1 h₁
     rw [Framing.lab_induce _ _ hab h₁, Framing.lab_induce _ _ h₁ h₂,
@@ -114,9 +114,9 @@ def IsCellTower : (n : ℕ) → FrCellComplex.{u} n → Prop
       IsCellTower n B
 
 /-- **The integral proframed complex** (DD Lemma 3.23 with Lemma 3.17): every nonempty
-collapsible framed regular cell complex is the top of a tower of framed regular cells, whose steps
+combinatorially flat framed regular cell complex is the top of a tower of framed regular cells, whose steps
 restrict to steps of framed regular cells between closed subcells. -/
-theorem isCellTower : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.IsCollapsible →
+theorem isCellTower : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.IsCombFlat →
     Nonempty C.X → IsCellTower n C
   | 0, C, hC, hne => by
     refine ⟨?_, hne⟩
@@ -129,9 +129,9 @@ theorem isCellTower : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.IsCollapsible �
     exact ⟨B, p, h, hs, ⟨hmono, fun c => hs.subcell hmono c (hres c)⟩,
       isCellTower n B hB ⟨p hne.some⟩⟩
 
-/-- The closed subcells of a collapsible framed regular cell complex are collapsible. -/
-lemma subcell_isCollapsible {n : ℕ} (C : FrCellComplex.{u} n) (c : C.X) :
-    (C.subcell c).IsCollapsible := C.cell c
+/-- The closed subcells of a combinatorially flat framed regular cell complex are combinatorially flat. -/
+lemma subcell_isCombFlat {n : ℕ} (C : FrCellComplex.{u} n) (c : C.X) :
+    (C.subcell c).IsCombFlat := C.cell c
 
 end FrCellComplex
 

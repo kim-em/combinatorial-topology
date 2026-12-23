@@ -1,6 +1,6 @@
 module
 
-public import FCT.Realization.Fundamental
+public import FCT.Realization.EntranceTruss
 
 /-!
 # Realization of 1-trusses over the point
@@ -10,7 +10,7 @@ meshes, here for one stage over the point), Def 4.7 (1-meshes), Obs 4.121 (geome
 realization is inverse to `ETrs`) at `n = 1` on objects; `docs/ReferenceResults.md` rows DD6 and DD8.
 
 Over the point every family of 1-meshes is a 1-mesh bundle (`MeshFamily.isBundle_pointStrat`),
-and its entrance path 1-truss is defined for every end type (`MeshFamily.fundBundleDisc`).
+and its entrance path 1-truss is defined for every end type (`MeshFamily.entrBundleDisc`).
 
 * **`FCT.Mesh.realizeCoord n d`**: the 1-mesh realizing the coordinate 1-truss `𝕋(n, d)`.  The
   `i`-th singular element is the cut `2 i + 1`; the lower end is closed at `1` when the first
@@ -55,8 +55,8 @@ theorem isBundle_pointStrat : F.IsBundle := by
   exact Prod.ext h₁ (by omega)
 
 /-- The entrance path 1-truss bundle of a family over the point. -/
-def fundBundlePt : Truss.Bundle (FPos pointStrat.{0, 0}) (FPos F.tot) :=
-  F.fundBundleDisc fun x y _ ↦ fpos_pointStrat_subsingleton x y
+def entrBundlePt : Truss.Bundle (FPos pointStrat.{0, 0}) (FPos F.tot) :=
+  F.entrBundleDisc fun x y _ ↦ fpos_pointStrat_subsingleton x y
 
 /-- The point of the entrance path poset of the point. -/
 def ptPos : FPos pointStrat.{0, 0} := ⟨PUnit.unit, ⟨PUnit.unit, rfl⟩⟩
@@ -67,7 +67,7 @@ end MeshFamily
 def ETrs₁ (F : MeshFamily pointStrat.{0, 0}) :
     Truss.Tower 1 (PartOrd.of (FPos pointStrat.{0, 0})) :=
   Tower.ofBundle (B := PartOrd.of (FPos pointStrat.{0, 0})) (E := PartOrd.of (FPos F.tot))
-    F.fundBundlePt
+    F.entrBundlePt
 
 /-! ### The realization of a coordinate 1-truss -/
 

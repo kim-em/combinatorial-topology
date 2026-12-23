@@ -212,7 +212,7 @@ variable {n : ℕ} {C D : FrCellComplex.{u} n}
 
 /-- An injective final-vector map of framed regular cells, read on translated blocks. -/
 lemma exists_blocks_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
-    (hf : IsAxelMap f) (hinj : Function.Injective f) :
+    (hf : IsFinalVecMap f) (hinj : Function.Injective f) :
     ∃ (F : PartOrd.{u}) (T : STower (PartOrd.of PUnit.{u + 1}) n F) (hT : T.IsBlock)
       (e : F ≃o C.X) (F' : PartOrd.{u}) (T' : STower (PartOrd.of PUnit.{u + 1}) n F')
       (hT' : T'.IsBlock) (e' : F' ≃o D.X) (g : F →o F'),
@@ -223,20 +223,20 @@ lemma exists_blocks_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.
         (STower.toFrCellComplex T hT.1).F.lab hab = C.F.lab hab') ∧
       ∀ ⦃a b : F'⦄ (hab : T'.cplx.IsSimplex ![a, b]) (hab' : D.K.IsSimplex ![e' a, e' b]),
         (STower.toFrCellComplex T' hT'.1).F.lab hab = D.F.lab hab' := by
-  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedBlock C hC.isCollapsible hC
-  obtain ⟨F', T', hT', e', hK', hlab'⟩ := exists_framedBlock D hD.isCollapsible hD
-  have h₁ := isAxelMap_of_orderIso (C := T.toFrCellComplex hT.1) (D := C) e hK
+  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedBlock C hC.isCombFlat hC
+  obtain ⟨F', T', hT', e', hK', hlab'⟩ := exists_framedBlock D hD.isCombFlat hD
+  have h₁ := isFinalVecMap_of_orderIso (C := T.toFrCellComplex hT.1) (D := C) e hK
     fun _ _ hab hab' => (hlab hab hab').symm
-  have h₂ := isAxelMap_of_orderIso_symm (C := T'.toFrCellComplex hT'.1) (D := D) e' hK'
+  have h₂ := isFinalVecMap_of_orderIso_symm (C := T'.toFrCellComplex hT'.1) (D := D) e' hK'
     fun _ _ hab hab' => (hlab' hab hab').symm
   have hg := (h₁.comp hf).comp h₂
-  have hs := STower.isSingMap_of_isAxelMap T T' hT.1 hT'.1 hg
+  have hs := STower.isSingMap_of_isFinalVecMap T T' hT.1 hT'.1 hg
   refine ⟨F, T, hT, e, F', T', hT', e', _, fun x => e'.apply_symm_apply _, hs,
     fun x y h => e.injective (hinj (e'.symm.injective h)), hK, hK', hlab, hlab'⟩
 
 /-- **Injective final-vector maps of framed regular cells preserve and reflect simplices.** -/
 theorem isSimplex_iff_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
-    (hf : IsAxelMap f) (hinj : Function.Injective f) {k : ℕ} (x : Fin (k + 1) → C.X) :
+    (hf : IsFinalVecMap f) (hinj : Function.Injective f) {k : ℕ} (x : Fin (k + 1) → C.X) :
     D.K.IsSimplex (f ∘ x) ↔ C.K.IsSimplex x := by
   obtain ⟨F, T, hT, e, F', T', hT', e', g, hge, hs, hginj, hK, hK', -, -⟩ :=
     exists_blocks_of_injective hC hD hf hinj
@@ -246,7 +246,7 @@ theorem isSimplex_iff_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → 
 
 /-- **Injective final-vector maps of framed regular cells preserve labels.** -/
 theorem lab_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
-    (hf : IsAxelMap f) (hinj : Function.Injective f) {a b : C.X} (h : C.K.IsSimplex ![a, b])
+    (hf : IsFinalVecMap f) (hinj : Function.Injective f) {a b : C.X} (h : C.K.IsSimplex ![a, b])
     (h' : D.K.IsSimplex ![f a, f b]) : D.F.lab h' = C.F.lab h := by
   obtain ⟨F, T, hT, e, F', T', hT', e', g, hge, hs, hginj, hK, hK', hlab, hlab'⟩ :=
     exists_blocks_of_injective hC hD hf hinj
@@ -267,14 +267,14 @@ theorem lab_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
 
 /-- **Framed regular cells are rigid**: an injective final-vector self-map of a framed regular cell is the
 identity. -/
-theorem eq_id_of_injective (hC : C.IsCell) {f : C.X → C.X} (hf : IsAxelMap (C := C) (D := C) f)
+theorem eq_id_of_injective (hC : C.IsCell) {f : C.X → C.X} (hf : IsFinalVecMap (C := C) (D := C) f)
     (hinj : Function.Injective f) (x : C.X) : f x = x := by
-  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedBlock C hC.isCollapsible hC
-  have h₁ := isAxelMap_of_orderIso (C := T.toFrCellComplex hT.1) (D := C) e hK
+  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedBlock C hC.isCombFlat hC
+  have h₁ := isFinalVecMap_of_orderIso (C := T.toFrCellComplex hT.1) (D := C) e hK
     fun _ _ hab hab' => (hlab hab hab').symm
-  have h₂ := isAxelMap_of_orderIso_symm (C := T.toFrCellComplex hT.1) (D := C) e hK
+  have h₂ := isFinalVecMap_of_orderIso_symm (C := T.toFrCellComplex hT.1) (D := C) e hK
     fun _ _ hab hab' => (hlab hab hab').symm
-  have hs := STower.isSingMap_of_isAxelMap T T hT.1 hT.1 ((h₁.comp hf).comp h₂)
+  have hs := STower.isSingMap_of_isFinalVecMap T T hT.1 hT.1 ((h₁.comp hf).comp h₂)
   have := hs.eq_self hT.1 hT.2 (fun y z h => e.injective (hinj (e.symm.injective h))) (e.symm x)
   have := congrArg e this
   change e (e.symm (f (e (e.symm x)))) = e (e.symm x) at this

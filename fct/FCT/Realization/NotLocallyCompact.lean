@@ -243,7 +243,7 @@ lemma continuous_path : Continuous path :=
 
 /-- **Stage 2 does not have monotone open ends**: its lower end is open over `(0, 1)` and closed
 over `0`, which lies in the closure of `(0, 1)`. So no stage can be stacked on this mesh within
-the hypotheses of `FCT.Mesh.etrsEssInj_of_meshRegEndsMono`. -/
+the hypotheses of `FCT.Mesh.etrsConserv_of_meshRegEndsMono`. -/
 theorem not_regEndsMono_upper : ¬ upper.RegEndsMono := by
   intro h
   have hx : (0 : ℝ) < 1 / 2 ∧ (1 / 2 : ℝ) < 1 := by norm_num

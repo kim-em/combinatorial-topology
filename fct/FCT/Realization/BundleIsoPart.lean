@@ -625,8 +625,8 @@ def kappaPartInvHom : Hom F' F h.symm.toStratMap where
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 /-- **The bundle isomorphism induces the truss isomorphism** on entrance path posets. -/
-lemma kappaPartStrat_fposIso (hΦ : F.IsFund) (hΦ' : F'.IsFund)
-    (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso) :
+lemma kappaPartStrat_fposIso (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
+    (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso) :
     (kappaPartStrat hB hB' hL hL' h L hE hA N gc).fposIso = c.toOrderIso := by
   ext a
   exact Subtype.ext (isoOver_val_gen hΦ hΦ' c a).symm
@@ -638,8 +638,8 @@ include hB hB' hL hL' hA N gc in
 singular limits over stratified homeomorphic bases, the second with a partial cellular model by a
 lower set over which the cuts of its compactification are global, whose entrance path 1-truss
 bundles are isomorphic over the homeomorphism, are isomorphic over it. -/
-theorem exists_hom_of_isoOver_part (hΦ : F.IsFund) (hΦ' : F'.IsFund)
-    (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso) :
+theorem exists_hom_of_isoOver_part (hΦ : F.IsEntrBundle) (hΦ' : F'.IsEntrBundle)
+    (c : (F.entrBundleGen hΦ).IsoOver (F'.entrBundleGen hΦ') h.fposIso) :
     ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
       (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=
   have L := LandData.of_isoOver_gen hΦ hΦ' h c hL hL' hB'

@@ -23,9 +23,9 @@ cellular map, and its faces are the chains of that order.
   vertices of `L`, pulled back along `minSec`, such that `p` is a cellular map and the faces of
   `L` are its nonempty chains; it is the only partial order making `p` cellular, and `w ≤ w'`
   holds exactly when `w` and `w'` are images of comparable elements `x ≤ y`.
-* **`FrCellComplex.exists_projectedCell`**: for a collapsible framed regular cell, the base of the
+* **`FrCellComplex.exists_projectedCell`**: for a combinatorially flat framed regular cell, the base of the
   top step is a PL cellular poset with bottom onto which `p` is cellular, and the lower section is an order
-  isomorphism onto `C.X` (a section cell) or onto the lower central section cell `Ici x₀⁻` (a
+  isomorphism onto `C.X` (a section cell) or onto the closed cell `Ici x₀⁻` of the lower central bound (a
   spacer cell).
 
 DD's lemma also asserts that the projected poset is a regular cell: it is PL cellular with a
@@ -317,7 +317,7 @@ regular cell `C` with bottom `x₀` and a linear step `p` collapsing exactly the
 label.  The base carries a partial order, pulled back along the lower section `minSec`, such that
 `p` is a cellular map onto a PL cellular poset with bottom `p x₀`, the faces of the base are its
 nonempty chains, and this is the only partial order making `p` cellular.  The image of the lower
-section is all of `C.X` for a section cell, and the lower central section cell `Ici x₀⁻` for a
+section is all of `C.X` for a section cell, and the closed cell `Ici x₀⁻` of the lower central bound for a
 spacer cell. -/
 theorem projectedCell_of_step {n : ℕ} (C : FrCellComplex.{u} (n + 1)) {x₀ : C.X}
     (hx₀ : ∀ y, x₀ ≤ y) {W : Type u} {L : OrdComplex W} {p : C.X → W} {h : C.X → ℕ}
@@ -359,11 +359,11 @@ theorem projectedCell_of_step {n : ℕ} (C : FrCellComplex.{u} (n + 1)) {x₀ : 
   obtain ⟨x, rfl⟩ : ∃ x, p x = w := ⟨_, hL.p_minSec w⟩
   exact hcell.1 (hx₀ x)
 
-/-- **The projected cell** (DD Lemma 3.18, with Lemma 3.16) for a collapsible framed regular
+/-- **The projected cell** (DD Lemma 3.18, with Lemma 3.16) for a combinatorially flat framed regular
 cell `C` with bottom `x₀`: `FrCellComplex.projectedCell_of_step` for the top step of an integral
 proframing, which collapses exactly the vectors of top label.  The lower section `γ` is an order
 embedding with `p ∘ γ = id`. -/
-theorem exists_projectedCell {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsible)
+theorem exists_projectedCell {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCombFlat)
     {x₀ : C.X} (hx₀ : ∀ y, x₀ ≤ y) :
     ∃ (W : Type u) (L : OrdComplex W) (p : C.X → W) (h : C.X → ℕ), IsLinearStep C.K L p h ∧
       (∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b) ∧

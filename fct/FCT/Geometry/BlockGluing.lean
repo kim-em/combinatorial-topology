@@ -1,13 +1,13 @@
 module
 
-public import FCT.Geometry.BlockComplexes
+public import FCT.Geometry.BlockSets
 
 /-!
 # Framed regular cell complexes and regular block sets (DD Thm 3.3)
 
 Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Thm 3.3.
 
-* `FrCellComplex.fr_eq_of_injective`, `FrCellComplex.isAxelVec_of_injective`: an injective final-vector
+* `FrCellComplex.fr_eq_of_injective`, `FrCellComplex.isFinalVec_of_injective`: an injective final-vector
   map of framed regular cells preserves frames and reflects final frame vectors.
 * **`FrCellComplex.exists_factor`**, `FaceCplx.exists_factor`: a face map of cells whose image
   lies in the image of an injective one factors through it by a face map.
@@ -17,7 +17,7 @@ Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Thm 3.3.
   **`GlueData.nerveIso`**: its nerve is the presheaf.
 * **`FaceCplx.nerveEquivalence`**: framed regular cell complexes with face maps are equivalent to
   regular finitely generated presheaves on framed regular cells, by the nerve.
-* **`FaceCplx.blockComplexEquivalence`** (DD Thm 3.3): framed regular cell complexes with face
+* **`FaceCplx.blockSetEquivalence`** (DD Thm 3.3): framed regular cell complexes with face
   maps are equivalent to regular block sets.
 -/
 
@@ -51,13 +51,13 @@ namespace FrCellComplex
 variable {n : ℕ} {B C D : FrCellComplex.{u} n}
 
 lemma isSimplex_pair_iff_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
-    (hf : IsAxelMap f) (hinj : Function.Injective f) (a b : C.X) :
+    (hf : IsFinalVecMap f) (hinj : Function.Injective f) (a b : C.X) :
     D.K.IsSimplex ![f a, f b] ↔ C.K.IsSimplex ![a, b] := by
   rw [← comp_vec_pair]
   exact isSimplex_iff_of_injective hC hD hf hinj _
 
 /-- **An injective final-vector map of framed regular cells preserves frames.** -/
-theorem fr_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X} (hf : IsAxelMap f)
+theorem fr_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X} (hf : IsFinalVecMap f)
     (hinj : Function.Injective f) {m : ℕ} {x : Fin (m + 1) → C.X} (hx : C.K.IsSimplex x)
     (hx' : D.K.IsSimplex (f ∘ x)) : D.F.fr (f ∘ x) hx' = C.F.fr x hx :=
   EmbFrame.ext_label fun _ _ hab => by
@@ -65,9 +65,9 @@ theorem fr_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X} (hf
     exact lab_eq_of_injective hC hD hf hinj _ _
 
 /-- **An injective final-vector map of framed regular cells reflects final frame vectors.** -/
-theorem isAxelVec_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
-    (hf : IsAxelMap f) (hinj : Function.Injective f) {x a b : C.X} (h : C.K.IsSimplex ![a, b])
-    (h' : D.K.IsSimplex ![f a, f b]) (hx : D.IsAxelVec (f x) h') : C.IsAxelVec x h := by
+theorem isFinalVec_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
+    (hf : IsFinalVecMap f) (hinj : Function.Injective f) {x a b : C.X} (h : C.K.IsSimplex ![a, b])
+    (h' : D.K.IsSimplex ![f a, f b]) (hx : D.IsFinalVec (f x) h') : C.IsFinalVec x h := by
   obtain ⟨x₀, hx₀⟩ := hC
   have hle : ∀ y z, f y ≤ f z ↔ y ≤ z := fun y z =>
     hf.1.le_iff_of_injOn hinj.injOn (hx₀ y) (hx₀ z)
@@ -82,8 +82,8 @@ theorem isAxelVec_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
 /-- **Factoring through an injective final-vector map of cells**: a final-vector map whose image lies in the
 image of an injective final-vector map of framed regular cells factors through it by a final-vector map. -/
 theorem exists_factor {A : FrCellComplex.{u} n} (hB : B.IsCell) (hD : D.IsCell) {ψ : B.X → D.X}
-    (hψ : IsAxelMap ψ) (hψi : Function.Injective ψ) {φ : A.X → D.X} (hφ : IsAxelMap φ)
-    (hr : ∀ a, φ a ∈ range ψ) : ∃ χ : A.X → B.X, IsAxelMap χ ∧ ψ ∘ χ = φ := by
+    (hψ : IsFinalVecMap ψ) (hψi : Function.Injective ψ) {φ : A.X → D.X} (hφ : IsFinalVecMap φ)
+    (hr : ∀ a, φ a ∈ range ψ) : ∃ χ : A.X → B.X, IsFinalVecMap χ ∧ ψ ∘ χ = φ := by
   choose χ hχ using hr
   obtain ⟨b₀, hb₀⟩ := hB
   have hle : ∀ y z, ψ y ≤ ψ z ↔ y ≤ z := fun y z =>
@@ -98,9 +98,9 @@ theorem exists_factor {A : FrCellComplex.{u} n} (hB : B.IsCell) (hD : D.IsCell) 
     · refine Or.inr fun a b hab hx => ?_
       obtain ⟨h', hax, hl⟩ := h hab hx
       obtain ⟨h'', hax'', hl''⟩ :=
-        exists_isAxelVec_of_eq hax (hχ x).symm (hχ a).symm (hχ b).symm
+        exists_isFinalVec_of_eq hax (hχ x).symm (hχ a).symm (hχ b).symm
       have hB' := (isSimplex_pair_iff_of_injective ⟨b₀, hb₀⟩ hD hψ hψi _ _).1 h''
-      exact ⟨hB', isAxelVec_of_injective ⟨b₀, hb₀⟩ hD hψ hψi hB' h'' hax'',
+      exact ⟨hB', isFinalVec_of_injective ⟨b₀, hb₀⟩ hD hψ hψi hB' h'' hax'',
         (lab_eq_of_injective ⟨b₀, hb₀⟩ hD hψ hψi hB' h'').symm.trans (hl''.trans hl)⟩
 
 end FrCellComplex
@@ -380,7 +380,7 @@ def cplx : FrCellComplex.{u} n where
     have hκe : ∀ z, G.κ i (e z).1 = z.1 := G.κ_iciIso_symm i x
     have hv : ∀ {m : ℕ} (y : Fin (m + 1) → Ici (G.κ i x)),
         G.κ i ∘ (Subtype.val ∘ (e ∘ y)) = Subtype.val ∘ y := fun y => funext fun l => hκe (y l)
-    refine IsCollapsible.of_equiv e (fun y => ?_) (fun a b hab hab' => ?_) ((G.C i).cell x)
+    refine IsCombFlat.of_equiv e (fun y => ?_) (fun a b hab hab' => ?_) ((G.C i).cell x)
     · show G.K.IsSimplex (Subtype.val ∘ y) ↔ (G.C i).K.IsSimplex (Subtype.val ∘ (e ∘ y))
       rw [← hv, G.isSimplex_comp_iff]
     · rw [Framing.lab_induce _ _ hab (OrdComplex.isSimplex_induce_pair.1 hab),
@@ -397,7 +397,7 @@ lemma cplx_lab_eq (i : Fin G.k) {a b : (G.C i).X} (h : G.cplx.K.IsSimplex ![G.κ
   G.lab_eq i h h'
 
 /-- **The generators are faces of the glued complex.** -/
-theorem isAxelMap_κ (i : Fin G.k) : FrCellComplex.IsAxelMap (C := G.C i) (D := G.cplx) (G.κ i) := by
+theorem isFinalVecMap_κ (i : Fin G.k) : FrCellComplex.IsFinalVecMap (C := G.C i) (D := G.cplx) (G.κ i) := by
   refine ⟨⟨G.κ_mono i, fun x => ?_⟩, fun x => Or.inr fun a b hab hx => ?_⟩
   · ext q
     constructor
@@ -420,7 +420,7 @@ def glued : FaceCplx.{u} n := ⟨G.cplx⟩
 
 /-- The inclusion of the `i`-th generator, as a face map. -/
 def ι (i : Fin G.k) : (G.D i).obj ⟶ G.glued :=
-  ⟨G.κ i, FrCellComplex.isFaceMap_of_injective (G.isAxelMap_κ i) (G.κ_injective i)⟩
+  ⟨G.κ i, FrCellComplex.isFaceMap_of_injective (G.isFinalVecMap_κ i) (G.κ_injective i)⟩
 
 /-! #### The nerve of the glued complex -/
 
@@ -471,8 +471,8 @@ lemma toHom_surjective (B : FaceCell.{u} n) : Function.Surjective (G.toHom B) :=
   obtain ⟨i, x, hx⟩ := G.exists_κ (Φ.1 β)
   have hc : ∀ z : ((G.C i).subcell x).X, Φ.1 β ≤ G.κ i z.1 := fun z =>
     hx ▸ (G.κ_le_iff i).2 z.2
-  have hψ := G.cplx.isAxelMap_corestrict (((G.C i).isAxelMap_val x).comp (G.isAxelMap_κ i)) hc
-  have hφ := G.cplx.isAxelMap_corestrict Φ.2.1 fun a => Φ.2.1.1.1 (hβ a)
+  have hψ := G.cplx.isFinalVecMap_corestrict (((G.C i).isFinalVecMap_val x).comp (G.isFinalVecMap_κ i)) hc
+  have hφ := G.cplx.isFinalVecMap_corestrict Φ.2.1 fun a => Φ.2.1.1.1 (hβ a)
   obtain ⟨χ, hχ, eχ⟩ := FrCellComplex.exists_factor ⟨_, ((G.C i).subcell_bot x)⟩
     ⟨_, G.cplx.subcell_bot (Φ.1 β)⟩ hψ
     (fun a b e => Subtype.ext (G.κ_injective i (congrArg Subtype.val e))) hφ fun a => by
@@ -480,7 +480,7 @@ lemma toHom_surjective (B : FaceCell.{u} n) : Function.Surjective (G.toHom B) :=
       exact ⟨⟨y, hy⟩, Subtype.ext e⟩
   have he : ∀ a, G.κ i (χ a).1 = Φ.1 a := fun a => congrArg Subtype.val (congrFun eχ a)
   let F : B ⟶ G.D i := ObjectProperty.homMk ⟨Subtype.val ∘ χ,
-    FrCellComplex.isFaceMap_of_injective (hχ.comp ((G.C i).isAxelMap_val x)) fun a a' h' =>
+    FrCellComplex.isFaceMap_of_injective (hχ.comp ((G.C i).isFinalVecMap_val x)) fun a a' h' =>
       Φ.2.injective B.property (by rw [← he, ← he]; exact congrArg (G.κ i) h')⟩
   refine ⟨G.X.map F.op (G.d i), ?_⟩
   rw [G.toHom_eq]
@@ -515,7 +515,7 @@ def nerveEquivalence (n : ℕ) : FaceCplx.{u} n ≌ RegCellPsh.{u} n :=
   (regNerve n).asEquivalence
 
 /-- **Framed regular cell complexes are regular block sets** (DD Thm 3.3). -/
-def blockComplexEquivalence (n : ℕ) : FaceCplx.{u} n ≌ RegBlockComplex.{u} n :=
+def blockSetEquivalence (n : ℕ) : FaceCplx.{u} n ≌ RegBlockSet.{u} n :=
   (nerveEquivalence n).trans (regBlockCellEquivalence n).symm
 
 end FaceCplx

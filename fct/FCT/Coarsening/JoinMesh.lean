@@ -117,7 +117,7 @@ variable {B : Type*} [TopologicalSpace B] {S S' : Type*} {σ : B → S} {σ' : B
 
 variable (F F') in
 /-- **The `j`-th join cut** over `b` (DD Notn 5.22: the fibre bounds of the regular joined
-strata are these sections and the realization bounds). -/
+strata are these sections and the bounds `lo`, `hi`). -/
 def jcutAt (j : ℕ) (b : B) : ℝ := nth (jcut F F' b) j
 
 section Generator
@@ -152,7 +152,7 @@ theorem IsGen.exists_jcutAt_eq {b : B} {j : ℕ} (hj : j < (jcut F F' b).card) :
 /-- **Being a point of continuity of a join cut is constant on strata of either base**
 (the propagation step of DD Lemma 5.24). -/
 theorem IsGen.continuousWithinAt_of_eq (hB : G.IsBundle) (hL : G.HasSingularLimits)
-    (hfin : (range κ).Finite) (hfc : IsFrontierConstructible κ) {R : Set B} (hR : IsSat κ R)
+    (hfin : (range κ).Finite) (hfc : IsBoundaryConstructible κ) {R : Set B} (hR : IsSat κ R)
     {j : ℕ} (hj : ∀ b ∈ R, j < (jcut F F' b).card) {b b' : B} (hb : b ∈ R) (hbb' : κ b' = κ b)
     (hc : ContinuousWithinAt (jcutAt F F' j) R b) :
     ContinuousWithinAt (jcutAt F F' j) R b' := by
@@ -253,8 +253,8 @@ theorem exists_continuousWithinAt (hfin : (range σ).Finite) (hanti : IsEntrAnti
 continuous on each base join stratum. -/
 theorem continuousOn_jcutAt (hs : ∀ b, F'.supp b = F.supp b) (hB : F.IsBundle)
     (hL : F.HasSingularLimits) (hB' : F'.IsBundle) (hL' : F'.HasSingularLimits)
-    (hfin : (range σ).Finite) (hfin' : (range σ').Finite) (hfc : IsFrontierConstructible σ)
-    (hfc' : IsFrontierConstructible σ') (hanti : IsEntrAntisymm σ) (l : JoinLab σ σ')
+    (hfin : (range σ).Finite) (hfin' : (range σ').Finite) (hfc : IsBoundaryConstructible σ)
+    (hfc' : IsBoundaryConstructible σ') (hanti : IsEntrAntisymm σ) (l : JoinLab σ σ')
     {j : ℕ} (hj : ∀ b, join σ σ' b = l → j < (jcut F F' b).card) :
     ContinuousOn (jcutAt F F' j) (join σ σ' ⁻¹' {l}) := by
   set R := join σ σ' ⁻¹' {l}
@@ -565,7 +565,7 @@ bundles with singular limits and the same support, over finite boundary-construc
 first of which has no cycles, is a family of 1-meshes over the join of the bases. -/
 def bundleFamily (hB : F.IsBundle) (hL : F.HasSingularLimits) (hB' : F'.IsBundle)
     (hL' : F'.HasSingularLimits) (hfin : (range σ).Finite) (hfin' : (range σ').Finite)
-    (hfc : IsFrontierConstructible σ) (hfc' : IsFrontierConstructible σ')
+    (hfc : IsBoundaryConstructible σ) (hfc' : IsBoundaryConstructible σ')
     (hanti : IsEntrAntisymm σ) : MeshFamily (join σ σ') :=
   family F F' hs (fun l j hj ↦ continuousOn_jcutAt hs hB hL hB' hL' hfin hfin' hfc hfc' hanti l
       fun b hb ↦ by

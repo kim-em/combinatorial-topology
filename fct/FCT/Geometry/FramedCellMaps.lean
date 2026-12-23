@@ -11,14 +11,14 @@ Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.3 and §
 
 * `IsCellularMap`: cellular maps of cellular posets (Def 1.211, *upper-closure preserving*
   poset maps), with identities and composites.
-* `FrCellComplex.IsAxelVec`: the **final frame vectors** of a cell `x` (Term 1.235): the vectors of
-  the closed cell `Ici x` through `x` whose label is the highest label of the cell.
+* `FrCellComplex.IsFinalVec`: the **final frame vectors** of a cell `x` (Term 1.235): the vectors of
+  the closed cell `Ici x` through `x` whose label is the top label of the cell.
 * **`FrCellComplex.IsFramedCellMap`**: **framed cellular maps** (Def 1.239, Def 1.257): cellular maps which,
   on every cell, either preserve the final frame vectors with their labels and orientations, or send
   them to a point.
-* `FrCellComplex.IsAxelMap`: framed cellular maps sending preserved final frame vectors to final frame vectors
-  of the image cell.  These compose (`IsAxelMap.comp`) and imply framed cellularity
-  (`IsAxelMap.isFramedCellMap`).
+* `FrCellComplex.IsFinalVecMap`: framed cellular maps sending preserved final frame vectors to final frame vectors
+  of the image cell.  These compose (`IsFinalVecMap.comp`) and imply framed cellularity
+  (`IsFinalVecMap.isFramedCellMap`).
 * `OneTrussStr.Hom.exists_apply_eq`: a 1-truss map takes every value between its values at two
   elements on the frame interval between them.
 * `STower.IsSingMap`: **singular maps of towers** (levelwise bundle maps, fibrewise singular),
@@ -27,32 +27,32 @@ Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.3 and §
   closed cell onto the closed cell of the image.
 * `STower.Partners`, **`STower.exists_partners`**, `STower.Partners.unique`: every element of a
   closed truss over a point is a point or has exactly two final-vector partners, joined to it by vectors
-  of the highest label of its closed cell (DD Cor 3.26 for closed trusses), and these are its
-  final frame vectors in the gradient framing (`STower.Partners.eq_of_isAxelVec`).
-* **`STower.IsSingMap.isAxelMap`**: the gradient of a singular map of closed trusses is a final-vector
+  of the top label of its closed cell (DD Cor 3.26 for closed trusses), and these are its
+  final frame vectors in the gradient framing (`STower.Partners.eq_of_isFinalVec`).
+* **`STower.IsSingMap.isFinalVecMap`**: the gradient of a singular map of closed trusses is a final-vector
   map, in particular a framed cellular map (DD Constr 3.34).
-* The categories `FrCellComplex n` (final-vector maps), `FlFrCellComplex n` (collapsible complexes) and
+* The categories `FrCellComplex n` (final-vector maps), `FlFrCellComplex n` (combinatorially flat complexes) and
   `ClTruss n` (closed trusses over a point and singular maps), and the faithful **proframed complex
   translation functor** `ClTruss.gradCell : ClTruss n ⥤ FrCellComplex n` (DD Constr 3.33–3.34), with its lift
-  `ClTruss.flGradCell` to collapsible complexes.
+  `ClTruss.flGradCell` to combinatorially flat complexes.
 
 **Final-vector maps and DD's framed cellular maps.**  The morphisms of the cell category are the final-vector
 maps.  DD Def 1.239 and Def 1.257 ask of a cellular map that on each cell it either collapses the
 final frame vectors to a point or restricts to a framed isomorphism from the final frame vectors
 onto their image; they do not ask that this image be the final frame vectors of the image cell,
-which `IsAxelMap` adds.  The two notions differ exactly when the kept final frame vectors of a
+which `IsFinalVecMap` adds.  The two notions differ exactly when the kept final frame vectors of a
 cell `x`, of label `k`, go to vectors of label `k` through `f x` while the
-highest label of the cell `f x` is larger than `k`.  For example, in a `3`-framing, map the square
+top label of the cell `f x` is larger than `k`.  For example, in a `3`-framing, map the square
 spanned by the first two frame directions onto the bigon spanned by the second and third
 directions, collapsing the two edges along the first direction to the two vertices of the bigon
 and sending the two other edges to the two edges of the bigon.  This is cellular and framed
 cellular in DD's sense: the final frame vectors of the square, of label `2`, go to the two vectors from the
 centre of the bigon to its vertices, which have label `2`.  But the final frame vectors of the bigon have label
-`3`, so the map is not a final-vector map, and by `STower.IsSingMap.isAxelMap` it is not the gradient of a
+`3`, so the map is not a final-vector map, and by `STower.IsSingMap.isFinalVecMap` it is not the gradient of a
 singular map of trusses: the square is a section cell at the top level and the bigon a spacer
 cell.  Thus with DD's literal morphisms the proframed complex translation functor is not full, and the integral of
 this map (DD Constr 3.31) is a truss map that is not singular.  Final-vector maps compose
-(`IsAxelMap.comp`) and the gradient produces final-vector maps; composition of DD's literal framed
+(`IsFinalVecMap.comp`) and the gradient produces final-vector maps; composition of DD's literal framed
 cellular maps is not settled here.
 -/
 
@@ -89,8 +89,8 @@ namespace FrCellComplex
 variable {n : ℕ} (C D E : FrCellComplex.{u} n)
 
 /-- A **final frame vector** of the cell `x` (DD Term 1.235): a vector of the closed cell `Ici x`
-through `x` whose label is the highest label of the cell. -/
-def IsAxelVec (x : C.X) {a b : C.X} (h : C.K.IsSimplex ![a, b]) : Prop :=
+through `x` whose label is the top label of the cell. -/
+def IsFinalVec (x : C.X) {a b : C.X} (h : C.K.IsSimplex ![a, b]) : Prop :=
   (a = x ∨ b = x) ∧ x ≤ a ∧ x ≤ b ∧
     ∀ ⦃c d : C.X⦄ (h' : C.K.IsSimplex ![c, d]), x ≤ c → x ≤ d → C.F.lab h' ≤ C.F.lab h
 
@@ -101,32 +101,32 @@ every cell, either sends the final frame vectors to vectors with the same labels
 of the complex of final frame vectors onto its image), or sends them to a point. -/
 def IsFramedCellMap (f : C.X → D.X) : Prop :=
   IsCellularMap f ∧ ∀ x : C.X,
-    (∀ ⦃a b : C.X⦄ (h : C.K.IsSimplex ![a, b]), C.IsAxelVec x h → f a = f b) ∨
-    (∀ ⦃a b : C.X⦄ (h : C.K.IsSimplex ![a, b]), C.IsAxelVec x h →
+    (∀ ⦃a b : C.X⦄ (h : C.K.IsSimplex ![a, b]), C.IsFinalVec x h → f a = f b) ∨
+    (∀ ⦃a b : C.X⦄ (h : C.K.IsSimplex ![a, b]), C.IsFinalVec x h →
       ∃ h' : D.K.IsSimplex ![f a, f b], D.F.lab h' = C.F.lab h)
 
 /-- A framed cellular map **sending preserved final frame vectors to final frame vectors** of the image
 cell. -/
-def IsAxelMap (f : C.X → D.X) : Prop :=
+def IsFinalVecMap (f : C.X → D.X) : Prop :=
   IsCellularMap f ∧ ∀ x : C.X,
-    (∀ ⦃a b : C.X⦄ (h : C.K.IsSimplex ![a, b]), C.IsAxelVec x h → f a = f b) ∨
-    (∀ ⦃a b : C.X⦄ (h : C.K.IsSimplex ![a, b]), C.IsAxelVec x h →
-      ∃ h' : D.K.IsSimplex ![f a, f b], D.IsAxelVec (f x) h' ∧ D.F.lab h' = C.F.lab h)
+    (∀ ⦃a b : C.X⦄ (h : C.K.IsSimplex ![a, b]), C.IsFinalVec x h → f a = f b) ∨
+    (∀ ⦃a b : C.X⦄ (h : C.K.IsSimplex ![a, b]), C.IsFinalVec x h →
+      ∃ h' : D.K.IsSimplex ![f a, f b], D.IsFinalVec (f x) h' ∧ D.F.lab h' = C.F.lab h)
 
-lemma IsAxelMap.isFramedCellMap {f : C.X → D.X} (hf : IsAxelMap f) : IsFramedCellMap f :=
+lemma IsFinalVecMap.isFramedCellMap {f : C.X → D.X} (hf : IsFinalVecMap f) : IsFramedCellMap f :=
   ⟨hf.1, fun x => (hf.2 x).imp id fun h a b hab hx => by
     obtain ⟨h', -, e⟩ := h hab hx
     exact ⟨h', e⟩⟩
 
-lemma isAxelMap_id : IsAxelMap (C := C) (D := C) id :=
+lemma isFinalVecMap_id : IsFinalVecMap (C := C) (D := C) id :=
   ⟨isCellularMap_id, fun _ => Or.inr fun _ _ h hx => ⟨h, hx, rfl⟩⟩
 
 lemma isFramedCellMap_id : IsFramedCellMap (C := C) (D := C) id :=
-  isAxelMap_id.isFramedCellMap
+  isFinalVecMap_id.isFramedCellMap
 
 /-- **Final-vector maps compose.** -/
-theorem IsAxelMap.comp {f : C.X → D.X} {g : D.X → E.X} (hf : IsAxelMap f) (hg : IsAxelMap g) :
-    IsAxelMap (g ∘ f) := by
+theorem IsFinalVecMap.comp {f : C.X → D.X} {g : D.X → E.X} (hf : IsFinalVecMap f) (hg : IsFinalVecMap g) :
+    IsFinalVecMap (g ∘ f) := by
   refine ⟨hf.1.comp hg.1, fun x => ?_⟩
   rcases hf.2 x with h | h
   · exact Or.inl fun a b hab hx => congrArg g (h hab hx)
@@ -458,7 +458,7 @@ lemma isSimplex_pair_iff {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) {a b : F
 
 /-- **The final-vector partners** `u`, `w` of `x`, with label `k` (DD Cor 3.26 for closed trusses): the
 two elements above `x`, before and after it in the lexicographic frame order, joined to `x` by
-vectors of label `k`, the highest label of the closed cell `Ici x`, and the only elements above
+vectors of label `k`, the top label of the closed cell `Ici x`, and the only elements above
 `x` joined to it at that label. -/
 structure Partners {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (x u w : F) (k : Fin n) :
     Prop where
@@ -638,18 +638,18 @@ lemma Partners.lab_le {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {x u w : F}
   · rw [CTower.glab_comm]
     exact H.le hd (lt_of_le_of_ne h' hne.symm)
 
-lemma Partners.isAxelVec_u {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {x u w : F} {k : Fin n}
+lemma Partners.isFinalVec_u {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {x u w : F} {k : Fin n}
     (H : T.Partners x u w k) (hT : T.IsFibClosed) :
-    (toFrCellComplex T hT).IsAxelVec x H.isSimplex_u ∧
+    (toFrCellComplex T hT).IsFinalVec x H.isSimplex_u ∧
       (toFrCellComplex T hT).F.lab H.isSimplex_u = k := by
   have hl : (toFrCellComplex T hT).F.lab H.isSimplex_u = k := by
     rw [lab_toFrCellComplex, CTower.glab_comm]
     exact H.glab_u
   exact ⟨⟨Or.inr rfl, H.lt_u.le, le_rfl, fun c d h hc hd => (H.lab_le hT h hc hd).trans hl.ge⟩, hl⟩
 
-lemma Partners.isAxelVec_w {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {x u w : F} {k : Fin n}
+lemma Partners.isFinalVec_w {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {x u w : F} {k : Fin n}
     (H : T.Partners x u w k) (hT : T.IsFibClosed) :
-    (toFrCellComplex T hT).IsAxelVec x H.isSimplex_w ∧
+    (toFrCellComplex T hT).IsFinalVec x H.isSimplex_w ∧
       (toFrCellComplex T hT).F.lab H.isSimplex_w = k := by
   have hl : (toFrCellComplex T hT).F.lab H.isSimplex_w = k := by
     rw [lab_toFrCellComplex]
@@ -657,14 +657,14 @@ lemma Partners.isAxelVec_w {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {x u w
   exact ⟨⟨Or.inl rfl, le_rfl, H.lt_w.le, fun c d h hc hd => (H.lab_le hT h hc hd).trans hl.ge⟩, hl⟩
 
 /-- **The final frame vectors of a cell are the two partner vectors.** -/
-theorem Partners.eq_of_isAxelVec {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {x u w : F}
+theorem Partners.eq_of_isFinalVec {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {x u w : F}
     {k : Fin n} (H : T.Partners x u w k) (hT : T.IsFibClosed) {a b : F}
-    (h : T.cplx.IsSimplex ![a, b]) (hx : (toFrCellComplex T hT).IsAxelVec x h) :
+    (h : T.cplx.IsSimplex ![a, b]) (hx : (toFrCellComplex T hT).IsFinalVec x h) :
     (a = u ∧ b = x) ∨ (a = x ∧ b = w) := by
   have ho := isStrictTotalOrder_lexLT T
   obtain ⟨hab, hxa, hxb, hmax⟩ := hx
   have hk : (toFrCellComplex T hT).F.lab h = k :=
-    le_antisymm (H.lab_le hT h hxa hxb) ((H.isAxelVec_u hT).2 ▸ hmax H.isSimplex_u H.lt_u.le le_rfl)
+    le_antisymm (H.lab_le hT h hxa hxb) ((H.isFinalVec_u hT).2 ▸ hmax H.isSimplex_u H.lt_u.le le_rfl)
   rw [lab_toFrCellComplex] at hk
   have hne := T.cplx.ne_of_isSimplex_pair h
   have hlex := ((isSimplex_pair_iff T).1 h).2
@@ -683,23 +683,23 @@ theorem Partners.eq_of_isAxelVec {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} 
 
 /-- **The gradient of a singular map of closed trusses is a final-vector map**, in particular a framed
 cellular map (DD Constr 3.34). -/
-theorem IsSingMap.isAxelMap {n : ℕ} {F F' : PartOrd.{u}} {T : STower B n F} {T' : STower B n F'}
+theorem IsSingMap.isFinalVecMap {n : ℕ} {F F' : PartOrd.{u}} {T : STower B n F} {T' : STower B n F'}
     {f : F →o F'} (hf : T.IsSingMap T' f) (hT : T.IsFibClosed) (hT' : T'.IsFibClosed) :
-    FrCellComplex.IsAxelMap (C := toFrCellComplex T hT) (D := toFrCellComplex T' hT') f := by
+    FrCellComplex.IsFinalVecMap (C := toFrCellComplex T hT) (D := toFrCellComplex T' hT') f := by
   refine ⟨⟨f.monotone, hf.image_Ici hT hT'⟩, fun x => ?_⟩
   rcases exists_partners T hT x with h0 | ⟨u, w, k, H⟩
   · exact Or.inl fun a b _ hx => congrArg f ((h0 a hx.2.1).trans (h0 b hx.2.2.1).symm)
   rcases hf.partners hT hT' H with ⟨hu, hw⟩ | H'
   · refine Or.inl fun a b h hx => ?_
-    rcases H.eq_of_isAxelVec hT h hx with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    rcases H.eq_of_isFinalVec hT h hx with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hu
     · exact hw.symm
   · refine Or.inr fun a b h hx => ?_
-    rcases H.eq_of_isAxelVec hT h hx with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · obtain ⟨h₁, h₂⟩ := H'.isAxelVec_u hT'
-      exact ⟨H'.isSimplex_u, h₁, h₂.trans (H.isAxelVec_u hT).2.symm⟩
-    · obtain ⟨h₁, h₂⟩ := H'.isAxelVec_w hT'
-      exact ⟨H'.isSimplex_w, h₁, h₂.trans (H.isAxelVec_w hT).2.symm⟩
+    rcases H.eq_of_isFinalVec hT h hx with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · obtain ⟨h₁, h₂⟩ := H'.isFinalVec_u hT'
+      exact ⟨H'.isSimplex_u, h₁, h₂.trans (H.isFinalVec_u hT).2.symm⟩
+    · obtain ⟨h₁, h₂⟩ := H'.isFinalVec_w hT'
+      exact ⟨H'.isSimplex_w, h₁, h₂.trans (H.isFinalVec_w hT).2.symm⟩
 
 end STower
 
@@ -716,14 +716,14 @@ open CategoryTheory FCT.Truss
 /-- **The category of `n`-framed regular cell complexes** with final-vector maps (framed cellular maps,
 DD Def 1.257, sending preserved final frame vectors to final frame vectors). -/
 instance (n : ℕ) : Category (FrCellComplex.{u} n) where
-  Hom C D := {f : C.X → D.X // FrCellComplex.IsAxelMap f}
-  id _ := ⟨id, FrCellComplex.isAxelMap_id⟩
+  Hom C D := {f : C.X → D.X // FrCellComplex.IsFinalVecMap f}
+  id _ := ⟨id, FrCellComplex.isFinalVecMap_id⟩
   comp f g := ⟨g.1 ∘ f.1, f.2.comp g.2⟩
 
-/-- **Collapsible `n`-framed regular cell complexes** (compare DD Notn 1.258, `FrCDiag n`), a full
+/-- **Combinatorially flat `n`-framed regular cell complexes** (compare DD Notn 1.258, `FrCDiag n`), a full
 subcategory. -/
 abbrev FlFrCellComplex (n : ℕ) : Type (u + 1) :=
-  ObjectProperty.FullSubcategory fun C : FrCellComplex.{u} n => C.IsCollapsible
+  ObjectProperty.FullSubcategory fun C : FrCellComplex.{u} n => C.IsCombFlat
 
 /-- A **closed `n`-truss**: a fibrewise closed tower over a point. -/
 structure ClTruss (n : ℕ) : Type (u + 1) where
@@ -745,7 +745,7 @@ instance (n : ℕ) : Category (ClTruss.{u} n) where
 gradient framed regular cell complex, a singular map to its top map, a final-vector map. -/
 def gradCell (n : ℕ) : ClTruss.{u} n ⥤ FrCellComplex.{u} n where
   obj X := X.T.toFrCellComplex X.closed
-  map {X Y} f := ⟨f.1, f.2.isAxelMap X.closed Y.closed⟩
+  map {X Y} f := ⟨f.1, f.2.isFinalVecMap X.closed Y.closed⟩
   map_id _ := rfl
   map_comp _ _ := rfl
 
@@ -758,9 +758,9 @@ instance (n : ℕ) : (gradCell.{u} n).Faithful where
 instance nonempty_F {n : ℕ} (X : ClTruss.{u} n) : Nonempty X.F :=
   ⟨(X.T.proj_surjective PUnit.unit).choose⟩
 
-/-- **The proframed complex translation functor lands in collapsible complexes** (compare DD Constr 3.33 (3), which lands in flat complexes). -/
+/-- **The proframed complex translation functor lands in combinatorially flat complexes** (compare DD Constr 3.33 (3), which lands in flat complexes). -/
 def flGradCell (n : ℕ) : ClTruss.{u} n ⥤ FlFrCellComplex.{u} n :=
-  ObjectProperty.lift _ (gradCell n) fun X => STower.isCollapsible_toFrCellComplex X.T X.closed
+  ObjectProperty.lift _ (gradCell n) fun X => STower.isCombFlat_toFrCellComplex X.T X.closed
 
 end ClTruss
 

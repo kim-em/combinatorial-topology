@@ -78,7 +78,7 @@ lemma height_cut {b : B} {i : ℕ} (hi : i < F.ncut (σ b)) :
     F.height b (F.cut (σ b) i b) = 2 * i + 1 :=
   F.height_eq_odd_iff.2 ⟨hi, rfl⟩
 
-/-- A point of the support that is not a cut lies strictly inside the realization bounds. -/
+/-- A point of the support that is not a cut lies strictly between the fibre bounds `lo` and `hi`. -/
 lemma lt_of_notMem {b : B} {y : ℝ} (hy : y ∈ F.supp b) (hc : y ∉ F.cutSet b) :
     F.lo b < y ∧ y < F.hi b := by
   refine ⟨?_, ?_⟩

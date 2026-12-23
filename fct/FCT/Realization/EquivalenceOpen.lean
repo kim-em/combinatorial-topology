@@ -10,10 +10,10 @@ Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Thm 4.69, op
 1-categorical shadow, with regular maps (Def 2.16).
 
 * `Bundle.HomOver.IsRegular`, `Tower.Hom.IsRegular`: maps not lowering dimensions.
-* `MeshTower.isBundleTower_of_isOpenTower`, `MeshTower.hasFund_of_isOpenTower`: open towers with
+* `MeshTower.isBundleTower_of_isOpenTower`, `MeshTower.hasEntrBundles_of_isOpenTower`: open towers with
   singular limits have entrance path trusses. An **open `n`-mesh** is here an open tower with singular
   limits (`MeshTower.HasSingularLimits`); see the remark below.
-* `ETrsEssSurjOpen`, `ETrsEssInjOpen`, `ETrsFullOpen`, **`FCT.Mesh.MeshTrussEquivOpen`**: the
+* `ETrsEssSurjOpen`, `ETrsConservOpen`, `ETrsFullOpen`, **`FCT.Mesh.MeshTrussEquivOpen`**: the
   statement.
 * **`FCT.Mesh.isOpenTower_CMshGenAux`**: the classifying mesh of an open truss tower is open. The
   bottom and top of a completed fibre over an open fibre are new (`bot_stage_not_mem`).
@@ -23,7 +23,7 @@ The singular-limits hypothesis: `MeshFamily.IsBundle` alone admits a bundle over
 cut runs into an open end (`Tests.circ`, FCT/Mesh/Compact.lean), whose compactification is not a
 bundle; DD's reduction of open bundles to closed ones by fibrewise compactification (after
 Prop 4.86) needs it, and the entrance path truss of a
-general bundle is only constructed under it (`MeshFamily.isFund_of_isOpenBundle`).
+general bundle is only constructed under it (`MeshFamily.isEntrBundle_of_isOpenBundle`).
 -/
 
 @[expose] public section
@@ -67,10 +67,10 @@ theorem isBundleTower_of_isOpenTower : {n : ℕ} → {B : Type u} → [Topologic
   | _ + 1, _, _, _, _, ⟨_, _⟩, ⟨hF, hT⟩ => ⟨hF.1, isBundleTower_of_isOpenTower hT⟩
 
 /-- Open towers with singular limits have entrance path trusses. -/
-theorem hasFund_of_isOpenTower {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v}
+theorem hasEntrBundles_of_isOpenTower {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v}
     {σ : B → S} [Fact (IsEntrAntisymm σ)] {T : MeshTower n σ} (hT : T.IsOpenTower)
-    (hL : T.HasSingularLimits) : T.HasFund :=
-  hasFund_of_isBundleTower T (isBundleTower_of_isOpenTower hT) hL
+    (hL : T.HasSingularLimits) : T.HasEntrBundles :=
+  hasEntrBundles_of_isBundleTower T (isBundleTower_of_isOpenTower hT) hL
 
 end MeshTower
 
@@ -81,16 +81,16 @@ entrance path truss of an open `n`-mesh with singular limits. -/
 def ETrsEssSurjOpen (n : ℕ) : Prop :=
   ∀ T : Truss.Tower n (PartOrd.of PUnit.{1}), T.IsOpen →
     ∃ (M : NMesh n) (hM : M.IsOpenTower) (hL : M.HasSingularLimits),
-      Nonempty (Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isOpenTower hM hL)) T
+      Nonempty (Tower.Iso (ETrsGen M (MeshTower.hasEntrBundles_of_isOpenTower hM hL)) T
         pointModel.{0, 0, 0}.fposIso)
 
 /-- **Conservativity** of `ETrs` on open `n`-meshes (DD Prop 4.83 over the point, open
 case): open `n`-meshes with isomorphic entrance path trusses are isomorphic. -/
-def ETrsEssInjOpen (n : ℕ) : Prop :=
+def ETrsConservOpen (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsOpenTower) (hM' : M'.IsOpenTower) (hL : M.HasSingularLimits)
     (hL' : M'.HasSingularLimits),
-    Nonempty (Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isOpenTower hM hL))
-      (ETrsGen M' (MeshTower.hasFund_of_isOpenTower hM' hL')) (OrderIso.refl _)) →
+    Nonempty (Tower.Iso (ETrsGen M (MeshTower.hasEntrBundles_of_isOpenTower hM hL))
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isOpenTower hM' hL')) (OrderIso.refl _)) →
     M.Isomorphic M'
 
 /-- **Fullness** of `ETrs` on open `n`-meshes and regular maps: every regular map of the
@@ -99,14 +99,14 @@ faithfulness, DD §4.2.3). -/
 def ETrsFullOpen (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsOpenTower) (hM' : M'.IsOpenTower) (hL : M.HasSingularLimits)
     (hL' : M'.HasSingularLimits)
-    (c : (ETrsGen M (MeshTower.hasFund_of_isOpenTower hM hL)).Hom
-      (ETrsGen M' (MeshTower.hasFund_of_isOpenTower hM' hL')) OrderHom.id), c.IsRegular →
+    (c : (ETrsGen M (MeshTower.hasEntrBundles_of_isOpenTower hM hL)).Hom
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isOpenTower hM' hL')) OrderHom.id), c.IsRegular →
     ∃ h : M.Hom M' (StratMap.id pointStrat), ETrsGen.map _ _ h = c
 
 /-- **The weak equivalence of meshes and trusses, open case** (DD Thm 4.69), in its
 `1`-categorical shadow. -/
 def MeshTrussEquivOpen (n : ℕ) : Prop :=
-  ETrsEssSurjOpen n ∧ ETrsEssInjOpen n ∧ ETrsFullOpen n
+  ETrsEssSurjOpen n ∧ ETrsConservOpen n ∧ ETrsFullOpen n
 
 /-! ### Realizations of open towers are open -/
 

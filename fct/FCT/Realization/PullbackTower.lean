@@ -61,9 +61,9 @@ variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (Is
 /-- **One stage of `ETrs` of a pullback**: the entrance path 1-truss bundle of the pullback is the
 pullback of the entrance path 1-truss bundle, over any identification of the base. -/
 def pullIsoOver :
-    ((F.pullback hG hσ).fundBundle (F.isClosedBundle_pullback hF hG hσ)).IsoOver
-      ((F.fundBundle hF).pullback γ) β where
-  toOrderIso := (F.pullIso hF hG hσ).trans ((F.fundBundle hF).pullTotalCongr β hγ)
+    ((F.pullback hG hσ).entrBundle (F.isClosedBundle_pullback hF hG hσ)).IsoOver
+      ((F.entrBundle hF).pullback γ) β where
+  toOrderIso := (F.pullIso hF hG hσ).trans ((F.entrBundle hF).pullTotalCongr β hγ)
   proj_apply _ := rfl
   frame_iff _ _ := Iff.rfl
   dim_eq _ := rfl
@@ -89,7 +89,7 @@ def etrsPullIsoAux : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S 
     ⟨F.pullIsoOver hF hG hσ γ β hγ,
       etrsPullIsoAux T hT (g := fun t : _ × ℕ ↦ (g t.1, t.2)) MeshFamily.continuous_pullbackMap
         (MeshFamily.tot_pullbackMap (F := F) (hG := hG) (hσ := hσ))
-        (B₂ := PartOrd.of (Bundle.PullTotal (F.fundBundle hF) γ)) ((F.fundBundle hF).pullSnd γ)
+        (B₂ := PartOrd.of (Bundle.PullTotal (F.entrBundle hF) γ)) ((F.entrBundle hF).pullSnd γ)
         (F.pullIsoOver hF hG hσ γ β hγ).toOrderIso
         fun _ ↦ Subtype.ext rfl⟩
 

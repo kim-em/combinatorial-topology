@@ -1,7 +1,7 @@
 module
 
 public import FCT.Realization.Interp
-public import FCT.Realization.EssInj
+public import FCT.Realization.Conservativity
 
 /-!
 # The bundle isomorphism of conservativity, one stage
@@ -170,7 +170,7 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (Is
 lemma fLE_iff {x : FPos τ} {a b : F.Fib x} : (F.fibStr x).FLE a b ↔ ht a ≤ ht b := Iff.rfl
 
 /-- The image of a sheet over `x` lies over `α x`. -/
-def isoFib (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') α) {x : FPos τ}
+def isoFib (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') α) {x : FPos τ}
     (e : F.Fib x) : F'.Fib (α x) :=
   ⟨c.toOrderIso e.1, by
     have := c.proj_apply e.1
@@ -179,7 +179,7 @@ def isoFib (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') α) {x : FPos τ}
 
 include hF hF' in
 /-- **Isomorphisms of entrance path 1-truss bundles of closed bundles keep heights.** -/
-theorem IsoOver.ht_eq (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') α) {x : FPos τ}
+theorem IsoOver.ht_eq (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') α) {x : FPos τ}
     (e : F.Fib x) : ht (isoFib hF hF' c e) = ht e ∧ F'.ncut (α x).1 = F.ncut x.1 := by
   obtain ⟨hn, hmin, hmax⟩ := minH_maxH_of_closed hF.2 x
   obtain ⟨hn', hmin', hmax'⟩ := minH_maxH_of_closed hF'.2 (α x)
@@ -268,7 +268,7 @@ section Transport
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-  (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+  (h : StratHomeo τ τ') (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso)
 
 include hF hF' c in
 /-- **The sheets correspond**: an isomorphism of entrance path 1-truss bundles over a stratified
@@ -358,7 +358,7 @@ section Transport
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-  (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+  (h : StratHomeo τ τ') (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso)
 
 include hF hF' c in
 /-- **Landing indices agree**: the cut `j` over the stratum `r` lands, at a point `x` of the
@@ -405,7 +405,7 @@ lemma LandData.of_val {F : MeshFamily τ} {F' : MeshFamily τ'} (hL : F.HasSingu
 /-- The landing data of an isomorphism of entrance path 1-truss bundles of closed bundles. -/
 lemma LandData.of_isoOver {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle)
     (hF' : F'.IsClosedBundle) (h : StratHomeo τ τ')
-    (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso) : LandData F F' h :=
+    (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso) : LandData F F' h :=
   ⟨ncut_eq_of_isoOver hF hF' h c, fun hj _ hx hx' hr ↦ land_eq hF hF' h c hj hx hx' hr⟩
 
 end Land
@@ -814,7 +814,7 @@ include M in
 closed case): closed 1-mesh bundles over stratified homeomorphic bases, one of them with a cellular
 model, whose entrance path 1-truss bundles are isomorphic over the homeomorphism, are isomorphic
 over it, by mutually inverse maps of 1-mesh bundles. -/
-theorem exists_hom_of_isoOver (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso) :
+theorem exists_hom_of_isoOver (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso) :
     ∃ (k : Hom F F' h.toStratMap) (k' : Hom F' F h.symm.toStratMap),
       (∀ q, k'.toFun (k.toFun q) = q) ∧ ∀ q', k.toFun (k'.toFun q') = q' :=
   let L := LandData.of_isoOver hF hF' h c

@@ -14,7 +14,7 @@ Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Prop 4.43, O
 * **Base.** The cylinder `S¹ × ℝ`, minus the open lower half-strip of angles in `(0, 1/2)` and
   heights below `0`. It is stratified by the line `s` of angle `0` and its complement `r`. Both
   strata are connected, and `s` lies in the closure of `r`. The base is boundary-constructible
-  (`Tests.isFrontierConstructible_slitσ`).
+  (`Tests.isBoundaryConstructible_slitσ`).
 * **Fibres.** The fibre is `(-1, 1)` with one cut, at the angle coordinate. So it is the pullback
   of `Tests.circ`.
 * **Bundle.** Near points of `s` at height `≥ 0`, the cut over `r` approaches from both sides of
@@ -24,7 +24,7 @@ Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Prop 4.43, O
   (`Tests.isBundle_slit`).
 * **Not boundary-constructible.** The closure of the cut sheet over `r` meets the cut sheet over
   `s` only at heights `≥ 0`. So the total stratification is not boundary-constructible
-  (`Tests.not_isFrontierConstructible_slit`). Compare `MeshFamily.IsBundle.isFrontierConstructible`,
+  (`Tests.not_isBoundaryConstructible_slit`). Compare `MeshFamily.IsBundle.isBoundaryConstructible`,
   which assumes singular limits.
 
 ## Pullback to a cellular refinement needs singular limits
@@ -124,7 +124,7 @@ lemma isClosed_slitσ_true : IsClosed (slitσ ⁻¹' {True}) := by
   exact isClosed_eq continuous_slitProj continuous_const
 
 /-- **The slit cylinder is boundary-constructible.** -/
-theorem isFrontierConstructible_slitσ : IsFrontierConstructible slitσ := by
+theorem isBoundaryConstructible_slitσ : IsBoundaryConstructible slitσ := by
   rintro r s ⟨x, hx, hxs⟩ y hy
   by_cases hrs : r = s
   · subst hrs; exact subset_closure hy
@@ -207,7 +207,7 @@ theorem isBundle_slit : slit.IsBundle := by
 /-- **The total stratification of the slit family is not boundary-constructible**: the point of
 angle `0`, height `-1` and fibre coordinate `0` lies on the cut sheet over the line, which meets
 the closure of the cut sheet over the complement, but it is not in that closure. -/
-theorem not_isFrontierConstructible_slit : ¬ IsFrontierConstructible slit.tot := by
+theorem not_isBoundaryConstructible_slit : ¬ IsBoundaryConstructible slit.tot := by
   intro h
   set b₁ : slitCyl := ⟨(((0 : ℝ) : UnitAddCircle), -1), Or.inr fun h ↦ by
     rw [angle_coe ⟨le_rfl, one_pos⟩] at h; exact lt_irrefl _ h.1⟩

@@ -17,7 +17,7 @@ Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §2.3 (block
 * `ClTruss.FaceBlock n`: `n`-truss blocks over a point with their face maps, the injective singular
   maps (DD's injective subcategory of blocks).  **`ClTruss.faceBlockEquivalence`**:
   `FaceBlock n ≌ FaceCell n`, by the proframed complex translation functor.
-* **`BlockComplex n`**: `n`-truss block sets, presheaves on `FaceBlock n` (DD Def 2.233).  **`RegBlockComplex n`**: the full subcategory of regular, finitely generated block
+* **`BlockSet n`**: `n`-truss block sets, presheaves on `FaceBlock n` (DD Def 2.233).  **`RegBlockSet n`**: the full subcategory of regular, finitely generated block
   sets.  `regBlockCellEquivalence`: these are equivalent to regular finitely generated
   presheaves on framed regular cells and face maps.
 * **`FaceCplx.nerve`**: the nerve of a framed regular cell complex, the presheaf of its face maps
@@ -115,9 +115,9 @@ lemma isCellularMap_val (c : C.X) : IsCellularMap (Subtype.val : (C.subcell c).X
     exact ⟨⟨z, y.2.trans hz⟩, hz, rfl⟩
 
 /-- **Final frame vectors of a closed subcell are final frame vectors of the complex.** -/
-lemma isAxelVec_subcell_iff (c : C.X) {x a b : (C.subcell c).X}
+lemma isFinalVec_subcell_iff (c : C.X) {x a b : (C.subcell c).X}
     (h : (C.subcell c).K.IsSimplex ![a, b]) :
-    (C.subcell c).IsAxelVec x h ↔ C.IsAxelVec x.1 (OrdComplex.isSimplex_induce_pair.1 h) := by
+    (C.subcell c).IsFinalVec x h ↔ C.IsFinalVec x.1 (OrdComplex.isSimplex_induce_pair.1 h) := by
   have hl : (C.subcell c).F.lab h = C.F.lab (OrdComplex.isSimplex_induce_pair.1 h) :=
     Framing.lab_induce _ _ h _
   constructor
@@ -135,15 +135,15 @@ lemma isAxelVec_subcell_iff (c : C.X) {x a b : (C.subcell c).X}
     exact hmax _ hc hd
 
 /-- **The inclusion of a closed subcell is a final-vector map.** -/
-theorem isAxelMap_val (c : C.X) :
-    IsAxelMap (C := C.subcell c) (D := C) Subtype.val :=
+theorem isFinalVecMap_val (c : C.X) :
+    IsFinalVecMap (C := C.subcell c) (D := C) Subtype.val :=
   ⟨C.isCellularMap_val c, fun _ => Or.inr fun _ _ h hx =>
-    ⟨_, (C.isAxelVec_subcell_iff c h).1 hx, (Framing.lab_induce _ _ h _).symm⟩⟩
+    ⟨_, (C.isFinalVec_subcell_iff c h).1 hx, (Framing.lab_induce _ _ h _).symm⟩⟩
 
 /-- **The corestriction of a final-vector map to a closed subcell is a final-vector map.** -/
-theorem isAxelMap_corestrict {A : FrCellComplex.{u} n} {g : A.X → C.X} (hg : IsAxelMap g)
+theorem isFinalVecMap_corestrict {A : FrCellComplex.{u} n} {g : A.X → C.X} (hg : IsFinalVecMap g)
     {c : C.X} (hc : ∀ a, c ≤ g a) :
-    IsAxelMap (C := A) (D := C.subcell c) fun a => ⟨g a, hc a⟩ := by
+    IsFinalVecMap (C := A) (D := C.subcell c) fun a => ⟨g a, hc a⟩ := by
   refine ⟨⟨fun _ _ h => hg.1.1 h, fun y => ?_⟩, fun x => ?_⟩
   · ext z
     constructor
@@ -158,7 +158,7 @@ theorem isAxelMap_corestrict {A : FrCellComplex.{u} n} {g : A.X → C.X} (hg : I
       obtain ⟨h', hax, hl⟩ := h hab hx
       have h'' : (C.subcell c).K.IsSimplex ![⟨g a, hc a⟩, ⟨g b, hc b⟩] :=
         OrdComplex.isSimplex_induce_pair.2 h'
-      exact ⟨h'', (C.isAxelVec_subcell_iff c h'').2 hax,
+      exact ⟨h'', (C.isFinalVec_subcell_iff c h'').2 hax,
         (Framing.lab_induce _ _ h'' h').trans hl⟩
 
 /-! ### Face maps -/
@@ -167,10 +167,10 @@ variable {C} {D E : FrCellComplex.{u} n}
 
 /-- A **face map** of framed regular cell complexes: a final-vector map injective on every closed cell,
 so that it maps every closed cell isomorphically onto a closed cell. -/
-def IsFaceMap (f : C.X → D.X) : Prop := IsAxelMap f ∧ ∀ x, InjOn f (Ici x)
+def IsFaceMap (f : C.X → D.X) : Prop := IsFinalVecMap f ∧ ∀ x, InjOn f (Ici x)
 
 lemma isFaceMap_id : IsFaceMap (C := C) (D := C) id :=
-  ⟨isAxelMap_id, fun _ => injOn_id _⟩
+  ⟨isFinalVecMap_id, fun _ => injOn_id _⟩
 
 lemma IsFaceMap.comp {f : C.X → D.X} {g : D.X → E.X} (hf : IsFaceMap f) (hg : IsFaceMap g) :
     IsFaceMap (g ∘ f) :=
@@ -182,12 +182,12 @@ lemma IsFaceMap.injective (hC : C.IsCell) {f : C.X → D.X} (hf : IsFaceMap f) :
   obtain ⟨x₀, hx₀⟩ := hC
   exact fun a b e => hf.2 x₀ (hx₀ a) (hx₀ b) e
 
-lemma isFaceMap_of_injective {f : C.X → D.X} (hf : IsAxelMap f) (hinj : Function.Injective f) :
+lemma isFaceMap_of_injective {f : C.X → D.X} (hf : IsFinalVecMap f) (hinj : Function.Injective f) :
     IsFaceMap f :=
   ⟨hf, fun _ => hinj.injOn⟩
 
 lemma isFaceMap_val (c : C.X) : IsFaceMap (C := C.subcell c) (D := C) Subtype.val :=
-  isFaceMap_of_injective (C.isAxelMap_val c) Subtype.val_injective
+  isFaceMap_of_injective (C.isFinalVecMap_val c) Subtype.val_injective
 
 end FrCellComplex
 
@@ -244,7 +244,7 @@ image. -/
 def corestrict {B : FaceCell.{u} n} (φ : B.obj ⟶ C) (c : C.toCplx.X) (hc : ∀ y, c ≤ φ.1 y) :
     B ⟶ C.cell c :=
   ObjectProperty.homMk ⟨fun y => ⟨φ.1 y, hc y⟩, FrCellComplex.isFaceMap_of_injective
-    (C.toCplx.isAxelMap_corestrict φ.2.1 hc)
+    (C.toCplx.isFinalVecMap_corestrict φ.2.1 hc)
     fun _ _ e => φ.2.injective B.property (congrArg Subtype.val e)⟩
 
 lemma corestrict_comp_incl {B : FaceCell.{u} n} (φ : B.obj ⟶ C) (c : C.toCplx.X)
@@ -279,7 +279,7 @@ end FaceBlock
 def faceGradCell (n : ℕ) : FaceBlock.{u} n ⥤ FaceCell.{u} n where
   obj X := ⟨⟨(gradCell n).obj X.toTruss⟩, X.bot⟩
   map {X Y} f := ObjectProperty.homMk ⟨f.1, FrCellComplex.isFaceMap_of_injective
-    (f.2.1.isAxelMap X.toTruss.closed Y.toTruss.closed) f.2.2⟩
+    (f.2.1.isFinalVecMap X.toTruss.closed Y.toTruss.closed) f.2.2⟩
   map_id _ := rfl
   map_comp _ _ := rfl
 
@@ -289,7 +289,7 @@ instance (n : ℕ) : (faceGradCell.{u} n).Faithful where
 
 instance (n : ℕ) : (faceGradCell.{u} n).Full where
   map_surjective {X Y} φ :=
-    ⟨⟨⟨φ.hom.1, φ.hom.2.1.1.1⟩, FCT.Truss.STower.isSingMap_of_isAxelMap X.toTruss.T Y.toTruss.T
+    ⟨⟨⟨φ.hom.1, φ.hom.2.1.1.1⟩, FCT.Truss.STower.isSingMap_of_isFinalVecMap X.toTruss.T Y.toTruss.T
       X.toTruss.closed Y.toTruss.closed φ.hom.2.1, φ.hom.2.injective ((faceGradCell n).obj X).property⟩, rfl⟩
 
 instance (n : ℕ) : (faceGradCell.{u} n).EssSurj where
@@ -318,18 +318,18 @@ end ClTruss
 
 /-- **`n`-truss block sets** (DD Def 2.233 sets): presheaves of sets on `n`-truss
 blocks and their face maps. -/
-abbrev BlockComplex (n : ℕ) : Type (u + 1) := (ClTruss.FaceBlock.{u} n)ᵒᵖ ⥤ Type u
+abbrev BlockSet (n : ℕ) : Type (u + 1) := (ClTruss.FaceBlock.{u} n)ᵒᵖ ⥤ Type u
 
 /-- **Regular block sets** (DD Def 2.239, with finite generation): the
 faces of each block along distinct face maps are distinct, and every block is a face of one of
 finitely many. -/
-abbrev RegBlockComplex (n : ℕ) : Type (u + 1) := RegPsh.{u} (ClTruss.FaceBlock.{u} n)
+abbrev RegBlockSet (n : ℕ) : Type (u + 1) := RegPsh.{u} (ClTruss.FaceBlock.{u} n)
 
 /-- Regular finitely generated presheaves on framed regular cells and face maps. -/
 abbrev RegCellPsh (n : ℕ) : Type (u + 1) := RegPsh.{u} (FaceCell.{u} n)
 
 /-- **Regular block sets are regular presheaves on framed regular cells.** -/
-def regBlockCellEquivalence (n : ℕ) : RegBlockComplex.{u} n ≌ RegCellPsh.{u} n :=
+def regBlockCellEquivalence (n : ℕ) : RegBlockSet.{u} n ≌ RegCellPsh.{u} n :=
   (RegPsh.equivalence (ClTruss.faceBlockEquivalence n)).symm
 
 /-! ### The nerve of a framed regular cell complex -/
@@ -423,12 +423,12 @@ theorem isFaceMap_ofNerve {C D : FaceCplx.{u} n} (η : (nerve n).obj C ⟶ (nerv
       have h' : (C.toCplx.subcell x).K.IsSimplex ![⟨a, hx.2.1⟩, ⟨b, hx.2.2.1⟩] :=
         OrdComplex.isSimplex_induce_pair.2 hab
       exact (hψ x ⟨a, hx.2.1⟩).symm.trans
-        ((h h' ((C.toCplx.isAxelVec_subcell_iff x h').2 hx)).trans (hψ x ⟨b, hx.2.2.1⟩))
+        ((h h' ((C.toCplx.isFinalVec_subcell_iff x h').2 hx)).trans (hψ x ⟨b, hx.2.2.1⟩))
     · refine Or.inr fun a b hab hx => ?_
       have h' : (C.toCplx.subcell x).K.IsSimplex ![⟨a, hx.2.1⟩, ⟨b, hx.2.2.1⟩] :=
         OrdComplex.isSimplex_induce_pair.2 hab
-      obtain ⟨h'', hax, hl⟩ := h h' ((C.toCplx.isAxelVec_subcell_iff x h').2 hx)
-      obtain ⟨h₃, hax₃, hl₃⟩ := FrCellComplex.exists_isAxelVec_of_eq hax (hψ x _) (hψ x _)
+      obtain ⟨h'', hax, hl⟩ := h h' ((C.toCplx.isFinalVec_subcell_iff x h').2 hx)
+      obtain ⟨h₃, hax₃, hl₃⟩ := FrCellComplex.exists_isFinalVec_of_eq hax (hψ x _) (hψ x _)
         (hψ x _)
       exact ⟨h₃, hax₃, hl₃.trans (hl.trans (Framing.lab_induce _ _ h' hab))⟩
   · have := hinj x (a₁ := ⟨a, ha⟩) (a₂ := ⟨b, hb⟩) ((hψ x ⟨a, ha⟩).trans (e.trans (hψ x ⟨b, hb⟩).symm))

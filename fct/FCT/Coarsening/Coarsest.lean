@@ -292,7 +292,7 @@ theorem meshSetoid_sup {F F' : MeshFamily pointStrat.{0, 0}} (hF : F.supp PUnit.
   have hs : ∀ b, F'.supp b = F.supp b := fun b ↦ by cases b; rw [hF, hF']
   have hfin : ∀ {T : Type} (τ : PUnit.{1} → T), (range τ).Finite := fun τ ↦
     (Set.finite_singleton (τ PUnit.unit)).subset (by rintro _ ⟨b, rfl⟩; cases b; rfl)
-  have hfc : ∀ {T : Type} (τ : PUnit.{1} → T), IsFrontierConstructible τ := by
+  have hfc : ∀ {T : Type} (τ : PUnit.{1} → T), IsBoundaryConstructible τ := by
     rintro T τ r s ⟨x, hcl, -⟩ y -
     rwa [Subsingleton.elim y x]
   set J' := MeshJoin.bundleFamily hs F.isBundle_pointStrat F.hasSingularLimits_pointStrat

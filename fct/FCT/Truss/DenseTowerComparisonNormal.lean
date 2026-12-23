@@ -5,7 +5,7 @@ public import FCT.Truss.DenseTowerComparisonCanon
 /-!
 # Normal targets are normal forms (B4; `wt/briefs/N-fct-tower.md`)
 
-A normalisation procedure that certifies only that its output is normal (uncollapsible) is
+A normalisation procedure that certifies only that its output is normal (irreducible) is
 compared with CN6 through the universal property: an outgoing labelled coarsening is terminal iff
 its target is normal (`LSTower.isTop_iff_isNormal_tgt`, `FCT.Truss.StratifiedNormalForm`, for
 labels in any category).  So a coarsening of `A` onto a normal tower, for the labels of `A`, is

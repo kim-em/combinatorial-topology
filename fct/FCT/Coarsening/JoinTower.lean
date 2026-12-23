@@ -335,7 +335,7 @@ theorem exists_isJoinTower : ∀ (n : ℕ) {B : Type u} [TopologicalSpace B] [T2
     {S : Type v} {S' : Type w} {σ : B → S} {σ' : B → S'} (M : MeshTower n σ)
     (M' : MeshTower n σ'), Nonempty B → M.IsClosedTower → M'.IsClosedTower →
     (∀ k x, M.Mem k x ↔ M'.Mem k x) → (range σ).Finite → (range σ').Finite →
-    IsFrontierConstructible σ → IsFrontierConstructible σ' → IsEntrAntisymm σ →
+    IsBoundaryConstructible σ → IsBoundaryConstructible σ' → IsEntrAntisymm σ →
     IsRegularCellStrat (join σ σ') →
     ∃ J : MeshTower n (join σ σ'), J.IsClosedTower ∧ IsJoinTower M M' J
   | 0, _, _, _, _, _, _, _, M, M', _, _, _, _, _, _, _, _, _, _ => by
@@ -393,8 +393,8 @@ theorem exists_isJoinTower : ∀ (n : ℕ) {B : Type u} [TopologicalSpace B] [T2
       (hT'.comap (E₁ ∘ E₂) (E₁.continuous.comp E₂.continuous) id fun _ ↦ rfl) hsuppN
       ((F.finite_range_tot hfin).subset (range_comp_subset_range _ _))
       ((F'.finite_range_tot hfin').subset (range_comp_subset_range _ _))
-      ((hB.isFrontierConstructible hL hfc).comp_homeomorph E₂)
-      ((hB'.isFrontierConstructible hL' hfc').comp_homeomorph (E₂.trans E₁))
+      ((hB.isBoundaryConstructible hL hfc).comp_homeomorph E₂)
+      ((hB'.isBoundaryConstructible hL' hfc').comp_homeomorph (E₂.trans E₁))
       ((F.isEntrAntisymm_tot hanti).comp_homeomorph E₂) hρ₂
     -- relabel the joined tower over the join family
     let g : JoinLab σ σ' × ℕ → JoinLab σ₂ σ₂' := fun a ↦
@@ -485,7 +485,7 @@ theorem exists_isJoinTower {n : ℕ} (M M' : NMesh n) (hM : M.IsClosedTower)
     ∃ J : NMesh n, J.IsClosedTower ∧ IsJoinTower M M' J := by
   have hfin : ∀ {T : Type} (τ : PUnit.{1} → T), (range τ).Finite := fun τ ↦
     (Set.finite_singleton (τ PUnit.unit)).subset (by rintro _ ⟨b, rfl⟩; cases b; rfl)
-  have hfc : ∀ {T : Type} (τ : PUnit.{1} → T), IsFrontierConstructible τ := by
+  have hfc : ∀ {T : Type} (τ : PUnit.{1} → T), IsBoundaryConstructible τ := by
     rintro T τ r s ⟨x, hcl, -⟩ y -
     rwa [Subsingleton.elim y x]
   obtain ⟨J, hJ, hjoin⟩ := MeshTower.exists_isJoinTower n M M' ⟨PUnit.unit⟩ hM hM' hsupp

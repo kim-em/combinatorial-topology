@@ -9,9 +9,9 @@ public import FCT.Geometry.TrussCells
 Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §3.1.2.  Let `X` be a finite poset
 whose order complex carries a framing `F` on an ordered complex `K` with the nonempty chains as
 faces, such that the strict upper closure of every element is a pseudomanifold and the framing is
-collapsible on every closed cell `Ici x`, as for a framed regular cell complex.
+combinatorially flat on every closed cell `Ici x`, as for a framed regular cell complex.
 
-For every `z` with `Ici z` not a point, let `k` be the highest label in `Ici z`.  The top step of
+For every `z` with `Ici z` not a point, let `k` be the top label in `Ici z`.  The top step of
 the integral of `F` on `Ici z` collapses exactly the vectors of label `k`, so by DD Prop 3.12
 (`IsLinearStep.injective_or_spacer`) `z` has a `k`-vector `z⁻ → z` and a `k`-vector `z → z⁺`
 inside `Ici z`, and these are its only `k`-neighbours there (`Framing.TopStep`, from
@@ -29,7 +29,7 @@ fibre minima of the top step, those of `z⁺` its fibre maxima.
 * **`Framing.covBy_and_noPoles`**: the covering induction, for any framing on the chains of a
   finite poset given the pseudomanifold property of each `Ioi z` and a `Framing.TopStep` for each
   closed cell.
-* **`Framing.exists_topStep`**: the top step of a collapsible closed cell.
+* **`Framing.exists_topStep`**: the top step of a combinatorially flat closed cell.
 * **`FrCellComplex.covBy_of_pLab`**, **`FrCellComplex.injective_or_central`**: DD Lemma 3.16.
 
 ## The induction
@@ -592,10 +592,10 @@ lemma isFace_induce_iff (S : Set X) (σ : Set S) :
 namespace Framing
 
 include hK in
-/-- **The top step of a collapsible closed cell** `Ici z` (DD Prop 3.12): the framed collapse
-of its highest label `k` gives `F.TopStep z k`. -/
+/-- **The top step of a combinatorially flat closed cell** `Ici z` (DD Prop 3.12): the framed contraction
+of its top label `k` gives `F.TopStep z k`. -/
 theorem exists_topStep {z : X} {r : ℕ} (hP : ChainPseudomanifold (Ioi z) r)
-    (hC : IsCollapsible (F.induce (Ici z))) (hne : (Ioi z).Nonempty) : ∃ k, F.TopStep z k := by
+    (hC : IsCombFlat (F.induce (Ici z))) (hne : (Ioi z).Nonempty) : ∃ k, F.TopStep z k := by
   obtain ⟨c₀, hc₀⟩ := hne
   let z' : Ici z := ⟨z, mem_Ici.2 le_rfl⟩
   cases hC with
@@ -703,12 +703,12 @@ theorem covBy_of_pLab {z c : C.X} {k : Fin n}
     C.exists_topStep z).1 k hT c hzc hc
 
 /-- **Framed regular cells are sections or spacers, with central bounds** (DD Prop 3.12 and Lemma 3.16)
-for a collapsible framed regular cell `C` with bottom `x₀`: the top step `p` of an integral
+for a combinatorially flat framed regular cell `C` with bottom `x₀`: the top step `p` of an integral
 proframing collapses exactly the vectors of top label, and either it is injective, or the fibre
 over `p x₀` has elements `x₀⁻` one step below and `x₀⁺` one step above `x₀`; these are facets of
 `x₀`, the faces of `x₀⁻` are exactly the fibre minima and the faces of `x₀⁺` exactly the fibre
 maxima. -/
-theorem injective_or_central {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsible)
+theorem injective_or_central {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCombFlat)
     {x₀ : C.X} (hx₀ : ∀ y, x₀ ≤ y) :
     ∃ (W : Type u) (L : OrdComplex W) (p : C.X → W) (h : C.X → ℕ), IsLinearStep C.K L p h ∧
       (∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b) ∧
