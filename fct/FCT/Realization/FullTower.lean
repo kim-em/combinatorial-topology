@@ -5,18 +5,18 @@ public import FCT.Realization.EssInjTower
 /-!
 # Fullness of `ETrs` for closed `n`-meshes, and the closed equivalence
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): the `π₀`-part of weak faithfulness
-of the fundamental truss functor (§4.2.3), closed case over the point, and with it the closed case
-of Thm 4.2.1 in its 1-categorical shadow (`MeshTrussEquivClosed`).
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): the `π₀`-part of weak faithfulness
+of the entrance path truss functor (§4.2.3), closed case over the point, and with it the closed case
+of Thm 4.69 in its 1-categorical shadow (`MeshTrussEquivClosed`).
 
 * `Tower.Hom.IsNatSq.comp`: natural squares compose. `Tower.Hom.IsNatSq.eqv_of_refl`: a natural
   square between identity isomorphisms says the maps agree. `Tower.Hom.eq_of_eqv`: maps of truss
   towers over the same base map that agree are equal.
 * `ETrs.map_comp`, and `ETrsGen.map_heq`: on closed towers `ETrsGen.map` is `ETrs.map`.
-* **`FCT.Mesh.etrsFullClosed`**: every map `c` of fundamental trusses of closed `n`-meshes `M`,
+* **`FCT.Mesh.etrsFullClosed`**: every map `c` of entrance path trusses of closed `n`-meshes `M`,
   `M'` over the point is `ETrs` of a map of meshes. It is the composite
   `M ≅ CMsh (ETrs M) → CMsh (ETrs M') ≅ M'` of the isomorphisms of `exists_iso_CMshAux` with the
-  mesh realization of `c` (`CMshAux.map`). On fundamental trusses the isomorphisms are identities
+  classifying mesh of `c` (`CMshAux.map`). On entrance path trusses the isomorphisms are identities
   through `etrsCMshAuxIso`, and the realization is `c` by naturality (`isNatSq_etrsCMshAuxIso`).
   Singularity of `c` is not used.
 * **`FCT.Mesh.meshTrussEquivClosed`**: `MeshTrussEquivClosed n` for all `n`.
@@ -113,16 +113,16 @@ theorem ETrsGen.map_heq : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
       (MeshFamily.isFund_of_isClosedBundle hF')) (eTrsGen_eq_eTrs T hT) (eTrsGen_eq_eTrs T' hT')
       (ETrsGen.map_heq hT hT' h)
 
-/-- The model of the point by its fundamental poset is compatible with the identity. -/
+/-- The model of the point by its entrance path poset is compatible with the identity. -/
 lemma CellModel.compat_fposPointModel :
     fposPointModel.{0, 0}.Compat fposPointModel.{0, 0} (StratMap.id pointStrat) OrderHom.id where
   φ_apply x := by rw [FCT.Geometry.OrdReal.map_id]; rfl
   lab_ι _ := rfl
 
 /-- **Fullness of `ETrs` for closed `n`-meshes** (DD §4.2.3, `π₀`-part of weak faithfulness, closed
-case over the point): every map of the fundamental trusses of closed `n`-meshes is the fundamental
-truss map of a map of meshes, namely the mesh realization of the truss map between the mesh
-realizations, conjugated by the isomorphisms of essential injectivity. -/
+case over the point): every map of the entrance path trusses of closed `n`-meshes is the entrance path
+truss map of a map of meshes, namely the classifying mesh of the truss map between the classifying
+meshes, conjugated by the isomorphisms of conservativity. -/
 theorem etrsFullClosed (n : ℕ) : ETrsFullClosed n := by
   intro M M' hM hM' c _
   set U := ETrs M hM
@@ -155,7 +155,7 @@ theorem etrsFullClosed (n : ℕ) : ETrsFullClosed n := by
   have he := Tower.Hom.eq_of_eqv _ _ hE
   exact eq_of_heq ((ETrsGen.map_heq hM hM' _).trans ((heq_of_eq he).trans (cast_heq hty c)))
 
-/-- **The weak equivalence of meshes and trusses, closed case** (DD Thm 4.2.1), in its
+/-- **The weak equivalence of meshes and trusses, closed case** (DD Thm 4.69), in its
 `1`-categorical shadow: `ETrs` on closed `n`-meshes is essentially surjective, essentially
 injective, and full. -/
 theorem meshTrussEquivClosed (n : ℕ) : MeshTrussEquivClosed n :=

@@ -29,7 +29,7 @@ Every exhaustive check is a structurally recursive `Bool` computation: `allFin`,
 results to `Prop` statements. Axioms are only `propext`, `Classical.choice` and `Quot.sound`, and
 some results need only `propext`. They come from the reflection lemmas, not from the evaluations.
 
-## 1. Singular/regular index maps (DD Lemma 2.1.53, HRV Wraith duality), `IndexMaps.lean`
+## 1. Singular/regular index maps (DD Lemma 2.51, HRV Wraith duality), `IndexMaps.lean`
 
 - `regDual f i = min ({j | f j ≥ i} ∪ {n})` is HRV `arxiv.tex:499–502`. `singDual g j` is
   `#{i ∈ 1..m | g i ≤ j}`.
@@ -50,13 +50,13 @@ some results need only `propext`. They come from the reflection lemmas, not from
 
 An open 1-truss with `k` singular heights has cells `Fin (2k+1)`: even cells are regular, odd
 cells singular, and the face order is `2i ⊴ 2i±1` (the cospan direction). `IsBordism` is DD
-Def 2.1.33 written out: profunctorial on both sides, non-empty, functional
+Def 2.40 written out: profunctorial on both sides, non-empty, functional
 on singulars, cofunctional on regulars, and bimonotone for the frame order.
 
 - **`eq_bordOfSing`, proved for all sizes.** A bordism of open 1-trusses whose singular function is
   `f` equals DD's explicit relation `bordOfSing f`. In that relation, singular `2j+1` relates only
   to `2 f j + 1`, and regular `2i` relates to `[s f(i−1), s f(i)]`, with each bound dropped at an
-  end. This is the uniqueness half of Lemma 2.1.53, in the open case.
+  end. This is the uniqueness half of Lemma 2.51, in the open case.
 - `bord_table` / `bordOfSing_spec` (`k, l ≤ 3`, all monotone `f`): `bordOfSing f` is a bordism, its
   singular function is `f`, and its regular function is HRV's `regDual f`.
 - `bordism_iff` (`k, l ≤ 3`): `IsBordism R ↔ ∃ f monotone, R = bordOfSing f`. So for these sizes,
@@ -73,7 +73,7 @@ on singulars, cofunctional on regulars, and bimonotone for the frame order.
   conditions of the collage. Wei's `zigzagEquivalence` proves the labelled statement. This bench
   checks only its shape-level content, and does not re-prove the functor equivalence.
 - `comp_bord_table` (`k, l, p ≤ 3`): relational composition of `bordOfSing f` and `bordOfSing g` is
-  `bordOfSing (g ∘ f)`. This is DD Obs 2.1.58 for these bordisms.
+  `bordOfSing (g ∘ f)`. This is DD Obs 2.44 for these bordisms.
 
 ## 3. Divergences: HRV normal ≠ identity-collapse normal, `Divergence.lean`
 
@@ -127,14 +127,14 @@ The fixture is HRV Fig `normalisation-sink` with `X = F = G = 1` and `Y = 0`:
 
 ## Discrepancies and remarks
 
-1. **The order of the composite regular function.** Regular functions point backwards, so the
-   regular function of `R' ∘ R` is `reg^R ∘ reg^{R'}`, as DD Obs 2.1.58 states (an earlier version
-   of the book printed `reg^{R'} ∘ reg^R`). `regDual_comp` checks the contravariant order.
-2. **DD Term 2.1.34.** The singular function lands in `sing S` and the regular function is
-   defined on `reg S`. An earlier version of the book printed `sing T` and `reg T` there.
+1. **The DD composite regular function is printed in the wrong order.** DD Obs 2.44 gives the
+   regular function of `R' ∘ R` as `reg^{R'} ∘ reg^R`. Regular functions point backwards, so it
+   must be `reg^R ∘ reg^{R'}`. `regDual_comp` checks the contravariant order.
+2. **DD Rmk 2.41 typos.** The text reads "`sing_R(a) ∈ sing T`", which should be `sing S`, and
+   "`d ∈ reg T`", which should be `reg S`.
 3. **The open case needs less than DD uses.** In `eq_bordOfSing`, non-emptiness is unnecessary
    (cofunctionality on the always-present regular cells already gives it), and so is the
-   *uniqueness* of the regular function. The dimension-monotonicity step (DD Obs 2.1.49) also gets
+   *uniqueness* of the regular function. The dimension-monotonicity step (DD Lemma 2.49) also gets
    simpler: the detour through `reg^R(b)` only ensures `a − 1` exists, and that holds automatically
    for an open truss.
 4. **RV's `max` typo.** The Wraith formula `f'(j) = ⋁((fᵀ)_{≥j})` with `⋁ = max` (RV preamble) is

@@ -5,10 +5,10 @@ public import FCT.Geometry.CollapsibleProframing
 /-!
 # The category of proframed complexes and the gradient framing functor
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  Proframed simplicial
-complexes and their proframed maps form a category (Notn 3.2.28), and the gradient sends it to
-framed simplicial complexes (Def 3.2.30–3.2.31, Term 3.2.32).  Collapsible proframings form a full
-subcategory (Notn 3.2.48), sent by the gradient to collapsible framed complexes.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.  Proframed simplicial
+complexes and their proframed maps form a category (Notn 1.151), and the gradient sends it to
+framed simplicial complexes (Def 1.154–1.155, Term 1.156).  Collapsible proframings form a full
+subcategory (Notn 1.185), sent by the gradient to collapsible framed complexes.
 
 * `CTower.isLadder_id`, `CTower.IsLadder.comp`: ladders compose; `CTower.IsLadder.isMap'`: the
   top map of a ladder is simplicial, also for towers of height zero.
@@ -93,7 +93,7 @@ end CTower
 
 /-! ### The category of proframed complexes -/
 
-/-- An **`n`-proframed simplicial complex** (DD Def 3.2.25): an ordered complex with a
+/-- An **`n`-proframed simplicial complex** (DD Def 1.145): an ordered complex with a
 proframing. -/
 structure ProfrComplex (n : ℕ) : Type (u + 1) where
   /-- The vertices. -/
@@ -106,7 +106,7 @@ structure ProfrComplex (n : ℕ) : Type (u + 1) where
 
 namespace ProfrComplex
 
-/-- **The category of `n`-proframed simplicial complexes** and proframed maps (DD Notn 3.2.28). -/
+/-- **The category of `n`-proframed simplicial complexes** and proframed maps (DD Notn 1.151). -/
 instance (n : ℕ) : Category (ProfrComplex.{u} n) where
   Hom X Y := {f : X.V → Y.V // CTower.IsProframedMap X.T Y.T f}
   id X := ⟨id, CTower.isProframedMap_id X.T⟩
@@ -115,8 +115,8 @@ instance (n : ℕ) : Category (ProfrComplex.{u} n) where
 @[ext] lemma hom_ext {n : ℕ} {X Y : ProfrComplex.{u} n} {f g : X ⟶ Y} (h : f.1 = g.1) : f = g :=
   Subtype.ext h
 
-/-- **The gradient framing functor** (DD Term 3.2.32): a proframed complex goes to its gradient
-framing (Def 3.2.30), a proframed map to itself, a framed map of the gradients (Def 3.2.31). -/
+/-- **The gradient framing functor** (DD Term 1.156): a proframed complex goes to its gradient
+framing (Def 1.154), a proframed map to itself, a framed map of the gradients (Def 1.155). -/
 def gradFunctor (n : ℕ) : ProfrComplex.{u} n ⥤ FrComplex.{u} n where
   obj X := ⟨X.V, X.K, X.T.gradFraming X.isProframing⟩
   map {X Y} f := ⟨f.1, CTower.isMap_gradFraming X.T Y.T X.isProframing Y.isProframing f.2
@@ -134,8 +134,8 @@ instance (n : ℕ) : (gradFunctor.{u} n).Faithful where
 
 end ProfrComplex
 
-/-- **The category of collapsible `n`-proframed complexes** (DD Notn 3.2.48): the full
-subcategory of finite nonempty proframed complexes whose proframing is collapsible (Def 3.2.43). -/
+/-- **The category of collapsible `n`-proframed complexes** (compare DD Notn 1.185): the full
+subcategory of finite nonempty proframed complexes whose proframing is collapsible (Def 1.182). -/
 abbrev FlProfrComplex (n : ℕ) : Type (u + 1) :=
   ObjectProperty.FullSubcategory fun X : ProfrComplex.{u} n =>
     X.T.IsCollapsible ∧ Finite X.V ∧ Nonempty X.V

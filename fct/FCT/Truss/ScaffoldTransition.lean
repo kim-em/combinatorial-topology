@@ -10,7 +10,7 @@ simplex when `G` is injective), the bundle `p.restrictBase G` over `[l]` has fib
 fibre of `p` over `G i`.  A section of `p` restricts to a section of `p.restrictBase G`, monotonically
 for the scaffold order, and the restriction of the bottom (top) section is the bottom (top)
 section: **the transition functors preserve endpoints** (Dorn–Douglas, *Framed combinatorial
-topology*, Obs 2.2.38 (2) and Constr 2.2.37, on sections; `docs/ReferenceResults.md` row
+topology*, Obs 2.124 (2) and Def 2.123, on sections; `docs/ReferenceResults.md` row
 `BU10`).
 
 ## Main declarations
@@ -85,14 +85,14 @@ lemma Section.eq_topSection {K : p.Section} (h : ∀ i t, (p.fibre i).FLE t (K.p
   norm_injective (le_antisymm (norm_le_topSection K)
     (norm_le_norm_of_fLE fun i => h i _))
 
-/-- **Transition preserves the bottom section** (DD Obs 2.2.38 (2)). -/
+/-- **Transition preserves the bottom section** (DD Obs 2.124 (2)). -/
 theorem restrict_botSection :
     (p.botSection.restrict (G := G)) = (p.restrictBase G).botSection :=
   Section.eq_botSection fun i t => by
     change (p.fibre (G i)).FLE (p.botSection.pt (G i)) (restrictFibreIso p G i t)
     exact (p.fibre (G i)).exists_fMin.choose_spec _
 
-/-- **Transition preserves the top section** (DD Obs 2.2.38 (2)). -/
+/-- **Transition preserves the top section** (DD Obs 2.124 (2)). -/
 theorem restrict_topSection :
     (p.topSection.restrict (G := G)) = (p.restrictBase G).topSection :=
   Section.eq_topSection fun i t => by

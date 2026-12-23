@@ -10,8 +10,8 @@ public import FCT.Tangle.Globular
 Wei's open problem (TT `FramingExistence.lean`, `HasNormalizedFraming`, `Conjecture`,
 `iff_of_pair_equiv`; statements only): every compact, properly locally flat PL submanifold of the
 cube should be the realised marked set of a normal, boundary-globular tangle.  It is a framed
-counterpart, for manifold diagrams, of the book's result that polyhedral stratifications are tame
-(DD Prop 5.1.26).
+counterpart, for manifold diagrams, of the book's result that piecewise linear stratifications are flat
+framed (DD Prop 5.7).
 
 * `LSTower.NormalizedFraming A m M`: `A` is a fibrewise open, normal, boundary-globular `m`-tangle
   over the point, and a PL chart of the realisation of its cubical completion onto the closed cube

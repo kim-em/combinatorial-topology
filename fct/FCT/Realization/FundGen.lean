@@ -5,16 +5,16 @@ public import FCT.Mesh.Compact
 public import FCT.Mesh.Unibranch
 
 /-!
-# Fundamental truss bundles of general 1-mesh bundles
+# Entrance path truss bundles of general 1-mesh bundles
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.11 (fundamental 1-truss
-bundles) and Def 4.2.12, for general (open, closed or mixed) 1-mesh bundles;
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Constr 4.74 (entrance path 1-truss
+bundles) and Def 4.76, for general (open, closed or mixed) 1-mesh bundles;
 `docs/ReferenceResults.md` row DD6.
 
 The sheets of a 1-mesh bundle `F` with singular limits are sheets of its fibrewise
 compactification `F.compact` (F2, `image_tot_eq_image_compact`), which is a closed 1-mesh bundle
 (`IsBundle.compact`), and formal entrance paths between them are the same
-(**`MeshFamily.closureMeets_compact_iff`**).  So the fibres of the fundamental poset of `F` are
+(**`MeshFamily.closureMeets_compact_iff`**).  So the fibres of the entrance path poset of `F` are
 those of `F.compact` with the new frame ends removed (`fibCompact`, `exists_fibCompact`), and the
 step bordisms of `F` are restrictions of those of `F.compact`:
 
@@ -24,7 +24,7 @@ step bordisms of `F` are restrictions of those of `F.compact`:
   its lift in `F`.
 * **`MeshFamily.isBordism_step_of_isBundle`**, generalizing `closureMeets_iff_intRel` and
   `isBordism_step` to open ends; **`MeshFamily.isFund_of_isBundle`**: every 1-mesh bundle with
-  singular limits has a fundamental 1-truss bundle (`MeshFamily.fundBundleGen`), in particular
+  singular limits has a entrance path 1-truss bundle (`MeshFamily.fundBundleGen`), in particular
   every 1-mesh bundle over a unibranch base (**`isFund_of_isUnibranch`**, by F2's
   `IsBundle.hasSingularLimits_of_isUnibranch`).
 * **`MeshTower.hasFund_of_isBundleTower`**: `ETrsGen` applies to mesh bundle towers whose stages
@@ -285,17 +285,17 @@ theorem isBordism_step_of_isBundle (hF : F.IsBundle) (hL : F.HasSingularLimits) 
         change _ ≤ 2 * (F.loNew y.1 + F.ncut y.1 + F.hiNew y.1 - 1) + 1
         omega
 
-/-- **1-mesh bundles with singular limits have fundamental truss bundles** (DD Constr 4.2.11):
+/-- **1-mesh bundles with singular limits have entrance path truss bundles** (DD Constr 4.74):
 formal entrance paths over every base arrow form a bordism. -/
 theorem isFund_of_isBundle (hF : F.IsBundle) (hL : F.HasSingularLimits) : F.IsFund :=
   (F.fundBundleOf (fun _ _ h ↦ isBordism_step_of_isBundle hF hL h)
     (fun _ _ hxy ↦ Fib.uniq hF hxy)).arrow
 
-/-- **1-mesh bundles over unibranch bases have fundamental truss bundles.** -/
+/-- **1-mesh bundles over unibranch bases have entrance path truss bundles.** -/
 theorem isFund_of_isUnibranch (hF : F.IsBundle) (hU : IsUnibranch σ) : F.IsFund :=
   isFund_of_isBundle hF (hF.hasSingularLimits_of_isUnibranch hU)
 
-/-- Open 1-mesh bundles with singular limits have fundamental truss bundles. -/
+/-- Open 1-mesh bundles with singular limits have entrance path truss bundles. -/
 theorem isFund_of_isOpenBundle (hF : F.IsOpenBundle) (hL : F.HasSingularLimits) : F.IsFund :=
   isFund_of_isBundle hF.1 hL
 
@@ -313,7 +313,7 @@ def HasSingularLimits : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → 
   | 0, _, _, _, _, _ => True
   | _ + 1, _, _, _, _, ⟨F, T⟩ => F.HasSingularLimits ∧ HasSingularLimits T
 
-/-- **Mesh bundle towers with singular limits have fundamental truss towers**, so `ETrsGen`
+/-- **Mesh bundle towers with singular limits have entrance path truss towers**, so `ETrsGen`
 applies to them. -/
 theorem hasFund_of_isBundleTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     {S : Type v} → {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) →

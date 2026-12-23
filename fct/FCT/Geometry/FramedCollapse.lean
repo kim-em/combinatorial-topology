@@ -6,29 +6,30 @@ public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 /-!
 # Framed elementary collapses and collapsible framings
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §1.2.  An elementary collapse of a
-simplicial complex contracts an admissible `1`-simplex, one whose link is the intersection of the
-links of its ends (Term 1.2.24, 1.2.25).  A framed elementary collapse contracts a highest frame
-vector (Term 1.2.26, 1.2.28).  A framed complex is **framed collapsible**
-(Def 1.2.31) when either it is a point, or for its highest frame number `k` it admits a sequence of
-framed elementary `k`-collapses onto a framed collapsible complex of lower highest frame number,
+Compare Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3.  DD defines
+flat framings (Def 1.168) by framed bounded realizations; this file sets up a combinatorial
+condition of our own in their place.  An elementary collapse of a simplicial complex contracts an
+admissible `1`-simplex, one whose link is the intersection of the links of its ends.  A framed
+elementary collapse contracts a final frame vector (a `1`-simplex of highest label).  A framed
+complex is **framed collapsible** when either it is a point, or for its top frame label `k` it admits a sequence of
+framed elementary `k`-collapses onto a framed collapsible complex of lower top frame label,
 satisfying flow existence (every simplex of the collapsed complex lifts through every vertex over
 it) and flow uniqueness (at most one positive and at most one negative flow spacer over every
-simplex without highest frame vectors).
+simplex without final frame vectors).
 
-* `Framing.IsBelow`, `Framing.HasTop`: bounds on frame labels and the highest frame number.
-  A highest frame vector of a simplex is a spine vector (`Framing.succ_of_top`).
-* `OrdComplex.Admissible`: DD's admissibility, in the form `lk u ∩ lk w ⊆ lk (u w)` (the other
+* `Framing.IsBelow`, `Framing.HasTop`: bounds on frame labels and the top frame label.
+  A final frame vector of a simplex is a spine vector (`Framing.succ_of_top`).
+* `OrdComplex.Admissible`: admissibility, in the form `lk u ∩ lk w ⊆ lk (u w)` (the other
   inclusion always holds).
 * `IsCollapse`, `IsFramedCollapse`: an elementary collapse of ordered complexes, a quotient map
   identifying exactly the two ends of an admissible `1`-simplex, onto the complex of images of
-  simplices; framed when the `1`-simplex is a highest frame vector.
-* **`exists_isFramedCollapse`**: every admissible highest frame vector has a framed elementary
+  simplices; framed when the `1`-simplex is a final frame vector.
+* **`exists_isFramedCollapse`**: every admissible final frame vector has a framed elementary
   collapse; the ordering descends to the quotient.
-* **`IsFramedCollapse.existsUnique_framing`** (DD Lemma 1.2.29): there is a unique framing of the
+* **`IsFramedCollapse.existsUnique_framing`**: there is a unique framing of the
   quotient making the collapse a framed map.
-* `IsKCollapse`, `FlowExists`, `FlowUnique`, **`IsCollapsible`** (Def 1.2.31), and the full
-  subcategory `FlFrComplex n` of collapsible framed complexes (Notn 1.2.34).
+* `IsKCollapse`, `FlowExists`, `FlowUnique`, **`IsCollapsible`** (in place of DD's flatness, Def 1.168), and
+  the full subcategory `FlFrComplex n` of collapsible framed complexes (compare DD Notn 1.169).
 * Checks: a point, and the framed `1`-simplex, collapsing onto a point.
 -/
 
@@ -74,7 +75,7 @@ lemma range_pair (u w : V) : Set.range ![u, w] = {u, w} := by
   simp only [Matrix.range_cons, Matrix.range_empty, Set.union_empty, Set.mem_union,
     Set.mem_singleton_iff, Set.mem_insert_iff]
 
-/-- An **admissible `1`-simplex** `u → w` (DD Term 1.2.24, the link of the `1`-simplex is the
+/-- An **admissible `1`-simplex** `u → w` (the link of the `1`-simplex is the
 intersection of the links of its ends): a set of vertices avoiding `u` and `w`, which spans a
 simplex together with `u` and together with `w`, spans one together with both. -/
 def Admissible (u w : V) : Prop :=
@@ -90,10 +91,10 @@ variable {V : Type u} {W : Type v} {K : OrdComplex V} {n : ℕ} (F : Framing K n
 /-- Every frame label is at most `k`. -/
 def IsBelow (k : Fin n) : Prop := ∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]), F.lab h ≤ k
 
-/-- The **highest frame number** is `k`. -/
+/-- The **top frame label** is `k`. -/
 def HasTop (k : Fin n) : Prop := F.IsBelow k ∧ ∃ (a b : V) (h : K.IsSimplex ![a, b]), F.lab h = k
 
-/-- **A highest frame vector of a simplex is a spine vector.** -/
+/-- **A final frame vector of a simplex is a spine vector.** -/
 theorem succ_of_top {k : Fin n} (hk : F.IsBelow k) {m : ℕ} {x : Fin (m + 1) → V}
     (hx : K.IsSimplex x) {a b : Fin (m + 1)} (h : a < b)
     (e : F.lab (K.isSimplex_pair hx h) = k) : b.val = a.val + 1 := by
@@ -172,7 +173,7 @@ structure IsCollapse (K : OrdComplex V) (L : OrdComplex W) (q : V → W) (u w : 
   isSimplex_iff : ∀ {l : ℕ} (y : Fin (l + 1) → W),
     L.IsSimplex y ↔ Function.Injective y ∧ ∃ x, K.IsSimplex x ∧ q ∘ x = y
 
-/-- A **framed elementary collapse**: an elementary collapse of a highest frame vector. -/
+/-- A **framed elementary collapse**: an elementary collapse of a final frame vector. -/
 structure IsFramedCollapse {K : OrdComplex V} (F : Framing K n) (k : Fin n) (L : OrdComplex W)
     (q : V → W) (u w : V) : Prop extends IsCollapse K L q u w where
   below : F.IsBelow k
@@ -296,7 +297,7 @@ theorem isMap_framing : F.IsMap hc.framing q := by
     rw [hl]
     exact hyi.ne h'
 
-/-- **Framed elementary collapses are framed maps** (DD Lemma 1.2.29): there is a unique framing of
+/-- **Framed elementary collapses are framed maps**: there is a unique framing of
 the quotient for which the collapse is a framed map. -/
 theorem existsUnique_framing : ∃! G : Framing L n, F.IsMap G q := by
   refine ⟨hc.framing, hc.isMap_framing, fun G hG => G.ext' fun y hy => ?_⟩
@@ -452,7 +453,7 @@ lemma eq_of_cross {m : ℕ} {x x' : Fin (m + 1) → V} (hx : K.IsSimplex x) (hx'
 
 end Contract
 
-/-- **Every admissible highest frame vector has a framed elementary collapse**: the ordering of the
+/-- **Every admissible final frame vector has a framed elementary collapse**: the ordering of the
 complex descends to the quotient. -/
 theorem exists_isFramedCollapse {K : OrdComplex V} (F : Framing K n) {k : Fin n} (hk : F.IsBelow k)
     {u w : V} (he : K.IsSimplex ![u, w]) (hl : F.lab he = k) (ha : K.Admissible u w) :
@@ -534,7 +535,8 @@ def FlowUnique {K : OrdComplex V} (F : Framing K n) (k : Fin n) : Prop :=
     (∀ z z', IsPosSpacer F k y z → IsPosSpacer F k y z' → z = z') ∧
     (∀ z z', IsNegSpacer F k y z → IsNegSpacer F k y z' → z = z')
 
-/-- **Framed collapsible complexes** (DD Def 1.2.31): a point, or, for the highest frame number
+/-- **Framed collapsible complexes** (our combinatorial counterpart of DD's flat framings,
+Def 1.168): a point, or, for the top frame label
 `k`, a framed `k`-collapse onto a framed collapsible complex all of whose labels are below `k`,
 with flow existence and flow uniqueness. -/
 inductive IsCollapsible {n : ℕ} : {V : Type u} → {K : OrdComplex V} → Framing K n → Prop
@@ -547,7 +549,7 @@ inductive IsCollapsible {n : ℕ} : {V : Type u} → {K : OrdComplex V} → Fram
 
 open CategoryTheory
 
-/-- **The category of collapsible `n`-framed simplicial complexes** (DD Notn 1.2.34), a full
+/-- **The category of collapsible `n`-framed simplicial complexes** (compare DD Notn 1.169), a full
 subcategory of framed simplicial complexes. -/
 abbrev FlFrComplex (n : ℕ) : Type (u + 1) :=
   ObjectProperty.FullSubcategory fun X : FrComplex.{u} n => IsCollapsible X.F

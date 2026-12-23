@@ -5,15 +5,15 @@ public import FCT.Realization.Catchment
 /-!
 # Radial interpolation of cut systems over `|Δ P|`
 
-The analytic core of the bundle isomorphism for essential injectivity (Dorn–Douglas, *Framed
-combinatorial topology*, Constr 4.2.35 and Prop 4.2.26, AMS numbering).
+The analytic core of the bundle isomorphism for conservativity (Dorn–Douglas, *Framed
+combinatorial topology*, Constr 4.92 and Prop 4.86, arXiv:2112.14700).
 
 A **cut pair** `D : CutPair P` is two systems of cuts `f` and `g` over the dual cells of the cells
 of a lower set `A ⊆ P`, so over the open subspace `cellsOf A` of `|Δ P|` (the base): over the
 dual cell of `z ∈ A` there are `n z` strictly increasing cuts.  The cuts `f` extend continuously
 to the closed dual cell `spanned (Ici z)` within the base, the cuts `g` to all of it, and they
 land on cuts of the boundary cells in the base, **with the same index for `f` and for `g`**
-(`CutPair.land`).  This is what the fundamental trusses of two 1-mesh bundles over a cellular
+(`CutPair.land`).  This is what the entrance path trusses of two 1-mesh bundles over a cellular
 base see; for closed bundles over a compact base, `A` is everything.
 
 `CutPair.K z x` is a fibre map over a point `x` of the dual cell of `z` taking the `f`-cuts to the
@@ -24,13 +24,13 @@ in relative coordinates `s`,
 where `w` is the radial projection of `x` to the link and `Δg_j(w)` the length of the limit of
 the interval over `w`.  Near the link (`x_z → 0`) this is the map over `w` read in relative
 coordinates, when the limit interval is nondegenerate; it degenerates to the linear map exactly
-when the limit interval collapses.  This replaces the catchment areas and regular contours of the
+when the limit interval collapses.  This replaces the critical regions and regular contours of the
 book: the weight `Δg_j(w)` vanishes precisely off the regular contour.
 
 Over a partial base, `x_z` is replaced by the collar weight `CutPair.cw z x =
 x_z / (ν(w) (1 - x_z) + x_z)`, where `ν(w)` (`CutPair.nu`) is the total coordinate of `w` on the
 cells of the base.  It is `x_z` when the base is everything, and `1`, so the map is linear, where
-`w` leaves the base: the book's catchment areas (Constr 4.2.32) are only taken for boundary cells
+`w` leaves the base: the book's critical regions (Constr 4.90) are only taken for boundary cells
 in the base.  Only `g` needs to be bounded near the cells off the base.
 
 * `CutPair.G x = K (leastVertex x) x`, **`CutPair.G_cut`** (cuts go to cuts),
@@ -282,7 +282,7 @@ def nu [Fintype P] (w : OrdReal P) : ℝ := ∑ a ∈ Finset.univ.filter (· ∈
 /-- **The collar weight** of `x` over the dual cell of `z`: the collar coordinate `x_z`, rescaled
 by the weight of the base at the radial projection `w` of `x`.  It is `x_z` when the base is
 everything, and `1` when `w` lies off the base (where the book interpolates linearly, outside
-the catchment areas of cells of the base, Constr 4.2.32). -/
+the critical regions of cells of the base, Constr 4.90). -/
 def cw [Fintype P] (z : P) (x : OrdReal P) : ℝ :=
   coords x z / (D.nu (catchProj' z x) * (1 - coords x z) + coords x z)
 

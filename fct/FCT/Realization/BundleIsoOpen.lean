@@ -3,14 +3,15 @@ module
 public import FCT.Realization.EquivalenceOpen
 
 /-!
-# The bundle isomorphism of essential injectivity, open case, one stage
+# The bundle isomorphism of conservativity, open case, one stage
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.26 (essential
-injectivity for 1-mesh bundles) for open 1-mesh bundles with singular limits over a base with a
-cellular model, by the reduction to closed bundles (Obs 4.2.27), and the case `n = 1` of essential
-injectivity of `ETrs` on open meshes.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Prop 4.86 (isomorphisms
+between constructible 1-mesh bundles) for open 1-mesh bundles with singular limits over a base with
+a cellular model, by the reduction to closed bundles through fibrewise compactification (Constr
+4.36, as DD indicates after Prop 4.86), and the case `n = 1` of conservativity of `ETrs` on open
+meshes.
 
-* **`FCT.Mesh.MeshFamily.IsoOver.ht_eq_gen`**: isomorphisms of fundamental 1-truss bundles keep
+* **`FCT.Mesh.MeshFamily.IsoOver.ht_eq_gen`**: isomorphisms of entrance path 1-truss bundles keep
   heights, for any families whose fibre minima agree; for open bundles they send the sheet `(s, k)`
   to `(lab s, k)` and keep numbers of cuts (`isoOver_val_open`, `ncut_eq_of_isoOver_open`), so
   they give landing data (`LandData.of_isoOver_open`).
@@ -19,7 +20,7 @@ injectivity of `ETrs` on open meshes.
 * `MeshFamily.kappaOpenStrat`: the bundle isomorphism of the compactifications restricts to the
   open total spaces, since it keeps heights. `kappaOpenHom`, `kappaOpenInvHom`, and
 * **`MeshFamily.exists_hom_of_isoOver_open`**: open 1-mesh bundles with singular limits whose
-  fundamental 1-truss bundles are isomorphic over a stratified homeomorphism of bases, the target
+  entrance path 1-truss bundles are isomorphic over a stratified homeomorphism of bases, the target
   base having a cellular model, are isomorphic over it.
 * **`FCT.Mesh.etrsEssInjOpen_one`**: `ETrsEssInjOpen 1`.
 -/
@@ -59,7 +60,7 @@ lemma eq_self_of_strictMonoOn_Icc {ψ : ℕ → ℕ} {a b b' : ℕ} (hmono : Str
 
 namespace MeshFamily
 
-/-! ### Isomorphisms of general fundamental 1-truss bundles keep heights -/
+/-! ### Isomorphisms of general entrance path 1-truss bundles keep heights -/
 
 section HtEqGen
 
@@ -76,7 +77,7 @@ def isoFibGen (c : (F.fundBundleGen hF).IsoOver (F'.fundBundleGen hF') α) {x : 
     change F'.fproj _ = _ at this
     rw [this]; exact congrArg α e.2⟩
 
-/-- **Isomorphisms of fundamental 1-truss bundles keep heights**, for families whose lowest
+/-- **Isomorphisms of entrance path 1-truss bundles keep heights**, for families whose lowest
 heights agree over corresponding strata; then the highest heights agree too. -/
 theorem IsoOver.ht_eq_gen (c : (F.fundBundleGen hF).IsoOver (F'.fundBundleGen hF') α)
     {x : FPos τ} (hmin : F'.minH (α x).1 = F.minH x.1) (e : F.Fib x) :
@@ -298,7 +299,7 @@ lemma ncut_eq_of_isoOver_open (x : X) : F'.ncut (τ' (h.toHomeomorph x)) = F.ncu
   omega
 
 include hO hO' hΦ hΦ' c in
-/-- The landing data of an isomorphism of fundamental 1-truss bundles of open bundles with
+/-- The landing data of an isomorphism of entrance path 1-truss bundles of open bundles with
 singular limits. -/
 lemma LandData.of_isoOver_open (hL : F.HasSingularLimits) (hL' : F'.HasSingularLimits) :
     LandData F F' h :=
@@ -448,8 +449,8 @@ lemma kappaOpenStrat_symm_fst (q' : F'.total) :
     ((kappaOpenStrat hO hO' hL hL' h L M).toHomeomorph.symm q').1.1 = h.toHomeomorph.symm q'.1.1 :=
   kappaStrat_symm_fst _ _ _ _ _ _
 
-/-- **The bundle isomorphism of open bundles** (DD Constr 4.2.35 through Obs 4.2.27, over a
-cellular base) as a map of 1-mesh bundles. -/
+/-- **The bundle isomorphism of open bundles** (DD Constr 4.92 through fibrewise compactification,
+over a cellular base) as a map of 1-mesh bundles. -/
 def kappaOpenHom : Hom F F' h.toStratMap where
   toStratMap := (kappaOpenStrat hO hO' hL hL' h L M).toStratMap
   fst _ := rfl
@@ -486,9 +487,9 @@ lemma kappaOpenHom_kappaOpenInvHom (q' : F'.total) :
 
 variable [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] in
 include hO hO' hL hL' M in
-/-- **Essential injectivity for open 1-mesh bundles over a cellular base** (DD Prop 4.2.26 through
-Obs 4.2.27): open 1-mesh bundles with singular limits over stratified homeomorphic bases, the
-second with a cellular model, whose fundamental 1-truss bundles are isomorphic over the
+/-- **Conservativity for open 1-mesh bundles over a cellular base** (DD Prop 4.86, through
+fibrewise compactification): open 1-mesh bundles with singular limits over stratified homeomorphic bases, the
+second with a cellular model, whose entrance path 1-truss bundles are isomorphic over the
 homeomorphism, are isomorphic over it, by mutually inverse maps of 1-mesh bundles. -/
 theorem exists_hom_of_isoOver_open (hΦ : F.IsFund) (hΦ' : F'.IsFund)
     (c : (F.fundBundleGen hΦ).IsoOver (F'.fundBundleGen hΦ') h.fposIso) :
@@ -503,10 +504,10 @@ end KappaOpen
 
 end MeshFamily
 
-/-! ### Essential injectivity for open 1-meshes -/
+/-! ### Conservativity for open 1-meshes -/
 
-/-- **Essential injectivity of `ETrs` for open 1-meshes** (DD Prop 4.2.22, open case, `n = 1`):
-open 1-meshes with singular limits and isomorphic fundamental trusses are isomorphic. -/
+/-- **Conservativity of `ETrs` for open 1-meshes** (DD Prop 4.83, open case, `n = 1`):
+open 1-meshes with singular limits and isomorphic entrance path trusses are isomorphic. -/
 theorem etrsEssInjOpen_one : ETrsEssInjOpen 1 := by
   rintro ⟨F, T⟩ ⟨F', T'⟩ ⟨hF, _⟩ ⟨hF', _⟩ ⟨hL, _⟩ ⟨hL', _⟩ hI
   have hΦ := MeshFamily.isFund_of_isOpenBundle hF hL

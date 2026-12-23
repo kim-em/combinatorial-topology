@@ -6,7 +6,7 @@ public import FCT.Truss.TrsConc
 /-!
 # Duality of bundle maps and of concordance categories
 
-Dorn–Douglas, *Framed combinatorial topology*, Constr 2.1.107 and 2.1.108
+Dorn–Douglas, *Framed combinatorial topology*, Defs 2.80, 2.82, 2.83 and Obs 2.84
 (`docs/ReferenceResults.md` row `BU7`).
 
 * **`Bundle.Hom.dual`**: a map of 1-truss bundles over `B` dualises to a map of the dual bundles
@@ -16,8 +16,9 @@ Dorn–Douglas, *Framed combinatorial topology*, Constr 2.1.107 and 2.1.108
   coarsenings with fibrewise regular-to-singular surjections (degeneracies).
 * `TBord.dualEquivalence : TBord ≌ TBordᵒᵖ`, packaging `TBord.dualFunctor` and
   `TBord.dualDualIso`.
-* **`TrsConc₁.dualEquivalence : TrsConc₁ B ≌ (TrsConc₁ Bᵒᵈ)ᵒᵖ`** (DD Constr 2.1.108,
-  `TrsConc_1(B) ≃ TrsConc_1(Bᵒᵖ)ᵒᵖ`): built through the classification `TrsConc₁ B ≌ (B ⥤ TBord)`
+* **`TrsConc₁.dualEquivalence : TrsConc₁ B ≌ (TrsConc₁ Bᵒᵈ)ᵒᵖ`** (DD Def 2.83 and Obs 2.84,
+  `TrsConc_1(B) ≃ TrsConc_1(Bᵒᵖ)ᵒᵖ`; Obs 2.84 prints `TrsConc_1(B)ᵒᵖ` on the right, but the dual
+  of a concordance lives over the reversed base): built through the classification `TrsConc₁ B ≌ (B ⥤ TBord)`
   (BU3), duality of `TBord`, and `Bᵒᵖ ≌ Bᵒᵈ`, not by dualising concordances directly.
 -/
 
@@ -36,7 +37,7 @@ variable {B : Type u} [PartialOrder B] {E E' E'' : Type u} [PartialOrder E] [Par
 
 namespace Hom
 
-/-- **The dual of a bundle map** (DD Constr 2.1.107): the same function, between the dual
+/-- **The dual of a bundle map** (DD Def 2.82): the same function, between the dual
 bundles. -/
 def dual (c : Hom p p') : Hom p.dual p'.dual where
   toFun := c.toFun.dual
@@ -97,7 +98,7 @@ end TBord
 
 namespace TrsConc₁
 
-/-- **Duality of concordance categories** (DD Constr 2.1.108):
+/-- **Duality of concordance categories** (DD Def 2.83, Obs 2.84):
 `TrsConc_1(B) ≌ TrsConc_1(Bᵒᵖ)ᵒᵖ`, through the classification `TrsConc₁ B ≌ (B ⥤ TBord)`. -/
 noncomputable def dualEquivalence (B : Type u) [PartialOrder B] :
     TrsConc₁ B ≌ (TrsConc₁ Bᵒᵈ)ᵒᵖ :=

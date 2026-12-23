@@ -7,25 +7,25 @@ public import Mathlib.CategoryTheory.EssentialImage
 /-!
 # Frames and proframes on simplices: gradient and integral
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering).  An **`n`-embedded frame** of the
-standard simplex `[m]` (Def 1.1.40) is an injective labelling of its spine vectors `i → i + 1` by
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700).  An **`n`-embedded frame** of the
+standard simplex `[m]` (Def 1.36) is an injective labelling of its spine vectors `i → i + 1` by
 the numerals `1, …, n`; the label of an arbitrary vector `a → b` is the least label of its
-component spine vectors (Constr 1.1.55).  A **framed map** (Def 1.1.64) is a simplicial map that,
+component spine vectors (Constr 1.52).  A **framed map** (Def 1.62) is a simplicial map that,
 on every vector it does not degenerate, preserves the label.
 
-An **`n`-embedded proframe** of `[m]` (Def 3.2.5) is a tower
+An **`n`-embedded proframe** of `[m]` (Def 1.82) is a tower
 `[m] = [m_n] → [m_{n-1}] → ⋯ → [m_0] = [0]` of surjective simplicial maps, each lowering the
 dimension by at most one.  A surjective monotone self-map of `[k]` is the identity, and a surjective
 monotone map `[k + 1] → [k]` is a degeneracy `σ_j` for a unique `j` (`surjective_eq_id`,
 `existsUnique_predAbove`), so a proframe is the list of its steps (`Proframe`): `keep` (the
 identity) or `coll j` (the degeneracy collapsing the spine vector `j → j + 1`).  A **proframed map**
-(Def 3.2.11) is a ladder of simplicial maps commuting with the projections (`IsLadder`) which, on
+(Def 1.97) is a ladder of simplicial maps commuting with the projections (`IsLadder`) which, on
 every vector of the top simplex, preserves the step at which it becomes constant or degenerates it.
 
-The gradient frame (Def 3.2.15) labels a spine vector by the step of the tower that collapses it,
-and the integral proframe (Def 3.2.16, Constr 3.2.17) collapses the spine vectors in decreasing
+The gradient frame (Term 1.107) labels a spine vector by the step of the tower that collapses it,
+and the integral proframe (Term 1.108, Constr 1.109) collapses the spine vectors in decreasing
 order of their labels.  The main results are the correspondence of frames and proframes on
-simplices (Obs 3.2.23, with Term 3.2.22):
+simplices (Cor 1.120, with Term 1.117):
 
 * **`Proframe.gradEquiv`**: the gradient is a bijection from `n`-embedded proframes of `[m]` to
   `n`-embedded frames of `[m]`, with inverse the integral (`Proframe.grad_int`,
@@ -642,7 +642,7 @@ instance (n : ℕ) : (gradFunctor n).EssSurj :=
 
 instance (n : ℕ) : (gradFunctor n).IsEquivalence where
 
-/-- **The correspondence of frames and proframes** (DD Obs 3.2.23): the gradient is an equivalence
+/-- **The correspondence of frames and proframes** (DD Cor 1.120): the gradient is an equivalence
 of the categories of `n`-embedded proframed and framed simplices, with the integral as inverse on
 objects. -/
 def gradEquivalence (n : ℕ) : ProframedSimplex n ≌ FramedSimplex n :=

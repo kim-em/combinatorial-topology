@@ -4,9 +4,9 @@ public import FCT.Truss.Composition
 public import Mathlib.Data.Set.Finite.Lemmas
 
 /-!
-# Bordisms are singular maps (DD Lemma 2.1.53)
+# Bordisms are singular maps (DD Lemma 2.51)
 
-Dorn–Douglas, *Framed combinatorial topology*, Lemma 2.1.53 (singular
+Dorn–Douglas, *Framed combinatorial topology*, Lemma 2.51 (singular
 determined case; `docs/ReferenceResults.md` row `BD4`): a frame-monotone map of singular elements
 `f : sing X → sing Y` that preserves singular endpoints is the singular map of a unique bordism
 `X ⇸ Y`.  `FCT.Truss.Determination` proves uniqueness; this file proves existence for **all**
@@ -23,11 +23,11 @@ conditions.
 * `SingMap X Y`: frame-monotone maps `sing X → sing Y` preserving the lower and upper singular
   endpoints (DD's "preserves singular endpoints").
 * `Bordism.toSingMap`: the singular map of a bordism is a `SingMap` (monotonicity from
-  bimonotonicity, endpoints from DD Obs 2.1.50, `Bordism.sing_lower`, `Bordism.sing_upper`).
-* `SingMap.rel`, `SingMap.isBordism_rel`, `SingMap.toBordism`: **DD Lemma 2.1.53, existence**.
-* **`Bordism.singEquiv : Bordism X Y ≃ SingMap X Y`**: DD Lemma 2.1.53, both halves.
+  bimonotonicity, endpoints from DD Lemma 2.50, `Bordism.sing_lower`, `Bordism.sing_upper`).
+* `SingMap.rel`, `SingMap.isBordism_rel`, `SingMap.toBordism`: **DD Lemma 2.51, existence**.
+* **`Bordism.singEquiv : Bordism X Y ≃ SingMap X Y`**: DD Lemma 2.51, both halves.
 * `Tests.not_exists_bordism_sing_eq_zigF`: monotonicity cannot be dropped (an erratum to
-  DD Lemma 2.1.53, which asks only for a function preserving singular endpoints).
+  DD Lemma 2.51, which asks only for a function preserving singular endpoints).
 -/
 
 @[expose] public section
@@ -100,7 +100,7 @@ end OneTrussStr
 
 open OneTrussStr
 
-/-- A **singular map** `X → Y` (DD Lemma 2.1.53): a frame-monotone map of singular elements that
+/-- A **singular map** `X → Y` (DD Lemma 2.51): a frame-monotone map of singular elements that
 preserves singular endpoints, that is, sends a singular frame-least (frame-largest) element of `X`
 to a frame-least (frame-largest) element of `Y`. -/
 @[ext] structure SingMap (X : OneTrussStr T) (Y : OneTrussStr S) where
@@ -124,7 +124,7 @@ theorem sing_mono (s t : {a // X.dim a = 0}) (h : X.FLE s.1 t.1) :
     · exact (B.isBordism.bimono (X.fLT_of_fLE_of_ne h e) h' (B.rel_sing s) (B.rel_sing t)).elim
   · exact h'
 
-/-- **DD Obs 2.1.50 (lower endpoints).**  A bordism sends a singular lower endpoint to the lower
+/-- **DD Lemma 2.50 (lower endpoints).**  A bordism sends a singular lower endpoint to the lower
 endpoint. -/
 theorem sing_lower (s : {a // X.dim a = 0}) (hs : ∀ t, X.FLE s.1 t) (t : S) :
     Y.FLE (B.sing s).1 t := by
@@ -141,7 +141,7 @@ theorem sing_lower (s : {a // X.dim a = 0}) (hs : ∀ t, X.FLE s.1 t) (t : S) :
     · exact B.isBordism.bimono (X.fLT_of_fLE_of_ne (hs a) e) h (B.rel_sing s) ha
   · exact h
 
-/-- **DD Obs 2.1.50 (upper endpoints).** -/
+/-- **DD Lemma 2.50 (upper endpoints).** -/
 theorem sing_upper (s : {a // X.dim a = 0}) (hs : ∀ t, X.FLE t s.1) (t : S) :
     Y.FLE t (B.sing s).1 := by
   obtain ⟨y, hy⟩ := Y.exists_fMax
@@ -166,7 +166,7 @@ namespace SingMap
 
 variable (f : SingMap X Y)
 
-/-- **The bordism of a singular map** (proof of DD Lemma 2.1.53): a singular `a` is related to
+/-- **The bordism of a singular map** (proof of DD Lemma 2.51): a singular `a` is related to
 `f a`, a regular `a` to the `b` separating the images of the singular elements below and above
 `a`. -/
 def rel (a : T) (b : S) : Prop :=
@@ -190,7 +190,7 @@ lemma rel_sing {a : T} (ha : X.dim a = 0) {b : S} (h : f.rel a b) :
   · rfl
   · exact (dim_zero_ne_one ha h1).elim
 
-/-- **DD Lemma 2.1.53, existence.**  The relation of a singular map is a bordism. -/
+/-- **DD Lemma 2.51, existence.**  The relation of a singular map is a bordism. -/
 theorem isBordism_rel : IsBordism X Y f.rel where
   nonempty := by
     obtain ⟨a⟩ := X.nonempty
@@ -304,7 +304,7 @@ noncomputable def toBordism : Bordism X Y where
 
 end SingMap
 
-/-- **DD Lemma 2.1.53**: bordisms `X ⇸ Y` are exactly the singular maps, for all 1-trusses. -/
+/-- **DD Lemma 2.51**: bordisms `X ⇸ Y` are exactly the singular maps, for all 1-trusses. -/
 noncomputable def Bordism.singEquiv : Bordism X Y ≃ SingMap X Y where
   toFun B := B.toSingMap
   invFun f := f.toBordism
@@ -316,9 +316,9 @@ noncomputable def Bordism.singEquiv : Bordism X Y ≃ SingMap X Y where
 
 /-! ### Erratum: the singular-determined case needs a monotone map
 
-Dorn–Douglas, *Framed combinatorial topology*, Lemma 2.1.53 (singular-determined case) asks
+Dorn–Douglas, *Framed combinatorial topology*, Lemma 2.51 (singular-determined case) asks
 only for a *function* `sing T → sing S` preserving singular endpoints in the sense of
-Term 2.1.52. Our `SingMap` also asks for frame-monotonicity, and it is needed: the singular
+the text before that lemma. Our `SingMap` also asks for frame-monotonicity, and it is needed: the singular
 map of a bordism is monotone by bimonotonicity (`Bordism.sing_mono`). Below, `T` is the closed
 1-truss `𝕋(7, 0)` with singular elements `s₀ ≺ s₂ ≺ s₄ ≺ s₆`, `S` is `𝕋(3, 0)` with singular
 elements `t₀ ≺ t₂`, and `f = (t₀, t₂, t₀, t₂)`. It preserves singular endpoints but is the singular
@@ -359,7 +359,7 @@ theorem not_zigF_mono :
       (str 7 0).FLE s.1 t.1 → (str 3 0).FLE (zigF s).1 (zigF t).1 := by
   decide
 
-/-- **DD Lemma 2.1.53 fails for non-monotone functions.** No bordism `𝕋(7, 0) ⇸ 𝕋(3, 0)`
+/-- **DD Lemma 2.51 fails for non-monotone functions.** No bordism `𝕋(7, 0) ⇸ 𝕋(3, 0)`
 relates every singular `a` to `f a`: `s₂ ↦ t₂` and `s₄ ↦ t₀` cross, against bimonotonicity. -/
 theorem not_isBordism_zigSing (R : Coord 7 0 → Coord 3 0 → Prop)
     (hR : ∀ a, (str 7 0).dim a = 0 → R a (zigSing a)) : ¬ IsBordism (str 7 0) (str 3 0) R :=
@@ -374,7 +374,7 @@ theorem not_exists_bordism_sing_eq_zigF :
   exact not_isBordism_zigSing B.rel (fun a ha => by simpa [hB, zigF] using B.rel_sing ⟨a, ha⟩)
     B.isBordism
 
-/-- The relation of the book's proof of Lemma 2.1.53 for `f`: a singular `a` relates to `f a`, a
+/-- The relation of the book's proof of Lemma 2.51 for `f`: a singular `a` relates to `f a`, a
 regular `a` (whose neighbours `a - 1`, `a + 1` both exist, `T` being closed) to the `b` with
 `f (a - 1) ≼ b ≼ f (a + 1)`. -/
 def zigBookRel (a : Coord 7 0) (b : Coord 3 0) : Prop :=

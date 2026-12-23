@@ -16,5 +16,4 @@ public import FCT.Mesh.MixedCells
 public import FCT.Mesh.MixedReal
 public import FCT.Mesh.MixedTests
 
-/-! Meshes: framed stratified realizations (Dorn–Douglas, *Framed combinatorial topology*,
-Chapter 4, AMS numbering). -/
+/-! Meshes (Dorn–Douglas, *Framed combinatorial topology*, arXiv:2112.14700, Chapter 4). -/

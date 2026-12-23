@@ -5,8 +5,8 @@ public import FCT.Geometry.IntegralMaps
 /-!
 # Face maps of truss blocks and framed regular cells
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §2.3 and §3.1.  The face maps of
-truss blocks are their injective singular maps; on the cell side they are the injective axel maps
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §2.3 and Ch. 3.  The face maps of
+truss blocks are their injective singular maps; on the cell side they are the injective final-vector maps
 of framed regular cells.  This module shows that they are framed embeddings, and that blocks and
 cells are rigid.
 
@@ -21,9 +21,9 @@ cells are rigid.
 * **`STower.IsSingMap.eq_self`** (rigidity of blocks): an injective singular self-map of a block
   is the identity.
 * **`FrCellComplex.isSimplex_iff_of_injective`**, **`FrCellComplex.lab_eq_of_injective`**: an
-  injective axel map of framed regular cells preserves and reflects simplices and preserves
+  injective final-vector map of framed regular cells preserves and reflects simplices and preserves
   labels.  It is transported from blocks along `FrCellComplex.exists_framedBlock`.
-* **`FrCellComplex.eq_id_of_injective`** (rigidity of framed regular cells): an injective axel
+* **`FrCellComplex.eq_id_of_injective`** (rigidity of framed regular cells): an injective final-vector
   self-map of a framed regular cell is the identity.
 * `IsCellularMap.le_iff_of_injOn`: a cellular map injective on a closed cell reflects the order
   there.
@@ -210,7 +210,7 @@ open FCT.Truss
 
 variable {n : ℕ} {C D : FrCellComplex.{u} n}
 
-/-- An injective axel map of framed regular cells, read on integral blocks. -/
+/-- An injective final-vector map of framed regular cells, read on translated blocks. -/
 lemma exists_blocks_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
     (hf : IsAxelMap f) (hinj : Function.Injective f) :
     ∃ (F : PartOrd.{u}) (T : STower (PartOrd.of PUnit.{u + 1}) n F) (hT : T.IsBlock)
@@ -234,7 +234,7 @@ lemma exists_blocks_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.
   refine ⟨F, T, hT, e, F', T', hT', e', _, fun x => e'.apply_symm_apply _, hs,
     fun x y h => e.injective (hinj (e'.symm.injective h)), hK, hK', hlab, hlab'⟩
 
-/-- **Injective axel maps of framed regular cells preserve and reflect simplices.** -/
+/-- **Injective final-vector maps of framed regular cells preserve and reflect simplices.** -/
 theorem isSimplex_iff_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
     (hf : IsAxelMap f) (hinj : Function.Injective f) {k : ℕ} (x : Fin (k + 1) → C.X) :
     D.K.IsSimplex (f ∘ x) ↔ C.K.IsSimplex x := by
@@ -244,7 +244,7 @@ theorem isSimplex_iff_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → 
   have h₂ : x = e ∘ (e.symm ∘ x) := funext fun i => by simp
   rw [h₁, ← hK', hs.isSimplex_iff hT.1 hT'.1 hT.2 hginj, hK, ← h₂]
 
-/-- **Injective axel maps of framed regular cells preserve labels.** -/
+/-- **Injective final-vector maps of framed regular cells preserve labels.** -/
 theorem lab_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
     (hf : IsAxelMap f) (hinj : Function.Injective f) {a b : C.X} (h : C.K.IsSimplex ![a, b])
     (h' : D.K.IsSimplex ![f a, f b]) : D.F.lab h' = C.F.lab h := by
@@ -265,7 +265,7 @@ theorem lab_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
     hlab hx hc]
   exact (C.F.lab_congr h (e.apply_symm_apply a).symm (e.apply_symm_apply b).symm).symm
 
-/-- **Framed regular cells are rigid**: an injective axel self-map of a framed regular cell is the
+/-- **Framed regular cells are rigid**: an injective final-vector self-map of a framed regular cell is the
 identity. -/
 theorem eq_id_of_injective (hC : C.IsCell) {f : C.X → C.X} (hf : IsAxelMap (C := C) (D := C) f)
     (hinj : Function.Injective f) (x : C.X) : f x = x := by

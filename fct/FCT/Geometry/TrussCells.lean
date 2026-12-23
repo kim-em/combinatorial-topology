@@ -5,9 +5,9 @@ public import FCT.Geometry.TrussCollapsible
 /-!
 # Closed truss cells are framed regular cells
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §1.3 and §3.3.  The gradient cell
-functor (Constr 3.3.17) sends a closed truss over a point to a framed regular cell complex
-(Def 1.3.34): its top poset with the gradient framing.  Besides PL cellularity
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.3 and §3.2.  The proframed complex translation
+functor (Constr 3.33) sends a closed truss over a point to a framed regular cell complex
+(Def 1.251): its top poset with the gradient framing.  Besides PL cellularity
 (`STower.isPLCellular`) this needs the restriction of the gradient framing to every closed cell
 `Ici x` to be collapsible.  The restriction is again the gradient framing of a tower of linear
 steps, between the closed cells `Ici x` and `Ici (proj x)`.
@@ -290,8 +290,8 @@ theorem isCollapsible_induce_Ici : {n : ℕ} → {F : PartOrd.{u}} → (T : STow
     · rw [Framing.lab_map]
       exact e.strictMono (Fin.castSucc_lt_last _)
 
-/-- **A fibrewise closed truss over a point is a framed regular cell complex** (DD Def 1.3.34,
-Constr 3.3.17 on objects): its top poset, PL cellular by DD Lemma 3.3.23, with the gradient
+/-- **A fibrewise closed truss over a point is a framed regular cell complex** (DD Def 1.251,
+Constr 3.33 on objects): its top poset, PL cellular by DD Lemma 3.27, with the gradient
 framing of its ordered nerve, collapsible on every closed cell. -/
 def toFrCellComplex {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (hT : T.IsFibClosed) :
     FrCellComplex.{u} n where
@@ -306,7 +306,7 @@ def toFrCellComplex {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (hT : T.IsFib
       CTower.lab_gradFraming]
     rfl
 
-/-- **The framed cell complex of a fibrewise closed truss over a point is collapsible.** -/
+/-- **The framed regular cell complex of a fibrewise closed truss over a point is collapsible.** -/
 theorem isCollapsible_toFrCellComplex {n : ℕ} {F : PartOrd.{u}} (T : STower B n F)
     (hT : T.IsFibClosed) [Nonempty F] : (toFrCellComplex T hT).IsCollapsible :=
   isCollapsible_gradFraming T hT

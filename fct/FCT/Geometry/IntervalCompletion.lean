@@ -11,7 +11,7 @@ The fibrewise step of cubical completion (Wei's transfer thesis, Construction 3.
 Appendix A.15; `docs/ReferenceResults.md` row GE2): a 1-truss `X` is completed to a closed 1-truss
 `X.cpl` by adding a singular frame endpoint on each side where the frame end of `X` is regular.  A
 bordism `X ⇸ Y` extends uniquely to a bordism `X.cpl ⇸ Y.cpl` that sends new endpoints to
-endpoints; by singular determination (DD Lemma 2.1.53, `FCT.Truss.SingMap`) it is the bordism of the
+endpoints; by singular determination (DD Lemma 2.51, `FCT.Truss.SingMap`) it is the bordism of the
 extended singular map.
 
 ## Main declarations

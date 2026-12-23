@@ -3,44 +3,44 @@ module
 public import FCT.Geometry.IntegralFraming
 
 /-!
-# Integral truss maps of axel maps
+# Truss translation maps of final-vector maps
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.1 and §3.3.  An axel map
-between the gradient framed cell complexes of two closed trusses over a point is the top map of a
-singular map of trusses (Constr 3.3.28, for axel maps).  So the cell gradient functor is full, and
-on blocks it is an equivalence onto framed regular cells (Thm 3.1.1).
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Ch. 3 and §3.2.  A final-vector map
+between the gradient framed regular cell complexes of two closed trusses over a point is the top map of a
+singular map of trusses (Constr 3.31, for final-vector maps).  So the proframed complex translation functor is full, and
+on blocks it is an equivalence onto framed regular cells (Thm 3.1).
 
 The proof is an induction on the dimension, one bundle at a time.
 
-* **Frame monotonicity.**  Two consecutive elements of a fibre of the top bundle span an axel
-  vector of the regular one, with the top label.  An axel map collapses it, or sends it to a
+* **Frame monotonicity.**  Two consecutive elements of a fibre of the top bundle span a final frame
+  vector of the regular one, with the top label.  A final-vector map collapses it, or sends it to a
   vector with the top label, which lies in a fibre and is oriented by the fibre frame order.  So
   fibres go to fibres, frame-monotonically (`hfle` in the proof).
 * **The base map** `a` is read off on fibres.  It is cellular since `f` is.
 * **Singular elements go to singular elements**, by induction from the top of the poset.  The
-  axel of a singular element has a label below the top one.  If `f` keeps it, the image is not
-  regular, since the axel label of a regular element is the top one.  If `f` collapses it, `f x`
-  is the image of an axel partner above `x`, singular by induction.  A point goes to a point by
+  final frame vectors of a singular element have a label below the top one.  If `f` keeps them, the image is not
+  regular, since the final frame label of a regular element is the top one.  If `f` collapses them, `f x`
+  is the image of a final-vector partner above `x`, singular by induction.  A point goes to a point by
   cellularity.
-* **The base map is an axel map.**  The axel of a base element `z` lifts to the axel of a
+* **The base map is a final-vector map.**  The final frame vectors of a base element `z` lift to those of a
   singular element `x` over `z`, with labels shifted by `castSucc`
-  (`STower.Partners.snoc_sing`).  The image `f x` is singular, so the kept axel vectors of `x`
-  project to axel vectors of `a z` (`STower.isAxelVec_proj`).
+  (`STower.Partners.snoc_sing`).  The image `f x` is singular, so the kept final frame vectors of `x`
+  project to final frame vectors of `a z` (`STower.isAxelVec_proj`).
 
 Main results:
 
-* **`STower.isSingMap_of_isAxelMap`** (DD Constr 3.3.28 for axel maps): an axel map of gradient
-  framed cell complexes of closed trusses over a point is singular.
+* **`STower.isSingMap_of_isAxelMap`** (DD Constr 3.31 for final-vector maps): a final-vector map of gradient
+  framed regular cell complexes of closed trusses over a point is singular.
 * **`ClTruss.gradCell`** is full and faithful (`ClTruss.fullyFaithfulGradCell`); so is its lift
   to collapsible complexes.
-* **`ClTruss.flEquivalence`** (DD Thm 3.1.2): the cell gradient functor is an equivalence from
+* **`ClTruss.flEquivalence`** (DD Thm 3.2 for collapsible complexes): the proframed complex translation functor is an equivalence from
   closed trusses over a point with singular maps to collapsible framed regular cell complexes with
-  axel maps, essential surjectivity being `FrCellComplex.exists_iso_gradCell_of_isCollapsible`.
-* **`ClTruss.blockEquivalence`** (DD Thm 3.1.1): the cell gradient functor restricts to an
-  equivalence from closed truss blocks with singular maps to framed regular cells with axel
+  final-vector maps, essential surjectivity being `FrCellComplex.exists_iso_gradCell_of_isCollapsible`.
+* **`ClTruss.blockEquivalence`** (DD Thm 3.1): the proframed complex translation functor restricts to an
+  equivalence from closed truss blocks with singular maps to framed regular cells with final-vector
   maps.
 
-DD's literal framed cellular maps (Def 1.3.57) would not do: the square-onto-bigon map in the
+DD's literal framed cellular maps (Def 1.239, Def 1.257) would not do: the square-onto-bigon map in the
 module documentation of `FCT.Geometry.FramedCellMaps` is framed cellular in DD's sense but is not
 the gradient of a singular map.
 -/
@@ -119,7 +119,7 @@ namespace FCT.Geometry.FrCellComplex
 
 variable {m : ℕ} {D : FrCellComplex.{u} m}
 
-/-- Axel vectors along equalities of their endpoints. -/
+/-- Final frame vectors along equalities of their endpoints. -/
 lemma exists_isAxelVec_of_eq {x a b x' a' b' : D.X} {h : D.K.IsSimplex ![a, b]}
     (hx : D.IsAxelVec x h) (ex : x = x') (ea : a = a') (eb : b = b') :
     ∃ h' : D.K.IsSimplex ![a', b'], D.IsAxelVec x' h' ∧ D.F.lab h' = D.F.lab h := by
@@ -150,7 +150,7 @@ lemma fibLT_of_lexLT {n : ℕ} {E F : PartOrd.{u}} {T : STower B n E} {p : Bundl
     (h : (snoc T p).LexLT a b) (e : p.proj a = p.proj b) : p.FibLT a b :=
   h.resolve_left fun h' => h'.1 e
 
-/-- **Over a singular element, an axel vector across fibres projects to an axel vector**, its
+/-- **Over a singular element, a final frame vector across fibres projects to a final frame vector**, its
 label shifted by `castSucc`. -/
 lemma isAxelVec_proj {n : ℕ} {E F : PartOrd.{u}} {T : STower B n E} {p : Bundle E F}
     (hT : (snoc T p).IsFibClosed) {x : F} (hx : p.dim x = 0) {a b : F}
@@ -190,8 +190,8 @@ lemma isAxelVec_proj {n : ℕ} {E F : PartOrd.{u}} {T : STower B n E} {p : Bundl
   refine le_of_eq_of_le ?_ this
   exact (toFrCellComplex T hT.1).F.lab_congr hcd hc₁.symm hd₁.symm
 
-/-- **Axel maps of gradient cell complexes of closed trusses are singular** (DD Constr 3.3.28,
-for axel maps): an axel map `f` between the gradient framed cell complexes of two fibrewise
+/-- **Final-vector maps of proframed complex translations of closed trusses are singular** (DD Constr 3.31,
+for final-vector maps): a final-vector map `f` between the gradient framed regular cell complexes of two fibrewise
 closed towers over a point is the top map of a singular map of towers. -/
 theorem isSingMap_of_isAxelMap : {n : ℕ} → {F F' : PartOrd.{u}} → (T : STower B n F) →
     (T' : STower B n F') → (hT : T.IsFibClosed) → (hT' : T'.IsFibClosed) → {f : F → F'} →
@@ -201,7 +201,7 @@ theorem isSingMap_of_isAxelMap : {n : ℕ} → {F F' : PartOrd.{u}} → (T : STo
   | n + 1, F, F', snoc (E := E) T p, snoc (E := E') T' p', hT, hT', f, hf => by
     have hcl := hT.2
     have hcl' := hT'.2
-    /- Frame covers in a fibre span axel vectors with the top label. -/
+    /- Frame covers in a fibre span final frame vectors with the top label. -/
     have hcov : ∀ ⦃y : E⦄ (s t : {e : F // p.proj e = y}), (p.fibre y).FCov s t →
         p'.proj (f s.1) = p'.proj (f t.1) ∧ (f s.1 = f t.1 ∨ p'.FibLT (f s.1) (f t.1)) := by
       intro y s t hst
@@ -310,7 +310,7 @@ theorem isSingMap_of_isAxelMap : {n : ℕ} → {F F' : PartOrd.{u}} → (T : STo
             exact (p'.fibre _).fLE_of_fLT hlt }
     have hcs : ∀ y, (c.fib y).IsSingular := fun y s hs =>
       (Bundle.dim_mk ((c.fib y).toFun s)).symm.trans (hsing s.1 ((Bundle.dim_mk s).trans hs))
-    /- The base map is an axel map. -/
+    /- The base map is a final-vector map. -/
     have haxel : FrCellComplex.IsAxelMap (C := toFrCellComplex T hT.1)
         (D := toFrCellComplex T' hT'.1) a₀ := by
       refine ⟨hacell, fun z => ?_⟩
@@ -370,7 +370,7 @@ theorem isSingMap_of_isAxelMap : {n : ℕ} → {F F' : PartOrd.{u}} → (T : STo
 
 end FCT.Truss.STower
 
-/-! ### Fullness of the cell gradient functor and the equivalence on blocks -/
+/-! ### Fullness of the proframed complex translation functor and the equivalence on blocks -/
 
 namespace FCT.Geometry
 
@@ -378,21 +378,21 @@ open CategoryTheory FCT.Truss
 
 namespace ClTruss
 
-/-- **The cell gradient functor is full** (DD Constr 3.3.28): every axel map of gradient cell
+/-- **The proframed complex translation functor is full** (DD Constr 3.31): every final-vector map of proframed complex translation
 complexes is the gradient of a singular map of closed trusses. -/
 instance (n : ℕ) : (gradCell.{u} n).Full where
   map_surjective {X Y} φ :=
     ⟨⟨⟨φ.1, φ.2.1.1⟩, STower.isSingMap_of_isAxelMap X.T Y.T X.closed Y.closed φ.2⟩, rfl⟩
 
-/-- The cell gradient functor is fully faithful. -/
+/-- The proframed complex translation functor is fully faithful. -/
 def fullyFaithfulGradCell (n : ℕ) : (gradCell.{u} n).FullyFaithful :=
   .ofFullyFaithful _
 
-/-- The cell gradient functor to collapsible complexes is full. -/
+/-- The proframed complex translation functor to collapsible complexes is full. -/
 instance (n : ℕ) : (flGradCell.{u} n).Full :=
   Functor.Full.of_comp_faithful_iso (ObjectProperty.liftCompιIso _ _ _)
 
-/-- The cell gradient functor to collapsible complexes is faithful. -/
+/-- The proframed complex translation functor to collapsible complexes is faithful. -/
 instance (n : ℕ) : (flGradCell.{u} n).Faithful :=
   Functor.Faithful.of_comp_iso (ObjectProperty.liftCompιIso _ _ _)
 
@@ -403,27 +403,27 @@ instance (n : ℕ) : (flGradCell.{u} n).EssSurj where
 
 instance (n : ℕ) : (flGradCell.{u} n).IsEquivalence where
 
-/-- **Collapsible framed regular cell complexes are closed trusses** (DD Thm 3.1.2): the cell
-gradient functor is an equivalence from closed `n`-trusses over a point with singular maps to
-collapsible `n`-framed regular cell complexes with axel maps. -/
+/-- **Collapsible framed regular cell complexes are closed trusses** (DD Thm 3.2 for collapsible complexes): the proframed
+complex translation functor is an equivalence from closed `n`-trusses over a point with singular maps to
+collapsible `n`-framed regular cell complexes with final-vector maps. -/
 def flEquivalence (n : ℕ) : ClTruss.{u} n ≌ FlFrCellComplex.{u} n :=
   (flGradCell n).asEquivalence
 
 /-- **Closed truss blocks**: closed trusses over a point whose total poset has an initial element
-(DD Def 2.3.74), a full subcategory. -/
+(DD Def 2.225), a full subcategory. -/
 abbrev Block (n : ℕ) : Type (u + 1) :=
   ObjectProperty.FullSubcategory fun X : ClTruss.{u} n => ∃ x : X.F, ∀ y, x ≤ y
 
 end ClTruss
 
-/-- **Framed regular cells** (DD Term 1.3.37), a full subcategory of framed regular cell
-complexes with axel maps. -/
+/-- **Framed regular cells** (DD Notn 1.242), a full subcategory of framed regular cell
+complexes with final-vector maps. -/
 abbrev FrCell (n : ℕ) : Type (u + 1) :=
   ObjectProperty.FullSubcategory fun C : FrCellComplex.{u} n => C.IsCell
 
 namespace ClTruss
 
-/-- **The cell gradient functor on blocks**, landing in framed regular cells. -/
+/-- **The proframed complex translation functor on blocks**, landing in framed regular cells. -/
 def blockGradCell (n : ℕ) : Block.{u} n ⥤ FrCell.{u} n :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ gradCell n) fun X => X.property
 
@@ -440,9 +440,9 @@ instance (n : ℕ) : (blockGradCell.{u} n).EssSurj where
 
 instance (n : ℕ) : (blockGradCell.{u} n).IsEquivalence where
 
-/-- **Framed regular cells are truss blocks** (DD Thm 3.1.1): the cell gradient functor is an
+/-- **Framed regular cells are truss blocks** (DD Thm 3.1): the proframed complex translation functor is an
 equivalence from closed `n`-truss blocks over a point with singular maps to `n`-framed regular
-cells with axel maps. -/
+cells with final-vector maps. -/
 def blockEquivalence (n : ℕ) : Block.{u} n ≌ FrCell.{u} n :=
   (blockGradCell n).asEquivalence
 

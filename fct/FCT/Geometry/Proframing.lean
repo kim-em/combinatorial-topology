@@ -5,11 +5,11 @@ public import FCT.Geometry.FramedComplex
 /-!
 # Proframings of simplicial complexes and their gradient framings
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  An **`n`-proframing** of an
-ordered simplicial complex `K` (Def 3.2.25) is a tower `K = K_n → K_{n-1} → ⋯ → K_0 = [0]` of
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.  An **`n`-proframing** of an
+ordered simplicial complex `K` (Def 1.145) is a tower `K = K_n → K_{n-1} → ⋯ → K_0 = [0]` of
 ordered simplicial surjections which restricts on every simplex to an `n`-embedded proframe, a
-tower of degeneracies each lowering the dimension by at most one (Def 3.2.5).  The **gradient
-framing** (Def 3.2.30) frames each simplex by the gradient of its restricted proframe (Def 3.2.15):
+tower of degeneracies each lowering the dimension by at most one (Def 1.83).  The **gradient
+framing** (Def 1.154) frames each simplex by the gradient of its restricted proframe (Term 1.107):
 a spine vector is labelled by the step of the tower that collapses it.
 
 * `CTower n K`: a tower of `n` ordered simplicial surjections from `K` to a point.
@@ -65,7 +65,7 @@ namespace CTower
 variable {n : ℕ} {V : Type u} {K : OrdComplex V}
 
 /-- The tower **restricts to a proframe on every simplex**: no step collapses two spine vectors of
-one simplex (Def 3.2.25, with the proframes of simplices of Def 3.2.5). -/
+one simplex (Def 1.145, with the proframes of simplices of Def 1.83). -/
 def IsProframing : {n : ℕ} → {V : Type u} → {K : OrdComplex V} → CTower n V K → Prop
   | _, _, _, nil _ _ => True
   | _, _, K, cons p _ _ T => (∀ ⦃m : ℕ⦄ ⦃x : Fin (m + 1) → _⦄, K.IsSimplex x → ∀ i j : Fin m,
@@ -217,7 +217,7 @@ theorem glab_spine_injective : {n : ℕ} → {V : Type u} → {K : OrdComplex V}
       rw [hj₂, hi₁] at this
       simp at this
 
-/-- The **gradient frame** of a simplex (Def 3.2.15 for the restricted proframe): each spine vector
+/-- The **gradient frame** of a simplex (Term 1.107 for the restricted proframe): each spine vector
 is labelled by the step collapsing it. -/
 def gradFrame (T : CTower n V K) (hT : T.IsProframing) {m : ℕ} {x : Fin (m + 1) → V}
     (hx : K.IsSimplex x) : EmbFrame n m :=
@@ -232,7 +232,7 @@ theorem label_gradFrame (T : CTower n V K) (hT : T.IsProframing) {m : ℕ} {x : 
     (fun _ => rfl) (fun hab hbc => T.glab_trans hT hx hab hbc)
     (fun h ha hb => by subst ha hb; rfl) h).symm
 
-/-- **The gradient framing of a proframing** (Def 3.2.30). -/
+/-- **The gradient framing of a proframing** (Def 1.154). -/
 def gradFraming (T : CTower n V K) (hT : T.IsProframing) : Framing K n where
   fr _ hx := T.gradFrame hT hx
   restrict x hx f := EmbFrame.ext_label fun _ _ h => by
@@ -254,9 +254,9 @@ def IsLadder : {n : ℕ} → {V W : Type u} → {K : OrdComplex V} → {L : OrdC
   | _, _, _, K, L, cons p _ _ T, cons p' _ _ T', f =>
     K.IsMap L f ∧ ∃ f', p' ∘ f = f' ∘ p ∧ IsLadder T T' f'
 
-/-- A **proframed map** of proframed complexes (Def 3.2.27): a ladder which on every simplex
+/-- A **proframed map** of proframed complexes (Def 1.150): a ladder which on every simplex
 restricts to a proframed map of proframed simplices, that is, keeps the step collapsing each vector
-it does not degenerate (Def 3.2.11). -/
+it does not degenerate (Def 1.97). -/
 def IsProframedMap {W : Type u} {L : OrdComplex W} (T : CTower n V K) (T' : CTower n W L)
     (f : V → W) : Prop :=
   IsLadder T T' f ∧ ∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]), f a = f b ∨
@@ -266,7 +266,7 @@ lemma IsLadder.isMap {W : Type u} {L : OrdComplex W} : {n : ℕ} → {T : CTower
     {T' : CTower n W L} → {f : V → W} → IsLadder T T' f → n ≠ 0 → K.IsMap L f
   | _, cons _ _ _ _, cons _ _ _ _, _, h, _ => h.1
 
-/-- **The gradient of a proframed map is a framed map** of the gradient framings (Def 3.2.31). -/
+/-- **The gradient of a proframed map is a framed map** of the gradient framings (Def 1.155). -/
 theorem isMap_gradFraming {W : Type u} {L : OrdComplex W} (T : CTower n V K) (T' : CTower n W L)
     (hT : T.IsProframing) (hT' : T'.IsProframing) {f : V → W} (hf : IsProframedMap T T' f)
     (hfm : K.IsMap L f) : (T.gradFraming hT).IsMap (T'.gradFraming hT') f := by

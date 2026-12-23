@@ -5,11 +5,11 @@ public import FCT.Geometry.ShellingList
 public import FCT.Geometry.BlockDepth
 
 /-!
-# Shellings of truss block boundaries (DD Lemmas 3.3.24, 3.3.25)
+# Shellings of truss block boundaries (DD Lemma 3.27, purity and shellability)
 
 The boundary of a truss block, the order complex of the strict faces `Set.Ioi x` of its initial
-element `x`, is pure and shellable (Dorn–Douglas, *Framed combinatorial topology*, Lemmas 3.3.24
-and 3.3.25).  The shelling is built level by level, as in DD's proof.  For a top bundle
+element `x`, is pure and shellable (Dorn–Douglas, *Framed combinatorial topology*, the purity
+and shellability steps of the proof of Lemma 3.27).  The shelling is built level by level, as in DD's proof.  For a top bundle
 `p : Bundle B E` with closed fibres whose initial element `e₀` is regular, the fibre over the
 initial element `b₀` of the base is `e⁻ ≺ e₀ ≺ e⁺`, and a shelling `K₁, …, K_t` of the boundary of
 the base gives the shelling of the boundary of `E` in three blocks:
@@ -87,11 +87,11 @@ def fmaxPt (b : B) : E := ((p.fibre b).fmax).1
 
 @[simp] lemma proj_fmaxPt (b : B) : p.proj (p.fmaxPt b) = b := ((p.fibre b).fmax).2
 
-/-- **The bottom section is monotone** (DD Obs 2.1.50). -/
+/-- **The bottom section is monotone** (DD Lemma 2.50). -/
 lemma fminPt_mono : Monotone p.fminPt := fun _ _ h =>
   (p.arrow h).rel_first (p.fibre _).fmin_fLE (p.fibre _).fmin_fLE
 
-/-- **The top section is monotone** (DD Obs 2.1.50). -/
+/-- **The top section is monotone** (DD Lemma 2.50). -/
 lemma fmaxPt_mono : Monotone p.fmaxPt := fun _ _ h =>
   (p.arrow h).rel_last (p.fibre _).fLE_fmax (p.fibre _).fLE_fmax
 
@@ -749,7 +749,7 @@ lemma notMem_of_facet {e₀ : E} {c : ℕ} {Kl : List (Finset B)}
     (hK : IsFacetList (Set.Ioi (p.proj e₀)) c Kl) {K : Finset B} (hK' : K ∈ Kl) :
     p.proj e₀ ∉ K := fun h => lt_irrefl _ (hK.subset K hK' h)
 
-/-- **Coverage** (DD Lemma 3.3.24, purity): every chain of the boundary of the block lies in a
+/-- **Coverage** (DD Lemma 3.27, purity step): every chain of the boundary of the block lies in a
 lower section, a side spacer or an upper section. -/
 theorem cover_facetList (hc : ∀ b, (p.fibre b).IsClosed) {e₀ : E} (he₀ : ∀ y, e₀ ≤ y)
     (hd : p.dim e₀ = 1) {l : ℕ} {Kl : List (Finset B)}
@@ -880,7 +880,7 @@ theorem nodup_facetList (hc : ∀ b, (p.fibre b).IsClosed) {e₀ : E} (hd : p.di
       rw [p.proj_fmaxPt] at this
       exact notMem_of_facet hK hK'' this
 
-/-- **The shelling order** (DD Lemma 3.3.25): lower sections, side spacers in scaffold order over
+/-- **The shelling order** (DD Lemma 3.27, shellability step): lower sections, side spacers in scaffold order over
 each base facet in turn, then upper sections. -/
 theorem isShellingList_facetList (hc : ∀ b, (p.fibre b).IsClosed) {e₀ : E} (hd : p.dim e₀ = 1)
     {l : ℕ} {Kl : List (Finset B)} (hK : IsFacetList (Set.Ioi (p.proj e₀)) (l + 1) Kl) :
@@ -1000,7 +1000,7 @@ theorem isShellingList_facetList (hc : ∀ b, (p.fibre b).IsClosed) {e₀ : E} (
   exact isShellingList_append (isShellingList_append hA
     (shellsAfter_flatMap (p.sideList l) Kl _ hS)) hC
 
-/-- **The boundary of a block over a shelled base** (DD Lemmas 3.3.24, 3.3.25): for a bundle with
+/-- **The boundary of a block over a shelled base** (DD Lemma 3.27, purity and shellability steps): for a bundle with
 closed fibres and a regular initial element `e₀`, a facet list of the boundary of the base with
 `l + 1` vertices per facet gives a facet list of the boundary of `E` with `l + 2`. -/
 theorem isFacetList_step (hc : ∀ b, (p.fibre b).IsClosed) {e₀ : E} (he₀ : ∀ y, e₀ ≤ y)
@@ -1143,7 +1143,7 @@ open FCT.Geometry TauCeti.AbstractSimplicialComplex
 
 variable {B : PartOrd.{u}}
 
-/-- **Shellings of block boundaries** (DD Lemmas 3.3.24, 3.3.25): in a fibrewise closed tower over
+/-- **Shellings of block boundaries** (DD Lemma 3.27, purity and shellability steps): in a fibrewise closed tower over
 a one-point base, the boundary `Set.Ioi x` of the block of an initial element `x` has a facet list
 with `totalDim (dimSig x)` vertices per facet. -/
 theorem exists_isFacetList_boundary [Subsingleton B] : {n : ℕ} → {F : PartOrd.{u}} →
@@ -1172,7 +1172,7 @@ theorem exists_isFacetList_boundary [Subsingleton B] : {n : ℕ} → {F : PartOr
       · rw [hk] at hL₀
         exact ⟨_, Bundle.isFacetList_step hT.2 hx h1 hL₀⟩
 
-/-- **The boundary of a block is pure and shellable** (DD Lemmas 3.3.24, 3.3.25): for a block of
+/-- **The boundary of a block is pure and shellable** (DD Lemma 3.27, purity and shellability steps): for a block of
 dimension `d + 1` over a point (a fibrewise closed tower with initial element `x` and
 `totalDim (dimSig x) = d + 1`), the order complex of `Set.Ioi x` is pure of dimension `d` and
 shellable. -/

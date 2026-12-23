@@ -10,7 +10,7 @@ Dualising a `C`-labelled 1-truss `(T, L)` reverses the face order, exchanges sin
 elements and takes the opposite labelling `Tᵒᵈ ⥤ Cᵒᵖ`.  A labelled bordism `(T, L) ⇸ (S, L')`
 dualises to a labelled bordism `(S†, L'ᵒᵖ) ⇸ (T†, Lᵒᵖ)` over the converse relation, with the
 opposite cross labels.  This is contravariant and involutive (Dorn–Douglas, *Framed combinatorial
-topology*, Constr. 2.2.79 at a point base, the labelled form of Constr. 2.1.65;
+topology*, Def. 2.164 and Obs. 2.165 at a point base, the labelled form of Constr. 2.48;
 `docs/ReferenceResults.md` row `LB5`).
 
 ## Main declarations
@@ -119,7 +119,7 @@ def dual (P : LTBord.{u} C) : LTBord.{u} Cᵒᵖ where
   truss := TBord.of P.truss.str.dual
   label := dualLabel (T := P.truss.carrier) P.label
 
-/-- **Labelled duality** `TBord_{/C} → (TBord_{/Cᵒᵖ})ᵒᵖ` (DD Constr. 2.2.79 at a point base):
+/-- **Labelled duality** `TBord_{/C} → (TBord_{/Cᵒᵖ})ᵒᵖ` (DD Def. 2.164 and Obs. 2.165 at a point base):
 dualise the 1-truss and the bordism, and take opposite labels. -/
 noncomputable def dualFunctor : LTBord.{u} C ⥤ (LTBord.{u} Cᵒᵖ)ᵒᵖ where
   obj P := op P.dual

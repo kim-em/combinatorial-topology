@@ -6,20 +6,20 @@ public import FCT.Geometry.OrderCells
 /-!
 # Cellular models of stratified spaces
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Term 4.1.27 (fundamental posets),
-used for Obs 4.2.62 (the fundamental truss of a mesh realization); `docs/ReferenceResults.md`
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Def B.10 (entrance path posets),
+used for Obs 4.108 and Obs 4.121 (the entrance path truss of a classifying mesh); `docs/ReferenceResults.md`
 row DD6.
 
 A **cellular model** of a stratified space `(X, τ)` by a poset `P` is a homeomorphism
 `φ : X ≃ₜ |Δ P|` carrying the strata of `τ` to the dual cells of `P`, through an injective
-labelling `ι : P → I` (`τ x = ι (leastVertex (φ x))`).  Mesh realizations of closed trusses are
+labelling `ι : P → I` (`τ x = ι (leastVertex (φ x))`).  Classifying meshes of closed trusses are
 built stage by stage together with such a model (FCT/Realization/CMsh.lean).
 
 * **`CellModel.closureMeets_iff`**: the closure of the stratum `ι a` meets the stratum `ι b`
   exactly when `a ≤ b`, since the closure of a dual cell is the full subcomplex on its upper set.
 * **`CellModel.entr_iff`**: so chains of formal entrance paths are the order of `P`, the
-  fundamental order is antisymmetric (`CellModel.isEntrAntisymm`), and
-* **`CellModel.fposIso`**: the fundamental poset of `τ` is `P`.
+  entrance path order is antisymmetric (`CellModel.isEntrAntisymm`), and
+* **`CellModel.fposIso`**: the entrance path poset of `τ` is `P`.
 -/
 
 @[expose] public section
@@ -118,7 +118,7 @@ lemma eq_of_entr_of_not {i j : I} (h : Entr τ i j) (hi : ∀ a, M.ι a ≠ i) :
   h.eq_of_closureMeets fun _ hv ↦ absurd (M.nonempty_iff.1 hv.nonempty_left) (by simpa using hi)
 
 include M in
-/-- **The fundamental order of a cellular stratification is antisymmetric.** -/
+/-- **The entrance path order of a regular cell stratification is antisymmetric.** -/
 theorem isEntrAntisymm : IsEntrAntisymm τ := by
   intro i j hij hji
   by_cases hi : ∃ a, M.ι a = i
@@ -144,7 +144,7 @@ lemma cell_eq {t : FPos τ} {a : P} (h : M.ι a = t.1) : M.cell t = a :=
 /-- The nonempty stratum of a cell. -/
 def stratum (a : P) : FPos τ := ⟨M.ι a, M.nonempty_iff.2 ⟨a, rfl⟩⟩
 
-/-- **The fundamental poset of a cellular stratification is the poset of cells.** -/
+/-- **The entrance path poset of a regular cell stratification is the poset of cells.** -/
 def fposIso [Fact (IsEntrAntisymm τ)] : FPos τ ≃o P where
   toFun := M.cell
   invFun := M.stratum

@@ -60,7 +60,7 @@ develops, and the regular cell complexes stratified in FiniteStratifications.
   a new greatest element `1̂` (Mathlib's `WithBot (WithTop P)`). A graded poset is *thin* if every
   interval `[x, z]` of rank `2` has exactly four elements. Thinness is always asked of `P̂`, and the
   intervals involving `0̂` and `1̂` count: thinness of `P̂` is not a condition on the intervals of `P`
-  alone. The unaugmented condition used in Douglas–Dorn, Lemma 3.3.23, is the internal thinness of
+  alone. The unaugmented condition used in Douglas–Dorn, Lemma 3.27, is the internal thinness of
   §3.1, which needs the end-rank conditions beside it.
 - *Shellings* are of finite simplicial complexes; dimension of a face is its cardinality minus
   one, *facets* are maximal faces, *ridges* are faces of dimension `d − 1` in a complex pure of
@@ -350,7 +350,7 @@ Prove:
   Chapter III: regular complexes are normal, and the triangulation of regular complexes.
 - C. P. Rourke and B. J. Sanderson, *Introduction to Piecewise-Linear Topology*, Springer (1972),
   Chapters 1–3.
-- C. L. Douglas and C. Dorn, *Framed combinatorial topology*, §1.3 and Lemma 3.3.23
+- C. L. Douglas and C. Dorn, *Framed combinatorial topology*, arXiv:2112.14700, §1.3 and Lemma 3.27
   (use of thin shellable face posets, with the unaugmented thinness condition).
 - A. Björner, *Shellable and Cohen–Macaulay partially ordered sets*, Trans. Amer. Math. Soc. 260
   (1980), 159–183: shellability of order complexes and its behaviour under links and joins.

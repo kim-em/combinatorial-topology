@@ -9,7 +9,7 @@ An **isomorphism of 1-truss bundles over an isomorphism of bases** `α : B ≃o 
 isomorphism of total posets over `α` preserving the frame order of each fibre and dimensions
 (`FCT.Truss.Bundle.IsoOver`); an **isomorphism of towers** over `α` is one at the bottom stage
 together with an isomorphism of the upper towers over it (`FCT.Truss.Tower.Iso`).  These state the
-comparison of the fundamental truss with towers of trusses (FCT/Realization/CMsh.lean,
+comparison of the entrance path truss with towers of trusses (FCT/Realization/CMsh.lean,
 FCT/Realization/Pullback.lean; `docs/ReferenceResults.md` row DD6).
 -/
 

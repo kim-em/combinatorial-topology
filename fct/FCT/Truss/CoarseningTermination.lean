@@ -5,10 +5,10 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Basic.Finite.Sigma
 
 /-!
-# Termination of coarsening chains: DD Prop. 5.3.60, the termination clause
+# Termination of coarsening chains: DD Prop. 5.69, the termination clause
 
 `docs/ReferenceResults.md` row CN8, PLAN §5.3 B5.  Dorn–Douglas (*Framed combinatorial topology*,
-Prop. 5.3.60) state that every maximal chain of non-identity truss coarsenings of `T` ends in the
+Prop. 5.69) state that every maximal chain of non-identity truss coarsenings of `T` ends in the
 same normal form, which presupposes that such chains terminate (the text before the proposition says
 so).  Natively, "non-identity" is "not an isomorphism" (normalization is up to isomorphism,
 `LSTower.isNormal_iff_forall_isIso`).
@@ -35,7 +35,7 @@ does not increase either count at any level.  The key lemma is the converse.
   closed under composition, every tower over a finite base has a coarsening in the class whose
   target is normalized for the class.  For all coarsenings this is
   `LSTower.exists_isNormal_of_finite`, proved without CN6 (`LSTower.exists_isTop'`).
-* **`LSTower.strat_confluence_fin`**: DD Prop. 5.3.60 for stratified towers over a finite base, with
+* **`LSTower.strat_confluence_fin`**: DD Prop. 5.69 for stratified towers over a finite base, with
   termination.  On fibrewise-open towers these are DD's coarsenings
   (`STower.IsCoarsening.isFibOpen`); for mixed and closed towers DD's coarsenings preserve
   endpoint types, which is `FCT.Truss.StratifiedEndPres`.
@@ -276,7 +276,7 @@ variable (B n C) in
 /-- `ProperCoarsening D A`: `D` is the target of a non-invertible coarsening out of `A`. -/
 def ProperCoarsening (D A : LSTower B n C) : Prop := ∃ c : Coarsening A D, ¬ c.IsIso
 
-/-- **Termination** (the termination clause of DD 5.3.60): over a finite base there is no
+/-- **Termination** (the termination clause of DD 5.69): over a finite base there is no
 infinite chain of proper coarsenings. -/
 theorem wellFounded_properCoarsening : WellFounded (ProperCoarsening B n C) :=
   Subrelation.wf (fun {_ _} ⟨c, hc⟩ => c.size_lt hc) (InvImage.wf size wellFounded_lt)
@@ -322,7 +322,7 @@ theorem exists_isNormal_of_finite (A : LSTower B n C) : ∃ R : Out A, R.tgt.IsN
 
 variable {P : Type u₁} [PartialOrder P]
 
-/-- **DD Prop. 5.3.60 for stratified towers over a finite base**: chains of proper coarsenings
+/-- **DD Prop. 5.69 for stratified towers over a finite base**: chains of proper coarsenings
 terminate, and `strat_confluence`: a normalized stratified coarsening `A → N`, which every
 coarsening with normalized target reaches by a unique compatible isomorphism, and which is the
 only coarsening `A → N`. -/

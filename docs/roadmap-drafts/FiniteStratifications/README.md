@@ -147,8 +147,7 @@ Prove:
 
 ### 2.1 Classifying stratifications and regular cells
 
-For a finite poset `P`, the **classifying stratification** of `P` (Dorn–Douglas's *stratified
-realization*) is
+For a finite poset `P`, the **classifying stratification** of `P` is
 `λ_P : |Δ(P)| → WithLowerSet P`, sending a point to the least element of its support. Prove:
 
 - `λ_P` is continuous, surjective, a quotient map with connected fibres, and its entrance poset is
@@ -355,9 +354,9 @@ categorical equivalence.
 
 ## References
 
-- C. L. Douglas and C. Dorn, *Framed combinatorial topology*, Appendix C
-  (stratifications with posetal entrance paths, characteristic maps, stratified realizations,
-  stratified bundles, conicality), especially Lemma C.3.16 and Observation C.3.31.
+- C. L. Douglas and C. Dorn, *Framed combinatorial topology*, arXiv:2112.14700, Appendix B
+  (stratifications with posetal entrance paths, characteristic maps, classifying stratifications,
+  stratified bundles, conicality), especially Lemma B.80 and Corollary B.81.
 - J. Lurie, *Higher Algebra*, Appendix A.6 (exit paths of conical stratifications).
 - D. Treumann, *Exit paths and constructible stacks*, Compos. Math. 145 (2009).
 - A. Björner, *Posets, regular CW complexes and Bruhat order*, European J. Combin. 5 (1984).

@@ -7,10 +7,11 @@ public import Mathlib.SetTheory.Cardinal.NatCard
 /-!
 # Gradients of collapsible proframings are collapsible
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  DD uses that the gradient
-framing of a collapsible proframing (Def 3.2.43: linear fibre categories, endpoint-preserving
-transitions) is framed collapsible (Def 1.2.31), in Prop 3.2.50 and in the gradient cell functor
-(Constr 3.3.17).  This file proves it.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  The gradient
+framing of a collapsible proframing (our encoding of DD's flat proframings, Def 1.182: linear
+fibre categories, endpoint-preserving transitions) is framed collapsible in the sense of
+`FCT.Geometry.FramedCollapse`.  This is used for the gradient–integral equivalence (compare
+DD Thm 1.190) and the proframed complex translation functor (Constr 3.33).  This file proves it.
 
 * `EmbFrame.map`, `Framing.map`: relabelling a framing along an order embedding of frame labels.
 * **`IsCollapsible.of_equiv`**: framed collapsibility is invariant under isomorphisms of framed
@@ -441,7 +442,7 @@ theorem flowExists {V' : Type u} {K' : OrdComplex V'} (q : V → V') (e : V' ≃
 
 /-- **A linear step extending a collapsible framing is collapsible**: for a linear step `p` and
 a framing `F` labelling the fibre vectors by `k` and every other vector by its image in a
-collapsible framing `G` with labels below `k`, the framing `F` is collapsible (DD Def 1.2.31). -/
+collapsible framing `G` with labels below `k`, the framing `F` is collapsible (`FCT.Geometry.FramedCollapse`). -/
 theorem isCollapsible [Finite V] (hGc : FCT.Geometry.IsCollapsible G) :
     FCT.Geometry.IsCollapsible F := by
   by_cases hinj : Function.Injective p
@@ -462,7 +463,7 @@ end IsLinearStep
 
 namespace CTower
 
-/-- A **collapsible proframing** (DD Def 3.2.43): every projection of the tower is a linear step
+/-- A **collapsible proframing** (our encoding of DD's flat proframings, Def 1.182): every projection of the tower is a linear step
 for some fibre heights. -/
 def IsCollapsible : {n : ℕ} → {V : Type u} → {K : OrdComplex V} → CTower n V K → Prop
   | _, _, _, nil _ _ => True
@@ -501,8 +502,8 @@ theorem isCollapsible_of_lab : {n : ℕ} → {V : Type u} → {K : OrdComplex V}
       rw [Framing.lab_map]
       exact e.strictMono (Fin.castSucc_lt_last _)
 
-/-- **The gradient framing of a collapsible proframing is framed collapsible** (DD Def 1.2.31,
-Prop 3.2.50). -/
+/-- **The gradient framing of a collapsible proframing is framed collapsible** (compare DD
+Def 1.168 and Thm 1.190). -/
 theorem isCollapsible_gradFraming {n : ℕ} {V : Type u} {K : OrdComplex V} (T : CTower n V K)
     (hT : T.IsCollapsible) [Finite V] [Nonempty V] :
     FCT.Geometry.IsCollapsible (T.gradFraming (isProframing_of_isCollapsible T hT)) :=

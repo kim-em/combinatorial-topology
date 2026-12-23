@@ -23,7 +23,7 @@ HRV description of the morphisms is a theorem.
   is exactly `r_j ◁ s_j ▷ r_(j+1)`.
 * Morphisms are the labelled bordisms of `LTBord C` between the coordinate trusses, and
   **composition is composition of labelled bordisms** (relational composite of the bordisms, the
-  collage label glued through any middle witness, DD Lemma 2.2.43, row `LB3`).  Nothing is
+  collage label glued through any middle witness, DD Lemma 2.135, row `LB3`).  Nothing is
   transported.  `Zig.incl : Zig C ⥤ LTBord C` is fully faithful by definition.
 * `Zig.equivalence : Zig C ≌ OpenLTBord C`: the full subcategory of `LTBord C` on open
   1-trusses (in `Type`) is equivalent to `Zig C` (classification, row `IV2`).  This is the
