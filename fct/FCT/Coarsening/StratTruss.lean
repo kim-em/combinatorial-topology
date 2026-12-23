@@ -2,6 +2,7 @@ module
 
 public import FCT.Coarsening.JoinRegEnds
 public import FCT.Realization.EtrsCoarsening
+public import FCT.Realization.MeshCells
 public import FCT.Truss.StratifiedEndPres
 public import FCT.Truss.TowerRelabel
 
@@ -51,12 +52,6 @@ namespace FCT.Truss
 universe u
 
 namespace Tower
-
-/-- The **top total map** of a map of truss towers. -/
-def Hom.top : {n : ℕ} → {B B' : PartOrd.{u}} → {T : Tower n B} → {T' : Tower n B'} →
-    {α : B →o B'} → T.Hom T' α → (T.top →o T'.top)
-  | 0, _, _, _, _, α, _ => α
-  | _ + 1, _, _, ⟨_, _, t⟩, ⟨_, _, t'⟩, _, ⟨_, h⟩ => Hom.top (T := t) (T' := t') h
 
 @[simp] lemma Hom.top_zero {B B' : PartOrd.{u}} {T : Tower 0 B} {T' : Tower 0 B'} {α : B →o B'}
     (h : T.Hom T' α) : h.top = α := rfl
@@ -307,7 +302,7 @@ lemma refineMap_val (t : FPos τ) {x : X} (hx : τ x = t.1) : (refineMap h hc hr
 connected-quotient map of entrance path posets** (DD arXiv:2112.14700, Rmk 5.34): it is
 surjective, the target carries the quotient order, and the preimages of points are connected. -/
 theorem isCQuot_refineMap (e : X ≃ₜ Y) (hr : ∀ x x', τ x = τ x' → f (e x) = f (e x'))
-    (hfin : (range τ).Finite) (hconn : ∀ i, IsPreconnected (f ⁻¹' {i})) :
+    (hfin : (range τ).Finite) (hconn : ∀ i, _root_.IsPreconnected (f ⁻¹' {i})) :
     IsCQuot (refineMap e e.continuous hr) := by
   set r := refineMap e e.continuous hr
   have hrof : ∀ x, r (FPos.of τ x) = FPos.of f (e x) := fun x ↦ refineMap_of x
@@ -349,7 +344,8 @@ theorem isCQuot_refineMap (e : X ≃ₜ Y) (hr : ∀ x x', τ x = τ x' → f (e
     by_contra hab
     set A := r ⁻¹' {i}
     set C := {t | Relation.ReflTransGen (ZigStep A) a t}
-    have hP : IsPreconnected (e ⁻¹' (f ⁻¹' {i.1})) := (e.isPreconnected_preimage).2 (hconn i.1)
+    have hP : _root_.IsPreconnected (e ⁻¹' (f ⁻¹' {i.1})) :=
+      (e.isPreconnected_preimage).2 (hconn i.1)
     have hmemA : ∀ x ∈ e ⁻¹' (f ⁻¹' {i.1}), FPos.of τ x ∈ A := by
       intro x hx
       change r (FPos.of τ x) = i
@@ -622,7 +618,7 @@ lemma strTruss_label_obj (M : NMesh n) (hM : M.HasEntrBundles) (hR : M.Refines Z
 Rmk 5.34): if the strata of `f` are preconnected, the label is a connected-quotient map onto the
 entrance path poset of `f`. -/
 theorem isStrat_strTruss (M : NMesh n) (hM : M.HasEntrBundles) (hR : M.Refines Z f)
-    (hconn : ∀ i, IsPreconnected (f ⁻¹' {i})) : (M.strTruss hM hR).IsStrat := by
+    (hconn : ∀ i, _root_.IsPreconnected (f ⁻¹' {i})) : (M.strTruss hM hR).IsStrat := by
   have hfin : (range M.topStrat).Finite :=
     finite_range_topStrat M ((Set.finite_singleton PUnit.unit).subset (by
       rintro _ ⟨b, rfl⟩; rfl))
