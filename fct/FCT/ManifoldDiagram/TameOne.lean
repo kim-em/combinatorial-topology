@@ -277,22 +277,23 @@ def plFramedHomeo {W : ∀ k : Fin 2, Set (Fin k → ℝ)} {lo y₀ hi : ℝ} (h
   framed _ _ _ _ := rfl
   mono _ _ _ _ _ h := plTo_strictMono h₁ h₂ h
 
-lemma fibBdd_cubes_one : FibBdd (cubes 1) := by
+/-- **The cubes have bounded fibres with continuous (constant) bounds**: over a point of the open
+cube `𝕀ᵏ`, the fibre of `𝕀ᵏ⁺¹` is `(-1, 1)`. -/
+lemma fibBdd_cubes (n : ℕ) : FibBdd (cubes n) := by
   intro k hk
-  obtain rfl : k = 0 := by omega
-  have hs : ∀ (v : Fin 0 → ℝ) (a : ℝ) (i : Fin 1), Fin.snoc (α := fun _ => ℝ) v a i = a := by
-    intro v a i
-    fin_cases i
-    rfl
-  have e : ∀ v : Fin 0 → ℝ, wfib (cubes 1) 0 hk v = Ioo (-1) 1 := fun v => by
+  have e : ∀ v : Fin k → ℝ, v ∈ cubes n ⟨k, by omega⟩ → wfib (cubes n) k hk v = Ioo (-1) 1 := by
+    intro v hv
     ext a
-    simp only [wfib, mem_ofPred_eq, cubes, openCube, hs]
-    exact ⟨fun h => h 0, fun h _ => h⟩
-  refine ⟨fun v _ => by rw [e]; exact ⟨bddBelow_Ioo, bddAbove_Ioo⟩, ?_, ?_⟩
-  · simp only [e]
-    exact continuousOn_const
-  · simp only [e]
-    exact continuousOn_const
+    simp only [wfib, mem_ofPred_eq, cubes, openCube]
+    refine ⟨fun h => by simpa using h (Fin.last k), fun ha i => ?_⟩
+    refine Fin.lastCases ?_ (fun j => ?_) i
+    · simpa using ha
+    · simpa using hv j
+  refine ⟨fun v hv => by rw [e v hv]; exact ⟨bddBelow_Ioo, bddAbove_Ioo⟩, ?_, ?_⟩
+  · refine (continuousOn_const (c := (-1 : ℝ))).congr fun v hv => ?_
+    rw [e v hv, csInf_Ioo (by norm_num : (-1 : ℝ) < 1)]
+  · refine (continuousOn_const (c := (1 : ℝ))).congr fun v hv => ?_
+    rw [e v hv, csSup_Ioo (by norm_num : (-1 : ℝ) < 1)]
 
 /-! ### Tame charts of stars in dimension one -/
 
@@ -383,7 +384,7 @@ theorem tameFramedConicalAt_mk1 (F : MeshFamily pointStrat.{0, 0}) (hO : (mk1 F)
   set E := plFramedHomeo hy₀.1 hy₀.2 hW
   have hE : ∀ v, ((E.e (Fin.last 1)).symm v).1 (0 : Fin 1) = plFrom (F.lo ()) y₀ (F.hi ()) (v.1 (0 : Fin 1)) :=
     fun _ => rfl
-  obtain ⟨N, -, hNO, hNW, hNs⟩ := exists_pushTower hO.isBundleTower hR.supp E fibBdd_cubes_one
+  obtain ⟨N, -, hNO, hNW, hNs⟩ := exists_pushTower hO.isBundleTower hR.supp E (fibBdd_cubes 1)
   have hNO := hNO hO
   obtain ⟨φ, hφ, hφc⟩ := exists_lowerEmb_of_stageSetoid hO hNO hR.supp hNW E hNs
   set U : FramedEmb W := FramedEmb.ofFramedHomeo (E.symm (projClosed_of_mem hR.supp))
