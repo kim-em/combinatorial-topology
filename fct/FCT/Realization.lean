@@ -38,6 +38,14 @@ public import FCT.Realization.InterpFamily
 public import FCT.Realization.HomLift
 public import FCT.Realization.HomContract
 public import FCT.Realization.HomSpaceOpen
+public import FCT.Realization.HomLiftOpen
+public import FCT.Realization.HomContractOpen
+public import FCT.Realization.HomWeakEquiv
+public import FCT.Realization.HomSpec
+public import FCT.Realization.TowerDuality
+public import FCT.Realization.MeshDuality
+public import FCT.Realization.MeshCells
+public import FCT.Realization.HomCrsDeg
 public import FCT.Realization.KappaLim
 public import FCT.Realization.CrsMsh
 public import FCT.Realization.CrsMshGen

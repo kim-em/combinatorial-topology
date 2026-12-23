@@ -105,7 +105,7 @@ section CutPairL
 variable {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'}
   {F' : MeshFamily τ'} (hF : F.IsClosedLim) (hF' : F'.IsClosedLim)
   (h : StratHomeo τ τ') (L : LandData F F' h)
-  {P : Type w} [PartialOrder P] (M : CellModel τ' P)
+  {P : Type w} [PartialOrder P] [Finite P] (M : CellModel τ' P)
 
 /-- **The cut pair of two closed families with singular limits and landing data**, over the
 cellular model of the base of the second. -/
@@ -120,9 +120,12 @@ def cutPairL : Interp.CutPair P where
     rwa [(M.comap h).label_pt] at this
   continuousOn_f z _ j hj := (hF.lim.continuousOn_extendCut hj).comp
     (M.comap h).φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv.1
-  continuousOn_g z _ j hj := (hF'.lim.continuousOn_extendCut
+  continuousOn_g z _ j hj := ((hF'.lim.continuousOn_extendCut
     (by rw [ncut_comap h L M]; exact hj)).comp
-    M.φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv
+    M.φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv).mono inter_subset_left
+  bdd_g z _ j hj := Interp.bdd_of_continuousOn ((hF'.lim.continuousOn_extendCut
+    (by rw [ncut_comap h L M]; exact hj)).comp
+    M.φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv) _
   f_lt z _ i j hij hj v hv := by
     have hτ : τ ((M.comap h).φ.symm v) = (M.comap h).ι z := by
       rw [label_symm (M.comap h) v]; exact congrArg _ hv
