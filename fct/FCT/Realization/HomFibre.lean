@@ -210,41 +210,48 @@ lemma Hom.FibSurj.hi_eq {d : Hom F F' f} (hd : d.FibSurj)
   rw [hpq] at this
   exact this
 
-/-- **Mixing maps surjective on fibres between closed families gives a map surjective on fibres**,
-by the intermediate value theorem on each fibre. -/
-lemma Hom.FibSurj.mix (hF : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b))
-    (hF' : ∀ b, F'.loClosed (σ' b) ∧ F'.hiClosed (σ' b)) {d c : Hom F F' f} (hd : d.FibSurj)
-    (hc : c.FibSurj) (hl : ∀ z, F'.tot (d.toFun z) = F'.tot (c.toFun z)) (t : unitInterval) :
+/-- **Mixing maps surjective on fibres gives a map surjective on fibres**, by the intermediate value
+theorem on the interval of a fibre between preimages of the given point under the two maps. -/
+lemma Hom.FibSurj.mix {d c : Hom F F' f} (hd : d.FibSurj) (hc : c.FibSurj)
+    (hl : ∀ z, F'.tot (d.toFun z) = F'.tot (c.toFun z)) (t : unitInterval) :
     (d.mix c hl t).FibSurj := by
   intro b q hq
-  have hle := F.lo_le_hi b
-  have hmem : ∀ y ∈ Icc (F.lo b) (F.hi b), y ∈ F.supp b := fun y hy ↦
-    ⟨by
-      rcases eq_or_lt_of_le hy.1 with h | h
-      · exact Or.inr ⟨(hF b).1, h.symm⟩
-      · exact Or.inl h, by
-      rcases eq_or_lt_of_le hy.2 with h | h
-      · exact Or.inr ⟨(hF b).2, h⟩
-      · exact Or.inl h⟩
-  let e : Icc (F.lo b) (F.hi b) → F.total := fun y ↦ ⟨(b, y.1), hmem y.1 y.2⟩
+  obtain ⟨p₁, hp₁, hpq₁⟩ := hd b q hq
+  obtain ⟨p₂, hp₂, hpq₂⟩ := hc b q hq
+  set a := min p₁.1.2 p₂.1.2
+  set a' := max p₁.1.2 p₂.1.2
+  have hy₁ : p₁.1.2 ∈ F.supp b := hp₁ ▸ p₁.2
+  have hy₂ : p₂.1.2 ∈ F.supp b := hp₂ ▸ p₂.2
+  have hle : a ≤ a' := min_le_max
+  have hmem : ∀ y ∈ Icc a a', y ∈ F.supp b := fun y hy ↦ by
+    rcases le_total p₁.1.2 p₂.1.2 with h | h
+    · exact mem_supp_of_between hy₁ hy₂ ((min_eq_left h).symm ▸ hy.1)
+        ((max_eq_right h).symm ▸ hy.2)
+    · exact mem_supp_of_between hy₂ hy₁ ((min_eq_right h).symm ▸ hy.1)
+        ((max_eq_left h).symm ▸ hy.2)
+  let e : Icc a a' → F.total := fun y ↦ ⟨(b, y.1), hmem y.1 y.2⟩
   have he : Continuous e :=
     (continuous_const.prodMk continuous_subtypeVal).subtype_mk _
-  let φ : Icc (F.lo b) (F.hi b) → ℝ := fun y ↦ ((d.mix c hl t).toFun (e y)).1.2
+  let φ : Icc a a' → ℝ := fun y ↦ ((d.mix c hl t).toFun (e y)).1.2
   have hφ : Continuous φ :=
     continuous_snd.comp (continuous_subtypeVal.comp ((d.mix c hl t).continuous.comp he))
-  have : PreconnectedSpace (Icc (F.lo b) (F.hi b)) :=
-    Subtype.preconnectedSpace isPreconnected_Icc
-  have hlo : φ ⟨F.lo b, le_rfl, hle⟩ = F'.lo (f.toFun b) := by
-    change (1 - (t : ℝ)) * (d.toFun (e _)).1.2 + t * (c.toFun (e _)).1.2 = _
-    rw [hd.lo_eq (fun b ↦ (hF' b).1) _ rfl, hc.lo_eq (fun b ↦ (hF' b).1) _ rfl]
-    ring
-  have hhi : φ ⟨F.hi b, hle, le_rfl⟩ = F'.hi (f.toFun b) := by
-    change (1 - (t : ℝ)) * (d.toFun (e _)).1.2 + t * (c.toFun (e _)).1.2 = _
-    rw [hd.hi_eq (fun b ↦ (hF' b).2) _ rfl, hc.hi_eq (fun b ↦ (hF' b).2) _ rfl]
-    ring
-  have hqm : q.1.2 ∈ Icc (φ ⟨F.lo b, le_rfl, hle⟩) (φ ⟨F.hi b, hle, le_rfl⟩) := by
-    rw [hlo, hhi, ← hq]
-    exact ⟨F'.lo_le_of_mem q.2, F'.le_hi_of_mem q.2⟩
+  have : PreconnectedSpace (Icc a a') := Subtype.preconnectedSpace isPreconnected_Icc
+  have h₁ : (d.toFun (e ⟨a, le_rfl, hle⟩)).1.2 ≤ q.1.2 := by
+    rw [← hpq₁]; exact d.mono _ _ hp₁.symm (min_le_left _ _)
+  have h₂ : (c.toFun (e ⟨a, le_rfl, hle⟩)).1.2 ≤ q.1.2 := by
+    rw [← hpq₂]; exact c.mono _ _ hp₂.symm (min_le_right _ _)
+  have h₃ : q.1.2 ≤ (d.toFun (e ⟨a', hle, le_rfl⟩)).1.2 := by
+    rw [← hpq₁]; exact d.mono _ _ hp₁ (le_max_left _ _)
+  have h₄ : q.1.2 ≤ (c.toFun (e ⟨a', hle, le_rfl⟩)).1.2 := by
+    rw [← hpq₂]; exact c.mono _ _ hp₂ (le_max_right _ _)
+  have ht₀ : (0 : ℝ) ≤ t := t.2.1
+  have ht₁ : (0 : ℝ) ≤ 1 - t := sub_nonneg.2 t.2.2
+  have hqm : q.1.2 ∈ Icc (φ ⟨a, le_rfl, hle⟩) (φ ⟨a', hle, le_rfl⟩) := by
+    change (1 - (t : ℝ)) * (d.toFun (e _)).1.2 + t * (c.toFun (e _)).1.2 ≤ q.1.2 ∧
+      q.1.2 ≤ (1 - (t : ℝ)) * (d.toFun (e _)).1.2 + t * (c.toFun (e _)).1.2
+    constructor
+    · nlinarith [mul_le_mul_of_nonneg_left h₁ ht₁, mul_le_mul_of_nonneg_left h₂ ht₀]
+    · nlinarith [mul_le_mul_of_nonneg_left h₃ ht₁, mul_le_mul_of_nonneg_left h₄ ht₀]
   obtain ⟨y, hy⟩ := intermediate_value_univ _ _ hφ hqm
   refine ⟨e y, rfl, Subtype.ext (Prod.ext ?_ hy)⟩
   change (d.toFun (e y)).1.1 = q.1.1
