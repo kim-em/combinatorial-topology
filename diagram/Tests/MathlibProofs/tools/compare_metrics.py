@@ -108,6 +108,24 @@ DEMOS = {
     'R7.antipode_comul₁': [(DM + 'R7', 'antipode_comul₁')],
     'R7.antipode_comul₂': [(DM + 'R7', 'antipode_comul₂')],
     'R7.antipode_comul': [(DM + 'R7', 'antipode_comul')],
+    'R1.braiding_leftUnitor_aux₂': [(DM + 'R1', 'braiding_leftUnitor_aux₂')],
+    'R1.braiding_leftUnitor': [(DM + 'R1', 'braiding_leftUnitor')],
+    'R5.tensor_associativity': [(DM + 'R5', 'tensor_associativity')],
+    'R5.Mon_tensor_mul_assoc': [(DM + 'R5', 'Mon_tensor_mul_assoc')],
+    'R5.tensorHom_one_hom': [(DM + 'R5', 'tensorHom_one_hom_explicit'),
+                             (DM + 'R5', 'tensorHom_one_hom')],
+    'R5.tensorHom_mul_hom': [(DM + 'R5', 'tensorHom_mul_hom_explicit'),
+                             (DM + 'R5', 'tensorHom_mul_hom'),
+                             (DM + 'R5', 'isMonHom_tensorHom')],
+    'R8.antipode_antipode': [(DM + 'R8', 'antipode_antipode')],
+    # derived tests (keys of DERIVED): the baseline is the local R0 file
+    'DerivedBraidedModule': [(DM + 'BraidedModule', 'tensor_one_def'),
+                             (DM + 'BraidedModule', 'tensor_mul_def'),
+                             (DM + 'BraidedModule', 'mul_smul'),
+                             (DM + 'BraidedModule', 'one_smul'),
+                             (DM + 'BraidedModule', 'braidedModule')],
+    'DerivedAntipodeUnique': [(DM + 'AntipodeUnique', 'antipode_unique'),
+                              (DM + 'AntipodeUnique', 'antipode_unique_conv')],
 }
 # The two long helpers of §11.1 item 6.
 LONG = ['R6.mul_antipode₂', 'R7.antipode_comul₂']
@@ -141,6 +159,16 @@ CHECKLIST = [
     ('Crossing direction', 'R2: the middle crossing of the four-strand shuffle is the positive '
      '`(β_ M M).hom`, folded into `tensorμ M M M M`', DM + 'R2',
      'lhs apply ← tensorμ_unfold at ((β_ M M).hom)', 'Diagram.Conventional.tensorμ_unfold'),
+    ('Crossing direction', 'R1: the inserted pair is `β_X𝟙 ≫ β_X𝟙⁻¹`; the hexagon, read '
+     'backwards, folds the two positive crossings into `β_X(𝟙⊗𝟙)`', DM + 'R1',
+     'lhs apply ← braiding_tensor_right_hom              --', 'BraidedCategory.braiding_tensor_right_hom'),
+    ('Crossing direction', 'R5 morphism law: `f` and then `g` slide up through the positive '
+     'crossing `β_ W Y` by braiding naturality', DM + 'R5',
+     'rhs apply braiding_naturality_right                -- f', 'BraidedCategory.braiding_naturality_right'),
+    ('Crossing direction', 'braided module: `h ⊗ h` moves through the crossing `β_ B A` of the '
+     'multiplication of `A ⊗ B` by the R5 law', DM + 'BraidedModule',
+     'rhs apply ← (R5.tensorHom_mul_hom_explicit f g) under action  --',
+     'Diagram.Demos.R5.tensorHom_mul_hom_explicit'),
     ('Crossing direction', 'R7: the two crossings come right-then-left, so the *reverse* hexagon, '
      'read backwards, fuses them into one crossing of `q₂` with `p₂ ⊗ q₁`', DM + 'R7', 'hexagon_reverse A A A)        -- q₂',
      'BraidedCategory.hexagon_reverse'),
@@ -178,8 +206,9 @@ CHECKLIST = [
     ('Antipode application', 'R6: `antipode_left` on `y₁ S y₂` is refused', DM + 'R6',
      '      lhs apply (HopfObj.antipode_left A)\n', 'HopfObj.antipode_left'),
     ('Antipode application', 'R8: `Δ ≫ 𝒮 ▷ A ≫ μ` after the commutativity move and the R6 fold',
-     RP + 'R8AntipodeAntipode', 'diagram_contract_antipode                       --',
-     'HopfObj.antipode_left'),
+     DM + 'R8', 'lhs apply (HopfObj.antipode_left A)         -- Δ', 'HopfObj.antipode_left'),
+    ('Antipode application', 'R8: the commutativity move `μ = β ≫ μ` (hypothesis `comm`), without '
+     'which the R6 fold has no occurrence', DM + 'R8', 'lhs apply ← comm', 'comm'),
     ('Role of f (R4)', 'the restricted action is `f ⊵ₗ M ≫ γ[B,M]`: `f` changes scalars before '
      'the `B`-action', DM + 'R4', 'smul := f ⊵ₗ M ≫ γ[B,M]',
      'Mod.scalarRestriction'),
@@ -194,6 +223,9 @@ CHECKLIST = [
      '`B`-module map', DM + 'R4',
      'rhs apply ← (IsModHom.smul_hom (A := B) (f := g))',
      'IsModHom.smul_hom'),
+    ('Role of f (R4)', 'braided module: `h = f ⊗ₘ g` plays the role of `f`, exchanged past the '
+     'inner action', DM + 'BraidedModule', '-- h past the inner action',
+     'MonoidalLeftAction.action_exchange'),
 ]
 
 def locate(rel, text):
@@ -593,10 +625,16 @@ def render():
       '| Pos / tie | Moves / str | ms |')
     w('|---|---|---|---|---|---:|---:|---|---|---:|')
     for key, parts in DEMOS.items():
-        b, rps = rows_by_key[key]
+        if key in DERIVED:
+            bparts, rparts = DERIVED[key]
+            bb = total([part_row(measure_part(r, n)) for r, n in bparts])
+            b = dict(id=key, decl=None, code=bb['code'], slices=0)
+            rps = [part_row(measure_part(r, n)) for r, n in rparts]
+        else:
+            b, rps = rows_by_key[key]
         R = total(rps)
         for p in [part_row(measure_part(r, n)) for r, n in parts]:
-            w(f"| {b['id']} | `{b['decl']}` | {b['code']} / {b['slices']} | {R['code']} / "
+            w(f"| {b['id']} | `{b['decl'] or p['decl']}` | {b['code']} / {b['slices']} | {R['code']} / "
               f"{R['pos']} | `{p['file'].split('/')[-1]}`:{p['line']} | {p['code']} | "
               f"{p['tokens']} | {p['pos']} / {p['tie']} | {p['law']} / {p['struct']} | "
               f"{fmt_ms(p['ms'])} |")
@@ -606,7 +644,12 @@ def render():
       '`docs/Syntax.md` §1, with no numeric layer range. R4 uses the action-mode commands '
       '(`exchange f… past`, `collect scalars`, `… under action`), as its re-proof now does; `Pos / tie` counts the `#k` '
       'tie-breaks (R6 `mul_antipode₂`: `apply (MonObj.mul_assoc A) #1`; R7 `antipode_comul₂`: '
-      '`at (Δ[A] ≫ A ◁ Δ[A]) #2`).')
+      '`at (Δ[A] ≫ A ◁ Δ[A]) #2`). Outside the blocks: R1 and the uniqueness test insert '
+      'material whose source has no layers with `diagram_insert … above/below t` (a named '
+      'pattern; the block has no insertion step), and the braided module restates its self-action '
+      'goal with the action operations by one `show` line before its action-mode block. The '
+      'braided module rows include its two definitional unfoldings of the tensor monoid '
+      '(`tensor_one_def`, `tensor_mul_def`); the R5 morphism laws it uses are counted under R5.')
     w('')
     w('## 2. Reader checklist (§11.1 item 6)')
     w('')

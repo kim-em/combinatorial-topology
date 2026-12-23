@@ -341,10 +341,14 @@ async function reader(lean) {
 async function demos(lean) {
   console.log('The judging-demo click-through (docs/ClickThrough.md)')
   const demo = name => join(pkg, 'Tests', 'Demos', `${name}.lean`)
+  const docs = {}
   const offers = async (name, needle, layers, side = 'lhs') => {
-    const doc = new Doc(lean, demo(name))
-    await doc.open()
-    assert.deepEqual(lean.errors(doc.uri), [], `${name} elaborates`)
+    let doc = docs[name]
+    if (!doc) {
+      doc = docs[name] = new Doc(lean, demo(name))
+      await doc.open()
+      assert.deepEqual(lean.errors(doc.uri), [], `${name} elaborates`)
+    }
     const p = await doc.panelAt(needle)
     const s = await doc.scene(p)
     const g = s.goals[0]
@@ -379,6 +383,29 @@ async function demos(lean) {
   assert.equal(e6.tactics[0], 'diagram_rw lhs [HopfObj.antipode_right A]')
   assert.ok(!e6.tactics.some(t => t.includes('antipode_left')), 'the swapped port is not offered')
   log('✓ EditR6: layers {1, 3, 4} offer', e6.tactics[0], '(not antipode_left)')
+  // R7 antipode_comul₂, block marker: ctrl-click Δ, 𝒮, μ of `p₂ S q₁` (layers 3, 4, 6)
+  const e7 = await offers('EditR7', 'diagram? [HopfObj', [3, 4, 6])
+  assert.equal(e7.p.block, true)
+  assert.deepEqual(e7.labels[0], ['Δ', 'Δ', 'Δ', '𝒮', '𝒮', 'μ', '(β_ A A).hom', 'μ'])
+  assert.equal(e7.blocks[0], 'lhs apply (HopfObj.antipode_right A)')
+  assert.ok(!e7.tactics.some(t => t.includes('antipode_left')), 'the swapped port is not offered')
+  log('✓ EditR7: layers {3, 4, 6} offer the block step', e7.blocks[0], '(not antipode_left)')
+  // braided module, the R5 pane: f (rhs layer 3) and the crossing (layer 5) offer the naturality
+  // step; g (layer 2) and the crossing offer the other one
+  const m5 = await offers('EditBraidedModule', 'diagram? [braiding', [3, 5], 'rhs')
+  assert.equal(m5.p.block, true)
+  assert.deepEqual(m5.labels[1], ['f', 'g', 'f', 'g', '(β_ W Y).hom', 'μ', 'μ'])
+  assert.equal(m5.blocks[0], 'rhs apply braiding_naturality_right')
+  const m5g = await offers('EditBraidedModule', 'diagram? [braiding', [2, 5], 'rhs')
+  assert.equal(m5g.blocks[0], 'rhs apply braiding_naturality_left')
+  log('✓ EditBraidedModule (R5 pane): rhs {3, 5} offer', m5.blocks[0], '; {2, 5} offer', m5g.blocks[0])
+  // braided module, the action pane: the action goal; assoc_flip is offered as a tactic on 4..5
+  const ma = await offers('EditBraidedModule', 'diagram? [ModObj', [4, 5], 'rhs')
+  assert.equal(ma.g.mode, 'action')
+  assert.deepEqual(ma.labels[0], ['μ', 'f ⊗ₘ g', 'γ'])
+  assert.deepEqual(ma.labels[1], ['(αₗ (A ⊗ B) (A ⊗ B) X).hom', 'f ⊗ₘ g', 'f ⊗ₘ g', 'γ', 'γ'])
+  assert.equal(ma.tactics[0], 'action_rw rhs [ModObj.assoc_flip X] at 4 5')
+  log('✓ EditBraidedModule (action pane): rhs 4..5 offer', ma.tactics[0])
   // the typed invalid edits (swapped antipode ports; a law before its exchange): coded errors at
   // the typed line, and the panel's file is otherwise unchanged
   const invalid = async ({ doc }, line, typed, want) => {
@@ -403,10 +430,16 @@ async function demos(lean) {
     'do not match')
   await invalid(e6, 'diagram_contract_antipode', 'diagram_rw lhs [HopfObj.antipode_left A]',
     'diagram: no occurrence of Δ ≫ 𝒮 ▷ A ≫ μ that can be exposed by exchanges of independent layers')
+  await invalid(e7, 'lhs apply (HopfObj.antipode_right A)                       -- p₂',
+    'lhs apply (HopfObj.antipode_left A)                        -- p₂',
+    'diagram [select/no-match]: no occurrence of the source of (HopfObj.antipode_left A) on lhs')
+  await invalid(m5, 'rhs apply braiding_naturality_right', 'rhs apply braiding_inv_naturality_right',
+    'diagram [select/no-match]')
   // the reader: the section and step at each cursor
   const reads = [['ReadR3', 'rw [← IsComonHom.hom_comul f]', 6, 'slice_lhs 1 2'],
                  ['ReadR4', 'slice_rhs 2 3 => rw [action_exchange]', 6, 'slice_rhs 2 3'],
-                 ['ReadR6', 'rw [← BraidedCategory.hexagon_forward]', 34, 'slice_lhs 5 7']]
+                 ['ReadR6', 'rw [← BraidedCategory.hexagon_forward]', 34, 'slice_lhs 5 7'],
+                 ['ReadR7', 'rw [← BraidedCategory.hexagon_reverse_assoc', 18, 'slice_lhs 6 10']]
   for (const [name, needle, n, cur] of reads) {
     const doc = new Doc(lean, demo(name))
     await doc.open()

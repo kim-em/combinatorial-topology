@@ -6,17 +6,18 @@ All files are ready. Open the folder `diagram/` in VS Code with the Lean 4 exten
 
 | File | What it is |
 |---|---|
-| `R2.lean`, `R3.lean`, `R4.lean`, `R6.lean`, `R7.lean` | the readable scripts (`diagram conventional` blocks); audited, replayed in CI |
-| `ReadR3.lean`, `ReadR4.lean`, `ReadR6.lean` | the Mathlib proofs verbatim, with the proof reader panel on (item 1) |
+| `R1.lean` … `R8.lean`, `BraidedModule.lean`, `AntipodeUnique.lean` | the readable scripts (`diagram conventional` blocks); audited, replayed in CI |
+| `ReadR3.lean`, `ReadR4.lean`, `ReadR6.lean`, `ReadR7.lean` | the Mathlib proofs verbatim, with the proof reader panel on (item 1) |
 | `EditR3.lean`, `EditR4.lean`, `EditR6.lean` | the saved re-proofs with the editor marker `diagram? […]` before the step to change (item 4) |
-| `EditBlockR3.lean` | the R3 script with the marker as a step of a block: the editor inserts block steps |
+| `EditBlockR3.lean`, `EditR7.lean` | the R3 and R7 scripts with the marker as a step of a block: the editor inserts block steps |
+| `EditBraidedModule.lean` | the braided module script and the R5 morphism law in one file, with a marker in each |
 
 The click path for Kim (exact lines, what to click and what should appear, and one invalid edit
 per proof) is `docs/ClickThrough.md`; `widget/test/protocol.mjs` (part `demos`) checks what it
 says the panels show, and the quoted error messages.
 
 Measurements and the reader checklist (crossing direction, each antipode application, the role
-of `f` in R4) are in `docs/ProofComparison.md`. Step-by-step walkthroughs of the scripts, readable
+of `f` in R4 and in the braided module) are in `docs/ProofComparison.md`. Step-by-step walkthroughs of the scripts, readable
 without Lean, are in `docs/reader-trial/`.
 
 ## Replay without the frontend (item 5)
@@ -34,5 +35,7 @@ marker is a no-op.
   Written as a step of a `diagram conventional` block, the marker inserts block steps instead
   (`lhs apply (HopfObj.antipode_left B)`; `EditBlockR3.lean`, and the harness fixture
   `widget/test/fixtures/BlockR3.lean`).
-  Block steps exist for monoidal and bicategory goals only: in an action block (R4) the panel
-  offers no step, and the action-mode commands are typed.
+  Block steps exist for monoidal and bicategory goals only: in an action block (R4, the braided
+  module) the panel offers no step, and the action-mode commands are typed.
+- A block has no insertion step. R1 and `AntipodeUnique.lean` insert an inverse pair or a
+  counit/unit pair with `diagram_insert … above/below t` (a named pattern) before the block.
