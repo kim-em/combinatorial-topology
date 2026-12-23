@@ -16,20 +16,25 @@ depends only on the labelled local brace of its cell.
 * `StarBase σ x σ'`: a stratified open embedding `ι : B' → B` over a label map `ψ`, whose induced
   map of entrance path posets is an isomorphism `α : FPos σ' ≃o Set.Iic x`.  This is the shape of
   the inclusion of the shrunk stars of the lower levels into the original tower.
-* `starLevel`: one level.  The shrunk open star of `x'` (`MeshFamily.shrink`), chosen to contain a
-  given point of the open star, pulled back along `ι`.  **`isOpenBundle_starLevel`**: an open
+* `starLevel`: one level.  The shrunk open star of `x'` (`MeshFamily.shrink`) for given shrinking
+  data, pulled back along `ι`; `ShrinkAt` (shrinking data with a given point of the open star
+  between the bounds) and `nonempty_shrinkAt`.  **`isOpenBundle_starLevel`**: an open
   1-mesh bundle with singular limits.  **`starLevelIsoOver`**: its entrance path bundle is
   `(entrBundleGen F).restrict x'` over `α` (from `entrIso_shrink` and the pullback isomorphisms).
   **`starLevelBase`**: the inclusion of its total space into the total space of `F` is again a
   `StarBase`, over `x'` (**`isOpenEmbedding_starLevelIncl`**).
 * `MeshTower.baseMap`, `MeshTower.braceAt` (the local brace of `ETrsGen T` at the cell of a top
   point, in cons form, the levels of `STower.localBraceOver`), `braceTopIso`.
-* **`MeshTower.starTower`**: the shrunk-star tower through a top point `z`, level by level.
+* `MeshTower.ShrinkChoice`: shrinking data at every level around the projections of `z`;
+  `defaultChoice`.
+* **`MeshTower.starTower`**: the shrunk-star tower through a top point `z`, level by level, for a
+  `ShrinkChoice`.
   **`isOpenTower_starTower`**, **`starTowerIso`**: `ETrsGen (starTower …) ≅ braceAt T z` over
   `α`.  **`starTopBase`**, **`starTopBase_starPt`**: the inclusion of top total spaces is an open
   embedding through `z`; **`mem_starTower`**, **`rel_starTower`**, **`topFlat_starTop`**: it is
   the identity in flattened coordinates.
-* For an open `n`-mesh `M`: **`NMesh.starMesh`**, **`starMeshIso`**, the supports `starSupp`
+* For an open `n`-mesh `M`: the class `NMesh.StarChoice` of shrinking data (a global instance, the
+  default choice; others, such as product boxes, are local instances), **`NMesh.starMesh`**, **`starMeshIso`**, the supports `starSupp`
   (open in those of `M`, **`isOpen_starSupp`**), **`refines_starMesh`**, and
   **`framedConicalAt_starSupp_iff`**: framed conicality at `z` is framed conicality in the
   shrunk-star submesh.
@@ -105,7 +110,7 @@ end StarBase
 
 namespace MeshFamily
 
-variable {B : Type u} [TopologicalSpace B] [TopologicalSpace.MetrizableSpace B] {S : Type v}
+variable {B : Type u} [TopologicalSpace B] {S : Type v}
   {σ : B → S} [Fact (IsEntrAntisymm σ)] {F : MeshFamily σ}
   (hO : F.IsOpenBundle) (hE : F.IsEntrBundle) (hL : F.HasSingularLimits)
   (hfinσ : (range σ).Finite) (x' : FPos F.tot)
@@ -113,66 +118,75 @@ variable {B : Type u} [TopologicalSpace B] [TopologicalSpace.MetrizableSpace B] 
   (Q : StarBase σ (F.fproj x') σ') (b₀ : B') (p₀ : F.total) (hp₀ : FPos.of F.tot p₀ ≤ x')
   (hb₀ : Q.ι b₀ = p₀.1.1)
 
-omit [TopologicalSpace.MetrizableSpace B] in
-include hp₀ hb₀ in
-lemma mem_band_of_le :
-    p₀.1.2 ∈ Ioo (bandLo (starBand hO.2 hE x') (Q.toStar b₀ : B))
-      (bandHi (starBand hO.2 hE x') (Q.toStar b₀ : B)) := by
-  have h := ((fpos_le_iff_band hO.2 hE x' p₀).1 hp₀).2
-  change p₀.1.2 ∈ Ioo (bandLo _ (Q.ι b₀)) (bandHi _ (Q.ι b₀))
-  rw [hb₀]
-  exact h
+include hO hE hp₀ in
+lemma mem_starSet_fproj : p₀.1.1 ∈ starSet (F.fproj x') :=
+  ((fpos_le_iff_band hO.2 hE x' p₀).1 hp₀).1
 
-include hL hfinσ hp₀ hb₀ in
-lemma exists_starShrink :
-    ∃ E : ShrinkData (starBand hO.2 hE x') (starSet (F.fproj x')),
-      E.lo (Q.toStar b₀) < p₀.1.2 ∧ p₀.1.2 < E.hi (Q.toStar b₀) := by
+include hO hE hp₀ in
+lemma mem_band_of_le' :
+    p₀.1.2 ∈ Ioo (bandLo (starBand hO.2 hE x') p₀.1.1) (bandHi (starBand hO.2 hE x') p₀.1.1) :=
+  ((fpos_le_iff_band hO.2 hE x' p₀).1 hp₀).2
+
+include hb₀ in
+lemma toStar_eq_of_eq : Q.toStar b₀ = ⟨p₀.1.1, mem_starSet_fproj hO hE x' p₀ hp₀⟩ :=
+  Subtype.ext hb₀
+
+/-- **Shrinking data around a point** `p₀` of the open star of `x'`: shrinking data of the open
+star whose bounds over the base point of `p₀` lie on either side of `p₀`. -/
+def ShrinkAt : Type u :=
+  {E : ShrinkData (starBand hO.2 hE x') (starSet (F.fproj x')) //
+    E.lo ⟨p₀.1.1, mem_starSet_fproj hO hE x' p₀ hp₀⟩ < p₀.1.2 ∧
+      p₀.1.2 < E.hi ⟨p₀.1.1, mem_starSet_fproj hO hE x' p₀ hp₀⟩}
+
+include hL hfinσ in
+/-- **Shrinking data around a point exist** (metrizable base). -/
+lemma nonempty_shrinkAt [TopologicalSpace.MetrizableSpace B] :
+    Nonempty (ShrinkAt hO hE x' p₀ hp₀) := by
   let _ := TopologicalSpace.pseudoMetrizableSpacePseudoMetric (starSet (F.fproj x'))
-  exact exists_shrinkData hO.2 hE x' hO.1 hL (F.finite_range_tot hfinσ) hfinσ (Q.toStar b₀)
-    (mem_band_of_le hO hE x' Q b₀ p₀ hp₀ hb₀)
+  obtain ⟨E, h⟩ := exists_shrinkData hO.2 hE x' hO.1 hL (F.finite_range_tot hfinσ) hfinσ
+    ⟨p₀.1.1, mem_starSet_fproj hO hE x' p₀ hp₀⟩ (mem_band_of_le' hO hE x' p₀ hp₀)
+  exact ⟨⟨E, h⟩⟩
 
-/-- The shrinking data of a level, chosen around `p₀`. -/
-def starShrink : ShrinkData (starBand hO.2 hE x') (starSet (F.fproj x')) :=
-  Classical.choose (exists_starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀)
+include hb₀ in
+lemma shrinkAt_spec (E : ShrinkAt hO hE x' p₀ hp₀) :
+    E.1.lo (Q.toStar b₀) < p₀.1.2 ∧ p₀.1.2 < E.1.hi (Q.toStar b₀) := by
+  rw [toStar_eq_of_eq hO hE x' Q b₀ p₀ hp₀ hb₀]
+  exact E.2
 
-lemma starShrink_spec :
-    (starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).lo (Q.toStar b₀) < p₀.1.2 ∧
-      p₀.1.2 < (starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).hi (Q.toStar b₀) :=
-  Classical.choose_spec (exists_starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀)
+variable (E : ShrinkData (starBand hO.2 hE x') (starSet (F.fproj x')))
 
-/-- **One level of the shrunk-star tower**: the shrunk open star of `x'` around `p₀`, pulled back
-along the star base `ι`. -/
+/-- **One level of the shrunk-star tower**: the shrunk open star of `x'`, with shrinking data
+`E`, pulled back along the star base `ι`. -/
 def starLevel : MeshFamily σ' :=
-  (shrink (starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀)).pullback Q.continuous_toStar
-    Q.strat_toStar
+  (shrink E).pullback Q.continuous_toStar Q.strat_toStar
 
-omit [TopologicalSpace.MetrizableSpace B] in
 include hL in
 lemma isOpenBundle_shrink' (E : ShrinkData (starBand hO.2 hE x') (starSet (F.fproj x'))) :
     (shrink E).IsOpenBundle ∧ (shrink E).HasSingularLimits :=
   ⟨isOpenBundle_shrink hO.2 hE x' hO.1 hL E, hasSingularLimits_shrink hO.2 hE x' hO.1 hL E⟩
 
-theorem isOpenBundle_starLevel : (starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).IsOpenBundle ∧
-    (starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).HasSingularLimits := by
-  have h := isOpenBundle_shrink' hO hE hL x' (starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀)
+include hL in
+theorem isOpenBundle_starLevel : (starLevel hO hE x' Q E).IsOpenBundle ∧
+    (starLevel hO hE x' Q E).HasSingularLimits := by
+  have h := isOpenBundle_shrink' hO hE hL x' E
   have h' := IsBundle.pullback _ Q.continuous_toStar Q.strat_toStar h.1.1 h.2
   exact ⟨⟨h'.1, fun _ => ⟨id, id⟩⟩, h'.2⟩
 
-theorem isEntrBundle_starLevel : (starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).IsEntrBundle :=
-  isEntrBundle_of_isOpenBundle (isOpenBundle_starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).1
-    (isOpenBundle_starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).2
+include hL in
+theorem isEntrBundle_starLevel : (starLevel hO hE x' Q E).IsEntrBundle :=
+  isEntrBundle_of_isOpenBundle (isOpenBundle_starLevel hO hE hL x' Q E).1
+    (isOpenBundle_starLevel hO hE hL x' Q E).2
 
 /-- **One level of the local brace**: the entrance path bundle of a level of the shrunk-star tower
 is the restriction of the entrance path bundle of `F` to `Set.Iic x'`, over `α`. -/
 def starLevelIsoOver :
-    ((starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).entrBundleGen
-      (isEntrBundle_starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀)).IsoOver
+    ((starLevel hO hE x' Q E).entrBundleGen
+      (isEntrBundle_starLevel hO hE hL x' Q E)).IsoOver
       ((F.entrBundleGen hE).restrict x') Q.α :=
-  let E := starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀
   have hS := isOpenBundle_shrink' hO hE hL x' E
   have hSE : (shrink E).IsEntrBundle := isEntrBundle_of_isOpenBundle hS.1 hS.2
   let c₁ := (shrink E).pullIsoOverGen hSE Q.continuous_toStar Q.strat_toStar
-    (isEntrBundle_starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀)
+    (isEntrBundle_starLevel hO hE hL x' Q E)
     (B₂ := PartOrd.of (FPos (restrStrat σ (starSet (F.fproj x'))))) OrderHom.id
     (Q.starIso hfinσ) (Q.starIso_eq_fmap hfinσ)
   let c₂ := ((shrink E).entrBundleGen hSE).pullIsoOver OrderHom.id (OrderIso.refl _) fun _ => rfl
@@ -184,62 +198,68 @@ def starLevelIsoOver :
     rw [OrderIso.apply_symm_apply])
 
 /-- The inclusion of a level of the shrunk-star tower into the total space of `F`. -/
-def starLevelIncl (p : (starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).total) : F.total :=
-  shrinkIncl (starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀) hO.2 (pullbackMap p)
+def starLevelIncl (p : (starLevel hO hE x' Q E).total) : F.total :=
+  shrinkIncl E hO.2 (pullbackMap p)
 
-lemma starLevelIncl_val (p : (starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).total) :
-    (starLevelIncl hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀ p).1 = (Q.ι p.1.1, p.1.2) := rfl
+lemma starLevelIncl_val (p : (starLevel hO hE x' Q E).total) :
+    (starLevelIncl hO hE x' Q E p).1 = (Q.ι p.1.1, p.1.2) := rfl
 
-omit [TopologicalSpace.MetrizableSpace B] in
+/-- **The fibres of a level are the intervals of the shrinking data.** -/
+lemma mem_starLevel_total {b : B'} {y : ℝ} :
+    (b, y) ∈ (starLevel hO hE x' Q E).total ↔ y ∈ Ioo (E.lo (Q.toStar b)) (E.hi (Q.toStar b)) :=
+  mem_supp_shrink E
+
 lemma isOpen_total_of_isOpenBundle {B₁ : Type*} [TopologicalSpace B₁] {S₁ : Type*}
     {σ₁ : B₁ → S₁} {F₁ : MeshFamily σ₁} (h : F₁.IsOpenBundle) : IsOpen F₁.total :=
   isOpen_total (F := F₁) h.2 h.1.continuous_lo h.1.continuous_hi
 
+include hL in
 /-- **The inclusion of a level is an open embedding.** -/
 theorem isOpenEmbedding_starLevelIncl :
-    IsOpenEmbedding (starLevelIncl hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀) := by
+    IsOpenEmbedding (starLevelIncl hO hE x' Q E) := by
   refine IsOpenEmbedding.of_comp _ (isOpen_total_of_isOpenBundle hO).isOpenEmbedding_subtypeVal ?_
   have h₁ := (isOpen_total_of_isOpenBundle
-    (isOpenBundle_starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).1).isOpenEmbedding_subtypeVal
+    (isOpenBundle_starLevel hO hE hL x' Q E).1).isOpenEmbedding_subtypeVal
   exact (Q.isOpenEmbedding.prodMap IsOpenEmbedding.id).comp h₁
 
 /-- The label map of the inclusion of a level: heights shift by `2 a`. -/
 def starLevelLab (t : S' × ℕ) : S × ℕ :=
   (Q.ψ t.1, t.2 + 2 * (starBand hO.2 hE x').a (Q.ψ t.1))
 
-lemma strat_starLevelIncl (p : (starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).total) :
-    F.tot (starLevelIncl hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀ p) =
-      starLevelLab hO hE x' Q ((starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).tot p) := by
-  have h := tot_pullbackMap (F := shrink (starShrink hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀))
-    (hG := Q.continuous_toStar) (hσ := Q.strat_toStar) p
+lemma strat_starLevelIncl (p : (starLevel hO hE x' Q E).total) :
+    F.tot (starLevelIncl hO hE x' Q E p) =
+      starLevelLab hO hE x' Q ((starLevel hO hE x' Q E).tot p) := by
+  have h := tot_pullbackMap (F := shrink E) (hG := Q.continuous_toStar) (hσ := Q.strat_toStar) p
   rw [starLevelIncl, tot_shrinkIncl, h]
   rfl
 
 /-- **The inclusion of a level is a star base over `x'`.** -/
-def starLevelBase : StarBase F.tot x' (starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).tot where
-  ι := starLevelIncl hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀
-  isOpenEmbedding := isOpenEmbedding_starLevelIncl hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀
+def starLevelBase : StarBase F.tot x' (starLevel hO hE x' Q E).tot where
+  ι := starLevelIncl hO hE x' Q E
+  isOpenEmbedding := isOpenEmbedding_starLevelIncl hO hE hL x' Q E
   ψ := starLevelLab hO hE x' Q
-  strat := strat_starLevelIncl hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀
-  α := (starLevelIsoOver hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).toOrderIso
+  strat := strat_starLevelIncl hO hE x' Q E
+  α := (starLevelIsoOver hO hE hL hfinσ x' Q E).toOrderIso
   α_val t := by
     simp only [starLevelIsoOver]
     rfl
 
 @[simp] lemma starLevelBase_α :
-    (starLevelBase hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).α =
-      (starLevelIsoOver hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).toOrderIso := rfl
+    (starLevelBase hO hE hL hfinσ x' Q E).α =
+      (starLevelIsoOver hO hE hL hfinσ x' Q E).toOrderIso := rfl
+
+variable (hE₀ : E.lo (Q.toStar b₀) < p₀.1.2 ∧ p₀.1.2 < E.hi (Q.toStar b₀))
 
 /-- The point `p₀` in the level. -/
-def starLevelPt : (starLevel hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀).total :=
+def starLevelPt : (starLevel hO hE x' Q E).total :=
   ⟨(b₀, p₀.1.2), by
     change p₀.1.2 ∈ (shrink _).supp (Q.toStar b₀)
     rw [mem_supp_shrink]
-    exact starShrink_spec hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀⟩
+    exact hE₀⟩
 
+include hb₀ in
 lemma starLevelIncl_pt :
-    starLevelIncl hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀ (starLevelPt hO hE hL hfinσ x' Q b₀ p₀ hp₀ hb₀)
-      = p₀ :=
+    starLevelIncl hO hE x' Q E (starLevelPt hO hE x' Q b₀ p₀ E hE₀) = p₀ :=
   Subtype.ext (Prod.ext hb₀ rfl)
 
 end MeshFamily
@@ -267,26 +287,45 @@ def braceAt : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type 
     ⟨PartOrd.of (Set.Iic (FPos.of F.tot (T.baseMap z))),
       (F.entrBundleGen hF).restrict (FPos.of F.tot (T.baseMap z)), braceAt T hT z⟩
 
+/-- **Choices of shrinking data along a tower**, around the projections of a top point `z`: at
+every level, shrinking data of the open star of the cell of the projection of `z` (`ShrinkAt`). -/
+def ShrinkChoice : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
+    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.IsOpenTower → T.HasEntrBundles →
+    T.TopSp → Type u
+  | 0, _, _, _, _, _, _, _, _, _ => PUnit
+  | _ + 1, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hE, hTE⟩, z =>
+    ShrinkAt hO hE (FPos.of F.tot (T.baseMap z)) (T.baseMap z) le_rfl × ShrinkChoice T hTO hTE z
+
+/-- **The default choice of shrinking data** (by `nonempty_shrinkAt`, on metrizable bases). -/
+def defaultChoice : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    [TopologicalSpace.MetrizableSpace B] → {S : Type v} → {σ : B → S} →
+    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hTO : T.IsOpenTower) →
+    T.HasSingularLimits → (hT : T.HasEntrBundles) → (range σ).Finite → (z : T.TopSp) →
+    ShrinkChoice T hTO hT z
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
+  | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z =>
+    (Classical.choice (nonempty_shrinkAt hO hE hL hfin _ _ le_rfl),
+      defaultChoice T hTO hTL hTE (F.finite_range_tot hfin) z)
+
 /-- **The shrunk-star tower through a top point `z`**: at every level the shrunk open star of
 the cell of the projection of `z`, around that projection, pulled back along the inclusion of the
 levels below (`starLevel`).  It lives over the source of a star base `Q` of the cell of the base
 point of `z`. -/
 def starTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     [TopologicalSpace.MetrizableSpace B] → {S : Type v} → {σ : B → S} →
-    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.IsOpenTower → T.HasSingularLimits →
-    T.HasEntrBundles → (range σ).Finite → (z : T.TopSp) → {B' : Type u} →
-    [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] →
-    (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') → Q.ι b₀ = T.baseMap z →
-    MeshTower n σ'
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
+    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hTO : T.IsOpenTower) →
+    T.HasSingularLimits → (hT : T.HasEntrBundles) → (range σ).Finite → (z : T.TopSp) →
+    {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
+    [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
+    Q.ι b₀ = T.baseMap z → ShrinkChoice T hTO hT z → MeshTower n σ'
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀ =>
-    ⟨starLevel hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀,
+      Q, b₀, h₀, C =>
+    ⟨starLevel hO hE (FPos.of F.tot (T.baseMap z)) Q C.1.1,
       starTower T hTO hTL hTE (F.finite_range_tot hfin) z
-        (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-        (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-        (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl
-          h₀)⟩
+        (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+        (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+        (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2⟩
 
 /-- **The shrunk-star tower is open, with singular limits and entrance path truss bundles.** -/
 theorem isOpenTower_starTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
@@ -295,19 +334,18 @@ theorem isOpenTower_starTower : {n : ℕ} → {B : Type u} → [TopologicalSpace
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) →
-    (starTower T hTO hTL hT hfin z Q b₀ h₀).IsOpenTower ∧
-      (starTower T hTO hTL hT hfin z Q b₀ h₀).HasSingularLimits ∧
-      (starTower T hTO hTL hT hfin z Q b₀ h₀).HasEntrBundles
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => ⟨trivial, trivial, trivial⟩
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) →
+    (starTower T hTO hTL hT hfin z Q b₀ h₀ C).IsOpenTower ∧
+      (starTower T hTO hTL hT hfin z Q b₀ h₀ C).HasSingularLimits ∧
+      (starTower T hTO hTL hT hfin z Q b₀ h₀ C).HasEntrBundles
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => ⟨trivial, trivial, trivial⟩
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀ =>
-    have h := isOpenBundle_starLevel hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀
-      (T.baseMap z) le_rfl h₀
+      Q, b₀, h₀, C =>
+    have h := isOpenBundle_starLevel hO hE hL (FPos.of F.tot (T.baseMap z)) Q C.1.1
     have ih := isOpenTower_starTower T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2
     ⟨⟨h.1, ih.1⟩, ⟨h.2, ih.2.1⟩, ⟨isEntrBundle_of_isOpenBundle h.1 h.2, ih.2.2⟩⟩
 
 /-- **`ETrsGen` of the shrunk-star tower is the local brace** (MD arXiv:2208.13758, Lemma 2.3.1,
@@ -319,17 +357,16 @@ def starTowerIso : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) → (hN : (starTower T hTO hTL hT hfin z Q b₀ h₀).HasEntrBundles) →
-    Truss.Tower.Iso (ETrsGen (starTower T hTO hTL hT hfin z Q b₀ h₀) hN) (braceAt T hT z) Q.α
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) → (hN : (starTower T hTO hTL hT hfin z Q b₀ h₀ C).HasEntrBundles) →
+    Truss.Tower.Iso (ETrsGen (starTower T hTO hTL hT hfin z Q b₀ h₀ C) hN) (braceAt T hT z) Q.α
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀, hN =>
-    ⟨starLevelIsoOver hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀,
+      Q, b₀, h₀, C, hN =>
+    ⟨starLevelIsoOver hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1,
       starTowerIso T hTO hTL hTE (F.finite_range_tot hfin) z
-        (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-        (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-        (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl
-          h₀) hN.2⟩
+        (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+        (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+        (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2 hN.2⟩
 
 /-- **The top star base** of the shrunk-star tower: the inclusion of its top total space into the
 top total space of `T`, an open embedding over a label map, inducing `FPos ≃o Iic (cell of z)`. -/
@@ -339,15 +376,15 @@ def starTopBase : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) →
-    StarBase T.topStrat (FPos.of T.topStrat z) (starTower T hTO hTL hT hfin z Q b₀ h₀).topStrat
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, Q, _, _ => Q
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) →
+    StarBase T.topStrat (FPos.of T.topStrat z) (starTower T hTO hTL hT hfin z Q b₀ h₀ C).topStrat
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, Q, _, _, _ => Q
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀ =>
+      Q, b₀, h₀, C =>
     starTopBase T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2
 
 /-- The point of the shrunk-star tower over `z`. -/
 def starPt : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
@@ -356,14 +393,14 @@ def starPt : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) → (starTower T hTO hTL hT hfin z Q b₀ h₀).TopSp
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b₀, _ => b₀
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) → (starTower T hTO hTL hT hfin z Q b₀ h₀ C).TopSp
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b₀, _, _ => b₀
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀ =>
+      Q, b₀, h₀, C =>
     starPt T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2
 
 /-- **The shrunk-star tower passes through `z`**: the top inclusion carries its point to `z`. -/
 theorem starTopBase_starPt : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
@@ -372,15 +409,15 @@ theorem starTopBase_starPt : {n : ℕ} → {B : Type u} → [TopologicalSpace B]
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) →
-    (starTopBase T hTO hTL hT hfin z Q b₀ h₀).ι (starPt T hTO hTL hT hfin z Q b₀ h₀) = z
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h₀ => h₀
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) →
+    (starTopBase T hTO hTL hT hfin z Q b₀ h₀ C).ι (starPt T hTO hTL hT hfin z Q b₀ h₀ C) = z
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h₀, _ => h₀
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀ =>
+      Q, b₀, h₀, C =>
     starTopBase_starPt T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2
 
 /-- **The stages of the shrunk-star tower lie in those of `T`**, along `ι` on the base and the
 identity on the fibre coordinates. -/
@@ -390,18 +427,18 @@ theorem mem_starTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) →
-    ∀ (k : ℕ) (b : B') (v : Fin k → ℝ), (starTower T hTO hTL hT hfin z Q b₀ h₀).Mem k (b, v) →
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) →
+    ∀ (k : ℕ) (b : B') (v : Fin k → ℝ), (starTower T hTO hTL hT hfin z Q b₀ h₀ C).Mem k (b, v) →
       T.Mem k (Q.ι b, v)
-  | _, _, _, _, _, _, _, T, _, _, _, _, _, _, _, _, _, _, _, _, _, 0, _, _, _ => T.mem_zero _
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ + 1, _, _, h => h.elim
+  | _, _, _, _, _, _, _, T, _, _, _, _, _, _, _, _, _, _, _, _, _, _, 0, _, _, _ => T.mem_zero _
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ + 1, _, _, h => h.elim
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀, k + 1, b, v, ⟨hv, h⟩ =>
-    ⟨(starLevelIncl hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀
+      Q, b₀, h₀, C, k + 1, b, v, ⟨hv, h⟩ =>
+    ⟨(starLevelIncl hO hE (FPos.of F.tot (T.baseMap z)) Q C.1.1
       ⟨(b, v 0), hv⟩).2, mem_starTower T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀) k _ _ h⟩
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2 k _ _ h⟩
 
 /-- **Strata of the stages of the shrunk-star tower lie in strata of `T`.** -/
 theorem rel_starTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
@@ -410,23 +447,23 @@ theorem rel_starTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) →
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) →
     ∀ (k : ℕ) (b b' : B') (v v' : Fin k → ℝ),
-      (starTower T hTO hTL hT hfin z Q b₀ h₀).Rel k (b, v) (b', v') → T.Rel k (Q.ι b, v) (Q.ι b', v')
-  | _, _, _, _, _, σ, _, T, _, _, _, _, _, _, _, _, _, _, Q, _, _, 0, b, b', _, _, h => by
+      (starTower T hTO hTL hT hfin z Q b₀ h₀ C).Rel k (b, v) (b', v') → T.Rel k (Q.ι b, v) (Q.ι b', v')
+  | _, _, _, _, _, σ, _, T, _, _, _, _, _, _, _, _, _, _, Q, _, _, _, 0, b, b', _, _, h => by
     rw [rel_zero] at h ⊢
     change σ (Q.ι b) = σ (Q.ι b')
     rw [Q.strat, Q.strat, h]
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ + 1, _, _, _, _, h => h.elim
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ + 1, _, _, _, _, h => h.elim
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀, k + 1, b, b', v, v', ⟨hv, hv', h⟩ =>
-    ⟨(starLevelIncl hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀
+      Q, b₀, h₀, C, k + 1, b, b', v, v', ⟨hv, hv', h⟩ =>
+    ⟨(starLevelIncl hO hE (FPos.of F.tot (T.baseMap z)) Q C.1.1
       ⟨(b, v 0), hv⟩).2,
-      (starLevelIncl hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀
+      (starLevelIncl hO hE (FPos.of F.tot (T.baseMap z)) Q C.1.1
         ⟨(b', v' 0), hv'⟩).2, rel_starTower T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀) k _ _ _ _ h⟩
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2 k _ _ _ _ h⟩
 
 /-- **The top inclusion is the identity in flattened coordinates** (and `ι` on the base). -/
 theorem topFlat_starTop : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
@@ -435,22 +472,21 @@ theorem topFlat_starTop : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) →
-    ∀ w, (T.topFlat ((starTopBase T hTO hTL hT hfin z Q b₀ h₀).ι w)).1 =
-      (Q.ι ((starTower T hTO hTL hT hfin z Q b₀ h₀).topFlat w).1.1,
-        ((starTower T hTO hTL hT hfin z Q b₀ h₀).topFlat w).1.2)
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => fun _ => rfl
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) →
+    ∀ w, (T.topFlat ((starTopBase T hTO hTL hT hfin z Q b₀ h₀ C).ι w)).1 =
+      (Q.ι ((starTower T hTO hTL hT hfin z Q b₀ h₀ C).topFlat w).1.1,
+        ((starTower T hTO hTL hT hfin z Q b₀ h₀ C).topFlat w).1.2)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => fun _ => rfl
   | n + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀ => fun w => by
+      Q, b₀, h₀, C => fun w => by
     have ih := topFlat_starTop T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀) w
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2 w
     change (consHomeo F T n (T.topFlat ((starTopBase T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl
-        h₀)).ι w))).1 = (Q.ι (consHomeo _ _ _ (topFlat _ w)).1.1,
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2).ι w))).1 = (Q.ι (consHomeo _ _ _ (topFlat _ w)).1.1,
       (consHomeo _ _ _ (topFlat _ w)).1.2)
     rw [consHomeo_val, consHomeo_val, ih]
     rfl
@@ -487,20 +523,32 @@ def pointStarBase (x : FPos pointStrat.{0, 0}) :
 lemma finite_range_pointStrat : (range pointStrat.{0, 0}).Finite :=
   (Set.finite_singleton PUnit.unit).subset (by rintro _ ⟨b, rfl⟩; rfl)
 
-variable (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp)
+/-- **A choice of shrinking data for the shrunk-star submesh through `z`.**  There is a global
+instance, the default choice (`defaultChoice`); other choices (for instance product boxes) are
+supplied as local instances, and the whole API of `starMesh` applies to them. -/
+class StarChoice (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) where
+  /-- The shrinking data. -/
+  choice : ShrinkChoice M hO
+    (hasEntrBundles_of_isOpenTower hO (hasSingularLimits_of_isOpenTower M hO)) z
+
+instance (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) : StarChoice M hO z :=
+  ⟨defaultChoice M hO (hasSingularLimits_of_isOpenTower M hO) _ finite_range_pointStrat z⟩
+
+variable (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) [StarChoice M hO z]
 
 /-- **The shrunk-star submesh through `z`** of an open `n`-mesh: the shrunk open star of the cell of
-`z`, level by level (`MeshTower.starTower`). -/
+`z`, level by level (`MeshTower.starTower`), with the shrinking data of the `StarChoice`
+instance. -/
 def starMesh : NMesh n :=
   M.starTower hO (hasSingularLimits_of_isOpenTower M hO)
     (hasEntrBundles_of_isOpenTower hO (hasSingularLimits_of_isOpenTower M hO))
-    finite_range_pointStrat z (pointStarBase _) PUnit.unit rfl
+    finite_range_pointStrat z (pointStarBase _) PUnit.unit rfl (StarChoice.choice)
 
 theorem isOpenTower_starMesh : (M.starMesh hO z).IsOpenTower :=
-  (isOpenTower_starTower M hO _ _ _ z _ _ _).1
+  (isOpenTower_starTower M hO _ _ _ z _ _ _ _).1
 
 theorem hasEntrBundles_starMesh : (M.starMesh hO z).HasEntrBundles :=
-  (isOpenTower_starTower M hO _ _ _ z _ _ _).2.2
+  (isOpenTower_starTower M hO _ _ _ z _ _ _ _).2.2
 
 /-- **`ETrsGen` of the shrunk-star submesh is the local brace** of `ETrsGen M` at the cell of `z`
 (MD arXiv:2208.13758, Lemma 2.3.1, Obs. 2.3.2). -/
@@ -508,21 +556,21 @@ def starMeshIso (hN : (M.starMesh hO z).HasEntrBundles) :
     Truss.Tower.Iso (ETrsGen (M.starMesh hO z) hN)
       (braceAt M (hasEntrBundles_of_isOpenTower hO (hasSingularLimits_of_isOpenTower M hO)) z)
       (pointStarBase _).α :=
-  starTowerIso M hO _ _ _ z _ _ _ hN
+  starTowerIso M hO _ _ _ z _ _ _ _ hN
 
 /-- The top inclusion of the shrunk-star submesh, an open embedding. -/
 def starIncl : StarBase M.topStrat (FPos.of M.topStrat z) (M.starMesh hO z).topStrat :=
-  starTopBase M hO _ _ _ z _ _ _
+  starTopBase M hO _ _ _ z _ _ _ _
 
 /-- The point of the shrunk-star submesh over `z`. -/
-def starPoint : (M.starMesh hO z).TopSp := starPt M hO _ _ _ z _ _ _
+def starPoint : (M.starMesh hO z).TopSp := starPt M hO _ _ _ z _ _ _ _
 
 lemma starIncl_starPoint : (M.starIncl hO z).ι (M.starPoint hO z) = z :=
-  starTopBase_starPt M hO _ _ _ z _ _ _
+  starTopBase_starPt M hO _ _ _ z _ _ _ _
 
 lemma topFlat_starIncl (w : (M.starMesh hO z).TopSp) :
     (M.topFlat ((M.starIncl hO z).ι w)).1.2 = ((M.starMesh hO z).topFlat w).1.2 :=
-  congrArg Prod.snd (topFlat_starTop M hO _ _ _ z _ _ _ w)
+  congrArg Prod.snd (topFlat_starTop M hO _ _ _ z _ _ _ _ w)
 
 /-- **The supports of the shrunk-star submesh**: its flattened stages. -/
 def starSupp : ∀ k : Fin (n + 1), Set (Fin k → ℝ) :=
@@ -534,7 +582,7 @@ lemma starSupp_mem (k : Fin (n + 1)) (v : Fin k → ℝ) :
 variable {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type*} {f : Z (Fin.last n) → I}
 
 lemma starSupp_subset (hR : M.Refines Z f) (k : Fin (n + 1)) : M.starSupp hO z k ⊆ Z k :=
-  fun v hv => (hR.supp k v).1 (mem_starTower M hO _ _ _ z _ _ _ k PUnit.unit v hv)
+  fun v hv => (hR.supp k v).1 (mem_starTower M hO _ _ _ z _ _ _ _ k PUnit.unit v hv)
 
 lemma projClosed_starSupp : FramedHomeo.ProjClosed (M.starSupp hO z) :=
   projClosed_of_mem fun _ _ => Iff.rfl
@@ -587,7 +635,7 @@ theorem refines_starMesh (hR : M.Refines Z f) :
   le x y h := by
     rcases h with rfl | h
     · rfl
-    · have h' := rel_starTower M hO _ _ _ z _ _ _ n PUnit.unit PUnit.unit x.1 y.1 h
+    · have h' := rel_starTower M hO _ _ _ z _ _ _ _ n PUnit.unit PUnit.unit x.1 y.1 h
       exact hR.le (x := inclusion (M.starSupp_subset hO z hR _) x)
         (y := inclusion (M.starSupp_subset hO z hR _) y) (Or.inr h')
 
@@ -758,16 +806,16 @@ theorem braceTopIso_starTowerIso : {n : ℕ} → {B : Type u} → [TopologicalSp
     (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
     (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
-    (h₀ : Q.ι b₀ = T.baseMap z) → (hN : (starTower T hTO hTL hT hfin z Q b₀ h₀).HasEntrBundles) →
-    ∀ e, braceTopIso T hT z ((starTowerIso T hTO hTL hT hfin z Q b₀ h₀ hN).topIso e) =
-      (starTopBase T hTO hTL hT hfin z Q b₀ h₀).α (topIso _ hN e)
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => fun _ => rfl
+    (h₀ : Q.ι b₀ = T.baseMap z) → (C : ShrinkChoice T hTO hT z) → (hN : (starTower T hTO hTL hT hfin z Q b₀ h₀ C).HasEntrBundles) →
+    ∀ e, braceTopIso T hT z ((starTowerIso T hTO hTL hT hfin z Q b₀ h₀ C hN).topIso e) =
+      (starTopBase T hTO hTL hT hfin z Q b₀ h₀ C).α (topIso _ hN e)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => fun _ => rfl
   | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
-      Q, b₀, h₀, hN => fun e =>
+      Q, b₀, h₀, C, hN => fun e =>
     braceTopIso_starTowerIso T hTO hTL hTE (F.finite_range_tot hfin) z
-      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
-      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q C.1.1)
+      (starLevelPt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1))
+      (starLevelIncl_pt hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) h₀ C.1.1 (shrinkAt_spec hO hE (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀ C.1)) C.2
       hN.2 e
 
 end MeshTower
@@ -790,7 +838,8 @@ abbrev hasEntrBundlesOpen (M : NMesh n) (hO : M.IsOpenTower) : M.HasEntrBundles 
 
 section Cells
 
-variable (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+variable (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) [StarChoice M hO z]
+  {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
   {I : Type*} {f : Z (Fin.last n) → I} (hR : M.Refines Z f)
 
 /-- The cell of a point of the shrunk-star supports, as a cell of `M` below the cell of `z`. -/
@@ -864,9 +913,9 @@ theorem exists_framedConicalAt_iff_of_braceIso (M₁ M₂ : NMesh n) (hO₁ : M�
   have hcell : ∀ v, M₂.starCell hO₂ z₂ (E.e _ v) = θ (M₁.starCell hO₁ z₁ v) := by
     intro v
     have h₁ : ∀ e, braceTopIso M₁ _ z₁ (I₁.topIso e) = (M₁.starIncl hO₁ z₁).α (topIso N₁ hN₁ e) :=
-      braceTopIso_starTowerIso M₁ hO₁ _ _ _ z₁ _ _ _ hN₁
+      braceTopIso_starTowerIso M₁ hO₁ _ _ _ z₁ _ _ _ _ hN₁
     have h₂ : ∀ e, braceTopIso M₂ _ z₂ (I₂.topIso e) = (M₂.starIncl hO₂ z₂).α (topIso N₂ hN₂ e) :=
-      braceTopIso_starTowerIso M₂ hO₂ _ _ _ z₂ _ _ _ hN₂
+      braceTopIso_starTowerIso M₂ hO₂ _ _ _ z₂ _ _ _ _ hN₂
     rw [starCell, hE v]
     rw [show J.topIso = (I₁.trans (I.trans I₂.symm)).topIso from
       DFunLike.ext _ _ (Tower.Iso.topIso_cast _ _)]
