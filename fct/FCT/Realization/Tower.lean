@@ -5,16 +5,16 @@ public import FCT.Mesh.Cells
 public import Mathlib.Order.Category.PartOrd
 
 /-!
-# n-Meshes as towers of 1-mesh families, and fundamental posets
+# n-Meshes as towers of 1-mesh families, and entrance path posets
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Def 4.1.69 (n-meshes), Def 4.1.76
-(n-mesh bundles), Term 4.1.72 (closed and open n-meshes), App. C (fundamental posets);
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Def 4.46 (n-meshes), Def 4.67
+(n-mesh bundles), Term 4.50 (closed and open n-meshes), App. B, Def B.10 (entrance path posets);
 `docs/ReferenceResults.md` rows DD6 and DD14.
 
-## Fundamental posets
+## Entrance path posets
 
-A stratification `τ : X → I` has the fundamental (pre)order `Entr τ` on its labels.  Its
-**fundamental poset** `FPos τ` is the set of labels with nonempty strata, ordered by `Entr τ`.
+A stratification `τ : X → I` has the entrance path (pre)order `Entr τ` on its labels.  Its
+**entrance path poset** `FPos τ` is the set of labels with nonempty strata, ordered by `Entr τ`.
 This is a partial order exactly when `Entr τ` is antisymmetric (`IsEntrAntisymm`), which DD's
 stratifications assume.  Strata are indexed by their labels, as a subtype, not by a quotient.
 
@@ -32,7 +32,7 @@ The analysis of a single base stratum needs no bundle condition.
   exactly the interval `[minH s, maxH s]`, attained over every point of `s`.
 * **`MeshFamily.closureMeets_same_iff`**: over one base stratum, a formal entrance path between
   two nonempty sheets goes from an interval sheet to an adjacent cut, or is trivial.
-* **`MeshFamily.isEntrAntisymm_tot`**: if the base fundamental order is antisymmetric, so is the
+* **`MeshFamily.isEntrAntisymm_tot`**: if the base entrance path order is antisymmetric, so is the
   total one.  Entrance chains between sheets over one stratum stay over it.
 -/
 
@@ -46,7 +46,7 @@ namespace FCT.Mesh
 
 universe u v
 
-/-! ### Fundamental posets -/
+/-! ### Entrance path posets -/
 
 section FPos
 
@@ -55,7 +55,7 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v}
 /-- The labels of the nonempty strata of `τ`. -/
 def FPos (τ : X → I) : Type v := {i : I // (τ ⁻¹' {i}).Nonempty}
 
-/-- The fundamental order of `τ` is antisymmetric (App. C: the stratification is posetal). -/
+/-- The entrance path order of `τ` is antisymmetric (App. B, Def B.10: the stratification is posetal). -/
 def IsEntrAntisymm (τ : X → I) : Prop := ∀ ⦃r s : I⦄, Entr τ r s → Entr τ s r → r = s
 
 variable {τ : X → I}
@@ -78,14 +78,14 @@ lemma closureMeets_self {r : I} (h : (τ ⁻¹' {r}).Nonempty) : ClosureMeets τ
 
 namespace FPos
 
-/-- The fundamental poset, for an antisymmetric fundamental order. -/
+/-- The entrance path poset, for an antisymmetric entrance path order. -/
 @[instance_reducible] def partialOrder (h : IsEntrAntisymm τ) : PartialOrder (FPos τ) where
   le a b := Entr τ a.1 b.1
   le_refl _ := Relation.ReflTransGen.refl
   le_trans _ _ _ := Relation.ReflTransGen.trans
   le_antisymm _ _ hab hba := Subtype.ext (h hab hba)
 
-/-- The fundamental poset of `τ` as a bundled poset (App. C). -/
+/-- The entrance path poset of `τ` as a bundled poset (App. B, Def B.10). -/
 def poset (h : IsEntrAntisymm τ) : PartOrd.{v} := @PartOrd.of (FPos τ) (partialOrder h)
 
 variable {h : IsEntrAntisymm τ}
@@ -482,7 +482,7 @@ theorem closureMeets_same_iff {s : S} {k k' : ℕ} (h : (F.tot ⁻¹' {(s, k)}).
   · exact closureMeets_self h
   · exact closureMeets_adj hk hk' h h'
 
-/-! ### Antisymmetry of the total fundamental order -/
+/-! ### Antisymmetry of the total entrance path order -/
 
 lemma continuous_base : Continuous fun p : F.total ↦ p.1.1 :=
   continuous_fst.comp continuous_subtypeVal
@@ -513,7 +513,7 @@ lemma fibRel_of_entr (hσ : IsEntrAntisymm σ) {t u : S × ℕ} (h : Entr F.tot 
       exact hvw
     exact fibRel_of_closureMeets this
 
-/-- **Antisymmetry lifts**: the total fundamental order of a family over a posetal base is
+/-- **Antisymmetry lifts**: the total entrance path order of a family over a posetal base is
 antisymmetric. -/
 theorem isEntrAntisymm_tot (hσ : IsEntrAntisymm σ) : IsEntrAntisymm F.tot := by
   intro t u htu hut
@@ -522,7 +522,7 @@ theorem isEntrAntisymm_tot (hσ : IsEntrAntisymm σ) : IsEntrAntisymm F.tot := b
   unfold FibRel at h₂ h₃
   exact Prod.ext h₁.symm (by omega)
 
-/-- Within one base stratum, the total fundamental order is `FibRel` on nonempty sheets. -/
+/-- Within one base stratum, the total entrance path order is `FibRel` on nonempty sheets. -/
 theorem entr_same_iff (hσ : IsEntrAntisymm σ) {s : S} {k k' : ℕ}
     (h : (F.tot ⁻¹' {(s, k)}).Nonempty) (h' : (F.tot ⁻¹' {(s, k')}).Nonempty) :
     Entr F.tot (s, k) (s, k') ↔ FibRel k k' :=
@@ -534,7 +534,7 @@ end MeshFamily
 /-! ### Towers of 1-mesh families -/
 
 /-- An **`n`-mesh bundle** over `(B, σ)`, as data: a tower of `n` families of 1-meshes, each over
-the total space of the previous one with its total stratification (DD Def 4.1.76, organized like
+the total space of the previous one with its total stratification (DD Def 4.67, organized like
 `FCT.Truss.Tower`: the bottom family first, then a tower over its total space). -/
 def MeshTower : ℕ → {B : Type u} → [TopologicalSpace B] → {S : Type v} → (B → S) →
     Type (max u v)
@@ -549,13 +549,13 @@ def IsBundleTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S :
   | 0, _, _, _, _, _ => True
   | _ + 1, _, _, _, _, ⟨F, T⟩ => F.IsBundle ∧ IsBundleTower T
 
-/-- A **closed** tower: every stage is a closed 1-mesh bundle (DD Term 4.1.72). -/
+/-- A **closed** tower: every stage is a closed 1-mesh bundle (DD Term 4.50). -/
 def IsClosedTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → MeshTower n σ → Prop
   | 0, _, _, _, _, _ => True
   | _ + 1, _, _, _, _, ⟨F, T⟩ => F.IsClosedBundle ∧ IsClosedTower T
 
-/-- An **open** tower: every stage is an open 1-mesh bundle (DD Term 4.1.72). -/
+/-- An **open** tower: every stage is an open 1-mesh bundle (DD Term 4.50). -/
 def IsOpenTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → MeshTower n σ → Prop
   | 0, _, _, _, _, _ => True
@@ -575,7 +575,7 @@ def pointStrat : PUnit.{u + 1} → PUnit.{v + 1} := fun _ ↦ PUnit.unit
 lemma isEntrAntisymm_pointStrat : IsEntrAntisymm pointStrat.{u, v} :=
   fun _ _ _ _ ↦ Subsingleton.elim _ _
 
-/-- An **`n`-mesh** (DD Def 4.1.69): a tower of `n` families of 1-meshes over the point.  It is
+/-- An **`n`-mesh** (DD Def 4.46): a tower of `n` families of 1-meshes over the point.  It is
 an `n`-mesh when it is moreover a bundle tower (`MeshTower.IsBundleTower`). -/
 abbrev NMesh (n : ℕ) : Type := MeshTower.{0, 0} n pointStrat
 

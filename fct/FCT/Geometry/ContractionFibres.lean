@@ -1,26 +1,27 @@
 module
 
-public import FCT.Geometry.CollapsibleProframing
+public import FCT.Geometry.CombFlatProframing
 
 /-!
-# Fibres of framed collapses are linear
+# Fibres of framed contractions are linear
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  The integral proframing of a
-collapsible framing (Prop 3.2.46) is the tower of its framed collapses; its collapsibility rests on
-the linearity of the fibres of a framed collapse (Obs 3.2.45).  This file proves the vertex part
-of that observation: for a framed `k`-collapse `q` of a framing in which no vertex has two
-outgoing or two incoming frame `k`-vectors, which flow uniqueness provides, every fibre of `q` is
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  The integral proframing of a
+combinatorially flat framing (`FCT.Geometry.ContractionLinear`; compare DD Lemma 3.4 and Prop 1.189 for flat
+framings) is the tower of its framed contractions; its combinatorial flatness rests on the linearity of the
+fibres of a framed contraction (compare DD Obs 1.184 for flat proframings).  This file proves the vertex part
+of that observation: for a framed `k`-contraction `q` of a framing in which no vertex has two
+outgoing or two incoming frame `k`-vectors, which spacer uniqueness provides, every fibre of `q` is
 a directed path of frame `k`-vectors.
 
 * `Framing.IsMap.lab_eq`: framed maps keep the labels of nondegenerate `1`-simplices.
-* `IsKCollapse.lift`: simplices of the target lift; `IsKCollapse.lab_eq_of_eq`: vectors inside a
-  fibre have the collapsed label.
-* `Framing.OutUnique`, `Framing.InUnique`, from flow uniqueness (`FlowUnique.outUnique`,
-  `FlowUnique.inUnique`), and preserved by framed collapses.
-* **`IsKCollapse.exists_ht`**: fibre heights for which the vertices over a point are
+* `IsKContraction.lift`: simplices of the target lift; `IsKContraction.lab_eq_of_eq`: vectors inside a
+  fibre have the contracted label.
+* `Framing.OutUnique`, `Framing.InUnique`, from spacer uniqueness (`SpacerUnique.outUnique`,
+  `SpacerUnique.inUnique`), and preserved by framed contractions.
+* **`IsKContraction.exists_ht`**: fibre heights for which the vertices over a point are
   distinguished by their heights and the `1`-simplices inside a fibre go one step up.
-* `IsKCollapse.two`: a simplex meets at most one fibre twice.
-* **`IsKCollapse.linear`**: for the framed collapse of a collapsible framing, the map, lifting,
+* `IsKContraction.two`: a simplex meets at most one fibre twice.
+* **`IsKContraction.linear`**: for the framed contraction of a combinatorially flat framing, the map, lifting,
   height and fibre conditions of a linear step (`IsLinearStep`).  The conditions on sections over
   higher simplices (`total`, `step`, `ext`) are not proved here.
 -/
@@ -72,15 +73,15 @@ lemma Framing.IsMap.lab_eq' {K : OrdComplex V} {L : OrdComplex W} {F : Framing K
   subst ex ey
   exact hg.lab_eq h h'
 
-/-! ### Framed `k`-collapses -/
+/-! ### Framed `k`-contractions -/
 
-section KCollapse
+section KContraction
 
 variable {k : Fin n}
 
-/-- **Simplices of the target of a framed `k`-collapse lift.** -/
-theorem IsKCollapse.lift {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
-    {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) :
+/-- **Simplices of the target of a framed `k`-contraction lift.** -/
+theorem IsKContraction.lift {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
+    {G : Framing L n} {q : V → W} (hq : IsKContraction k F G q) :
     ∀ ⦃m : ℕ⦄ ⦃y : Fin (m + 1) → W⦄, L.IsSimplex y → ∃ x, K.IsSimplex x ∧ q ∘ x = y := by
   induction hq with
   | refl F => exact fun _ y hy => ⟨y, hy, rfl⟩
@@ -90,9 +91,9 @@ theorem IsKCollapse.lift {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
     obtain ⟨-, x', hx', rfl⟩ := (hc.isSimplex_iff x).1 hx
     exact ⟨x', hx', rfl⟩
 
-/-- **Vectors inside a fibre of a framed `k`-collapse have label `k`.** -/
-theorem IsKCollapse.lab_eq_of_eq {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
-    {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) :
+/-- **Vectors inside a fibre of a framed `k`-contraction have label `k`.** -/
+theorem IsKContraction.lab_eq_of_eq {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
+    {G : Framing L n} {q : V → W} (hq : IsKContraction k F G q) :
     ∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]), q a = q b → F.lab h = k := by
   induction hq with
   | refl F => exact fun a b h e => absurd e (OrdComplex.ne_of_isSimplex_pair _ h)
@@ -107,7 +108,7 @@ theorem IsKCollapse.lab_eq_of_eq {K : OrdComplex V} {L : OrdComplex W} {F : Fram
       rw [← hH.lab_eq h h']
       exact ih h' e
 
-end KCollapse
+end KContraction
 
 /-! ### Uniqueness of frame `k`-vectors at a vertex -/
 
@@ -127,7 +128,7 @@ def InUnique (F : Framing K n) (k : Fin n) : Prop :=
 
 end Framing
 
-section Flow
+section Lifts
 
 variable {K : OrdComplex V} {F : Framing K n} {k : Fin n}
 
@@ -135,8 +136,8 @@ lemma label_pair {a b : V} (h : K.IsSimplex ![a, b]) :
     (F.fr ![a, b] h).label (Fin.castSucc_lt_succ (i := (0 : Fin 1))) = F.lab h :=
   EmbFrame.label_spine _ _
 
-/-- Flow uniqueness at vertices: at most one outgoing frame `k`-vector. -/
-theorem FlowUnique.outUnique (hF : FlowUnique F k) : F.OutUnique k := by
+/-- Spacer uniqueness at vertices: at most one outgoing frame `k`-vector. -/
+theorem SpacerUnique.outUnique (hF : SpacerUnique F k) : F.OutUnique k := by
   intro a b b' h h' e e'
   have hv := K.vertex a
   have hne := K.ne_of_isSimplex_pair h
@@ -150,8 +151,8 @@ theorem FlowUnique.outUnique (hF : FlowUnique F k) : F.OutUnique k := by
     (key h hne e) (key h' hne' e')
   exact congrFun this 1
 
-/-- Flow uniqueness at vertices: at most one incoming frame `k`-vector. -/
-theorem FlowUnique.inUnique (hF : FlowUnique F k) : F.InUnique k := by
+/-- Spacer uniqueness at vertices: at most one incoming frame `k`-vector. -/
+theorem SpacerUnique.inUnique (hF : SpacerUnique F k) : F.InUnique k := by
   intro a a' b h h' e e'
   have hv := K.vertex b
   have hne := K.ne_of_isSimplex_pair h
@@ -165,17 +166,17 @@ theorem FlowUnique.inUnique (hF : FlowUnique F k) : F.InUnique k := by
     (key h hne e) (key h' hne' e')
   exact congrFun this 0
 
-end Flow
+end Lifts
 
-/-! ### Uniqueness of `k`-vectors through a framed elementary collapse -/
+/-! ### Uniqueness of `k`-vectors through a framed edge contraction -/
 
-section Collapse
+section Contraction
 
 variable {U : Type u} {K : OrdComplex V} {M : OrdComplex U} {F : Framing K n} {H : Framing M n}
   {k : Fin n} {q : V → U} {u w : V}
 
-/-- A `1`-simplex of the target of an elementary collapse is the image of one of the source. -/
-lemma IsCollapse.exists_pair (hc : IsCollapse K M q u w) {x y : U} (h : M.IsSimplex ![x, y]) :
+/-- A `1`-simplex of the target of an edge contraction is the image of one of the source. -/
+lemma IsContraction.exists_pair (hc : IsContraction K M q u w) {x y : U} (h : M.IsSimplex ![x, y]) :
     ∃ a b, K.IsSimplex ![a, b] ∧ q a = x ∧ q b = y := by
   obtain ⟨-, z, hz, e⟩ := (hc.isSimplex_iff _).1 h
   refine ⟨z 0, z 1, ?_, congrFun e 0, congrFun e 1⟩
@@ -194,7 +195,7 @@ lemma Framing.InUnique.of_eq {F : Framing K n} (hD : F.InUnique k) {a a' b b' : 
   subst e
   exact hD h h' hl hl'
 
-theorem Framing.OutUnique.collapse (hD : F.OutUnique k) (hc : IsFramedCollapse F k M q u w)
+theorem Framing.OutUnique.contract (hD : F.OutUnique k) (hc : IsFramedContraction F k M q u w)
     (hH : F.IsMap H q) : H.OutUnique k := by
   intro x y y' h h' e e'
   obtain ⟨a, b, hab, ha, hb⟩ := hc.exists_pair h
@@ -208,7 +209,7 @@ theorem Framing.OutUnique.collapse (hD : F.OutUnique k) (hc : IsFramedCollapse F
   · have := hD.of_eq hab' hc.edge h₂ e' hc.top
     exact (M.ne_of_isSimplex_pair h' (by rw [← ha', ← hb', this, h₂, hc.eq])).elim
 
-theorem Framing.InUnique.collapse (hD : F.InUnique k) (hc : IsFramedCollapse F k M q u w)
+theorem Framing.InUnique.contract (hD : F.InUnique k) (hc : IsFramedContraction F k M q u w)
     (hH : F.IsMap H q) : H.InUnique k := by
   intro x x' y h h' e e'
   obtain ⟨a, b, hab, ha, hb⟩ := hc.exists_pair h
@@ -222,15 +223,15 @@ theorem Framing.InUnique.collapse (hD : F.InUnique k) (hc : IsFramedCollapse F k
   · have := hD.of_eq hab hc.edge h₁ e hc.top
     exact (M.ne_of_isSimplex_pair h (by rw [← ha, ← hb, this, h₁, hc.eq])).elim
 
-end Collapse
+end Contraction
 
 /-! ### Fibre heights -/
 
-/-- **The fibres of a framed `k`-collapse are directed paths of frame `k`-vectors**, when no vertex
+/-- **The fibres of a framed `k`-contraction are directed paths of frame `k`-vectors**, when no vertex
 has two outgoing or two incoming frame `k`-vectors: there are heights distinguishing the vertices
 of each fibre, for which the `1`-simplices inside a fibre go exactly one step up. -/
-theorem IsKCollapse.exists_ht {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
-    {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) :
+theorem IsKContraction.exists_ht {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
+    {G : Framing L n} {q : V → W} (hq : IsKContraction k F G q) :
     F.OutUnique k → F.InUnique k → ∃ h : V → ℕ, (∀ ⦃a b : V⦄, q a = q b → h a = h b → a = b) ∧
       ∀ ⦃a b : V⦄, q a = q b → (K.IsSimplex ![a, b] ↔ h b = h a + 1) := by
   induction hq with
@@ -240,9 +241,9 @@ theorem IsKCollapse.exists_ht {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} 
     exact iff_of_false (fun h => OrdComplex.ne_of_isSimplex_pair _ h rfl) (by simp)
   | @cons V U W K M L F H G q r u w hc hH hr ih =>
     intro hD hD'
-    obtain ⟨h', hinj, hedge⟩ := ih (hD.collapse hc hH) (hD'.collapse hc hH)
+    obtain ⟨h', hinj, hedge⟩ := ih (hD.contract hc hH) (hD'.contract hc hH)
     classical
-    have hqe := (IsKCollapse.cons hc hH hr).lab_eq_of_eq
+    have hqe := (IsKContraction.cons hc hH hr).lab_eq_of_eq
     have huw : u ≠ w := K.ne_of_isSimplex_pair hc.edge
     /- Raise by one `w` and the vertices above `u` in its fibre. -/
     let s : V → ℕ := fun a => if a = w ∨ (r (q a) = r (q u) ∧ h' (q u) < h' (q a)) then 1 else 0
@@ -391,10 +392,10 @@ theorem IsKCollapse.exists_ht {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} 
 
 /-! ### A simplex meets at most one fibre twice -/
 
-/-- **A simplex meets at most one fibre of a framed `k`-collapse twice**, the vectors inside fibres
-being highest frame vectors, hence spine vectors with the same label. -/
-theorem IsKCollapse.two {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
-    {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) (hk : F.IsBelow k) ⦃σ : Set V⦄
+/-- **A simplex meets at most one fibre of a framed `k`-contraction twice**, the vectors inside fibres
+being final frame vectors, hence spine vectors with the same label. -/
+theorem IsKContraction.two {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
+    {G : Framing L n} {q : V → W} (hq : IsKContraction k F G q) (hk : F.IsBelow k) ⦃σ : Set V⦄
     (hσ : K.IsFace σ) ⦃a b c d : V⦄ (ha : a ∈ σ) (hb : b ∈ σ) (hc : c ∈ σ) (hd : d ∈ σ)
     (hab : a ≠ b) (hcd : c ≠ d) (e : q a = q b) (e' : q c = q d) : q a = q c := by
   obtain ⟨m, x, hx, rfl⟩ := hσ
@@ -430,15 +431,15 @@ theorem IsKCollapse.two {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : F
   have h₂ : q (x i') = q (x s.castSucc) := by rcases hs₁' with h | h <;> rw [h]; exact e'
   exact h₁.trans h₂.symm
 
-/-! ### The vertex part of Obs 3.2.45 -/
+/-! ### Linearity of fibres on vertices (compare DD Obs 1.184) -/
 
-/-- **The framed collapse of a collapsible framing satisfies the vertex conditions of a linear
-step** (DD Obs 3.2.45, on vertices): it is simplicial, simplices lift, and for suitable fibre
+/-- **The framed contraction of a combinatorially flat framing satisfies the vertex conditions of a linear
+step** (compare DD Obs 1.184, on vertices): it is simplicial, simplices lift, and for suitable fibre
 heights the vertices of a fibre are distinguished by their heights, the `1`-simplices inside a
 fibre go one step up, and a simplex meets at most one fibre twice. -/
-theorem IsKCollapse.linear {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
-    {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) (hk : F.IsBelow k)
-    (hfu : FlowUnique F k) : ∃ h : V → ℕ, K.IsMap L q ∧
+theorem IsKContraction.linear {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
+    {G : Framing L n} {q : V → W} (hq : IsKContraction k F G q) (hk : F.IsBelow k)
+    (hfu : SpacerUnique F k) : ∃ h : V → ℕ, K.IsMap L q ∧
       (∀ ⦃m : ℕ⦄ ⦃y : Fin (m + 1) → W⦄, L.IsSimplex y → ∃ x, K.IsSimplex x ∧ q ∘ x = y) ∧
       (∀ ⦃a b : V⦄, q a = q b → h a = h b → a = b) ∧
       (∀ ⦃a b : V⦄, q a = q b → (K.IsSimplex ![a, b] ↔ h b = h a + 1)) ∧

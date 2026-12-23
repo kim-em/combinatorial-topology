@@ -3,21 +3,21 @@ module
 public import FCT.Geometry.BaseCell
 
 /-!
-# The integral proframed cell of a framed cell
+# The tower of projected cells of a framed regular cell
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Constr 3.3.12 and Term 3.3.13.
-Iterating `FrCellComplex.exists_base`, a nonempty collapsible `n`-framed regular cell complex
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Term 3.21 and Lemma 3.23.
+Iterating `FrCellComplex.exists_base`, a nonempty combinatorially flat `n`-framed regular cell complex
 `C` is the top of a **tower of framed regular cells**
 
   `C = X_n → X_{n-1} → ⋯ → X_1 → X_0 = [0]`
 
 (`FrCellComplex.IsCellTower`, **`FrCellComplex.isCellTower`**).  Each step is a step of framed
-regular cells (`FrCellComplex.IsCellStep`): a cellular linear step onto a collapsible framed
+regular cells (`FrCellComplex.IsCellStep`): a cellular linear step onto a combinatorially flat framed
 regular cell complex, collapsing exactly the vectors of top label and keeping the other labels.
 A bottom element of `C`, when there is one, goes to a bottom element of each level.  Each step restricts to a step of framed regular cells between the closed subcells
 `C.subcell c → B.subcell (p c)` (**`FrCellComplex.IsCellStep.subcell`**).  Following these
 restrictions down the tower gives the tower of every closed subcell, made of the restricted steps:
-DD Obs 3.3.9, the integral of a closed subcell is the restriction of the integral.
+DD Lemma 3.17, the integral of a closed subcell is the restriction of the integral.
 -/
 
 @[expose] public section
@@ -46,7 +46,7 @@ def subcell {n : ℕ} (C : FrCellComplex.{u} n) (c : C.X) : FrCellComplex.{u} n 
         invFun := fun u => ⟨⟨u.1, x.2.trans u.2⟩, u.2⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
-    refine IsCollapsible.of_equiv e (fun _ => Iff.rfl) (fun a b hab hab' => ?_) (C.cell x.1)
+    refine IsCombFlat.of_equiv e (fun _ => Iff.rfl) (fun a b hab hab' => ?_) (C.cell x.1)
     have h₁ := OrdComplex.isSimplex_induce_pair.1 hab
     have h₂ := OrdComplex.isSimplex_induce_pair.1 h₁
     rw [Framing.lab_induce _ _ hab h₁, Framing.lab_induce _ _ h₁ h₂,
@@ -55,7 +55,7 @@ def subcell {n : ℕ} (C : FrCellComplex.{u} n) (c : C.X) : FrCellComplex.{u} n 
 lemma subcell_bot {n : ℕ} (C : FrCellComplex.{u} n) (c : C.X) :
     ∀ y : (C.subcell c).X, (⟨c, le_rfl⟩ : Ici c) ≤ y := fun y => y.2
 
-/-- A **step of framed regular cells** (one step of DD Constr 3.3.12): a cellular linear step
+/-- A **step of framed regular cells** (one step of DD Lemma 3.23, compare Obs 3.20): a cellular linear step
 `p : C.X → B.X` of framed regular cell complexes, collapsing exactly the vectors of top label and
 keeping the labels of the others (shifted by `Fin.castSucc`). -/
 def IsCellStep {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (B : FrCellComplex.{u} n) (p : C.X → B.X)
@@ -66,7 +66,7 @@ def IsCellStep {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (B : FrCellComplex.{u} 
       C.F.lab hab = (B.F.lab hab').castSucc) ∧
     IsCellularMap p
 
-/-- **Steps of framed regular cells restrict to closed subcells** (DD Obs 3.3.9): if the
+/-- **Steps of framed regular cells restrict to closed subcells** (DD Lemma 3.17): if the
 restriction of a step `p` to a closed cell `Ici c` is a linear step onto `Ici (p c)`, it is a
 step of framed regular cells from `C.subcell c` to `B.subcell (p c)`. -/
 theorem IsCellStep.subcell {n : ℕ} {C : FrCellComplex.{u} (n + 1)} {B : FrCellComplex.{u} n}
@@ -97,12 +97,12 @@ theorem IsCellStep.subcell {n : ℕ} {C : FrCellComplex.{u} (n + 1)} {B : FrCell
       obtain ⟨z, hz, hzw⟩ : w.1 ∈ p '' Ici x.1 := by rw [hcell.2]; exact hw'
       exact ⟨⟨z, x.2.trans hz⟩, hz, Subtype.ext hzw⟩
 
-/-- `C` is the top of a **tower of framed regular cells** (DD Constr 3.3.12): a point for `n = 0`;
+/-- `C` is the top of a **tower of framed regular cells** (DD Term 3.21, Lemma 3.23): a point for `n = 0`;
 otherwise a step of framed regular cells `p` onto the top `B` of such a tower, which restricts on
 every closed subcell `C.subcell c` to a step of framed regular cells onto `B.subcell (p c)`.
 Following these restrictions down the tower gives the **restricted tower** of every closed
 subcell, whose steps are named: at each level the restriction of the step of the level above
-(DD Obs 3.3.9). -/
+(DD Lemma 3.17). -/
 def IsCellTower : (n : ℕ) → FrCellComplex.{u} n → Prop
   | 0, C => Subsingleton C.X ∧ Nonempty C.X
   | n + 1, C => ∃ (B : FrCellComplex.{u} n) (p : C.X → B.X) (h : C.X → ℕ),
@@ -113,10 +113,10 @@ def IsCellTower : (n : ℕ) → FrCellComplex.{u} n → Prop
           (h ∘ Subtype.val)) ∧
       IsCellTower n B
 
-/-- **The integral proframed complex** (DD Constr 3.3.12 with Obs 3.3.9): every nonempty
-collapsible framed regular cell complex is the top of a tower of framed regular cells, whose steps
+/-- **The integral proframed complex** (DD Lemma 3.23 with Lemma 3.17): every nonempty
+combinatorially flat framed regular cell complex is the top of a tower of framed regular cells, whose steps
 restrict to steps of framed regular cells between closed subcells. -/
-theorem isCellTower : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.IsCollapsible →
+theorem isCellTower : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.IsCombFlat →
     Nonempty C.X → IsCellTower n C
   | 0, C, hC, hne => by
     refine ⟨?_, hne⟩
@@ -129,9 +129,9 @@ theorem isCellTower : ∀ (n : ℕ) (C : FrCellComplex.{u} n), C.IsCollapsible �
     exact ⟨B, p, h, hs, ⟨hmono, fun c => hs.subcell hmono c (hres c)⟩,
       isCellTower n B hB ⟨p hne.some⟩⟩
 
-/-- The closed subcells of a collapsible framed regular cell complex are collapsible. -/
-lemma subcell_isCollapsible {n : ℕ} (C : FrCellComplex.{u} n) (c : C.X) :
-    (C.subcell c).IsCollapsible := C.cell c
+/-- The closed subcells of a combinatorially flat framed regular cell complex are combinatorially flat. -/
+lemma subcell_isCombFlat {n : ℕ} (C : FrCellComplex.{u} n) (c : C.X) :
+    (C.subcell c).IsCombFlat := C.cell c
 
 end FrCellComplex
 

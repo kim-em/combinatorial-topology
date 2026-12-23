@@ -4,26 +4,26 @@ public import FCT.Realization.BundleIso
 public import FCT.Realization.MapReal
 
 /-!
-# Essential injectivity of `ETrs` for closed `n`-meshes
+# Conservativity of `ETrs` for closed `n`-meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.22 (essential injectivity
-of the fundamental truss functor), closed case, by induction on the dimension from the one-stage
-bundle isomorphism (Prop 4.2.26, Constr 4.2.35; FCT/Realization/BundleIso.lean).
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Prop 4.83 (conservativity
+of the entrance path truss functor), closed case, by induction on the dimension from the one-stage
+bundle isomorphism (Prop 4.86, Constr 4.92; FCT/Realization/BundleIso.lean).
 
 * `FCT.Truss.Bundle.IsoOver.refl`, `symm`, `trans`, `cast`, and `FCT.Truss.Tower.Iso.refl`,
   `Tower.Iso.cast`.
 * `MeshTower.Hom.Eqv.cancel`: composites of two pairs of inverse maps through a common tower are
   inverse.
-* **`FCT.Mesh.exists_iso_CMshAux`**: a closed mesh tower whose fundamental truss is isomorphic to a
+* **`FCT.Mesh.exists_iso_CMshAux`**: a closed mesh tower whose entrance path truss is isomorphic to a
   closed truss tower `U`, over a stratified homeomorphism of bases followed by a cellular model, is
-  isomorphic over that homeomorphism to the mesh realization of `U`. At each stage the fundamental
+  isomorphic over that homeomorphism to the classifying mesh of `U`. At each stage the entrance path
   1-truss bundle isomorphism, composed with the inverse of `realIsoOver`, gives the bundle
-  isomorphism `MeshFamily.kappaStrat`; on fundamental posets it is the given isomorphism, so the
+  isomorphism `MeshFamily.kappaStrat`; on entrance path posets it is the given isomorphism, so the
   induction continues over it, with the cellular model `realCellModel` of the realized stage.
-  On fundamental trusses both maps are the given isomorphism through `etrsCMshAuxIso` (natural
+  On entrance path trusses both maps are the given isomorphism through `etrsCMshAuxIso` (natural
   squares, used for fullness in FCT/Realization/FullTower.lean).
-* **`FCT.Mesh.etrsEssInjClosed`**: `ETrsEssInjClosed n` for all `n`. Both meshes are compared with
-  the mesh realization of the fundamental truss of the second.
+* **`FCT.Mesh.etrsConservClosed`**: `ETrsConservClosed n` for all `n`. Both meshes are compared with
+  the classifying mesh of the entrance path truss of the second.
 -/
 
 @[expose] public section
@@ -160,12 +160,12 @@ namespace MeshFamily
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'} [Fact (IsEntrAntisymm τ')]
   {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-  (h : StratHomeo τ τ') (c : (F.fundBundle hF).IsoOver (F'.fundBundle hF') h.fposIso)
+  (h : StratHomeo τ τ') (c : (F.entrBundle hF).IsoOver (F'.entrBundle hF') h.fposIso)
   (L : LandData F F' h)
   {P : Type w} [PartialOrder P] [Fintype P] [DecidableEq P] (M : CellModel τ' P)
 
 include c in
-/-- **The bundle isomorphism induces the truss isomorphism** on fundamental posets (for any landing
+/-- **The bundle isomorphism induces the truss isomorphism** on entrance path posets (for any landing
 data). -/
 lemma kappaStrat_fposIso : (kappaStrat hF hF' h L M).fposIso = c.toOrderIso := by
   ext a
@@ -173,11 +173,11 @@ lemma kappaStrat_fposIso : (kappaStrat hF hF' h L M).fposIso = c.toOrderIso := b
 
 end MeshFamily
 
-/-- **Essential injectivity onto mesh realizations** (DD Prop 4.2.22, closed case, by induction
-from DD Prop 4.2.26): a closed mesh tower whose fundamental truss is isomorphic to a closed truss
+/-- **Conservativity onto classifying meshes** (DD Prop 4.83, closed case, by induction
+from DD Prop 4.86): a closed mesh tower whose entrance path truss is isomorphic to a closed truss
 tower `U`, over a stratified homeomorphism `h` of bases followed by a cellular model of the second
-base, is isomorphic over `h` to the mesh realization of `U`, by maps of mesh towers inverse to each
-other on total spaces. On fundamental trusses both maps are the given isomorphism, through
+base, is isomorphic over `h` to the classifying mesh of `U`, by maps of mesh towers inverse to each
+other on total spaces. On entrance path trusses both maps are the given isomorphism, through
 `etrsCMshAuxIso` (natural squares over the identity of `U`). -/
 theorem exists_iso_CMshAux : {n : ℕ} → {X : Type u} → [TopologicalSpace X] → {I : Type v} →
     {τ : X → I} → [Fact (IsEntrAntisymm τ)] → (T : MeshTower n τ) → (hT : T.IsClosedTower) →
@@ -232,7 +232,7 @@ instance : Fintype (FPos pointStrat.{u, v}) := Fintype.ofSubsingleton default
 
 instance : DecidableEq (FPos pointStrat.{u, v}) := fun a b ↦ isTrue (Subsingleton.elim a b)
 
-/-- The point, modelled by its own fundamental poset. -/
+/-- The point, modelled by its own entrance path poset. -/
 def fposPointModel : CellModel pointStrat.{u, v} (FPos pointStrat.{u, v}) where
   φ :=
     { toFun _ := AbstractSimplicialComplex.vertex _ default
@@ -252,11 +252,11 @@ def fposPointModel : CellModel pointStrat.{u, v} (FPos pointStrat.{u, v}) where
 lemma fposIso_point_eq {α β : FPos pointStrat.{u, v} ≃o FPos pointStrat.{u, v}} : α = β :=
   DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _
 
-/-- **Essential injectivity of `ETrs` for closed `n`-meshes** (DD Prop 4.2.22, closed case over
-the point): closed `n`-meshes with isomorphic fundamental trusses are isomorphic. Both are
-isomorphic to the mesh realization of the fundamental truss of the second (`exists_iso_CMshAux`).
+/-- **Conservativity of `ETrs` for closed `n`-meshes** (DD Prop 4.83, closed case over
+the point): closed `n`-meshes with isomorphic entrance path trusses are isomorphic. Both are
+isomorphic to the classifying mesh of the entrance path truss of the second (`exists_iso_CMshAux`).
 -/
-theorem etrsEssInjClosed (n : ℕ) : ETrsEssInjClosed n := by
+theorem etrsConservClosed (n : ℕ) : ETrsConservClosed n := by
   intro M M' hM hM' ⟨I⟩
   set U := ETrs M' hM'
   have hU : U.IsClosed := isClosed_ETrs M' hM'

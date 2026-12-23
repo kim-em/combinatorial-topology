@@ -7,18 +7,19 @@ public import Mathlib.Order.Hom.WithTopBot
 /-!
 # Lifts, duals and suspensions of 1-truss bundles
 
-* `Bundle.exists_lift_out`, `Bundle.exists_lift_in` (DD Obs 2.1.83): arrows of the base lift.
-* **`Bundle.existsUnique_sing_lift`, `Bundle.existsUnique_reg_lift`** (DD Obs 2.1.84): a singular
+* `Bundle.exists_lift_out`, `Bundle.exists_lift_in` (DD Obs 2.62): arrows of the base lift.
+* **`Bundle.existsUnique_sing_lift`, `Bundle.existsUnique_reg_lift`** (DD Obs 2.61): a singular
   element has a unique singular lift along every arrow out of its base point, and a regular element
   a unique regular lift along every arrow into its base point.  So the singular elements form a
-  discrete opfibration over the base and the regular elements a discrete fibration (the footnote
-  of Obs 2.1.84).
-* **`Bundle.dual`** (DD Constr 2.1.107): the dual bundle `p† : Eᵒᵈ → Bᵒᵈ`, with the base reversed
+  discrete opfibration over the base and the regular elements a discrete fibration (Obs 2.61).
+* **`Bundle.dual`** (DD Def 2.80): the dual bundle `p† : Eᵒᵈ → Bᵒᵈ`, with the base reversed
   explicitly.  Its fibres are the dual 1-trusses (`Bundle.dual_dim`, `Bundle.dual_fLE`), its
   arrow fibres the dual bordisms, and `Bundle.dual_dual_dim` gives the involution on dimensions.
-* **`Bundle.susp`** (DD Constr 2.1.111): the suspension `Σp : ΣE → ΣB`, with `ΣP = WithBot (WithTop P)`.
+* **`Bundle.susp`** (DD Constr 2.86): the suspension `Σp : ΣE → ΣB`, with `ΣP = WithBot (WithTop P)`.
   The new bottom is regular and the new top singular (`Bundle.susp_dim_bot`, `susp_dim_top`), as
-  in the AMS text (an earlier version of the book swapped them); the old elements keep their
+  Rmk 2.87 requires (it sends `⊥` to the initial object, the trivial open 1-truss, and `⊤` to the
+  terminal one, the trivial closed 1-truss); Constr 2.86 as printed assigns the opposite
+  dimensions.  The old elements keep their
   dimensions and frame orders (`Bundle.susp_dim_coe`, `Bundle.susp_fLE_coe`).
 -/
 
@@ -41,19 +42,19 @@ lemma dim_coe_fibre {x : B} (a : {e : E // p.proj e = x}) : p.dim a.1 = (p.fibre
   obtain ⟨e, rfl⟩ := a
   rfl
 
-/-- **Arrows lift** (DD Obs 2.1.83): an arrow `proj e ≤ y` of the base lifts to an arrow out of
+/-- **Arrows lift** (DD Obs 2.62): an arrow `proj e ≤ y` of the base lifts to an arrow out of
 `e`. -/
 theorem exists_lift_out (e : E) {y : B} (hy : p.proj e ≤ y) : ∃ e', p.proj e' = y ∧ e ≤ e' := by
   obtain ⟨b, hb⟩ := (p.arrow hy).exists_rel_right ⟨e, rfl⟩
   exact ⟨b.1, b.2, hb⟩
 
-/-- **Arrows lift** (DD Obs 2.1.83): an arrow `x ≤ proj e` of the base lifts to an arrow into
+/-- **Arrows lift** (DD Obs 2.62): an arrow `x ≤ proj e` of the base lifts to an arrow into
 `e`. -/
 theorem exists_lift_in (e : E) {x : B} (hx : x ≤ p.proj e) : ∃ e', p.proj e' = x ∧ e' ≤ e := by
   obtain ⟨a, ha⟩ := (p.arrow hx).exists_rel_left ⟨e, rfl⟩
   exact ⟨a.1, a.2, ha⟩
 
-/-- **Singular lifts** (DD Obs 2.1.84): over `proj e ≤ y`, a singular `e` lies below exactly one
+/-- **Singular lifts** (DD Obs 2.61): over `proj e ≤ y`, a singular `e` lies below exactly one
 singular element of the fibre over `y`. -/
 theorem existsUnique_sing_lift {e : E} (he : p.dim e = 0) {y : B} (hy : p.proj e ≤ y) :
     ∃! e' : E, p.proj e' = y ∧ p.dim e' = 0 ∧ e ≤ e' := by
@@ -64,7 +65,7 @@ theorem existsUnique_sing_lift {e : E} (he : p.dim e = 0) {y : B} (hy : p.proj e
   exact congrArg Subtype.val
     (h.sing_unique ⟨e, rfl⟩ ⟨e', he'⟩ b ((p.dim_coe_fibre ⟨e', he'⟩).symm.trans hd) hb hle' hle he)
 
-/-- **Regular lifts** (DD Obs 2.1.84): over `x ≤ proj e`, a regular `e` lies above exactly one
+/-- **Regular lifts** (DD Obs 2.61): over `x ≤ proj e`, a regular `e` lies above exactly one
 regular element of the fibre over `x`. -/
 theorem existsUnique_reg_lift {e : E} (he : p.dim e = 1) {x : B} (hx : x ≤ p.proj e) :
     ∃! e' : E, p.proj e' = x ∧ p.dim e' = 1 ∧ e' ≤ e := by
@@ -98,7 +99,7 @@ def dualFibreIso (x : Bᵒᵈ) :
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
-/-- **The dual 1-truss bundle** `p† : Eᵒᵈ → Bᵒᵈ` (DD Constr 2.1.107): reverse the base and the
+/-- **The dual 1-truss bundle** `p† : Eᵒᵈ → Bᵒᵈ` (DD Def 2.80): reverse the base and the
 total poset, and dualise every fibre. -/
 def dual : Bundle Bᵒᵈ Eᵒᵈ where
   proj := p.proj.dual
@@ -137,7 +138,7 @@ lemma dual_arrow_rel {x y : Bᵒᵈ} (h : x ≤ y) :
 
 /-! ### Suspension -/
 
-/-- The **suspension** `ΣP` of a poset (DD Constr 2.1.110): a new bottom and a new top. -/
+/-- The **suspension** `ΣP` of a poset (DD Constr 2.85): a new bottom and a new top. -/
 abbrev Susp (P : Type*) := WithBot (WithTop P)
 
 /-- An old element of the suspension. -/
@@ -263,7 +264,7 @@ lemma suspFibre_top :
 lemma suspFibre_of (x : B) :
     p.suspFibre (Susp.of x) = (p.fibre x).ofOrderIso (p.suspFibreIso x) := rfl
 
-/-- **The suspension of a 1-truss bundle** `Σp : ΣE → ΣB` (DD Constr 2.1.111). -/
+/-- **The suspension of a 1-truss bundle** `Σp : ΣE → ΣB` (DD Constr 2.86). -/
 noncomputable def susp : Bundle (Susp B) (Susp E) where
   proj := p.suspProj
   fibre := p.suspFibre

@@ -7,7 +7,7 @@ public import FCT.Geometry.CellTransport
 /-!
 # The cellular structure on the projected complex
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Lemma 3.3.10.  Let `p : K → L` be
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Lemma 3.18.  Let `p : K → L` be
 a linear step out of the order complex of a finite poset `X`, whose comparable pairs in a common
 fibre are covering relations (for the top step of a framed regular cell complex this is
 `FrCellComplex.covBy_of_fibre`).  Then the base `L` carries a unique partial order making `p` a
@@ -18,14 +18,14 @@ cellular map, and its faces are the chains of that order.
 * **`IsLinearStep.fibreMin_le_fibreMin`**: the fibre minima over the images of `x ≤ y` are
   comparable the same way.
 * `IsLinearStep.minSec`: the fibre minimum over a vertex of `L` (the lower section, DD
-  Constr 3.3.5).
-* **`IsLinearStep.exists_cellular_order`** (DD Lemma 3.3.10): there is a partial order on the
+  Term 3.15).
+* **`IsLinearStep.exists_cellular_order`** (DD Lemma 3.18): there is a partial order on the
   vertices of `L`, pulled back along `minSec`, such that `p` is a cellular map and the faces of
   `L` are its nonempty chains; it is the only partial order making `p` cellular, and `w ≤ w'`
   holds exactly when `w` and `w'` are images of comparable elements `x ≤ y`.
-* **`FrCellComplex.exists_projectedCell`**: for a collapsible framed regular cell, the base of the
+* **`FrCellComplex.exists_projectedCell`**: for a combinatorially flat framed regular cell, the base of the
   top step is a PL cellular poset with bottom onto which `p` is cellular, and the lower section is an order
-  isomorphism onto `C.X` (a section cell) or onto the lower central section cell `Ici x₀⁻` (a
+  isomorphism onto `C.X` (a section cell) or onto the closed cell `Ici x₀⁻` of the lower central bound (a
   spacer cell).
 
 DD's lemma also asserts that the projected poset is a regular cell: it is PL cellular with a
@@ -189,7 +189,7 @@ lemma exists_fibreMin (w : W) : ∃ m, p m = w ∧ ∀ c, p c = p m → h m ≤ 
   exact ⟨m, hm, fun c hc => hmin c (hc.trans hm)⟩
 
 omit [PartialOrder X] hK hcov in
-/-- The **lower section** (DD Constr 3.3.5): the fibre minimum over a vertex of `L`. -/
+/-- The **lower section** (DD Term 3.15): the fibre minimum over a vertex of `L`. -/
 def minSec (w : W) : X := (hL.exists_fibreMin w).choose
 
 omit [PartialOrder X] hK hcov in
@@ -213,7 +213,7 @@ lemma minSec_mono {x y : X} (hxy : x ≤ y) : hL.minSec (p x) ≤ hL.minSec (p y
     (fun _ hc => hL.minSec_le _ (hc.trans (hL.p_minSec _)))
     (fun _ hc => hL.minSec_le _ (hc.trans (hL.p_minSec _)))
 
-/-- **The cellular structure on the projected complex** (DD Lemma 3.3.10).  There is a partial
+/-- **The cellular structure on the projected complex** (DD Lemma 3.18).  There is a partial
 order on the vertices of `L` (pulled back from `X` along the lower section `minSec`) for which
 `w ≤ w'` holds exactly when `w = p x` and `w' = p y` for some `x ≤ y`, the projection `p` is a
 cellular map, and the faces of `L` are the nonempty chains; it is the only partial order making
@@ -312,12 +312,12 @@ def orderIsoOfSection {W Y : Type*} [PartialOrder W] [PartialOrder Y] (γ : W �
 
 namespace FrCellComplex
 
-/-- **The projected cell of a top step** (DD Lemma 3.3.10, with Lemma 3.3.6) for a framed
+/-- **The projected cell of a top step** (DD Lemma 3.18, with Lemma 3.16) for a framed
 regular cell `C` with bottom `x₀` and a linear step `p` collapsing exactly the vectors of top
 label.  The base carries a partial order, pulled back along the lower section `minSec`, such that
 `p` is a cellular map onto a PL cellular poset with bottom `p x₀`, the faces of the base are its
 nonempty chains, and this is the only partial order making `p` cellular.  The image of the lower
-section is all of `C.X` for a section cell, and the lower central section cell `Ici x₀⁻` for a
+section is all of `C.X` for a section cell, and the closed cell `Ici x₀⁻` of the lower central bound for a
 spacer cell. -/
 theorem projectedCell_of_step {n : ℕ} (C : FrCellComplex.{u} (n + 1)) {x₀ : C.X}
     (hx₀ : ∀ y, x₀ ≤ y) {W : Type u} {L : OrdComplex W} {p : C.X → W} {h : C.X → ℕ}
@@ -359,11 +359,11 @@ theorem projectedCell_of_step {n : ℕ} (C : FrCellComplex.{u} (n + 1)) {x₀ : 
   obtain ⟨x, rfl⟩ : ∃ x, p x = w := ⟨_, hL.p_minSec w⟩
   exact hcell.1 (hx₀ x)
 
-/-- **The projected cell** (DD Lemma 3.3.10, with Lemma 3.3.6) for a collapsible framed regular
+/-- **The projected cell** (DD Lemma 3.18, with Lemma 3.16) for a combinatorially flat framed regular
 cell `C` with bottom `x₀`: `FrCellComplex.projectedCell_of_step` for the top step of an integral
 proframing, which collapses exactly the vectors of top label.  The lower section `γ` is an order
 embedding with `p ∘ γ = id`. -/
-theorem exists_projectedCell {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCollapsible)
+theorem exists_projectedCell {n : ℕ} (C : FrCellComplex.{u} (n + 1)) (hC : C.IsCombFlat)
     {x₀ : C.X} (hx₀ : ∀ y, x₀ ≤ y) :
     ∃ (W : Type u) (L : OrdComplex W) (p : C.X → W) (h : C.X → ℕ), IsLinearStep C.K L p h ∧
       (∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]), C.F.lab hab = Fin.last n ↔ p a = p b) ∧

@@ -4,14 +4,14 @@ public import FCT.Truss.StratifiedTruss
 public import FCT.Truss.Zigzag
 
 /-!
-# Normal forms of stratified trusses: the open case of DD Prop. 5.3.60
+# Normal forms of stratified trusses: the open case of DD Prop. 5.69
 
 `docs/ReferenceResults.md` row CN8, PLAN §5.3 B5.  Dorn–Douglas (*Framed combinatorial
 topology*) call a stratified `n`-truss **normalized** if every label preserving truss coarsening
-out of it is the identity (Def. 5.1.22), and claim (Prop. 5.3.60) that truss coarsenings are
+out of it is the identity (Def. 5.3), and claim (Prop. 5.69) that truss coarsenings are
 **confluent**: all chains of non-identity truss coarsenings of `T` end in the same normalized truss
 `NF T`, and the truss coarsening `T → NF T` is unique.  DD prove this geometrically through joins of
-open meshes; their Rmk 5.3.63 claims a combinatorial pushout proof without giving it.
+open meshes; their Rmk 5.71 claims a combinatorial pushout proof without giving it.
 
 Here the combinatorial content is derived from CN6 (`LSTower.exists_isTop'`, the terminal
 outgoing labelled coarsening), restricted to stratified towers (`FCT.Truss.StratifiedTruss`).
@@ -30,14 +30,14 @@ gives everything except termination of chains.
   So DD's "no nontrivial coarsening" and terminality agree.
 * `LSTower.Coarsening.eq_of_isNormal`: **uniqueness of the arrow**: two coarsenings from the same
   tower into a normalized tower are equal.
-* `LSTower.strat_confluence`: **DD Prop. 5.3.60 without the termination clause**, for stratified
+* `LSTower.strat_confluence`: **DD Prop. 5.69 without the termination clause**, for stratified
   towers over any base and with any fibres.  There is a normalized stratified coarsening
   `A → N`.  Every coarsening of `A` with normalized target reaches `N` through a unique
   compatible isomorphism, and every coarsening `A → N` equals the chosen one.
 * `STower.IsFibOpen`, `STower.IsCoarsening.isFibOpen`: coarsenings of fibrewise-open towers are
   fibrewise open.  On open towers, DD's *open coarsenings* (fibrewise regular surjections of
-  open 1-trusses, Term. 2.3.64) are therefore exactly the native coarsenings out
-  of the tower.  So `strat_confluence` is DD 5.3.60 for open stratified trusses, minus termination.
+  open 1-trusses, Term. 2.214) are therefore exactly the native coarsenings out
+  of the tower.  So `strat_confluence` is DD 5.69 for open stratified trusses, minus termination.
   This is the **open case**.
 * `Tests.deleteOrders`: the two deletion orders of the singular elements of `𝕋(5, 1)` with
   constant labels reach the same normal form by the same composite coarsening.
@@ -49,7 +49,7 @@ gives everything except termination of chains.
   and not invertibly, to the point `r` (`Tests.point_not_isNormal`).  The measure there counts
   elements and singular elements level by level.
 * **Mixed and closed trusses.**  DD's coarsenings preserve endpoint types (Term.
-  2.3.64), native ones do not.  `Tests.point_not_isNormal` shows that the closed
+  2.214), native ones do not.  `Tests.point_not_isNormal` shows that the closed
   point `s`, which is DD-normalized, has the native normal form `r`.  So the native normal form
   of a closed tower is not DD's, and `strat_confluence` does not cover these cases.
   `FCT.Truss.StratifiedClosed` treats them at one level,
@@ -174,7 +174,7 @@ variable {A : LSTower B n C}
 
 /-- **Terminal iff normalized target.**  An outgoing coarsening is terminal exactly when its
 target admits no outgoing coarsening other than isomorphisms.  So DD's normalization
-(Def. 5.1.22, up to isomorphism) and terminality agree. -/
+(Def. 5.3, up to isomorphism) and terminality agree. -/
 theorem isTop_iff_isNormal_tgt (R : Out A) : IsTop R ↔ R.tgt.IsNormal := by
   refine ⟨isNormal_tgt_of_isTop, fun hR => ?_⟩
   obtain ⟨Q, hQ⟩ := exists_isTop' A
@@ -217,7 +217,7 @@ theorem Coarsening.eq_of_isNormal {D : LSTower B n C} (hD : D.IsNormal) (c c' : 
 
 variable {P : Type u₁} [PartialOrder P]
 
-/-- **DD Prop. 5.3.60 for stratified towers, without termination.**  A stratified tower `A` has a
+/-- **DD Prop. 5.69 for stratified towers, without termination.**  A stratified tower `A` has a
 normalized stratified coarsening `R : A → N` such that
 
 1. every coarsening of `A` with normalized target reaches `N` by a unique compatible
@@ -225,7 +225,7 @@ normalized stratified coarsening `R : A → N` such that
 2. `R` is the only coarsening `A → N`.
 
 Normalization is DD's (every outgoing coarsening is an isomorphism, `isNormal_iff_forall_isIso`).
-The coarsenings are DD's truss coarsenings (Term. 5.3.11): the stratified subcategory is closed
+The coarsenings are DD's truss coarsenings (Term. 5.38): the stratified subcategory is closed
 under them (`Coarsening.isStrat_tgt`).  No hypothesis on the fibres is made.  Only on
 fibrewise-open towers do these coarsenings agree with DD's (`STower.IsCoarsening.isFibOpen`). -/
 theorem strat_confluence (A : LSTower B n P) (hA : A.IsStrat) :
@@ -324,7 +324,7 @@ def sToR : Hom (str 1 0) (str 1 1) where
 
 /-- **The closed point is not natively normal.**  `s → r` is a bijective native coarsening that
 is not an isomorphism, so the native normal form of the closed point `s` is `r`.  In DD, `s` is
-normalized: a coarsening must preserve endpoint types (Term. 2.3.64).  So
+normalized: a coarsening must preserve endpoint types (Term. 2.214).  So
 native normal forms of closed towers are not DD's, and termination cannot be measured by
 cardinality alone. -/
 theorem point_not_isNormal : ¬ s0.IsNormal := by

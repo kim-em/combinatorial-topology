@@ -1,16 +1,17 @@
 module
 
-public import FCT.Geometry.CollapsibleProframing
+public import FCT.Geometry.CombFlatProframing
 public import FCT.Geometry.FramedCells
 public import FCT.Geometry.BlockShelling
 
 /-!
-# The gradient framing of a closed truss is collapsible
+# The gradient framing of a closed truss is combinatorially flat
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.3.  The gradient cell functor
-(Constr 3.3.17) sends a closed truss to its ordered nerve with the gradient framing; DD uses that
-this framing is collapsible (Def 1.2.31), from the collapsibility of closed `1`-truss bundles.
-This file proves it through the collapsible-proframing route of `CollapsibleProframing`: every
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §3.2.  The proframed complex translation functor
+(Constr 3.33) sends a closed truss to its ordered nerve with the gradient framing; DD verifies that
+the proframing is flat (Constr 3.33 (3), from Obs 2.124); here the
+gradient framing is shown combinatorially flat in the sense of `FCT.Geometry.FramedContraction`.
+This file proves it through the combinatorially flat-proframing route of `CombFlatProframing`: every
 projection of the tower of ordered nerves of a fibrewise closed truss is a linear step, for the
 frame heights in the fibres.
 
@@ -21,10 +22,10 @@ frame heights in the fibres.
   successor of a section (`Bundle.carrier_succ`, `Bundle.isChain_insert_succ`).
 * **`STower.isLinearStep_snoc`**: the top projection of a truss with closed fibres is a linear
   step of ordered nerves (fibre paths from the frame orders; the total order and the successor
-  step from the scaffold order, DD Lemmas 2.2.29 and 2.2.35; extension of sections from the
+  step from the scaffold order, DD Lemmas 2.115 and 2.121; extension of sections from the
   filling of chains; one fibre per face from the closedness of the fibres).
-* **`STower.isCollapsible_gradFraming`**: the gradient framing of a fibrewise closed truss over
-  a point is framed collapsible.
+* **`STower.isCombFlat_gradFraming`**: the gradient framing of a fibrewise closed truss over
+  a point is combinatorially flat.
 -/
 
 @[expose] public section
@@ -387,18 +388,18 @@ theorem isLinearStep_snoc {n : ℕ} {E F : PartOrd.{u}} (T : STower B n E) (p : 
         (by rw [hdiff, Set.ncard_sdiff_singleton_of_mem (show b ∈ τ \ p.proj '' σ from ⟨hbτ, hbσ⟩)]; omega)
       exact ⟨σ', (Set.subset_insert _ _).trans h₁, h₂⟩
 
-/-- **The tower of ordered nerves of a fibrewise closed truss is a collapsible proframing.** -/
-theorem isCollapsible_toCTower : {n : ℕ} → {F : PartOrd.{u}} → (T : STower B n F) →
-    T.IsFibClosed → (toCTower T).IsCollapsible
+/-- **The tower of ordered nerves of a fibrewise closed truss is a combinatorially flat proframing.** -/
+theorem isCombFlat_toCTower : {n : ℕ} → {F : PartOrd.{u}} → (T : STower B n F) →
+    T.IsFibClosed → (toCTower T).IsCombFlat
   | _, _, .base, _ => trivial
-  | _, _, .snoc T p, hT => ⟨⟨_, isLinearStep_snoc T p hT.2⟩, isCollapsible_toCTower T hT.1⟩
+  | _, _, .snoc T p, hT => ⟨⟨_, isLinearStep_snoc T p hT.2⟩, isCombFlat_toCTower T hT.1⟩
 
-/-- **The gradient framing of a fibrewise closed truss over a point is framed collapsible**
-(DD Def 1.2.31, Constr 3.3.17). -/
-theorem isCollapsible_gradFraming {n : ℕ} {F : PartOrd.{u}} (T : STower B n F)
-    (hT : T.IsFibClosed) [Nonempty F] : FCT.Geometry.IsCollapsible (T.gradFraming hT) := by
+/-- **The gradient framing of a fibrewise closed truss over a point is combinatorially flat**
+(compare DD Constr 3.33 (3)). -/
+theorem isCombFlat_gradFraming {n : ℕ} {F : PartOrd.{u}} (T : STower B n F)
+    (hT : T.IsFibClosed) [Nonempty F] : FCT.Geometry.IsCombFlat (T.gradFraming hT) := by
   have := T.finite_top
-  exact (toCTower T).isCollapsible_gradFraming (isCollapsible_toCTower T hT)
+  exact (toCTower T).isCombFlat_gradFraming (isCombFlat_toCTower T hT)
 
 end STower
 

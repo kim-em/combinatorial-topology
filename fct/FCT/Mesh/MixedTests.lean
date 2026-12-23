@@ -5,11 +5,11 @@ public import FCT.Mesh.MixedReal
 /-!
 # Tests: half-open, varying-endpoint and successive-collapse meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Obs 4.1.75;
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Rmk 4.53;
 `docs/ReferenceResults.md` row DD5.
 
-Three mixed truss towers over the point, and their mesh realizations (`CMshGen`), which are
-`n`-meshes (`isBundleTower_CMshGen`), cellular at every stage (`forall_isCellular_CMshGen`) and
+Three mixed truss towers over the point, and their classifying meshes (`CMshGen`), which are
+`n`-meshes (`isBundleTower_CMshGen`), regular cell stratifications at every stage (`forall_isCellular_CMshGen`) and
 with Euclidean strata (`NMesh.forall_isEuclideanStrat`).
 
 * `halfOpen`: the half-open 1-truss `𝕋(2, 0)`, a singular element followed by a regular one,
@@ -24,7 +24,7 @@ with Euclidean strata (`NMesh.forall_isEuclideanStrat`).
 
 Also `Tests.Mixed.fibreStratum_halfOpen`: the strata of a half-open fibre `[0, 1)` with its lower
 end cut are `{0}` and the open interval `(0, 1)` (the regular stratum next to a closed end is
-open).  And an audit of DD Obs 4.2.23: isomorphisms among degeneracies, or among coarsenings, of
+open).  And an audit related to DD Rmk 4.84: isomorphisms among degeneracies, or among coarsenings, of
 1-trusses are balanced (`OneTrussStr.Hom.isBalanced_of_isSingular_inverse`,
 `isBalanced_of_isRegular_inverse`), while unrestricted 1-truss isomorphisms need not be
 (`Tests.Mixed.unbalanced_iso`).
@@ -94,7 +94,7 @@ theorem forall_isCellular_halfOpen : (CMshGen halfOpen).Forall IsCellular :=
 theorem forall_isCellular_varying : (CMshGen varying).Forall IsCellular :=
   forall_isCellular_CMshGen _
 
-/-- The successive-collapse 3-mesh is cellular at every stage. -/
+/-- The successive-collapse 3-mesh is regular cell stratifications at every stage. -/
 theorem forall_isCellular_successive : (CMshGen successive).Forall IsCellular :=
   forall_isCellular_CMshGen _
 
@@ -168,7 +168,7 @@ theorem fibreStratum_halfOpen :
     · rintro ⟨h₁, h₂⟩
       exact ⟨⟨h₁.le, h₂⟩, by rw [hheight y h₁.le]; simp [h₁.ne']⟩
 
-/-! ### Audit of essential injectivity for degeneracies and coarsenings (Obs 4.2.23) -/
+/-! ### Audit of conservativity for degeneracies and coarsenings (Rmk 4.84) -/
 
 /-- The single singular point and the single regular element, as 1-trusses. -/
 def toOpenPoint : OneTrussStr.Hom (str 1 0) (str 1 1) where
@@ -184,8 +184,8 @@ def toClosedPoint : OneTrussStr.Hom (str 1 1) (str 1 0) where
 
 /-- **Isomorphisms of 1-trusses need not be balanced**: 1-truss maps carry no dimension
 condition, so the closed point and the open point are isomorphic as 1-trusses.  Their meshes, a
-point and an open interval, are not homeomorphic, so essential injectivity (DD Prop 4.2.22) is a
-statement about balanced isomorphisms, as the book's parenthetical says. -/
+point and an open interval, are not homeomorphic, so conservativity (DD Prop 4.83) has to be
+read as a statement about balanced isomorphisms. -/
 theorem unbalanced_iso :
     (∀ a, toClosedPoint.toFun (toOpenPoint.toFun a) = a) ∧
       (∀ a, toOpenPoint.toFun (toClosedPoint.toFun a) = a) ∧ ¬ toOpenPoint.IsBalanced := by
@@ -200,7 +200,7 @@ namespace FCT.Truss.OneTrussStr.Hom
 variable {T : Type*} [PartialOrder T] {S : Type*} [PartialOrder S] {X : OneTrussStr T}
   {Y : OneTrussStr S}
 
-/-- **Isomorphisms in the categories of degeneracies are balanced** (used by DD Obs 4.2.23): a
+/-- **Isomorphisms in the categories of degeneracies are balanced** (used by DD Rmk 4.84): a
 singular map with a singular inverse is balanced. -/
 theorem isBalanced_of_isSingular_inverse {F : Hom X Y} {G : Hom Y X} (hF : F.IsSingular)
     (hG : G.IsSingular) (hGF : ∀ a, G.toFun (F.toFun a) = a) : F.IsBalanced := by
@@ -211,7 +211,7 @@ theorem isBalanced_of_isSingular_inverse {F : Hom X Y} {G : Hom Y X} (hF : F.IsS
     exact absurd (ha.symm.trans this) (by decide)
   · exact h
 
-/-- **Isomorphisms in the categories of coarsenings are balanced** (used by DD Obs 4.2.23): a
+/-- **Isomorphisms in the categories of coarsenings are balanced** (used by DD Rmk 4.84): a
 regular map with a regular inverse is balanced. -/
 theorem isBalanced_of_isRegular_inverse {F : Hom X Y} {G : Hom Y X} (hF : F.IsRegular)
     (hG : G.IsRegular) (hGF : ∀ a, G.toFun (F.toFun a) = a) : F.IsBalanced := by

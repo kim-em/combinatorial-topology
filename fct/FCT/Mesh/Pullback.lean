@@ -5,7 +5,7 @@ public import FCT.Mesh.Limits
 /-!
 # Pullbacks of 1-mesh bundles
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Constr 4.1.57 (pullbacks of 1-mesh
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Constr 4.39 (pullbacks of 1-mesh
 bundles); `docs/ReferenceResults.md` row DD14.  A stratified map of bases is a continuous map
 `G : B' → B` covering a map of strata `g` (`σ ∘ G = g ∘ σ'`).  The pullback family
 (`MeshFamily.pullback`) has the fibre of `F` over `G b'` at `b'`.  Its total space maps to that of
@@ -51,7 +51,7 @@ namespace MeshFamily
 variable (F : MeshFamily σ) {G : B' → B} (hG : Continuous G) {g : S' → S}
   (hσ : ∀ b', σ (G b') = g (σ' b'))
 
-/-- **The pullback of a family of 1-meshes** along a stratified map (DD Constr 4.1.57). -/
+/-- **The pullback of a family of 1-meshes** along a stratified map (DD Constr 4.39). -/
 def pullback : MeshFamily σ' where
   lo b' := F.lo (G b')
   hi b' := F.hi (G b')
@@ -124,7 +124,7 @@ theorem HasSingularLimits.pullback (hL : F.HasSingularLimits) :
   rw [hσ] at this
   exact this
 
-/-- **Pullbacks of 1-mesh bundles** (DD Constr 4.1.57): the pullback of a 1-mesh bundle with
+/-- **Pullbacks of 1-mesh bundles** (DD Constr 4.39): the pullback of a 1-mesh bundle with
 singular limits along a stratified map is a 1-mesh bundle with singular limits. -/
 theorem IsBundle.pullback (hF : F.IsBundle) (hL : F.HasSingularLimits) :
     (F.pullback hG hσ).IsBundle ∧ (F.pullback hG hσ).HasSingularLimits := by

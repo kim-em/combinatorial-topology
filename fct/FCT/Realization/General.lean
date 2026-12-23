@@ -3,12 +3,12 @@ module
 public import FCT.Realization.CMsh
 
 /-!
-# Mesh realizations of general truss towers
+# Classifying meshes of general truss towers
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.11 and Def 4.2.12
-(fundamental truss bundles), Constr 4.2.52 (mesh realizations of general `n`-trusses),
-Constr 4.2.71 (realization of general truss bundles), Obs 4.2.62 and Obs 4.2.74 (mesh realization
-is right inverse to the fundamental truss); `docs/ReferenceResults.md` rows DD6 and DD8.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Constr 4.74 and Def 4.76
+(entrance path truss bundles), Def 4.115 (classifying meshes of general `n`-trusses), Obs 4.121
+(geometric realization is inverse to the entrance path truss construction); the versions over a
+base poset are our extension; `docs/ReferenceResults.md` rows DD6 and DD8.
 
 A general truss stage is realized by completing it fibrewise over the completed base
 (`FCT.Truss.Bundle.stage`), realizing the closed completion, and restricting to the old strata over
@@ -17,18 +17,18 @@ stratified space embedded in `|Δ P|` onto the cells of a set `A ⊆ P`, strata 
 (`FCT.Mesh.PCellModel`).
 
 * **`PCellModel.closureMeets_iff`**, **`PCellModel.entr_iff`**, **`PCellModel.fposIso`**: the
-  fundamental poset of a partial cellular model by `(P, A)` is `A` with the order of `P`.
+  entrance path poset of a partial cellular model by `(P, A)` is `A` with the order of `P`.
 * **`MeshFamily.genStage`**: over a space with a partial cellular model by `(C, A)`, the
   realization of a closed 1-truss bundle `q : D → C` restricted to a set `O` of old elements,
   whose only new elements are fibre ends: the cuts are the sheet heights of the old singular
   elements, and an end is open where its frame end is new.  Its total space has a partial cellular
   model by `(D, O ∩ q⁻¹ A)` (**`MeshFamily.genCellModel`**).
 * **`isOldPart_stage`**: the old elements of a completed stage are such a set `O`.
-* **`MeshFamily.IsFund`**, **`MeshFamily.fundBundleGen`**: a 1-mesh family whose formal entrance
-  paths over base arrows are bordisms has a fundamental 1-truss bundle; closed bundles do
-  (`MeshFamily.isFund_of_isClosedBundle`), and so does any family identified with a truss bundle
-  through its fundamental posets (**`MeshFamily.FundIso.isFund`**, **`FundIso.isoOver`**).
-* **`fundIso_stageMesh`**: the realization of a general stage is identified with the stage.
+* **`MeshFamily.IsEntrBundle`**, **`MeshFamily.entrBundleGen`**: a 1-mesh family whose formal entrance
+  paths over base arrows are bordisms has a entrance path 1-truss bundle; closed bundles do
+  (`MeshFamily.isEntrBundle_of_isClosedBundle`), and so does any family identified with a truss bundle
+  through its entrance path posets (**`MeshFamily.EntrIso.isEntrBundle`**, **`EntrIso.isoOver`**).
+* **`entrIso_stageMesh`**: the realization of a general stage is identified with the stage.
 * **`FCT.Mesh.ETrsGen`** (agreeing with `ETrs` on closed towers, `eTrsGen_eq_eTrs`),
   **`FCT.Mesh.CMshGenAux`**, **`FCT.Mesh.CMshGen`**, **`FCT.Mesh.CMshGenOver`**, and
   **`etrsCMshGenIso`**, **`etrsCMshGenOverIso`**: `ETrs (CMsh T) ≅ T` for general `n`-trusses and
@@ -154,7 +154,7 @@ theorem entr_label_iff {a b : P} (ha : a ∈ A) (hb : b ∈ A) :
   exact ⟨fun ⟨c, hc, hcb, hac⟩ ↦ M.injOn hc hb hcb ▸ hac, fun h ↦ ⟨b, hb, rfl, h⟩⟩
 
 include M in
-/-- **The fundamental order of a partial cellular stratification is antisymmetric.** -/
+/-- **The entrance path order of a partial regular cell stratification is antisymmetric.** -/
 theorem isEntrAntisymm : IsEntrAntisymm τ := by
   intro i j hij hji
   by_cases hi : ∃ a ∈ A, M.ι a = i
@@ -180,7 +180,7 @@ lemma cell_eq {t : FPos τ} {a : P} (ha : a ∈ A) (h : M.ι a = t.1) : (M.cell 
 /-- The nonempty stratum of a cell. -/
 def stratum (a : A) : FPos τ := ⟨M.ι a, M.nonempty_iff.2 ⟨a, a.2, rfl⟩⟩
 
-/-- **The fundamental poset of a partial cellular stratification is its set of cells.** -/
+/-- **The entrance path poset of a partial regular cell stratification is its set of cells.** -/
 def fposIso [Fact (IsEntrAntisymm τ)] : FPos τ ≃o A where
   toFun := M.cell
   invFun := M.stratum
@@ -340,7 +340,7 @@ variable [Fintype C] [DecidableEq C]
 variable (q O) in
 variable (hc : ∀ y, (q.fibre y).IsClosed) (hO : IsOldPart q A O) in
 /-- **The realization of a closed 1-truss bundle restricted to its old elements**, over a space
-with a partial cellular model of the base (DD Constr 4.2.52, 4.2.71): the cuts over the cell of
+with a partial cellular model of the base (DD Def 4.115, over a base poset): the cuts over the cell of
 `c` are the sheet heights of the old singular elements over `c`, and an end is open where the
 corresponding frame end is new. -/
 def genStage : MeshFamily τ where
@@ -765,7 +765,7 @@ theorem isOldPart_stage :
 
 end FCT.Mesh
 
-/-! ### Fundamental truss bundles of general 1-mesh bundles -/
+/-! ### Entrance path truss bundles of general 1-mesh bundles -/
 
 namespace FCT.Truss.OneTrussStr
 
@@ -797,36 +797,36 @@ namespace MeshFamily
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} (F : MeshFamily σ)
   [Fact (IsEntrAntisymm σ)]
 
-/-- A 1-mesh family has a **fundamental truss bundle** if formal entrance paths between the
+/-- A 1-mesh family has a **entrance path truss bundle** if formal entrance paths between the
 fibres over every base arrow form a bordism.  Closed 1-mesh bundles do
-(`MeshFamily.isFund_of_isClosedBundle`); the realizations of general truss bundles do
-(`MeshFamily.isFund_of_iso`). -/
-def IsFund : Prop :=
+(`MeshFamily.isEntrBundle_of_isClosedBundle`); the realizations of general truss bundles do
+(`MeshFamily.isEntrBundle_of_iso`). -/
+def IsEntrBundle : Prop :=
   ∀ ⦃x y : FPos σ⦄, x ≤ y → IsBordism (F.fibStr x) (F.fibStr y) (fun a b ↦ a.1 ≤ b.1)
 
 variable {F} in
-theorem isFund_of_isClosedBundle (hF : F.IsClosedBundle) : F.IsFund :=
-  (F.fundBundle hF).arrow
+theorem isEntrBundle_of_isClosedBundle (hF : F.IsClosedBundle) : F.IsEntrBundle :=
+  (F.entrBundle hF).arrow
 
-/-- **The fundamental 1-truss bundle of a general 1-mesh bundle** (DD Constr 4.2.11): the
-projection of fundamental posets, with fibres ordered by height. -/
-def fundBundleGen (hF : F.IsFund) : Truss.Bundle (FPos σ) (FPos F.tot) where
+/-- **The entrance path 1-truss bundle of a general 1-mesh bundle** (DD Constr 4.74): the
+projection of entrance path posets, with fibres ordered by height. -/
+def entrBundleGen (hF : F.IsEntrBundle) : Truss.Bundle (FPos σ) (FPos F.tot) where
   proj := F.fproj
   fibre := F.fibStr
   arrow := hF
 
-@[simp] lemma fundBundleGen_proj (hF : F.IsFund) : (F.fundBundleGen hF).proj = F.fproj := rfl
+@[simp] lemma entrBundleGen_proj (hF : F.IsEntrBundle) : (F.entrBundleGen hF).proj = F.fproj := rfl
 
-@[simp] lemma fundBundleGen_fibre (hF : F.IsFund) : (F.fundBundleGen hF).fibre = F.fibStr := rfl
+@[simp] lemma entrBundleGen_fibre (hF : F.IsEntrBundle) : (F.entrBundleGen hF).fibre = F.fibStr := rfl
 
 section Transport
 
 variable {B' : Type w} [PartialOrder B'] {E' : Type w} [PartialOrder E'] (p : Truss.Bundle B' E')
   {α : FPos σ ≃o B'} {β : FPos F.tot ≃o E'}
 
-/-- Identifications of the fundamental posets with a truss bundle, compatible with projections,
+/-- Identifications of the entrance path posets with a truss bundle, compatible with projections,
 frame orders and dimensions. -/
-structure FundIso (α : FPos σ ≃o B') (β : FPos F.tot ≃o E') : Prop where
+structure EntrIso (α : FPos σ ≃o B') (β : FPos F.tot ≃o E') : Prop where
   proj_apply : ∀ t, p.proj (β t) = α (F.fproj t)
   frame_iff : ∀ {x : FPos σ} (s t : F.Fib x),
     (p.fibre (α x)).FLE ⟨β s.1, by rw [proj_apply, s.2]⟩ ⟨β t.1, by rw [proj_apply, t.2]⟩ ↔
@@ -835,8 +835,8 @@ structure FundIso (α : FPos σ ≃o B') (β : FPos F.tot ≃o E') : Prop where
 
 variable {F p}
 
-/-- The fibre of the fundamental poset, identified with a fibre of the truss bundle. -/
-def FundIso.fibIso (h : F.FundIso p α β) (x : FPos σ) :
+/-- The fibre of the entrance path poset, identified with a fibre of the truss bundle. -/
+def EntrIso.fibIso (h : F.EntrIso p α β) (x : FPos σ) :
     F.Fib x ≃o {e : E' // p.proj e = α x} where
   toFun s := ⟨β s.1, by rw [h.proj_apply, s.2]⟩
   invFun e := ⟨β.symm e.1, α.injective (by rw [← h.proj_apply, β.apply_symm_apply, e.2])⟩
@@ -844,7 +844,7 @@ def FundIso.fibIso (h : F.FundIso p α β) (x : FPos σ) :
   right_inv e := Subtype.ext (β.apply_symm_apply _)
   map_rel_iff' {s t} := β.le_iff_le
 
-theorem FundIso.fibStr_eq (h : F.FundIso p α β) (x : FPos σ) :
+theorem EntrIso.fibStr_eq (h : F.EntrIso p α β) (x : FPos σ) :
     F.fibStr x = (p.fibre (α x)).ofOrderIso (h.fibIso x) := by
   refine OneTrussStr.eq_ofOrderIso _ _ _ (fun s t ↦ (h.frame_iff s t).symm) fun s ↦ ?_
   have hd := h.dim_eq s.1
@@ -852,15 +852,15 @@ theorem FundIso.fibStr_eq (h : F.FundIso p α β) (x : FPos σ) :
   rw [hd.symm]
   exact Truss.Bundle.dim_mk (p := p) (h.fibIso _ ⟨s, rfl⟩)
 
-/-- **Fundamental truss bundles transport along identifications with a truss bundle.** -/
-theorem FundIso.isFund (h : F.FundIso p α β) : F.IsFund := by
+/-- **Entrance path truss bundles transport along identifications with a truss bundle.** -/
+theorem EntrIso.isEntrBundle (h : F.EntrIso p α β) : F.IsEntrBundle := by
   intro x y hxy
   rw [h.fibStr_eq x, h.fibStr_eq y]
   exact ((p.arrow (α.monotone hxy)).comap (h.fibIso x) (h.fibIso y)).congr fun a b ↦
     β.le_iff_le
 
-/-- The identification of the fundamental bundle with the truss bundle. -/
-def FundIso.isoOver (h : F.FundIso p α β) : (F.fundBundleGen h.isFund).IsoOver p α where
+/-- The identification of the entrance path bundle with the truss bundle. -/
+def EntrIso.isoOver (h : F.EntrIso p α β) : (F.entrBundleGen h.isEntrBundle).IsoOver p α where
   toOrderIso := β
   proj_apply := h.proj_apply
   frame_iff := h.frame_iff
@@ -949,11 +949,11 @@ lemma stage_fpos_le_iff {f g : E} (hfg : p.proj f = p.proj g) :
 
 variable [Fact (IsEntrAntisymm τ)]
 
-/-- The fundamental poset of the base, identified with the old base. -/
+/-- The entrance path poset of the base, identified with the old base. -/
 def baseIso : FPos τ ≃o B := M.fposIso.trans (orderIsoRangeOfRetr i r hri).symm
 
 variable (r) in
-/-- The fundamental poset of the total space, identified with the old total poset. -/
+/-- The entrance path poset of the total space, identified with the old total poset. -/
 def totIso : FPos (stageMesh p r hri M).tot ≃o E :=
   (stageModel p r hri M).fposIso.trans
     (orderIsoRangeOfRetr (p.stageIncl r i hri) (p.stageRetr r) (stageRetr_stageIncl p hri)).symm
@@ -983,10 +983,10 @@ lemma stageIncl_totIso (t : FPos (stageMesh p r hri M).tot) :
     p.stageIncl r i hri (totIso p r hri M t) = (stageModel p r hri M).cell t :=
   stageIncl_stageRetr_of_mem p hri ((stageModel p r hri M).cell t).2
 
-/-- **The fundamental bundle of the realization of a general stage is the stage** (DD Obs 4.2.62,
+/-- **The entrance path bundle of the realization of a general stage is the stage** (DD Obs 4.121,
 one stage). -/
-theorem fundIso_stageMesh :
-    (stageMesh p r hri M).FundIso p (baseIso hri M) (totIso p r hri M) where
+theorem entrIso_stageMesh :
+    (stageMesh p r hri M).EntrIso p (baseIso hri M) (totIso p r hri M) where
   proj_apply t := by
     rw [totIso_apply, proj_stageRetr, stage_proj_cell]; rfl
   frame_iff {x} s t := by
@@ -1030,44 +1030,44 @@ universe u v w
 
 namespace MeshTower
 
-/-- Every stage of a mesh tower has a fundamental truss bundle (`MeshFamily.IsFund`). -/
-def HasFund : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
+/-- Every stage of a mesh tower has a entrance path truss bundle (`MeshFamily.IsEntrBundle`). -/
+def HasEntrBundles : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
     [Fact (IsEntrAntisymm σ)] → MeshTower n σ → Prop
   | 0, _, _, _, _, _, _ => True
-  | _ + 1, _, _, _, _, _, ⟨F, T⟩ => F.IsFund ∧ HasFund T
+  | _ + 1, _, _, _, _, _, ⟨F, T⟩ => F.IsEntrBundle ∧ HasEntrBundles T
 
-/-- Closed towers have fundamental truss bundles. -/
-theorem hasFund_of_isClosedTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+/-- Closed towers have entrance path truss bundles. -/
+theorem hasEntrBundles_of_isClosedTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     {S : Type v} → {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) →
-    T.IsClosedTower → T.HasFund
+    T.IsClosedTower → T.HasEntrBundles
   | 0, _, _, _, _, _, _, _ => trivial
   | _ + 1, _, _, _, _, _, ⟨_, T⟩, ⟨hF, hT⟩ =>
-    ⟨MeshFamily.isFund_of_isClosedBundle hF, hasFund_of_isClosedTower T hT⟩
+    ⟨MeshFamily.isEntrBundle_of_isClosedBundle hF, hasEntrBundles_of_isClosedTower T hT⟩
 
 end MeshTower
 
-/-- **The fundamental truss** `ETrs` of a general `n`-mesh bundle whose stages have fundamental
-truss bundles (DD Def 4.2.12): the tower of fundamental 1-truss bundles of its stages. -/
+/-- **The entrance path truss** `ETrs` of a general `n`-mesh bundle whose stages have entrance path
+truss bundles (DD Def 4.76): the tower of entrance path 1-truss bundles of its stages. -/
 def ETrsGen : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
-    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.HasFund →
+    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.HasEntrBundles →
     Truss.Tower n (PartOrd.of (FPos σ))
   | 0, _, _, _, _, _, _, _ => PUnit.unit
   | _ + 1, _, _, _, _, _, ⟨F, T⟩, ⟨hF, hT⟩ =>
-    ⟨PartOrd.of (FPos F.tot), F.fundBundleGen hF, ETrsGen T hT⟩
+    ⟨PartOrd.of (FPos F.tot), F.entrBundleGen hF, ETrsGen T hT⟩
 
 /-- On closed towers, `ETrsGen` is `ETrs`. -/
 theorem eTrsGen_eq_eTrs : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hT : T.IsClosedTower) →
-    ETrsGen T (MeshTower.hasFund_of_isClosedTower T hT) = ETrs T hT
+    ETrsGen T (MeshTower.hasEntrBundles_of_isClosedTower T hT) = ETrs T hT
   | 0, _, _, _, _, _, _, _ => rfl
   | n + 1, _, _, _, σ, _, ⟨F, T⟩, ⟨hF, hT⟩ => by
-    change (⟨PartOrd.of (FPos F.tot), F.fundBundleGen _, ETrsGen T _⟩ :
+    change (⟨PartOrd.of (FPos F.tot), F.entrBundleGen _, ETrsGen T _⟩ :
         Truss.Tower (n + 1) (PartOrd.of (FPos σ))) =
-      ⟨PartOrd.of (FPos F.tot), F.fundBundle hF, ETrs T hT⟩
+      ⟨PartOrd.of (FPos F.tot), F.entrBundle hF, ETrs T hT⟩
     rw [eTrsGen_eq_eTrs T hT]
     rfl
 
-/-- **The mesh realization of a general truss tower** (DD Constr 4.2.52, 4.2.71) over a space with
+/-- **The classifying mesh of a general truss tower** (DD Def 4.115, over a base) over a space with
 a partial cellular model of the base by the image of a section `i` of a retraction `r`: each stage
 is the realization of the completed stage over the completed base, restricted to the old elements,
 over the total space of the previous stage with its partial cellular model. -/
@@ -1082,33 +1082,33 @@ def CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {
     ⟨stageMesh p r hri M, CMshGenAux t (p.stageIncl r i hri) (p.stageRetr r)
       (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
 
-/-- Every stage of the realization of a general tower has a fundamental truss bundle. -/
-theorem hasFund_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {C : Type w} →
+/-- Every stage of the realization of a general tower has a entrance path truss bundle. -/
+theorem hasEntrBundles_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {C : Type w} →
     [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) → (r : C →o B) →
     (hri : ∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] → {S : Type v} →
     {τ : X → S} → (M : PCellModel τ C (range i)) → [Fact (IsEntrAntisymm τ)] →
-    (CMshGenAux T i r hri M).HasFund
+    (CMshGenAux T i r hri M).HasEntrBundles
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
   | _ + 1, _, ⟨_, p, t⟩, _, _, _, _, i, r, hri, _, _, _, _, M, _ =>
     letI := (p.stage r).fintypeTotal
     letI : DecidableEq (p.pullback r).CplTot := Classical.decEq _
-    ⟨(fundIso_stageMesh p hri M).isFund, hasFund_CMshGenAux t (p.stageIncl r i hri)
+    ⟨(entrIso_stageMesh p hri M).isEntrBundle, hasEntrBundles_CMshGenAux t (p.stageIncl r i hri)
       (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
 
-/-- **`ETrs (CMsh T) ≅ T`** for general truss towers (DD Obs 4.2.62) over a partial cellular model
-of the base: the fundamental truss of the realization is the tower, over the identification of the
-fundamental poset of the base with the old base. -/
+/-- **`ETrs (CMsh T) ≅ T`** for general truss towers (DD Obs 4.121) over a partial cellular model
+of the base: the entrance path truss of the realization is the tower, over the identification of the
+entrance path poset of the base with the old base. -/
 def etrsCMshGenAuxIso : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {C : Type w} →
     [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) → (r : C →o B) →
     (hri : ∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] → {S : Type v} →
     {τ : X → S} → (M : PCellModel τ C (range i)) → [Fact (IsEntrAntisymm τ)] →
-    Tower.Iso (ETrsGen (CMshGenAux T i r hri M) (hasFund_CMshGenAux T i r hri M)) T
+    Tower.Iso (ETrsGen (CMshGenAux T i r hri M) (hasEntrBundles_CMshGenAux T i r hri M)) T
       (baseIso hri M)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
   | _ + 1, _, ⟨_, p, t⟩, _, _, _, _, i, r, hri, _, _, _, _, M, _ =>
     letI := (p.stage r).fintypeTotal
     letI : DecidableEq (p.pullback r).CplTot := Classical.decEq _
-    ⟨(fundIso_stageMesh p hri M).isoOver, etrsCMshGenAuxIso t (p.stageIncl r i hri)
+    ⟨(entrIso_stageMesh p hri M).isoOver, etrsCMshGenAuxIso t (p.stageIncl r i hri)
       (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
 
 end FCT.Mesh
@@ -1132,37 +1132,37 @@ def CellModel.toPCell {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X →
   injOn := M.injective.injOn
   label := M.label
 
-/-- **The mesh bundle realization of a general truss tower** over a finite poset `B`, over `|Δ B|`
-stratified by dual cells (DD Constr 4.2.69, 4.2.71). -/
+/-- **The classifying mesh bundle of a general truss tower** over a finite poset `B`, over `|Δ B|`
+stratified by dual cells (Def 4.115 over a base poset; our extension). -/
 def CMshGenOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B] (T : Truss.Tower n B) :
     MeshTower n (OrdReal.leastVertex : OrdReal B → B) :=
   CMshGenAux T OrderHom.id OrderHom.id (fun _ ↦ rfl) (CellModel.ordReal B).toPCell
 
-theorem hasFund_CMshGenOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B]
-    (T : Truss.Tower n B) : (CMshGenOver T).HasFund :=
-  hasFund_CMshGenAux T _ _ _ _
+theorem hasEntrBundles_CMshGenOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B]
+    (T : Truss.Tower n B) : (CMshGenOver T).HasEntrBundles :=
+  hasEntrBundles_CMshGenAux T _ _ _ _
 
 /-- **`ETrs (CMsh T) ≅ T`** for general truss towers over a finite poset, realized over `|Δ B|`
-(DD Obs 4.2.74). -/
+(Obs 4.121 over a base poset; our extension). -/
 def etrsCMshGenOverIso {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B]
     (T : Truss.Tower n B) :
-    Tower.Iso (ETrsGen (CMshGenOver T) (hasFund_CMshGenOver T)) T
+    Tower.Iso (ETrsGen (CMshGenOver T) (hasEntrBundles_CMshGenOver T)) T
       (baseIso (r := OrderHom.id) (fun _ ↦ rfl) (CellModel.ordReal B).toPCell) :=
   etrsCMshGenAuxIso T _ _ _ _
 
-/-- **The mesh realization `CMsh`** of a general `n`-truss (DD Constr 4.2.52): an `n`-mesh with
+/-- **The classifying mesh `CMsh`** of a general `n`-truss (DD Def 4.115): an `n`-mesh with
 simplexwise linear heights, open where the truss is open. -/
 def CMshGen {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) : NMesh n :=
   CMshGenAux (B := PartOrd.of PUnit.{1}) T OrderHom.id OrderHom.id (fun _ ↦ rfl)
     pointModel.{0, 0, 0}.toPCell
 
-theorem hasFund_CMshGen {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) :
-    (CMshGen T).HasFund :=
-  hasFund_CMshGenAux (B := PartOrd.of PUnit.{1}) T _ _ _ _
+theorem hasEntrBundles_CMshGen {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) :
+    (CMshGen T).HasEntrBundles :=
+  hasEntrBundles_CMshGenAux (B := PartOrd.of PUnit.{1}) T _ _ _ _
 
-/-- **`ETrs (CMsh T) ≅ T`** for general `n`-trusses (DD Obs 4.2.62). -/
+/-- **`ETrs (CMsh T) ≅ T`** for general `n`-trusses (DD Obs 4.121). -/
 def etrsCMshGenIso {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) :
-    Tower.Iso (ETrsGen (CMshGen T) (hasFund_CMshGen T)) T
+    Tower.Iso (ETrsGen (CMshGen T) (hasEntrBundles_CMshGen T)) T
       (baseIso (B := PartOrd.of PUnit.{1}) (r := OrderHom.id) (fun _ ↦ rfl)
         pointModel.{0, 0, 0}.toPCell) :=
   etrsCMshGenAuxIso (B := PartOrd.of PUnit.{1}) T _ _ _ _
@@ -1218,7 +1218,7 @@ theorem supp_CMshGen_openOne :
     simp only [hb, ht, false_and, or_false, mem_Ioo]
 
 /-- `ETrs (CMsh T) ≅ T` for the lone regular element. -/
-example : Tower.Iso (ETrsGen (CMshGen openOne) (hasFund_CMshGen _)) openOne
+example : Tower.Iso (ETrsGen (CMshGen openOne) (hasEntrBundles_CMshGen _)) openOne
     (baseIso (B := PartOrd.of PUnit.{1}) (r := OrderHom.id) (fun _ ↦ rfl)
       pointModel.{0, 0, 0}.toPCell) :=
   etrsCMshGenIso _

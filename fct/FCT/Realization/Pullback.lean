@@ -1,29 +1,29 @@
 module
 
-public import FCT.Realization.Fundamental
+public import FCT.Realization.EntranceTruss
 public import FCT.Truss.LabelledBundleCoarsening
 
 /-!
-# The fundamental truss respects pullbacks
+# The entrance path truss respects pullbacks
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Obs 4.2.15 (the fundamental truss
-functor preserves pullbacks), Constr 4.1.57 (pullbacks of 1-mesh bundles), Constr 4.1.93
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Rmk 4.79 (the entrance path truss
+functor preserves pullbacks), Constr 4.39 (pullbacks of 1-mesh bundles), Constr 4.65
 (inductive pullbacks of `n`-meshes); `docs/ReferenceResults.md` row DD6.
 
 Let `G : (B', σ') → (B, σ)` be a stratified map over a label map `g`, between posetal bases, and
 `F` a closed 1-mesh bundle over `(B, σ)`.  Then `G` induces the monotone map
 `MeshFamily.fmap : FPos σ' → FPos σ`, and:
 
-* **`MeshFamily.pullIso`**: the total fundamental poset of the pulled-back bundle `G^* F` is
-  isomorphic to the pullback, along `fmap`, of the fundamental 1-truss bundle of `F`.  The sheet
+* **`MeshFamily.pullIso`**: the total entrance path poset of the pulled-back bundle `G^* F` is
+  isomorphic to the pullback, along `fmap`, of the entrance path 1-truss bundle of `F`.  The sheet
   `(s', k)` goes to `(s', (g s', k))`.  The isomorphism commutes with the projections
   (`pullIso_proj`), and on every fibre it is an isomorphism of 1-trusses (**`pullFibreIso'`**).
   So `ETrs (G^* F) ≅ (Entr G)^* ETrs F`.
 * The order part is the content.  An entrance path of `G^* F` maps to one of `F` by
   `pullbackMap`.  Conversely both arrow fibres are bordisms between the same fibre 1-trusses, and
   the first is contained in the second, so they agree on singular rows and hence everywhere
-  (`IsBordism.le_of_sing`, DD Lemma 2.1.53).
-* **`MeshTower.pull`**: the inductive pullback of a tower (Constr 4.1.93): pull back the bottom
+  (`IsBordism.le_of_sing`, DD Lemma 2.51).
+* **`MeshTower.pull`**: the inductive pullback of a tower (Constr 4.65): pull back the bottom
   family along `G`, then the rest of the tower along `pullbackMap`.  At every stage the
   isomorphism above applies to that stage.
 -/
@@ -107,7 +107,7 @@ variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (Is
   {B' : Type u'} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'} [Fact (IsEntrAntisymm σ')]
   {G : B' → B} {g : S' → S}
 
-/-- The map of fundamental posets induced by a stratified map. -/
+/-- The map of entrance path posets induced by a stratified map. -/
 def fmap (hG : Continuous G) (hσ : ∀ b', σ (G b') = g (σ' b')) : FPos σ' →o FPos σ where
   toFun x := ⟨g x.1, by
     obtain ⟨b, hb⟩ := x.2
@@ -167,8 +167,8 @@ theorem le_of_entr_pullback {x' y' : FPos σ'} (hxy : x' ≤ y') (a : (F.pullbac
   have hfwd : ∀ {t u : S' × ℕ}, Entr (F.pullback hG hσ).tot t u →
       Entr F.tot (g t.1, t.2) (g u.1, u.2) :=
     fun h ↦ Entr.map (ψ := fun t : S' × ℕ ↦ (g t.1, t.2)) continuous_pullbackMap hc h
-  have hR₁ := ((F.pullback hG hσ).fundBundle hF').arrow hxy
-  have hR₂ := ((F.fundBundle hF).arrow ((fmap hG hσ).monotone hxy)).of_iso
+  have hR₁ := ((F.pullback hG hσ).entrBundle hF').arrow hxy
+  have hR₂ := ((F.entrBundle hF).arrow ((fmap hG hσ).monotone hxy)).of_iso
     (F.pullFib hG hσ (x' := x')) (F.pullFib hG hσ (x' := y'))
   have hR₂' : ∀ (a : (F.pullback hG hσ).Fib x') (b : (F.pullback hG hσ).Fib y'),
       ((F.pullFib hG hσ).toOrderIso a).1 ≤ ((F.pullFib hG hσ).toOrderIso b).1 ↔
@@ -197,10 +197,10 @@ theorem entr_pullback_iff {t u : FPos (F.pullback hG hσ).tot} :
   exact F.le_of_entr_pullback hF hG hσ (x' := (F.pullback hG hσ).fproj t)
     (y' := (F.pullback hG hσ).fproj u) h₁ ⟨t, rfl⟩ ⟨u, rfl⟩ h₂
 
-/-- **`ETrs` respects pullbacks**: the total fundamental poset of the pullback is the pullback
-of the fundamental 1-truss bundle of `F`. -/
+/-- **`ETrs` respects pullbacks**: the total entrance path poset of the pullback is the pullback
+of the entrance path 1-truss bundle of `F`. -/
 def pullIso :
-    FPos (F.pullback hG hσ).tot ≃o Bundle.PullTotal (F.fundBundle hF) (fmap hG hσ) where
+    FPos (F.pullback hG hσ).tot ≃o Bundle.PullTotal (F.entrBundle hF) (fmap hG hσ) where
   toFun t := ⟨((F.pullback hG hσ).fproj t, ⟨(g t.1.1, t.1.2), by
       have := t.2
       have hs' : (σ' ⁻¹' {t.1.1}).Nonempty := ((F.pullback hG hσ).fproj t).2
@@ -228,14 +228,14 @@ def pullIso :
 
 /-- The isomorphism lies over the base. -/
 lemma pullIso_proj (t : FPos (F.pullback hG hσ).tot) :
-    ((F.fundBundle hF).pullback (fmap hG hσ)).proj (F.pullIso hF hG hσ t) =
-      ((F.pullback hG hσ).fundBundle (F.isClosedBundle_pullback hF hG hσ)).proj t := rfl
+    ((F.entrBundle hF).pullback (fmap hG hσ)).proj (F.pullIso hF hG hσ t) =
+      ((F.pullback hG hσ).entrBundle (F.isClosedBundle_pullback hF hG hσ)).proj t := rfl
 
 /-- **On every fibre the isomorphism is an isomorphism of 1-trusses**: it preserves dimensions
 and frame orders. -/
 def pullFibreIso' (x' : FPos σ') :
-    (((F.pullback hG hσ).fundBundle (F.isClosedBundle_pullback hF hG hσ)).fibre x').Iso
-      (((F.fundBundle hF).pullback (fmap hG hσ)).fibre x') where
+    (((F.pullback hG hσ).entrBundle (F.isClosedBundle_pullback hF hG hσ)).fibre x').Iso
+      (((F.entrBundle hF).pullback (fmap hG hσ)).fibre x') where
   toOrderIso :=
     { toFun a := ⟨F.pullIso hF hG hσ a.1, a.2⟩
       invFun z := ⟨(F.pullIso hF hG hσ).symm z.1, by
@@ -252,7 +252,7 @@ end MeshFamily
 
 namespace MeshTower
 
-/-- **The inductive pullback of a tower** along a stratified map (DD Constr 4.1.93): the bottom
+/-- **The inductive pullback of a tower** along a stratified map (DD Constr 4.65): the bottom
 family is pulled back along `G`, and the rest of the tower along the induced map of total
 spaces, over the label map `(s', k) ↦ (g s', k)`. -/
 def pull : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →

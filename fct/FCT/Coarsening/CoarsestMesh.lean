@@ -6,8 +6,8 @@ public import FCT.Coarsening.JoinTower
 /-!
 # Coarsest refining closed meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Term 5.2.21, Def 5.2.22 and
-Thm 5.2.23 (canonical meshes of tame stratifications), for closed `n`-meshes;
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Def 5.26 and
+Thm 5.27 (coarsest refining meshes of flat framed stratifications), for closed `n`-meshes;
 `docs/ReferenceResults.md` row DD10.
 
 ## Setting
@@ -16,7 +16,7 @@ The support of an `n`-mesh is recorded stagewise: `Z k ⊆ ℝ^k` is the `k`-th 
 `k ≤ n`, and a closed `n`-mesh `M` has support `Z` when its flattened stages
 (`MeshTower.Mem`) are the sets `Z k`.  The strata of its `k`-th stage partition `Z k`
 (`NMesh.stageSetoid`).  A stratification `f` of the top stage `Z n` is refined by `M` when the top
-partition refines `f` (Term 5.2.21).  `NMesh.refiningClosedMeshes Z f` is the set of towers of
+partition refines `f`.  `NMesh.refiningClosedMeshes Z f` is the set of towers of
 partitions given by the closed `n`-meshes with support `Z` refining `f`, ordered levelwise as in
 `exists_isCoarsest_pi`.
 
@@ -24,9 +24,9 @@ partitions given by the closed `n`-meshes with support `Z` refining `f`, ordered
 
 * `MeshTower.exists_finset_rel`: each stage of a tower over a finite base has finitely many strata.
 * **`NMesh.stageSetoid_sup`**: the levelwise join of the partitions of two closed `n`-meshes with
-  the same support is the partition of a closed `n`-mesh with that support (Key Lemma 5.2.13,
+  the same support is the partition of a closed `n`-mesh with that support (Key Lemma 5.20,
   `NMesh.exists_isJoinTower`).
-* **`NMesh.exists_coarsest_closedMesh`** (Thm 5.2.23 for closed meshes): if `f` has a refining
+* **`NMesh.exists_coarsest_closedMesh`** (Thm 5.27 for closed meshes): if `f` has a refining
   closed `n`-mesh with support `Z`, it has a unique coarsest one, and every other one has strictly
   more strata in total.
 -/
@@ -93,7 +93,7 @@ lemma stageSetoid_iff {M : NMesh n} {k : ℕ} {Z : Set (Fin k → ℝ)}
   refine ⟨fun h ↦ h.elim (fun h ↦ h ▸ Rel.refl (hZ _ x.2)) id, Or.inr⟩
 
 /-- The towers of partitions of the stages `Z` given by the **closed `n`-meshes with support `Z`
-refining `f`** (DD Term 5.2.21, Def 5.2.22). -/
+refining `f`** (DD Def 5.26). -/
 def refiningClosedMeshes (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) {I : Type*}
     (f : Z (Fin.last n) → I) : Set (∀ k : Fin (n + 1), Setoid (Z k)) :=
   {r | ∃ M : NMesh n, M.IsClosedTower ∧
@@ -160,7 +160,7 @@ theorem stageSetoid_sup_of_isJoinTower {M M' J : NMesh n} (hjoin : IsJoinTower M
   rw [show ((PUnit.unit, x.1) : PUnit.{1} × (Fin k → ℝ)) = φ x from rfl,
     show ((PUnit.unit, y.1) : PUnit.{1} × (Fin k → ℝ)) = φ y from rfl,
     eqvGen_map_iff hφ hR hrange x y]
-  -- the subtype relations differ from the stage relations only by equality
+  -- the subtype relations differ from the relations of the stages only by equality
   constructor
   · intro h
     induction h with
@@ -181,9 +181,9 @@ theorem stageSetoid_sup_of_isJoinTower {M M' J : NMesh n} (hjoin : IsJoinTower M
     | symm _ _ _ ih => exact EqvGen.symm _ _ ih
     | trans _ _ _ _ _ ih₁ ih₂ => exact EqvGen.trans _ _ _ ih₁ ih₂
 
-/-- **The join of two refining closed meshes is a refining closed mesh** (DD arXiv:2112.14700,
-Key Lemma 5.20, for closed meshes): the levelwise join of the partitions of two closed
-`n`-meshes with support `Z` is the partition of a closed `n`-mesh with support `Z`. -/
+/-- **The join of two refining closed meshes is a refining closed mesh** (DD Key Lemma 5.20
+for closed meshes): the levelwise join of the partitions of two closed `n`-meshes with support
+`Z` is the partition of a closed `n`-mesh with support `Z`. -/
 theorem stageSetoid_sup {M M' : NMesh n} (hM : M.IsClosedTower) (hM' : M'.IsClosedTower)
     (hMZ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M.Mem k (PUnit.unit, v) ↔ v ∈ Z k)
     (hM'Z : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M'.Mem k (PUnit.unit, v) ↔ v ∈ Z k) :
@@ -194,7 +194,7 @@ theorem stageSetoid_sup {M M' : NMesh n} (hM : M.IsClosedTower) (hM' : M'.IsClos
   obtain ⟨J, hJ, hjoin⟩ := exists_isJoinTower M M' hM hM' (mem_iff_of_support hMZ hM'Z)
   exact ⟨J, hJ, stageSetoid_sup_of_isJoinTower hjoin hMZ hM'Z⟩
 
-/-- **Coarsest refining closed meshes** (DD Thm 5.2.23 for closed meshes, with Def 5.2.22): if a
+/-- **Coarsest refining closed meshes** (DD Thm 5.27 for closed meshes, with Def 5.26): if a
 stratification `f` of the top stage has a refining closed `n`-mesh with support `Z`, it has a
 unique coarsest one, and every other refining closed `n`-mesh with support `Z` has strictly more
 strata in total. -/

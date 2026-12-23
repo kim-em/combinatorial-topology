@@ -8,14 +8,13 @@ public import Mathlib.Topology.Order.MonotoneContinuity
 /-!
 # Strata of mixed meshes are open cells; closed meshes are regular cell complexes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Lemma 4.1.64 and Obs 4.1.75
-(`n`-meshes are cellular); `docs/ReferenceResults.md` row DD5.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Prop 4.43, Obs 4.52 and
+Rmk 4.53 (`n`-meshes are regular cell stratifications); `docs/ReferenceResults.md` row DD5.
 
-**The local lemma.**  The arXiv version of the join-stability argument (proof of the lemma that
-joined strata are bounded by continuous sections, AMS Lemma 5.2.18) used the cellularity of
-general meshes only to know that each stratum of the lower mesh is an open disk of some
+**The local lemma.**  DD's join-stability argument (proof of Lemma 5.24, joined strata are
+bounded by continuous sections) uses the regular cell property of general meshes only to know that each stratum of the lower mesh is an open disk of some
 dimension.  That holds for every family of 1-meshes, with no bundle condition: over a base stratum
-the family is trivial (`MeshFamily.trivialization`, Obs 4.1.34), and a fibre stratum is a point
+the family is trivial (`MeshFamily.trivialization`, Obs 4.28), and a fibre stratum is a point
 or a bounded open interval (`MeshFamily.fibreStratum_eq`).  So:
 
 * **`MeshFamily.isEuclideanStrat_tot`**: if every nonempty base stratum is homeomorphic to some
@@ -26,7 +25,7 @@ or a bounded open interval (`MeshFamily.fibreStratum_eq`).  So:
 
 **Uniform closed case.**  A closed 1-mesh bundle over a regular-cell stratification has a
 regular-cell total stratification (**`MeshFamily.IsClosedBundle.isRegularCellStrat`**, from F2's
-`IsClosedBundle.isRegularCell` and frontier-constructibility).  So every stage of a closed mesh
+`IsClosedBundle.isRegularCell` and boundary-constructibility).  So every stage of a closed mesh
 tower over a regular-cell base is a regular-cell stratification, and in particular cellular
 (**`MeshTower.forall_isRegularCellStrat`**, **`NMesh.forall_isCellular_of_isClosedTower`**).
 
@@ -177,7 +176,7 @@ lemma height_of_mem_stratum {s : S} {h : ℕ} (q : F.tot ⁻¹' {(s, h)}) :
 
 variable (F) in
 /-- **A total stratum is a product** of its base stratum and a fibre stratum over any point `b₀`
-of that base stratum, through the fibre maps of the trivialization (Obs 4.1.34). -/
+of that base stratum, through the fibre maps of the trivialization (Obs 4.28). -/
 def stratumHomeo (s : S) (h : ℕ) (b₀ : B) (hb₀ : σ b₀ = s) :
     F.tot ⁻¹' {(s, h)} ≃ₜ (σ ⁻¹' {s}) × F.fibreStratum b₀ h where
   toFun q := by
@@ -210,7 +209,7 @@ def stratumHomeo (s : S) (h : ℕ) (b₀ : B) (hb₀ : σ b₀ = s) :
       (continuous_subtypeVal.comp continuous_snd) (fun _ k hk ↦ knot_lt hb₀ hk)
 
 /-- **Strata of a family of 1-meshes over a base with Euclidean strata are Euclidean** (the
-local form of DD Obs 4.1.75 used at the join-stability step): no bundle condition is needed. -/
+local form of DD Rmk 4.53 used at the join-stability step): no bundle condition is needed. -/
 theorem isEuclideanStrat_tot (hσ : IsEuclideanStrat σ) : IsEuclideanStrat F.tot := by
   rintro ⟨s, h⟩ ⟨q₀, hq₀⟩
   have hs : σ q₀.1.1 = s := congrArg Prod.fst hq₀
@@ -234,12 +233,12 @@ lemma isClosed_total_of_closed (hF : F.IsBundle)
     (isClosed_le continuous_snd (hF.continuous_hi.comp continuous_fst))
 
 /-- **Closed 1-mesh bundles over regular-cell stratifications have regular-cell total
-stratifications** (DD Lemma 4.1.64, uniform closed case). -/
+stratifications** (DD Prop 4.43, uniform closed case). -/
 theorem IsClosedBundle.isRegularCellStrat [T2Space B] (hF : F.IsClosedBundle)
     (hB : IsRegularCellStrat σ) : IsRegularCellStrat F.tot :=
   ⟨fun _ ht ↦ IsRegularCell.of_image_val (isClosed_total_of_closed hF.1 hF.2)
     (hF.isRegularCell hB.isRegularCell ht),
-    hF.1.isFrontierConstructible_of_closed hF.hasSingularLimits hF.2 hB.frontier⟩
+    hF.1.isBoundaryConstructible_of_closed hF.hasSingularLimits hF.2 hB.frontier⟩
 
 end MeshFamily
 
@@ -277,7 +276,7 @@ theorem forall_isEuclideanStrat : {n : ℕ} → {B : Type u} → [TopologicalSpa
       (MeshFamily.isEuclideanStrat_tot (F := F) hσ) T⟩
 
 /-- **Every stage of a closed mesh tower over a regular-cell base is a regular-cell
-stratification** (DD Obs 4.1.75, uniform closed case). -/
+stratification** (DD Obs 4.52, uniform closed case). -/
 theorem forall_isRegularCellStrat : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → [T2Space B] →
     {S : Type v} → {σ : B → S} → IsRegularCellStrat σ → (T : MeshTower n σ) →
     T.IsClosedTower → T.Forall (fun {X} _ {_} τ ↦ T2Space X ∧ IsRegularCellStrat τ)
@@ -316,13 +315,13 @@ lemma isRegularCellStrat_pointStrat : IsRegularCellStrat pointStrat.{u, v} :=
 
 namespace NMesh
 
-/-- **Strata of `n`-meshes are open cells** (the local lemma behind DD Obs 4.1.75): in every
+/-- **Strata of `n`-meshes are open cells** (the local lemma behind DD Obs 4.52 and Rmk 4.53): in every
 `n`-mesh, open, closed or mixed, every stratum of every stage is homeomorphic to `Fin d → ℝ` for
 some `d`. -/
 theorem forall_isEuclideanStrat {n : ℕ} (M : NMesh n) : M.Forall IsEuclideanStrat :=
   MeshTower.forall_isEuclideanStrat isEuclideanStrat_pointStrat M
 
-/-- **Closed `n`-meshes are cellular** (DD Obs 4.1.75, uniform closed case): every stage is a
+/-- **Closed `n`-meshes are cellular** (DD Obs 4.52, uniform closed case): every stage is a
 regular-cell stratification of a Hausdorff space. -/
 theorem forall_isCellular_of_isClosedTower {n : ℕ} (M : NMesh n) (hM : M.IsClosedTower) :
     M.Forall IsCellular :=

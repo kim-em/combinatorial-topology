@@ -8,7 +8,7 @@ public import Mathlib.Data.Fintype.Sum
 /-!
 # Bordisms of 1-trusses
 
-A *bordism* `R : T ⇸ S` of 1-trusses (Dorn–Douglas, *Framed combinatorial topology*, Def. 2.1.33;
+A *bordism* `R : T ⇸ S` of 1-trusses (Dorn–Douglas, *Framed combinatorial topology*, Def. 2.40;
 `docs/ReferenceResults.md` rows `B1`–`B6`) is a nonempty relation that is a
 Boolean profunctor for the face orders, bifunctional and bimonotone.
 
@@ -25,7 +25,7 @@ Boolean profunctor for the face orders, bifunctional and bimonotone.
 * **Bimonotonicity.** No `a ≺ a'`, `b ≺ b'` with `R a b'` and `R a' b`.
 
 The composition of bordisms is in `FCT.Truss.Composition` and singular determination (DD
-Lemma 2.1.53) in `FCT.Truss.Determination`.  This file proves the identity bordism on the coordinate
+Lemma 2.51) in `FCT.Truss.Determination`.  This file proves the identity bordism on the coordinate
 model, constructs the collage partial order of any bordism (its total poset over the two-element
 chain), and defines labelled bordisms with strict boundary labels.
 -/
@@ -52,7 +52,7 @@ structure IsBordism (X : OneTrussStr T) (Y : OneTrussStr S) (R : T → S → Pro
 
 /-- A bordism `X ⇸ Y` of 1-trusses, with its singular map `sing X → sing Y` and its regular map
 `reg Y → reg X` stored as data.  Both are determined by `rel` (`Bordism.ext`), so the data only
-makes them computable; DD Lemma 2.1.53 (`FCT.Truss.Determination`) shows that `sing` in turn
+makes them computable; DD Lemma 2.51 (`FCT.Truss.Determination`) shows that `sing` in turn
 determines `rel`. -/
 structure Bordism (X : OneTrussStr T) (Y : OneTrussStr S) where
   /-- The underlying relation. -/
@@ -178,7 +178,7 @@ end Coord
 variable {X : OneTrussStr T} {Y : OneTrussStr S}
 
 /-- The collage `T ⊕_R S` of a bordism, the total poset of `R` viewed as a 1-truss bundle over the
-two-element chain `0 < 1` (DD Constr. 2.1.93 at the base `[1]`). -/
+two-element chain `0 < 1` (DD Constr. 2.69 at the base `[1]`). -/
 def Collage (_B : Bordism X Y) : Type (max u v) := T ⊕ S
 
 namespace Collage
@@ -247,7 +247,7 @@ section Labelled
 
 variable {C : Type u₁} [Category.{v₁} C]
 
-/-- A **labelled bordism** `(T, L) ⇸ (S, L')` over a bordism `B` (DD Def. 2.2.40): a labelling of
+/-- A **labelled bordism** `(T, L) ⇸ (S, L')` over a bordism `B` (DD Def. 2.132): a labelling of
 the collage that restricts to `L` and `L'` *strictly*, as equalities of functors. -/
 structure LBordism (B : Bordism X Y) (L : T ⥤ C) (L' : S ⥤ C) where
   /-- The labelling of the collage. -/
@@ -283,7 +283,7 @@ section Checks
 open Coord
 
 /-- From the open 1-truss of length `0` to that of length `1` the relation relating `r₀` to all
-three elements is a bordism (it is the unique one, DD Lemma 2.1.53 with the empty singular map). -/
+three elements is a bordism (it is the unique one, DD Lemma 2.51 with the empty singular map). -/
 theorem isBordism_point_appears :
     IsBordism (str 1 1) (str 3 1) (fun _ _ => True) := by decide
 

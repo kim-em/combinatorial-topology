@@ -5,15 +5,16 @@ public import FCT.Realization.TowerIso
 public import FCT.Truss.ClassifierBaseChange
 
 /-!
-# The fundamental truss of an inductive pullback
+# The entrance path truss of an inductive pullback
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Obs 4.2.15 (the fundamental truss
-functor preserves pullbacks), Constr 4.1.93 (pullbacks of mesh bundles);
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Rmk 4.79 (the entrance path truss
+functor preserves pullbacks), Constr 4.65 (inductive pullbacks of
+`n`-meshes);
 `docs/ReferenceResults.md` row DD6.
 
 * **`MeshTower.etrsPullIso`**: for a closed mesh tower `T` and a stratified map `G`, the
-  fundamental truss of the inductive pullback `T.pull G` is isomorphic, as a tower, to the pullback
-  `Tower.pull (fmap G) (ETrs T)` of the fundamental truss along the induced map of fundamental
+  entrance path truss of the inductive pullback `T.pull G` is isomorphic, as a tower, to the pullback
+  `Tower.pull (fmap G) (ETrs T)` of the entrance path truss along the induced map of entrance path
   posets.  Stage by stage this is `MeshFamily.pullIso`, transported along the identification of
   the base (`Bundle.pullTotalCongr`).
 -/
@@ -57,12 +58,12 @@ variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (Is
   (F : MeshFamily σ) (hF : F.IsClosedBundle) (hG : Continuous G) (hσ : ∀ b', σ (G b') = g (σ' b'))
   {B₂ : PartOrd.{v}} (γ : B₂ →o FPos σ) (β : FPos σ' ≃o B₂) (hγ : ∀ x, γ (β x) = fmap hG hσ x)
 
-/-- **One stage of `ETrs` of a pullback**: the fundamental 1-truss bundle of the pullback is the
-pullback of the fundamental 1-truss bundle, over any identification of the base. -/
+/-- **One stage of `ETrs` of a pullback**: the entrance path 1-truss bundle of the pullback is the
+pullback of the entrance path 1-truss bundle, over any identification of the base. -/
 def pullIsoOver :
-    ((F.pullback hG hσ).fundBundle (F.isClosedBundle_pullback hF hG hσ)).IsoOver
-      ((F.fundBundle hF).pullback γ) β where
-  toOrderIso := (F.pullIso hF hG hσ).trans ((F.fundBundle hF).pullTotalCongr β hγ)
+    ((F.pullback hG hσ).entrBundle (F.isClosedBundle_pullback hF hG hσ)).IsoOver
+      ((F.entrBundle hF).pullback γ) β where
+  toOrderIso := (F.pullIso hF hG hσ).trans ((F.entrBundle hF).pullTotalCongr β hγ)
   proj_apply _ := rfl
   frame_iff _ _ := Iff.rfl
   dim_eq _ := rfl
@@ -75,7 +76,7 @@ end MeshFamily
 namespace MeshTower
 
 /-- **`ETrs` of an inductive pullback**, over an identification `β` of the base with a poset
-mapping to the old base compatibly with the induced map of fundamental posets. -/
+mapping to the old base compatibly with the induced map of entrance path posets. -/
 def etrsPullIsoAux : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u'} → [TopologicalSpace B'] →
     {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] →
@@ -88,16 +89,16 @@ def etrsPullIsoAux : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S 
     ⟨F.pullIsoOver hF hG hσ γ β hγ,
       etrsPullIsoAux T hT (g := fun t : _ × ℕ ↦ (g t.1, t.2)) MeshFamily.continuous_pullbackMap
         (MeshFamily.tot_pullbackMap (F := F) (hG := hG) (hσ := hσ))
-        (B₂ := PartOrd.of (Bundle.PullTotal (F.fundBundle hF) γ)) ((F.fundBundle hF).pullSnd γ)
+        (B₂ := PartOrd.of (Bundle.PullTotal (F.entrBundle hF) γ)) ((F.entrBundle hF).pullSnd γ)
         (F.pullIsoOver hF hG hσ γ β hγ).toOrderIso
         fun _ ↦ Subtype.ext rfl⟩
 
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (IsEntrAntisymm σ)]
   {B' : Type u'} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'} [Fact (IsEntrAntisymm σ')]
 
-/-- **`ETrs` preserves pullbacks** (DD Obs 4.2.15): the fundamental truss of the inductive
-pullback of a closed mesh tower is the pullback of its fundamental truss along the induced map of
-fundamental posets. -/
+/-- **`ETrs` preserves pullbacks** (DD Rmk 4.79): the entrance path truss of the inductive
+pullback of a closed mesh tower is the pullback of its entrance path truss along the induced map of
+entrance path posets. -/
 def etrsPullIso {n : ℕ} (T : MeshTower n σ) (hT : T.IsClosedTower) {G : B' → B}
     (hG : Continuous G) {g : S' → S} (hσ : ∀ b', σ (G b') = g (σ' b')) :
     Tower.Iso (ETrs (T.pull hG hσ) (isClosedTower_pull T hT hG hσ))

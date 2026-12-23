@@ -1,36 +1,36 @@
 module
 
-public import FCT.Realization.Catchment
+public import FCT.Realization.RadialProjection
 
 /-!
 # Radial interpolation of cut systems over `|Δ P|`
 
-The analytic core of the bundle isomorphism for essential injectivity (Dorn–Douglas, *Framed
-combinatorial topology*, Constr 4.2.35 and Prop 4.2.26, AMS numbering).
+The analytic core of the bundle isomorphism for conservativity (Dorn–Douglas, *Framed
+combinatorial topology*, Constr 4.92 and Prop 4.86, arXiv:2112.14700).
 
 A **cut pair** `D : CutPair P` is two systems of cuts `f` and `g` over the dual cells of the cells
 of a lower set `A ⊆ P`, so over the open subspace `cellsOf A` of `|Δ P|` (the base): over the
 dual cell of `z ∈ A` there are `n z` strictly increasing cuts.  The cuts `f` extend continuously
 to the closed dual cell `spanned (Ici z)` within the base, the cuts `g` to all of it, and they
 land on cuts of the boundary cells in the base, **with the same index for `f` and for `g`**
-(`CutPair.land`).  This is what the fundamental trusses of two 1-mesh bundles over a cellular
+(`CutPair.land`).  This is what the entrance path trusses of two 1-mesh bundles over a cellular
 base see; for closed bundles over a compact base, `A` is everything.
 
 `CutPair.K z x` is a fibre map over a point `x` of the dual cell of `z` taking the `f`-cuts to the
 `g`-cuts.  It is defined by recursion from the vertices (the maximal cells) downwards, using the
-cone structure of closed dual cells (FCT/Realization/Catchment.lean): on the `j`-th interval it is,
+cone structure of closed dual cells (FCT/Realization/RadialProjection.lean): on the `j`-th interval it is,
 in relative coordinates `s`,
 `(s · x_z + (1 - x_z) · (K_w(relative s) - g_j(w))) / ((1 - x_z) · Δg_j(w) + x_z)`,
 where `w` is the radial projection of `x` to the link and `Δg_j(w)` the length of the limit of
 the interval over `w`.  Near the link (`x_z → 0`) this is the map over `w` read in relative
 coordinates, when the limit interval is nondegenerate; it degenerates to the linear map exactly
-when the limit interval collapses.  This replaces the catchment areas and regular contours of the
-book: the weight `Δg_j(w)` vanishes precisely off the regular contour.
+when the limit interval collapses.  This replaces the critical regions and interval contours of DD's
+construction (Constr 4.90): the weight `Δg_j(w)` vanishes exactly where the limit interval collapses.
 
 Over a partial base, `x_z` is replaced by the collar weight `CutPair.cw z x =
 x_z / (ν(w) (1 - x_z) + x_z)`, where `ν(w)` (`CutPair.nu`) is the total coordinate of `w` on the
 cells of the base.  It is `x_z` when the base is everything, and `1`, so the map is linear, where
-`w` leaves the base: the book's catchment areas (Constr 4.2.32) are only taken for boundary cells
+`w` leaves the base: DD's critical regions (Constr 4.90) are only taken for boundary cells
 in the base.  Only `g` needs to be bounded near the cells off the base.
 
 * `CutPair.G x = K (leastVertex x) x`, **`CutPair.G_cut`** (cuts go to cuts),
@@ -180,21 +180,21 @@ lemma coords_le_one (x : OrdReal P) (z : P) : coords x z ≤ 1 := by
 
 variable [DecidableEq P] in
 /-- The radial projection of a point of the dual cell other than the vertex lies in the link. -/
-lemma catchProj'_mem {z : P} {x : OrdReal P} (hx : x ∈ spanned (Ici z)) (h1 : coords x z < 1) :
-    catchProj' z x ∈ spanned (Ioi z) := by
-  unfold catchProj'
+lemma radProj'_mem {z : P} {x : OrdReal P} (hx : x ∈ spanned (Ici z)) (h1 : coords x z < 1) :
+    radProj' z x ∈ spanned (Ioi z) := by
+  unfold radProj'
   rw [dite_eq_left_of_eq_true (eq_true h1)]
-  exact catchProj_mem h1 hx
+  exact radProj_mem h1 hx
 
 variable [DecidableEq P] in
-lemma lt_leastVertex_catchProj' {z : P} {x : OrdReal P} (hx : x ∈ spanned (Ici z))
-    (h1 : coords x z < 1) : z < leastVertex (catchProj' z x) :=
-  catchProj'_mem hx h1 (leastVertex_mem _)
+lemma lt_leastVertex_radProj' {z : P} {x : OrdReal P} (hx : x ∈ spanned (Ici z))
+    (h1 : coords x z < 1) : z < leastVertex (radProj' z x) :=
+  radProj'_mem hx h1 (leastVertex_mem _)
 
 variable [DecidableEq P] in
-lemma not_lt_leastVertex_catchProj' {z : P} {x : OrdReal P} (hx : x ∈ dualCell z)
-    (h1 : ¬ coords x z < 1) : ¬ z < leastVertex (catchProj' z x) := by
-  unfold catchProj'
+lemma not_lt_leastVertex_radProj' {z : P} {x : OrdReal P} (hx : x ∈ dualCell z)
+    (h1 : ¬ coords x z < 1) : ¬ z < leastVertex (radProj' z x) := by
+  unfold radProj'
   rw [dite_eq_right_of_eq_false (eq_false h1), hx]
   exact lt_irrefl z
 
@@ -281,18 +281,18 @@ def nu [Fintype P] (w : OrdReal P) : ℝ := ∑ a ∈ Finset.univ.filter (· ∈
 
 /-- **The collar weight** of `x` over the dual cell of `z`: the collar coordinate `x_z`, rescaled
 by the weight of the base at the radial projection `w` of `x`.  It is `x_z` when the base is
-everything, and `1` when `w` lies off the base (where the book interpolates linearly, outside
-the catchment areas of cells of the base, Constr 4.2.32). -/
+everything, and `1` when `w` lies off the base (where DD interpolates linearly, outside
+the critical regions of cells of the base, Constr 4.90). -/
 def cw [Fintype P] (z : P) (x : OrdReal P) : ℝ :=
-  coords x z / (D.nu (catchProj' z x) * (1 - coords x z) + coords x z)
+  coords x z / (D.nu (radProj' z x) * (1 - coords x z) + coords x z)
 
 open Classical in
 /-- **The interpolated fibre map** over a point `x` of the dual cell of `z`, by recursion from the
 vertices downwards. -/
 def K [Fintype P] (z : P) (x : OrdReal P) : ℝ → ℝ := fun y ↦
   D.g z 0 x + ∑ j ∈ Finset.range (D.n z - 1), (D.g z (j + 1) x - D.g z j x) *
-    if _h : z < leastVertex (catchProj' z x) then
-      D.mix z j (D.cw z x) (catchProj' z x) (K (leastVertex (catchProj' z x)) (catchProj' z x))
+    if _h : z < leastVertex (radProj' z x) then
+      D.mix z j (D.cw z x) (radProj' z x) (K (leastVertex (radProj' z x)) (radProj' z x))
         (D.sfun z j x y)
     else D.sfun z j x y
 termination_by (Finset.univ.filter (z < ·)).card
@@ -304,8 +304,8 @@ def G [Fintype P] (x : OrdReal P) : ℝ → ℝ := D.K (leastVertex x) x
 open Classical in
 /-- The relative map on the `j`-th interval over `x`. -/
 def lev [Fintype P] (z : P) (j : ℕ) (x : OrdReal P) (s : ℝ) : ℝ :=
-  if z < leastVertex (catchProj' z x) then
-    D.mix z j (D.cw z x) (catchProj' z x) (D.G (catchProj' z x)) s
+  if z < leastVertex (radProj' z x) then
+    D.mix z j (D.cw z x) (radProj' z x) (D.G (radProj' z x)) s
   else s
 
 variable [Fintype P]
@@ -361,8 +361,8 @@ lemma nu_univ (hA : D.A = univ) (w : OrdReal P) : D.nu w = 1 := by
   ext a; simp [hA]
 
 lemma cw_den_pos {z : P} {x : OrdReal P} (hx : x ∈ dualCell z) :
-    0 < D.nu (catchProj' z x) * (1 - coords x z) + coords x z := by
-  have := mul_nonneg (D.nu_nonneg (catchProj' z x)) (sub_nonneg.2 (coords_le_one x z))
+    0 < D.nu (radProj' z x) * (1 - coords x z) + coords x z := by
+  have := mul_nonneg (D.nu_nonneg (radProj' z x)) (sub_nonneg.2 (coords_le_one x z))
   linarith [coords_pos_of_dualCell hx]
 
 lemma cw_pos {z : P} {x : OrdReal P} (hx : x ∈ dualCell z) : 0 < D.cw z x :=
@@ -370,11 +370,11 @@ lemma cw_pos {z : P} {x : OrdReal P} (hx : x ∈ dualCell z) : 0 < D.cw z x :=
 
 lemma cw_le_one {z : P} {x : OrdReal P} (hx : x ∈ dualCell z) : D.cw z x ≤ 1 := by
   rw [cw, div_le_one (D.cw_den_pos hx)]
-  have := mul_nonneg (D.nu_nonneg (catchProj' z x)) (sub_nonneg.2 (coords_le_one x z))
+  have := mul_nonneg (D.nu_nonneg (radProj' z x)) (sub_nonneg.2 (coords_le_one x z))
   linarith
 
 lemma cw_eq_one_of_nu {z : P} {x : OrdReal P} (hx : x ∈ dualCell z)
-    (hν : D.nu (catchProj' z x) = 0) : D.cw z x = 1 := by
+    (hν : D.nu (radProj' z x) = 0) : D.cw z x = 1 := by
   rw [cw, hν, zero_mul, zero_add, div_self (coords_pos_of_dualCell hx).ne']
 
 lemma cw_univ (hA : D.A = univ) (z : P) (x : OrdReal P) : D.cw z x = coords x z := by
@@ -386,8 +386,8 @@ lemma one_sub_cw_le {z : P} {x : OrdReal P} (hx : x ∈ dualCell z) :
   have hd := D.cw_den_pos hx
   have ha := coords_pos_of_dualCell hx
   have h1 := sub_nonneg.2 (coords_le_one x z)
-  have hν := sub_nonneg.2 (D.nu_le_one (catchProj' z x))
-  have hν0 := D.nu_nonneg (catchProj' z x)
+  have hν := sub_nonneg.2 (D.nu_le_one (radProj' z x))
+  have hν0 := D.nu_nonneg (radProj' z x)
   rw [cw, one_sub_div hd.ne', div_le_div_iff₀ hd ha]
   nlinarith [mul_nonneg (mul_nonneg hν0 h1) h1, mul_nonneg (mul_nonneg h1 ha.le) hν]
 
@@ -412,12 +412,12 @@ lemma FibOK.cut_of_mem {w : OrdReal P} (hw : D.FibOK w) {z : P} (hz : z ∈ D.A)
 /-- The relative map over `x` fixes `0` and `1` and is strictly monotone, given the inductive
 properties over the radial projection. -/
 lemma lev_props {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x : OrdReal P}
-    (hx : x ∈ dualCell z) (hw : z < leastVertex (catchProj' z x) →
-      catchProj' z x ∈ cellsOf D.A → D.FibOK (catchProj' z x)) :
+    (hx : x ∈ dualCell z) (hw : z < leastVertex (radProj' z x) →
+      radProj' z x ∈ cellsOf D.A → D.FibOK (radProj' z x)) :
     D.lev z j x 0 = 0 ∧ D.lev z j x 1 = 1 ∧ StrictMono (D.lev z j x) := by
   unfold lev
   split_ifs with h
-  · set w := catchProj' z x
+  · set w := radProj' z x
     have hwz := mem_spanned_Ici_of_lt h
     have hg := D.g_le hz (Nat.le_succ j) hj hwz
     have ha := D.cw_pos hx
@@ -433,8 +433,8 @@ lemma lev_props {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x : Ord
   · exact ⟨rfl, rfl, strictMono_id⟩
 
 lemma lev_mem {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x : OrdReal P}
-    (hx : x ∈ dualCell z) (hw : z < leastVertex (catchProj' z x) →
-      catchProj' z x ∈ cellsOf D.A → D.FibOK (catchProj' z x)) {s : ℝ}
+    (hx : x ∈ dualCell z) (hw : z < leastVertex (radProj' z x) →
+      radProj' z x ∈ cellsOf D.A → D.FibOK (radProj' z x)) {s : ℝ}
     (hs : s ∈ Icc (0 : ℝ) 1) : D.lev z j x s ∈ Icc (0 : ℝ) 1 := by
   obtain ⟨h0, h1, hm⟩ := D.lev_props hz hj hx hw
   exact ⟨h0 ▸ hm.monotone hs.1, h1 ▸ hm.monotone hs.2⟩
@@ -449,8 +449,8 @@ lemma sum_ite_lt (g : ℕ → ℝ) {k i : ℕ} (hi : i ≤ k) :
   rw [this, Finset.sum_range_sub]
 
 lemma K_cut {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell z)
-    (hw : z < leastVertex (catchProj' z x) → catchProj' z x ∈ cellsOf D.A →
-      D.FibOK (catchProj' z x)) {i : ℕ} (hi : i < D.n z) :
+    (hw : z < leastVertex (radProj' z x) → radProj' z x ∈ cellsOf D.A →
+      D.FibOK (radProj' z x)) {i : ℕ} (hi : i < D.n z) :
     D.K z x (D.f z i x) = D.g z i x := by
   rw [K_eq]
   have : ∀ j ∈ Finset.range (D.n z - 1), (D.g z (j + 1) x - D.g z j x) *
@@ -466,8 +466,8 @@ lemma K_cut {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell z)
   ring
 
 lemma monotone_K {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell z)
-    (hw : z < leastVertex (catchProj' z x) → catchProj' z x ∈ cellsOf D.A →
-      D.FibOK (catchProj' z x)) : Monotone (D.K z x) := by
+    (hw : z < leastVertex (radProj' z x) → radProj' z x ∈ cellsOf D.A →
+      D.FibOK (radProj' z x)) : Monotone (D.K z x) := by
   intro y y' hy
   rw [K_eq, K_eq]
   refine (add_le_add_iff_left _).2 (Finset.sum_le_sum fun j hj ↦ ?_)
@@ -484,14 +484,14 @@ theorem fibOK {x : OrdReal P} (hxA : x ∈ cellsOf D.A) : D.FibOK x := by
   | _ z ih =>
     intro x hx hxA
     have hz : z ∈ D.A := hx ▸ hxA
-    have hw : z < leastVertex (catchProj' z x) → catchProj' z x ∈ cellsOf D.A →
-        D.FibOK (catchProj' z x) := fun h hA ↦ ih _ h _ rfl hA
+    have hw : z < leastVertex (radProj' z x) → radProj' z x ∈ cellsOf D.A →
+        D.FibOK (radProj' z x) := fun h hA ↦ ih _ h _ rfl hA
     unfold FibOK G
     rw [hx]
     exact ⟨fun i hi ↦ D.K_cut hz hx hw hi, D.monotone_K hz hx hw⟩
 
-lemma hw_of (z : P) (x : OrdReal P) : z < leastVertex (catchProj' z x) →
-    catchProj' z x ∈ cellsOf D.A → D.FibOK (catchProj' z x) := fun _ h ↦ D.fibOK h
+lemma hw_of (z : P) (x : OrdReal P) : z < leastVertex (radProj' z x) →
+    radProj' z x ∈ cellsOf D.A → D.FibOK (radProj' z x) := fun _ h ↦ D.fibOK h
 
 lemma G_eq {z : P} {x : OrdReal P} (hx : x ∈ dualCell z) : D.G x = D.K z x := by
   unfold G; rw [show leastVertex x = z from hx]
@@ -644,12 +644,12 @@ def termF (z : P) (j : ℕ) (q : OrdReal P × ℝ) : ℝ :=
 
 /-- The mix along the radial projection, as a function of the point and the height. -/
 def mixF (z : P) (j : ℕ) (q : OrdReal P × ℝ) : ℝ :=
-  D.mix z j (D.cw z q.1) (catchProj' z q.1) (D.G (catchProj' z q.1)) (D.sfun z j q.1 q.2)
+  D.mix z j (D.cw z q.1) (radProj' z q.1) (D.G (radProj' z q.1)) (D.sfun z j q.1 q.2)
 
 lemma lev_eq_mixF {z : P} {j : ℕ} {x : OrdReal P} (hx : x ∈ spanned (Ici z))
     (h1 : coords x z < 1) (y : ℝ) : D.lev z j x (D.sfun z j x y) = D.mixF z j (x, y) := by
   unfold lev mixF
-  simp only [lt_leastVertex_catchProj' hx h1, ite_true]
+  simp only [lt_leastVertex_radProj' hx h1, ite_true]
 
 omit [DecidableEq P] in
 lemma exists_bound {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) :
@@ -684,7 +684,7 @@ lemma abs_lev_sub_le {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x 
     div_nonneg (mul_nonneg (sub_nonneg.2 ha1) hB0) ha.le
   unfold lev
   split_ifs with h
-  · set w := catchProj' z x
+  · set w := radProj' z x
     have hwz := mem_spanned_Ici_of_lt h
     by_cases hwA : w ∈ cellsOf D.A
     · obtain ⟨hN₁, hN₂⟩ := D.G_mem_bracket hz hj hwz hwA hs
@@ -732,12 +732,12 @@ lemma f_eq_iff_g_eq {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {w :
     key D.g (fun hik hk ↦ D.g_lt _ hwA hik hk w rfl)]
 
 omit [Fintype P] in
-lemma catchProj'_of_mem_Ioi {z : P} {w : OrdReal P} (hw : w ∈ spanned (Ioi z)) :
-    catchProj' z w = w := by
+lemma radProj'_of_mem_Ioi {z : P} {w : OrdReal P} (hw : w ∈ spanned (Ioi z)) :
+    radProj' z w = w := by
   have h0 := coords_apply_eq_zero_of_mem_spanned_Ioi hw
-  unfold catchProj'
+  unfold radProj'
   rw [dite_eq_left_of_eq_true (eq_true (by rw [h0]; exact zero_lt_one))]
-  exact catchProj_of_coords_eq_zero h0
+  exact radProj_of_coords_eq_zero h0
 
 omit [DecidableEq P] in
 lemma continuous_nu : Continuous D.nu := by
@@ -746,10 +746,10 @@ lemma continuous_nu : Continuous D.nu := by
 
 /-- The collar weight is continuous off the vertex, where its denominator does not vanish. -/
 lemma continuousAt_cw {z : P} {x : OrdReal P} (h1 : coords x z < 1)
-    (hd : D.nu (catchProj' z x) * (1 - coords x z) + coords x z ≠ 0) :
+    (hd : D.nu (radProj' z x) * (1 - coords x z) + coords x z ≠ 0) :
     ContinuousAt (D.cw z) x := by
-  have hw : ContinuousAt (catchProj' z) x :=
-    (continuousOn_catchProj' z).continuousAt ((isOpen_coords_lt z).mem_nhds h1)
+  have hw : ContinuousAt (radProj' z) x :=
+    (continuousOn_radProj' z).continuousAt ((isOpen_coords_lt z).mem_nhds h1)
   have hc := (continuous_coords_apply z).continuousAt (x := x)
   exact hc.div (((D.continuous_nu.continuousAt).comp hw).mul (continuousAt_const.sub hc) |>.add hc)
     hd
@@ -757,7 +757,7 @@ lemma continuousAt_cw {z : P} {x : OrdReal P} (h1 : coords x z < 1)
 /-- At the vertex, or where the radial projection leaves the base, the collar weight tends
 to `1`. -/
 lemma tendsto_cw_one {z : P} (hz : z ∈ D.A) {q₀ : OrdReal P × ℝ} (h : q₀.1 ∈ dualCell z)
-    (hcase : coords q₀.1 z = 1 ∨ catchProj' z q₀.1 ∉ cellsOf D.A) :
+    (hcase : coords q₀.1 z = 1 ∨ radProj' z q₀.1 ∉ cellsOf D.A) :
     Tendsto (fun q : OrdReal P × ℝ ↦ D.cw z q.1) (𝓝[dualCell z ×ˢ univ] q₀) (𝓝 1) := by
   rcases hcase with h1 | hwA
   · have hc : Continuous fun q : OrdReal P × ℝ ↦ coords q.1 z :=
@@ -780,8 +780,8 @@ lemma tendsto_cw_one {z : P} (hz : z ∈ D.A) {q₀ : OrdReal P × ℝ} (h : q�
     simpa using this
   · have h1 : coords q₀.1 z < 1 := by
       by_contra h1
-      have : catchProj' z q₀.1 = q₀.1 := by
-        unfold catchProj'; rw [dite_eq_right_of_eq_false (eq_false h1)]
+      have : radProj' z q₀.1 = q₀.1 := by
+        unfold radProj'; rw [dite_eq_right_of_eq_false (eq_false h1)]
       rw [this] at hwA
       exact hwA (D.dualCell_subset hz h)
     have hv : D.cw z q₀.1 = 1 := D.cw_eq_one_of_nu h (D.nu_eq_zero hwA)
@@ -794,14 +794,14 @@ base and the interval and the mixing denominator do not degenerate. -/
 lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z)
     (hL : ContinuousOn D.Gp ((spanned (Ioi z) ∩ cellsOf D.A) ×ˢ univ)) {q₀ : OrdReal P × ℝ}
     (hq₀ : q₀.1 ∈ spanned (Ici z)) (hq₀A : q₀.1 ∈ cellsOf D.A) (h1 : coords q₀.1 z < 1)
-    (hwA : catchProj' z q₀.1 ∈ cellsOf D.A)
+    (hwA : radProj' z q₀.1 ∈ cellsOf D.A)
     (hf : D.f z (j + 1) q₀.1 - D.f z j q₀.1 ≠ 0)
-    (hcd : D.nu (catchProj' z q₀.1) * (1 - coords q₀.1 z) + coords q₀.1 z ≠ 0)
-    (hd : (1 - D.cw z q₀.1) * (D.g z (j + 1) (catchProj' z q₀.1) -
-      D.g z j (catchProj' z q₀.1)) + D.cw z q₀.1 ≠ 0) :
+    (hcd : D.nu (radProj' z q₀.1) * (1 - coords q₀.1 z) + coords q₀.1 z ≠ 0)
+    (hd : (1 - D.cw z q₀.1) * (D.g z (j + 1) (radProj' z q₀.1) -
+      D.g z j (radProj' z q₀.1)) + D.cw z q₀.1 ≠ 0) :
     ContinuousWithinAt (D.mixF z j) ((spanned (Ici z) ∩ cellsOf D.A) ×ˢ univ) q₀ := by
-  set V := {x | coords x z < 1} ∩ catchProj' z ⁻¹' cellsOf D.A
-  have hV : IsOpen V := (continuousOn_catchProj' z).isOpen_inter_preimage (isOpen_coords_lt z)
+  set V := {x | coords x z < 1} ∩ radProj' z ⁻¹' cellsOf D.A
+  have hV : IsOpen V := (continuousOn_radProj' z).isOpen_inter_preimage (isOpen_coords_lt z)
     (isOpen_cellsOf D.isLowerSet_A)
   set S' := (spanned (Ici z) ∩ cellsOf D.A ∩ V) ×ˢ (univ : Set ℝ)
   have hS' : S' ∈ 𝓝[(spanned (Ici z) ∩ cellsOf D.A) ×ˢ univ] q₀ := by
@@ -809,23 +809,23 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
     rintro q ⟨⟨hq1, -⟩, hq2, -⟩
     exact ⟨⟨hq2, hq1⟩, trivial⟩
   refine ContinuousWithinAt.mono_of_mem_nhdsWithin ?_ hS'
-  have hw : ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ catchProj' z q.1) S' q₀ :=
-    (((continuousOn_catchProj' z).continuousAt ((isOpen_coords_lt z).mem_nhds h1)).comp
+  have hw : ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ radProj' z q.1) S' q₀ :=
+    (((continuousOn_radProj' z).continuousAt ((isOpen_coords_lt z).mem_nhds h1)).comp
       continuousAt_fst).continuousWithinAt
-  have hmaps : MapsTo (fun q : OrdReal P × ℝ ↦ catchProj' z q.1) S'
+  have hmaps : MapsTo (fun q : OrdReal P × ℝ ↦ radProj' z q.1) S'
       (spanned (Ioi z) ∩ cellsOf D.A) :=
-    fun q hq ↦ ⟨catchProj'_mem hq.1.1.1 hq.1.2.1, hq.1.2.2⟩
-  have hmaps' : MapsTo (fun q : OrdReal P × ℝ ↦ catchProj' z q.1) S'
+    fun q hq ↦ ⟨radProj'_mem hq.1.1.1 hq.1.2.1, hq.1.2.2⟩
+  have hmaps' : MapsTo (fun q : OrdReal P × ℝ ↦ radProj' z q.1) S'
       (spanned (Ici z) ∩ cellsOf D.A) :=
     fun q hq ↦ ⟨spanned_mono (fun _ h ↦ le_of_lt h) (hmaps hq).1, (hmaps hq).2⟩
   have hq₀S : q₀ ∈ S' := ⟨⟨⟨hq₀, hq₀A⟩, h1, hwA⟩, trivial⟩
   have hfw : ∀ i, i < D.n z → ContinuousWithinAt
-      (fun q : OrdReal P × ℝ ↦ D.f z i (catchProj' z q.1)) S' q₀ :=
-    fun i hi ↦ ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ catchProj' z q.1)
+      (fun q : OrdReal P × ℝ ↦ D.f z i (radProj' z q.1)) S' q₀ :=
+    fun i hi ↦ ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ radProj' z q.1)
       ((D.continuousOn_f z hz i hi) _ (hmaps' hq₀S)) hw hmaps'
   have hgw : ∀ i, i < D.n z → ContinuousWithinAt
-      (fun q : OrdReal P × ℝ ↦ D.g z i (catchProj' z q.1)) S' q₀ :=
-    fun i hi ↦ ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ catchProj' z q.1)
+      (fun q : OrdReal P × ℝ ↦ D.g z i (radProj' z q.1)) S' q₀ :=
+    fun i hi ↦ ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ radProj' z q.1)
       ((D.continuousOn_g z hz i hi) _ (hmaps' hq₀S).1) hw fun q hq ↦ (hmaps' hq).1
   have hfx : ∀ i, i < D.n z → ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ D.f z i q.1) S' q₀ :=
     fun i hi ↦ ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ q.1)
@@ -836,13 +836,13 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
     continuous_clamp01.continuousAt.comp_continuousWithinAt
       ((continuousWithinAt_snd.sub (hfx j (by omega))).div
         ((hfx (j + 1) hj).sub (hfx j (by omega))) hf)
-  have harg : ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ (catchProj' z q.1,
-      D.f z j (catchProj' z q.1) + D.sfun z j q.1 q.2 *
-        (D.f z (j + 1) (catchProj' z q.1) - D.f z j (catchProj' z q.1)))) S' q₀ :=
+  have harg : ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ (radProj' z q.1,
+      D.f z j (radProj' z q.1) + D.sfun z j q.1 q.2 *
+        (D.f z (j + 1) (radProj' z q.1) - D.f z j (radProj' z q.1)))) S' q₀ :=
     hw.prodMk ((hfw j (by omega)).add (hs.mul ((hfw (j + 1) hj).sub (hfw j (by omega)))))
-  have hGw : ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ D.G (catchProj' z q.1)
-      (D.f z j (catchProj' z q.1) + D.sfun z j q.1 q.2 *
-        (D.f z (j + 1) (catchProj' z q.1) - D.f z j (catchProj' z q.1)))) S' q₀ :=
+  have hGw : ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ D.G (radProj' z q.1)
+      (D.f z j (radProj' z q.1) + D.sfun z j q.1 q.2 *
+        (D.f z (j + 1) (radProj' z q.1) - D.f z j (radProj' z q.1)))) S' q₀ :=
     (hL _ ⟨hmaps hq₀S, trivial⟩).comp harg fun q hq ↦ ⟨hmaps hq, trivial⟩
   exact ((hs.mul ha).add ((continuousWithinAt_const.sub ha).mul
     (hGw.sub (hgw j (by omega))))).div
@@ -881,11 +881,11 @@ lemma dualCell_prod_subset {z : P} (hz : z ∈ D.A) :
   prod_mono (fun _ h ↦ ⟨mem_spanned_of_dualCell h, D.dualCell_subset hz h⟩) subset_rfl
 
 lemma lev_eq_of_cw {z : P} {j : ℕ} {x : OrdReal P} (hx : x ∈ dualCell z)
-    (hcase : coords x z = 1 ∨ catchProj' z x ∉ cellsOf D.A) (s : ℝ) : D.lev z j x s = s := by
+    (hcase : coords x z = 1 ∨ radProj' z x ∉ cellsOf D.A) (s : ℝ) : D.lev z j x s = s := by
   unfold lev
   split_ifs with h
   · rcases hcase with h1 | hwA
-    · exact absurd h (not_lt_leastVertex_catchProj' hx (by rw [h1]; exact lt_irrefl _))
+    · exact absurd h (not_lt_leastVertex_radProj' hx (by rw [h1]; exact lt_irrefl _))
     · rw [D.mix_of_cw_eq_one (D.cw_eq_one_of_nu hx (D.nu_eq_zero hwA))]; rfl
   · rfl
 
@@ -901,12 +901,12 @@ lemma continuousWithinAt_termF_interior {z : P} (hz : z ∈ D.A) {j : ℕ} (hj :
   have hf : D.f z (j + 1) q₀.1 - D.f z j q₀.1 ≠ 0 := (sub_pos.2 (D.f_lt_succ hz hj h)).ne'
   refine (D.continuousWithinAt_Δg hz hj hsub' hq₀).mul ?_
   have hs := D.continuousWithinAt_sfun hz hj hsub ⟨hq₀, hq₀A⟩ hf
-  by_cases hA : coords q₀.1 z < 1 ∧ catchProj' z q₀.1 ∈ cellsOf D.A
+  by_cases hA : coords q₀.1 z < 1 ∧ radProj' z q₀.1 ∈ cellsOf D.A
   · obtain ⟨h1, hwA⟩ := hA
-    have hwz := lt_leastVertex_catchProj' hq₀ h1
+    have hwz := lt_leastVertex_radProj' hq₀ h1
     have hg := D.g_le hz (Nat.le_succ j) hj (mem_spanned_Ici_of_lt hwz)
-    have hd : (1 - D.cw z q₀.1) * (D.g z (j + 1) (catchProj' z q₀.1) -
-        D.g z j (catchProj' z q₀.1)) + D.cw z q₀.1 ≠ 0 := by
+    have hd : (1 - D.cw z q₀.1) * (D.g z (j + 1) (radProj' z q₀.1) -
+        D.g z j (radProj' z q₀.1)) + D.cw z q₀.1 ≠ 0 := by
       have := mul_nonneg (sub_nonneg.2 (D.cw_le_one h)) (sub_nonneg.2 hg)
       linarith [D.cw_pos h]
     have hev : (fun q : OrdReal P × ℝ ↦ D.lev z j q.1 (D.sfun z j q.1 q.2))
@@ -918,7 +918,7 @@ lemma continuousWithinAt_termF_interior {z : P} (hz : z ∈ D.A) {j : ℕ} (hj :
     exact ((D.continuousWithinAt_mixF hz hj hL hq₀ hq₀A h1 hwA hf (D.cw_den_pos h).ne'
       hd).mono hsub).congr_of_eventuallyEq hev (D.lev_eq_mixF hq₀ h1 q₀.2)
   · -- at the vertex, or where the radial projection leaves the base
-    have hcase : coords q₀.1 z = 1 ∨ catchProj' z q₀.1 ∉ cellsOf D.A := by
+    have hcase : coords q₀.1 z = 1 ∨ radProj' z q₀.1 ∉ cellsOf D.A := by
       by_cases h1 : coords q₀.1 z < 1
       · exact Or.inr fun hw ↦ hA ⟨h1, hw⟩
       · exact Or.inl (le_antisymm (coords_le_one _ _) (not_lt.1 h1))
@@ -993,13 +993,13 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
   · have hgpos : D.g z j q₀.1 < D.g z (j + 1) q₀.1 := lt_of_le_of_ne hgle hdeg
     have hfpos : D.f z j q₀.1 < D.f z (j + 1) q₀.1 :=
       lt_of_le_of_ne hfle fun he ↦ hdeg ((D.f_eq_iff_g_eq hz hj hq₀ hA).1 he)
-    have hw₀ := catchProj'_of_mem_Ioi h
+    have hw₀ := radProj'_of_mem_Ioi h
     have h1 : coords q₀.1 z < 1 := by rw [h0]; exact zero_lt_one
     have hc0 : D.cw z q₀.1 = 0 := by rw [cw, h0, zero_div]
-    have hcd : D.nu (catchProj' z q₀.1) * (1 - coords q₀.1 z) + coords q₀.1 z ≠ 0 := by
+    have hcd : D.nu (radProj' z q₀.1) * (1 - coords q₀.1 z) + coords q₀.1 z ≠ 0 := by
       rw [hw₀, h0, sub_zero, mul_one, add_zero]; exact (D.nu_pos hA).ne'
-    have hd : (1 - D.cw z q₀.1) * (D.g z (j + 1) (catchProj' z q₀.1) -
-        D.g z j (catchProj' z q₀.1)) + D.cw z q₀.1 ≠ 0 := by
+    have hd : (1 - D.cw z q₀.1) * (D.g z (j + 1) (radProj' z q₀.1) -
+        D.g z j (radProj' z q₀.1)) + D.cw z q₀.1 ≠ 0 := by
       rw [hw₀, hc0]; simp only [sub_zero, one_mul, add_zero]; exact (sub_pos.2 hgpos).ne'
     have hmix := (D.continuousWithinAt_mixF hz hj hL hq₀ hA h1 (hw₀.symm ▸ hA)
       (sub_pos.2 hfpos).ne' hcd hd).mono hsub

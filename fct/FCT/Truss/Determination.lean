@@ -5,28 +5,28 @@ public import FCT.Truss.OpenBordism
 public import Mathlib.Order.Atoms.Finite
 
 /-!
-# Singular determination of bordisms (DD Lemma 2.1.53)
+# Singular determination of bordisms (DD Lemma 2.51)
 
 A bordism of 1-trusses is determined by its singular map (Dorn–Douglas, *Framed combinatorial
-topology*, Lemma 2.1.53, uniqueness half; Wei Lemma 2.1.63;
+topology*, Lemma 2.51, uniqueness half; Wei Lemma 2.1.63;
 `docs/ReferenceResults.md` row `BD4`).  This file proves it for **all** 1-trusses, open or
 closed, directly from the bordism axioms.
 
 ## Main declarations
 
-* `IsBordism.dual`: a bordism `R : X ⇸ Y` is a bordism `Y† ⇸ X†` (DD Constr. 2.1.26 applied to
+* `IsBordism.dual`: a bordism `R : X ⇸ Y` is a bordism `Y† ⇸ X†` (DD Constr. 2.26 applied to
   bordisms).  It exchanges the singular and the regular conditions, so each statement below about
   singular rows has a dual about regular columns.
 * `IsBordism.dim_eq_zero_of_rel`: a singular element is related only to singular elements (and,
   by `sing_unique`, to exactly one).  Dually `IsBordism.dim_eq_one_of_rel`: a regular element is
   related only from regular elements.
-* `IsBordism.dim_le`: DD Obs 2.1.49, `R a b → dim b ≤ dim a`.
+* `IsBordism.dim_le`: DD Lemma 2.49, `R a b → dim b ≤ dim a`.
 * `IsBordism.exists_rel_right`, `IsBordism.exists_rel_left`: bordisms are total and cototal.
-* `IsBordism.eq_of_sing`: **DD Lemma 2.1.53, uniqueness.**  Two bordisms that agree on singular
+* `IsBordism.eq_of_sing`: **DD Lemma 2.51, uniqueness.**  Two bordisms that agree on singular
   rows are equal.  `Bordism.ext_sing` restates it with the stored singular maps.
 * `Coord.eq_openBordism`: the coordinate form for open 1-trusses: a bordism `Open k ⇸ Open l` with
   singular map `f` is `openBordism f`.  With `Coord.isBordism_openRel` this is the full
-  Lemma 2.1.53 for open 1-trusses.
+  Lemma 2.51 for open 1-trusses.
 
 The proofs are case analyses on the frame order that end in the bimonotonicity axiom; the frame
 covering facts come from `Fr`, the frame-ordered synonym of `IntervalClassification`.  B0's
@@ -165,7 +165,7 @@ theorem dim_eq_one_of_rel (h : IsBordism X Y R) {a : T} {b : S} (hb : Y.dim b = 
     (h.dual.dim_eq_zero_of_rel (a := OrderDual.toDual b) (b := OrderDual.toDual a)
       ((Y.dual_dim_eq_zero).2 hb) hab)
 
-/-- **DD Obs 2.1.49 (dimension monotonicity).**  `R a b` implies `dim b ≤ dim a`. -/
+/-- **DD Lemma 2.49 (dimension monotonicity).**  `R a b` implies `dim b ≤ dim a`. -/
 theorem dim_le (h : IsBordism X Y R) {a : T} {b : S} (hab : R a b) : Y.dim b ≤ X.dim a := by
   rcases fin2_eq_zero_or_one (X.dim a) with ha | ha
   · rw [h.dim_eq_zero_of_rel ha hab, ha]
@@ -277,7 +277,7 @@ theorem le_of_sing (h : IsBordism X Y R) (h' : IsBordism X Y R')
       · exact h.bimono (X.fLT_of_fCov hc) h3 hab hcb₁
       · exact h'.bimono hca'' h3 hcb₁' ha'b
 
-/-- **DD Lemma 2.1.53 (singular determination), uniqueness.**  Two bordisms of 1-trusses that agree
+/-- **DD Lemma 2.51 (singular determination), uniqueness.**  Two bordisms of 1-trusses that agree
 on singular rows are equal. -/
 theorem eq_of_sing (h : IsBordism X Y R) (h' : IsBordism X Y R')
     (hs : ∀ a b, X.dim a = 0 → (R a b ↔ R' a b)) : R = R' :=
@@ -297,7 +297,7 @@ lemma rel_iff_sing (B : Bordism X Y) {a : T} (ha : X.dim a = 0) (b : S) :
     B.rel a b ↔ b = (B.sing ⟨a, ha⟩).1 :=
   B.isBordism.rel_iff_of_dim_eq_zero ha (B.sing ⟨a, ha⟩).2 (B.rel_sing ⟨a, ha⟩) b
 
-/-- **DD Lemma 2.1.53, uniqueness**, for bordisms with stored singular maps: a bordism is
+/-- **DD Lemma 2.51, uniqueness**, for bordisms with stored singular maps: a bordism is
 determined by its singular map. -/
 theorem ext_sing {B B' : Bordism X Y} (h : B.sing = B'.sing) : B = B' :=
   Bordism.ext <| B.isBordism.eq_of_sing B'.isBordism fun a b ha => by
@@ -311,7 +311,7 @@ namespace Coord
 
 variable {k l : ℕ}
 
-/-- **DD Lemma 2.1.53 for open 1-trusses.**  A bordism `Open k ⇸ Open l` whose singular map is
+/-- **DD Lemma 2.51 for open 1-trusses.**  A bordism `Open k ⇸ Open l` whose singular map is
 `f` is `openBordism f`. -/
 theorem eq_openBordism (f : Fin k →o Fin l) (B : Bordism (str (2 * k + 1) 1) (str (2 * l + 1) 1))
     (hf : ∀ j, B.rel (Open.sing j) (Open.sing (f j))) : B = openBordism f := by

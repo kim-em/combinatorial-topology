@@ -11,7 +11,7 @@ In a 1-truss bundle with closed fibres, singular elements are only below singula
 the depth (`Order.coheight`) of an element is the depth of its projection plus its dimension
 (**`Bundle.coheight_eq`**).  Iterating along a fibrewise closed tower, the depth of an element is
 the depth of its image in the base plus the total dimension of its dimension signature
-(**`STower.coheight_eq`**).  For a block over a one-point base this is DD Obs 2.3.78: the depth
+(**`STower.coheight_eq`**).  For a block over a one-point base this gives: the depth
 `m` of an `m`-block is the number of levels at which the initial element is regular
 (**`STower.IsMBlock.eq_totalDim`**).
 
@@ -119,8 +119,8 @@ theorem coheight_eq [Finite B] : {n : ℕ} → {F : PartOrd.{u}} → (T : STower
       add_assoc]
     rfl
 
-/-- **The depth of a block is the sum of the dimensions of its initial element** (DD
-Obs 2.3.78): over a one-point base, an `m`-block has `m` equal to the number of levels at which
+/-- **The depth of a block is the sum of the dimensions of its initial element** (our
+result): over a one-point base, an `m`-block has `m` equal to the number of levels at which
 the projection of its initial element is regular. -/
 theorem IsMBlock.eq_totalDim [Finite B] [Subsingleton B] {n : ℕ} {F : PartOrd.{u}}
     {T : STower B n F} {m : ℕ} (h : T.IsMBlock m) {x : F} (hx : ∀ y, x ≤ y) :

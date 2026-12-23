@@ -1,15 +1,15 @@
 module
 
-public import FCT.Realization.EssInjOpenTower
+public import FCT.Realization.ConservativityOpenTower
 
 /-!
-# Mesh realizations of general truss maps, and fullness of `ETrs` on open meshes
+# Classifying meshes of general truss maps, and fullness of `ETrs` on open meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.72 (realization of
-general truss bundle maps), through the cubical compactification of maps (Constr 4.2.58: the
-composite of the retraction, the map and the inclusion), and the `π₀`-part of weak faithfulness of
-the fundamental truss functor (§4.2.3), open case; with it the open case of Thm 4.2.1 in its
-1-categorical shadow (`MeshTrussEquivOpen`).
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): classifying meshes of general
+truss bundle maps (our extension of Def 4.119), through the cubical compactification of maps (the
+composite of the retraction, the map and the inclusion; compare Constrs 4.112–4.114), and the
+`π₀`-part of weak faithfulness of the entrance path truss functor (§4.2.3), open case; with it the
+open case of Thm 4.69 in its 1-categorical shadow (`MeshTrussEquivOpen`).
 
 * `FCT.Truss.Bundle.stageRetr_fLE`: the retraction of a completed stage keeps the frame order;
   **`Bundle.HomOver.stageMap`**: the compactified map `stageIncl ∘ c ∘ stageRetr` of completed
@@ -20,10 +20,11 @@ the fundamental truss functor (§4.2.3), open case; with it the open case of Thm
   elements realizes, through `|Δ D| → |Δ D'|`, to a map of the restricted realizations, compatible
   with the realized models (`compat_genStageHom`).
 * **`FCT.Mesh.CMshGenAux.map`**: realizations of maps of general truss towers over compatible
-  partial cellular models (regularity is not used), and naturality of `ETrs (CMsh T) ≅ T` (**`FCT.Mesh.isNatSq_etrsCMshGenAuxIso`**).
+  partial cellular models (regularity is not used), and naturality of `ETrs (CMsh T) ≅ T`
+  (**`FCT.Mesh.isNatSq_etrsCMshGenAuxIso`**).
 * **`FCT.Mesh.etrsFull_of_regEndsMono`**: fullness for meshes with singular limits whose
-  fundamental trusses have monotone regular ends below the top (`Tower.RegEndsMono`), in particular
-  for all `n`-meshes with singular limits, `n ≤ 2` (**`FCT.Mesh.etrsFull_of_le_two`**).
+  entrance path trusses have monotone regular ends below the top (`Tower.RegEndsMono`), in
+  particular for all `n`-meshes with singular limits, `n ≤ 2` (**`FCT.Mesh.etrsFull_of_le_two`**).
 * **`FCT.Mesh.etrsFullOpen`**, **`FCT.Mesh.meshTrussEquivOpen`**.
 -/
 
@@ -61,8 +62,8 @@ lemma stageRetr_fLE {y : C} {s t : {z : (p.pullback r).CplTot // (p.stage r).pro
 variable {p} {B' E' C' : Type w} [PartialOrder B'] [PartialOrder E'] [PartialOrder C']
   {p' : Bundle B' E'} {r' : C' →o B'} {i' : B' →o C'} (hri' : ∀ x, r' (i' x) = x) {α : B →o B'}
 
-/-- **The compactified map of completed stages** (DD Constr 4.2.58): the retraction, the map, and
-the inclusion. -/
+/-- **The compactified map of completed stages** (compare DD Constrs 4.112–4.114): the retraction,
+the map, and the inclusion. -/
 def HomOver.stageMap (c : p.HomOver p' α) (r : C →o B) :
     (p.pullback r).CplTot →o (p'.pullback r').CplTot :=
   (p'.stageIncl r' i' hri').comp (c.toFun.comp (p.stageRetr r))
@@ -171,9 +172,9 @@ lemma map_genPt_mem (z : (genStage q M O hc hO).total) :
   exact ⟨hold _ h1, by rw [mem_preimage, hproj]; exact PCellModel.Compat.mapsTo M hM h2⟩
 
 variable (hc hO hc' hO') in
-/-- **The realization of a map of completed stages, restricted to old elements** (DD Constr 4.2.72,
-one stage): the realized poset map `|Δ D| → |Δ D'|`, read through the partial cellular models of
-the total spaces. -/
+/-- **The realization of a map of completed stages, restricted to old elements** (our extension
+of DD Def 4.119, one stage): the realized poset map `|Δ D| → |Δ D'|`, read through the partial
+cellular models of the total spaces. -/
 def genStageHom : MeshFamily.Hom (genStage q M O hc hO) (genStage q' M' O' hc' hO') f where
   toFun := (genCellModel q' M' O' hc' hO').pull _ (map_genPt_mem Fb hproj hold hM)
   continuous := PCellModel.continuous_pull _ _
@@ -228,8 +229,8 @@ variable {X : Type u} [TopologicalSpace X] {S : Type v} {τ : X → S}
   {α : B →o B'} {γ : C →o C'} {f : StratMap τ τ'} (c : p.HomOver p' α)
   (hγ : ∀ x, γ x = i' (α (r x))) (hM : M.Compat M' f γ)
 
-/-- **The realization of a map of general stages** (DD Constr 4.2.72, one stage): the realization
-of the compactified map of completed stages, restricted. -/
+/-- **The realization of a map of general stages** (our extension of DD Def 4.119, one stage): the
+realization of the compactified map of completed stages, restricted. -/
 def stageHom : (stageMesh p r hri M).Hom (stageMesh p' r' hri' M') f :=
   MeshFamily.genStageHom (fun c ↦ p.stage_fibre_isClosed c) (isOldPart_stage p hri)
     (fun c ↦ p'.stage_fibre_isClosed c) (isOldPart_stage p' hri') (c.stageMap hri' r)
@@ -248,8 +249,8 @@ theorem compat_stageHom :
 
 end Stage
 
-/-- **The mesh realization of a map of general truss towers** (DD Constr 4.2.72) over compatible
-partial cellular models of the bases: the tower of realized stage maps. -/
+/-- **The classifying mesh of a map of general truss towers** (our extension of DD Def 4.119) over
+compatible partial cellular models of the bases: the tower of realized stage maps. -/
 def CMshGenAux.map : {n : ℕ} → {B B' : PartOrd.{w}} → {T : Truss.Tower n B} →
     {T' : Truss.Tower n B'} → {α : B →o B'} → T.Hom T' α →
     {C : Type w} → [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) →
@@ -275,8 +276,8 @@ def CMshGenAux.map : {n : ℕ} → {B B' : PartOrd.{w}} → {T : Truss.Tower n B
         (p'.stageIncl r' i' hri') (p'.stageRetr r') (stageRetr_stageIncl p' hri') (fun _ ↦ rfl)
         (compat_stageHom p hri M p' hri' M' c hγ hM)⟩
 
-/-- **`ETrs (CMsh T) ≅ T` is natural** for maps of general truss towers (DD Obs 4.2.62) over
-compatible partial cellular models: the fundamental truss map of the realization of `c` is `c`,
+/-- **`ETrs (CMsh T) ≅ T` is natural** for maps of general truss towers (DD Obs 4.121) over
+compatible partial cellular models: the entrance path truss map of the realization of `c` is `c`,
 through the isomorphisms. -/
 theorem isNatSq_etrsCMshGenAuxIso : {n : ℕ} → {B B' : PartOrd.{w}} → {T : Truss.Tower n B} →
     {T' : Truss.Tower n B'} → {α : B →o B'} → (c : T.Hom T' α) →
@@ -290,7 +291,7 @@ theorem isNatSq_etrsCMshGenAuxIso : {n : ℕ} → {B B' : PartOrd.{w}} → {T : 
     {M' : PCellModel τ' C' (range i')} → {f : StratMap τ τ'} → {γ : C →o C'} →
     (hγ : ∀ x, γ x = i' (α (r x))) → (hM : M.Compat M' f γ) →
     [Fact (IsEntrAntisymm τ)] → [Fact (IsEntrAntisymm τ')] →
-    (hΦ : (CMshGenAux T i r hri M).HasFund) → (hΦ' : (CMshGenAux T' i' r' hri' M').HasFund) →
+    (hΦ : (CMshGenAux T i r hri M).HasEntrBundles) → (hΦ' : (CMshGenAux T' i' r' hri' M').HasEntrBundles) →
     Tower.Hom.IsNatSq (ETrsGen.map hΦ hΦ' (CMshGenAux.map c i r hri i' r' hri' hγ hM))
       (etrsCMshGenAuxIso T i r hri M) (etrsCMshGenAuxIso T' i' r' hri' M') c
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
@@ -320,67 +321,67 @@ theorem isNatSq_etrsCMshGenAuxIso : {n : ℕ} → {B B' : PartOrd.{w}} → {T : 
 
 /-! ### Fullness, and the open equivalence -/
 
-/-- The model of the point by its fundamental poset is compatible with the identity. -/
+/-- The model of the point by its entrance path poset is compatible with the identity. -/
 lemma PCellModel.compat_fposPointModel :
     fposPointModel.{0, 0}.toPCell.Compat fposPointModel.{0, 0}.toPCell (StratMap.id pointStrat)
       OrderHom.id where
   φ_apply x := by rw [FCT.Geometry.OrdReal.map_id]; rfl
   lab_ι _ _ := rfl
 
-/-- **Fullness of `ETrs` for `n`-meshes with monotone regular ends**: every map of the fundamental
+/-- **Fullness of `ETrs` for `n`-meshes with monotone regular ends**: every map of the entrance path
 trusses of `n`-meshes with singular limits, both with monotone regular ends below the top, is the
-fundamental truss map of a map of meshes, namely the mesh realization of the truss map between the
-mesh realizations, conjugated by the isomorphisms of essential injectivity. Regularity of the
+entrance path truss map of a map of meshes, namely the classifying mesh of the truss map between the
+classifying meshes, conjugated by the isomorphisms of conservativity. Regularity of the
 truss map is not used. -/
 theorem etrsFull_of_regEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
-    (hU : (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)).RegEndsMono)
-    (hU' : (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')).RegEndsMono)
-    (c : (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)).Hom
-      (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')) OrderHom.id) :
+    (hU : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)).RegEndsMono)
+    (hU' : (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')).RegEndsMono)
+    (c : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)).Hom
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')) OrderHom.id) :
     ∃ h : M.Hom M' (StratMap.id pointStrat), ETrsGen.map _ _ h = c := by
-  let hΦ := MeshTower.hasFund_of_isBundleTower M hM hL
-  let hΦ' := MeshTower.hasFund_of_isBundleTower M' hM' hL'
+  let hΦ := MeshTower.hasEntrBundles_of_isBundleTower M hM hL
+  let hΦ' := MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL'
   let U := ETrsGen M hΦ
   let U' := ETrsGen M' hΦ'
   let N := fposPointModel.{0, 0}.toPCell
   obtain ⟨a, -, -, -, na, -⟩ := exists_iso_CMshGenAux M hM hL hΦ U hU OrderHom.id OrderHom.id
     (fun _ ↦ rfl) (fun _ ↦ isLowerSet_range_id) N (StratHomeo.refl pointStrat)
     ((Tower.Iso.refl U).cast (DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _))
-    (hasFund_CMshGenAux U _ _ _ N)
+    (hasEntrBundles_CMshGenAux U _ _ _ N)
   obtain ⟨-, b', -, -, -, nb'⟩ := exists_iso_CMshGenAux M' hM' hL' hΦ' U' hU' OrderHom.id
     OrderHom.id (fun _ ↦ rfl) (fun _ ↦ isLowerSet_range_id) N (StratHomeo.refl pointStrat)
     ((Tower.Iso.refl U').cast (DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _))
-    (hasFund_CMshGenAux U' _ _ _ N)
+    (hasEntrBundles_CMshGenAux U' _ _ _ N)
   let g := CMshGenAux.map c OrderHom.id OrderHom.id (fun _ ↦ rfl) OrderHom.id OrderHom.id
     (fun _ ↦ rfl) (M := N) (M' := N) (fun _ ↦ rfl) PCellModel.compat_fposPointModel
   refine ⟨a.comp (g.comp b'), ?_⟩
   have hnat := na.comp ((isNatSq_etrsCMshGenAuxIso c _ _ _ _ _ _ (fun _ ↦ rfl)
-    PCellModel.compat_fposPointModel (hasFund_CMshGenAux U _ _ _ N)
-    (hasFund_CMshGenAux U' _ _ _ N)).comp nb')
+    PCellModel.compat_fposPointModel (hasEntrBundles_CMshGenAux U _ _ _ N)
+    (hasEntrBundles_CMshGenAux U' _ _ _ N)).comp nb')
   have hE := Tower.Hom.IsNatSq.eqv_of_refl
     (Tower.Hom.IsNatSq.of_cast_right _ (Tower.Hom.IsNatSq.of_cast_left _ hnat))
   rw [Tower.Hom.id_comp, Tower.Hom.comp_id] at hE
   have e₁ : ETrsGen.map hΦ hΦ' (a.comp (g.comp b')) =
-      (ETrsGen.map hΦ (hasFund_CMshGenAux U _ _ _ N) a).comp
-        ((ETrsGen.map _ (hasFund_CMshGenAux U' _ _ _ N) g).comp (ETrsGen.map _ hΦ' b')) := by
-    exact (ETrsGen.map_comp hΦ (hasFund_CMshGenAux U _ _ _ N) hΦ' a (g.comp b')).trans
-      (congrArg _ (ETrsGen.map_comp _ (hasFund_CMshGenAux U' _ _ _ N) hΦ' g b'))
+      (ETrsGen.map hΦ (hasEntrBundles_CMshGenAux U _ _ _ N) a).comp
+        ((ETrsGen.map _ (hasEntrBundles_CMshGenAux U' _ _ _ N) g).comp (ETrsGen.map _ hΦ' b')) := by
+    exact (ETrsGen.map_comp hΦ (hasEntrBundles_CMshGenAux U _ _ _ N) hΦ' a (g.comp b')).trans
+      (congrArg _ (ETrsGen.map_comp _ (hasEntrBundles_CMshGenAux U' _ _ _ N) hΦ' g b'))
   rw [← e₁] at hE
   exact Tower.Hom.eq_of_eqv _ _ hE
 
 /-- **Fullness of `ETrs` for `n`-meshes, `n ≤ 2`**, of any end types with singular limits. -/
 theorem etrsFull_of_le_two {n : ℕ} (hn : n ≤ 2) (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
-    (c : (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)).Hom
-      (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')) OrderHom.id) :
+    (c : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hM hL)).Hom
+      (ETrsGen M' (MeshTower.hasEntrBundles_of_isBundleTower M' hM' hL')) OrderHom.id) :
     ∃ h : M.Hom M' (StratMap.id pointStrat), ETrsGen.map _ _ h = c :=
   etrsFull_of_regEndsMono M M' hM hM' hL hL' (Tower.regEndsMono_of_le_two _ hn)
     (Tower.regEndsMono_of_le_two _ hn) c
 
 /-- **Fullness of `ETrs` for open `n`-meshes** (the `π₀`-part of weak faithfulness, open case
-over the point): every map of the fundamental trusses of open `n`-meshes with singular limits is
-the fundamental truss map of a map of meshes (`etrsFull_of_regEndsMono`). Regularity of the truss
+over the point): every map of the entrance path trusses of open `n`-meshes with singular limits is
+the entrance path truss map of a map of meshes (`etrsFull_of_regEndsMono`). Regularity of the truss
 map is not used. -/
 theorem etrsFullOpen (n : ℕ) : ETrsFullOpen n := by
   intro M M' hM hM' hL hL' c _
@@ -389,10 +390,10 @@ theorem etrsFullOpen (n : ℕ) : ETrsFullOpen n := by
     (Tower.regEndsMono_of_isOpen _ (isOpen_ETrsGen M hM _))
     (Tower.regEndsMono_of_isOpen _ (isOpen_ETrsGen M' hM' _)) c
 
-/-- **The weak equivalence of meshes and trusses, open case** (DD Thm 4.2.1), in its
+/-- **The weak equivalence of meshes and trusses, open case** (DD Thm 4.69), in its
 `1`-categorical shadow: `ETrs` on open `n`-meshes with singular limits is essentially surjective,
-essentially injective, and full on regular maps. -/
+conservative, and full on regular maps. -/
 theorem meshTrussEquivOpen (n : ℕ) : MeshTrussEquivOpen n :=
-  ⟨etrsEssSurjOpen n, etrsEssInjOpen n, etrsFullOpen n⟩
+  ⟨etrsEssSurjOpen n, etrsConservOpen n, etrsFullOpen n⟩
 
 end FCT.Mesh

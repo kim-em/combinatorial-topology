@@ -5,7 +5,7 @@ public import FCT.Truss.SingMap
 /-!
 # Full matching: functorial bimonotone relations that are bordisms
 
-Dorn–Douglas, *Framed combinatorial topology*, Obs 2.1.55 and Cor 2.1.56
+Dorn–Douglas, *Framed combinatorial topology*, Cor 2.52 and Cor 2.53
 (`docs/ReferenceResults.md` row `BD5`).  A relation `R : T → S → Prop` between 1-trusses that is
 functorial (`mono`), bimonotone and fully relating (every element of either side is related to
 something) is a bordism as soon as it is functional on singular elements and preserves singular
@@ -28,9 +28,9 @@ dual relation (`IsBordism.of_dual`).
 
 * `IsBordism.FullyRelates`, `PreservesSingEnds`, `PreservesRegEnds`.
 * `IsBordism.fullyRelates`, `IsBordism.preservesSingEnds`, `IsBordism.preservesRegEnds`: every
-  bordism has these properties (Obs 2.1.55, and DD's endpoint observations).
+  bordism has these properties (Cor 2.52, and DD's endpoint observations).
 * `IsBordism.of_dual`: the converse of `IsBordism.dual`.
-* **`IsBordism.of_sing`**, **`IsBordism.of_reg`**, **`IsBordism.sing_iff_reg`** (Cor 2.1.56).
+* **`IsBordism.of_sing`**, **`IsBordism.of_reg`**, **`IsBordism.sing_iff_reg`** (Cor 2.53).
 -/
 
 @[expose] public section
@@ -65,7 +65,7 @@ def PreservesRegEnds : Prop :=
 
 variable {X Y R}
 
-/-- **Bordisms fully relate elements** (DD Obs 2.1.55). -/
+/-- **Bordisms fully relate elements** (DD Cor 2.52). -/
 theorem fullyRelates (h : IsBordism X Y R) : FullyRelates R :=
   ⟨h.exists_rel_right, h.exists_rel_left⟩
 
@@ -119,7 +119,7 @@ lemma eq_of_no_fAdj {a : T} (h : ∀ c, ¬ X.FAdj c a) (t : T) : t = a := by
   · obtain ⟨c, hc, -⟩ := X.exists_fCov_of_fLT h'
     exact h c (Or.inr hc)
 
-/-- **Full matching, singular case** (DD Cor 2.1.56): a functorial, bimonotone, fully relating
+/-- **Full matching, singular case** (DD Cor 2.53): a functorial, bimonotone, fully relating
 relation that is functional on singular elements and preserves singular endpoints is a bordism. -/
 theorem of_sing (hmono : ∀ ⦃a a' : T⦄ ⦃b b' : S⦄, a' ≤ a → b ≤ b' → R a b → R a' b')
     (hfull : FullyRelates R)
@@ -169,7 +169,7 @@ theorem of_sing (hmono : ∀ ⦃a a' : T⦄ ⦃b b' : S⦄, a' ≤ a → b ≤ b
     · exact key h' ha' ha h₂ h₁
   bimono := hbimono
 
-/-- **Full matching, regular case** (DD Cor 2.1.56): a functorial, bimonotone, fully relating
+/-- **Full matching, regular case** (DD Cor 2.53): a functorial, bimonotone, fully relating
 relation that is cofunctional on regular elements and preserves regular endpoints is a bordism. -/
 theorem of_reg (hmono : ∀ ⦃a a' : T⦄ ⦃b b' : S⦄, a' ≤ a → b ≤ b' → R a b → R a' b')
     (hfull : FullyRelates R)
@@ -193,7 +193,7 @@ theorem of_reg (hmono : ∀ ⦃a a' : T⦄ ⦃b b' : S⦄, a' ≤ a → b ≤ b'
   · intro b a hb ha hab
     exact hend _ _ ((X.dual_dim_eq_zero).1 ha) ((Y.dual_dim_eq_zero).1 hb) hab
 
-/-- **Correspondence of singular functionality and regular cofunctionality** (DD Cor 2.1.56): for
+/-- **Correspondence of singular functionality and regular cofunctionality** (DD Cor 2.53): for
 a functorial, bimonotone, fully relating relation, singular functionality with preservation of
 singular endpoints is equivalent to regular cofunctionality with preservation of regular
 endpoints, and then the relation is a bordism. -/

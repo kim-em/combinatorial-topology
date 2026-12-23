@@ -5,9 +5,9 @@ public import FCT.Mesh.Trivialize
 /-!
 # Cellularity lifts, in the uniform cases
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Lemma 4.1.64 (cellularity lifts),
-in the cases of the arXiv Prop 4.43 (closed and open bundles over regular cell bases), and
-Term 4.1.61 (cellular stratifications); `docs/ReferenceResults.md` row DD14.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Prop 4.43 (closed and open
+1-mesh bundles over regular cell bases) with Rmk 4.44 (general 1-mesh bundles), and Def 4.42
+(regular cell stratifications); `docs/ReferenceResults.md` row DD14.
 
 A subset `A` of a space is a **regular cell** (`FCT.Mesh.IsRegularCell`) when it has a
 characteristic map: a continuous injection of the closed unit ball of some `ℝᵐ` onto the closure
@@ -20,13 +20,13 @@ cells of F1 are combinatorial), so this one is the bridge to a future regular CW
   every stratum of a closed 1-mesh bundle, as a subset of `B × ℝ`, is a regular cell.  A cut sheet
   is the graph of its section, which extends over the closure of its base cell
   (`isRegularCell_sing`).  An interval sheet lies between two consecutive cuts, and the region
-  between their extensions over the closed base cell is a closed disk by Obs 4.1.65
+  between their extensions over the closed base cell is a closed disk by Lemma 4.45
   (`isRegularCell_reg`, from `exists_homeomorph_between`).
 * **`MeshFamily.IsBundle.isRegularCell`**: the same holds for every 1-mesh bundle with singular
   limits, in particular for open bundles with singular limits.  Its strata are exactly strata of
   its compactification (**`image_tot_eq_image_compact`**), which is a closed 1-mesh bundle.  So
   the total stratification is a constructible substratification of a stratification by regular
-  cells, which is the AMS notion of a cellular stratification.
+  cells, that is, a regular cell stratification in the sense of DD Def 4.42.
 -/
 
 @[expose] public section
@@ -413,7 +413,7 @@ theorem isRegularCell_sing (hL : F.HasSingularLimits) {r : S} {i : ℕ} (hi : i 
       exact ⟨f x, hx, Prod.ext rfl (extendCut_eq_cut_of_continuousOn hi hx).symm⟩
 
 /-- **An interval sheet over a regular cell is a regular cell**: the region between the extended
-sections of its two bounding cuts over the closed cell is a closed disk (DD Obs 4.1.65). -/
+sections of its two bounding cuts over the closed cell is a closed disk (DD Lemma 4.45). -/
 theorem isRegularCell_reg (hL : F.HasSingularLimits) {r : S} {i : ℕ} (hi₁ : 1 ≤ i)
     (hin : i < F.ncut r) (hr : IsRegularCell (σ ⁻¹' {r})) :
     IsRegularCell (((↑) : F.total → B × ℝ) '' (F.tot ⁻¹' {(r, 2 * i)})) := by
@@ -487,7 +487,7 @@ theorem isRegularCell_reg (hL : F.HasSingularLimits) {r : S} {i : ℕ} (hi₁ : 
       obtain ⟨hc₁, hc₂⟩ := hcutx x hxb
       exact ⟨(hball x).2 hxb, lt_of_eq_of_lt hc₁.symm h₁, lt_of_lt_of_eq h₂ hc₂⟩
 
-/-- **Cellularity lifts, closed case** (DD Lemma 4.1.64; arXiv Prop 4.43): over a base whose
+/-- **Cellularity lifts, closed case** (DD Prop 4.43): over a base whose
 strata are regular cells, every stratum of a closed 1-mesh bundle is a regular cell. -/
 theorem IsClosedBundle.isRegularCell (hF : F.IsClosedBundle)
     (hB : ∀ r, (σ ⁻¹' {r}).Nonempty → IsRegularCell (σ ⁻¹' {r})) {t : S × ℕ}
@@ -513,8 +513,8 @@ theorem IsClosedBundle.isRegularCell (hF : F.IsClosedBundle)
     rw [this] at hr
     exact isRegularCell_reg hL h₁ (by rw [← hq']; exact h₂) hr
 
-/-- **Cellularity lifts, with singular limits** (DD Lemma 4.1.64 for bundles with singular
-limits, in particular open bundles with singular limits; arXiv Prop 4.43): over a base whose
+/-- **Cellularity lifts, with singular limits** (DD Prop 4.43 and Rmk 4.44, for bundles with
+singular limits, in particular open bundles with singular limits): over a base whose
 strata are regular cells, every stratum of a 1-mesh bundle with singular limits is a regular cell,
 and it is a stratum of the compactification. -/
 theorem IsBundle.isRegularCell (hF : F.IsBundle) (hL : F.HasSingularLimits)

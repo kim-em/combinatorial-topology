@@ -4,32 +4,33 @@ public import FCT.Geometry.FramedComplex
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
-# Framed elementary collapses and collapsible framings
+# Framed edge contractions and combinatorially flat framings
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §1.2.  An elementary collapse of a
-simplicial complex contracts an admissible `1`-simplex, one whose link is the intersection of the
-links of its ends (Term 1.2.24, 1.2.25).  A framed elementary collapse contracts a highest frame
-vector (Term 1.2.26, 1.2.28).  A framed complex is **framed collapsible**
-(Def 1.2.31) when either it is a point, or for its highest frame number `k` it admits a sequence of
-framed elementary `k`-collapses onto a framed collapsible complex of lower highest frame number,
-satisfying flow existence (every simplex of the collapsed complex lifts through every vertex over
-it) and flow uniqueness (at most one positive and at most one negative flow spacer over every
-simplex without highest frame vectors).
+Compare Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3.  DD defines
+flat framings (Def 1.168) by framed bounded realizations; this file sets up a combinatorial
+condition of our own in their place.  An edge contraction of a simplicial complex contracts a `1`-simplex
+satisfying the link condition, one whose link is the intersection of the links of its ends.  A framed
+edge contraction contracts a final frame vector (a `1`-simplex of top label).  A framed
+complex is **combinatorially flat** when either it is a point, or for its top frame label `k` it admits a sequence of
+framed `k`-contractions onto a combinatorially flat complex of lower top frame label,
+satisfying the lifting condition (every simplex of the contracted complex lifts through every vertex over
+it) and spacer uniqueness (at most one positive and at most one negative spacer over every
+simplex without final frame vectors).
 
-* `Framing.IsBelow`, `Framing.HasTop`: bounds on frame labels and the highest frame number.
-  A highest frame vector of a simplex is a spine vector (`Framing.succ_of_top`).
-* `OrdComplex.Admissible`: DD's admissibility, in the form `lk u ∩ lk w ⊆ lk (u w)` (the other
+* `Framing.IsBelow`, `Framing.HasTop`: bounds on frame labels and the top frame label.
+  A final frame vector of a simplex is a spine vector (`Framing.succ_of_top`).
+* `OrdComplex.LinkCond`: the link condition, in the form `lk u ∩ lk w ⊆ lk (u w)` (the other
   inclusion always holds).
-* `IsCollapse`, `IsFramedCollapse`: an elementary collapse of ordered complexes, a quotient map
-  identifying exactly the two ends of an admissible `1`-simplex, onto the complex of images of
-  simplices; framed when the `1`-simplex is a highest frame vector.
-* **`exists_isFramedCollapse`**: every admissible highest frame vector has a framed elementary
-  collapse; the ordering descends to the quotient.
-* **`IsFramedCollapse.existsUnique_framing`** (DD Lemma 1.2.29): there is a unique framing of the
-  quotient making the collapse a framed map.
-* `IsKCollapse`, `FlowExists`, `FlowUnique`, **`IsCollapsible`** (Def 1.2.31), and the full
-  subcategory `FlFrComplex n` of collapsible framed complexes (Notn 1.2.34).
-* Checks: a point, and the framed `1`-simplex, collapsing onto a point.
+* `IsContraction`, `IsFramedContraction`: an edge contraction of ordered complexes, a quotient map
+  identifying exactly the two ends of a `1`-simplex satisfying the link condition, onto the complex of images of
+  simplices; framed when the `1`-simplex is a final frame vector.
+* **`exists_isFramedContraction`**: every final frame vector satisfying the link condition has a framed edge
+  contraction; the ordering descends to the quotient.
+* **`IsFramedContraction.existsUnique_framing`**: there is a unique framing of the
+  quotient making the contraction a framed map.
+* `IsKContraction`, `LiftExists`, `SpacerUnique`, **`IsCombFlat`** (in place of DD's flatness, Def 1.168), and
+  the full subcategory `FlFrComplex n` of combinatorially flat framed complexes (compare DD Notn 1.169).
+* Checks: a point, and the framed `1`-simplex, contracting onto a point.
 -/
 
 @[expose] public section
@@ -74,10 +75,10 @@ lemma range_pair (u w : V) : Set.range ![u, w] = {u, w} := by
   simp only [Matrix.range_cons, Matrix.range_empty, Set.union_empty, Set.mem_union,
     Set.mem_singleton_iff, Set.mem_insert_iff]
 
-/-- An **admissible `1`-simplex** `u → w` (DD Term 1.2.24, the link of the `1`-simplex is the
+/-- A **`1`-simplex satisfying the link condition** `u → w` (the link of the `1`-simplex is the
 intersection of the links of its ends): a set of vertices avoiding `u` and `w`, which spans a
 simplex together with `u` and together with `w`, spans one together with both. -/
-def Admissible (u w : V) : Prop :=
+def LinkCond (u w : V) : Prop :=
   ∀ σ : Set V, u ∉ σ → w ∉ σ → K.IsFace (insert u σ) → K.IsFace (insert w σ) →
     K.IsFace (insert u (insert w σ))
 
@@ -90,10 +91,10 @@ variable {V : Type u} {W : Type v} {K : OrdComplex V} {n : ℕ} (F : Framing K n
 /-- Every frame label is at most `k`. -/
 def IsBelow (k : Fin n) : Prop := ∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]), F.lab h ≤ k
 
-/-- The **highest frame number** is `k`. -/
+/-- The **top frame label** is `k`. -/
 def HasTop (k : Fin n) : Prop := F.IsBelow k ∧ ∃ (a b : V) (h : K.IsSimplex ![a, b]), F.lab h = k
 
-/-- **A highest frame vector of a simplex is a spine vector.** -/
+/-- **A final frame vector of a simplex is a spine vector.** -/
 theorem succ_of_top {k : Fin n} (hk : F.IsBelow k) {m : ℕ} {x : Fin (m + 1) → V}
     (hx : K.IsSimplex x) {a b : Fin (m + 1)} (h : a < b)
     (e : F.lab (K.isSimplex_pair hx h) = k) : b.val = a.val + 1 := by
@@ -110,10 +111,10 @@ theorem succ_of_top {k : Fin n} (hk : F.IsBelow k) {m : ℕ} {x : Fin (m + 1) �
   have := congrArg Fin.val ((F.fr x hx).injective ((hall _ h₀).trans (hall _ h₁).symm))
   simp at this
 
-/-- Across a highest admissible `1`-simplex `u → w`, the vectors from `u` and from `w` to a third
+/-- Across a top-label `1`-simplex `u → w` satisfying the link condition, the vectors from `u` and from `w` to a third
 vertex have the same label. -/
 theorem lab_eq_of_top {k : Fin n} (hk : F.IsBelow k) {u w : V} (he : K.IsSimplex ![u, w])
-    (hl : F.lab he = k) (ha : K.Admissible u w) {c : V} (h₁ : K.IsSimplex ![u, c])
+    (hl : F.lab he = k) (ha : K.LinkCond u w) {c : V} (h₁ : K.IsSimplex ![u, c])
     (h₂ : K.IsSimplex ![w, c]) : F.lab h₁ = F.lab h₂ := by
   have hcu : u ∉ ({c} : Set V) := fun e => K.ne_of_isSimplex_pair h₁ e
   have hcw : w ∉ ({c} : Set V) := fun e => K.ne_of_isSimplex_pair h₂ e
@@ -131,10 +132,10 @@ theorem lab_eq_of_top {k : Fin n} (hk : F.IsBelow k) {u w : V} (he : K.IsSimplex
     F.lab_congr (K.isSimplex_pair hz l₂) hw hc, hl] at e
   exact e.trans (min_eq_right (hk _))
 
-/-- Across a highest admissible `1`-simplex `u → w`, the vectors to `u` and to `w` from a third
+/-- Across a top-label `1`-simplex `u → w` satisfying the link condition, the vectors to `u` and to `w` from a third
 vertex have the same label. -/
 theorem lab_eq_of_top' {k : Fin n} (hk : F.IsBelow k) {u w : V} (he : K.IsSimplex ![u, w])
-    (hl : F.lab he = k) (ha : K.Admissible u w) {c : V} (h₁ : K.IsSimplex ![c, u])
+    (hl : F.lab he = k) (ha : K.LinkCond u w) {c : V} (h₁ : K.IsSimplex ![c, u])
     (h₂ : K.IsSimplex ![c, w]) : F.lab h₁ = F.lab h₂ := by
   have hcu : u ∉ ({c} : Set V) := fun e => K.ne_of_isSimplex_pair h₁ e.symm
   have hcw : w ∉ ({c} : Set V) := fun e => K.ne_of_isSimplex_pair h₂ e.symm
@@ -156,32 +157,32 @@ theorem lab_eq_of_top' {k : Fin n} (hk : F.IsBelow k) {u w : V} (he : K.IsSimple
 
 end Framing
 
-/-! ### Elementary collapses -/
+/-! ### Edge contractions -/
 
 variable {V : Type u} {W : Type v} {n : ℕ}
 
-/-- An **elementary collapse** of ordered complexes: the quotient map `q : K → L` contracting an
-admissible `1`-simplex `u → w`, identifying exactly its two ends, onto the complex whose simplices
+/-- An **edge contraction** of ordered complexes: the quotient map `q : K → L` contracting a `1`-simplex
+satisfying the link condition `u → w`, identifying exactly its two ends, onto the complex whose simplices
 are the injective images of simplices of `K`. -/
-structure IsCollapse (K : OrdComplex V) (L : OrdComplex W) (q : V → W) (u w : V) : Prop where
+structure IsContraction (K : OrdComplex V) (L : OrdComplex W) (q : V → W) (u w : V) : Prop where
   edge : K.IsSimplex ![u, w]
-  admissible : K.Admissible u w
+  linkCond : K.LinkCond u w
   surjective : Function.Surjective q
   eq : q u = q w
   rel : ∀ ⦃a b : V⦄, q a = q b → a = b ∨ (a = u ∧ b = w) ∨ (a = w ∧ b = u)
   isSimplex_iff : ∀ {l : ℕ} (y : Fin (l + 1) → W),
     L.IsSimplex y ↔ Function.Injective y ∧ ∃ x, K.IsSimplex x ∧ q ∘ x = y
 
-/-- A **framed elementary collapse**: an elementary collapse of a highest frame vector. -/
-structure IsFramedCollapse {K : OrdComplex V} (F : Framing K n) (k : Fin n) (L : OrdComplex W)
-    (q : V → W) (u w : V) : Prop extends IsCollapse K L q u w where
+/-- A **framed edge contraction**: an edge contraction of a final frame vector. -/
+structure IsFramedContraction {K : OrdComplex V} (F : Framing K n) (k : Fin n) (L : OrdComplex W)
+    (q : V → W) (u w : V) : Prop extends IsContraction K L q u w where
   below : F.IsBelow k
   top : F.lab edge = k
 
-namespace IsFramedCollapse
+namespace IsFramedContraction
 
 variable {K : OrdComplex V} {F : Framing K n} {k : Fin n} {L : OrdComplex W} {q : V → W}
-  {u w : V} (hc : IsFramedCollapse F k L q u w)
+  {u w : V} (hc : IsFramedContraction F k L q u w)
 include hc
 
 lemma eq_of_ne_w {a b : V} (ha : a ≠ w) (hb : b ≠ w) (e : q a = q b) : a = b := by
@@ -190,7 +191,7 @@ lemma eq_of_ne_w {a b : V} (ha : a ≠ w) (hb : b ≠ w) (e : q a = q b) : a = b
   · exact absurd h.2 hb
   · exact absurd h.1 ha
 
-/-- In a simplex containing both ends of the collapsed vector they are adjacent, `u` first. -/
+/-- In a simplex containing both ends of the contracted vector they are adjacent, `u` first. -/
 lemma adjacent {m : ℕ} {x : Fin (m + 1) → V} (hx : K.IsSimplex x) {i j : Fin (m + 1)}
     (hi : x i = u) (hj : x j = w) : i < j ∧ j.val = i.val + 1 := by
   have hij : i < j := K.lt_of_isSimplex_pair hx (hi ▸ hj ▸ hc.edge) fun e =>
@@ -203,10 +204,10 @@ lemma adjacent {m : ℕ} {x : Fin (m + 1) → V} (hx : K.IsSimplex x) {i j : Fin
 theorem lab_eq {a b a' b' : V} (h : K.IsSimplex ![a, b]) (h' : K.IsSimplex ![a', b'])
     (ea : q a = q a') (eb : q b = q b') (hne : q a ≠ q b) : F.lab h = F.lab h' := by
   have T : ∀ {c : V} (h₁ : K.IsSimplex ![u, c]) (h₂ : K.IsSimplex ![w, c]), F.lab h₁ = F.lab h₂ :=
-    fun h₁ h₂ => F.lab_eq_of_top hc.below hc.edge hc.top hc.admissible h₁ h₂
+    fun h₁ h₂ => F.lab_eq_of_top hc.below hc.edge hc.top hc.linkCond h₁ h₂
   have T' : ∀ {c : V} (h₁ : K.IsSimplex ![c, u]) (h₂ : K.IsSimplex ![c, w]),
       F.lab h₁ = F.lab h₂ :=
-    fun h₁ h₂ => F.lab_eq_of_top' hc.below hc.edge hc.top hc.admissible h₁ h₂
+    fun h₁ h₂ => F.lab_eq_of_top' hc.below hc.edge hc.top hc.linkCond h₁ h₂
   rcases hc.rel ea with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     rcases hc.rel eb with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · rfl
@@ -217,7 +218,7 @@ theorem lab_eq {a b a' b' : V} (h : K.IsSimplex ![a, b]) (h' : K.IsSimplex ![a',
     | exact absurd rfl hne | exact absurd hc.eq hne | exact absurd hc.eq.symm hne
     | exact (T h' h).symm
 
-/-- **The collapse is a simplicial map.** -/
+/-- **The contraction is a simplicial map.** -/
 theorem isMap : K.IsMap L q := by
   intro m x hx
   by_cases hs : ∃ i j, x i = u ∧ x j = w
@@ -278,7 +279,7 @@ def framing : Framing L n where
       (hc.comp_lift _) ?_).trans (F.restrict _ _ f)
     rw [← Function.comp_assoc, hc.comp_lift hy]
 
-/-- The collapse is a framed map to the induced framing. -/
+/-- The contraction is a framed map to the induced framing. -/
 theorem isMap_framing : F.IsMap hc.framing q := by
   refine ⟨hc.isMap, fun m l x hx y hy s hs e => ?_⟩
   intro a b h
@@ -296,8 +297,8 @@ theorem isMap_framing : F.IsMap hc.framing q := by
     rw [hl]
     exact hyi.ne h'
 
-/-- **Framed elementary collapses are framed maps** (DD Lemma 1.2.29): there is a unique framing of
-the quotient for which the collapse is a framed map. -/
+/-- **Framed edge contractions are framed maps**: there is a unique framing of
+the quotient for which the contraction is a framed map. -/
 theorem existsUnique_framing : ∃! G : Framing L n, F.IsMap G q := by
   refine ⟨hc.framing, hc.isMap_framing, fun G hG => G.ext' fun y hy => ?_⟩
   have hl := hc.comp_lift hy
@@ -308,9 +309,9 @@ theorem existsUnique_framing : ∃! G : Framing L n, F.IsMap G q := by
   · rw [← EmbFrame.label_spine, ← EmbFrame.label_spine]
     exact h
 
-end IsFramedCollapse
+end IsFramedContraction
 
-/-! ### Existence of framed elementary collapses -/
+/-! ### Existence of framed edge contractions -/
 
 namespace OrdComplex
 
@@ -374,7 +375,7 @@ lemma range_subset_of_not_cross {m : ℕ} {x x' : Fin (m + 1) → V}
   · exact absurd ⟨⟨i, h'⟩, ⟨j, h⟩⟩ h₁
 
 variable (F : Framing K n) {k : Fin n} (hk : F.IsBelow k) (he : K.IsSimplex ![u, w])
-  (hl : F.lab he = k) (ha : K.Admissible u w)
+  (hl : F.lab he = k) (ha : K.LinkCond u w)
 include hk hl ha
 
 /-- Two lifts of simplices with the same image, one through `u` and the other through `w`, have
@@ -452,12 +453,12 @@ lemma eq_of_cross {m : ℕ} {x x' : Fin (m + 1) → V} (hx : K.IsSimplex x) (hx'
 
 end Contract
 
-/-- **Every admissible highest frame vector has a framed elementary collapse**: the ordering of the
+/-- **Every final frame vector satisfying the link condition has a framed edge contraction**: the ordering of the
 complex descends to the quotient. -/
-theorem exists_isFramedCollapse {K : OrdComplex V} (F : Framing K n) {k : Fin n} (hk : F.IsBelow k)
-    {u w : V} (he : K.IsSimplex ![u, w]) (hl : F.lab he = k) (ha : K.Admissible u w) :
+theorem exists_isFramedContraction {K : OrdComplex V} (F : Framing K n) {k : Fin n} (hk : F.IsBelow k)
+    {u w : V} (he : K.IsSimplex ![u, w]) (hl : F.lab he = k) (ha : K.LinkCond u w) :
     ∃ (L : OrdComplex {v : V // v ≠ w}) (q : V → {v : V // v ≠ w}),
-      IsFramedCollapse F k L q u w := by
+      IsFramedContraction F k L q u w := by
   have huw := K.ne_of_isSimplex_pair he
   let q := OrdComplex.contract huw
   refine ⟨{
@@ -479,7 +480,7 @@ theorem exists_isFramedCollapse {K : OrdComplex V} (F : Framing K n) {k : Fin n}
         (Contract.range_subset_of_not_cross huw hr.symm.subset (fun h => h₂ ⟨h.2, h.1⟩)
           (fun h => h₁ ⟨h.2, h.1⟩)))] }, q,
     { edge := he
-      admissible := ha
+      linkCond := ha
       surjective := fun v => ⟨v.1, OrdComplex.contract_of_ne huw v.2⟩
       eq := Contract.eq_u_w huw
       rel := fun _ _ e => OrdComplex.contract_rel huw e
@@ -487,75 +488,76 @@ theorem exists_isFramedCollapse {K : OrdComplex V} (F : Framing K n) {k : Fin n}
       below := hk
       top := hl }⟩
 
-/-! ### Framed collapsibility -/
+/-! ### Framed combinatorial flatness -/
 
-/-- A **framed `k`-collapse**: a finite sequence of framed elementary `k`-collapses, each target
+/-- A **framed `k`-contraction**: a finite sequence of framed `k`-contractions, each target
 carrying the induced framing. -/
-inductive IsKCollapse {n : ℕ} (k : Fin n) : {V W : Type u} → {K : OrdComplex V} →
+inductive IsKContraction {n : ℕ} (k : Fin n) : {V W : Type u} → {K : OrdComplex V} →
     Framing K n → {L : OrdComplex W} → Framing L n → (V → W) → Prop
-  | refl {V : Type u} {K : OrdComplex V} (F : Framing K n) : IsKCollapse k F F id
+  | refl {V : Type u} {K : OrdComplex V} (F : Framing K n) : IsKContraction k F F id
   | cons {V U W : Type u} {K : OrdComplex V} {M : OrdComplex U} {L : OrdComplex W}
       {F : Framing K n} {H : Framing M n} {G : Framing L n} {q : V → U} {r : U → W} {u w : V} :
-      IsFramedCollapse F k M q u w → F.IsMap H q → IsKCollapse k H G r →
-      IsKCollapse k F G (r ∘ q)
+      IsFramedContraction F k M q u w → F.IsMap H q → IsKContraction k H G r →
+      IsKContraction k F G (r ∘ q)
 
-/-- A framed `k`-collapse is a framed map. -/
-theorem IsKCollapse.isMap {n : ℕ} {k : Fin n} {V W : Type u} {K : OrdComplex V} {F : Framing K n}
-    {L : OrdComplex W} {G : Framing L n} {q : V → W} (h : IsKCollapse k F G q) : F.IsMap G q := by
+/-- A framed `k`-contraction is a framed map. -/
+theorem IsKContraction.isMap {n : ℕ} {k : Fin n} {V W : Type u} {K : OrdComplex V} {F : Framing K n}
+    {L : OrdComplex W} {G : Framing L n} {q : V → W} (h : IsKContraction k F G q) : F.IsMap G q := by
   induction h with
   | refl F => exact F.isMap_id
   | cons _ hH _ ih => exact hH.comp _ ih
 
-/-- **Flow existence**: every simplex of the collapsed complex has a lift, a flow section, through
+/-- **The lifting condition**: every simplex of the contracted complex has a lift, a lifting section, through
 every vertex over it. -/
-def FlowExists {K : OrdComplex V} {L : OrdComplex W} (q : V → W) : Prop :=
+def LiftExists {K : OrdComplex V} {L : OrdComplex W} (q : V → W) : Prop :=
   ∀ ⦃m : ℕ⦄ ⦃y : Fin (m + 1) → W⦄, L.IsSimplex y → ∀ a : V, q a ∈ Set.range y →
     ∃ x : Fin (m + 1) → V, K.IsSimplex x ∧ q ∘ x = y ∧ a ∈ Set.range x
 
-/-- A **positive flow spacer** of `y`: a simplex extending `y` by one vertex, joined to a vertex of
+/-- A **positive spacer** of `y`: a simplex extending `y` by one vertex, joined to a vertex of
 `y` by a frame `k`-vector out of `y`. -/
 def IsPosSpacer {K : OrdComplex V} (F : Framing K n) (k : Fin n) {m : ℕ} (y : Fin (m + 1) → V)
     (z : Fin (m + 2) → V) : Prop :=
   ∃ hz : K.IsSimplex z, Set.range y ⊆ Set.range z ∧ ∃ (i j : Fin (m + 2)) (h : i < j),
     z i ∈ Set.range y ∧ z j ∉ Set.range y ∧ (F.fr z hz).label h = k
 
-/-- A **negative flow spacer** of `y`: a simplex extending `y` by one vertex, joined to a vertex of
+/-- A **negative spacer** of `y`: a simplex extending `y` by one vertex, joined to a vertex of
 `y` by a frame `k`-vector into `y`. -/
 def IsNegSpacer {K : OrdComplex V} (F : Framing K n) (k : Fin n) {m : ℕ} (y : Fin (m + 1) → V)
     (z : Fin (m + 2) → V) : Prop :=
   ∃ hz : K.IsSimplex z, Set.range y ⊆ Set.range z ∧ ∃ (i j : Fin (m + 2)) (h : i < j),
     z i ∉ Set.range y ∧ z j ∈ Set.range y ∧ (F.fr z hz).label h = k
 
-/-- **Flow uniqueness**: a simplex without frame `k`-vectors has at most one positive and at most
-one negative flow spacer. -/
-def FlowUnique {K : OrdComplex V} (F : Framing K n) (k : Fin n) : Prop :=
+/-- **Spacer uniqueness**: a simplex without frame `k`-vectors has at most one positive and at most
+one negative spacer. -/
+def SpacerUnique {K : OrdComplex V} (F : Framing K n) (k : Fin n) : Prop :=
   ∀ ⦃m : ℕ⦄ ⦃y : Fin (m + 1) → V⦄ (hy : K.IsSimplex y),
     (∀ ⦃a b : Fin (m + 1)⦄ (h : a < b), (F.fr y hy).label h ≠ k) →
     (∀ z z', IsPosSpacer F k y z → IsPosSpacer F k y z' → z = z') ∧
     (∀ z z', IsNegSpacer F k y z → IsNegSpacer F k y z' → z = z')
 
-/-- **Framed collapsible complexes** (DD Def 1.2.31): a point, or, for the highest frame number
-`k`, a framed `k`-collapse onto a framed collapsible complex all of whose labels are below `k`,
-with flow existence and flow uniqueness. -/
-inductive IsCollapsible {n : ℕ} : {V : Type u} → {K : OrdComplex V} → Framing K n → Prop
+/-- **Combinatorially flat complexes** (our combinatorial counterpart of DD's flat framings,
+Def 1.168): a point, or, for the top frame label
+`k`, a framed `k`-contraction onto a combinatorially flat complex all of whose labels are below `k`,
+with the lifting condition and spacer uniqueness. -/
+inductive IsCombFlat {n : ℕ} : {V : Type u} → {K : OrdComplex V} → Framing K n → Prop
   | point {V : Type u} {K : OrdComplex V} (F : Framing K n) (h : Subsingleton V)
-      (h' : Nonempty V) : IsCollapsible F
+      (h' : Nonempty V) : IsCombFlat F
   | step {V W : Type u} {K : OrdComplex V} {L : OrdComplex W} (F : Framing K n)
-      (G : Framing L n) (q : V → W) (k : Fin n) : F.HasTop k → IsKCollapse k F G q →
-      (∀ ⦃a b : W⦄ (h : L.IsSimplex ![a, b]), G.lab h < k) → IsCollapsible G →
-      FlowExists (K := K) (L := L) q → FlowUnique F k → IsCollapsible F
+      (G : Framing L n) (q : V → W) (k : Fin n) : F.HasTop k → IsKContraction k F G q →
+      (∀ ⦃a b : W⦄ (h : L.IsSimplex ![a, b]), G.lab h < k) → IsCombFlat G →
+      LiftExists (K := K) (L := L) q → SpacerUnique F k → IsCombFlat F
 
 open CategoryTheory
 
-/-- **The category of collapsible `n`-framed simplicial complexes** (DD Notn 1.2.34), a full
+/-- **The category of combinatorially flat `n`-framed simplicial complexes** (compare DD Notn 1.169), a full
 subcategory of framed simplicial complexes. -/
 abbrev FlFrComplex (n : ℕ) : Type (u + 1) :=
-  ObjectProperty.FullSubcategory fun X : FrComplex.{u} n => IsCollapsible X.F
+  ObjectProperty.FullSubcategory fun X : FrComplex.{u} n => IsCombFlat X.F
 
 /-! ### Checks -/
 
-/-- A point is collapsible. -/
-example (n : ℕ) (F : Framing (OrdComplex.nerve PUnit.{u + 1}) n) : IsCollapsible F :=
+/-- A point is combinatorially flat. -/
+example (n : ℕ) (F : Framing (OrdComplex.nerve PUnit.{u + 1}) n) : IsCombFlat F :=
   .point F inferInstance inferInstance
 
 namespace Tests
@@ -570,13 +572,13 @@ def intervalFraming : Framing (OrdComplex.nerve (Fin 2)) 1 where
 
 end Tests
 
-/-- **The framed `1`-simplex is collapsible**: one framed elementary collapse onto a point. -/
-example : IsCollapsible Tests.intervalFraming := by
+/-- **The framed `1`-simplex is combinatorially flat**: one framed edge contraction onto a point. -/
+example : IsCombFlat Tests.intervalFraming := by
   let F := Tests.intervalFraming
   have he : (OrdComplex.nerve (Fin 2)).IsSimplex ![0, 1] := fun a b h => by
     fin_cases a <;> fin_cases b <;> first | exact absurd h (by decide) | decide
   have hk : F.IsBelow 0 := fun _ _ _ => le_of_eq (Subsingleton.elim _ _)
-  have ha : (OrdComplex.nerve (Fin 2)).Admissible 0 1 := by
+  have ha : (OrdComplex.nerve (Fin 2)).LinkCond 0 1 := by
     intro σ h₀ h₁ _ _
     have : σ = ∅ := Set.eq_empty_of_forall_notMem fun v hv => by
       fin_cases v
@@ -584,7 +586,7 @@ example : IsCollapsible Tests.intervalFraming := by
       · exact h₁ hv
     subst this
     exact ⟨1, _, he, by rw [OrdComplex.range_pair]; simp⟩
-  obtain ⟨L, q, hc⟩ := exists_isFramedCollapse F hk he (Subsingleton.elim _ _) ha
+  obtain ⟨L, q, hc⟩ := exists_isFramedContraction F hk he (Subsingleton.elim _ _) ha
   have hsub : Subsingleton {v : Fin 2 // v ≠ 1} := ⟨fun a b => Subtype.ext (by
     have := a.2; have := b.2; omega)⟩
   refine .step F hc.framing (id ∘ q) 0 ⟨hk, 0, 1, he, Subsingleton.elim _ _⟩

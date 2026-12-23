@@ -6,10 +6,10 @@ public import FCT.Truss.Tower
 # Snoc towers: a top bundle over the total poset of a lower tower
 
 `Tower (n + 1) B` (`FCT.Truss.Tower`) puts the bundle over `B` first and recurses on its total
-poset (DD's upper truncation, Constr. 2.3.42).  The normalisation chapter of Wei's transfer thesis
+poset (DD's upper truncation, Def. 2.190).  The normalisation chapter of Wei's transfer thesis
 (Construction 2.41 to Thm. 2.45; `docs/ReferenceResults.md` row CN6) splits a tower the other way:
 a lower tower `T_(≤m)` together with a top bundle over its total poset `T_m` (DD's lower
-truncation, Constr. 2.3.43).  This file sets up that form natively and proves it equivalent to
+truncation, Def. 2.191).  This file sets up that form natively and proves it equivalent to
 `Tower`.
 
 ## Main declarations
@@ -20,7 +20,7 @@ truncation, Constr. 2.3.43).  This file sets up that form natively and proves it
   Because the top total poset is an index, no mutual or package recursion is needed (compare
   Wei's `nTowerPkg`).
 * `STower.cons`, `STower.uncons`, `STower.uncons_cons`, `STower.cons_uncons`: putting a bundle
-  under a snoc tower and splitting off the bottom bundle (the regrouping of DD Constr. 2.3.43; Wei
+  under a snoc tower and splitting off the bottom bundle (the regrouping of DD Def. 2.191; Wei
   `NTruss/Regroup.lean` `towerRegroupEquiv`).
 * `Tower.toSnoc t : STower B n t.top`, `STower.toTower`, `STower.top_toTower`, and
   **`Tower.snocEquiv : Tower n B ≃ Σ F, STower B n F`**, whose first component is the top total
@@ -45,7 +45,7 @@ universe u u₁ v₁
 
 /-- An **`n`-truss bundle in snoc form** over `B` with top total poset `F`: for `n = 0` the base
 itself (`F = B`), and for `n + 1` an `n`-truss bundle over `B` with top total poset `E` followed
-by a 1-truss bundle `E ← F` (DD Def. 2.3.27, organized by lower truncation, Constr. 2.3.43). -/
+by a 1-truss bundle `E ← F` (DD Def. 2.180, organized by lower truncation, Def. 2.191). -/
 inductive STower (B : PartOrd.{u}) : ℕ → PartOrd.{u} → Type (u + 1)
   /-- The tower of height zero. -/
   | base : STower B 0 B

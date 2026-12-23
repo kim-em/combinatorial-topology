@@ -23,7 +23,7 @@ such that the singular maps of `O` are FCT's.  A shape is unique when it exists
 
 * `IsBordism.postcomp`: postcomposition with an isomorphism of 1-trusses preserves bordisms.
 * `Bundle.Shape.le_iff_openRel`: over an arrow of the base, the arrow-fibre bordism read in
-  coordinates is `openBordism` of the singular map (DD Lemma 2.1.53).
+  coordinates is `openBordism` of the singular map (DD Lemma 2.51).
 * `Bundle.Shape.totEquiv : Fin O.nV ≃ E`, the vertices of the total graph as elements of `E`.
 * **`Bundle.Shape.tot_le_iff`**: `tot v ≤ tot w` iff `w` is reachable from `v` along arrows of
   the total graph.  So the total graph presents the total poset: its arrows lie over `≤`, and

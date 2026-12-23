@@ -6,15 +6,15 @@ public import FCT.Realization.Functor
 # The equivalence of meshes and trusses, closed case: statement
 
 The closed case of the weak equivalence of meshes and trusses (Dorn–Douglas, *Framed
-combinatorial topology*, Thm 4.2.1, AMS numbering), in its 1-categorical shadow.
+combinatorial topology*, Thm 4.69, arXiv:2112.14700), in its 1-categorical shadow.
 
-* **`FCT.Mesh.isClosed_ETrs`**: the fundamental truss of a closed `n`-mesh is a closed `n`-truss.
+* **`FCT.Mesh.isClosed_ETrs`**: the entrance path truss of a closed `n`-mesh is a closed `n`-truss.
 * **`FCT.Mesh.MeshTrussEquivClosed`**: `ETrs` is essentially surjective (`ETrsEssSurjClosed`),
-  essentially injective (`ETrsEssInjClosed`, Prop 4.2.22) and full on singular maps
+  conservative (`ETrsConservClosed`, Prop 4.83) and full on singular maps
   (`ETrsFullClosed`) on closed `n`-meshes.
-* **`FCT.Mesh.etrsEssSurjClosed`**: essential surjectivity, by the mesh realization `CMsh`.
+* **`FCT.Mesh.etrsEssSurjClosed`**: essential surjectivity, by the classifying mesh `CMsh`.
 
-Essential injectivity and fullness are stated, not proved. The `∞`-categorical content of the
+Conservativity and fullness are stated, not proved. The `∞`-categorical content of the
 theorem (contractible fibres of the maps of mapping spaces) is not formalized.
 -/
 
@@ -31,7 +31,7 @@ namespace FCT.Truss
 universe u
 
 /-- A map of 1-truss bundles is **singular** if it sends singular elements to singular elements,
-that is, it does not raise dimensions (DD Def 2.1.17, fibrewise as in Term 2.1.88). -/
+that is, it does not raise dimensions (DD Def 2.16, fibrewise as in Term 2.64). -/
 def Bundle.HomOver.IsSingular {E E' F F' : Type u} [PartialOrder E] [PartialOrder E']
     [PartialOrder F] [PartialOrder F'] {p : Bundle E F} {p' : Bundle E' F'} {a : E →o E'}
     (c : p.HomOver p' a) : Prop :=
@@ -49,14 +49,14 @@ namespace FCT.Mesh
 
 universe u v
 
-/-! ### Fundamental trusses of closed meshes are closed -/
+/-! ### Entrance path trusses of closed meshes are closed -/
 
 namespace MeshFamily
 
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (IsEntrAntisymm σ)]
   {F : MeshFamily σ}
 
-/-- **The fibres of the fundamental truss bundle of a closed 1-mesh bundle are closed.** -/
+/-- **The fibres of the entrance path truss bundle of a closed 1-mesh bundle are closed.** -/
 theorem isClosed_fibStr (hF : F.IsClosedBundle) (x : FPos σ) : (F.fibStr x).IsClosed := by
   intro a ha
   obtain ⟨b, hb⟩ := x.2
@@ -75,7 +75,7 @@ theorem isClosed_fibStr (hF : F.IsClosedBundle) (x : FPos σ) : (F.fibStr x).IsC
 
 end MeshFamily
 
-/-- **The fundamental truss of a closed tower is closed.** -/
+/-- **The entrance path truss of a closed tower is closed.** -/
 theorem isClosed_ETrs : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hT : T.IsClosedTower) →
     (ETrs T hT).IsClosed
@@ -96,37 +96,37 @@ def MeshTower.Isomorphic {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v
 /-! ### The statement -/
 
 /-- **Essential surjectivity** of `ETrs` on closed `n`-meshes: every closed `n`-truss is the
-fundamental truss of a closed `n`-mesh. -/
+entrance path truss of a closed `n`-mesh. -/
 def ETrsEssSurjClosed (n : ℕ) : Prop :=
   ∀ T : Truss.Tower n (PartOrd.of PUnit.{1}), T.IsClosed →
     ∃ (M : NMesh n) (hM : M.IsClosedTower), Nonempty (Tower.Iso (ETrs M hM) T
       pointModel.{0, 0, 0}.fposIso)
 
-/-- **Essential injectivity** of `ETrs` on closed `n`-meshes (DD Prop 4.2.22 over the point):
-closed `n`-meshes with isomorphic fundamental trusses are isomorphic. -/
-def ETrsEssInjClosed (n : ℕ) : Prop :=
+/-- **Conservativity** of `ETrs` on closed `n`-meshes (DD Prop 4.83 over the point):
+closed `n`-meshes with isomorphic entrance path trusses are isomorphic. -/
+def ETrsConservClosed (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsClosedTower) (hM' : M'.IsClosedTower),
     Nonempty (Tower.Iso (ETrs M hM) (ETrs M' hM') (OrderIso.refl _)) → M.Isomorphic M'
 
 /-- **Fullness** of `ETrs` on closed `n`-meshes and singular maps: every singular map of the
-fundamental trusses is the fundamental truss map of a map of meshes. This is the `π₀`-part of
+entrance path trusses is the entrance path truss map of a map of meshes. This is the `π₀`-part of
 weak faithfulness (DD §4.2.3); the contractibility of the fibres of the map of mapping spaces is
 not formalized. -/
 def ETrsFullClosed (n : ℕ) : Prop :=
   ∀ (M M' : NMesh n) (hM : M.IsClosedTower) (hM' : M'.IsClosedTower)
-    (c : (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-      (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id), c.IsSingular →
+    (c : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+      (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id), c.IsSingular →
     ∃ h : M.Hom M' (StratMap.id pointStrat), ETrsGen.map _ _ h = c
 
-/-- **The weak equivalence of meshes and trusses, closed case** (DD Thm 4.2.1), in its
-`1`-categorical shadow: the fundamental truss functor from closed `n`-meshes to closed `n`-trusses
-(`isClosed_ETrs`, `ETrsGen.map_id`, `ETrsGen.map_comp`) is essentially surjective, essentially
-injective, and full on singular maps. -/
+/-- **The weak equivalence of meshes and trusses, closed case** (DD Thm 4.69), in its
+`1`-categorical shadow: the entrance path truss functor from closed `n`-meshes to closed `n`-trusses
+(`isClosed_ETrs`, `ETrsGen.map_id`, `ETrsGen.map_comp`) is essentially surjective, conservative,
+and full on singular maps. -/
 def MeshTrussEquivClosed (n : ℕ) : Prop :=
-  ETrsEssSurjClosed n ∧ ETrsEssInjClosed n ∧ ETrsFullClosed n
+  ETrsEssSurjClosed n ∧ ETrsConservClosed n ∧ ETrsFullClosed n
 
-/-- **`ETrs` is essentially surjective on closed `n`-meshes**, by the mesh realization
-(DD Obs 4.2.62). -/
+/-- **`ETrs` is essentially surjective on closed `n`-meshes**, by the classifying mesh
+(DD Obs 4.108). -/
 theorem etrsEssSurjClosed (n : ℕ) : ETrsEssSurjClosed n := fun T hT ↦
   ⟨CMsh T hT, isClosedTower_CMsh T hT, ⟨etrsCMshIso T hT⟩⟩
 

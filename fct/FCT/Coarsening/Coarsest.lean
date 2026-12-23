@@ -6,9 +6,9 @@ public import FCT.Realization.Interval
 /-!
 # Coarsest refinements
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Term 5.2.21, Def 5.2.22
-(coarsest refining meshes), Thm 5.2.23 (existence, by mesh joins and finiteness) and the shape of
-Prop 5.2.25 (transport along isomorphisms); `docs/ReferenceResults.md` row DD10.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Def 5.26
+(coarsest refining meshes), Thm 5.27 (existence, by mesh joins and finiteness) and the shape of
+Lemma 5.29 (transport along isomorphisms); `docs/ReferenceResults.md` row DD10.
 
 ## The argument
 
@@ -21,7 +21,7 @@ of no larger size, so it is equal to it.  So the coarsest member exists, is uniq
 (**`isCoarsest_iff_size_le`**), and every other member is strictly more redundant
 (**`IsCoarsest.size_lt`**).  An order isomorphism carrying one class onto another carries the
 coarsest member to the coarsest member (**`IsCoarsest.map`**), which is the proof of
-Prop 5.2.25.
+Lemma 5.29.
 
 For stratifications, recorded as partitions (`Setoid X`), the join is the supremum
 (**`joinSetoid_eq_sup`**) and the size is the number of strata
@@ -30,8 +30,8 @@ is levelwise and the size is the total number of strata (**`exists_isCoarsest_pi
 
 ## Narrowing
 
-Here join closure is a hypothesis.  For closed `n`-meshes it is Key Lemma 5.2.13
-(`NMesh.exists_isJoinTower`), and Thm 5.2.23 for closed `n`-meshes is
+Here join closure is a hypothesis.  For closed `n`-meshes it is Key Lemma 5.20
+(`NMesh.exists_isJoinTower`), and Thm 5.27 for closed `n`-meshes is
 `NMesh.exists_coarsest_closedMesh` (FCT/Coarsening/CoarsestMesh.lean).
 -/
 
@@ -49,7 +49,7 @@ section Order
 
 variable {α β : Type*} [PartialOrder α] [PartialOrder β]
 
-/-- `m` is **the coarsest member** of `C` (DD Def 5.2.22): it lies in `C`, and every member of
+/-- `m` is **the coarsest member** of `C` (DD Def 5.26): it lies in `C`, and every member of
 `C` refines it. -/
 structure IsCoarsest (C : Set α) (m : α) : Prop where
   mem : m ∈ C
@@ -64,7 +64,7 @@ def IsStrictAnti (C : Set α) (size : α → ℕ) : Prop :=
 
 variable {C : Set α} {size : α → ℕ}
 
-/-- **The coarsest member is unique** (DD after Def 5.2.22). -/
+/-- **The coarsest member is unique** (DD after Def 5.26). -/
 theorem IsCoarsest.unique {m m' : α} (h : IsCoarsest C m) (h' : IsCoarsest C m') : m = m' :=
   le_antisymm (h'.le m h.mem) (h.le m' h'.mem)
 
@@ -77,7 +77,7 @@ theorem isCoarsest_of_size_le (hC : IsJoinClosed C) (hs : IsStrictAnti C size) {
   · exact absurd (hmin c hc) (not_le.2 (hs m hm c hc hlt))
   · exact hbc
 
-/-- **Coarsest refinements exist** (DD Thm 5.2.23, from join stability and finiteness). -/
+/-- **Coarsest refinements exist** (DD Thm 5.27, from join stability and finiteness). -/
 theorem exists_isCoarsest (hC : IsJoinClosed C) (hs : IsStrictAnti C size) (hne : C.Nonempty) :
     ∃ m, IsCoarsest C m := by
   classical
@@ -100,14 +100,14 @@ theorem isCoarsest_iff_size_le (hC : IsJoinClosed C) (hs : IsStrictAnti C size) 
   · exact le_rfl
   · exact (h.size_lt hs hb hne).le
 
-/-- **Transport** (the proof of DD Prop 5.2.25): an order isomorphism carries the coarsest member
+/-- **Transport** (the proof of DD Lemma 5.29): an order isomorphism carries the coarsest member
 of a class to the coarsest member of the image class. -/
 theorem IsCoarsest.map {m : α} (h : IsCoarsest C m) (e : α ≃o β) : IsCoarsest (e '' C) (e m) :=
   ⟨mem_image_of_mem e h.mem, by
     rintro _ ⟨b, hb, rfl⟩
     exact e.le_iff_le.2 (h.le b hb)⟩
 
-/-- Transport, in the form of Prop 5.2.25: if `e` carries `C` onto `D`, it carries the coarsest
+/-- Transport, in the form of Lemma 5.29: if `e` carries `C` onto `D`, it carries the coarsest
 member of `C` to that of `D`. -/
 theorem IsCoarsest.map_eq {D : Set β} {m : α} {m' : β} (h : IsCoarsest C m)
     (h' : IsCoarsest D m') (e : α ≃o β) (he : e '' C = D) : e m = m' :=
@@ -159,7 +159,7 @@ theorem Setoid.card_quotient_lt_of_lt {r s : Setoid X} [Finite (Quotient r)] (h 
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   exact Fintype.card_lt_of_surjective_not_injective f hsurj hninj
 
-/-- **Coarsest stratifications in a join-closed class of finite stratifications** (DD Thm 5.2.23
+/-- **Coarsest stratifications in a join-closed class of finite stratifications** (DD Thm 5.27
 for one level): the class has a unique coarsest member, which has the fewest strata. -/
 theorem exists_isCoarsest_setoid {C : Set (Setoid X)} (hfin : ∀ r ∈ C, Finite (Quotient r))
     (hC : ∀ r ∈ C, ∀ s ∈ C, r ⊔ s ∈ C) (hne : C.Nonempty) :
@@ -205,7 +205,7 @@ theorem totalCard_lt_of_lt {r s : ∀ i, Setoid (X i)} (hfin : ∀ i, Finite (Qu
   · have := hfin i
     exact Setoid.card_quotient_lt_of_lt hi
 
-/-- **Coarsest refining towers** (DD Thm 5.2.23, given join stability): a class of towers of
+/-- **Coarsest refining towers** (DD Thm 5.27, given join stability): a class of towers of
 finite stratifications closed under levelwise joins has a unique coarsest member, which is the
 member with the fewest strata in total, and every other member has strictly more. -/
 theorem exists_isCoarsest_pi {C : Set (∀ i, Setoid (X i))}
@@ -219,7 +219,7 @@ theorem exists_isCoarsest_pi {C : Set (∀ i, Setoid (X i))}
 
 end Tower
 
-/-! ### Coarsest refining 1-meshes (Thm 5.2.23 for `n = 1`) -/
+/-! ### Coarsest refining 1-meshes (Thm 5.27 for `n = 1`) -/
 
 section Mesh1
 
@@ -266,8 +266,8 @@ variable (Z : Set ℝ)
 def meshSetoid (F : MeshFamily pointStrat.{0, 0}) : Setoid Z :=
   Setoid.ker fun y : Z ↦ F.height PUnit.unit y
 
-/-- The partitions of `Z` given by **1-meshes with support `Z` refining `f`** (DD Term 5.2.21
-and Def 5.2.22 for `n = 1`). -/
+/-- The partitions of `Z` given by **1-meshes with support `Z` refining `f`** (DD Def 5.26
+for `n = 1`). -/
 def refiningMeshes {I : Type*} (f : Z → I) : Set (Setoid Z) :=
   {r | ∃ F : MeshFamily pointStrat.{0, 0}, F.supp PUnit.unit = Z ∧ r = meshSetoid Z F ∧
     r ≤ Setoid.ker f}
@@ -283,7 +283,7 @@ lemma finite_meshSetoid (F : MeshFamily pointStrat.{0, 0}) :
   have := hfin.to_subtype
   exact Finite.of_equiv _ (Setoid.quotientKerEquivRange _).symm
 
-/-- **The join of two refining 1-meshes is a refining 1-mesh** (DD Key Lemma 5.2.13 for `n = 1`:
+/-- **The join of two refining 1-meshes is a refining 1-mesh** (DD Key Lemma 5.20 for `n = 1`:
 the base is a point, so the join family is a 1-mesh over it). -/
 theorem meshSetoid_sup {F F' : MeshFamily pointStrat.{0, 0}} (hF : F.supp PUnit.unit = Z)
     (hF' : F'.supp PUnit.unit = Z) :
@@ -292,7 +292,7 @@ theorem meshSetoid_sup {F F' : MeshFamily pointStrat.{0, 0}} (hF : F.supp PUnit.
   have hs : ∀ b, F'.supp b = F.supp b := fun b ↦ by cases b; rw [hF, hF']
   have hfin : ∀ {T : Type} (τ : PUnit.{1} → T), (range τ).Finite := fun τ ↦
     (Set.finite_singleton (τ PUnit.unit)).subset (by rintro _ ⟨b, rfl⟩; cases b; rfl)
-  have hfc : ∀ {T : Type} (τ : PUnit.{1} → T), IsFrontierConstructible τ := by
+  have hfc : ∀ {T : Type} (τ : PUnit.{1} → T), IsBoundaryConstructible τ := by
     rintro T τ r s ⟨x, hcl, -⟩ y -
     rwa [Subsingleton.elim y x]
   set J' := MeshJoin.bundleFamily hs F.isBundle_pointStrat F.hasSingularLimits_pointStrat
@@ -332,7 +332,7 @@ theorem meshSetoid_sup {F F' : MeshFamily pointStrat.{0, 0}} (hF : F.supp PUnit.
       exact ⟨fun h ↦ Prod.ext (by simp [MeshFamily.lab]) h, fun h ↦ congrArg Prod.snd h⟩
     rw [h₁, h₂, h₃, MeshJoin.T, ker_join, hc, hc, hc, OrderIso.map_sup]
 
-/-- **Coarsest refining 1-meshes** (DD Thm 5.2.23 for `n = 1`, with Def 5.2.22): if a
+/-- **Coarsest refining 1-meshes** (DD Thm 5.27 for `n = 1`, with Def 5.26): if a
 stratification `f` of `Z ⊆ ℝ` has a refining 1-mesh, it has a unique coarsest one, and every
 other refining 1-mesh has strictly more strata. -/
 theorem exists_coarsest_mesh1 {I : Type*} (f : Z → I) (hne : (refiningMeshes Z f).Nonempty) :

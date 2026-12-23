@@ -4,36 +4,36 @@ public import FCT.Geometry.CellBlocks
 public import FCT.Geometry.FramedCellMaps
 
 /-!
-# The gradient framing of the integral truss
+# The gradient framing of the truss translation
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.1 and §3.3.  The integral
-truss block of a collapsible framed regular cell (Constr 3.3.27, `FrCellComplex.exists_isBlock`)
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Ch. 3 and §3.2.  The translated
+truss block of a combinatorially flat framed regular cell (Constr 3.30, `FrCellComplex.exists_isBlock`)
 recovers the framing: along the order isomorphism of total posets, the ordered nerve of the block
 (chains ordered by the lexicographic frame order) is the ordered complex of the cell, and the
 gradient framing of the block has the labels of the framing of the cell.  This is the framing half
-of Thm 3.1.1 on objects.
+of Thm 3.1 on objects.
 
 The ordering is forced: in a tower of linear steps, a `1`-simplex inside a fibre goes up in height
 (`IsLinearStep.edge`), and one across fibres has the orientation of its image (the step is an
-ordered simplicial map), which is the lexicographic order of the integral truss.
+ordered simplicial map), which is the lexicographic order of the truss translation.
 
 * `FrCellComplex.cellBundle_fibLT_iff`: the fibre frame order of the bundle of a step is the
   height order.
-* **`FrCellComplex.IsCellTower.exists_framedTruss`**: the integral truss of a tower of framed
+* **`FrCellComplex.IsCellTower.exists_framedTruss`**: the truss translation of a tower of framed
   regular cells, with its edge orientations and labels.
-* **`FrCellComplex.exists_framedTruss`**: for a nonempty collapsible framed regular cell complex,
-  an integral closed truss with the same ordered complex and labels (DD Thm 3.1.2 on objects).
-* **`FrCellComplex.exists_framedBlock`**: for a collapsible framed regular cell with bottom, an
-  integral block and an order isomorphism `e` with `T.cplx.IsSimplex x ↔ C.K.IsSimplex (e ∘ x)`,
+* **`FrCellComplex.exists_framedTruss`**: for a nonempty combinatorially flat framed regular cell complex,
+  a closed truss translation with the same ordered complex and labels (DD Thm 3.2 on objects, for combinatorially flat complexes).
+* **`FrCellComplex.exists_framedBlock`**: for a combinatorially flat framed regular cell with bottom, an
+  translated block and an order isomorphism `e` with `T.cplx.IsSimplex x ↔ C.K.IsSimplex (e ∘ x)`,
   under which the gradient framing of the block and the framing of the cell have the same labels.
-* `FrCellComplex.isAxelMap_of_orderIso`: an order isomorphism identifying the ordered complexes
-  and the labels is an axel map.
-* `FrCellComplex.IsCell.isCollapsible`: a framed regular cell is collapsible.
-* **`FrCellComplex.exists_iso_gradCell`** (Thm 3.1.1, essential surjectivity): every framed
-  regular cell is isomorphic, in the category of framed regular cell complexes and axel maps, to
-  the gradient cell of a truss block.
-* **`FrCellComplex.exists_iso_gradCell_of_isCollapsible`** (Thm 3.1.2, essential surjectivity):
-  every collapsible framed regular cell complex is isomorphic to the gradient complex of a closed
+* `FrCellComplex.isFinalVecMap_of_orderIso`: an order isomorphism identifying the ordered complexes
+  and the labels is a final-vector map.
+* `FrCellComplex.IsCell.isCombFlat`: a framed regular cell is combinatorially flat.
+* **`FrCellComplex.exists_iso_gradCell`** (Thm 3.1, essential surjectivity): every framed
+  regular cell is isomorphic, in the category of framed regular cell complexes and final-vector maps, to
+  the proframed complex translation of a truss block.
+* **`FrCellComplex.exists_iso_gradCell_of_isCombFlat`** (DD Thm 3.2 for combinatorially flat complexes, essential surjectivity):
+  every combinatorially flat framed regular cell complex is isomorphic to the gradient complex of a closed
   truss.
 -/
 
@@ -147,8 +147,8 @@ lemma isSimplex_of_cplx {m : ℕ} {B₀ : PartOrd.{u}} [Subsingleton B₀] {F : 
   have : e ∘ e.symm ∘ z = z := by funext; simp
   rw [this]; exact hz
 
-/-- **The integral truss of a tower of framed regular cells, with its framing** (DD Constr 3.3.27
-and Thm 3.1.1 on objects): a fibrewise closed truss over a point and an order isomorphism `e` of
+/-- **The truss translation of a tower of framed regular cells, with its framing** (DD Constr 3.30
+and Thm 3.1 on objects): a fibrewise closed truss over a point and an order isomorphism `e` of
 its total poset with `C.X`, under which comparable distinct elements are oriented in the
 lexicographic frame order exactly when they span a `1`-simplex of `C.K`, and the gradient framing
 has the labels of `C.F`. -/
@@ -242,11 +242,11 @@ theorem IsCellTower.exists_framedTruss : ∀ (n : ℕ) (C : FrCellComplex.{u} n)
       exact congrArg Fin.castSucc (B.F.lab_congr _ (show e (q.proj a) = p a from
         e.apply_symm_apply _) (show e (q.proj b) = p b from e.apply_symm_apply _))
 
-/-- **The integral truss recovers the framed complex** (DD Thm 3.1.2 on objects, with Constr
-3.3.27): a nonempty collapsible framed regular cell complex `C` has an integral closed truss `T`
+/-- **The truss translation recovers the framed complex** (DD Thm 3.2 on objects, for combinatorially flat complexes, with Constr
+3.30): a nonempty combinatorially flat framed regular cell complex `C` has a closed truss translation `T`
 over a point and an order isomorphism `e` of total posets that identifies the ordered nerve of `T`
 with `C.K`, and under which the gradient framing of `T` has the labels of `C.F`. -/
-theorem exists_framedTruss {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCollapsible)
+theorem exists_framedTruss {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCombFlat)
     (hne : Nonempty C.X) :
     ∃ (F : PartOrd.{u}) (T : STower (PartOrd.of PUnit.{u + 1}) n F) (hT : T.IsFibClosed)
       (e : F ≃o C.X),
@@ -268,11 +268,11 @@ theorem exists_framedTruss {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCollaps
     · exact Or.inl (by simpa using e.symm.monotone h')
     · exact Or.inr (by simpa using e.symm.monotone h')
 
-/-- **The integral block recovers the framed cell** (DD Thm 3.1.1 on objects, with Constr 3.3.27):
-a collapsible framed regular cell `C` with bottom has an integral truss block `T` and an order
+/-- **The translated block recovers the framed regular cell** (DD Thm 3.1 on objects, with Constr 3.30):
+a combinatorially flat framed regular cell `C` with bottom has a translated truss block `T` and an order
 isomorphism `e` of total posets that identifies the ordered nerve of `T` with `C.K`, and under
 which the gradient framing of `T` has the labels of `C.F`. -/
-theorem exists_framedBlock {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCollapsible)
+theorem exists_framedBlock {n : ℕ} (C : FrCellComplex.{u} n) (hC : C.IsCombFlat)
     (hx₀ : ∃ x₀ : C.X, ∀ y, x₀ ≤ y) :
     ∃ (F : PartOrd.{u}) (T : STower (PartOrd.of PUnit.{u + 1}) n F) (hT : T.IsBlock)
       (e : F ≃o C.X),
@@ -306,8 +306,8 @@ variable {m : ℕ} {C D : FrCellComplex.{u} m} (e : C.X ≃o D.X)
     D.F.lab hab' = C.F.lab hab)
 include hK hlab
 
-/-- **An order isomorphism identifying ordered complexes and labels is an axel map.** -/
-theorem isAxelMap_of_orderIso : IsAxelMap (C := C) (D := D) e := by
+/-- **An order isomorphism identifying ordered complexes and labels is a final-vector map.** -/
+theorem isFinalVecMap_of_orderIso : IsFinalVecMap (C := C) (D := D) e := by
   refine ⟨isCellularMap_orderIso e, fun x => Or.inr fun a b hab hx => ?_⟩
   have hab' : D.K.IsSimplex ![e a, e b] := by
     have := (hK _).1 hab
@@ -325,10 +325,10 @@ theorem isAxelMap_of_orderIso : IsAxelMap (C := C) (D := D) e := by
     _ ≤ C.F.lab hab := hx.2.2.2 hcd' ((e.le_symm_apply).2 hc) ((e.le_symm_apply).2 hd)
     _ = D.F.lab hab' := (hlab hab hab').symm
 
-/-- The inverse of an order isomorphism identifying ordered complexes and labels is an axel
+/-- The inverse of an order isomorphism identifying ordered complexes and labels is a final-vector
 map. -/
-theorem isAxelMap_of_orderIso_symm : IsAxelMap (C := D) (D := C) e.symm := by
-  refine isAxelMap_of_orderIso e.symm (fun k y => ?_) (fun a b hab hab' => ?_)
+theorem isFinalVecMap_of_orderIso_symm : IsFinalVecMap (C := D) (D := C) e.symm := by
+  refine isFinalVecMap_of_orderIso e.symm (fun k y => ?_) (fun a b hab hab' => ?_)
   · rw [hK]
     have : (e : C.X → D.X) ∘ (e.symm ∘ y) = y := by funext; simp
     rw [this]
@@ -338,51 +338,51 @@ theorem isAxelMap_of_orderIso_symm : IsAxelMap (C := D) (D := C) e.symm := by
 
 end Iso
 
-/-- **A framed regular cell is collapsible**: its framing is the restriction to the closed cell
+/-- **A framed regular cell is combinatorially flat**: its framing is the restriction to the closed cell
 at the bottom. -/
-theorem IsCell.isCollapsible {m : ℕ} {C : FrCellComplex.{u} m} (hC : C.IsCell) :
-    C.IsCollapsible := by
+theorem IsCell.isCombFlat {m : ℕ} {C : FrCellComplex.{u} m} (hC : C.IsCell) :
+    C.IsCombFlat := by
   obtain ⟨x₀, hx₀⟩ := hC
   let e : C.X ≃ Ici x₀ :=
     { toFun := fun y => ⟨y, hx₀ y⟩
       invFun := Subtype.val
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-  refine IsCollapsible.of_equiv e (fun _ => Iff.rfl) (fun a b hab hab' => ?_) (C.cell x₀)
+  refine IsCombFlat.of_equiv e (fun _ => Iff.rfl) (fun a b hab hab' => ?_) (C.cell x₀)
   rw [Framing.lab_induce _ _ hab' hab]
 
-/-- **Framed regular cells are gradient cells of truss blocks** (DD Thm 3.1.1, essential
-surjectivity of the cell gradient functor on blocks): every `n`-framed regular cell is
-isomorphic, by axel maps, to the gradient framed cell of an `n`-truss block over a point. -/
+/-- **Framed regular cells are proframed complex translations of truss blocks** (DD Thm 3.1, essential
+surjectivity of the proframed complex translation functor on blocks): every `n`-framed regular cell is
+isomorphic, by final-vector maps, to the gradient framed regular cell of an `n`-truss block over a point. -/
 theorem exists_iso_gradCell {m : ℕ} (C : FrCellComplex.{u} m) (hC : C.IsCell) :
     ∃ X : ClTruss.{u} m, (∃ x : X.F, ∀ y, x ≤ y) ∧ Nonempty ((ClTruss.gradCell m).obj X ≅ C) := by
-  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedBlock C hC.isCollapsible hC
+  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedBlock C hC.isCombFlat hC
   refine ⟨⟨F, T, hT.1⟩, hT.2, ⟨
-    { hom := ⟨e, isAxelMap_of_orderIso (C := T.toFrCellComplex hT.1) (D := C) e hK
+    { hom := ⟨e, isFinalVecMap_of_orderIso (C := T.toFrCellComplex hT.1) (D := C) e hK
         fun _ _ hab hab' => (hlab hab hab').symm⟩
-      inv := ⟨e.symm, isAxelMap_of_orderIso_symm (C := T.toFrCellComplex hT.1) (D := C) e hK
+      inv := ⟨e.symm, isFinalVecMap_of_orderIso_symm (C := T.toFrCellComplex hT.1) (D := C) e hK
         fun _ _ hab hab' => (hlab hab hab').symm⟩
       hom_inv_id := Subtype.ext (funext fun x => e.symm_apply_apply x)
       inv_hom_id := Subtype.ext (funext fun x => e.apply_symm_apply x) }⟩⟩
 
-/-- A collapsible framing has a vertex. -/
-theorem _root_.FCT.Geometry.IsCollapsible.nonempty {m : ℕ} {V : Type u} {K : OrdComplex V}
-    {F : Framing K m} (h : FCT.Geometry.IsCollapsible F) : Nonempty V := by
+/-- A combinatorially flat framing has a vertex. -/
+theorem _root_.FCT.Geometry.IsCombFlat.nonempty {m : ℕ} {V : Type u} {K : OrdComplex V}
+    {F : Framing K m} (h : FCT.Geometry.IsCombFlat F) : Nonempty V := by
   cases h with
   | point _ _ h' => exact h'
   | step _ _ _ _ ht => obtain ⟨a, -⟩ := ht.2; exact ⟨a⟩
 
-/-- **Collapsible framed regular cell complexes are gradient complexes of closed trusses** (DD
-Thm 3.1.2, essential surjectivity of the cell gradient functor onto collapsible complexes): every
-collapsible `n`-framed regular cell complex is isomorphic, by axel maps, to the gradient framed
+/-- **Combinatorially flat framed regular cell complexes are gradient complexes of closed trusses** (DD
+Thm 3.2 for combinatorially flat complexes, essential surjectivity of the proframed complex translation functor onto combinatorially flat complexes): every
+combinatorially flat `n`-framed regular cell complex is isomorphic, by final-vector maps, to the gradient framed
 cell complex of a closed `n`-truss over a point. -/
-theorem exists_iso_gradCell_of_isCollapsible {m : ℕ} (C : FrCellComplex.{u} m)
-    (hC : C.IsCollapsible) : ∃ X : ClTruss.{u} m, Nonempty ((ClTruss.gradCell m).obj X ≅ C) := by
-  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedTruss C hC (IsCollapsible.nonempty hC)
+theorem exists_iso_gradCell_of_isCombFlat {m : ℕ} (C : FrCellComplex.{u} m)
+    (hC : C.IsCombFlat) : ∃ X : ClTruss.{u} m, Nonempty ((ClTruss.gradCell m).obj X ≅ C) := by
+  obtain ⟨F, T, hT, e, hK, hlab⟩ := exists_framedTruss C hC (IsCombFlat.nonempty hC)
   refine ⟨⟨F, T, hT⟩, ⟨
-    { hom := ⟨e, isAxelMap_of_orderIso (C := T.toFrCellComplex hT) (D := C) e hK
+    { hom := ⟨e, isFinalVecMap_of_orderIso (C := T.toFrCellComplex hT) (D := C) e hK
         fun _ _ hab hab' => (hlab hab hab').symm⟩
-      inv := ⟨e.symm, isAxelMap_of_orderIso_symm (C := T.toFrCellComplex hT) (D := C) e hK
+      inv := ⟨e.symm, isFinalVecMap_of_orderIso_symm (C := T.toFrCellComplex hT) (D := C) e hK
         fun _ _ hab hab' => (hlab hab hab').symm⟩
       hom_inv_id := Subtype.ext (funext fun x => e.symm_apply_apply x)
       inv_hom_id := Subtype.ext (funext fun x => e.apply_symm_apply x) }⟩⟩

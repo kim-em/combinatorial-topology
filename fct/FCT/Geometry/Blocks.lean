@@ -7,16 +7,16 @@ public import Mathlib.Order.KrullDimension
 /-!
 # Truss blocks, braces, embedding braces and face blocks
 
-* **`STower.IsBlock`, `STower.IsMBlock`** (DD Def 2.3.74): a fibrewise closed tower whose total
+* **`STower.IsBlock`, `STower.IsMBlock`** (DD Def 2.225): a fibrewise closed tower whose total
   poset has an initial element, of depth `m` (`Order.coheight`).
-* **`STower.IsBrace`, `STower.IsMBrace`** (DD Def 2.3.101): a fibrewise open tower whose total
-  poset has a terminal element, of height `n - m` (`Order.height`; the AMS index convention).
-* **`STower.isBrace_localBraceOver`** (DD Constr 2.3.105): the embedding brace of `x` in an open
+* **`STower.IsBrace`, `STower.IsMBrace`** (DD Def 2.242): a fibrewise open tower whose total
+  poset has a terminal element, of height `n - m` (`Order.height`; DD indexes braces by the height `k = n - m` of the terminal element).
+* **`STower.isBrace_localBraceOver`** (DD Constr 2.243): the embedding brace of `x` in an open
   tower is the local brace `localBraceOver`, the tower of principal down-sets, with terminal
   element `x` of the same height as `x` (`height_localBraceOver_apex`).
-* `STower.dual` (DD Constr 2.3.53 on towers, levelwise `Bundle.dual`), exchanging fibrewise open
+* `STower.dual` (DD Def 2.206 on towers, levelwise `Bundle.dual`), exchanging fibrewise open
   and fibrewise closed (`isFibOpen_dual`, `isFibClosed_dual`).
-* **`STower.faceBlock`, `STower.isMBlock_faceBlock`** (DD Constr 2.3.82): the face block of `x`
+* **`STower.faceBlock`, `STower.isMBlock_faceBlock`** (DD Constr 2.230): the face block of `x`
   in a closed tower, built across duality as the dual of the embedding brace of `x` in the dual
   tower.  Its total poset is the upper closure of `x` (`faceBlockTopIso`), and it is an
   `m`-block for `m` the depth of `x`.
@@ -96,21 +96,22 @@ theorem isFibClosed_dual {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (hT : T.
 
 /-! ### Blocks and braces -/
 
-/-- A **truss block** (DD Def 2.3.74): a fibrewise closed tower whose total poset has an initial
+/-- A **truss block** (DD Def 2.225): a fibrewise closed tower whose total poset has an initial
 element. -/
 def IsBlock {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) : Prop :=
   T.IsFibClosed ∧ ∃ x : F, ∀ y, x ≤ y
 
-/-- An **`m`-block** (DD Def 2.3.74): the initial element has depth `m`. -/
+/-- An **`m`-block** (DD Def 2.225): the initial element has depth `m`. -/
 def IsMBlock {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (m : ℕ) : Prop :=
   T.IsFibClosed ∧ ∃ x : F, (∀ y, x ≤ y) ∧ Order.coheight x = m
 
-/-- A **truss brace** (DD Def 2.3.101): a fibrewise open tower whose total poset has a terminal
+/-- A **truss brace** (DD Def 2.242): a fibrewise open tower whose total poset has a terminal
 element. -/
 def IsBrace {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) : Prop :=
   T.IsFibOpen ∧ ∃ x : F, ∀ y, y ≤ x
 
-/-- An **`m`-brace** (DD Def 2.3.101, AMS convention): the terminal element has height `n - m`. -/
+/-- An **`m`-brace**: the terminal element has height `n - m`, so it is an `(n - m)`-brace in the
+indexing of DD Def 2.242. -/
 def IsMBrace {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (m : ℕ) : Prop :=
   T.IsFibOpen ∧ ∃ x : F, (∀ y, y ≤ x) ∧ Order.height x = (n - m : ℕ)
 
@@ -124,7 +125,7 @@ lemma IsMBrace.isBrace {n : ℕ} {F : PartOrd.{u}} {T : STower B n F} {m : ℕ} 
 
 /-! ### Embedding braces -/
 
-/-- **Embedding braces** (DD Constr 2.3.105): in a fibrewise open tower, the local brace of `x`
+/-- **Embedding braces** (DD Constr 2.243): in a fibrewise open tower, the local brace of `x`
 (the tower of principal down-sets of its projections) is a brace with terminal element `x`. -/
 theorem isBrace_localBraceOver {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (hT : T.IsFibOpen)
     (x : F) (b : B) (hb : T.proj x = b) : (T.localBraceOver x b hb).IsBrace :=
@@ -147,7 +148,7 @@ theorem isMBrace_localBraceOver {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (
 
 /-! ### Face blocks -/
 
-/-- **The face block** `T^{≥x}` (DD Constr 2.3.82), across duality: the dual of the embedding
+/-- **The face block** `T^{≥x}` (DD Constr 2.230), across duality: the dual of the embedding
 brace of `x` in the dual tower. -/
 def faceBlock {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (x : F) :=
   (T.dual.localBraceOver (toDual x) (toDual (T.proj x)) (T.proj_dual x)).dual
@@ -169,7 +170,7 @@ lemma faceBlockBot_le {F : PartOrd.{u}} (x : F) (y : (Set.Iic (toDual x) : Set F
     faceBlockBot x ≤ y :=
   (ofDual y).2
 
-/-- **Face blocks are blocks** (DD Constr 2.3.82). -/
+/-- **Face blocks are blocks** (DD Constr 2.230). -/
 theorem isBlock_faceBlock {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (hT : T.IsFibClosed)
     (x : F) : (T.faceBlock x).IsBlock :=
   ⟨isFibClosed_dual _ (isFibOpen_localBraceOver _ (isFibOpen_dual T hT) _ _ _),
@@ -184,7 +185,7 @@ theorem coheight_faceBlockBot {F : PartOrd.{u}} (x : F) :
     Order.coheight_bot_eq_krullDim
   exact WithBot.coe_injective (h₂.trans h₁.symm)
 
-/-- **The face block of `x` is an `m`-block for `m` the depth of `x`** (DD Constr 2.3.82). -/
+/-- **The face block of `x` is an `m`-block for `m` the depth of `x`** (DD Constr 2.230). -/
 theorem isMBlock_faceBlock {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (hT : T.IsFibClosed)
     (x : F) {m : ℕ} (hx : Order.coheight x = m) : (T.faceBlock x).IsMBlock m :=
   ⟨(isBlock_faceBlock T hT x).1, ⟨faceBlockBot x, faceBlockBot_le x,

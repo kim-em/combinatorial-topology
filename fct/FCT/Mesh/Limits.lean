@@ -8,9 +8,9 @@ public import Mathlib.Topology.Order.Compact
 /-!
 # Singular sections extend over closures
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Def 4.1.28; this is the
-"homeomorphic extension of singular sections over entrance closures" that the arXiv version used
-as its definition of constructibility (arXiv Def 4.30); `docs/ReferenceResults.md` row DD14.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Def 4.19 and Def 4.30: this
+is the "homeomorphic extension of singular sections over entrance closures" of DD's definition
+of constructibility (Def 4.30); `docs/ReferenceResults.md` row DD14.
 
 A family has **singular limits** (`MeshFamily.HasSingularLimits`) when each cut sheet over a base
 stratum `r` converges, at every point `b` of the closure of `r`, to a cut of the fibre over `b`.
@@ -25,7 +25,7 @@ and, the fibre being closed, in the total space.  So it lies in a stratum over `
 the sheet, and uniqueness of lifts makes that stratum the singular lift.
 
 `HasSingularLimits.exists_sing_lift`: in a family with singular limits, singular lifts of
-fundamental-poset arrows exist, step by step along chains of formal entrance paths.
+entrance path poset arrows exist, step by step along chains of formal entrance paths.
 -/
 
 @[expose] public section
@@ -171,7 +171,7 @@ theorem HasSingularLimits.graph_subset_total (hF : F.HasSingularLimits) {r : S} 
   exact F.cut_mem b hj
 
 /-- **Singular lifts exist** in a family with singular limits: from a singular stratum over `r`,
-every arrow `r → a` of the fundamental poset of the base lifts to an arrow into a singular
+every arrow `r → a` of the entrance path poset of the base lifts to an arrow into a singular
 stratum over `a`, step by step along its chain of formal entrance paths. -/
 theorem HasSingularLimits.exists_sing_lift (hF : F.HasSingularLimits) {r a : S}
     (h : Entr σ r a) (p : F.total) (hp : σ p.1.1 = r) (hsing : F.IsSing (F.tot p)) :

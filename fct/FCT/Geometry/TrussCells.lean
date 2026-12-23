@@ -1,15 +1,15 @@
 module
 
-public import FCT.Geometry.TrussCollapsible
+public import FCT.Geometry.TrussCombFlat
 
 /-!
 # Closed truss cells are framed regular cells
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §1.3 and §3.3.  The gradient cell
-functor (Constr 3.3.17) sends a closed truss over a point to a framed regular cell complex
-(Def 1.3.34): its top poset with the gradient framing.  Besides PL cellularity
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.3 and §3.2.  The proframed complex translation
+functor (Constr 3.33) sends a closed truss over a point to a framed regular cell complex
+(Def 1.251): its top poset with the gradient framing.  Besides PL cellularity
 (`STower.isPLCellular`) this needs the restriction of the gradient framing to every closed cell
-`Ici x` to be collapsible.  The restriction is again the gradient framing of a tower of linear
+`Ici x` to be combinatorially flat.  The restriction is again the gradient framing of a tower of linear
 steps, between the closed cells `Ici x` and `Ici (proj x)`.
 
 * `OrdComplex.isFace_induce`, `Framing.lab_induce`: faces and labels of full subcomplexes.
@@ -18,9 +18,9 @@ steps, between the closed cells `Ici x` and `Ici (proj x)`.
   the latter is convex in the fibres.
 * **`STower.isLinearStep_Ici`**: the top projection of a closed truss restricts to a linear step
   `Ici x → Ici (proj x)`.
-* **`STower.isCollapsible_induce_Ici`**: the gradient framing of a closed truss is collapsible on
+* **`STower.isCombFlat_induce_Ici`**: the gradient framing of a closed truss is combinatorially flat on
   every closed cell, and **`STower.toFrCellComplex`**: a fibrewise closed truss over a point is a
-  framed regular cell complex, collapsible (`STower.isCollapsible_toFrCellComplex`).
+  framed regular cell complex, combinatorially flat (`STower.isCombFlat_toFrCellComplex`).
 -/
 
 @[expose] public section
@@ -257,23 +257,23 @@ theorem isLinearStep_Ici {n : ℕ} {E F : PartOrd.{u}} (T : STower B n E) (p : B
       (b₂ := ⟨a', hpa'.trans hba.symm⟩) ha ha' ((Bundle.ht_le_iff _ _).1 h₁)
       ((Bundle.ht_le_iff _ _).1 h₂)
 
-/-- **The gradient framing of a closed truss is collapsible on every closed cell**: a framing of
+/-- **The gradient framing of a closed truss is combinatorially flat on every closed cell**: a framing of
 the full subcomplex on `Ici x` labelling every vector by its gradient label, relabelled along an
-order embedding, is collapsible. -/
-theorem isCollapsible_induce_Ici : {n : ℕ} → {F : PartOrd.{u}} → (T : STower B n F) →
+order embedding, is combinatorially flat. -/
+theorem isCombFlat_induce_Ici : {n : ℕ} → {F : PartOrd.{u}} → (T : STower B n F) →
     T.IsFibClosed → (x : F) → ∀ {N : ℕ} (e : Fin n ↪o Fin N)
     (Fr : Framing (T.cplx.induce (Ici x)) N),
     (∀ ⦃a b : Ici x⦄ (hab : (T.cplx.induce (Ici x)).IsSimplex ![a, b]) (hne : a.1 ≠ b.1),
-      Fr.lab hab = e ((toCTower T).glab hne)) → FCT.Geometry.IsCollapsible Fr
+      Fr.lab hab = e ((toCTower T).glab hne)) → FCT.Geometry.IsCombFlat Fr
   | _, _, .base, _, x, _, _, Fr, _ => .point Fr inferInstance ⟨⟨x, le_rfl⟩⟩
   | n + 1, _, .snoc T p, hT, x, N, e, Fr, hFr => by
     have := (snoc T p).finite_top
-    have hGc := isCollapsible_induce_Ici T hT.1 (p.proj x) (Fin.castSuccOrderEmb.trans e)
+    have hGc := isCombFlat_induce_Ici T hT.1 (p.proj x) (Fin.castSuccOrderEmb.trans e)
       (((gradFraming T hT.1).induce (Ici (p.proj x))).map (Fin.castSuccOrderEmb.trans e))
       (fun a b hab hne => by
         rw [Framing.lab_map, Framing.lab_induce _ _ hab (OrdComplex.isSimplex_induce_pair.1 hab),
           gradFraming, CTower.lab_gradFraming])
-    refine (isLinearStep_Ici T p hT.2 x).isCollapsible (k := e (Fin.last n))
+    refine (isLinearStep_Ici T p hT.2 x).isCombFlat (k := e (Fin.last n))
       (fun a b hab => ⟨fun hpe => ?_, fun hab' => ?_⟩) (fun a b hab => ?_) hGc
     · have hne : a.1 ≠ b.1 := fun h =>
         ((snoc T p).cplx.induce (Ici x)).ne_of_isSimplex_pair hab (Subtype.ext h)
@@ -290,9 +290,9 @@ theorem isCollapsible_induce_Ici : {n : ℕ} → {F : PartOrd.{u}} → (T : STow
     · rw [Framing.lab_map]
       exact e.strictMono (Fin.castSucc_lt_last _)
 
-/-- **A fibrewise closed truss over a point is a framed regular cell complex** (DD Def 1.3.34,
-Constr 3.3.17 on objects): its top poset, PL cellular by DD Lemma 3.3.23, with the gradient
-framing of its ordered nerve, collapsible on every closed cell. -/
+/-- **A fibrewise closed truss over a point is a framed regular cell complex** (DD Def 1.251,
+Constr 3.33 on objects): its top poset, PL cellular by DD Lemma 3.27, with the gradient
+framing of its ordered nerve, combinatorially flat on every closed cell. -/
 def toFrCellComplex {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (hT : T.IsFibClosed) :
     FrCellComplex.{u} n where
   X := F
@@ -301,14 +301,14 @@ def toFrCellComplex {n : ℕ} {F : PartOrd.{u}} (T : STower B n F) (hT : T.IsFib
   K := T.cplx
   isFace_iff := isFace_cplx_iff T
   F := gradFraming T hT
-  cell x := isCollapsible_induce_Ici T hT x (RelEmbedding.refl _) _ fun a b hab hne => by
+  cell x := isCombFlat_induce_Ici T hT x (RelEmbedding.refl _) _ fun a b hab hne => by
     rw [Framing.lab_induce _ _ hab (OrdComplex.isSimplex_induce_pair.1 hab), gradFraming,
       CTower.lab_gradFraming]
     rfl
 
-/-- **The framed cell complex of a fibrewise closed truss over a point is collapsible.** -/
-theorem isCollapsible_toFrCellComplex {n : ℕ} {F : PartOrd.{u}} (T : STower B n F)
-    (hT : T.IsFibClosed) [Nonempty F] : (toFrCellComplex T hT).IsCollapsible :=
-  isCollapsible_gradFraming T hT
+/-- **The framed regular cell complex of a fibrewise closed truss over a point is combinatorially flat.** -/
+theorem isCombFlat_toFrCellComplex {n : ℕ} {F : PartOrd.{u}} (T : STower B n F)
+    (hT : T.IsFibClosed) [Nonempty F] : (toFrCellComplex T hT).IsCombFlat :=
+  isCombFlat_gradFraming T hT
 
 end FCT.Truss.STower

@@ -7,7 +7,7 @@ public import Mathlib.Topology.Order.Compact
 /-!
 # The disk between two continuous graphs over a disk
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Obs 4.1.65 (cells bundled over
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Lemma 4.45 (quotient-cylindrical
 cells); `docs/ReferenceResults.md` row DD4.  Let `lo ≤ hi` be continuous functions on the closed
 unit ball `D` of `ℝᵐ`, with `lo < hi` on the open ball.  Then the region
 `{(x, y) | x ∈ D, lo x ≤ y ≤ hi x}` is a closed `(m+1)`-disk, and the homeomorphism can be chosen
@@ -15,7 +15,7 @@ to carry the open part `{‖x‖ < 1, lo x < y < hi x}` onto the open ball
 (**`exists_homeomorph_between`**).  The degeneracy locus `Z = {x ∈ D | lo x = hi x}` is any closed
 subset of the boundary sphere, including the empty set and the whole sphere.
 
-The proof follows the book's hint: the region is fibrewise isomorphic to a compact convex set
+The proof follows DD's proof: the region is fibrewise isomorphic to a compact convex set
 with nonempty interior.  Here that convex set is explicit:
 `W = {(x, t) | ‖x‖ ≤ 1, |t| ≤ h x}` with `h x = 1 - sup {⟪x, z⟫ | z ∈ insert 0 Z}`.  As a supremum
 of linear functions `1 - h` is convex, so `W` is convex.  On `D`, `h` vanishes exactly on `Z`,
@@ -32,7 +32,7 @@ because `⟪x, z⟫ = 1` with `‖x‖, ‖z‖ ≤ 1` forces `x = z`.  So resca
   continuous on them.
 * `FCT.Mesh.slabHomeomorph`: two slabs whose widths have the same zero set are homeomorphic by
   fibrewise scaling; `FCT.Mesh.betweenHomeomorph` recentres the region between two graphs.
-* **`FCT.Mesh.exists_homeomorph_between`**: Obs 4.1.65 with the open part.
+* **`FCT.Mesh.exists_homeomorph_between`**: Lemma 4.45 with the open part.
 -/
 
 @[expose] public section
@@ -347,7 +347,7 @@ end Model
 def prodEquiv (m : ℕ) : ((𝔼 m) × ℝ) ≃L[ℝ] 𝔼 (m + 1) :=
   ContinuousLinearEquiv.ofFinrankEq (by simp [Module.finrank_prod])
 
-/-- **The disk between two continuous graphs over a disk** (DD Obs 4.1.65).  If `lo ≤ hi` are
+/-- **The disk between two continuous graphs over a disk** (DD Lemma 4.45).  If `lo ≤ hi` are
 continuous on the closed unit ball of `ℝᵐ` with `lo < hi` on the open ball, then the region
 between their graphs is homeomorphic to the closed unit ball of `ℝᵐ⁺¹`, by a homeomorphism that
 carries the open part `‖x‖ < 1, lo x < y < hi x` exactly onto the open ball. -/
