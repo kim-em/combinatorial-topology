@@ -21,8 +21,8 @@ with singular limits. The closed case is `FCT.Mesh.MeshTower.etrsPullIso`.
   singular limits and isomorphic fundamental trusses (the second with monotone open ends below
   the top) have isomorphic pullbacks to the refinement. This is the first half of the reduction of
   essential injectivity over cellulable bases to cellular bases. The second half, descending the
-  isomorphism of pullbacks along the identity of the space to the original towers, is not done
-  here.
+  isomorphism of pullbacks along the identity of the space to the original towers, is
+  `FCT.Mesh.etrsEssInjOver_of_refine` in `FCT.Realization.PullbackDescent`.
 -/
 
 @[expose] public section
