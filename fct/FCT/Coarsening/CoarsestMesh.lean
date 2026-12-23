@@ -122,26 +122,29 @@ lemma finite_stageSetoid {M : NMesh n}
     refine ⟨y, hy, hy', Quotient.sound ?_⟩
     exact Or.inr hr
 
-/-- **The join of two refining closed meshes is a refining closed mesh** (DD Key Lemma 5.2.13
-for closed meshes): the levelwise join of the partitions of two closed `n`-meshes with support
-`Z` is the partition of a closed `n`-mesh with support `Z`. -/
-theorem stageSetoid_sup {M M' : NMesh n} (hM : M.IsClosedTower) (hM' : M'.IsClosedTower)
+/-- Two `n`-meshes with the same stagewise support have the same stages. -/
+lemma mem_iff_of_support {M M' : NMesh n}
     (hMZ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M.Mem k (PUnit.unit, v) ↔ v ∈ Z k)
     (hM'Z : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M'.Mem k (PUnit.unit, v) ↔ v ∈ Z k) :
-    ∃ J : NMesh n, J.IsClosedTower ∧
-      (∀ (k : Fin (n + 1)) (v : Fin k → ℝ), J.Mem k (PUnit.unit, v) ↔ v ∈ Z k) ∧
+    ∀ k x, M.Mem k x ↔ M'.Mem k x := by
+  have hpt : ∀ {k : ℕ} (x : PUnit.{1} × (Fin k → ℝ)), x = (PUnit.unit, x.2) := fun _ ↦ rfl
+  intro k x
+  by_cases hk : k ≤ n
+  · rw [hpt x, hMZ ⟨k, Nat.lt_succ_of_le hk⟩, hM'Z ⟨k, Nat.lt_succ_of_le hk⟩]
+  · exact iff_of_false (fun h ↦ hk h.le) fun h ↦ hk h.le
+
+/-- **The partitions of a mesh join are the joins of the partitions**: if `J` is the mesh join of
+two `n`-meshes with support `Z`, it has support `Z`, and its stage partitions are the levelwise
+joins. -/
+theorem stageSetoid_sup_of_isJoinTower {M M' J : NMesh n} (hjoin : IsJoinTower M M' J)
+    (hMZ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M.Mem k (PUnit.unit, v) ↔ v ∈ Z k)
+    (hM'Z : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M'.Mem k (PUnit.unit, v) ↔ v ∈ Z k) :
+    (∀ (k : Fin (n + 1)) (v : Fin k → ℝ), J.Mem k (PUnit.unit, v) ↔ v ∈ Z k) ∧
       ∀ k : Fin (n + 1),
         M.stageSetoid k (Z k) ⊔ M'.stageSetoid k (Z k) = J.stageSetoid k (Z k) := by
-  have hpt : ∀ {k : ℕ} (x : PUnit.{1} × (Fin k → ℝ)), x = (PUnit.unit, x.2) := fun _ ↦ rfl
-  have hsupp : ∀ k x, M.Mem k x ↔ M'.Mem k x := by
-    intro k x
-    by_cases hk : k ≤ n
-    · rw [hpt x, hMZ ⟨k, Nat.lt_succ_of_le hk⟩, hM'Z ⟨k, Nat.lt_succ_of_le hk⟩]
-    · exact iff_of_false (fun h ↦ hk h.le) fun h ↦ hk h.le
-  obtain ⟨J, hJ, hjoin⟩ := exists_isJoinTower M M' hM hM' hsupp
   have hJZ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), J.Mem k (PUnit.unit, v) ↔ v ∈ Z k :=
     fun k v ↦ (hjoin.mem _ _).trans (hMZ k v)
-  refine ⟨J, hJ, hJZ, fun k ↦ Setoid.ext fun x y ↦ ?_⟩
+  refine ⟨hJZ, fun k ↦ Setoid.ext fun x y ↦ ?_⟩
   rw [Setoid.sup_eq_eqvGen, stageSetoid_iff (fun v hv ↦ (hJZ k v).2 hv),
     hjoin.rel _ _ _ ((hMZ k x.1).2 x.2) ((hMZ k y.1).2 y.2)]
   change EqvGen _ x y ↔ _
@@ -177,6 +180,19 @@ theorem stageSetoid_sup {M M' : NMesh n} (hM : M.IsClosedTower) (hM' : M'.IsClos
     | refl => exact EqvGen.refl _
     | symm _ _ _ ih => exact EqvGen.symm _ _ ih
     | trans _ _ _ _ _ ih₁ ih₂ => exact EqvGen.trans _ _ _ ih₁ ih₂
+
+/-- **The join of two refining closed meshes is a refining closed mesh** (DD arXiv:2112.14700,
+Key Lemma 5.20, for closed meshes): the levelwise join of the partitions of two closed
+`n`-meshes with support `Z` is the partition of a closed `n`-mesh with support `Z`. -/
+theorem stageSetoid_sup {M M' : NMesh n} (hM : M.IsClosedTower) (hM' : M'.IsClosedTower)
+    (hMZ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M.Mem k (PUnit.unit, v) ↔ v ∈ Z k)
+    (hM'Z : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M'.Mem k (PUnit.unit, v) ↔ v ∈ Z k) :
+    ∃ J : NMesh n, J.IsClosedTower ∧
+      (∀ (k : Fin (n + 1)) (v : Fin k → ℝ), J.Mem k (PUnit.unit, v) ↔ v ∈ Z k) ∧
+      ∀ k : Fin (n + 1),
+        M.stageSetoid k (Z k) ⊔ M'.stageSetoid k (Z k) = J.stageSetoid k (Z k) := by
+  obtain ⟨J, hJ, hjoin⟩ := exists_isJoinTower M M' hM hM' (mem_iff_of_support hMZ hM'Z)
+  exact ⟨J, hJ, stageSetoid_sup_of_isJoinTower hjoin hMZ hM'Z⟩
 
 /-- **Coarsest refining closed meshes** (DD Thm 5.2.23 for closed meshes, with Def 5.2.22): if a
 stratification `f` of the top stage has a refining closed `n`-mesh with support `Z`, it has a
