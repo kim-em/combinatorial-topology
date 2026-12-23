@@ -4,6 +4,8 @@ public meta import Diagram.Conventional.PermBraid
 public import Diagram.Conventional.PermBraid
 public meta import Diagram.Theory.Decide.Braid
 public import Diagram.Theory.Decide.Braid
+public meta import Diagram.Theory.Decide.PlanarFast
+public import Diagram.Theory.Decide.PlanarFast
 
 /-!
 # Deciding planar and positive-braid equality of layered diagrams (PLAN §7.2 N5)
@@ -19,6 +21,14 @@ offset and its atom).  It searches the interchange class of the left side breadt
   on their atoms**.  This refutes planar equivalence, not the Lean equation, which may hold by
   relations between the atoms;
 * if the class has more than `classCap` diagrams, the answer is inconclusive.
+
+Before the class search, the polynomial checks of `Diagram.Decide.PlanarFast` run: equal bubble
+forms (`Planar.bubblePath`; both sides are then put in that form by `exchangeNormalize`, which
+takes the same interchanges, a block at a time) prove the goal, and
+different readings in the free symmetric monoidal category (`Planar.refutesSym`) refute it.  The
+class search is only needed when neither applies, which in the bounded corpus of
+`Tests/Decide/PlanarFast.lean` happens only when the diagram has both an atom with no inputs and
+an atom with no outputs.
 
 `braidDecide` first expands crossings of compound strands (`expandAll`), then treats every
 crossing of single strands of the majority sign as the crossing atom of `Diagram.Decide.Braid`,
@@ -180,6 +190,23 @@ def decideLayered (lhs rhs : Expr) (braid? : Option Bool := none) : MetaM Decisi
   let (s, wr) ← synOf s Dr braid?
   let ar := s.arF
   let X? := braid?.map fun _ => 0
+  if braid?.isNone && wl != wr then
+    -- the polynomial checks of `Diagram.Decide.Planar.fastDec` first
+    let fuel := wl.length * wl.length + 1
+    if let (some (_, nl), some (_, nr)) :=
+        (Planar.bubblePath ar fuel wl, Planar.bubblePath ar fuel wr) then
+      if nl == nr then
+        -- `exchangeNormalize` takes the same interchanges (`bubbleRuns`), moving blocks
+        let (cl, ql) ← exchangeNormalize l
+        let (cr, qr) ← exchangeNormalize r
+        let pc ← proveCoherent cl cr
+        return .equal (← mkEqTrans (← mkEqTrans ql pc) (← mkEqSymm qr))
+    let N := (← objWires Dl.tgt).length
+    if Planar.refutesSym ar N wl wr then
+      return .refuted m!"the two sides are not equal in the free monoidal category on their \
+        {s.atoms.size} atoms: their readings in the free symmetric monoidal category differ \
+        (checked by `Diagram.Decide.Planar.not_equiv_of_refutesSym`). Relations between the \
+        atoms are not used"
   let srch := searchClass ar X? wl (· == wr)
   if wl == wr || srch.parent.contains wr then
     let (cur, p) ← replayMoves l (srch.path wr)

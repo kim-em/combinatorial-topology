@@ -1076,8 +1076,9 @@ def Layer.leftOfAbove (a b : Layer) : Bool :=
 
 /-- Put `e` in *exchange normal form*: repeatedly exchange adjacent independent layers when the
 lower one lies strictly to the left of the upper one.  Two diagrams that differ only by
-interchange of independent layers have the same normal form.  Returns `(e', proof of e = e')`. -/
-def exchangeNormalize (e : Expr) : MetaM (Expr × Expr) := perfNode "exchangeNormalize" do
+interchange of independent layers have the same normal form.  Returns `(e', proof of e = e')`.
+One `exchangeLayers` per interchange; `exchangeNormalize` (below) moves blocks. -/
+def exchangeNormalizeBasic (e : Expr) : MetaM (Expr × Expr) := perfNode "exchangeNormalize" do
   let mut cur := e
   let mut pf ← mkEqRefl e
   let n := (← reify e).layers.size
@@ -1091,12 +1092,13 @@ def exchangeNormalize (e : Expr) : MetaM (Expr × Expr) := perfNode "exchangeNor
   throwError "diagram: exchange normalisation did not terminate"
 
 /-- Prove `lhs = rhs` up to coherence *and interchange of independent layers*: first as in
-`proveCoherent`, otherwise after putting both sides in exchange normal form. -/
-def proveCoherentModExchange (lhs rhs : Expr) : MetaM Expr := do
+`proveCoherent`, otherwise after putting both sides in exchange normal form
+(`exchangeNormalizeBasic`; used by `rewriteSplit`, which `exchangeNormalize` depends on). -/
+def proveCoherentModExchangeBasic (lhs rhs : Expr) : MetaM Expr := do
   try proveCoherent lhs rhs
   catch ex₀ =>
-    let (l', pl) ← exchangeNormalize lhs
-    let (r', pr) ← exchangeNormalize rhs
+    let (l', pl) ← exchangeNormalizeBasic lhs
+    let (r', pr) ← exchangeNormalizeBasic rhs
     try
       let p ← proveCoherent l' r'
       mkEqTrans (← mkEqTrans pl p) (← mkEqSymm pr)
@@ -1212,7 +1214,7 @@ def rewriteSplitLoop (e : Expr) (D : LDiagram) (before block after : List Layer)
         let (wX, wY) := C.windowEnds wi wj
         let mkSide (x : Expr) : MetaM Expr := do glue wX wY (preE ++ [← wrap Lt x Rt] ++ postE)
         let eBefore ← mkSide l
-        let p₁ ← proveCoherentModExchange (C.windowChain wi wj) eBefore
+        let p₁ ← proveCoherentModExchangeBasic (C.windowChain wi wj) eBefore
         let lam ← withLocalDeclD `x (← inferType l) fun x => do
           mkLambdaFVars #[x] (← mkSide x)
         let eAfter ← mkSide r
@@ -1222,7 +1224,7 @@ def rewriteSplitLoop (e : Expr) (D : LDiagram) (before block after : List Layer)
         glue D.src D.tgt (pre ++ [← wrap Lt x Rt] ++ post)
       let eBefore ← mkSide l
       -- Up to interchange, so that `f ⊗ₘ g` in a rule matches either orientation of its layers.
-      let p₁ ← proveCoherentModExchange e eBefore
+      let p₁ ← proveCoherentModExchangeBasic e eBefore
       let lam ← withLocalDeclD `x (← inferType l) fun x => do
         mkLambdaFVars #[x] (← mkSide x)
       let eAfter ← mkSide r
@@ -1349,6 +1351,72 @@ def exchangeBlock? (e : Expr) (lo hi : Nat) (up : Bool) : MetaM (Option (Expr ×
     | false, true => mkEqSymm (← mkExchange true g h)   -- _ ◁ h ≫ g ▷ _ = …
     | false, false => mkEqSymm (← mkExchange false h g)   -- h ▷ _ ≫ _ ◁ g = …
   return some (← rewriteBlock e lo hi rule)
+
+/-- The oriented interchanges of the exchange normal form, planned on the layer table
+`(offset, inputs, outputs)`: the lower layer moves up when it lies strictly left of the upper
+one and not also right of it (`Layer.leftOfAbove`, `Diagram.Decide.Planar.lift?`).  The first
+such pair from the top is exchanged, as in `exchangeNormalizeBasic` and
+`Diagram.Decide.Planar.bubblePath`; a layer that has moved up keeps moving while it can, so the
+plan is a list of runs `(k, i)` (1-based): the layer at `i + 1` moves up to `k ≤ i`, past the
+block `k … i`.  `none` if `fuel` interchanges do not suffice. -/
+def bubbleRuns (tbl : Array (Nat × Nat × Nat)) (fuel : Nat) : Option (List (Nat × Nat)) := Id.run do
+  let lift (x y : Nat × Nat × Nat) : Option ((Nat × Nat × Nat) × (Nat × Nat × Nat)) :=
+    if y.1 + y.2.1 ≤ x.1 && !(x.1 + x.2.2 ≤ y.1) then some (y, (x.1 - y.2.1 + y.2.2, x.2))
+    else none
+  let mut cur := tbl
+  let mut runs : Array (Nat × Nat) := #[]
+  let mut left := fuel
+  while true do
+    let some j := (List.range (cur.size - 1)).find? fun j => (lift cur[j]! cur[j + 1]!).isSome
+      | return some runs.toList
+    let mut k := j
+    let mut go := true
+    while go do
+      if left = 0 then return none
+      left := left - 1
+      match lift cur[k]! cur[k + 1]! with
+      | some (u, v) =>
+        cur := (cur.set! k u).set! (k + 1) v
+        if k = 0 then go := false else
+          if (lift cur[k - 1]! cur[k]!).isSome then k := k - 1 else go := false
+      | none => go := false
+    runs := runs.push (k + 1, j + 1)
+  return none
+
+/-- Put `e` in exchange normal form (the result of `exchangeNormalizeBasic`), planned on the
+layer table by `bubbleRuns` and replayed with one `exchangeBlock?` per run (one
+`whisker_exchange` past the whole block), or single `exchangeLayers` steps where the block move
+does not apply.  Returns `(e', proof of e = e')`. -/
+def exchangeNormalize (e : Expr) : MetaM (Expr × Expr) := perfNode "exchangeNormalizeRuns" do
+  let D ← reify e
+  let n := D.layers.size
+  let tbl := D.layers.map fun ℓ => (ℓ.pos, ℓ.src.length, ℓ.tgt.length)
+  let some runs := bubbleRuns tbl (n * n + 1) | exchangeNormalizeBasic e
+  let mut cur := e
+  let mut pf ← mkEqRefl e
+  for (k, i) in runs do
+    let block? ← if k < i then exchangeBlock? cur k (i + 1) true else pure none
+    match block? with
+    | some (c, p) => cur := c; pf ← mkEqTrans pf p
+    | none =>
+      for t in (List.range' k (i + 1 - k)).reverse do
+        let (c, p) ← exchangeLayers cur t
+        cur := c; pf ← mkEqTrans pf p
+  -- the plan is a simulation: finish with the checked loop (normally no further step)
+  let (c, p) ← exchangeNormalizeBasic cur
+  return (c, ← mkEqTrans pf p)
+
+/-- Prove `lhs = rhs` up to coherence *and interchange of independent layers*: first as in
+`proveCoherent`, otherwise after putting both sides in exchange normal form. -/
+def proveCoherentModExchange (lhs rhs : Expr) : MetaM Expr := do
+  try proveCoherent lhs rhs
+  catch ex₀ =>
+    let (l', pl) ← exchangeNormalize lhs
+    let (r', pr) ← exchangeNormalize rhs
+    try
+      let p ← proveCoherent l' r'
+      mkEqTrans (← mkEqTrans pl p) (← mkEqSymm pr)
+    catch _ => throw ex₀
 
 /-- Insert material directly above (`below = false`) or below the unique layer whose atom or
 displayed factor is `t`, on that layer's input (resp. output) wires: the name-based form of
