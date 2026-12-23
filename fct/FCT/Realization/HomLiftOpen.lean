@@ -96,6 +96,10 @@ lemma dnm_nrm (b : X') (y : ℝ) : F'.dnm b (F'.nrm b y) = y := by
   rw [div_mul_cancel₀ _ (F'.nrm_den_pos b).ne']
   ring
 
+lemma nrm_dnm (b : X') (t : ℝ) : F'.nrm b (F'.dnm b t) = t := by
+  unfold dnm nrm
+  rw [add_sub_cancel_left, mul_div_assoc, div_self (F'.nrm_den_pos b).ne', mul_one]
+
 lemma nrm_lt_nrm {b : X'} {y y' : ℝ} : F'.nrm b y < F'.nrm b y' ↔ y < y' := by
   unfold nrm
   rw [div_lt_div_iff_of_pos_right (F'.nrm_den_pos b), sub_lt_sub_iff_right]
@@ -449,6 +453,39 @@ lemma transportP_eq_self {w : W} (hw : ∀ x, β (w, x) = η (w, x)) (x : X) {y 
   rw [Interp.CutPair.G_eq_id _ hfg (M.leastVertex_mem x)
     (nrm_mem_transportFamP hF' hA M hβ hη hβg hηg (w, x) hy), ← hw x, F'.dnm_nrm]
 
+/-- **The transport is onto the target fibre.** -/
+lemma exists_transportP_eq (p : W × X) {y' : ℝ} (hy' : y' ∈ F'.supp (η p)) :
+    ∃ y ∈ F'.supp (β p), transportP hF' hA M hβ hη hβg hηg p y = y' := by
+  set D := (transportFamP hF' hA M hβ hη hβg hηg).slice p.1
+  have hc := M.leastVertex_mem p.2
+  have hk := ncut_eq_of_family (F' := F') hβg hηg p
+  have hpos := (F'.lo_cut (η p) (hF'.2 _).1).1
+  have hposβ := (F'.lo_cut (β p) (hF'.2 _).1).1
+  have hn := transportFamP_n hF' hA M hβ hη hβg hηg p
+  have hm : F'.nrm (η p) y' ∈ Icc (D.g (OrdReal.leastVertex (M.φ p.2)) 0 (M.φ p.2))
+      (D.g (OrdReal.leastVertex (M.φ p.2)) (D.n (OrdReal.leastVertex (M.φ p.2)) - 1)
+        (M.φ p.2)) := by
+    rw [hn, transportFamP_g hF' hA M hβ hη hβg hηg p hpos,
+      transportFamP_g hF' hA M hβ hη hβg hηg p (by rw [hk]; omega), ← hk,
+      (F'.lo_cut _ (hF'.2 _).1).2, (F'.hi_cut _ (hF'.2 _).2).2]
+    rw [closedSupp hF'] at hy'
+    exact ⟨F'.nrm_le_nrm.2 hy'.1, F'.nrm_le_nrm.2 hy'.2⟩
+  obtain ⟨t, ht, hGt⟩ := D.exists_G_eq hc (mem_dualCell_φ M p.2) hm
+  rw [hn, transportFamP_f hF' hA M hβ hη hβg hηg p hposβ,
+    transportFamP_f hF' hA M hβ hη hβg hηg p (by omega),
+    (F'.lo_cut _ (hF'.2 _).1).2, (F'.hi_cut _ (hF'.2 _).2).2] at ht
+  refine ⟨F'.dnm (β p) t, ?_, ?_⟩
+  · rw [closedSupp hF']
+    refine ⟨?_, ?_⟩
+    · rw [← F'.dnm_nrm (β p) (F'.lo (β p))]
+      exact F'.dnm_le_dnm.2 ht.1
+    · rw [← F'.dnm_nrm (β p) (F'.hi (β p))]
+      exact F'.dnm_le_dnm.2 ht.2
+  · unfold transportP
+    rw [F'.nrm_dnm]
+    change F'.dnm (η p) (D.G (M.φ p.2) t) = y'
+    rw [hGt, F'.dnm_nrm]
+
 end TransportP
 
 /-! ### Transport into a bundle with singular limits, through its compactification -/
@@ -509,6 +546,22 @@ lemma transportO_strictMono (p : W × X) {y y' : ℝ} (hy : y ∈ F'.supp (β p)
 lemma transportO_eq_self {w : W} (hw : ∀ x, β (w, x) = η (w, x)) (x : X) {y : ℝ}
     (hy : y ∈ F'.supp (β (w, x))) : transportO hB' hL' hA M hβ hη hβg hηg (w, x) y = y :=
   transportP_eq_self _ hA M hβ hη hβg hηg hw x (mem_supp_compact hy)
+
+/-- **The transport is onto the target fibre.** -/
+lemma exists_transportO_eq (p : W × X) {y' : ℝ} (hy' : y' ∈ F'.supp (η p)) :
+    ∃ y ∈ F'.supp (β p), transportO hB' hL' hA M hβ hη hβg hηg p y = y' := by
+  have hc := (hB'.compact hL').1
+  obtain ⟨y, hy, he⟩ := exists_transportP_eq hc hA M hβ hη hβg hηg p (mem_supp_compact hy')
+  refine ⟨y, ?_, he⟩
+  have hh := height_transportP hc hA M hβ hη hβg hηg p hy
+  rw [he, compact_height hy'] at hh
+  have hs : σ' (η p) = σ' (β p) := by rw [hβg, hηg]
+  have hle := F'.height_le_two_ncut (η p) y'
+  refine mem_total_of_compact_height_mixed (q := (β p, y)) hy ?_ ?_
+  · change 2 * F'.loNew (σ' (β p)) ≤ F'.compact.height (β p) y
+    rw [← hh, ← hs]; omega
+  · change F'.compact.height (β p) y + 2 * F'.hiNew (σ' (β p)) ≤ 2 * F'.compact.ncut (σ' (β p))
+    rw [← hh, ← hs, compact_ncut]; omega
 
 end TransportO
 
@@ -586,6 +639,32 @@ lemma Hom.transportO_eq {w : W} (hw : ∀ b, β (w, b) = η (w, b)) (q : F.total
   · exact MeshFamily.transportO_eq_self hB' hL' hA M hβ hη hβg hηg hw q.1.1
       (mem_supp_of_family hf d w q)
 
+/-- The transport of maps strictly increasing on fibres is strictly increasing on fibres. -/
+lemma Hom.fibStrictMono_transportO (hd : ∀ w, (d w).FibStrictMono) (w : W) :
+    (Hom.transportO hB' hL' hA M hβ hη hβg hηg hf hf' d w).FibStrictMono := fun p q hpq h ↦ by
+  change MeshFamily.transportO hB' hL' hA M hβ hη hβg hηg (w, p.1.1) ((d w).toFun p).1.2 <
+    MeshFamily.transportO hB' hL' hA M hβ hη hβg hηg (w, q.1.1) ((d w).toFun q).1.2
+  rw [← hpq]
+  have hp := mem_supp_of_family hf d w p
+  have hq := mem_supp_of_family hf d w q
+  rw [← hpq] at hq
+  exact MeshFamily.transportO_strictMono hB' hL' hA M hβ hη hβg hηg _ hp hq (hd w p q hpq h)
+
+/-- The transport of maps surjective on fibres is surjective on fibres. -/
+lemma Hom.fibSurj_transportO (hd : ∀ w, (d w).FibSurj) (w : W) :
+    (Hom.transportO hB' hL' hA M hβ hη hβg hηg hf hf' d w).FibSurj := by
+  intro b q hq
+  rw [hf'] at hq
+  have hy : q.1.2 ∈ F'.supp (η (w, b)) := by rw [← hq]; exact q.2
+  obtain ⟨y, hy, he⟩ := MeshFamily.exists_transportO_eq hB' hL' hA M hβ hη hβg hηg (w, b) hy
+  obtain ⟨p, hpb, hpq⟩ := hd w b ⟨(β (w, b), y), hy⟩ (hf w b).symm
+  refine ⟨p, hpb, Subtype.ext (Prod.ext ?_ ?_)⟩
+  · change η (w, p.1.1) = q.1.1
+    rw [hpb, hq]
+  · change MeshFamily.transportO hB' hL' hA M hβ hη hβg hηg (w, p.1.1) ((d w).toFun p).1.2 = q.1.2
+    rw [hpq, hpb]
+    exact he
+
 end TransportHomO
 
 end MeshFamily
@@ -614,7 +693,8 @@ the two transports are combined fibrewise with the time as weight (`MeshFamily.H
 upper stages are lifted along the resulting homotopy of their base maps. 
 **Based form**: on the points `x` of a set `Q` where `h x` agrees with `h x₀` and `Φ` is
 constantly `β (x₀, -)`, the lift is constantly `h x₀` (both transports are the identity there, and
-mixing equal maps changes nothing). -/
+mixing equal maps changes nothing). **Bijectivity, surjectivity**: if every `h x` is bijective
+(surjective) on fibres, so is every lift. -/
 theorem exists_liftP_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     {T : MeshTower n σ} → {T' : MeshTower n σ'} → T.HasPCells.{u, v, w} → T'.IsBundleTower →
@@ -630,11 +710,13 @@ theorem exists_liftP_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
     (∀ x, Q x → ∀ t b, Φ ((x, t), b) = β (x₀, b)) →
     ∃ H : ∀ p, T.Hom T' (f' p), Hom.IsContFam H ∧ (∀ p, (H p).SameLab (h x₀)) ∧
       (∀ x, (H (x, 0)).Agree (h x)) ∧ (∀ x, (H (x, 1)).Agree (h x₀)) ∧
-      ∀ x, Q x → ∀ t, (H (x, t)).Agree (h x₀)
+      (∀ x, Q x → ∀ t, (H (x, t)).Agree (h x₀)) ∧
+      ((∀ x, (h x).IsFibBij) → ∀ p, (H p).IsFibBij) ∧
+      ((∀ x, (h x).IsFibSurj) → ∀ p, (H p).IsFibSurj)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
     _, _, _, _, _, _ =>
     ⟨fun _ ↦ PUnit.unit, trivial, fun _ ↦ trivial, fun _ ↦ trivial, fun _ ↦ trivial,
-      fun _ _ _ ↦ trivial⟩
+      fun _ _ _ ↦ trivial, fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩
   | _ + 1, B, _, _, _, B', _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨⟨P, _, _, _, A, hA, ⟨M⟩⟩, hT⟩, ⟨hB', hBT'⟩,
     ⟨hL', hLT'⟩, X, _,
     x₀, f, β, hβ, hfβ, g, hβg, h, ⟨hc, hk⟩, hl, f', Φ, hΦ, hfΦ, hΦg, h0, h1, Q, hQh, hQΦ => by
@@ -699,15 +781,27 @@ theorem exists_liftP_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
       change ((c' (x, t)).mix (c'' (x, t)) (hlab (x, t)) t).toFun q = _
       rw [MeshFamily.Hom.mix_of_eq _ _ _ _ e₁, e₂]
     -- the upper stages, over the homotopy `c` of their base maps
-    obtain ⟨K, hK, hKl, hK0, hK1, hKQ⟩ := exists_liftP_rel hT hBT' hLT' x₀
+    obtain ⟨K, hK, hKl, hK0, hK1, hKQ, hKB, hKS⟩ := exists_liftP_rel hT hBT' hLT' x₀
       (f := fun x ↦ (Sigma.fst (h x)).toStratMap) (fun p ↦ (Sigma.fst (h p.1)).toFun p.2) hc
       (fun _ _ ↦ rfl) (g := (Sigma.fst (h x₀)).lab)
       (fun p ↦ by rw [hl1]; exact (Sigma.fst (h x₀)).comm p.2) (fun x ↦ Sigma.snd (h x)) hk
       (fun x ↦ (hl x).2) (f' := fun p ↦ (c p).toStratMap) (fun p ↦ (c p.1).toFun p.2) hcc
       (fun _ _ ↦ rfl) (fun p ↦ by rw [htot]; exact (Sigma.fst (h x₀)).comm p.2)
       hc0 hc1 Q (fun x hx ↦ (hQh x hx).2) hQc
+    -- surjectivity and bijectivity on fibres are kept
+    have hcs : (∀ x, (Sigma.fst (h x)).FibSurj) → ∀ w, (c w).FibSurj := fun hb w ↦
+      MeshFamily.Hom.FibSurj.mix
+        (MeshFamily.Hom.fibSurj_transportO _ _ _ _ _ _ _ _ _ _ _ (fun w ↦ hb w.1) w)
+        (MeshFamily.Hom.fibSurj_transportO _ _ _ _ _ _ _ _ _ _ _ (fun _ ↦ hb x₀) w) (hlab w) w.2
+    have hcm : (∀ x, (Sigma.fst (h x)).FibStrictMono) → ∀ w, (c w).FibStrictMono := fun hb w ↦
+      (MeshFamily.Hom.fibStrictMono_transportO _ _ _ _ _ _ _ _ _ _ _ (fun w ↦ hb w.1) w).mix
+        (MeshFamily.Hom.fibStrictMono_transportO _ _ _ _ _ _ _ _ _ _ _ (fun _ ↦ hb x₀) w)
+        (hlab w) w.2
     exact ⟨fun p ↦ ⟨c p, K p⟩, ⟨hcc, hK⟩, fun p ↦ ⟨htot p, hKl p⟩, fun x ↦ ⟨hc0 x, hK0 x⟩,
-      fun x ↦ ⟨hc1 x, hK1 x⟩, fun x hx t ↦ ⟨hQc x hx t, hKQ x hx t⟩⟩
+      fun x ↦ ⟨hc1 x, hK1 x⟩, fun x hx t ↦ ⟨hQc x hx t, hKQ x hx t⟩,
+      fun hb p ↦ ⟨hcm (fun x ↦ (hb x).1) p, hcs (fun x ↦ (hb x).2.1) p,
+        hKB (fun x ↦ (hb x).2.2) p⟩,
+      fun hb p ↦ ⟨hcs (fun x ↦ (hb x).1) p, hKS (fun x ↦ (hb x).2) p⟩⟩
 
 /-- `exists_liftP_rel` without the based part. -/
 theorem exists_liftP {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}

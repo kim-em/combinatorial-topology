@@ -459,14 +459,14 @@ theorem nonempty_homotopyRel_crsMshFib [LocallyCompactSpace B] [CompactSpace B] 
   have hfc : Continuous fun p : X × B ↦ f.toFun p.2 := f.continuous.comp continuous_snd
   have hfc' : Continuous fun p : (X × unitInterval) × B ↦ f.toFun p.2 :=
     f.continuous.comp continuous_snd
-  obtain ⟨H, hH, hHl, hH0, hH1, hHQ, hHB⟩ := exists_lift_rel hC hT' x₀ (f := fun _ ↦ f)
+  obtain ⟨H, hH, hHl, hH0, hH1, hHQ, hHB, -⟩ := exists_lift_rel hC hT' x₀ (f := fun _ ↦ f)
     (fun p ↦ f.toFun p.2) hfc (fun _ _ ↦ rfl) (g := f.lab) (fun p ↦ f.comm p.2) wit hk hl
     (f' := fun _ ↦ f) (fun p ↦ f.toFun p.2) hfc' (fun _ _ ↦ rfl) (fun p ↦ f.comm p.2)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun x ↦ x = x₀)
     (fun x hx ↦ hx ▸ Hom.agree_refl _) (fun _ _ _ _ ↦ rfl)
   have hcr : ∀ p, (H p).IsCoarsening := fun p ↦
     Hom.isCoarsening_of_isFibBij hT (H p) hf
-      (hHB hT (fun x ↦ (hwit x).1.isFibBij hf.1) p)
+      (hHB (fun x ↦ (hwit x).1.isFibBij hf.1) p)
   have hmem : ∀ p, (H p).data ∈ CrsMshHomSp T T' f := fun p ↦ ⟨H p, hcr p, rfl⟩
   have hfib : ∀ p, (⟨_, hmem p⟩ : CrsMshHomSp T T' f) ∈ X := fun p ↦
     (etrsCrsMsh_eq _ _ _ (H p) rfl).trans ((Tower.Hom.eq_of_eqv _ _

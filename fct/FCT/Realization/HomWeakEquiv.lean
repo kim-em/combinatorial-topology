@@ -196,7 +196,7 @@ theorem nonempty_homotopyRel_regFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
   have hf : Continuous fun p : X × B ↦ f.toFun p.2 := f.continuous.comp continuous_snd
   have hf' : Continuous fun p : (X × unitInterval) × B ↦ f.toFun p.2 :=
     f.continuous.comp continuous_snd
-  obtain ⟨H, hH, hHl, hH0, hH1, hHQ⟩ := exists_liftP_rel hC hB' hL' x₀ (f := fun _ ↦ f)
+  obtain ⟨H, hH, hHl, hH0, hH1, hHQ, -⟩ := exists_liftP_rel hC hB' hL' x₀ (f := fun _ ↦ f)
     (fun p ↦ f.toFun p.2) hf (fun _ _ ↦ rfl) (g := f.lab) (fun p ↦ f.comm p.2) wit hk hl
     (f' := fun _ ↦ f) (fun p ↦ f.toFun p.2) hf' (fun _ _ ↦ rfl) (fun p ↦ f.comm p.2)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun x ↦ x = x₀)
