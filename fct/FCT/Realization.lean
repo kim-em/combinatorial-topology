@@ -12,6 +12,8 @@ public import FCT.Realization.PullbackTower
 public import FCT.Realization.General
 public import FCT.Realization.FundGen
 public import FCT.Realization.GeneralBundle
+public import FCT.Realization.Functor
+public import FCT.Realization.Equivalence
 
 /-! Realization: `n`-mesh towers, their fundamental trusses `ETrs`, and mesh realizations of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, AMS numbering). -/
