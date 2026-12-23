@@ -30,7 +30,7 @@ FCT/Coarsening/Classify.lean), with the stratification `f` of `Z n`.
   (`classify_iff_open`), framed conicality depends only on the normalized stratified truss: two
   stratifications whose normalized trusses are isomorphic are both framed conical or both not.
   This is the first step of MD's proof of Thm. 2.3.3.  The comparison with combinatorial
-  conicality itself is not proved here.
+  conicality is proved for `n = 1` in FCT/ManifoldDiagram/FramedConicalOne.lean.
 -/
 
 @[expose] public section
