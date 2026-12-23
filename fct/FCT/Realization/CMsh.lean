@@ -375,7 +375,8 @@ theorem height_realPt (w : OrdReal E) :
   have ht : t = Bundle.height p.fh w := rfl
   rw [← ht] at hpos
   have hn : F.ncut (τ x) = (p.fcard b + 1) / 2 := by rw [realStage_ncut, hb]
-  have hcut (i : ℕ) : F.cut (τ x) i x = p.sheetHeight p.fh (p.elt b (2 * i)) (OrdReal.map p.proj w) := by
+  have hcut (i : ℕ) :
+      F.cut (τ x) i x = p.sheetHeight p.fh (p.elt b (2 * i)) (OrdReal.map p.proj w) := by
     rw [realStage_cut, hb, hy]
   have hlt : p.fpos g < p.fcard b := fpos_lt g
   have hodd := fmax_fcard_odd hc b
@@ -398,7 +399,8 @@ theorem height_realPt (w : OrdReal E) :
     have hin' : i + 1 < F.ncut (τ x) := by rw [hn]; omega
     obtain ⟨h1, h2, h3⟩ := hs i hin
     obtain ⟨h1', h2', h3'⟩ := hs (i + 1) hin'
-    have hlt₁ := (hpos _ h1 h2).2.1 (by rw [h3, hg, hi]; exact_mod_cast (by omega : 2 * i < 2 * i + 1))
+    have hlt₁ := (hpos _ h1 h2).2.1
+      (by rw [h3, hg, hi]; exact_mod_cast (by omega : 2 * i < 2 * i + 1))
     have hlt₂ := (hpos _ h1' h2').2.2.2
       (by rw [h3', hg, hi]; exact_mod_cast (by omega : 2 * i + 1 < 2 * (i + 1)))
     rw [← hcut] at hlt₁ hlt₂
@@ -544,7 +546,8 @@ lemma Bundle.finite_total' {B E : Type w} [PartialOrder B] [PartialOrder E] [Fin
   Finite.of_equiv _ (Equiv.sigmaFiberEquiv p.proj)
 
 /-- The total poset of a bundle over a finite base, as a fintype. -/
-@[instance_reducible] def Bundle.fintypeTotal {B E : Type w} [PartialOrder B] [PartialOrder E] [Finite B]
+@[instance_reducible] def Bundle.fintypeTotal {B E : Type w} [PartialOrder B] [PartialOrder E]
+    [Finite B]
     (p : Bundle B E) : Fintype E :=
   haveI := p.finite_total'; Fintype.ofFinite E
 

@@ -88,7 +88,8 @@ def etrsPullIsoAux : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S 
     ⟨F.pullIsoOver hF hG hσ γ β hγ,
       etrsPullIsoAux T hT (g := fun t : _ × ℕ ↦ (g t.1, t.2)) MeshFamily.continuous_pullbackMap
         (MeshFamily.tot_pullbackMap (F := F) (hG := hG) (hσ := hσ))
-        (B₂ := PartOrd.of (Bundle.PullTotal (F.fundBundle hF) γ)) ((F.fundBundle hF).pullSnd γ) (F.pullIsoOver hF hG hσ γ β hγ).toOrderIso
+        (B₂ := PartOrd.of (Bundle.PullTotal (F.fundBundle hF) γ)) ((F.fundBundle hF).pullSnd γ)
+        (F.pullIsoOver hF hG hσ γ β hγ).toOrderIso
         fun _ ↦ Subtype.ext rfl⟩
 
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (IsEntrAntisymm σ)]
