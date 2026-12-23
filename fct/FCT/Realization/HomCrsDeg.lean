@@ -2,6 +2,7 @@ module
 
 public import FCT.Realization.HomSpec
 public import FCT.Geometry.Rigidity
+public import FCT.Realization.CrsMsh
 
 /-!
 # The entrance path truss functor on degeneracies and coarsenings
@@ -12,8 +13,7 @@ degeneracies and truss coarsenings. As in DD, this follows from the continuity i
 specialization topology (Prop 4.80, `MeshTower.continuous_etrsSp`) and the rigidity of natural
 transformations between truss degeneracies and between truss coarsenings (Lemma 2.224).
 
-* `Tower.Hom.IsCoarsening` (fibrewise coarsenings at every level, DD Term 2.214) and
-  `Tower.Hom.IsDegeneracy` (fibrewise singular surjections at every level).
+* `Tower.Hom.IsDegeneracy` (fibrewise singular surjections at every level).
 * **`Tower.Hom.eqv_of_le_of_isCoarsening`**, **`Tower.Hom.eqv_of_le_of_isDegeneracy`** and
   `Tower.Hom.eq_of_le_of_isCoarsening`, `eq_of_le_of_isDegeneracy`: in the hom preorder of maps of
   truss towers, comparable coarsenings (degeneracies) are equal (DD Lemma 2.224, cases (3) and
@@ -42,12 +42,6 @@ namespace FCT.Truss
 universe u
 
 namespace Tower
-
-/-- A map of towers is a **coarsening** if each of its levels is fibrewise a coarsening. -/
-def Hom.IsCoarsening : {n : ℕ} → {B B' : PartOrd.{u}} → {T : Tower n B} → {T' : Tower n B'} →
-    {α : B →o B'} → T.Hom T' α → Prop
-  | 0, _, _, _, _, _, _ => True
-  | _ + 1, _, _, ⟨_, _, _⟩, ⟨_, _, _⟩, _, ⟨c, h⟩ => c.IsCoarsening ∧ Hom.IsCoarsening h
 
 /-- A map of towers is a **degeneracy** if each of its levels is fibrewise a singular surjection.
 -/
