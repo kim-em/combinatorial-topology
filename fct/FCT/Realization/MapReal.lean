@@ -6,7 +6,8 @@ public import FCT.Realization.Equivalence
 # Mesh realizations of closed truss maps
 
 The mesh realization of maps of closed truss towers (Dorn–Douglas, *Framed combinatorial
-topology*, Constr 4.2.48 and, over cellular bases, Constr 4.2.70, AMS numbering), and naturality of `ETrs (CMsh T) ≅ T` (Obs 4.2.62).
+topology*, Constr 4.2.48 and, over cellular bases, Constr 4.2.70, AMS numbering), and naturality
+of `ETrs (CMsh T) ≅ T` (Obs 4.2.62).
 
 * **`FCT.Truss.Bundle.height_le_height_of_mono`**: over one base point of `|Δ B|`, heights in
   `|Δ E|` against any fibrewise monotone function are ordered like frame-position heights. Height

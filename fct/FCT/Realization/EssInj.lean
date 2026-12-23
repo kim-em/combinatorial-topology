@@ -304,7 +304,8 @@ cuts, taking cuts to cuts. -/
 def plHom (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
     (hk : F.ncut PUnit.unit = F'.ncut PUnit.unit) :
     MeshFamily.Hom F F' (StratMap.id pointStrat) where
-  toFun z := ⟨(z.1.1, PL.plMap (F.ncut PUnit.unit) F.cutSeq F'.cutSeq z.1.2), plMap_mem_total hF hF' hk z⟩
+  toFun z := ⟨(z.1.1, PL.plMap (F.ncut PUnit.unit) F.cutSeq F'.cutSeq z.1.2),
+    plMap_mem_total hF hF' hk z⟩
   continuous := Continuous.subtype_mk (continuous_subtypeVal.fst.prodMk
     (PL.continuous_plMap.comp continuous_subtypeVal.snd)) _
   lab := id
@@ -313,7 +314,8 @@ def plHom (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
   mono _ _ _ h := PL.monotone_plMap F.isIncr_cutSeq (by rw [hk]; exact F'.isIncr_cutSeq) h
 
 lemma plHom_comp (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-    (hk : F.ncut PUnit.unit = F'.ncut PUnit.unit) : (plHom hF hF' hk).comp (plHom hF' hF hk.symm) = Hom.id F := by
+    (hk : F.ncut PUnit.unit = F'.ncut PUnit.unit) :
+    (plHom hF hF' hk).comp (plHom hF' hF hk.symm) = Hom.id F := by
   refine Hom.ext (fun z ↦ Subtype.ext (Prod.ext rfl ?_)) rfl
   change PL.plMap (F'.ncut PUnit.unit) F'.cutSeq F.cutSeq
     (PL.plMap (F.ncut PUnit.unit) F.cutSeq F'.cutSeq z.1.2) = z.1.2
