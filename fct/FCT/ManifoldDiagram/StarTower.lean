@@ -5,27 +5,39 @@ public import FCT.ManifoldDiagram.ProductMesh
 public import Mathlib.Topology.EMetricSpace.Paracompact
 
 /-!
-# The shrunk-star tower (MD arXiv:2208.13758, Lemma 2.3.1, Obs. 2.3.2)
+# The shrunk-star tower (MD arXiv:2208.13758, Lemma 2.3.1, Obs. 2.3.2, Thm. 2.3.3)
 
 MD's proof of Thm. 2.3.3 uses the classifying submesh of the local brace `T^{≤x} ↪ T`.  The open
 star of `x` is not a submesh in general (its band bounds are only semicontinuous, see
 `FCT/ManifoldDiagram/StarFibre.lean`), so each level is shrunk.  This file assembles the shrunk
-stars of all levels into a mesh tower.
+stars of all levels into a mesh tower, and uses it to show that framed conicality at a point
+depends only on the labelled local brace of its cell.
 
 * `StarBase σ x σ'`: a stratified open embedding `ι : B' → B` over a label map `ψ`, whose induced
   map of entrance path posets is an isomorphism `α : FPos σ' ≃o Set.Iic x`.  This is the shape of
-  the inclusion of the shrunk star of the levels below into the original tower.
+  the inclusion of the shrunk stars of the lower levels into the original tower.
 * `starLevel`: one level.  The shrunk open star of `x'` (`MeshFamily.shrink`), chosen to contain a
-  given point of the open star, pulled back along `ι`.  **`isOpenBundle_starLevel`**,
-  **`hasSingularLimits_starLevel`**.  **`starLevelIsoOver`**: its entrance path bundle is
+  given point of the open star, pulled back along `ι`.  **`isOpenBundle_starLevel`**: an open
+  1-mesh bundle with singular limits.  **`starLevelIsoOver`**: its entrance path bundle is
   `(entrBundleGen F).restrict x'` over `α` (from `entrIso_shrink` and the pullback isomorphisms).
   **`starLevelBase`**: the inclusion of its total space into the total space of `F` is again a
-  `StarBase`, now over `x'`.
+  `StarBase`, over `x'` (**`isOpenEmbedding_starLevelIncl`**).
 * `MeshTower.baseMap`, `MeshTower.braceAt` (the local brace of `ETrsGen T` at the cell of a top
-  point, in cons form).
+  point, in cons form, the levels of `STower.localBraceOver`), `braceTopIso`.
 * **`MeshTower.starTower`**: the shrunk-star tower through a top point `z`, level by level.
-  **`isOpenTower_starTower`**, **`hasSingularLimits_starTower`**, and **`starTowerIso`**:
-  `ETrsGen (starTower …) ≅ braceAt T z` over `α`.
+  **`isOpenTower_starTower`**, **`starTowerIso`**: `ETrsGen (starTower …) ≅ braceAt T z` over
+  `α`.  **`starTopBase`**, **`starTopBase_starPt`**: the inclusion of top total spaces is an open
+  embedding through `z`; **`mem_starTower`**, **`rel_starTower`**, **`topFlat_starTop`**: it is
+  the identity in flattened coordinates.
+* For an open `n`-mesh `M`: **`NMesh.starMesh`**, **`starMeshIso`**, the supports `starSupp`
+  (open in those of `M`, **`isOpen_starSupp`**), **`refines_starMesh`**, and
+  **`framedConicalAt_starSupp_iff`**: framed conicality at `z` is framed conicality in the
+  shrunk-star submesh.
+* `cellStrat`, **`exists_framedHomeo_of_etrsIso`**: open `n`-meshes with isomorphic entrance path
+  trusses have framed homeomorphic supports carrying cells along the isomorphism.
+* **`exists_framedConicalAt_iff_of_braceIso`**, **`framedConicalAt_of_braceIso`**,
+  **`exists_framedConicalAt_of_braceIso`**: if the labelled local braces at `z₁` and `z₂` are
+  isomorphic, then `z₁` is framed conical iff some point of the cell of `z₂` is.
 -/
 
 @[expose] public section
@@ -35,9 +47,9 @@ noncomputable section
 open Set Topology Filter
 open scoped Set.Notation
 
-namespace FCT.Mesh
-
 universe u v
+
+namespace FCT.Mesh
 
 /-! ### Star bases -/
 
@@ -516,6 +528,9 @@ lemma topFlat_starIncl (w : (M.starMesh hO z).TopSp) :
 def starSupp : ∀ k : Fin (n + 1), Set (Fin k → ℝ) :=
   fun k => {v | (M.starMesh hO z).Mem k (PUnit.unit, v)}
 
+lemma starSupp_mem (k : Fin (n + 1)) (v : Fin k → ℝ) :
+    (M.starMesh hO z).Mem k (PUnit.unit, v) ↔ v ∈ M.starSupp hO z k := Iff.rfl
+
 variable {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type*} {f : Z (Fin.last n) → I}
 
 lemma starSupp_subset (hR : M.Refines Z f) (k : Fin (n + 1)) : M.starSupp hO z k ⊆ Z k :=
@@ -585,6 +600,347 @@ theorem framedConicalAt_starSupp_iff (hR : M.Refines Z f) :
   rw [← M.inclusion_starSuppPt hO z hR]
   exact framedConicalAt_iff_of_subset (M.starSupp_subset hO z hR) (M.projClosed_starSupp hO z)
     (M.isOpen_starSupp hO z hR) (fun _ _ => Iff.rfl) _
+
+end NMesh
+
+end FCT.Mesh
+
+/-! ### Framed homeomorphisms from isomorphisms of entrance path trusses -/
+
+namespace FCT.Mesh
+
+namespace NMesh
+
+open MeshTower MeshFamily Truss
+
+variable {n : ℕ}
+
+section CellStrat
+
+variable (N : NMesh n) {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+  (hZ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N.Mem k ((), v) ↔ v ∈ Z k)
+
+/-- The stratification of the supports of `N` by its cells. -/
+def cellStrat (v : Z (Fin.last n)) : N.TopLab := N.topStrat ((N.zHomeo hZ).symm v)
+
+lemma entr_cellStrat_iff {r s : N.TopLab} :
+    Entr (N.cellStrat hZ) r s ↔ Entr N.topStrat r s :=
+  ⟨fun h => Entr.map (τ := N.cellStrat hZ) (τ' := N.topStrat) (ψ := id)
+      (N.zHomeo hZ).symm.continuous (fun _ => rfl) h,
+    fun h => Entr.map (τ := N.topStrat) (τ' := N.cellStrat hZ) (ψ := id) (N.zHomeo hZ).continuous
+      (fun p => by simp only [cellStrat, Homeomorph.symm_apply_apply, id]) h⟩
+
+instance : Fact (IsEntrAntisymm (N.cellStrat hZ)) :=
+  ⟨fun _ _ h h' => isEntrAntisymm_topStrat N ((N.entr_cellStrat_iff hZ).1 h)
+    ((N.entr_cellStrat_iff hZ).1 h')⟩
+
+/-- The entrance path poset of the cell stratification is that of the top stratification. -/
+def cellFPosIso : FPos (N.cellStrat hZ) ≃o FPos N.topStrat where
+  toFun t := ⟨t.1, let ⟨v, hv⟩ := t.2; ⟨(N.zHomeo hZ).symm v, hv⟩⟩
+  invFun t := ⟨t.1, let ⟨p, hp⟩ := t.2; ⟨N.zHomeo hZ p, by
+    change N.topStrat ((N.zHomeo hZ).symm (N.zHomeo hZ p)) = t.1
+    rw [Homeomorph.symm_apply_apply]
+    exact hp⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := (N.entr_cellStrat_iff hZ).symm
+
+lemma topFlat_zHomeo_symm (v : Z (Fin.last n)) :
+    (N.topFlat ((N.zHomeo hZ).symm v)).1 = ((), v.1) := by
+  change (N.topFlat (N.topFlat.symm ((N.supHomeo hZ).symm v))).1 = _
+  rw [Homeomorph.apply_symm_apply]
+  rfl
+
+/-- **A mesh refines the stratification of its supports by its cells.** -/
+theorem refines_cellStrat : N.Refines Z (N.cellStrat hZ) where
+  supp := hZ
+  le x y h := by
+    rcases h with rfl | h
+    · rfl
+    · refine (rel_topFlat N _ _).1 ?_
+      rw [topFlat_zHomeo_symm, topFlat_zHomeo_symm]
+      exact h
+
+lemma strLabel_cellStrat (hΦ : N.HasEntrBundles) (e : (ETrsGen N hΦ).top) :
+    N.strLabel hΦ (N.refines_cellStrat hZ) e = (N.cellFPosIso hZ).symm (topIso N hΦ e) := by
+  apply Subtype.ext
+  refine (refineMap_val (hc := (N.zHomeo hZ).continuous)
+    (hr := (N.refines_cellStrat hZ).strat) (topIso N hΦ e) (FPos.strat_rep _)).trans ?_
+  change N.topStrat ((N.zHomeo hZ).symm (N.zHomeo hZ _)) = _
+  rw [Homeomorph.symm_apply_apply]
+  exact (FPos.strat_rep (topIso N hΦ e)).trans rfl
+
+end CellStrat
+
+variable {Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+
+/-- **Open meshes with isomorphic entrance path trusses have framed homeomorphic supports**,
+carrying cells to cells along the isomorphism (DD arXiv:2112.14700, Prop 4.83 and Thm 5.4, via
+`exists_framedHomeo_of_coarsenings` for the cell stratifications). -/
+theorem exists_framedHomeo_of_etrsIso (N₁ N₂ : NMesh n) (hO₁ : N₁.IsOpenTower)
+    (hO₂ : N₂.IsOpenTower) (hZ₁ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N₁.Mem k ((), v) ↔ v ∈ Z k)
+    (hZ₂ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N₂.Mem k ((), v) ↔ v ∈ W k)
+    (hΦ₁ : N₁.HasEntrBundles) (hΦ₂ : N₂.HasEntrBundles)
+    (J : Tower.Iso (ETrsGen N₁ hΦ₁) (ETrsGen N₂ hΦ₂) (OrderIso.refl _)) :
+    ∃ E : FramedHomeo Z W, ∀ v, FPos.of N₂.topStrat ((N₂.zHomeo hZ₂).symm (E.e _ v)) =
+      topIso N₂ hΦ₂ (J.topIso ((topIso N₁ hΦ₁).symm
+        (FPos.of N₁.topStrat ((N₁.zHomeo hZ₁).symm v)))) := by
+  let ψ : FPos (N₁.cellStrat hZ₁) ≃o FPos (N₂.cellStrat hZ₂) :=
+    (N₁.cellFPosIso hZ₁).trans ((topIso N₁ hΦ₁).symm.trans
+      (J.topIso.trans ((topIso N₂ hΦ₂).trans (N₂.cellFPosIso hZ₂).symm)))
+  have key : ∀ e : (ETrsGen N₁ hΦ₁).top,
+      N₂.strLabel hΦ₂ (N₂.refines_cellStrat hZ₂) (J.topIso e) =
+        ψ (N₁.strLabel hΦ₁ (N₁.refines_cellStrat hZ₁) e) := fun e => by
+    rw [strLabel_cellStrat, strLabel_cellStrat]
+    simp only [ψ, OrderIso.trans_apply, OrderIso.apply_symm_apply, OrderIso.symm_apply_apply]
+  let c₁ : LSTower.Coarsening ((N₁.strTruss hΦ₁ (N₁.refines_cellStrat hZ₁)).mapLabel
+      ψ.monotone.functor) (N₂.strTruss hΦ₂ (N₂.refines_cellStrat hZ₂)) :=
+    { toFun := J.toHom.top
+      isCoarsening := (Tower.Hom.isEPCoarsening_toSnoc J.toHom (Tower.Iso.isCoarsening_toHom _)
+        (Tower.Iso.isEndPres_toHom _)).isCoarsening
+      label := CategoryTheory.Functor.ext (fun e => by
+        change N₂.strLabel hΦ₂ (N₂.refines_cellStrat hZ₂) (J.toHom.top e) =
+          ψ (N₁.strLabel hΦ₁ (N₁.refines_cellStrat hZ₁) e)
+        rw [show J.toHom.top e = J.topIso e from Tower.Iso.top_toHom J e]
+        exact key e)
+        fun _ _ _ => Subsingleton.elim _ _ }
+  have hE₁ := Tower.regEndsMono_of_isOpen _ (isOpen_ETrsGen N₁ hO₁ hΦ₁)
+  have hE₂ := Tower.regEndsMono_of_isOpen _ (isOpen_ETrsGen N₂ hO₂ hΦ₂)
+  have hN : (N₂.strTruss hΦ₂ (N₂.refines_cellStrat hZ₂)).tower.toTower.RegEndsMono := by
+    change (ETrsGen N₂ hΦ₂).toSnoc.toTower.RegEndsMono
+    rw [Tower.toSnoc_toTower]
+    exact hE₂
+  obtain ⟨E, hE⟩ := exists_framedHomeo_of_coarsenings (isBundleTower_of_isOpenTower hO₁)
+    (hasSingularLimits_of_isOpenTower N₁ hO₁) hΦ₁ (N₁.refines_cellStrat hZ₁) hE₁
+    (isBundleTower_of_isOpenTower hO₂) (hasSingularLimits_of_isOpenTower N₂ hO₂) hΦ₂
+    (N₂.refines_cellStrat hZ₂) hE₂ hN ψ c₁
+    (LSTower.Coarsening.isEP_of_isFibOpen _ (Tower.isFibOpen_toSnoc _ (isOpen_ETrsGen _ hO₁ hΦ₁)))
+    (LSTower.Coarsening.id _)
+    (LSTower.Coarsening.isEP_of_isFibOpen _ (Tower.isFibOpen_toSnoc _ (isOpen_ETrsGen _ hO₂ hΦ₂)))
+  refine ⟨E, fun v => ?_⟩
+  have h := congrArg (N₂.cellFPosIso hZ₂) (hE v)
+  simp only [ψ, OrderIso.trans_apply, OrderIso.apply_symm_apply] at h
+  exact h
+
+end NMesh
+
+end FCT.Mesh
+
+/-! ### Top cells of the local brace -/
+
+namespace FCT.Truss
+
+theorem Tower.Iso.topIso_symm : {n : ℕ} → {B B' : PartOrd.{u}} → {t : Tower n B} →
+    {t' : Tower n B'} → {α : B ≃o B'} → (I : Tower.Iso t t' α) →
+    ∀ e, I.symm.topIso e = I.topIso.symm e
+  | 0, _, _, _, _, _, _ => fun _ => rfl
+  | _ + 1, _, _, ⟨_, _, _⟩, ⟨_, _, _⟩, _, ⟨_, I⟩ => fun e => Tower.Iso.topIso_symm I e
+
+end FCT.Truss
+
+namespace FCT.Mesh
+
+namespace MeshTower
+
+open MeshFamily
+
+/-- **The top of the local brace at `z` is the down-set of the cell of `z`.** -/
+def braceTopIso : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
+    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hT : T.HasEntrBundles) → (z : T.TopSp) →
+    (braceAt T hT z).top ≃o Set.Iic (FPos.of T.topStrat z)
+  | 0, _, _, _, _, _, _, _, _ => OrderIso.refl _
+  | _ + 1, _, _, _, _, _, ⟨_, T⟩, ⟨_, hT⟩, z => braceTopIso T hT z
+
+/-- **The top isomorphism of `ETrsGen (starTower …) ≅ braceAt T z` is the top star base.** -/
+theorem braceTopIso_starTowerIso : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    [TopologicalSpace.MetrizableSpace B] → {S : Type v} → {σ : B → S} →
+    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hTO : T.IsOpenTower) →
+    (hTL : T.HasSingularLimits) → (hT : T.HasEntrBundles) → (hfin : (range σ).Finite) →
+    (z : T.TopSp) → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
+    [Fact (IsEntrAntisymm σ')] → (Q : StarBase σ (FPos.of σ (T.baseMap z)) σ') → (b₀ : B') →
+    (h₀ : Q.ι b₀ = T.baseMap z) → (hN : (starTower T hTO hTL hT hfin z Q b₀ h₀).HasEntrBundles) →
+    ∀ e, braceTopIso T hT z ((starTowerIso T hTO hTL hT hfin z Q b₀ h₀ hN).topIso e) =
+      (starTopBase T hTO hTL hT hfin z Q b₀ h₀).α (topIso _ hN e)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => fun _ => rfl
+  | _ + 1, _, _, _, _, _, _, ⟨F, T⟩, ⟨hO, hTO⟩, ⟨hL, hTL⟩, ⟨hE, hTE⟩, hfin, z, _, _, _, _, _,
+      Q, b₀, h₀, hN => fun e =>
+    braceTopIso_starTowerIso T hTO hTL hTE (F.finite_range_tot hfin) z
+      (starLevelBase hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
+      (starLevelPt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
+      (starLevelIncl_pt hO hE hL hfin (FPos.of F.tot (T.baseMap z)) Q b₀ (T.baseMap z) le_rfl h₀)
+      hN.2 e
+
+end MeshTower
+
+end FCT.Mesh
+
+/-! ### Framed conicality depends only on the local brace -/
+
+namespace FCT.Mesh
+
+namespace NMesh
+
+open MeshTower MeshFamily Truss
+
+variable {n : ℕ}
+
+/-- The entrance path truss bundles of an open `n`-mesh. -/
+abbrev hasEntrBundlesOpen (M : NMesh n) (hO : M.IsOpenTower) : M.HasEntrBundles :=
+  hasEntrBundles_of_isOpenTower hO (hasSingularLimits_of_isOpenTower M hO)
+
+section Cells
+
+variable (M : NMesh n) (hO : M.IsOpenTower) (z : M.TopSp) {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+  {I : Type*} {f : Z (Fin.last n) → I} (hR : M.Refines Z f)
+
+/-- The cell of a point of the shrunk-star supports, as a cell of `M` below the cell of `z`. -/
+def starCell (v : M.starSupp hO z (Fin.last n)) : Set.Iic (FPos.of M.topStrat z) :=
+  (M.starIncl hO z).α (FPos.of (M.starMesh hO z).topStrat
+    (((M.starMesh hO z).zHomeo (M.starSupp_mem hO z)).symm v))
+
+lemma inclusion_starSupp (v : M.starSupp hO z (Fin.last n)) :
+    inclusion (M.starSupp_subset hO z hR _) v = M.zHomeo hR.supp ((M.starIncl hO z).ι
+      (((M.starMesh hO z).zHomeo (M.starSupp_mem hO z)).symm v)) := by
+  apply Subtype.ext
+  change v.1 = (M.topFlat _).1.2
+  rw [topFlat_starIncl, topFlat_zHomeo_symm]
+
+/-- **The restricted stratification is read off the cell in `M`.** -/
+lemma starStrat_eq (v : M.starSupp hO z (Fin.last n)) :
+    M.starStrat hO z hR v = f (M.zHomeo hR.supp (M.starCell hO z v).1.rep) := by
+  change f (inclusion (M.starSupp_subset hO z hR _) v) = _
+  rw [M.inclusion_starSupp hO z hR]
+  refine hR.strat _ _ ?_
+  have h := FPos.strat_rep (M.starCell hO z v).1
+  rw [h, starCell, ← StarBase.fpos_of]
+  rfl
+
+lemma starCell_starSuppPt : M.starCell hO z (M.starSuppPt hO z) = ⟨FPos.of M.topStrat z, Set.mem_Iic.2 le_rfl⟩ := by
+  have e : ((M.starMesh hO z).zHomeo (M.starSupp_mem hO z)).symm (M.starSuppPt hO z) =
+      M.starPoint hO z := by
+    rw [Homeomorph.symm_apply_eq]
+    rfl
+  apply Subtype.ext
+  rw [starCell, e, ← StarBase.fpos_of, starIncl_starPoint]
+
+end Cells
+
+variable {Z₁ Z₂ : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I₁ I₂ : Type*}
+  {f₁ : Z₁ (Fin.last n) → I₁} {f₂ : Z₂ (Fin.last n) → I₂}
+
+/-- **Framed conicality depends only on the labelled local brace** (MD arXiv:2208.13758, proof of
+Thm. 2.3.3; via DD arXiv:2112.14700, Thm 5.4).  Let `M₁`, `M₂` be open `n`-meshes refining `f₁`
+and `f₂`, and let the local braces of their entrance path trusses at the cells of `z₁` and `z₂`
+be isomorphic, compatibly with the strata of `f₁` and `f₂`.  Then `z₁` is framed conical iff some
+point `z₂'` in the cell of `z₂` is.  The shrunk-star submeshes through `z₁` and `z₂` have
+isomorphic entrance path trusses, hence framed homeomorphic supports matching strata, and they are
+open framed neighbourhoods of `z₁` and `z₂'`. -/
+theorem exists_framedConicalAt_iff_of_braceIso (M₁ M₂ : NMesh n) (hO₁ : M₁.IsOpenTower)
+    (hO₂ : M₂.IsOpenTower) (hR₁ : M₁.Refines Z₁ f₁) (hR₂ : M₂.Refines Z₂ f₂) (z₁ : M₁.TopSp)
+    (z₂ : M₂.TopSp) {β : _ ≃o _}
+    (I : Tower.Iso (braceAt M₁ (M₁.hasEntrBundlesOpen hO₁) z₁)
+      (braceAt M₂ (M₂.hasEntrBundlesOpen hO₂) z₂) β)
+    (hlab : ∀ c c' : (braceAt M₁ (M₁.hasEntrBundlesOpen hO₁) z₁).top,
+      f₁ (M₁.zHomeo hR₁.supp (braceTopIso M₁ _ z₁ c).1.rep) =
+          f₁ (M₁.zHomeo hR₁.supp (braceTopIso M₁ _ z₁ c').1.rep) ↔
+        f₂ (M₂.zHomeo hR₂.supp (braceTopIso M₂ _ z₂ (I.topIso c)).1.rep) =
+          f₂ (M₂.zHomeo hR₂.supp (braceTopIso M₂ _ z₂ (I.topIso c')).1.rep)) :
+    ∃ z₂' : M₂.TopSp, FPos.of M₂.topStrat z₂' = FPos.of M₂.topStrat z₂ ∧
+      (FramedConicalAt Z₁ f₁ (M₁.zHomeo hR₁.supp z₁) ↔
+        FramedConicalAt Z₂ f₂ (M₂.zHomeo hR₂.supp z₂')) := by
+  set N₁ := M₁.starMesh hO₁ z₁
+  set N₂ := M₂.starMesh hO₂ z₂
+  have hN₁ := M₁.hasEntrBundles_starMesh hO₁ z₁
+  have hN₂ := M₂.hasEntrBundles_starMesh hO₂ z₂
+  let I₁ := M₁.starMeshIso hO₁ z₁ hN₁
+  let I₂ := M₂.starMeshIso hO₂ z₂ hN₂
+  let J : Tower.Iso (ETrsGen N₁ hN₁) (ETrsGen N₂ hN₂) (OrderIso.refl _) :=
+    (I₁.trans (I.trans I₂.symm)).cast (DFunLike.ext _ _ fun _ => fpos_pointStrat_subsingleton _ _)
+  obtain ⟨E, hE⟩ := exists_framedHomeo_of_etrsIso N₁ N₂ (M₁.isOpenTower_starMesh hO₁ z₁)
+    (M₂.isOpenTower_starMesh hO₂ z₂) (M₁.starSupp_mem hO₁ z₁) (M₂.starSupp_mem hO₂ z₂) hN₁ hN₂ J
+  let θ : Set.Iic (FPos.of M₁.topStrat z₁) ≃o Set.Iic (FPos.of M₂.topStrat z₂) :=
+    (braceTopIso M₁ _ z₁).symm.trans (I.topIso.trans (braceTopIso M₂ _ z₂))
+  -- the framed homeomorphism acts on cells by `θ`
+  have hcell : ∀ v, M₂.starCell hO₂ z₂ (E.e _ v) = θ (M₁.starCell hO₁ z₁ v) := by
+    intro v
+    have h₁ : ∀ e, braceTopIso M₁ _ z₁ (I₁.topIso e) = (M₁.starIncl hO₁ z₁).α (topIso N₁ hN₁ e) :=
+      braceTopIso_starTowerIso M₁ hO₁ _ _ _ z₁ _ _ _ hN₁
+    have h₂ : ∀ e, braceTopIso M₂ _ z₂ (I₂.topIso e) = (M₂.starIncl hO₂ z₂).α (topIso N₂ hN₂ e) :=
+      braceTopIso_starTowerIso M₂ hO₂ _ _ _ z₂ _ _ _ hN₂
+    rw [starCell, hE v]
+    rw [show J.topIso = (I₁.trans (I.trans I₂.symm)).topIso from
+      DFunLike.ext _ _ (Tower.Iso.topIso_cast _ _)]
+    rw [Tower.Iso.topIso_trans, Tower.Iso.topIso_trans, Tower.Iso.topIso_symm, ← h₂,
+      OrderIso.apply_symm_apply]
+    simp only [θ, OrderIso.trans_apply]
+    congr 2
+    rw [OrderIso.eq_symm_apply, h₁, OrderIso.apply_symm_apply]
+    rfl
+  have hfg : ∀ v v', M₁.starStrat hO₁ z₁ hR₁ v = M₁.starStrat hO₁ z₁ hR₁ v' ↔
+      M₂.starStrat hO₂ z₂ hR₂ (E.e _ v) = M₂.starStrat hO₂ z₂ hR₂ (E.e _ v') := by
+    intro v v'
+    rw [starStrat_eq, starStrat_eq, starStrat_eq, starStrat_eq, hcell, hcell]
+    have h := hlab ((braceTopIso M₁ _ z₁).symm (M₁.starCell hO₁ z₁ v))
+      ((braceTopIso M₁ _ z₁).symm (M₁.starCell hO₁ z₁ v'))
+    simp only [OrderIso.apply_symm_apply] at h
+    exact h
+  -- the image of the point
+  set w := E.e _ (M₁.starSuppPt hO₁ z₁)
+  set q := ((M₂.starMesh hO₂ z₂).zHomeo (M₂.starSupp_mem hO₂ z₂)).symm w
+  have htop : θ ⟨FPos.of M₁.topStrat z₁, Set.mem_Iic.2 le_rfl⟩ = ⟨FPos.of M₂.topStrat z₂, Set.mem_Iic.2 le_rfl⟩ := by
+    apply le_antisymm (θ _).2
+    rw [← θ.symm_apply_le]
+    exact (θ.symm _).2
+  refine ⟨(M₂.starIncl hO₂ z₂).ι q, ?_, ?_⟩
+  · rw [StarBase.fpos_of]
+    have h := hcell (M₁.starSuppPt hO₁ z₁)
+    rw [starCell_starSuppPt, htop] at h
+    exact congrArg Subtype.val h
+  · rw [← M₁.framedConicalAt_starSupp_iff hO₁ z₁ hR₁,
+      ← framedConicalAt_iff (M₁.projClosed_starSupp hO₁ z₁) E hfg,
+      framedConicalAt_iff_of_subset (M₂.starSupp_subset hO₂ z₂ hR₂) (M₂.projClosed_starSupp hO₂ z₂)
+        (M₂.isOpen_starSupp hO₂ z₂ hR₂) (f' := M₂.starStrat hO₂ z₂ hR₂) (fun _ _ => Iff.rfl),
+      M₂.inclusion_starSupp hO₂ z₂ hR₂]
+
+/-- **Framed conicality from a framed conical cell with the same local brace** (MD
+arXiv:2208.13758, Thm. 2.3.3, the step "combinatorially conical ⇒ framed conical" once the local
+brace is that of a framed conical model): if every point in the cell of `z₂` is framed conical and
+the labelled local braces at `z₁` and `z₂` are isomorphic, then `z₁` is framed conical. -/
+theorem framedConicalAt_of_braceIso (M₁ M₂ : NMesh n) (hO₁ : M₁.IsOpenTower)
+    (hO₂ : M₂.IsOpenTower) (hR₁ : M₁.Refines Z₁ f₁) (hR₂ : M₂.Refines Z₂ f₂) (z₁ : M₁.TopSp)
+    (z₂ : M₂.TopSp) {β : _ ≃o _}
+    (I : Tower.Iso (braceAt M₁ (M₁.hasEntrBundlesOpen hO₁) z₁)
+      (braceAt M₂ (M₂.hasEntrBundlesOpen hO₂) z₂) β)
+    (hlab : ∀ c c' : (braceAt M₁ (M₁.hasEntrBundlesOpen hO₁) z₁).top,
+      f₁ (M₁.zHomeo hR₁.supp (braceTopIso M₁ _ z₁ c).1.rep) =
+          f₁ (M₁.zHomeo hR₁.supp (braceTopIso M₁ _ z₁ c').1.rep) ↔
+        f₂ (M₂.zHomeo hR₂.supp (braceTopIso M₂ _ z₂ (I.topIso c)).1.rep) =
+          f₂ (M₂.zHomeo hR₂.supp (braceTopIso M₂ _ z₂ (I.topIso c')).1.rep))
+    (h₂ : ∀ w : M₂.TopSp, FPos.of M₂.topStrat w = FPos.of M₂.topStrat z₂ →
+      FramedConicalAt Z₂ f₂ (M₂.zHomeo hR₂.supp w)) :
+    FramedConicalAt Z₁ f₁ (M₁.zHomeo hR₁.supp z₁) := by
+  obtain ⟨w, hw, h⟩ := exists_framedConicalAt_iff_of_braceIso M₁ M₂ hO₁ hO₂ hR₁ hR₂ z₁ z₂ I hlab
+  exact h.2 (h₂ w hw)
+
+/-- **Framed conical points give framed conical points with the same local brace** (MD
+arXiv:2208.13758, Thm. 2.3.3, the transport step of "framed conical ⇒ combinatorially conical"):
+if `z₁` is framed conical and the labelled local braces at `z₁` and `z₂` are isomorphic, then some
+point in the cell of `z₂` is framed conical. -/
+theorem exists_framedConicalAt_of_braceIso (M₁ M₂ : NMesh n) (hO₁ : M₁.IsOpenTower)
+    (hO₂ : M₂.IsOpenTower) (hR₁ : M₁.Refines Z₁ f₁) (hR₂ : M₂.Refines Z₂ f₂) (z₁ : M₁.TopSp)
+    (z₂ : M₂.TopSp) {β : _ ≃o _}
+    (I : Tower.Iso (braceAt M₁ (M₁.hasEntrBundlesOpen hO₁) z₁)
+      (braceAt M₂ (M₂.hasEntrBundlesOpen hO₂) z₂) β)
+    (hlab : ∀ c c' : (braceAt M₁ (M₁.hasEntrBundlesOpen hO₁) z₁).top,
+      f₁ (M₁.zHomeo hR₁.supp (braceTopIso M₁ _ z₁ c).1.rep) =
+          f₁ (M₁.zHomeo hR₁.supp (braceTopIso M₁ _ z₁ c').1.rep) ↔
+        f₂ (M₂.zHomeo hR₂.supp (braceTopIso M₂ _ z₂ (I.topIso c)).1.rep) =
+          f₂ (M₂.zHomeo hR₂.supp (braceTopIso M₂ _ z₂ (I.topIso c')).1.rep))
+    (h₁ : FramedConicalAt Z₁ f₁ (M₁.zHomeo hR₁.supp z₁)) :
+    ∃ w : M₂.TopSp, FPos.of M₂.topStrat w = FPos.of M₂.topStrat z₂ ∧
+      FramedConicalAt Z₂ f₂ (M₂.zHomeo hR₂.supp w) := by
+  obtain ⟨w, hw, h⟩ := exists_framedConicalAt_iff_of_braceIso M₁ M₂ hO₁ hO₂ hR₁ hR₂ z₁ z₂ I hlab
+  exact ⟨w, hw, h.1 h₁⟩
 
 end NMesh
 
