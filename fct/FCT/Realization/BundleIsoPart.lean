@@ -1,6 +1,7 @@
 module
 
 public import FCT.Realization.BundleIsoMixed
+public import FCT.Realization.KappaLim
 
 /-!
 # The bundle isomorphism of conservativity over a partial regular cell base
@@ -10,10 +11,11 @@ between 1-mesh bundles) and Constr 4.92 (the bundle isomorphism) over a base wit
 **partial** cellular model (`FCT.Mesh.PCellModel`), the base of a stage of the classifying mesh of
 a general truss tower, by our reduction to closed bundles by compactification.
 
-The source is any closed bundle; the target a closed bundle whose cuts over a cell extend to
-continuous functions on the whole closed dual cell (`GlobalCuts`).  This holds for the
-compactification of the realization of a general stage (`globalCuts_stageMesh`), whose cuts are
-sheet heights.
+The source is any closed family with continuous bounds and singular limits
+(`MeshFamily.IsClosedLim`, for instance a closed bundle); the target a closed bundle whose cuts
+over a cell extend to continuous functions on the whole closed dual cell (`GlobalCuts`).  This
+holds for the compactification of the realization of a general stage (`globalCuts_stageMesh`),
+whose cuts are sheet heights.
 
 * `PCellModel.comap`, `PCellModel.ext`: pulling back partial cellular models along stratified
   homeomorphisms, and reading functions on the base as functions on `|Δ P|`.
@@ -136,7 +138,7 @@ section CutPairP
 
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
   {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'}
-  {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
+  {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedLim) (hF' : F'.IsClosedLim)
   (h : StratHomeo τ τ') (L : LandData F F' h)
   {P : Type w} [PartialOrder P] {A : Set P} (hA : IsLowerSet A) (N : PCellModel τ' P A)
   (gc : F'.GlobalCuts N)
@@ -154,9 +156,9 @@ def cutPairP [Finite P] : Interp.CutPair P where
   n z := F.ncut ((N.comap h).ι z)
   f z j := (N.comap h).ext (F.extendCut ((N.comap h).ι z) j)
   g := gc.g
-  n_pos z hz := (minH_maxH_of_closed hF.2 ((N.comap h).stratum ⟨z, hz⟩)).1
+  n_pos z hz := (minH_maxH_of_closed hF.closed ((N.comap h).stratum ⟨z, hz⟩)).1
   continuousOn_f z hz j hj := (N.comap h).continuousOn_ext inter_subset_right
-    ((hF.hasSingularLimits.continuousOn_extendCut hj).mono fun x hx ↦ by
+    ((hF.lim.continuousOn_extendCut hj).mono fun x hx ↦ by
       rw [(N.comap h).closure_preimage_label hz]; exact hx.1)
   continuousOn_g z _ j _ := (gc.continuous_g z j).continuousOn
   bdd_g z _ j _ := Interp.bdd_of_continuousOn (gc.continuous_g z j).continuousOn _
@@ -212,18 +214,18 @@ def cutPairP [Finite P] : Interp.CutPair P where
       rw [N.closure_preimage_label hz]; exact hv
     have hys : h.toHomeomorph x ∈ closure (τ' ⁻¹' {N.ι c}) := subset_closure (N.label _)
     have hpos : 0 < F.ncut ((N.comap h).ι z) :=
-      (minH_maxH_of_closed hF.2 ((N.comap h).stratum ⟨z, hz⟩)).1
+      (minH_maxH_of_closed hF.closed ((N.comap h).stratum ⟨z, hz⟩)).1
     have hposc : 0 < F.ncut ((N.comap h).ι c) :=
-      (minH_maxH_of_closed hF.2 ((N.comap h).stratum ⟨c, hcA⟩)).1
-    have hpos' : 0 < F'.ncut (N.ι z) := (minH_maxH_of_closed hF'.2 (N.stratum ⟨z, hz⟩)).1
-    have hposc' : 0 < F'.ncut (N.ι c) := (minH_maxH_of_closed hF'.2 (N.stratum ⟨c, hcA⟩)).1
+      (minH_maxH_of_closed hF.closed ((N.comap h).stratum ⟨c, hcA⟩)).1
+    have hpos' : 0 < F'.ncut (N.ι z) := (minH_maxH_of_closed hF'.closed (N.stratum ⟨z, hz⟩)).1
+    have hposc' : 0 < F'.ncut (N.ι c) := (minH_maxH_of_closed hF'.closed (N.stratum ⟨c, hcA⟩)).1
     refine ⟨?_, ?_⟩
-    · rw [PCellModel.ext_apply, PCellModel.ext_apply, extendCut_zero_eq_lo hF hx hpos,
-        extendCut_zero_eq_lo hF hxs hposc]
+    · rw [PCellModel.ext_apply, PCellModel.ext_apply, hF.extendCut_zero hx hpos,
+        hF.extendCut_zero hxs hposc]
     · change gc.g z 0 (N.φ (h.toHomeomorph x)) = gc.g c 0 (N.φ (h.toHomeomorph x))
       rw [← gc.eq z hz 0 hpos' _ hv,
         ← gc.eq c hcA 0 hposc' _ (Interp.CutPair.mem_spanned_of_dualCell rfl),
-        extendCut_zero_eq_lo hF' hy hpos', extendCut_zero_eq_lo hF' hys hposc']
+        hF'.extendCut_zero hy hpos', hF'.extendCut_zero hys hposc']
   land_last z hz v hv := by
     obtain ⟨hv, hvA⟩ := hv
     obtain ⟨x, rfl⟩ := (N.comap h).exists_eq_of_cellsOf hvA
@@ -237,20 +239,20 @@ def cutPairP [Finite P] : Interp.CutPair P where
       rw [N.closure_preimage_label hz]; exact hv
     have hys : h.toHomeomorph x ∈ closure (τ' ⁻¹' {N.ι c}) := subset_closure (N.label _)
     have hpos : 0 < F.ncut ((N.comap h).ι z) :=
-      (minH_maxH_of_closed hF.2 ((N.comap h).stratum ⟨z, hz⟩)).1
+      (minH_maxH_of_closed hF.closed ((N.comap h).stratum ⟨z, hz⟩)).1
     have hposc : 0 < F.ncut ((N.comap h).ι c) :=
-      (minH_maxH_of_closed hF.2 ((N.comap h).stratum ⟨c, hcA⟩)).1
-    have hpos' : 0 < F'.ncut (N.ι z) := (minH_maxH_of_closed hF'.2 (N.stratum ⟨z, hz⟩)).1
-    have hposc' : 0 < F'.ncut (N.ι c) := (minH_maxH_of_closed hF'.2 (N.stratum ⟨c, hcA⟩)).1
+      (minH_maxH_of_closed hF.closed ((N.comap h).stratum ⟨c, hcA⟩)).1
+    have hpos' : 0 < F'.ncut (N.ι z) := (minH_maxH_of_closed hF'.closed (N.stratum ⟨z, hz⟩)).1
+    have hposc' : 0 < F'.ncut (N.ι c) := (minH_maxH_of_closed hF'.closed (N.stratum ⟨c, hcA⟩)).1
     refine ⟨?_, ?_⟩
-    · rw [PCellModel.ext_apply, PCellModel.ext_apply, extendCut_last_eq_hi hF hx hpos,
-        extendCut_last_eq_hi hF hxs hposc]
+    · rw [PCellModel.ext_apply, PCellModel.ext_apply, hF.extendCut_last hx hpos,
+        hF.extendCut_last hxs hposc]
     · change gc.g z (F.ncut ((N.comap h).ι z) - 1) (N.φ (h.toHomeomorph x)) =
         gc.g c (F.ncut ((N.comap h).ι c) - 1) (N.φ (h.toHomeomorph x))
       rw [← ncut_comapP h L N hz, ← ncut_comapP h L N hcA,
         ← gc.eq z hz _ (by omega) _ hv,
         ← gc.eq c hcA _ (by omega) _ (Interp.CutPair.mem_spanned_of_dualCell rfl),
-        extendCut_last_eq_hi hF' hy hpos', extendCut_last_eq_hi hF' hys hposc']
+        hF'.extendCut_last hy hpos', hF'.extendCut_last hys hposc']
 
 end CutPairP
 
@@ -260,14 +262,14 @@ section KappaP
 
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
 
-lemma isCompact_total_inter {F : MeshFamily τ} (hF : F.IsClosedBundle) [T2Space X] {K : Set X}
+lemma isCompact_total_inter {F : MeshFamily τ} (hF : F.IsClosedLim) [T2Space X] {K : Set X}
     (hK : IsCompact K) : IsCompact {q : F.total | q.1.1 ∈ K} := by
-  obtain ⟨a, ha⟩ := hK.exists_bound_of_continuousOn (f := F.lo) hF.1.continuous_lo.continuousOn
-  obtain ⟨b, hb⟩ := hK.exists_bound_of_continuousOn (f := F.hi) hF.1.continuous_hi.continuousOn
+  obtain ⟨a, ha⟩ := hK.exists_bound_of_continuousOn (f := F.lo) hF.continuous_lo.continuousOn
+  obtain ⟨b, hb⟩ := hK.exists_bound_of_continuousOn (f := F.hi) hF.continuous_hi.continuousOn
   set S := {q : X × ℝ | q.1 ∈ K ∧ F.lo q.1 ≤ q.2 ∧ q.2 ≤ F.hi q.1}
   have hcl : IsClosed S := (hK.isClosed.preimage continuous_fst).inter
-    ((isClosed_le (hF.1.continuous_lo.comp continuous_fst) continuous_snd).inter
-      (isClosed_le continuous_snd (hF.1.continuous_hi.comp continuous_fst)))
+    ((isClosed_le (hF.continuous_lo.comp continuous_fst) continuous_snd).inter
+      (isClosed_le continuous_snd (hF.continuous_hi.comp continuous_fst)))
   have hS : IsCompact S := by
     refine (hK.prod (isCompact_Icc (a := -a) (b := b))).of_isClosed_subset hcl ?_
     rintro q ⟨h0, h1, h2⟩
@@ -277,19 +279,19 @@ lemma isCompact_total_inter {F : MeshFamily τ} (hF : F.IsClosedBundle) [T2Space
     exact ⟨h0, by linarith, by linarith⟩
   have hsub : S ⊆ F.total := fun q hq ↦ by
     change q.2 ∈ F.supp q.1
-    rw [closedSupp hF]
+    rw [hF.supp_eq]
     exact ⟨hq.2.1, hq.2.2⟩
   have he : {q : F.total | q.1.1 ∈ K} = Subtype.val ⁻¹' S := by
     ext q
     have := q.2
     change q.1.2 ∈ F.supp q.1.1 at this
-    rw [closedSupp hF] at this
+    rw [hF.supp_eq] at this
     exact ⟨fun hq ↦ ⟨hq, this.1, this.2⟩, fun hq ↦ hq.1⟩
   rw [he, IsInducing.subtypeVal.isCompact_preimage_iff (by rwa [Subtype.range_coe])]
   exact hS
 
 variable {X' : Type u} [TopologicalSpace X'] {I' : Type v} {τ' : X' → I'}
-  {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
+  {F : MeshFamily τ} {F' : MeshFamily τ'} (hF : F.IsClosedLim) (hF' : F'.IsClosedLim)
   (h : StratHomeo τ τ') (L : LandData F F' h)
   {P : Type w} [PartialOrder P] [Finite P] {A : Set P} (hA : IsLowerSet A)
   (N : PCellModel τ' P A) (gc : F'.GlobalCuts N)
@@ -323,10 +325,10 @@ lemma supp_eq_cutPairP (x : X) : F.supp x =
       ((cutPairP hF hF' h L hA N gc).f (OrdReal.leastVertex ((N.comap h).φ x))
         ((cutPairP hF hF' h L hA N gc).n (OrdReal.leastVertex ((N.comap h).φ x)) - 1)
         ((N.comap h).φ x)) := by
-  have hpos := (F.lo_cut x (hF.2 x).1).1
+  have hpos := (F.lo_cut x (hF.closed x).1).1
   rw [cutPairP_n, cutPairP_f hF hF' h L hA N gc x hpos,
     cutPairP_f hF hF' h L hA N gc x (by omega),
-    closedSupp hF, (F.lo_cut x (hF.2 x).1).2, (F.hi_cut x (hF.2 x).2).2]
+    hF.supp_eq, (F.lo_cut x (hF.closed x).1).2, (F.hi_cut x (hF.closed x).2).2]
 
 lemma supp_eq_cutPairP' (x : X) : F'.supp (h.toHomeomorph x) =
     Icc ((cutPairP hF hF' h L hA N gc).g (OrdReal.leastVertex ((N.comap h).φ x)) 0
@@ -334,11 +336,11 @@ lemma supp_eq_cutPairP' (x : X) : F'.supp (h.toHomeomorph x) =
       ((cutPairP hF hF' h L hA N gc).g (OrdReal.leastVertex ((N.comap h).φ x))
         ((cutPairP hF hF' h L hA N gc).n (OrdReal.leastVertex ((N.comap h).φ x)) - 1)
         ((N.comap h).φ x)) := by
-  have hpos := (F.lo_cut x (hF.2 x).1).1
+  have hpos := (F.lo_cut x (hF.closed x).1).1
   have hk := L.ncut x
   rw [cutPairP_n, cutPairP_g hF hF' h L hA N gc x hpos,
     cutPairP_g hF hF' h L hA N gc x (by omega),
-    closedSupp hF', (F'.lo_cut _ (hF'.2 _).1).2, ← hk, (F'.hi_cut _ (hF'.2 _).2).2]
+    hF'.supp_eq, (F'.lo_cut _ (hF'.closed _).1).2, ← hk, (F'.hi_cut _ (hF'.closed _).2).2]
 
 variable [Fintype P] [DecidableEq P]
 
@@ -489,7 +491,8 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
 
 /-- The bundle isomorphism of the compactifications. -/
 abbrev kappaCptP : StratHomeo F.compact.tot F'.compact.tot :=
-  kappaPStrat (hB.compact hL).1 (hB'.compact hL').1 h (L.compactMixed hB hB' hE) hA N gc
+  kappaPStrat (hB.compact hL).1.isClosedLim (hB'.compact hL').1.isClosedLim h
+    (L.compactMixed hB hB' hE) hA N gc
 
 lemma height_kappaCptP (q : F.compact.total) :
     F'.compact.height ((kappaCptP hB hB' hL hL' h L hE hA N gc).toHomeomorph q).1.1
@@ -589,7 +592,8 @@ def kappaPartStrat : StratHomeo F.tot F'.tot where
 lemma kappaPart_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'.1.2) :
     ((kappaPartStrat hB hB' hL hL' h L hE hA N gc).toHomeomorph q).1.2 <
       ((kappaPartStrat hB hB' hL hL' h L hE hA N gc).toHomeomorph q').1.2 :=
-  kappaP_strictMono (hB.compact hL).1 (hB'.compact hL').1 h (L.compactMixed hB hB' hE) hA N gc
+  kappaP_strictMono (hB.compact hL).1.isClosedLim (hB'.compact hL').1.isClosedLim h
+    (L.compactMixed hB hB' hE) hA N gc
     (q := ⟨q.1, F.total_subset_compact q.2⟩) (q' := ⟨q'.1, F.total_subset_compact q'.2⟩) hb hlt
 
 lemma kappaPartStrat_symm_fst (q' : F'.total) :
