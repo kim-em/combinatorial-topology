@@ -81,7 +81,7 @@ structure CutPair (P : Type*) [PartialOrder P] where
   f : P → ℕ → OrdReal P → ℝ
   /-- The second system of cuts. -/
   g : P → ℕ → OrdReal P → ℝ
-  n_pos : ∀ z, 0 < n z
+  n_pos : ∀ z ∈ A, 0 < n z
   continuousOn_f : ∀ z ∈ A, ∀ j, j < n z → ContinuousOn (f z j) (spanned (Ici z) ∩ cellsOf A)
   continuousOn_g : ∀ z ∈ A, ∀ j, j < n z → ContinuousOn (g z j) (spanned (Ici z))
   f_lt : ∀ z ∈ A, ∀ {i j}, i < j → j < n z → ∀ x ∈ dualCell z, f z i x < f z j x
@@ -536,7 +536,7 @@ theorem strictMonoOn_G {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dual
       induction j with
       | zero => exact hy.1
       | succ j ih => exact hne j hj (ih (by omega))
-    have := this (D.n z - 1) (by have := D.n_pos z; omega)
+    have := this (D.n z - 1) (by have := D.n_pos z hz; omega)
     linarith [hy'.2]
   refine (add_lt_add_iff_left _).2 ?_
   refine Finset.sum_lt_sum (fun i hi ↦ ?_) ⟨j, Finset.mem_range.2 (by omega), ?_⟩
@@ -953,7 +953,7 @@ lemma continuousWithinAt_interior {z : P} (hz : z ∈ D.A)
       (dualCell z ×ˢ univ) q₀ := by
     refine ContinuousWithinAt.add ?_ ?_
     · exact ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ q.1)
-        ((D.continuousOn_g z hz 0 (D.n_pos z)) _ (mem_spanned_of_dualCell h))
+        ((D.continuousOn_g z hz 0 (D.n_pos z hz)) _ (mem_spanned_of_dualCell h))
         continuousWithinAt_fst fun q hq ↦ mem_spanned_of_dualCell hq.1
     · exact tendsto_finsetSum _ fun j hj ↦
         D.continuousWithinAt_termF_interior hz (by have := Finset.mem_range.1 hj; omega) hL h
@@ -1033,9 +1033,9 @@ lemma continuousWithinAt_boundary {z : P} (hz : z ∈ D.A)
     have hcut : ∀ j < D.n z, D.g z j q₀.1 = D.G q₀.1 (D.f z j q₀.1) :=
       fun j hj ↦ (D.G_cut hz hq₀ hA hj).symm
     have hs := sum_clamp_telescope (fun j ↦ D.f z j q₀.1) (D.G q₀.1) q₀.2 (D.n z - 1)
-      fun i j hij hj ↦ D.f_le hz hij (by have := D.n_pos z; omega) hq₀ hA
+      fun i j hij hj ↦ D.f_le hz hij (by have := D.n_pos z hz; omega) hq₀ hA
     rw [Finset.sum_congr rfl fun j hj ↦ by
-      rw [hcut j (by have := Finset.mem_range.1 hj; omega)], hs, hcut 0 (D.n_pos z)]
+      rw [hcut j (by have := Finset.mem_range.1 hj; omega)], hs, hcut 0 (D.n_pos z hz)]
     simp only [add_sub_cancel]
     -- the clamp does not change the value
     set c := leastVertex q₀.1
@@ -1047,11 +1047,11 @@ lemma continuousWithinAt_boundary {z : P} (hz : z ∈ D.A)
     rw [hf0, hfl]
     rcases le_or_gt q₀.2 (D.f c 0 q₀.1) with hy | hy
     · rw [min_eq_left (hy.trans (D.f_le_on hcA (Nat.zero_le _)
-        (Nat.sub_lt (D.n_pos c) one_pos) hc)), max_eq_left hy, D.G_of_le hcA hc hy,
+        (Nat.sub_lt (D.n_pos c hcA) one_pos) hc)), max_eq_left hy, D.G_of_le hcA hc hy,
         D.G_of_le hcA hc le_rfl]
     rcases le_or_gt (D.f c (D.n c - 1) q₀.1) q₀.2 with hy' | hy'
     · rw [min_eq_right hy', max_eq_right (D.f_le_on hcA (Nat.zero_le _)
-        (Nat.sub_lt (D.n_pos c) one_pos) hc), D.G_of_ge hcA hc hy', D.G_of_ge hcA hc le_rfl]
+        (Nat.sub_lt (D.n_pos c hcA) one_pos) hc), D.G_of_ge hcA hc hy', D.G_of_ge hcA hc le_rfl]
     · rw [min_eq_left hy'.le, max_eq_right hy.le]
   unfold ContinuousWithinAt
   rw [htel]
@@ -1060,7 +1060,7 @@ lemma continuousWithinAt_boundary {z : P} (hz : z ∈ D.A)
   have hg0 : Tendsto (fun q : OrdReal P × ℝ ↦ D.g z 0 q.1) (𝓝[dualCell z ×ˢ univ] q₀)
       (𝓝 (D.g z 0 q₀.1)) :=
     ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ q.1)
-      ((D.continuousOn_g z hz 0 (D.n_pos z)) _ hq₀) continuousWithinAt_fst
+      ((D.continuousOn_g z hz 0 (D.n_pos z hz)) _ hq₀) continuousWithinAt_fst
       fun q hq ↦ mem_spanned_of_dualCell hq.1
   refine (hg0.add hsum).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with q hq
@@ -1138,14 +1138,15 @@ lemma G_mem_Icc {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c)
     D.G x y ∈ Icc (D.g c 0 x) (D.g c (D.n c - 1) x) := by
   have hxs := mem_spanned_of_dualCell hx
   have hxA := D.dualCell_subset hc hx
-  rw [← D.G_cut hc hxs hxA (D.n_pos c), ← D.G_cut hc hxs hxA (Nat.sub_lt (D.n_pos c) one_pos)]
+  rw [← D.G_cut hc hxs hxA (D.n_pos c hc),
+    ← D.G_cut hc hxs hxA (Nat.sub_lt (D.n_pos c hc) one_pos)]
   exact ⟨D.monotone_G hxA hy.1, D.monotone_G hxA hy.2⟩
 
 omit [DecidableEq P] [Fintype P] in
 lemma f_mem_Icc {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c) {i : ℕ}
     (hi : i < D.n c) : D.f c i x ∈ Icc (D.f c 0 x) (D.f c (D.n c - 1) x) :=
   ⟨D.f_le_on hc (Nat.zero_le i) hi hx,
-    D.f_le_on hc (by omega) (Nat.sub_lt (D.n_pos c) one_pos) hx⟩
+    D.f_le_on hc (by omega) (Nat.sub_lt (D.n_pos c hc) one_pos) hx⟩
 
 /-- Comparisons with cuts are kept. -/
 lemma lt_iff_lt_G {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c) {y : ℝ}
@@ -1168,9 +1169,10 @@ lemma exists_G_eq {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell 
   have hxA := D.dualCell_subset hc hx
   have hcont : ContinuousOn (D.G x) (Icc (D.f c 0 x) (D.f c (D.n c - 1) x)) :=
     D.continuousOn_Gp.comp (Continuous.prodMk_right x).continuousOn fun _ _ ↦ ⟨hxA, trivial⟩
-  have hle := D.f_le_on hc (Nat.zero_le _) (Nat.sub_lt (D.n_pos c) one_pos) hx
+  have hle := D.f_le_on hc (Nat.zero_le _) (Nat.sub_lt (D.n_pos c hc) one_pos) hx
   have := intermediate_value_Icc hle hcont
-  rw [D.G_cut hc hxs hxA (D.n_pos c), D.G_cut hc hxs hxA (Nat.sub_lt (D.n_pos c) one_pos)] at this
+  rw [D.G_cut hc hxs hxA (D.n_pos c hc),
+    D.G_cut hc hxs hxA (Nat.sub_lt (D.n_pos c hc) one_pos)] at this
   exact this hy'
 
 end CutPair
