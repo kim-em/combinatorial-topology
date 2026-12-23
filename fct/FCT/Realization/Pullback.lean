@@ -6,8 +6,8 @@ public import FCT.Truss.LabelledBundleCoarsening
 /-!
 # The fundamental truss respects pullbacks
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Obs 4.2.9 (the fundamental truss
-functor preserves pullbacks), Constr 4.1.57 (pullbacks of 1-mesh bundles), Constr 4.1.80
+Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Obs 4.2.15 (the fundamental truss
+functor preserves pullbacks), Constr 4.1.57 (pullbacks of 1-mesh bundles), Constr 4.1.93
 (inductive pullbacks of `n`-meshes); `docs/ReferenceResults.md` row DD6.
 
 Let `G : (B', σ') → (B, σ)` be a stratified map over a label map `g`, between posetal bases, and
@@ -23,7 +23,7 @@ Let `G : (B', σ') → (B, σ)` be a stratified map over a label map `g`, betwee
   `pullbackMap`.  Conversely both arrow fibres are bordisms between the same fibre 1-trusses, and
   the first is contained in the second, so they agree on singular rows and hence everywhere
   (`IsBordism.le_of_sing`, DD Lemma 2.1.53).
-* **`MeshTower.pull`**: the inductive pullback of a tower (Constr 4.1.80): pull back the bottom
+* **`MeshTower.pull`**: the inductive pullback of a tower (Constr 4.1.93): pull back the bottom
   family along `G`, then the rest of the tower along `pullbackMap`.  At every stage the
   isomorphism above applies to that stage.
 -/
@@ -252,7 +252,7 @@ end MeshFamily
 
 namespace MeshTower
 
-/-- **The inductive pullback of a tower** along a stratified map (DD Constr 4.1.80): the bottom
+/-- **The inductive pullback of a tower** along a stratified map (DD Constr 4.1.93): the bottom
 family is pulled back along `G`, and the rest of the tower along the induced map of total
 spaces, over the label map `(s', k) ↦ (g s', k)`. -/
 def pull : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →

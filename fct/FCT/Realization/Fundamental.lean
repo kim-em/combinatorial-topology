@@ -5,8 +5,8 @@ public import FCT.Realization.BundleGen
 /-!
 # Fundamental trusses of closed meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.5 (fundamental 1-truss
-bundles), Def 4.2.6 (fundamental truss bundles), Notn 4.2.8 (the functor `ETrs`);
+Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.11 (fundamental 1-truss
+bundles), Def 4.2.12 (fundamental truss bundles), Notn 4.2.14 (the functor `ETrs`);
 `docs/ReferenceResults.md` row DD6.
 
 Let `F` be a family of 1-meshes over `(B, σ)`, with `Entr σ` antisymmetric.  Its total fundamental
@@ -208,7 +208,8 @@ lemma minH_maxH_of_closed (hcl : ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b))
 
 omit [Fact (IsEntrAntisymm σ)] in
 /-- The closure of a sheet of a closed family with singular limits, between its walls. -/
-lemma closure_sheet_eq (hL : F.HasSingularLimits) {r : S} {k : ℕ} (hk₁ : 1 ≤ k) (hk₂ : k ≤ 2 * F.ncut r - 1) :
+lemma closure_sheet_eq (hL : F.HasSingularLimits) {r : S} {k : ℕ} (hk₁ : 1 ≤ k)
+    (hk₂ : k ≤ 2 * F.ncut r - 1) :
     closure (((↑) : F.total → B × ℝ) '' (F.tot ⁻¹' {(r, k)})) =
       {p | p.1 ∈ closure (σ ⁻¹' {r}) ∧
         F.extendCut r (if k % 2 = 1 then k / 2 else k / 2 - 1) p.1 ≤ p.2 ∧
@@ -333,7 +334,8 @@ theorem closureMeets_iff_intRel (hF : F.IsClosedBundle) {x y : FPos σ}
   · rintro ⟨h₁, h₂⟩
     obtain ⟨y', hy', hy'k⟩ := exists_height (F := F) b₀ (k := k')
       (by rw [hb₀y, hminy]; exact hk'.1) (by rw [hb₀y, hmaxy]; exact hk'.2)
-    have hmem : ((b₀, y') : B × ℝ) ∈ closure (((↑) : F.total → B × ℝ) '' (F.tot ⁻¹' {(x.1, k)})) := by
+    have hmem : ((b₀, y') : B × ℝ) ∈
+        closure (((↑) : F.total → B × ℝ) '' (F.tot ⁻¹' {(x.1, k)})) := by
       rw [hcl]
       refine ⟨hb₀, ?_, ?_⟩
       · show F.extendCut x.1 l b₀ ≤ y'
@@ -412,7 +414,7 @@ theorem isBordism_step (hF : F.IsClosedBundle) {x y : FPos σ} (hxy : ClosureMee
 
 variable (F) in
 /-- **The fundamental 1-truss bundle** of a closed 1-mesh bundle over a posetal base
-(DD Constr 4.2.5). -/
+(DD Constr 4.2.11). -/
 def fundBundle (hF : F.IsClosedBundle) : Truss.Bundle (FPos σ) (FPos F.tot) :=
   F.fundBundleOf (fun _ _ ↦ isBordism_step hF) (fun _ _ hxy ↦ Fib.uniq hF.1 hxy)
 
@@ -448,7 +450,7 @@ end MeshFamily
 /-! ### The fundamental truss functor on objects -/
 
 /-- **The fundamental truss** `ETrs` of a closed `n`-mesh bundle over a posetal base
-(DD Def 4.2.6): the tower of fundamental 1-truss bundles of its stages. -/
+(DD Def 4.2.12): the tower of fundamental 1-truss bundles of its stages. -/
 def ETrs : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
     [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.IsClosedTower →
     Truss.Tower n (PartOrd.of (FPos σ))

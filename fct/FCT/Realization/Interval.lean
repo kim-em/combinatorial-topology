@@ -6,8 +6,8 @@ public import FCT.Realization.Fundamental
 # Realization of 1-trusses over the point
 
 Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.45 and 4.2.52 (mesh
-realizations, here for one stage over the point), Def 4.1.9 (1-meshes), Thm 4.2.1–4.2.2 at
-`n = 1` on objects; `docs/ReferenceResults.md` rows DD6 and DD8.
+realizations, here for one stage over the point), Def 4.1.9 (1-meshes), Obs 4.2.62 (mesh
+realization is right inverse to `ETrs`) at `n = 1` on objects; `docs/ReferenceResults.md` rows DD6 and DD8.
 
 Over the point every family of 1-meshes is a 1-mesh bundle (`MeshFamily.isBundle_pointStrat`),
 and its fundamental 1-truss is defined for every end type (`MeshFamily.fundBundleDisc`).
@@ -64,7 +64,8 @@ def ptPos : FPos pointStrat.{0, 0} := ⟨PUnit.unit, ⟨PUnit.unit, rfl⟩⟩
 end MeshFamily
 
 /-- `ETrs` of a 1-mesh over the point, of any end type: a 1-truss over the point. -/
-def ETrs₁ (F : MeshFamily pointStrat.{0, 0}) : Truss.Tower 1 (PartOrd.of (FPos pointStrat.{0, 0})) :=
+def ETrs₁ (F : MeshFamily pointStrat.{0, 0}) :
+    Truss.Tower 1 (PartOrd.of (FPos pointStrat.{0, 0})) :=
   Tower.ofBundle (B := PartOrd.of (FPos pointStrat.{0, 0})) (E := PartOrd.of (FPos F.tot))
     F.fundBundlePt
 

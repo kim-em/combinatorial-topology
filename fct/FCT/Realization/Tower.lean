@@ -7,8 +7,8 @@ public import Mathlib.Order.Category.PartOrd
 /-!
 # n-Meshes as towers of 1-mesh families, and fundamental posets
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Def 4.1.69 (n-meshes), Def 4.1.74
-(n-mesh bundles), Term 4.1.71 (closed and open n-meshes), App. C (fundamental posets);
+Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Def 4.1.69 (n-meshes), Def 4.1.76
+(n-mesh bundles), Term 4.1.72 (closed and open n-meshes), App. C (fundamental posets);
 `docs/ReferenceResults.md` rows DD6 and DD14.
 
 ## Fundamental posets
@@ -534,7 +534,7 @@ end MeshFamily
 /-! ### Towers of 1-mesh families -/
 
 /-- An **`n`-mesh bundle** over `(B, σ)`, as data: a tower of `n` families of 1-meshes, each over
-the total space of the previous one with its total stratification (DD Def 4.1.74, organized like
+the total space of the previous one with its total stratification (DD Def 4.1.76, organized like
 `FCT.Truss.Tower`: the bottom family first, then a tower over its total space). -/
 def MeshTower : ℕ → {B : Type u} → [TopologicalSpace B] → {S : Type v} → (B → S) →
     Type (max u v)
@@ -549,13 +549,13 @@ def IsBundleTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S :
   | 0, _, _, _, _, _ => True
   | _ + 1, _, _, _, _, ⟨F, T⟩ => F.IsBundle ∧ IsBundleTower T
 
-/-- A **closed** tower: every stage is a closed 1-mesh bundle (DD Term 4.1.71). -/
+/-- A **closed** tower: every stage is a closed 1-mesh bundle (DD Term 4.1.72). -/
 def IsClosedTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → MeshTower n σ → Prop
   | 0, _, _, _, _, _ => True
   | _ + 1, _, _, _, _, ⟨F, T⟩ => F.IsClosedBundle ∧ IsClosedTower T
 
-/-- An **open** tower: every stage is an open 1-mesh bundle (DD Term 4.1.71). -/
+/-- An **open** tower: every stage is an open 1-mesh bundle (DD Term 4.1.72). -/
 def IsOpenTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → MeshTower n σ → Prop
   | 0, _, _, _, _, _ => True
