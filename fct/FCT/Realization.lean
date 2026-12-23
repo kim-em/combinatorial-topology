@@ -32,6 +32,12 @@ public import FCT.Realization.MapGen
 public import FCT.Realization.NotLocallyCompact
 public import FCT.Realization.PullbackGen
 public import FCT.Realization.PullbackDescent
+public import FCT.Realization.HomSpace
+public import FCT.Realization.HomFibre
+public import FCT.Realization.InterpFamily
+public import FCT.Realization.HomLift
+public import FCT.Realization.HomContract
+public import FCT.Realization.HomSpaceOpen
 public import FCT.Realization.KappaLim
 public import FCT.Realization.CrsMsh
 public import FCT.Realization.CrsMshGen
