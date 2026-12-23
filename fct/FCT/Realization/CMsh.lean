@@ -591,6 +591,38 @@ def etrsCMshAuxIso : {n : ℕ} → {B : PartOrd.{w}} → [Fintype B] → [Decida
     letI : DecidableEq E := Classical.decEq _
     ⟨MeshFamily.realIsoOver p hc M, etrsCMshAuxIso t ht (MeshFamily.realCellModel p hc M)⟩
 
+/-! ### Over the realization of the base -/
+
+/-- `|Δ P|`, stratified by dual cells, is its own cellular model. -/
+def CellModel.ordReal (P : Type w) [PartialOrder P] :
+    CellModel (OrdReal.leastVertex : OrdReal P → P) P where
+  φ := Homeomorph.refl _
+  ι := id
+  injective := Function.injective_id
+  label _ := rfl
+
+instance (P : Type w) [PartialOrder P] :
+    Fact (IsEntrAntisymm (OrdReal.leastVertex : OrdReal P → P)) :=
+  (CellModel.ordReal P).fact
+
+/-- **The mesh bundle realization of a closed truss tower** over a finite poset `B`, over
+`|Δ B|` stratified by dual cells (DD Constr 4.2.69, closed case). -/
+def CMshOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B] (T : Truss.Tower n B)
+    (hT : T.IsClosed) : MeshTower n (OrdReal.leastVertex : OrdReal B → B) :=
+  CMshAux T hT (CellModel.ordReal B)
+
+theorem isClosedTower_CMshOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B]
+    (T : Truss.Tower n B) (hT : T.IsClosed) : (CMshOver T hT).IsClosedTower :=
+  isClosedTower_CMshAux T hT _
+
+/-- **`ETrs (CMsh T) ≅ T`** for closed truss towers over a finite poset, realized over `|Δ B|`
+(DD Obs 4.2.74, closed case). -/
+def etrsCMshOverIso {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B] (T : Truss.Tower n B)
+    (hT : T.IsClosed) :
+    Tower.Iso (ETrs (CMshOver T hT) (isClosedTower_CMshOver T hT)) T
+      (CellModel.ordReal B).fposIso :=
+  etrsCMshAuxIso T hT _
+
 /-! ### Over the point -/
 
 lemma ordReal_punit_eq (x : OrdReal PUnit.{w + 1}) :
