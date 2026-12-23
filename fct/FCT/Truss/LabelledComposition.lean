@@ -5,8 +5,8 @@ public import FCT.Truss.Composition
 /-!
 # Composition of labelled bordisms and the category of labelled 1-trusses
 
-Labelled bordisms (`FCT.Truss.LBordism`, DD Def. 2.2.40) compose (Dorn–Douglas, *Framed
-combinatorial topology*, Lemma 2.2.43 and Def. 2.2.42; `docs/ReferenceResults.md` rows `LB3`,
+Labelled bordisms (`FCT.Truss.LBordism`, DD Def. 2.132) compose (Dorn–Douglas, *Framed
+combinatorial topology*, Lemma 2.135 and Def. 2.134; `docs/ReferenceResults.md` rows `LB3`,
 `LB4`).  The composite of `F : (T, L) ⇸ (S, L')` and `G : (S, L') ⇸ (U, L'')` over `B ⨾ B'`
 labels a related pair `(a, c)` by `F(a, b) ≫ G(b, c)` for any middle witness `b`; the point is
 that this does not depend on `b`.
@@ -24,17 +24,17 @@ on the frame order of the middle 1-truss.
 ## Main declarations
 
 * `IsBordism.rel_of_fLE_of_fLE`, `IsBordism.rel_of_fLE_of_fLE'`: rows and columns of a bordism
-  are frame-convex (DD Obs. 2.1.55 and Cor. 2.1.56, row `BD5`).
-* `LBordism.crossLabel_comp_crossLabel_eq`: **DD Lemma 2.2.43.**  The composite cross label does
+  are frame-convex (DD Cor. 2.52 and Cor. 2.53, row `BD5`).
+* `LBordism.crossLabel_comp_crossLabel_eq`: **DD Lemma 2.135.**  The composite cross label does
   not depend on the middle witness.
-* `LBordism.comp`: **DD Def. 2.2.42**, the composite labelled bordism over `B.comp B'`, with
+* `LBordism.comp`: **DD Def. 2.134**, the composite labelled bordism over `B.comp B'`, with
   `LBordism.comp_crossLabel`.
 * `LBordism.id`: the identity labelled bordism over `Bordism.id X`, with `LBordism.id_crossLabel`.
 * `LBordism.ext`: a labelled bordism is determined by its cross labels;
   `LBordism.heq_of_crossLabel` compares labelled bordisms over equal bordisms.
 * `LBordism.id_comp`, `LBordism.comp_id`, `LBordism.assoc`: the category laws, as `HEq` over the
   bordism laws `Bordism.id_comp`, `Bordism.comp_id`, `Bordism.assoc`.
-* `LTBord C`: **the category of `C`-labelled 1-trusses and labelled bordisms** (DD Notn. 2.2.46
+* `LTBord C`: **the category of `C`-labelled 1-trusses and labelled bordisms** (DD Def. 2.136
   `TBord_{/C}`, Wei's `LabOneTruss C`), with the forgetful functor `LTBord.forget : LTBord C ⥤
   TBord`.
 
@@ -74,7 +74,7 @@ theorem rel_of_fLT_of_fLT (h : IsBordism X Y R) {a : T} {b₁ b b₂ : S} (h₁ 
   · exact (h.bimono h' hb₁ ha' h₁).elim
   · exact (h.bimono h' hb₂ h₂ ha').elim
 
-/-- **Rows are frame-convex** (DD Obs. 2.1.55): if `a` is related to `b₁ ≼ b ≼ b₂` at both ends, it
+/-- **Rows are frame-convex** (DD Cor. 2.52): if `a` is related to `b₁ ≼ b ≼ b₂` at both ends, it
 is related to `b`. -/
 theorem rel_of_fLE_of_fLE (h : IsBordism X Y R) {a : T} {b₁ b b₂ : S} (h₁ : R a b₁)
     (h₂ : R a b₂) (hb₁ : Y.FLE b₁ b) (hb₂ : Y.FLE b b₂) : R a b := by
@@ -94,7 +94,7 @@ theorem rel_of_fLT_of_fLT' (h : IsBordism X Y R) {a₁ a a₂ : T} {b : S} (h₁
   · exact (h.bimono ha₁ h' h₁ hb').elim
   · exact (h.bimono ha₂ h' hb' h₂).elim
 
-/-- **Columns are frame-convex** (DD Cor. 2.1.56). -/
+/-- **Columns are frame-convex** (DD Cor. 2.53). -/
 theorem rel_of_fLE_of_fLE' (h : IsBordism X Y R) {a₁ a a₂ : T} {b : S} (h₁ : R a₁ b)
     (h₂ : R a₂ b) (ha₁ : X.FLE a₁ a) (ha₂ : X.FLE a a₂) : R a b := by
   by_cases e₁ : a₁ = a
@@ -219,7 +219,7 @@ theorem heq_of_crossLabel {B₁ B₂ : Bordism X Y} (e : B₁ = B₂) {F₁ : LB
 
 end Basic
 
-/-! ### Independence of the middle witness (DD Lemma 2.2.43) -/
+/-! ### Independence of the middle witness (DD Lemma 2.135) -/
 
 section Comp
 
@@ -255,7 +255,7 @@ theorem crossLabel_comp_crossLabel_of_fLE {a : T} {b₂ : S} {c : U} (hb₂ : B.
     · exact crossLabel_comp_crossLabel_of_le F G hfa.le h₁ h₂ w₁ w₂
     · exact (crossLabel_comp_crossLabel_of_le F G hfa.le w₁ w₂ h₁ h₂).symm
 
-/-- **DD Lemma 2.2.43: the composite cross label is independent of the middle witness.**  For
+/-- **DD Lemma 2.135: the composite cross label is independent of the middle witness.**  For
 witnesses `b₁`, `b₂` of `(a, c)`, `F(a, b₁) ≫ G(b₁, c) = F(a, b₂) ≫ G(b₂, c)`. -/
 theorem crossLabel_comp_crossLabel_eq {a : T} {b₁ b₂ : S} {c : U} (h₁ : B.rel a b₁)
     (h₂ : B'.rel b₁ c) (h₁' : B.rel a b₂) (h₂' : B'.rel b₂ c) :
@@ -264,7 +264,7 @@ theorem crossLabel_comp_crossLabel_eq {a : T} {b₁ b₂ : S} {c : U} (h₁ : B.
   · exact crossLabel_comp_crossLabel_of_fLE F G h₁' h₂' b₁ hle h₁ h₂
   · exact (crossLabel_comp_crossLabel_of_fLE F G h₁ h₂ b₂ hle h₁' h₂').symm
 
-/-! ### The composite labelled bordism (DD Def. 2.2.42) -/
+/-! ### The composite labelled bordism (DD Def. 2.134) -/
 
 /-- The composite cross label of a pair related by `B.comp B'`, through a chosen witness. -/
 noncomputable def compCross {a : T} {c : U} (h : (B.comp B').rel a c) : L.obj a ⟶ L''.obj c :=
@@ -338,7 +338,7 @@ noncomputable def compLabel : Collage (B.comp B') ⥤ C where
           rw [Category.assoc, G.crossLabel_map]
 
 /-- **The composite labelled bordism** `F ⨾ G : (T, L) ⇸ (U, L'')` over `B.comp B'` (DD
-Def. 2.2.42). -/
+Def. 2.134). -/
 noncomputable def comp : LBordism (B.comp B') L L'' where
   label := compLabel F G
   inl_comp := CategoryTheory.Functor.ext (fun _ => rfl) fun _ _ f => by
@@ -428,7 +428,7 @@ end LBordism
 
 /-! ### The category of labelled 1-trusses -/
 
-/-- A **`C`-labelled 1-truss** (DD Def. 2.2.39): a 1-truss with a labelling of its face order. -/
+/-- A **`C`-labelled 1-truss** (DD Def. 2.130): a 1-truss with a labelling of its face order. -/
 structure LTBord.{u', u₁', v₁'} (C : Type u₁') [Category.{v₁'} C] :
     Type (max (u' + 1) u₁' v₁') where
   /-- The underlying 1-truss. -/
@@ -440,7 +440,7 @@ namespace LTBord
 
 variable {C : Type u₁} [Category.{v₁} C]
 
-/-- **The category of `C`-labelled 1-trusses and labelled bordisms** (DD Notn. 2.2.46
+/-- **The category of `C`-labelled 1-trusses and labelled bordisms** (DD Def. 2.136
 `TBord_{/C}`; Wei `LabOneTruss C`).  A morphism is a bordism together with a labelling of its
 collage, so the hom types live in `Type (max u u₁ v₁)`. -/
 noncomputable instance : Category.{max u u₁ v₁} (LTBord.{u} C) where

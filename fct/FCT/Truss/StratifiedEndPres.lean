@@ -6,17 +6,17 @@ public import Mathlib.CategoryTheory.CodiscreteCategory
 public import Mathlib.CategoryTheory.Products.Basic
 
 /-!
-# Endpoint-preserving normal forms of towers: DD 5.3.60 for mixed and closed trusses
+# Endpoint-preserving normal forms of towers: DD 5.69 for mixed and closed trusses
 
 `docs/ReferenceResults.md` row CN8, PLAN §5.3 B5.  DD's coarsenings of 1-trusses preserve
-endpoint types (Term. 2.3.64, second clause), and their truss coarsenings are
-levelwise (Term. 2.3.66; that term also allows a non-identity base map that is a
+endpoint types (Term. 2.214, second clause), and their truss coarsenings are
+levelwise (Term. 2.217; that term also allows a non-identity base map that is a
 connected-quotient map, while here the base is fixed), so a DD coarsening of towers is a native
 coarsening that is **endpoint-preserving at every level**: at every level, every fibre map keeps
 singular endpoints singular (`STower.IsEPCoarsening`).  Native coarsenings drop this condition, and
 the closed point `s` coarsens natively to `r` (`Tests.point_not_isNormal`).  This file proves that
 every labelled tower, over any base, with any fibres and labels, has a **terminal
-endpoint-preserving coarsening** (`LSTower.exists_isEPTop`), and derives DD 5.3.60 for stratified
+endpoint-preserving coarsening** (`LSTower.exists_isEPTop`), and derives DD 5.69 for stratified
 towers of every endpoint type (`LSTower.strat_confluence_ep`, `strat_confluence_ep_fin`).
 
 ## The reduction
@@ -52,7 +52,7 @@ towers of every endpoint type (`LSTower.strat_confluence_ep`, `strat_confluence_
 * **`LSTower.exists_isEPTop`**: every labelled tower has a terminal endpoint-preserving
   coarsening; `isEPTop_iff_isEPNormal_tgt` (terminal iff DD-normalized target),
   `Coarsening.eq_of_isEPNormal` (uniqueness of the arrow).
-* **`LSTower.strat_confluence_ep`**, **`strat_confluence_ep_fin`**: DD Prop. 5.3.60 for
+* **`LSTower.strat_confluence_ep`**, **`strat_confluence_ep_fin`**: DD Prop. 5.69 for
   stratified towers of any endpoint type at every height, the latter with termination over a
   finite base.
 -/
@@ -632,7 +632,7 @@ namespace LSTower
 
 variable {B : PartOrd.{u}} {n : ℕ} {C : Type u₁} [Category.{v₁} C]
 
-/-- A labelled coarsening is **endpoint-preserving** (DD's truss coarsening, Term. 5.3.11) if
+/-- A labelled coarsening is **endpoint-preserving** (DD's truss coarsening, Term. 5.38 with Term. 2.214) if
 its underlying tower coarsening is endpoint-preserving at every level. -/
 def Coarsening.IsEP {A D : LSTower B n C} (c : Coarsening A D) : Prop :=
   A.tower.IsEPCoarsening D.tower c.toFun
@@ -678,7 +678,7 @@ endpoint-preserving coarsening out of `A` factors through it (uniquely, `Out.fac
 def IsEPTop (R : Out A) : Prop :=
   R.map.IsEP ∧ ∀ R' : Out A, R'.map.IsEP → ∃ h : Coarsening R'.tgt R.tgt, R'.map.comp h = R.map
 
-/-- **DD-normalized** (Def. 5.1.22, up to isomorphism): every
+/-- **DD-normalized** (Def. 5.3, up to isomorphism): every
 endpoint-preserving coarsening out of `D` is an isomorphism. -/
 def IsEPNormal (D : LSTower B n C) : Prop := ∀ R : Out D, R.map.IsEP → R.map.IsIso
 
@@ -750,7 +750,7 @@ theorem Coarsening.eq_of_isEPNormal (hD : D.IsEPNormal) {c c' : Coarsening A D} 
 
 variable {P : Type u₁} [PartialOrder P]
 
-/-- **DD Prop. 5.3.60 for stratified towers of every endpoint type, at every height.**  A
+/-- **DD Prop. 5.69 for stratified towers of every endpoint type, at every height.**  A
 stratified tower `A` has a DD-normalized stratified endpoint-preserving coarsening `R : A → N`;
 every endpoint-preserving coarsening of `A` with DD-normalized target reaches `N` by a unique
 compatible isomorphism; and `R` is the only endpoint-preserving coarsening `A → N`. -/
@@ -766,7 +766,7 @@ theorem strat_confluence_ep (A : LSTower B n P) (hA : A.IsStrat) :
   obtain ⟨h, eh⟩ := hR.2 R' hR'
   exact ⟨h, ⟨eh, hN' ⟨R.tgt, h⟩ (hR.factor_isEP hR' eh)⟩, fun h' ⟨eh', _⟩ => Out.factor_unique eh' eh⟩
 
-/-- **DD Prop. 5.3.60 with termination**, for stratified towers of every endpoint type over a
+/-- **DD Prop. 5.69 with termination**, for stratified towers of every endpoint type over a
 finite base: chains of non-invertible endpoint-preserving coarsenings terminate, and
 `strat_confluence_ep`. -/
 theorem strat_confluence_ep_fin [Finite B] (A : LSTower B n P) (hA : A.IsStrat) :

@@ -8,9 +8,9 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 # The scaffold order of sections and spacers (truss induction)
 
 For a 1-truss bundle `p` over the simplex `[m] = Fin (m + 1)`, a *section* is a monotone map
-`[m] → E` over the identity (DD Def 2.2.20, base-surjective by DD's convention).  Its *scaffold
-norm* is the sum of the frame heights of its elements (DD Def 2.2.27).  This file proves
-DD Lemma 2.2.29: the scaffold norm is a bijection from sections onto `[0, ‖top‖]`.
+`[m] → E` over the identity (DD Def 2.89, base-surjective by DD's Conv 2.97).  Its *scaffold
+norm* is the sum of the frame heights of its elements (DD Def 2.112).  This file proves
+DD Lemma 2.115: the scaffold norm is a bijection from sections onto `[0, ‖top‖]`.
 
 The native proof differs from DD's in its organisation.
 
@@ -19,7 +19,7 @@ The native proof differs from DD's in its organisation.
   (`Section.norm_injective`) and the scaffold order is the pointwise frame order
   (`Section.norm_le_norm_iff`).
 * The bottom and top sections are the fibrewise frame ends (`Bundle.botSection`,
-  `Bundle.topSection`), sections because bordisms relate endpoints (DD Obs 2.1.50, BD3).
+  `Bundle.topSection`), sections because bordisms relate endpoints (DD Lemma 2.50, BD3).
 * Every non-top section has a successor of norm one more (`Section.exists_succ`), obtained by
   moving one element one step up its fibre, at the last regular or the first singular index.
   This is DD's successor construction, with the suspension replaced by the two boundary cases
@@ -34,12 +34,12 @@ The native proof differs from DD's in its organisation.
   `Section.norm_botSection`: the bottom section has norm `0`.
 * **`Bundle.scaffoldEquiv`**: sections are in bijection with `Fin ((topSection p).norm + 1)`,
   by the norm.
-* `Bundle.Spacer` (DD Def 2.2.21): a strictly monotone `(m + 1)`-simplex projecting onto a
+* `Bundle.Spacer` (DD Def 2.90): a strictly monotone `(m + 1)`-simplex projecting onto a
   degeneracy `Fin.predAbove j`; its faces `faceCast = d_j L` and `faceSucc = d_{j+1} L`, its
-  lower and upper boundary sections `Spacer.lower`, `Spacer.upper` (DD Constr 2.2.31), with
-  `Spacer.lower_isSucc_upper` (DD Rmk 2.2.32).
+  lower and upper boundary sections `Spacer.lower`, `Spacer.upper` (DD Constr 2.117), with
+  `Spacer.lower_isSucc_upper` (DD Rmk 2.119).
 * **`Spacer.range_norm`, `Spacer.norm_injective`, `Bundle.spacerEquiv : p.Spacer ≃ Fin ‖top‖`**
-  (DD Lemma 2.2.35): `Spacer.norm L = ‖∂₋ L‖` is DD's spacer norm minus `1/2`.  A spacer is
+  (DD Lemma 2.121): `Spacer.norm L = ‖∂₋ L‖` is DD's spacer norm minus `1/2`.  A spacer is
   recovered from its two faces (`Spacer.val_eq`), and every successor step bounds a spacer
   (`Spacer.ofFaces`, `Spacer.exists_lower_eq`).
 -/
@@ -97,7 +97,7 @@ theorem rel_succ_right_of_max (h : IsBordism X Y R) {a : T} {b r : S} (hab : R a
   · exact hρr
   · exact (h.bimono (X.fLT_of_fLE_of_ne (ha ρ) hne) hbr hρr hab).elim
 
-/-- **The successor step** (DD proof of Lemma 2.2.29): if `a` and `b` both have frame successors
+/-- **The successor step** (DD proof of Lemma 2.115): if `a` and `b` both have frame successors
 `c` (singular) and `r` (regular), then `R c b` or `R a r`. -/
 theorem rel_succ_or (h : IsBordism X Y R) {a c : T} {b r : S} (hab : R a b)
     (hac : X.FCov a c) (hc : X.dim c = 0) (hbr : Y.FCov b r) (hr : Y.dim r = 1) :
@@ -159,7 +159,7 @@ namespace Bundle
 
 variable {m : ℕ} {E : Type u} [PartialOrder E] (p : Bundle (Fin (m + 1)) E)
 
-/-- A **section** of a 1-truss bundle over the simplex `[m]` (DD Def 2.2.20, base-surjective): a
+/-- A **section** of a 1-truss bundle over the simplex `[m]` (DD Def 2.89, base-surjective): a
 monotone map `[m] → E` over the identity. -/
 @[ext] structure Section where
   /-- The underlying simplex. -/
@@ -170,14 +170,14 @@ monotone map `[m] → E` over the identity. -/
 /-- The frame height of an element over `i`, in its fibre. -/
 noncomputable def hght (i : Fin (m + 1)) (a : {e : E // p.proj e = i}) : ℕ := (p.fibre i).hght a
 
-/-- The **top section**: the frame-last element of each fibre (DD Constr 2.2.28). -/
+/-- The **top section**: the frame-last element of each fibre (DD Constr 2.114). -/
 noncomputable def topSection : p.Section where
   val i := (p.fibre i).exists_fMax.choose.1
   proj_val i := (p.fibre i).exists_fMax.choose.2
   mono _ _ hij :=
     (p.arrow hij).rel_last (p.fibre _).exists_fMax.choose_spec (p.fibre _).exists_fMax.choose_spec
 
-/-- The **bottom section**: the frame-first element of each fibre (DD Constr 2.2.28). -/
+/-- The **bottom section**: the frame-first element of each fibre (DD Constr 2.114). -/
 noncomputable def botSection : p.Section where
   val i := (p.fibre i).exists_fMin.choose.1
   proj_val i := (p.fibre i).exists_fMin.choose.2
@@ -191,7 +191,7 @@ variable {p}
 /-- The element of a section over `i`, in its fibre. -/
 def pt (K : p.Section) (i : Fin (m + 1)) : {e : E // p.proj e = i} := ⟨K.val i, K.proj_val i⟩
 
-/-- The **scaffold norm** (DD Def 2.2.27): the sum of the frame heights. -/
+/-- The **scaffold norm** (DD Def 2.112): the sum of the frame heights. -/
 noncomputable def norm (K : p.Section) : ℕ := ∑ i, p.hght i (K.pt i)
 
 /-- The pointwise frame order of sections. -/
@@ -225,7 +225,7 @@ lemma norm_lt_norm_of_fLE {K K' : p.Section} (h : K.FLE K') (hne : K ≠ K') :
     ⟨i, mem_univ _, OneTrussStr.hght_lt_hght
       ((p.fibre i).fLT_of_fLE_of_ne (h i) fun e => hi (congrArg Subtype.val e))⟩
 
-/-- **The scaffold norm is injective** (DD Lemma 2.2.29). -/
+/-- **The scaffold norm is injective** (DD Lemma 2.115). -/
 theorem norm_injective : Function.Injective (norm (p := p)) := by
   intro K K' h
   by_contra hne
@@ -354,7 +354,7 @@ lemma dim_succ_of_sing (K : p.Section) {i : Fin (m + 1)} {c : {e : E // p.proj e
   rw [K.dim_pt, hi] at this
   exact OneTrussStr.dim_eq_one_of_ne_zero (Ne.symm this)
 
-/-- **Successor sections** (DD proof of Lemma 2.2.29): every section other than the top one has a
+/-- **Successor sections** (DD proof of Lemma 2.115): every section other than the top one has a
 section of norm one more. -/
 theorem exists_isSucc (K : p.Section) (hK : K ≠ p.topSection) :
     ∃ K' : p.Section, K.IsSucc K' := by
@@ -469,7 +469,7 @@ theorem exists_isSucc (K : p.Section) (hK : K ≠ p.topSection) :
     exact move_sing r hr (harr.rel_succ_right_of_max hab ((p.fibre _).fLT_of_fCov hr)
       (K.dim_succ_of_sing hr hsucc) (hmaxL hA))
 
-/-- **Successor sections** (DD proof of Lemma 2.2.29), in norm form. -/
+/-- **Successor sections** (DD proof of Lemma 2.115), in norm form. -/
 theorem exists_succ (K : p.Section) (hK : K ≠ p.topSection) :
     ∃ K' : p.Section, K'.norm = K.norm + 1 :=
   (K.exists_isSucc hK).imp fun _ h => h.norm_eq
@@ -478,7 +478,7 @@ lemma norm_lt_topSection {K : p.Section} (hK : K ≠ p.topSection) :
     K.norm < p.topSection.norm :=
   norm_lt_norm_of_fLE K.fLE_topSection hK
 
-/-- **Scaffold order of sections** (DD Lemma 2.2.29): the image of the scaffold norm is the
+/-- **Scaffold order of sections** (DD Lemma 2.115): the image of the scaffold norm is the
 interval `[0, ‖top‖]`. -/
 theorem range_norm : Set.range (norm (p := p)) = Set.Iic p.topSection.norm := by
   ext n
@@ -500,7 +500,7 @@ lemma eq_botSection_of_norm_eq_zero {K : p.Section} (h : K.norm = 0) : K = p.bot
 
 end Section
 
-/-- **The scaffold order** (DD Lemma 2.2.29): the scaffold norm is a bijection from the sections
+/-- **The scaffold order** (DD Lemma 2.115): the scaffold norm is a bijection from the sections
 of a 1-truss bundle over `[m]` onto `{0, …, ‖top‖}`. -/
 noncomputable def scaffoldEquiv : p.Section ≃ Fin (p.topSection.norm + 1) :=
   Equiv.ofBijective (fun K => ⟨K.norm, Nat.lt_succ_of_le K.norm_le_topSection⟩) <| by
@@ -513,7 +513,7 @@ noncomputable def scaffoldEquiv : p.Section ≃ Fin (p.topSection.norm + 1) :=
 
 /-! ### Spacers -/
 
-/-- A **spacer** of a 1-truss bundle over `[m]` (DD Def 2.2.21, base-surjective): a nondegenerate
+/-- A **spacer** of a 1-truss bundle over `[m]` (DD Def 2.90, base-surjective): a nondegenerate
 `(m + 1)`-simplex of `E` whose projection is degenerate.  A base-surjective degenerate monotone
 map `[m + 1] → [m]` is a degeneracy `σ_j = Fin.predAbove j`, so the index `j` is recorded. -/
 structure Spacer where
@@ -597,17 +597,17 @@ lemma faceSucc_lt_faceCast (L : p.Spacer) : L.faceSucc.pt L.j < L.faceCast.pt L.
   exact L.mono Fin.castSucc_lt_succ
 
 open Classical in
-/-- The **lower boundary section** `∂₋ L` (DD Constr 2.2.31): the face containing the
+/-- The **lower boundary section** `∂₋ L` (DD Constr 2.117): the face containing the
 frame-smaller vertex over `j`. -/
 noncomputable def lower (L : p.Spacer) : p.Section :=
   if (p.fibre L.j).FLT (L.faceSucc.pt L.j) (L.faceCast.pt L.j) then L.faceSucc else L.faceCast
 
 open Classical in
-/-- The **upper boundary section** `∂₊ L` (DD Constr 2.2.31). -/
+/-- The **upper boundary section** `∂₊ L` (DD Constr 2.117). -/
 noncomputable def upper (L : p.Spacer) : p.Section :=
   if (p.fibre L.j).FLT (L.faceSucc.pt L.j) (L.faceCast.pt L.j) then L.faceCast else L.faceSucc
 
-/-- **Upper boundaries succeed lower boundaries** (DD Rmk 2.2.32). -/
+/-- **Upper boundaries succeed lower boundaries** (DD Rmk 2.119). -/
 theorem lower_isSucc_upper (L : p.Spacer) : L.lower.IsSucc L.upper := by
   have hadj := ((p.fibre L.j).lt_or_gt_iff_fAdj _ _).1 (Or.inl L.faceSucc_lt_faceCast)
   unfold lower upper
@@ -625,7 +625,7 @@ theorem lower_isSucc_upper (L : p.Spacer) : L.lower.IsSucc L.upper := by
 lemma norm_upper (L : p.Spacer) : L.upper.norm = L.lower.norm + 1 :=
   L.lower_isSucc_upper.norm_eq
 
-/-- The scaffold norm of a spacer, shifted down by `1/2`: DD's norm `‖L‖` (Def 2.2.33) is
+/-- The scaffold norm of a spacer, shifted down by `1/2`: DD's norm `‖L‖` (Def 2.120) is
 `L.norm + 1/2`. -/
 noncomputable def norm (L : p.Spacer) : ℕ := L.lower.norm
 
@@ -661,7 +661,7 @@ lemma ext' {L L' : p.Spacer} (hj : L.j = L'.j) (hv : L.val = L'.val) : L = L' :=
   cases hv
   rfl
 
-/-- **The norm of spacers is injective** (DD Lemma 2.2.35). -/
+/-- **The norm of spacers is injective** (DD Lemma 2.121). -/
 theorem norm_injective : Function.Injective (norm (p := p)) := by
   intro L L' h
   have hlo : L.lower = L'.lower := Section.norm_injective h
@@ -781,7 +781,7 @@ lemma exists_lower_eq {K K' : p.Section} (h : K.IsSucc K') : ∃ L : p.Spacer, L
     exact ite_eq_right_of_eq_false _ _
       (eq_false ((p.fibre i).not_fLT_of_fLE ((p.fibre i).fLE_of_fLT ((p.fibre i).fLT_of_fCov hc))))
 
-/-- **Scaffold order for spacers** (DD Lemma 2.2.35): the shifted norm of spacers is a bijection
+/-- **Scaffold order for spacers** (DD Lemma 2.121): the shifted norm of spacers is a bijection
 onto `[0, ‖top‖)`, so DD's norm takes exactly the half-integers between the extremal section
 norms. -/
 theorem range_norm : Set.range (norm (p := p)) = Set.Iio p.topSection.norm := by
@@ -799,7 +799,7 @@ theorem range_norm : Set.range (norm (p := p)) = Set.Iio p.topSection.norm := by
 
 end Spacer
 
-/-- **The scaffold order of spacers** (DD Lemma 2.2.35): spacers are in bijection with
+/-- **The scaffold order of spacers** (DD Lemma 2.121): spacers are in bijection with
 `Fin ‖top‖`, by the norm. -/
 noncomputable def spacerEquiv : p.Spacer ≃ Fin p.topSection.norm :=
   Equiv.ofBijective (fun L => ⟨L.norm, by

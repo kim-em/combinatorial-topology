@@ -4,15 +4,15 @@ public import FCT.Mesh.MixedReal
 public import FCT.Realization.EssInjOpenTower
 
 /-!
-# Open meshes, and meshes with monotone open ends, are cellular
+# Open meshes, and meshes with monotone open ends, are regular cell stratifications
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Obs 4.1.75 for open `n`-meshes
-with singular limits: every stage is cellular. Such a mesh is isomorphic to the mesh realization of
-its fundamental truss, rebased to the point (`FCT.Mesh.exists_iso_CMshGen_open`, essential
-injectivity), and mesh realizations are cellular at every stage
-(`FCT.Mesh.forall_isCellular_CMshGen`).
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Obs 4.52 for open `n`-meshes
+with singular limits: every stage is a regular cell stratification (`IsCellular`). Such a mesh is
+isomorphic to the classifying mesh of its entrance path truss, rebased to the point
+(`FCT.Mesh.exists_iso_CMshGen_open`, conservativity), and classifying meshes are regular cell at
+every stage (`FCT.Mesh.forall_isCellular_CMshGen`).
 
-The same argument applies to every mesh with singular limits whose fundamental truss has monotone
+The same argument applies to every mesh with singular limits whose entrance path truss has monotone
 regular ends below the top (`FCT.Mesh.exists_iso_CMshGen_of_regEndsMono`), in particular to every
 `n`-mesh with `n ≤ 2`, of any end types (compare DD arXiv:2112.14700, Rmk 4.53).
 
@@ -27,7 +27,8 @@ namespace FCT.Mesh.NMesh
 
 open FCT.Truss
 
-/-- **Open meshes are cellular** (DD Obs 4.1.75, open `n`-meshes with singular limits). -/
+/-- **Open meshes are regular cell stratifications** (DD Obs 4.52, open `n`-meshes with singular
+limits). -/
 theorem forall_isCellular_of_isOpenTower {n : ℕ} (M : NMesh n) (hM : M.IsOpenTower)
     (hL : M.HasSingularLimits) : M.Forall IsCellular := by
   have hB := MeshTower.isBundleTower_of_isOpenTower hM
@@ -40,8 +41,8 @@ theorem forall_isCellular_of_isOpenTower {n : ℕ} (M : NMesh n) (hM : M.IsOpenT
     ((Tower.reBaseIso _ _).symm.cast e)
   exact forall_isCellular_of_isomorphic_CMshGen ⟨a, a', ha, ha'⟩
 
-/-- **Meshes with monotone open ends are cellular**: every stage of an `n`-mesh with singular
-limits whose fundamental truss has monotone regular ends below the top is cellular (compare
+/-- **Meshes with monotone open ends are regular cell**: every stage of an `n`-mesh with singular
+limits whose entrance path truss has monotone regular ends below the top is regular cell (compare
 DD arXiv:2112.14700, Rmk 4.53). -/
 theorem forall_isCellular_of_regEndsMono {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits)
@@ -49,12 +50,12 @@ theorem forall_isCellular_of_regEndsMono {n : ℕ} (M : NMesh n) (hM : M.IsBundl
     M.Forall IsCellular :=
   forall_isCellular_of_isomorphic_CMshGen (isomorphic_CMshGen_etrsPoint M hM hL hE)
 
-/-- **Mesh towers with monotone open ends are cellular**, stated on the mesh. -/
+/-- **Mesh towers with monotone open ends are regular cell**, stated on the mesh. -/
 theorem forall_isCellular_of_meshRegEndsMono {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits) (hE : M.RegEndsMono) : M.Forall IsCellular :=
   forall_isCellular_of_regEndsMono M hM hL (regEndsMono_ETrsGen M hE _)
 
-/-- **`n`-meshes with singular limits are cellular for `n ≤ 2`**, of any end types. -/
+/-- **`n`-meshes with singular limits are regular cell for `n ≤ 2`**, of any end types. -/
 theorem forall_isCellular_of_le_two {n : ℕ} (hn : n ≤ 2) (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits) : M.Forall IsCellular :=
   forall_isCellular_of_regEndsMono M hM hL (Tower.regEndsMono_of_le_two _ hn)

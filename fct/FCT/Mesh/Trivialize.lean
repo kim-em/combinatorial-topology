@@ -6,7 +6,7 @@ public import Mathlib.Algebra.BigOperators.Intervals
 /-!
 # Trivialization over base strata
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Notn 4.1.33 and Obs 4.1.34
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Term 4.27 and Obs 4.28
 (trivialization over base strata); `docs/ReferenceResults.md` row DD14.
 
 Over a base stratum `s`, a family of 1-meshes is trivial: for any `b₀` in `s`, the part of the
@@ -309,7 +309,7 @@ lemma continuous_knot {X : Type*} [TopologicalSpace X] {s : S} {f : X → B} (hf
   (F.compact.continuousOn_cut s k hk).comp_continuous hf fun x ↦ hfs x
 
 variable (F) in
-/-- **Trivialization over a base stratum** (DD Obs 4.1.34): the part of the total space over the
+/-- **Trivialization over a base stratum** (DD Obs 4.28): the part of the total space over the
 stratum `s` is homeomorphic, over `s`, to `s` times the fibre over any `b₀` in `s`. -/
 def trivialization (s : S) (b₀ : B) (hb₀ : σ b₀ = s) :
     F.totalOver s ≃ₜ (σ ⁻¹' {s}) × F.supp b₀ where

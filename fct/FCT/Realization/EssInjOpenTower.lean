@@ -5,25 +5,25 @@ public import FCT.Realization.EssInjTower
 public import FCT.Realization.EquivalenceOpen
 
 /-!
-# Essential injectivity of `ETrs` for open `n`-meshes
+# Conservativity of `ETrs` for open `n`-meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Prop 4.2.22 (essential injectivity
-of the fundamental truss functor), open case, by induction on the dimension from the one-stage
-bundle isomorphism over partial cellular bases (Prop 4.2.26, Constr 4.2.35, Obs 4.2.27;
-FCT/Realization/BundleIsoPart.lean).
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Prop 4.83 (conservativity
+of the entrance path truss functor), open case, by induction on the dimension from the one-stage
+bundle isomorphism over partial regular cell bases (Prop 4.86, Constr 4.92, with our reduction to
+closed bundles; FCT/Realization/BundleIsoPart.lean).
 
-* `MeshFamily.isOpen_fibStr`, **`FCT.Mesh.isOpen_ETrsGen`**: the fundamental truss of an open
+* `MeshFamily.isOpen_fibStr`, **`FCT.Mesh.isOpen_ETrsGen`**: the entrance path truss of an open
   tower is open; `Tower.isOpen_reBase`.
-* **`FCT.Mesh.exists_iso_CMshGenAux`**: a mesh bundle tower with singular limits whose fundamental
+* **`FCT.Mesh.exists_iso_CMshGenAux`**: a mesh bundle tower with singular limits whose entrance path
   truss is isomorphic to an open truss tower `U`, over a stratified homeomorphism of bases followed
-  by a partial cellular model by a lower set, is isomorphic over that homeomorphism to the mesh
-  realization `CMshGenAux` of `U`.  At each stage the fundamental 1-truss bundle isomorphism,
+  by a partial cellular model by a lower set, is isomorphic over that homeomorphism to the
+  classifying mesh `CMshGenAux` of `U`.  At each stage the entrance path 1-truss bundle isomorphism,
   composed with the inverse of `fundIso_stageMesh`, gives the bundle isomorphism
-  `MeshFamily.kappaPartStrat`; on fundamental posets it is the given isomorphism, so the induction
+  `MeshFamily.kappaPartStrat`; on entrance path posets it is the given isomorphism, so the induction
   continues over it, with the partial cellular model `stageModel` of the realized stage, whose
   cells form a lower set since the fibres are open (`isLowerSet_range_stageIncl`).
 * **`FCT.Mesh.etrsEssInjOpen`**: `ETrsEssInjOpen n` for all `n`.  Both meshes are compared with
-  the mesh realization of the fundamental truss of the second.
+  the classifying mesh of the entrance path truss of the second.
 
 **Beyond open targets.**  The induction only needs the old cells of each completed stage below the
 top to form a lower set, so that the next realized base is open in its cellular model.  That holds
@@ -58,14 +58,14 @@ namespace FCT.Mesh
 
 universe u v
 
-/-! ### Fundamental trusses of open towers are open -/
+/-! ### Entrance path trusses of open towers are open -/
 
 namespace MeshFamily
 
 variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} [Fact (IsEntrAntisymm τ)]
   {F : MeshFamily τ}
 
-/-- **The fibres of the fundamental 1-truss bundle of an open bundle are open.** -/
+/-- **The fibres of the entrance path 1-truss bundle of an open bundle are open.** -/
 lemma isOpen_fibStr (hO : ∀ b, ¬ F.loClosed (τ b) ∧ ¬ F.hiClosed (τ b)) (x : FPos τ) :
     (F.fibStr x).IsOpen := by
   obtain ⟨hmin, hmax⟩ := minH_maxH_of_open hO x
@@ -82,7 +82,7 @@ lemma isOpen_fibStr (hO : ∀ b, ¬ F.loClosed (τ b) ∧ ¬ F.hiClosed (τ b)) 
   · change ht b < ht a; omega
   · change ht a < ht c; omega
 
-/-- **The left end of a fibre of the fundamental 1-truss bundle is regular iff the lower ends
+/-- **The left end of a fibre of the entrance path 1-truss bundle is regular iff the lower ends
 of the mesh fibres are open.** -/
 lemma lOpen_fibStr (x : FPos τ) : (F.fibStr x).LOpen ↔ ¬ F.loClosed x.1 := by
   have hle := minH_le_maxH (F := F) x
@@ -103,7 +103,7 @@ lemma lOpen_fibStr (x : FPos τ) : (F.fibStr x).LOpen ↔ ¬ F.loClosed x.1 := b
     have := (ht_mem a).2
     exact ⟨Fib.mk x (k := ht a - 1) (by omega) (by omega), by rw [fibStr_fLT, ht_mk]; omega⟩
 
-/-- **The right end of a fibre of the fundamental 1-truss bundle is regular iff the upper ends
+/-- **The right end of a fibre of the entrance path 1-truss bundle is regular iff the upper ends
 of the mesh fibres are open.** -/
 lemma rOpen_fibStr (x : FPos τ) : (F.fibStr x).ROpen ↔ ¬ F.hiClosed x.1 := by
   have hle := minH_le_maxH (F := F) x
@@ -132,7 +132,7 @@ lemma rOpen_fibStr (x : FPos τ) : (F.fibStr x).ROpen ↔ ¬ F.hiClosed x.1 := b
     exact ⟨Fib.mk x (k := ht a + 1) (by omega) (by omega), by rw [fibStr_fLT, ht_mk]; omega⟩
 
 variable (F) in
-/-- A 1-mesh family has **monotone open ends** if along every arrow `x ≤ y` of the fundamental
+/-- A 1-mesh family has **monotone open ends** if along every arrow `x ≤ y` of the entrance path
 poset of the base, an open lower (upper) end over `x` stays open over `y`. -/
 def RegEndsMono : Prop :=
   ∀ ⦃x y : FPos τ⦄, x ≤ y → (¬ F.loClosed x.1 → ¬ F.loClosed y.1) ∧
@@ -145,7 +145,7 @@ lemma regEndsMono_fundBundleGen (hF : F.IsFund) (hM : F.RegEndsMono) :
 
 end MeshFamily
 
-/-- **The fundamental truss of an open tower is open.** -/
+/-- **The entrance path truss of an open tower is open.** -/
 theorem isOpen_ETrsGen : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.IsOpenTower →
     (hΦ : T.HasFund) → (ETrsGen T hΦ).IsOpen
@@ -215,7 +215,7 @@ def MeshTower.RegEndsMono : {n : ℕ} → {B : Type u} → [TopologicalSpace B] 
   | 0, _, _, _, _, _, _ => True
   | n + 1, _, _, _, _, _, ⟨F, T⟩ => (n ≠ 0 → F.RegEndsMono) ∧ RegEndsMono T
 
-/-- **The fundamental truss of a tower with monotone open ends has monotone regular ends.** -/
+/-- **The entrance path truss of a tower with monotone open ends has monotone regular ends.** -/
 theorem regEndsMono_ETrsGen : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.RegEndsMono →
     (hΦ : T.HasFund) → (ETrsGen T hΦ).RegEndsMono
@@ -225,11 +225,11 @@ theorem regEndsMono_ETrsGen : {n : ℕ} → {B : Type u} → [TopologicalSpace B
 
 /-! ### The induction -/
 
-/-- **Essential injectivity onto mesh realizations of open trusses** (DD Prop 4.2.22, open case,
-by induction from DD Prop 4.2.26): a mesh bundle tower with singular limits whose fundamental
+/-- **Conservativity onto classifying meshes of open trusses** (DD Prop 4.83, open case,
+by induction from DD Prop 4.86): a mesh bundle tower with singular limits whose entrance path
 truss is isomorphic to an open truss tower `U`, over a stratified homeomorphism `h` of bases
 followed by a partial cellular model of the second base by a lower set, is isomorphic over `h` to
-the mesh realization of `U`, by maps of mesh towers inverse to each other on total spaces. -/
+the classifying mesh of `U`, by maps of mesh towers inverse to each other on total spaces. -/
 theorem exists_iso_CMshGenAux : {n : ℕ} → {X : Type u} → [TopologicalSpace X] → {I : Type v} →
     {τ : X → I} → [Fact (IsEntrAntisymm τ)] → (T : MeshTower n τ) → T.IsBundleTower →
     T.HasSingularLimits → (hΦ : T.HasFund) →
@@ -288,16 +288,16 @@ theorem exists_iso_CMshGenAux : {n : ℕ} → {X : Type u} → [TopologicalSpace
       rw [hβ, OrderIso.trans_apply, OrderIso.apply_symm_apply]
       rfl
 
-/-! ### Over a cellular base -/
+/-! ### Over a regular cell base -/
 
 lemma isLowerSet_range_id {P : Type*} [PartialOrder P] :
     IsLowerSet (range (OrderHom.id : P →o P)) := fun _ b _ _ ↦ ⟨b, rfl⟩
 
-/-- **Essential injectivity of `ETrs` for mesh bundles over a cellular base**: mesh bundle towers
+/-- **Conservativity of `ETrs` for mesh bundles over a regular cell base**: mesh bundle towers
 with singular limits over a base with a cellular model (a partial cellular model by all cells), with
-isomorphic fundamental trusses over the identity, are isomorphic over the identity of the base,
-provided the second has monotone regular ends below the top. Both are compared with the mesh
-realization of the fundamental truss of the second, rebased to the cells. -/
+isomorphic entrance path trusses over the identity, are isomorphic over the identity of the base,
+provided the second has monotone regular ends below the top. Both are compared with the classifying
+mesh of the entrance path truss of the second, rebased to the cells. -/
 theorem etrsEssInjOver_of_regEndsMono {n : ℕ} {X : Type u} [TopologicalSpace X] {I : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {P : Type} [PartialOrder P] [Fintype P] [DecidableEq P]
     (N : PCellModel τ P (range (OrderHom.id : P →o P))) (T T' : MeshTower n τ)
@@ -323,7 +323,7 @@ theorem etrsEssInjOver_of_regEndsMono {n : ℕ} {X : Type u} [TopologicalSpace X
   exact ⟨a.comp b', b.comp a', MeshTower.Hom.Eqv.cancel a a' b b' ha hb',
     MeshTower.Hom.Eqv.cancel b b' a a' hb ha'⟩
 
-/-- **Essential injectivity of `ETrs` for 1-mesh bundles over a cellular base**, of any end
+/-- **Conservativity of `ETrs` for 1-mesh bundles over a regular cell base**, of any end
 types, with singular limits. -/
 theorem etrsEssInjOver_one {X : Type u} [TopologicalSpace X] {I : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {P : Type} [PartialOrder P] [Fintype P] [DecidableEq P]
@@ -335,7 +335,7 @@ theorem etrsEssInjOver_one {X : Type u} [TopologicalSpace X] {I : Type}
     T.Isomorphic T' :=
   etrsEssInjOver_of_regEndsMono N T T' hT hT' hL hL' (Tower.regEndsMono_one _) J
 
-/-- **Essential injectivity of `ETrs` for mesh bundles over a cellular base**, with the condition
+/-- **Conservativity of `ETrs` for mesh bundles over a regular cell base**, with the condition
 stated on the mesh bundle (`MeshTower.RegEndsMono`). -/
 theorem etrsEssInjOver_of_meshRegEndsMono {n : ℕ} {X : Type u} [TopologicalSpace X] {I : Type}
     {τ : X → I} [Fact (IsEntrAntisymm τ)] {P : Type} [PartialOrder P] [Fintype P] [DecidableEq P]
@@ -349,9 +349,9 @@ theorem etrsEssInjOver_of_meshRegEndsMono {n : ℕ} {X : Type u} [TopologicalSpa
 
 /-! ### Over the point -/
 
-/-- **Every `n`-mesh with singular limits is isomorphic to the mesh realization of a truss with
-monotone regular ends below the top** to which its fundamental truss is isomorphic, compatibly with
-the fundamental truss isomorphisms. -/
+/-- **Every `n`-mesh with singular limits is isomorphic to the classifying mesh of a truss with
+monotone regular ends below the top** to which its entrance path truss is isomorphic, compatibly
+with the entrance path truss isomorphisms. -/
 theorem exists_iso_CMshGen_of_regEndsMono {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits) (U : Truss.Tower n (PartOrd.of PUnit.{1})) (hU : U.RegEndsMono)
     (J : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)) U
@@ -368,8 +368,8 @@ theorem exists_iso_CMshGen_of_regEndsMono {n : ℕ} (M : NMesh n) (hM : M.IsBund
     (fun _ ↦ rfl) (fun _ ↦ isLowerSet_range_id) pointModel.{0, 0, 0}.toPCell
     (StratHomeo.refl pointStrat) J _
 
-/-- **Every open `n`-mesh with singular limits is isomorphic to the mesh realization of an open
-`n`-truss**, namely of its fundamental truss (DD Prop 4.2.22 with Obs 4.2.62, open case). -/
+/-- **Every open `n`-mesh with singular limits is isomorphic to the classifying mesh of an open
+`n`-truss**, namely of its entrance path truss (DD Prop 4.83 with Obs 4.121, open case). -/
 theorem exists_iso_CMshGen_open {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits) (U : Truss.Tower n (PartOrd.of PUnit.{1})) (hU : U.IsOpen)
     (J : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)) U
@@ -384,12 +384,12 @@ theorem exists_iso_CMshGen_open {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
         (Tower.Hom.id U) :=
   exists_iso_CMshGen_of_regEndsMono M hM hL U (Tower.regEndsMono_of_isOpen U hU) J
 
-/-- The fundamental truss of an `n`-mesh, rebased to the point. -/
+/-- The entrance path truss of an `n`-mesh, rebased to the point. -/
 abbrev etrsPoint {n : ℕ} (M : NMesh n) (hΦ : M.HasFund) : Truss.Tower n (PartOrd.of PUnit.{1}) :=
   (ETrsGen M hΦ).reBase (B' := PartOrd.of PUnit.{1}) pointModel.{0, 0, 0}.fposIso.symm
 
-/-- **Every `n`-mesh with singular limits whose fundamental truss has monotone regular ends below
-the top is isomorphic to a mesh realization**, namely of its fundamental truss rebased to the
+/-- **Every `n`-mesh with singular limits whose entrance path truss has monotone regular ends below
+the top is isomorphic to a classifying mesh**, namely of its entrance path truss rebased to the
 point. -/
 theorem isomorphic_CMshGen_etrsPoint {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits)
@@ -401,10 +401,10 @@ theorem isomorphic_CMshGen_etrsPoint {n : ℕ} (M : NMesh n) (hM : M.IsBundleTow
     (Tower.regEndsMono_reBase _ _ hU) ((Tower.reBaseIso _ _).symm.cast e)
   exact ⟨a, a', ha, ha'⟩
 
-/-- **Essential injectivity of `ETrs` for `n`-meshes with monotone open ends**: `n`-meshes with
-singular limits and isomorphic fundamental trusses are isomorphic, provided the second has
+/-- **Conservativity of `ETrs` for `n`-meshes with monotone open ends**: `n`-meshes with
+singular limits and isomorphic entrance path trusses are isomorphic, provided the second has
 monotone open ends below the top (`MeshTower.RegEndsMono`; open meshes have them). Both are
-compared with the mesh realization of the fundamental truss of the second. -/
+compared with the classifying mesh of the entrance path truss of the second. -/
 theorem etrsEssInj_of_regEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
     (hE' : (ETrsGen M' (MeshTower.hasFund_of_isBundleTower M' hM' hL')).RegEndsMono)
@@ -422,7 +422,7 @@ theorem etrsEssInj_of_regEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTow
   exact ⟨a.comp b', b.comp a', MeshTower.Hom.Eqv.cancel a a' b b' ha hb',
     MeshTower.Hom.Eqv.cancel b b' a a' hb ha'⟩
 
-/-- **Essential injectivity of `ETrs` for mesh towers with monotone open ends**, stated on the
+/-- **Conservativity of `ETrs` for mesh towers with monotone open ends**, stated on the
 meshes. -/
 theorem etrsEssInj_of_meshRegEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
@@ -432,8 +432,8 @@ theorem etrsEssInj_of_meshRegEndsMono {n : ℕ} (M M' : NMesh n) (hM : M.IsBundl
     M.Isomorphic M' :=
   etrsEssInj_of_regEndsMono M M' hM hM' hL hL' (regEndsMono_ETrsGen M' hE' _) I
 
-/-- **Essential injectivity of `ETrs` for `n`-meshes, `n ≤ 2`**, of any end types: `n`-meshes
-with singular limits and isomorphic fundamental trusses are isomorphic. -/
+/-- **Conservativity of `ETrs` for `n`-meshes, `n ≤ 2`**, of any end types: `n`-meshes
+with singular limits and isomorphic entrance path trusses are isomorphic. -/
 theorem etrsEssInj_of_le_two {n : ℕ} (hn : n ≤ 2) (M M' : NMesh n) (hM : M.IsBundleTower)
     (hM' : M'.IsBundleTower) (hL : M.HasSingularLimits) (hL' : M'.HasSingularLimits)
     (I : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL))
@@ -441,9 +441,9 @@ theorem etrsEssInj_of_le_two {n : ℕ} (hn : n ≤ 2) (M M' : NMesh n) (hM : M.I
     M.Isomorphic M' :=
   etrsEssInj_of_regEndsMono M M' hM hM' hL hL' (Tower.regEndsMono_of_le_two _ hn) I
 
-/-- **Essential injectivity of `ETrs` for open `n`-meshes** (DD Prop 4.2.22 over the point, open
-case): open `n`-meshes with singular limits and isomorphic fundamental trusses are isomorphic.
-Both are isomorphic to the mesh realization of the fundamental truss of the second. -/
+/-- **Conservativity of `ETrs` for open `n`-meshes** (DD Prop 4.83 over the point, open
+case): open `n`-meshes with singular limits and isomorphic entrance path trusses are isomorphic.
+Both are isomorphic to the classifying mesh of the entrance path truss of the second. -/
 theorem etrsEssInjOpen (n : ℕ) : ETrsEssInjOpen n := by
   intro M M' hM hM' hL hL' ⟨I⟩
   have hB := MeshTower.isBundleTower_of_isOpenTower hM

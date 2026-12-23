@@ -5,19 +5,19 @@ public import FCT.Coarsening.JoinFamily
 /-!
 # The join family of 1-meshes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Notn 5.2.17 and Lemma 5.2.18
-(joined strata are bounded by continuous sections) and the family part of Lemma 5.2.14 (the join
-of two 1-mesh bundles over sufficiently nice bases is a family of 1-meshes over the join of the
-bases); `docs/ReferenceResults.md` row DD10.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Notn 5.22 and Lemma 5.24
+(joined strata are bounded by continuous sections) and the family part of Lemma 5.25 (the join
+of two 1-mesh bundles over finite boundary-constructible bases is a family of 1-meshes over the join
+of the bases); `docs/ReferenceResults.md` row DD10.
 
 ## Main declarations
 
 * `FCT.Mesh.rk`, `FCT.Mesh.nth`: rank in, and enumeration of, a finite set of reals.
 * `MeshJoin.jcutAt j b`: the `j`-th join cut over `b`.  Over a stratum of either base it is a cut
   of that family of a fixed index (`IsGen.exists_jcutAt_eq`).
-* **`MeshJoin.continuousOn_jcutAt`** (Lemma 5.2.18): each join cut is continuous on each base join
+* **`MeshJoin.continuousOn_jcutAt`** (Lemma 5.24): each join cut is continuous on each base join
   stratum, when both families are 1-mesh bundles with singular limits over finite,
-  frontier-constructible bases, the first of which has no cycles.
+  boundary-constructible bases, the first of which has no cycles.
 * **`MeshJoin.family`**: the join as a family of 1-meshes over `join σ σ'`, and
   **`MeshJoin.tot_family`**: its total stratification is the join height.  With
   `MeshJoin.T_eq_iff` this gives **`MeshJoin.T_eq_iff_family`**: the join of the total
@@ -25,11 +25,11 @@ bases); `docs/ReferenceResults.md` row DD10.
 
 ## The continuity argument
 
-As in the book, call a point of a base join stratum `R` good when the join cut is continuous at
+Call a point of a base join stratum `R` good when the join cut is continuous at
 it within `R`.  Over a stratum `v` of either base meeting `R`, the join cut is a cut of fixed
 index, so near a point `b` of the closure of `v` it converges to the extension of that cut, which
 lands in a cut of fixed index along the whole stratum of `b` (`IsBundle.extendCut_eq_of_eq`).
-By finiteness and frontier-constructibility, being good is therefore constant on base strata of
+By finiteness and boundary-constructibility, being good is therefore constant on base strata of
 both families (`IsGen.continuousWithinAt_of_eq`), hence on `R` (saturation).  A stratum of `R`
 that is minimal for the closure relation has a neighbourhood meeting `R` only in itself, so its
 points are good (`exists_continuousWithinAt`).
@@ -116,7 +116,7 @@ variable {B : Type*} [TopologicalSpace B] {S S' : Type*} {σ : B → S} {σ' : B
   {F : MeshFamily σ} {F' : MeshFamily σ'}
 
 variable (F F') in
-/-- **The `j`-th join cut** over `b` (DD Notn 5.2.17: the fibre bounds of the regular joined
+/-- **The `j`-th join cut** over `b` (DD Notn 5.22: the fibre bounds of the regular joined
 strata are these sections and the realization bounds). -/
 def jcutAt (j : ℕ) (b : B) : ℝ := nth (jcut F F' b) j
 
@@ -150,7 +150,7 @@ theorem IsGen.exists_jcutAt_eq {b : B} {j : ℕ} (hj : j < (jcut F F' b).card) :
   exact this
 
 /-- **Being a point of continuity of a join cut is constant on strata of either base**
-(the propagation step of DD Lemma 5.2.18). -/
+(the propagation step of DD Lemma 5.24). -/
 theorem IsGen.continuousWithinAt_of_eq (hB : G.IsBundle) (hL : G.HasSingularLimits)
     (hfin : (range κ).Finite) (hfc : IsFrontierConstructible κ) {R : Set B} (hR : IsSat κ R)
     {j : ℕ} (hj : ∀ b ∈ R, j < (jcut F F' b).card) {b b' : B} (hb : b ∈ R) (hbb' : κ b' = κ b)
@@ -202,9 +202,9 @@ theorem IsGen.continuousWithinAt_of_eq (hB : G.IsBundle) (hL : G.HasSingularLimi
 
 end Generator
 
-/-! ### Lemma 5.2.18 -/
+/-! ### Lemma 5.24 -/
 
-/-- **A minimal stratum gives points of continuity** (DD Lemma 5.2.18, the start of the
+/-- **A minimal stratum gives points of continuity** (DD Lemma 5.24, the start of the
 propagation): in a finite stratification without cycles, a union of strata has a stratum that
 meets the closure of no other, and near its points the join cut is a single continuous cut. -/
 theorem exists_continuousWithinAt (hfin : (range σ).Finite) (hanti : IsEntrAntisymm σ)
@@ -249,7 +249,7 @@ theorem exists_continuousWithinAt (hfin : (range σ).Finite) (hanti : IsEntrAnti
   · exact hfi x ((hRN hx).trans hbu.symm) (hj x hx.1)
   · exact hfi b rfl (hj b hbR)
 
-/-- **Joined strata are bounded by continuous sections** (DD Lemma 5.2.18): each join cut is
+/-- **Joined strata are bounded by continuous sections** (DD Lemma 5.24): each join cut is
 continuous on each base join stratum. -/
 theorem continuousOn_jcutAt (hs : ∀ b, F'.supp b = F.supp b) (hB : F.IsBundle)
     (hL : F.HasSingularLimits) (hB' : F'.IsBundle) (hL' : F'.HasSingularLimits)
@@ -458,7 +458,7 @@ lemma mem_supp_of_mem_jcut {b : B} {c : ℝ} (hc : c ∈ jcut F F' b) : c ∈ F.
   (mem_jcut_iff.1 hc).1
 
 variable (F F') in
-/-- **The join family** (DD Lemma 5.2.14): the family of 1-meshes over the join of the bases
+/-- **The join family** (DD Lemma 5.25): the family of 1-meshes over the join of the bases
 whose cuts are the join cuts.  The continuity of the join cuts on base join strata is a
 hypothesis, given by `continuousOn_jcutAt`. -/
 def family (hcut : ∀ l j, j < (jcut F F' l.out).card →
@@ -553,15 +553,15 @@ theorem lab_family (p : F.total) :
   · rfl
 
 /-- **The join of the total stratifications is the total stratification of the join family**
-(DD Lemma 5.2.14: the join of 1-mesh bundles is a family of 1-meshes over the join of the bases,
+(DD Lemma 5.25: the join of 1-mesh bundles is a family of 1-meshes over the join of the bases,
 with the joined total stratification). -/
 theorem T_eq_iff_family {p q : F.total} :
     T F F' p = T F F' q ↔
       (family F F' hs hcut hlo hhi).lab p.1 = (family F F' hs hcut hlo hhi).lab q.1 := by
   rw [T_eq_iff hs, lab_family, lab_family, Prod.ext_iff]
 
-/-- **Join stability of 1-mesh bundles, family part** (DD Lemma 5.2.14): the join of two 1-mesh
-bundles with singular limits and the same support, over finite frontier-constructible bases the
+/-- **Join stability of 1-mesh bundles, family part** (DD Lemma 5.25): the join of two 1-mesh
+bundles with singular limits and the same support, over finite boundary-constructible bases the
 first of which has no cycles, is a family of 1-meshes over the join of the bases. -/
 def bundleFamily (hB : F.IsBundle) (hL : F.HasSingularLimits) (hB' : F'.IsBundle)
     (hL' : F'.HasSingularLimits) (hfin : (range σ).Finite) (hfin' : (range σ').Finite)

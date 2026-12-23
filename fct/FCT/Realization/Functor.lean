@@ -3,22 +3,22 @@ module
 public import FCT.Realization.GeneralBundle
 
 /-!
-# Functoriality of the fundamental truss
+# Functoriality of the entrance path truss
 
-Maps of truss towers and of mesh towers, and the fundamental truss on maps (Dorn–Douglas,
-*Framed combinatorial topology*, Def 4.2.13 and Notn 4.2.14, AMS numbering).
+Maps of truss towers and of mesh towers, and the entrance path truss on maps (Dorn–Douglas,
+*Framed combinatorial topology*, Def 4.77 and Notn 4.78, arXiv:2112.14700).
 
 * **`FCT.Truss.Tower.Hom`**: a map of truss towers over a base map, level by level, with identities
   and associative composition.
 * **`FCT.Mesh.StratMap`**: a stratified map together with its map of labels, inducing the map of
-  fundamental posets **`StratMap.fpos`** (functorial on the nose).
+  entrance path posets **`StratMap.fpos`** (functorial on the nose).
 * **`FCT.Mesh.MeshFamily.Hom`**: a map of 1-mesh families over a stratified base map, fibrewise
-  monotone (Def 4.1.51), and **`MeshFamily.Hom.fund`**, its fundamental 1-truss bundle map.
-* **`FCT.Mesh.MeshTower.Hom`**: maps of mesh towers (Def 4.1.84), and **`FCT.Mesh.ETrsGen.map`**
+  monotone (Def 4.24), and **`MeshFamily.Hom.fund`**, its entrance path 1-truss bundle map.
+* **`FCT.Mesh.MeshTower.Hom`**: maps of mesh towers (Def 4.54), and **`FCT.Mesh.ETrsGen.map`**
   with **`ETrsGen.map_id`** and **`ETrsGen.map_comp`**: `ETrs` is a functor.
 
-Mesh realizations of closed truss maps, and naturality of the isomorphisms `ETrs (CMsh T) ≅ T`,
-are in `FCT.Realization.MapReal`; realizations of general truss maps (Constr 4.2.72) are not
+Classifying meshes of closed truss maps, and naturality of the isomorphisms `ETrs (CMsh T) ≅ T`,
+are in `FCT.Realization.MapReal`; classifying meshes of maps of general trusses are not
 formalized.
 -/
 
@@ -35,7 +35,7 @@ namespace FCT.Truss.Tower
 universe u
 
 /-- A **map of truss towers** over a base map `α`: a map of the bottom bundles over `α`, and a map
-of the upper towers over its total map (DD Term 2.3.33). -/
+of the upper towers over its total map (DD Rmk 2.187). -/
 def Hom : {n : ℕ} → {B B' : PartOrd.{u}} → Tower n B → Tower n B' → (B →o B') → Type u
   | 0, _, _, _, _, _ => PUnit
   | _ + 1, _, _, ⟨_, p, t⟩, ⟨_, p', t'⟩, α => Σ c : p.HomOver p' α, Hom t t' c.toFun
@@ -87,7 +87,7 @@ def Hom.Eqv : {n : ℕ} → {B B' : PartOrd.{u}} → {T : Tower n B} → {T' : T
 
 end FCT.Truss.Tower
 
-/-! ### Stratified maps and fundamental posets -/
+/-! ### Stratified maps and entrance path posets -/
 
 namespace FCT.Mesh
 
@@ -130,7 +130,7 @@ theorem entr (f : StratMap τ τ') {i j : I} (h : Entr τ i j) : Entr τ' (f.lab
   | refl => exact .refl
   | tail _ hs ih => exact ih.tail (f.closureMeets hs)
 
-/-- **The fundamental poset is functorial** in stratified maps. -/
+/-- **The entrance path poset is functorial** in stratified maps. -/
 def fpos [Fact (IsEntrAntisymm τ)] [Fact (IsEntrAntisymm τ')] (f : StratMap τ τ') :
     FPos τ →o FPos τ' where
   toFun t := ⟨f.lab t.1, by
@@ -157,7 +157,7 @@ variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
   {B'' : Type u} [TopologicalSpace B''] {S'' : Type v} {σ'' : B'' → S''}
 
 /-- A **map of 1-mesh families** over a stratified base map: a stratified map of total spaces over
-the base map, monotone on fibres (DD Def 4.1.51). -/
+the base map, monotone on fibres (DD Def 4.24). -/
 structure Hom (F : MeshFamily σ) (F' : MeshFamily σ') (f : StratMap σ σ') extends
     StratMap F.tot F'.tot where
   fst : ∀ p, (toFun p).1.1 = f.toFun p.1.1
@@ -188,7 +188,7 @@ lemma Hom.lab_fst {f : StratMap σ σ'} (c : Hom F F' f) (t : FPos F.tot) :
   change σ' (c.toFun p).1.1 = f.lab (σ p.1.1)
   rw [c.fst, f.comm]
 
-/-- **The fundamental 1-truss bundle is functorial** (DD Def 4.2.13, fundamental truss bundle
+/-- **The entrance path 1-truss bundle is functorial** (DD Def 4.77, entrance path truss bundle
 maps). -/
 def Hom.fund {f : StratMap σ σ'} (c : Hom F F' f) (hF : F.IsFund) (hF' : F'.IsFund) :
     (F.fundBundleGen hF).HomOver (F'.fundBundleGen hF') f.fpos where
@@ -217,7 +217,7 @@ def Hom.fund {f : StratMap σ σ'} (c : Hom F F' f) (hF : F.IsFund) (hF' : F'.Is
 
 end MeshFamily
 
-/-! ### Maps of mesh towers and the fundamental truss functor -/
+/-! ### Maps of mesh towers and the entrance path truss functor -/
 
 namespace MeshTower
 
@@ -274,9 +274,9 @@ lemma Hom.lab_eq_of_toFun {c : Hom F F' f} {d : Hom F F' g} (h : ∀ z, c.toFun 
 
 end MeshFamily
 
-/-- **The fundamental truss functor on maps** (DD Def 4.2.13, Notn 4.2.14): a map of mesh towers
-whose stages have fundamental truss bundles induces a map of their fundamental trusses over the
-induced map of fundamental posets of the bases. -/
+/-- **The entrance path truss functor on maps** (DD Def 4.77, Notn 4.78): a map of mesh towers
+whose stages have entrance path truss bundles induces a map of their entrance path trusses over the
+induced map of entrance path posets of the bases. -/
 def ETrsGen.map : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
     [Fact (IsEntrAntisymm σ)] → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} →
     {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] → {T : MeshTower n σ} → {T' : MeshTower n σ'} →

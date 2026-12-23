@@ -3,30 +3,29 @@ module
 public import FCT.Geometry.FaceMaps
 
 /-!
-# Regular block complexes and the nerve of a framed regular cell complex
+# Regular block sets and the nerve of a framed regular cell complex
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §2.3 (block complexes) and Thm 3.1.3.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §2.3 (block sets) and Thm 3.3.
 
 * `IsRegularPsh`, `IsFinGenPsh`, `RegPsh`: **regular** presheaves (all faces of an element along
-  distinct maps are distinct, DD Def of regular block complexes) that are **finitely generated**
+  distinct maps are distinct, DD Def 2.239) that are **finitely generated**
   (every element is a face of one of finitely many), and their full subcategory.
   `RegPsh.equivalence`: an equivalence of shape categories induces one of these.
-* `FrCellComplex.IsFaceMap`: axel maps injective on every closed cell.  `FaceCplx n` is the
+* `FrCellComplex.IsFaceMap`: final-vector maps injective on every closed cell.  `FaceCplx n` is the
   category of `n`-framed regular cell complexes with these maps, `FaceCell n` its full subcategory
   of framed regular cells.
 * `ClTruss.FaceBlock n`: `n`-truss blocks over a point with their face maps, the injective singular
   maps (DD's injective subcategory of blocks).  **`ClTruss.faceBlockEquivalence`**:
-  `FaceBlock n ≌ FaceCell n`, by the cell gradient functor.
-* **`BlockComplex n`**: `n`-truss block complexes, presheaves on `FaceBlock n` (DD Def of block
-  complexes).  **`RegBlockComplex n`**: the full subcategory of regular, finitely generated block
-  complexes.  `regBlockCellEquivalence`: these are equivalent to regular finitely generated
+  `FaceBlock n ≌ FaceCell n`, by the proframed complex translation functor.
+* **`BlockComplex n`**: `n`-truss block sets, presheaves on `FaceBlock n` (DD Def 2.233).  **`RegBlockComplex n`**: the full subcategory of regular, finitely generated block
+  sets.  `regBlockCellEquivalence`: these are equivalent to regular finitely generated
   presheaves on framed regular cells and face maps.
 * **`FaceCplx.nerve`**: the nerve of a framed regular cell complex, the presheaf of its face maps
   from framed regular cells, regular and finitely generated (**`FaceCplx.regNerve`**), and fully
   faithful (`FaceCplx.fullyFaithfulRegNerve`).
 
 Finite generation is added to DD's definition: DD's framed regular cell complexes are finite, and
-a regular block complex with infinitely many blocks is not the nerve of one.
+a regular block set with infinitely many blocks is not the nerve of one.
 -/
 
 @[expose] public section
@@ -115,7 +114,7 @@ lemma isCellularMap_val (c : C.X) : IsCellularMap (Subtype.val : (C.subcell c).X
   · intro hz
     exact ⟨⟨z, y.2.trans hz⟩, hz, rfl⟩
 
-/-- **Axel vectors of a closed subcell are axel vectors of the complex.** -/
+/-- **Final frame vectors of a closed subcell are final frame vectors of the complex.** -/
 lemma isAxelVec_subcell_iff (c : C.X) {x a b : (C.subcell c).X}
     (h : (C.subcell c).K.IsSimplex ![a, b]) :
     (C.subcell c).IsAxelVec x h ↔ C.IsAxelVec x.1 (OrdComplex.isSimplex_induce_pair.1 h) := by
@@ -135,13 +134,13 @@ lemma isAxelVec_subcell_iff (c : C.X) {x a b : (C.subcell c).X}
       Framing.lab_induce _ _ h' _]
     exact hmax _ hc hd
 
-/-- **The inclusion of a closed subcell is an axel map.** -/
+/-- **The inclusion of a closed subcell is a final-vector map.** -/
 theorem isAxelMap_val (c : C.X) :
     IsAxelMap (C := C.subcell c) (D := C) Subtype.val :=
   ⟨C.isCellularMap_val c, fun _ => Or.inr fun _ _ h hx =>
     ⟨_, (C.isAxelVec_subcell_iff c h).1 hx, (Framing.lab_induce _ _ h _).symm⟩⟩
 
-/-- **The corestriction of an axel map to a closed subcell is an axel map.** -/
+/-- **The corestriction of a final-vector map to a closed subcell is a final-vector map.** -/
 theorem isAxelMap_corestrict {A : FrCellComplex.{u} n} {g : A.X → C.X} (hg : IsAxelMap g)
     {c : C.X} (hc : ∀ a, c ≤ g a) :
     IsAxelMap (C := A) (D := C.subcell c) fun a => ⟨g a, hc a⟩ := by
@@ -166,7 +165,7 @@ theorem isAxelMap_corestrict {A : FrCellComplex.{u} n} {g : A.X → C.X} (hg : I
 
 variable {C} {D E : FrCellComplex.{u} n}
 
-/-- A **face map** of framed regular cell complexes: an axel map injective on every closed cell,
+/-- A **face map** of framed regular cell complexes: a final-vector map injective on every closed cell,
 so that it maps every closed cell isomorphically onto a closed cell. -/
 def IsFaceMap (f : C.X → D.X) : Prop := IsAxelMap f ∧ ∀ x, InjOn f (Ici x)
 
@@ -276,7 +275,7 @@ instance : Category (FaceBlock.{u} n) where
 
 end FaceBlock
 
-/-- **The cell gradient functor on blocks and face maps.** -/
+/-- **The proframed complex translation functor on blocks and face maps.** -/
 def faceGradCell (n : ℕ) : FaceBlock.{u} n ⥤ FaceCell.{u} n where
   obj X := ⟨⟨(gradCell n).obj X.toTruss⟩, X.bot⟩
   map {X Y} f := ObjectProperty.homMk ⟨f.1, FrCellComplex.isFaceMap_of_injective
@@ -309,19 +308,19 @@ instance (n : ℕ) : (faceGradCell.{u} n).EssSurj where
 
 instance (n : ℕ) : (faceGradCell.{u} n).IsEquivalence where
 
-/-- **Truss blocks and framed regular cells, with face maps** (DD Thm 3.1.1 on face maps). -/
+/-- **Truss blocks and framed regular cells, with face maps** (DD Thm 3.1 on face maps). -/
 def faceBlockEquivalence (n : ℕ) : FaceBlock.{u} n ≌ FaceCell.{u} n :=
   (faceGradCell n).asEquivalence
 
 end ClTruss
 
-/-! ### Block complexes -/
+/-! ### Block sets -/
 
-/-- **`n`-truss block complexes** (DD Def of block complexes): presheaves of sets on `n`-truss
+/-- **`n`-truss block sets** (DD Def 2.233 sets): presheaves of sets on `n`-truss
 blocks and their face maps. -/
 abbrev BlockComplex (n : ℕ) : Type (u + 1) := (ClTruss.FaceBlock.{u} n)ᵒᵖ ⥤ Type u
 
-/-- **Regular block complexes** (DD Def of regular block complexes, with finite generation): the
+/-- **Regular block sets** (DD Def 2.239, with finite generation): the
 faces of each block along distinct face maps are distinct, and every block is a face of one of
 finitely many. -/
 abbrev RegBlockComplex (n : ℕ) : Type (u + 1) := RegPsh.{u} (ClTruss.FaceBlock.{u} n)
@@ -329,7 +328,7 @@ abbrev RegBlockComplex (n : ℕ) : Type (u + 1) := RegPsh.{u} (ClTruss.FaceBlock
 /-- Regular finitely generated presheaves on framed regular cells and face maps. -/
 abbrev RegCellPsh (n : ℕ) : Type (u + 1) := RegPsh.{u} (FaceCell.{u} n)
 
-/-- **Regular block complexes are regular presheaves on framed regular cells.** -/
+/-- **Regular block sets are regular presheaves on framed regular cells.** -/
 def regBlockCellEquivalence (n : ℕ) : RegBlockComplex.{u} n ≌ RegCellPsh.{u} n :=
   (RegPsh.equivalence (ClTruss.faceBlockEquivalence n)).symm
 

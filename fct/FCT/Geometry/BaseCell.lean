@@ -3,19 +3,19 @@ module
 public import FCT.Geometry.ProjectedCells
 
 /-!
-# The base of a framed cell is a framed regular cell
+# The base of a framed regular cell is a framed regular cell
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Constr 3.3.12, one step.  Let `C`
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Obs 3.20, one step.  Let `C`
 be a nonempty collapsible `(n + 1)`-framed regular cell complex, and `p : C.X → W` the top step of
-an integral proframing `cons p T'`.  The base `W`, with the partial order of DD Lemma 3.3.10
+an integral proframing `cons p T'`.  The base `W`, with the partial order of DD Lemma 3.18
 (`IsLinearStep.exists_cellular_order`) and the gradient framing of `T'`, is a collapsible
 `n`-framed regular cell complex (**`FrCellComplex.exists_base`**); no bottom element is needed.  The projection `p`
 is cellular, collapses exactly the vectors of top label, and keeps the labels of the other
 vectors (shifted by `Fin.castSucc`).  It restricts to a linear step `Ici c → Ici (p c)` on every
 closed cell (**`IsLinearStep.isLinearStep_Ici`**, the hypotheses of `IsLinearStep.induce`): DD
-Obs 3.3.9 for the first projection, in the form of a restriction of linear steps.
+Lemma 3.17 for the first projection, in the form of a restriction of linear steps.
 
-The lowest element `γ w` over `w` is a section cell (DD Lemma 3.3.4 for the restricted step), so
+The lowest element `γ w` over `w` is a section cell (DD Prop 3.12 for the restricted step), so
 `γ` is an order isomorphism from `Ici w` onto the closed cell `Ici (γ w)` of `C`.  This gives PL
 cellularity of the base (`IsPLCellular.of_Ici`).  The framing of the base is collapsible on every
 closed cell `Ici w`: `γ` is an isomorphism of ordered complexes from `Ici w` onto `Ici (γ w)`
@@ -136,7 +136,7 @@ lemma exists_isSec_Ici (c : X) {σ₀ : Set X} (hσ₀ : σ₀ ⊆ Ici c) (hsec 
       exact ⟨z, ⟨hz, ht⟩, rfl⟩
 
 omit [Finite X] in
-/-- **The step restricts to closed cells** (DD Obs 3.3.9, the restriction of the first
+/-- **The step restricts to closed cells** (DD Lemma 3.17, the restriction of the first
 projection to a closed cell is a linear step): for a cellular linear step whose comparable pairs
 in a fibre are covering relations, `p` restricts to a linear step `Ici c → Ici (p c)`. -/
 theorem isLinearStep_Ici (hcov : ∀ ⦃u v : X⦄, u < v → p u = p v → u ⋖ v) (c : X) :
@@ -172,8 +172,8 @@ end IsLinearStep
 
 namespace FrCellComplex
 
-/-- **The base of a framed complex is a framed regular cell complex** (DD Constr 3.3.12, one
-step, and Lemma 3.3.10).  For a nonempty collapsible `(n + 1)`-framed regular cell complex `C`
+/-- **The base of a framed complex is a framed regular cell complex** (DD Obs 3.20, one
+step, and Lemma 3.18).  For a nonempty collapsible `(n + 1)`-framed regular cell complex `C`
 there are a collapsible `n`-framed regular cell complex `B` and a cellular linear step
 `p : C.X → B.X` which collapses exactly the vectors of top label and keeps the labels of the
 others, shifted by `Fin.castSucc`.  No bottom element is needed: every closed cell `Ici w` of the

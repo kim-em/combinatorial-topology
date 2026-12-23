@@ -8,10 +8,10 @@ public import Mathlib.Data.Set.Finite.Powerset
 /-!
 # Framed collapses are linear steps
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  A collapsible framing has an
-**integral collapsible proframing** (Prop 3.2.46): the tower of its framed collapses, each of
-which is a linear step (Def 3.2.43, in the form `IsLinearStep`).  The vertex conditions of a linear
-step are Obs 3.2.45 on vertices (`IsKCollapse.linear`); this file proves the conditions on sections.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  A collapsible framing has an
+**integral collapsible proframing** (compare DD Lemma 3.4 and Prop 1.189 for flat framings): the tower of its framed collapses, each of
+which is a linear step (Def 1.182, in the form `IsLinearStep`).  The vertex conditions of a linear
+step are our analogue of DD Obs 1.184 on vertices (`IsKCollapse.linear`); this file proves the conditions on sections.
 
 * `SecStep K p σ σ'`: a **spacer move** of sections, replacing one vertex of `σ` by the vertex one
   step above it in its fibre, the two spanning a face with the rest; `SecAdj` is its symmetric
@@ -32,9 +32,9 @@ step are Obs 3.2.45 on vertices (`IsKCollapse.linear`); this file proves the con
   - `IsKCollapse.secStep_out`, `IsKCollapse.secStep_in`: uniqueness of moves, from flow
     uniqueness;
   - `IsKCollapse.finite_fibre`; extension through vertices from flow existence.
-* **`IsKCollapse.isLinearStep`** (DD Obs 3.2.45, Prop 3.2.46): the framed collapse of a
+* **`IsKCollapse.isLinearStep`** (compare DD Obs 1.184 and Prop 1.189): the framed collapse of a
   collapsible framing is a linear step.
-* **`IsCollapsible.exists_tower`**, **`IsCollapsible.exists_integral`** (DD Prop 3.2.46, existence):
+* **`IsCollapsible.exists_tower`**, **`IsCollapsible.exists_integral`** (compare DD Lemma 3.4, existence):
   every collapsible framing is the gradient framing of a collapsible proframing, the tower of its
   framed collapses padded by identities at unused labels.
 -/
@@ -657,7 +657,7 @@ lemma exists_isSec_of_flowExists {K : OrdComplex V} {L : OrdComplex W} {q : V �
   have : y i = y j := by rw [← hxy]; exact e
   rw [L.injective hy this]
 
-/-- **The framed collapse of a collapsible framing is a linear step** (DD Obs 3.2.45, Prop 3.2.46):
+/-- **The framed collapse of a collapsible framing is a linear step** (compare DD Obs 1.184 and Prop 1.189):
 its fibre categories are total orders and its transition functors preserve endpoints. -/
 theorem IsKCollapse.isLinearStep {n : ℕ} {k : Fin n} {K : OrdComplex V} {L : OrdComplex W}
     {F : Framing K n} {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) (hk : F.IsBelow k)
@@ -671,7 +671,7 @@ theorem IsKCollapse.isLinearStep {n : ℕ} {k : Fin n} {K : OrdComplex V} {L : O
 /-! ### Integral proframings -/
 
 /-- **A collapsible framing with labels below `m` is the gradient of a collapsible tower of `m`
-steps** (DD Prop 3.2.46): the tower of its framed collapses, with identity steps at the labels
+steps** (compare DD Lemma 3.4): the tower of its framed collapses, with identity steps at the labels
 not used. -/
 theorem IsCollapsible.exists_tower {n : ℕ} : ∀ (m : ℕ) {V : Type u} {K : OrdComplex V}
     (F : Framing K n), IsCollapsible F → (∀ ⦃a b : V⦄ (h : K.IsSimplex ![a, b]), (F.lab h : ℕ) < m) →
@@ -712,7 +712,7 @@ theorem IsCollapsible.exists_tower {n : ℕ} : ∀ (m : ℕ) {V : Type u} {K : O
         ⟨⟨_, IsLinearStep.id K⟩, hT⟩, fun a b h => ?_⟩
       rw [CTower.glab_cons_ne _ _ _ _ _ (K.ne_of_isSimplex_pair h), Fin.val_castSucc, hTl h]
 
-/-- **Integral proframings** (DD Prop 3.2.46, existence): every collapsible framing is the gradient
+/-- **Integral proframings** (compare DD Lemma 3.4, existence): every collapsible framing is the gradient
 framing of a collapsible proframing. -/
 theorem IsCollapsible.exists_integral {n : ℕ} {K : OrdComplex V} {F : Framing K n}
     (hF : IsCollapsible F) :

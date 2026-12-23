@@ -7,19 +7,20 @@ public import FCT.Geometry.BlockCells
 /-!
 # Framed regular cell complexes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §1.3.  A framed regular cell complex
-(Def 1.3.34) is a combinatorial regular cell complex, given by its cellular poset `X`, together
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.3.  A framed regular cell complex
+(DD Def 1.251, Def 1.224 for cells) is a combinatorial regular cell complex, given by its cellular poset `X`, together
 with an `n`-framing of its underlying simplicial complex, the unordered nerve of `X`, whose
-restriction to each closed cell `X^{≥ x}` is collapsible.  Following the PL route of DD §3.3, the
-poset is taken **PL cellular** (Def 1.3.18): the strict upper closure of every element realizes to
+restriction to each closed cell `X^{≥ x}` is collapsible (`FCT.Geometry.FramedCollapse`; DD asks
+for a flat framing there).  Following the PL route of DD §3.2, the
+poset is taken **PL cellular** (Def 1.219): the strict upper closure of every element realizes to
 a standard PL sphere.  The framing carries its own ordering of the simplices, in general different
-from the nerve order (Rmk 1.3.35).
+from the nerve order (Notn 1.225).
 
-* `IsPLCellular`, `OrdComplex.induce`, `Framing.induce` (Term 1.2.19).
+* `IsPLCellular`, `OrdComplex.induce`, `Framing.induce` (Def 1.138).
 * `FrCellComplex n`: `n`-framed regular cell complexes; `FrCellComplex.IsCell` (framed regular
-  cells, Term 1.3.37) and `FrCellComplex.IsCollapsible` (Term 1.3.41).
+  cells, Def 1.224) and `FrCellComplex.IsCollapsible` (compare DD's flat complexes, Term 1.252).
 * The truss side of the gradient construction: the top poset of a fibrewise closed truss over a
-  point is PL cellular (**`STower.isPLCellular`**, from DD Lemma 3.3.23), and the faces of its
+  point is PL cellular (**`STower.isPLCellular`**, from DD Lemma 3.27), and the faces of its
   ordered nerve are exactly its nonempty chains (**`STower.isFace_cplx_iff`**), so its gradient
   framing is a framing of the underlying simplicial complex of the cellular poset.
 -/
@@ -34,7 +35,7 @@ universe u
 
 open Set
 
-/-- A finite poset is **PL cellular** (DD Def 1.3.18) when the realization of the strict upper
+/-- A finite poset is **PL cellular** (DD Def 1.219) when the realization of the strict upper
 closure of every element is a standard PL sphere. -/
 def IsPLCellular (X : Type u) [PartialOrder X] : Prop :=
   ∀ x : X, ∃ r : ℕ, StandardSpherePair (spanned (Ioi x)) ∅ r 0
@@ -56,13 +57,13 @@ def induce (S : Set V) : OrdComplex S where
 
 end OrdComplex
 
-/-- The **restriction of a framing** to the full subcomplex on a set of vertices (DD Term 1.2.19). -/
+/-- The **restriction of a framing** to the full subcomplex on a set of vertices (DD Def 1.138). -/
 def Framing.induce {V : Type u} {K : OrdComplex V} {n : ℕ} (F : Framing K n) (S : Set V) :
     Framing (K.induce S) n where
   fr x hx := F.fr (Subtype.val ∘ x) hx
   restrict x hx f := F.restrict (Subtype.val ∘ x) hx f
 
-/-- An **`n`-framed regular cell complex** (DD Def 1.3.34): a finite PL cellular poset with an
+/-- An **`n`-framed regular cell complex** (DD Def 1.251, with collapsible in place of flat): a finite PL cellular poset with an
 `n`-framing of its underlying simplicial complex (an ordering of its nonempty chains with
 compatible frames), collapsible on every closed cell. -/
 structure FrCellComplex (n : ℕ) : Type (u + 1) where
@@ -84,10 +85,10 @@ namespace FrCellComplex
 
 variable {n : ℕ} (C : FrCellComplex.{u} n)
 
-/-- A **framed regular cell** (DD Term 1.3.37): a framed complex with a top cell. -/
+/-- A **framed regular cell** (DD Def 1.224): a framed complex with a top cell. -/
 def IsCell : Prop := ∃ x : C.X, ∀ y, x ≤ y
 
-/-- A **collapsible** framed cell complex (DD Term 1.3.41). -/
+/-- A **collapsible** framed regular cell complex (compare DD's flat complexes, Term 1.252). -/
 def IsCollapsible : Prop := FCT.Geometry.IsCollapsible C.F
 
 end FrCellComplex
@@ -102,7 +103,7 @@ universe u
 
 variable {B : PartOrd.{u}} [Finite B] [Subsingleton B]
 
-/-- **The top poset of a closed truss is PL cellular** (DD Lemma 3.3.23). -/
+/-- **The top poset of a closed truss is PL cellular** (DD Lemma 3.27). -/
 theorem isPLCellular {n : ℕ} {F : PartOrd.{u}} (T : FCT.Truss.STower B n F) (hT : T.IsFibClosed) :
     IsPLCellular F :=
   fun x => ⟨_, standardSpherePair_boundary T hT x⟩

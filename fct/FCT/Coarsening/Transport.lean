@@ -5,25 +5,25 @@ public import FCT.Coarsening.CoarsestMesh
 /-!
 # Transport of 1-meshes along increasing homeomorphisms
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Obs 5.2.24 (transporting meshes
-along framed homeomorphisms) and Prop 5.2.25 (framed stratified homeomorphisms preserve coarsest
-refining meshes), for `n = 1` over the point; `docs/ReferenceResults.md` row DD10.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): transport of meshes
+along framed homeomorphisms (our statement) and Lemma 5.29 (framed stratified homeomorphisms
+preserve coarsest refining meshes), for `n = 1` over the point; `docs/ReferenceResults.md` row DD10.
 
 A framed homeomorphism of subsets of `ℝ` is an increasing homeomorphism `e : Z ≃ₜ W`
-(Term 5.1.17 for `n = 1`).
+(Term 5.28 for `n = 1`).
 
 ## Main declarations
 
 * `MeshFamily.below_eq_card`, `MeshFamily.height_eq_card`: heights count the cut points below.
 * `MeshFamily.supp_const`, `MeshFamily.cutSet_const`: the trivial family over a 1-mesh `M` has
   support and cuts those of `M`.
-* **`MeshFamily.pushMesh`** and **`MeshFamily.meshSetoid_push`** (Obs 5.2.24 for `n = 1`): a
-  1-mesh with support `Z` pushes forward along an increasing homeomorphism `e : Z ≃ₜ W` onto a
+* **`MeshFamily.pushMesh`** and **`MeshFamily.meshSetoid_push`** (transport of meshes, for `n = 1`):
+  a 1-mesh with support `Z` pushes forward along an increasing homeomorphism `e : Z ≃ₜ W` onto a
   bounded `W` to a 1-mesh with support `W`, whose strata are the images of the strata.
-* **`coarsest_mesh1_transport`** (Prop 5.2.25 for `n = 1`): an increasing homeomorphism carrying
+* **`coarsest_mesh1_transport`** (Lemma 5.29 for `n = 1`): an increasing homeomorphism carrying
   the strata of `f` to those of `g` carries the coarsest refining 1-mesh of `f` to that of `g`.
-* `piSetoidCongr`, `NMesh.coarsest_closedMesh_transport`: the book's deduction of Prop 5.2.25 for closed `n`-meshes,
-  with Obs 5.2.24 (stagewise transport of refining meshes) as a hypothesis.
+* `piSetoidCongr`, `NMesh.coarsest_closedMesh_transport`: the deduction of Lemma 5.29 for closed
+  `n`-meshes, with the stagewise transport of refining meshes as a hypothesis.
 -/
 
 @[expose] public section
@@ -97,7 +97,7 @@ lemma cutSet_subset : (F.cutSet PUnit.unit : Set ℝ) ⊆ Z := fun _ hc ↦
   hF ▸ (F.fib PUnit.unit).cut_subset hc
 
 /-- **The pushforward of a 1-mesh** along an increasing homeomorphism onto a bounded set
-(DD Obs 5.2.24 for `n = 1`). -/
+(transport of meshes, for `n = 1`). -/
 def pushMesh : Mesh1 where
   supp := W
   cut := (F.cutSet PUnit.unit).image (extendMap e)
@@ -173,8 +173,8 @@ lemma height_push (z : Z) :
       rwa [← hmono.injOn (hsub hc) z.2 hce]
     simp only [this]
 
-/-- **Pushforward of 1-meshes** (DD Obs 5.2.24 for `n = 1`): the strata of the pushforward are the
-images of the strata. -/
+/-- **Pushforward of 1-meshes** (transport of meshes, for `n = 1`): the strata of the pushforward
+are the images of the strata. -/
 theorem meshSetoid_push :
     meshSetoid W (push F hF e he hW) = Setoid.congrEquiv e.toEquiv (meshSetoid Z F) := by
   ext w w'
@@ -185,7 +185,7 @@ theorem meshSetoid_push :
 
 end MeshFamily
 
-/-! ### Prop 5.2.25 for `n = 1` -/
+/-! ### Lemma 5.29 for `n = 1` -/
 
 section Transport
 
@@ -234,7 +234,7 @@ lemma image_refiningMeshes {I I' : Type*} {f : Z → I} {g : W → I'} (e : Z �
       change (meshSetoid W N) (e (e.symm w)) (e (e.symm w')) ↔ _
       simp
 
-/-- **Increasing stratified homeomorphisms preserve coarsest refining 1-meshes** (DD Prop 5.2.25
+/-- **Increasing stratified homeomorphisms preserve coarsest refining 1-meshes** (DD Lemma 5.29
 for `n = 1`): an increasing homeomorphism `e : Z ≃ₜ W` carrying the strata of `f` to the strata of
 `g` carries the coarsest refining 1-mesh of `f` to the coarsest refining 1-mesh of `g`. -/
 theorem coarsest_mesh1_transport {I I' : Type*} {f : Z → I} {g : W → I'} (e : Z ≃ₜ W)
@@ -246,7 +246,7 @@ theorem coarsest_mesh1_transport {I I' : Type*} {f : Z → I} {g : W → I'} (e 
 
 end Transport
 
-/-! ### The deduction of Prop 5.2.25 for `n`-meshes from Obs 5.2.24 -/
+/-! ### The deduction of Lemma 5.29 for `n`-meshes from transport -/
 
 /-- Levelwise transport of towers of partitions along stagewise bijections. -/
 def piSetoidCongr {ι : Type*} {X Y : ι → Type*} (e : ∀ k, X k ≃ Y k) :
@@ -259,9 +259,9 @@ def piSetoidCongr {ι : Type*} {X Y : ι → Type*} (e : ∀ k, X k ≃ Y k) :
     intro r s
     simp only [Equiv.coe_fn_mk, Pi.le_def, OrderIso.le_iff_le]
 
-/-- **Prop 5.2.25 from transport** (the proof of DD Prop 5.2.25 for closed `n`-meshes, given
-Obs 5.2.24): stagewise bijections that carry the refining closed meshes of `f` onto those of `g`
-carry the coarsest refining closed mesh of `f` to that of `g`. -/
+/-- **Lemma 5.29 from transport** (the proof of DD Lemma 5.29 for closed `n`-meshes, given
+stagewise transport): stagewise bijections that carry the refining closed meshes of `f` onto those
+of `g` carry the coarsest refining closed mesh of `f` to that of `g`. -/
 theorem NMesh.coarsest_closedMesh_transport {n : ℕ} {Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
     {I I' : Type*} {f : Z (Fin.last n) → I} {g : W (Fin.last n) → I'} (e : ∀ k, Z k ≃ W k)
     (he : piSetoidCongr e ''

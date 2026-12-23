@@ -7,8 +7,8 @@ public import Mathlib.Data.Set.Finite.Range
 /-!
 # Linear steps of proframings
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  A proframing is
-**collapsible** (Def 3.2.43) when the fibre categories of its projections are linear and their
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.  A proframing is
+**collapsible** (our encoding of DD's flat proframings, Def 1.182) when the fibre categories of its projections are linear and their
 transition functors are endpoint-preserving.  This file states that condition for one projection
 `p : K → L` of ordered complexes in terms of **fibre heights** `h : V → ℕ`, and proves that it is
 preserved by every elementary collapse of a fibre `1`-simplex.
@@ -24,7 +24,7 @@ preserved by every elementary collapse of a fibre `1`-simplex.
   endpoint-preservation of the transition functors).  The first three conditions and `total`
   and `step` say that the fibre category over every face of `L` (sections as objects, spacers
   as generating arrows) is a total order.
-* `IsLinearStep.admissible`: **every fibre `1`-simplex is admissible** (DD Term 1.2.24).
+* `IsLinearStep.admissible`: **every fibre `1`-simplex is admissible** (in the sense of `OrdComplex.Admissible`).
 * **`IsLinearStep.collapse`**: an elementary collapse of a fibre `1`-simplex `u → w` is again a
   linear step, for the heights lowered by one above `u` in its fibre.
 * `IsCollapse.isFace_iff`: the faces of the target of an elementary collapse are the injective
@@ -178,7 +178,7 @@ the element of `σ` is at most as high as that of `σ'`. -/
 def SecLE (σ σ' : Set V) : Prop := ∀ a ∈ σ, ∀ b ∈ σ', p a = p b → h a ≤ h b
 
 /-- A **linear step** `p : K → L` with fibre heights `h` (the linearity and endpoint-preservation
-conditions of DD Def 3.2.43 for one projection of a proframing). -/
+conditions of DD Def 1.182 for one projection of a proframing). -/
 structure IsLinearStep : Prop where
   isMap : K.IsMap L p
   lift : ∀ ⦃m : ℕ⦄ ⦃y : Fin (m + 1) → W⦄, L.IsSimplex y → ∃ x, K.IsSimplex x ∧ p ∘ x = y
@@ -256,7 +256,7 @@ theorem spine_unique {m : ℕ} {x : Fin (m + 1) → V} (hx : K.IsSimplex x) (i j
       (mem_range_self j.castSucc) (ne (by simp)) (ne (by simp; omega)) (ne (by simp; omega)) hi ?_
     rw [← hi, e₀]
 
-/-- **Every fibre `1`-simplex is admissible** (DD Term 1.2.24). -/
+/-- **Every fibre `1`-simplex is admissible** (`OrdComplex.Admissible`). -/
 theorem admissible {u w : V} (hp : p u = p w) (hw : h w = h u + 1) : K.Admissible u w := by
   intro σ hu hw' hA hB
   have huw : u ≠ w := fun e => by rw [e] at hw; omega

@@ -6,9 +6,9 @@ public import Mathlib.Order.WellFounded
 /-!
 # Framed simplicial complexes
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §1.2.  A framing of a simplicial
-complex (Def 1.2.7) is an ordering of the complex together with a compatible choice of embedded
-frames on its ordered simplices (Obs 1.2.8, Def 1.2.9).  This file sets up:
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.  A framing of a simplicial
+complex (Def 1.131) is an ordering of the complex together with a compatible choice of embedded
+frames on its ordered simplices (Obs 1.132, Rmk 1.133).  This file sets up:
 
 * `OrdComplex V`: an **ordered simplicial complex** on the vertex type `V`, given by its ordered
   simplices `Fin (m + 1) → V`: injective, closed under faces, containing every vertex, with exactly
@@ -16,12 +16,12 @@ frames on its ordered simplices (Obs 1.2.8, Def 1.2.9).  This file sets up:
   `z` is a face of `z` (`OrdComplex.exists_face_of_range_subset`).
 * `OrdComplex.IsMap`: order-preserving simplicial maps, sending each simplex through a degeneracy
   onto a simplex; the factorization is unique (`OrdComplex.factor_unique`).
-* `Framing K n`: an **`n`-framing** of an ordered complex (Def 1.2.9), one embedded frame per
-  simplex, compatible with restriction to faces (Constr 1.1.57).  The label of a vector of a
-  simplex is the label of the `1`-simplex it spans (`Framing.label_eq_lab`, Term 1.2.11); a framing
+* `Framing K n`: an **`n`-framing** of an ordered complex (Rmk 1.133), one embedded frame per
+  simplex, compatible with restriction to faces (Constr 1.54).  The label of a vector of a
+  simplex is the label of the `1`-simplex it spans (`Framing.label_eq_lab`); a framing
   is determined by these labels (`Framing.ext_lab`).
-* `Framing.IsMap`: **framed maps** (Def 1.2.16), framed on every simplex, and the category
-  `FrComplex n` of `n`-framed simplicial complexes (Notn 1.2.17).
+* `Framing.IsMap`: **framed maps** (Def 1.141), framed on every simplex, and the category
+  `FrComplex n` of `n`-framed simplicial complexes (Notn 1.142).
 * `OrdComplex.nerve`: the nerve of a partial order, with the ordering of each chain.
 -/
 
@@ -224,7 +224,7 @@ theorem ext_lab {G : Framing K n}
 
 variable {L : OrdComplex W} {M : OrdComplex X}
 
-/-- A **framed map** of framed simplicial complexes (Def 1.2.16): a simplicial map which, on every
+/-- A **framed map** of framed simplicial complexes (Def 1.141): a simplicial map which, on every
 simplex, is a framed map to the frame of its image simplex. -/
 def IsMap (G : Framing L n) (g : V → W) : Prop :=
   K.IsMap L g ∧ ∀ ⦃m l : ℕ⦄ ⦃x : Fin (m + 1) → V⦄ (hx : K.IsSimplex x) ⦃y : Fin (l + 1) → W⦄
@@ -267,7 +267,7 @@ structure FrComplex (n : ℕ) : Type (u + 1) where
   /-- The framing. -/
   F : Framing K n
 
-/-- **The category of `n`-framed simplicial complexes** and framed maps (DD Notn 1.2.17). -/
+/-- **The category of `n`-framed simplicial complexes** and framed maps (DD Notn 1.142). -/
 instance (n : ℕ) : Category (FrComplex.{u} n) where
   Hom X Y := {g : X.V → Y.V // X.F.IsMap Y.F g}
   id X := ⟨id, X.F.isMap_id⟩

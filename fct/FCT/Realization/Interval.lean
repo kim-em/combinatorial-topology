@@ -5,20 +5,20 @@ public import FCT.Realization.Fundamental
 /-!
 # Realization of 1-trusses over the point
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Constr 4.2.45 and 4.2.52 (mesh
-realizations, here for one stage over the point), Def 4.1.9 (1-meshes), Obs 4.2.62 (mesh
-realization is right inverse to `ETrs`) at `n = 1` on objects; `docs/ReferenceResults.md` rows DD6 and DD8.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): Constr 4.103 and 4.115 (classifying
+meshes, here for one stage over the point), Def 4.7 (1-meshes), Obs 4.121 (geometric
+realization is inverse to `ETrs`) at `n = 1` on objects; `docs/ReferenceResults.md` rows DD6 and DD8.
 
 Over the point every family of 1-meshes is a 1-mesh bundle (`MeshFamily.isBundle_pointStrat`),
-and its fundamental 1-truss is defined for every end type (`MeshFamily.fundBundleDisc`).
+and its entrance path 1-truss is defined for every end type (`MeshFamily.fundBundleDisc`).
 
 * **`FCT.Mesh.realizeCoord n d`**: the 1-mesh realizing the coordinate 1-truss `𝕋(n, d)`.  The
   `i`-th singular element is the cut `2 i + 1`; the lower end is closed at `1` when the first
   element is singular and open at `0` otherwise; the upper end likewise.  This is the realization
   of a general (not necessarily closed) 1-truss over the point; DD obtain it by compactifying,
   realizing and restricting, which over the point gives the same mesh.
-* **`FCT.Mesh.realizeCoord_iso`**: the fundamental 1-truss of the realization is `𝕋(n, d)`, and
-  **`FCT.Mesh.realize_iso`**: for every 1-truss `X`, the fundamental 1-truss of `realize X` is
+* **`FCT.Mesh.realizeCoord_iso`**: the entrance path 1-truss of the realization is `𝕋(n, d)`, and
+  **`FCT.Mesh.realize_iso`**: for every 1-truss `X`, the entrance path 1-truss of `realize X` is
   isomorphic to `X` (`ETrs (CMsh X) ≅ X` at `n = 1`).
 * Checks: **`Tests.supp_realize_open`**: the lone open regular element realizes to the open interval
   `(0, 1)`, an open 1-mesh with no cuts.  `Tests.supp_realize_point`: the lone singular element
@@ -39,7 +39,7 @@ namespace MeshFamily
 
 variable (F : MeshFamily pointStrat.{0, 0})
 
-/-- The fundamental poset of the point is a point. -/
+/-- The entrance path poset of the point is a point. -/
 lemma fpos_pointStrat_subsingleton (x y : FPos pointStrat.{0, 0}) : x = y :=
   Subtype.ext (Subsingleton.elim _ _)
 
@@ -54,11 +54,11 @@ theorem isBundle_pointStrat : F.IsBundle := by
   unfold FibRel at h₂
   exact Prod.ext h₁ (by omega)
 
-/-- The fundamental 1-truss bundle of a family over the point. -/
+/-- The entrance path 1-truss bundle of a family over the point. -/
 def fundBundlePt : Truss.Bundle (FPos pointStrat.{0, 0}) (FPos F.tot) :=
   F.fundBundleDisc fun x y _ ↦ fpos_pointStrat_subsingleton x y
 
-/-- The point of the fundamental poset of the point. -/
+/-- The point of the entrance path poset of the point. -/
 def ptPos : FPos pointStrat.{0, 0} := ⟨PUnit.unit, ⟨PUnit.unit, rfl⟩⟩
 
 end MeshFamily
@@ -166,7 +166,7 @@ lemma maxH_realizeCoord (s : PUnit) : (realizeCoord n d).maxH s = 1 - d.val + (n
   · simp only [h, ite_true]; unfold HiSing at h; unfold nsing; omega
   · simp only [h, ite_false]; unfold HiSing at h; unfold nsing; omega
 
-/-- **The fundamental 1-truss of the realization of `𝕋(n, d)` is `𝕋(n, d)`.** -/
+/-- **The entrance path 1-truss of the realization of `𝕋(n, d)` is `𝕋(n, d)`.** -/
 def realizeCoord_iso :
     ((realizeCoord n d).fibStr MeshFamily.ptPos).Iso (Coord.str n d) where
   toOrderIso :=
@@ -223,7 +223,7 @@ variable {T : Type} [PartialOrder T] (X : OneTrussStr T)
 
 instance : NeZero X.card := ⟨X.card_pos.ne'⟩
 
-/-- **The mesh realization of a 1-truss over the point** (`CMsh` at `n = 1`). -/
+/-- **The classifying mesh of a 1-truss over the point** (`CMsh` at `n = 1`). -/
 def realize : MeshFamily pointStrat.{0, 0} := realizeCoord X.card X.initDim
 
 /-- **`ETrs (CMsh X) ≅ X` for 1-trusses over the point**, of every end type. -/

@@ -5,12 +5,12 @@ public import FCT.Truss.Bordism
 /-!
 # Concordances are not diposet bundle maps (PLAN B1, row BU5)
 
-PLAN B1 asks to compare concordances (DD's 1-truss bundle bordisms, Def. 2.1.96) with
-Dorn–Douglas's 1-truss bundle maps (DD Def. 2.1.87: diposet maps of total posets over a base
+PLAN B1 asks to compare concordances (DD Def. 2.70) with
+Dorn–Douglas's 1-truss bundle maps (DD Def. 2.63: diposet maps of total posets over a base
 map), on the actual
 subcategory, or to exhibit the mismatch.  Over the point base, a concordance of 1-truss bundles
 is a bordism of fibres (`TrsConc₁.equivalence`, hom sets intrinsic), and a base-preserving bundle
-map is a 1-truss map of fibres (`OneTrussStr.Hom`, DD Def. 2.1.16).  These differ in both
+map is a 1-truss map of fibres (`OneTrussStr.Hom`, DD Def. 2.15).  These differ in both
 directions, already between the open 1-trusses `Open 1 = 𝕋(3, 1)` and `Open 0 = 𝕋(1, 1)`:
 
 * covariantly: there is no bordism `Open 1 ⇸ Open 0` (`isEmpty_bordism_open_one_zero`) but there

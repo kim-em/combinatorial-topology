@@ -15,4 +15,4 @@ public import FCT.Coarsening.RelJoin
 public import FCT.Coarsening.MinCoarsest
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
-Chapter 5, §5.2, AMS numbering). -/
+arXiv:2112.14700, §5.1). -/

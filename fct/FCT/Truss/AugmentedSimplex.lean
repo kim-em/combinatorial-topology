@@ -7,10 +7,10 @@ public import Mathlib.AlgebraicTopology.SimplexCategory.Augmented.Basic
 # Open 1-trusses and bordisms form the augmented simplex category
 
 A bordism `Open k ⇸ Open l` of open coordinate 1-trusses is determined by its singular map, an
-arbitrary monotone map `Fin k → Fin l` (the endpoint condition of DD Lemma 2.1.53 is vacuous for
+arbitrary monotone map `Fin k → Fin l` (the endpoint condition of DD Lemma 2.51 is vacuous for
 open 1-trusses).  So open 1-trusses and bordisms form a category equivalent to Mathlib's
 `AugmentedSimplexCategory = WithInitial SimplexCategory`, with `Open 0` the augmentation
-(`docs/ReferenceResults.md` row `BD10`; DD do not state it, it is immediate from Lemma 2.1.53).
+(`docs/ReferenceResults.md` row `BD10`; DD do not state it, it is immediate from Lemma 2.51).
 
 ## Main declarations
 

@@ -6,12 +6,12 @@ public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 /-!
 # Endpoints, initial and terminal 1-trusses
 
-* **`IsBordism.rel_first`, `IsBordism.rel_last`** (DD Obs 2.1.50): a bordism relates the
+* **`IsBordism.rel_first`, `IsBordism.rel_last`** (DD Lemma 2.50): a bordism relates the
   frame-first elements and the frame-last elements; `IsBordism.rel_end` packages both.
 * `IsBordism.total_of_initial`, `IsBordism.total_of_terminal` and the uniqueness lemmas
   `IsBordism.rel_of_initial`, `IsBordism.rel_of_terminal`: from a regular point and into a
   singular point the total relation is the only bordism.
-* **`TBord.isInitial`, `TBord.isTerminal`** (DD Obs 2.1.62): a regular point is initial and a
+* **`TBord.isInitial`, `TBord.isTerminal`** (DD Obs 2.46): a regular point is initial and a
   singular point terminal in `TBord`; `TBord.isInitial_open` and `TBord.isTerminal_closed` for the
   coordinate points `Coord 1 1` and `Coord 1 0`.
 -/
@@ -29,7 +29,7 @@ variable {T : Type u} [PartialOrder T] {S : Type v} [PartialOrder S]
 
 namespace IsBordism
 
-/-- **A bordism relates the frame-first elements** (DD Obs 2.1.50). -/
+/-- **A bordism relates the frame-first elements** (DD Lemma 2.50). -/
 theorem rel_first (h : IsBordism X Y R) {a₀ : T} {b₀ : S} (ha : ∀ a, X.FLE a₀ a)
     (hb : ∀ b, Y.FLE b₀ b) : R a₀ b₀ := by
   obtain ⟨a, ha'⟩ := h.exists_rel_left b₀
@@ -41,7 +41,7 @@ theorem rel_first (h : IsBordism X Y R) {a₀ : T} {b₀ : S} (ha : ∀ a, X.FLE
   exact (h.bimono (X.fLT_of_fLE_of_ne (ha a) (Ne.symm e₁))
     (Y.fLT_of_fLE_of_ne (hb b) (Ne.symm e₂)) hb' ha').elim
 
-/-- **A bordism relates the frame-last elements** (DD Obs 2.1.50). -/
+/-- **A bordism relates the frame-last elements** (DD Lemma 2.50). -/
 theorem rel_last (h : IsBordism X Y R) {a₀ : T} {b₀ : S} (ha : ∀ a, X.FLE a a₀)
     (hb : ∀ b, Y.FLE b b₀) : R a₀ b₀ := by
   obtain ⟨a, ha'⟩ := h.exists_rel_left b₀
@@ -52,7 +52,7 @@ theorem rel_last (h : IsBordism X Y R) {a₀ : T} {b₀ : S} (ha : ∀ a, X.FLE 
   · exact e₂ ▸ hb'
   exact (h.bimono (X.fLT_of_fLE_of_ne (ha a) e₁) (Y.fLT_of_fLE_of_ne (hb b) e₂) ha' hb').elim
 
-/-- **Bordisms relate endpoints** (DD Obs 2.1.50; W `Bordism/RelateEndpoints.lean`): both pairs
+/-- **Bordisms relate endpoints** (DD Lemma 2.50; W `Bordism/RelateEndpoints.lean`): both pairs
 of frame ends are related. -/
 theorem rel_end (h : IsBordism X Y R) {a₀ a₁ : T} {b₀ b₁ : S} (ha₀ : ∀ a, X.FLE a₀ a)
     (hb₀ : ∀ b, Y.FLE b₀ b) (ha₁ : ∀ a, X.FLE a a₁) (hb₁ : ∀ b, Y.FLE b b₁) :
@@ -107,14 +107,14 @@ end IsBordism
 
 namespace TBord
 
-/-- **A regular point is initial** in `TBord` (DD Obs 2.1.62). -/
+/-- **A regular point is initial** in `TBord` (DD Obs 2.46). -/
 noncomputable def isInitial (X : TBord.{u}) [Subsingleton X.carrier] (hX : ∀ a, X.str.dim a = 1) :
     IsInitial X :=
   IsInitial.ofUniqueHom (fun Y => Bordism.ofIsBordism (IsBordism.total_of_initial (Y := Y.str) hX))
     fun _ m => Bordism.ext <| funext fun a => funext fun b =>
       propext ⟨fun _ => trivial, fun _ => m.isBordism.rel_of_initial a b⟩
 
-/-- **A singular point is terminal** in `TBord` (DD Obs 2.1.62). -/
+/-- **A singular point is terminal** in `TBord` (DD Obs 2.46). -/
 noncomputable def isTerminal (Y : TBord.{u}) [Subsingleton Y.carrier] (hY : ∀ b, Y.str.dim b = 0) :
     IsTerminal Y :=
   IsTerminal.ofUniqueHom (fun X => Bordism.ofIsBordism (IsBordism.total_of_terminal (X := X.str) hY))

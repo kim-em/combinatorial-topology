@@ -4,20 +4,20 @@ public import FCT.Geometry.SectionSpacer
 public import FCT.Geometry.TrussCells
 
 /-!
-# The central bounds of a framed cell are facets
+# The central bounds of a framed regular cell are facets
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.3.1.  Let `X` be a finite poset
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §3.1.2.  Let `X` be a finite poset
 whose order complex carries a framing `F` on an ordered complex `K` with the nonempty chains as
 faces, such that the strict upper closure of every element is a pseudomanifold and the framing is
 collapsible on every closed cell `Ici x`, as for a framed regular cell complex.
 
 For every `z` with `Ici z` not a point, let `k` be the highest label in `Ici z`.  The top step of
-the integral of `F` on `Ici z` collapses exactly the vectors of label `k`, so by DD Lemma 3.3.4
+the integral of `F` on `Ici z` collapses exactly the vectors of label `k`, so by DD Prop 3.12
 (`IsLinearStep.injective_or_spacer`) `z` has a `k`-vector `z⁻ → z` and a `k`-vector `z → z⁺`
 inside `Ici z`, and these are its only `k`-neighbours there (`Framing.TopStep`, from
 `Framing.exists_topStep`).  **These central bounds are facets of `z`**
 (`FrCellComplex.covBy_of_pLab`): `z ⋖ z⁻` and `z ⋖ z⁺`.  With `IsLinearStep.le_of_fibreMin` this
-completes DD Lemma 3.3.6 (`FrCellComplex.injective_or_central`): the faces of `z⁻` are exactly the
+completes DD Lemma 3.16 (`FrCellComplex.injective_or_central`): the faces of `z⁻` are exactly the
 fibre minima of the top step, those of `z⁺` its fibre maxima.
 
 ## Main statements
@@ -30,7 +30,7 @@ fibre minima of the top step, those of `z⁺` its fibre maxima.
   finite poset given the pseudomanifold property of each `Ioi z` and a `Framing.TopStep` for each
   closed cell.
 * **`Framing.exists_topStep`**: the top step of a collapsible closed cell.
-* **`FrCellComplex.covBy_of_pLab`**, **`FrCellComplex.injective_or_central`**: DD Lemma 3.3.6.
+* **`FrCellComplex.covBy_of_pLab`**, **`FrCellComplex.injective_or_central`**: DD Lemma 3.16.
 
 ## The induction
 
@@ -59,10 +59,10 @@ against `NoPoles z⁻`.
 The vertical bigon (module documentation of `FCT.Geometry.SectionSpacer`) is the base pattern of
 this argument: its edges are cells with two poles of the same label and orientation.
 
-DD states the covering as part of Lemma 3.3.6 and argues it with the integrals of closed
-subcells (Obs 3.3.9: the integral of a closed subcell is the restriction of the integral).  The
+DD states the covering as part of Lemma 3.16 and argues it with the integrals of closed
+subcells (Lemma 3.17: the integral of a closed subcell is the restriction of the integral).  The
 induction here uses only the top step of the integral of every closed cell, through its labels,
-and does not need Obs 3.3.9.
+and does not need Lemma 3.17.
 -/
 
 @[expose] public section
@@ -592,7 +592,7 @@ lemma isFace_induce_iff (S : Set X) (σ : Set S) :
 namespace Framing
 
 include hK in
-/-- **The top step of a collapsible closed cell** `Ici z` (DD Lemma 3.3.4): the framed collapse
+/-- **The top step of a collapsible closed cell** `Ici z` (DD Prop 3.12): the framed collapse
 of its highest label `k` gives `F.TopStep z k`. -/
 theorem exists_topStep {z : X} {r : ℕ} (hP : ChainPseudomanifold (Ioi z) r)
     (hC : IsCollapsible (F.induce (Ici z))) (hne : (Ioi z).Nonempty) : ∃ k, F.TopStep z k := by
@@ -686,7 +686,7 @@ theorem exists_topStep (z : C.X) (hz : (Ioi z).Nonempty) : ∃ k, C.F.TopStep z 
   obtain ⟨r, hr⟩ := C.plCellular.chainPseudomanifold z
   exact Framing.exists_topStep (fun σ => C.isFace_iff σ) hr (C.cell z) hz
 
-/-- **The central bounds of a framed regular cell are facets** (DD Lemma 3.3.6, first half): if
+/-- **The central bounds of a framed regular cell are facets** (DD Lemma 3.16, first half): if
 `k` bounds the labels of the closed cell `Ici z` and `c ≥ z` is joined to `z` by a `k`-vector,
 then `c` covers `z`. -/
 theorem covBy_of_pLab {z c : C.X} {k : Fin n}
@@ -702,7 +702,7 @@ theorem covBy_of_pLab {z c : C.X} {k : Fin n}
   exact (Framing.covBy_and_noPoles (fun σ => C.isFace_iff σ) C.plCellular.chainPseudomanifold
     C.exists_topStep z).1 k hT c hzc hc
 
-/-- **Framed cells are sections or spacers, with central bounds** (DD Lemmas 3.3.4 and 3.3.6)
+/-- **Framed regular cells are sections or spacers, with central bounds** (DD Prop 3.12 and Lemma 3.16)
 for a collapsible framed regular cell `C` with bottom `x₀`: the top step `p` of an integral
 proframing collapses exactly the vectors of top label, and either it is injective, or the fibre
 over `p x₀` has elements `x₀⁻` one step below and `x₀⁺` one step above `x₀`; these are facets of

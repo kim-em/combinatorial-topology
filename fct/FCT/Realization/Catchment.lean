@@ -3,13 +3,13 @@ module
 public import FCT.Geometry.LinkSphere
 
 /-!
-# Catchment structure of dual cells
+# Cone structure of dual cells
 
 The closed dual cell `spanned (Ici z)` of `z` in `|Δ P|` is the cone from the vertex `z` on the
-link `spanned (Ioi z)`.  Its cone coordinates give the catchment structure used for the bundle
-isomorphisms of essential injectivity (Dorn–Douglas, *Framed combinatorial topology*, §4.2.2,
-catchment areas and radial catchment paths, AMS numbering): the collar coordinate is the
-`z`-coordinate, and the **radial catchment projection** `catchProj z` sends a point other than the
+link `spanned (Ioi z)`.  Its cone coordinates give the structure used for the critical regions of
+the bundle isomorphisms of conservativity (Dorn–Douglas, *Framed combinatorial topology*,
+arXiv:2112.14700, §4.2.2, Constr 4.90): the collar coordinate is the `z`-coordinate, and the
+**radial projection** `catchProj z` sends a point other than the
 vertex to the link point on its ray from the vertex.
 
 * `catchProj`, `coords_catchProj`, `catchProj_mem` (it lands in the link),
@@ -37,7 +37,7 @@ lemma catchW_apply (z : P) (x : OrdReal P) (p : P) :
   rw [smul_apply, Finsupp.erase_apply]
   split_ifs <;> simp [coords, div_eq_inv_mul]
 
-/-- **The radial catchment projection** away from the vertex `z`: the point of the link of `z`
+/-- **The radial projection** away from the vertex `z`: the point of the link of `z`
 on the ray from `z` through `x`, defined when `x` is not the vertex. -/
 def catchProj (z : P) (x : OrdReal P) (hx : coords x z < 1) : OrdReal P :=
   ofWeights (catchW z x)

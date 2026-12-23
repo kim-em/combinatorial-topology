@@ -6,7 +6,7 @@ public import FCT.Geometry.CollapseLinear
 /-!
 # Section cells and spacer cells
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.3.1.  Let `X` be a finite poset
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §3.1.2.  Let `X` be a finite poset
 with a bottom element `x₀` (a cell, in the entrance convention), whose strict upper closure
 `Ioi x₀` is a pseudomanifold of rank `r` (`ChainPseudomanifold`, true for PL cellular posets by
 `IsPLCellular.chainPseudomanifold`), and let `p : K → L` be a linear step out of an ordered
@@ -15,12 +15,12 @@ projection of the integral proframing of a framed regular cell.
 
 * `IsLinearStep.exists_extreme`: over every face of `L` there are a lowest and a highest section,
   made of fibre minima, respectively fibre maxima.
-* **`IsLinearStep.injective_or_spacer`** (DD Lemma 3.3.4): either `p` is injective (a **section
+* **`IsLinearStep.injective_or_spacer`** (DD Prop 3.12): either `p` is injective (a **section
   cell**), or the fibre over `p x₀` is `x₀⁻ → x₀ → x₀⁺`, one step below and one step above `x₀`
   (a **spacer cell**; `IsLinearStep.fibre_bot` bounds that fibre).
 * **`IsLinearStep.facet_spacer`**: in a spacer cell every facet (a chain with `r + 1` elements)
   meets some fibre twice.
-* Central section cells (DD Lemma 3.3.6, in part): in a spacer cell with bounds `x₀⁻` and `x₀⁺`,
+* Central section cells (DD Lemma 3.16, in part): in a spacer cell with bounds `x₀⁻` and `x₀⁺`,
   the faces of `x₀⁻` are fibre minima and those of `x₀⁺` fibre maxima
   (**`IsLinearStep.fibreMin_of_le`**, **`IsLinearStep.fibreMax_of_le`**); when `x₀⁻` (or `x₀⁺`)
   is a facet of `x₀`, conversely every fibre minimum (maximum) is a face of it
@@ -352,7 +352,7 @@ lemma not_facet_extreme {x : Set X} (hx : K.IsFace x) (hr : x.ncard = r + 1) {c 
   · refine not_extreme hK hx₀ hP hL hmax hγ₂ hi₂ (H γ₂ hγ₂ hi₂ hl₂ hm₂) ?_ (Or.inr hl₂)
     rw [← ncard_image_isSec hγ₂, hi₂, hxd]
 
-/-- **Framed cells are sections or spacers** (DD Lemma 3.3.4): either `p` is injective, or the
+/-- **Framed regular cells are sections or spacers** (DD Prop 3.12): either `p` is injective, or the
 fibre over `p x₀` has an element one step below `x₀` and an element one step above it. -/
 theorem injective_or_spacer :
     Function.Injective p ∨ ∃ a b, p a = p x₀ ∧ p b = p x₀ ∧ h x₀ = h a + 1 ∧ h b = h x₀ + 1 := by
@@ -442,7 +442,7 @@ theorem facet_spacer {a : X} (ha : p a = p x₀) (hax : a ≠ x₀) {x : Set X} 
 /-! ### Central section cells -/
 
 /-- In a spacer cell, **the faces of the lower central bound `a` are fibre minima** (one half of
-DD Lemma 3.3.6): every facet through `a` is the lowest section over its image, with `x₀`
+DD Lemma 3.16): every facet through `a` is the lowest section over its image, with `x₀`
 added. -/
 theorem fibreMin_of_le {a : X} (ha : p a = p x₀) (hah : h x₀ = h a + 1) {y : X} (hy : a ≤ y)
     {c : X} (hc : p c = p y) : h y ≤ h c := by
@@ -496,7 +496,7 @@ theorem fibreMin_of_le {a : X} (ha : p a = p x₀) (hah : h x₀ = h a + 1) {y :
   exact hγm y hyγ c hc
 
 /-- In a spacer cell, **the faces of the upper central bound `b` are fibre maxima** (the other
-half of DD Lemma 3.3.6). -/
+half of DD Lemma 3.16). -/
 theorem fibreMax_of_le {b : X} (hb : p b = p x₀) (hbh : h b = h x₀ + 1) {y : X} (hy : b ≤ y)
     {c : X} (hc : p c = p y) : h c ≤ h y := by
   have hbx : b ≠ x₀ := fun e => by subst e; omega
@@ -546,7 +546,7 @@ theorem fibreMax_of_le {b : X} (hb : p b = p x₀) (hbh : h b = h x₀ + 1) {y :
   exact hγm y hyγ c hc
 
 /-- If the lower central bound `a` is a facet of `x₀` (`x₀ ⋖ a`), **every fibre minimum is a face
-of `a`**, so the faces of `a` are exactly the fibre minima (DD Lemma 3.3.6). -/
+of `a`**, so the faces of `a` are exactly the fibre minima (DD Lemma 3.16). -/
 theorem le_of_fibreMin {a : X} (ha : p a = p x₀) (hah : h x₀ = h a + 1) (hcov : x₀ ⋖ a)
     {m : X} (hm : ∀ c, p c = p m → h m ≤ h c) : a ≤ m := by
   by_cases hmo : p m = p x₀
@@ -614,7 +614,7 @@ namespace FrCellComplex
 
 variable {n : ℕ} (C : FrCellComplex.{u} n)
 
-/-- **Framed cells are sections or spacers** (DD Lemma 3.3.4) for a collapsible framed regular
+/-- **Framed regular cells are sections or spacers** (DD Prop 3.12) for a collapsible framed regular
 cell `C` with bottom `x₀`: the top step `p` of an integral proframing collapses exactly the
 vectors of top label, and either it is injective, or the fibre over `p x₀` has an element one
 step below `x₀` and one step above it. -/

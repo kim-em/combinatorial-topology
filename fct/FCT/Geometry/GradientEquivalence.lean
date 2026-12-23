@@ -6,9 +6,10 @@ public import FCT.Geometry.ProframedCategory
 /-!
 # The gradient–integral equivalence
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  The gradient of collapsible
-proframings is an equivalence onto collapsible framings (Prop 3.2.50), with the integral
-(Prop 3.2.46, Obs 3.2.49) as inverse.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  The gradient of collapsible
+proframings is an equivalence onto collapsible framings, with the integral as inverse: our analogue, for
+the combinatorial collapsibility of `FCT.Geometry.FramedCollapse`, of DD Thm 1.190 (with
+Prop 1.189 and Constr 3.11).
 
 * `IsLinearStep.reach_fibre`: the fibres of a linear step are connected by fibre `1`-simplices.
 * **`CTower.isLadder_of_glab`**: a simplicial map out of a collapsible proframing which keeps the
@@ -17,11 +18,11 @@ proframings is an equivalence onto collapsible framings (Prop 3.2.50), with the 
   which the map degenerates or sends to vectors of the same step.
 * **`CTower.isProframedMap_of_isMap`**: framed maps of the gradients of collapsible proframings
   are proframed maps (the integral on morphisms).
-* **`CTower.isProframedMap_of_gradFraming_eq`** (DD Prop 3.2.46, uniqueness): two collapsible
+* **`CTower.isProframedMap_of_gradFraming_eq`** (compare DD Lemma 3.7, uniqueness): two collapsible
   proframings with the same gradient framing are related by proframed maps over the identity in
   both directions, hence isomorphic.
 * `IsCollapsible.finite`, `IsCollapsible.nonempty`.
-* **`ProfrComplex.flGradEquivalence`** (DD Prop 3.2.50): the gradient functor from collapsible
+* **`ProfrComplex.flGradEquivalence`** (compare DD Thm 1.190): the gradient functor from collapsible
   proframed complexes to collapsible framed complexes is an equivalence, being faithful, full by
   `isProframedMap_of_isMap`, and essentially surjective by `IsCollapsible.exists_integral`.
 -/
@@ -159,7 +160,7 @@ theorem isProframedMap_of_isMap (T : CTower n V K) (T' : CTower n W L) (hT : T.I
       rwa [lab_gradFraming, lab_gradFraming] at this
   exact ⟨isLadder_of_glab T T' hT hf.1 hl, hl⟩
 
-/-- **Integral proframings are unique** (DD Prop 3.2.46, uniqueness): two collapsible proframings
+/-- **Integral proframings are unique** (compare DD Lemma 3.7, uniqueness): two collapsible proframings
 of one complex with the same gradient framing are related by proframed maps over the identity in
 both directions. -/
 theorem isProframedMap_of_gradFraming_eq (T T' : CTower n V K) (hT : T.IsCollapsible)
@@ -215,7 +216,7 @@ instance (n : ℕ) : (flGradFunctor.{u} n).EssSurj where
 
 instance (n : ℕ) : (flGradFunctor.{u} n).IsEquivalence where
 
-/-- **The gradient–integral equivalence** (DD Prop 3.2.50): the gradient framing functor is an
+/-- **The gradient–integral equivalence** (compare DD Thm 1.190): the gradient framing functor is an
 equivalence from collapsible proframed complexes to collapsible framed complexes. -/
 def flGradEquivalence (n : ℕ) : FlProfrComplex.{u} n ≌ FlFrComplex.{u} n :=
   (flGradFunctor n).asEquivalence

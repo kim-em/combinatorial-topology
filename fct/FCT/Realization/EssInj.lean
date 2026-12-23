@@ -3,10 +3,10 @@ module
 public import FCT.Realization.MapReal
 
 /-!
-# Essential injectivity for closed 1-meshes
+# Conservativity for closed 1-meshes
 
-The case `n = 1` over the point of essential injectivity of the fundamental truss (Dorn–Douglas,
-*Framed combinatorial topology*, Prop 4.2.22, AMS numbering).
+The case `n = 1` over the point of conservativity of the entrance path truss (Dorn–Douglas,
+*Framed combinatorial topology*, Prop 4.83, arXiv:2112.14700).
 
 * **`FCT.Mesh.PL.plMap`**: the piecewise linear map between two strictly increasing finite
   sequences, as a sum of clamped ramps (so continuous and monotone by construction), affine on
@@ -15,7 +15,7 @@ The case `n = 1` over the point of essential injectivity of the fundamental trus
 * **`FCT.Mesh.MeshFamily.Hom.ext`**: maps of 1-mesh families are determined by their maps and
   label maps.
 * **`FCT.Mesh.MeshFamily.natCard_fpos`**: a closed 1-mesh with `k` cuts has `2 k - 1` strata, so
-  isomorphic fundamental posets force equal numbers of cuts (`ncut_eq_of_orderIso`).
+  isomorphic entrance path posets force equal numbers of cuts (`ncut_eq_of_orderIso`).
 * **`FCT.Mesh.MeshFamily.plHom`**: the piecewise linear isomorphism taking cuts to cuts, which
   preserves heights (`height_plMap`), and **`FCT.Mesh.etrsEssInjClosed_one`**.
 -/
@@ -322,7 +322,7 @@ lemma plHom_comp (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
   rw [← hk]
   exact plMap_plMap_cutSeq hk (mem_Icc_of_total hF z)
 
-/-- The point of the fundamental poset of the point. -/
+/-- The point of the entrance path poset of the point. -/
 def ptFPos : FPos pointStrat.{0, 0} := ⟨PUnit.unit, ⟨PUnit.unit, rfl⟩⟩
 
 /-- A closed 1-mesh with `k` cuts has `2 k - 1` strata. -/
@@ -345,7 +345,7 @@ theorem natCard_fpos (hF : F.IsClosedBundle) :
     simp [maxH, (hF.2 PUnit.unit).2]
   omega
 
-/-- Closed 1-meshes with isomorphic fundamental posets have the same number of cuts. -/
+/-- Closed 1-meshes with isomorphic entrance path posets have the same number of cuts. -/
 theorem ncut_eq_of_orderIso (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
     (e : FPos F.tot ≃o FPos F'.tot) : F.ncut PUnit.unit = F'.ncut PUnit.unit := by
   have h := Nat.card_congr e.toEquiv
@@ -356,8 +356,8 @@ theorem ncut_eq_of_orderIso (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
 
 end MeshFamily
 
-/-- **Essential injectivity for closed 1-meshes** (DD Prop 4.2.22, `n = 1` over the point):
-closed 1-meshes with isomorphic fundamental trusses are isomorphic, by the piecewise linear map
+/-- **Conservativity for closed 1-meshes** (DD Prop 4.83, `n = 1` over the point):
+closed 1-meshes with isomorphic entrance path trusses are isomorphic, by the piecewise linear map
 taking cuts to cuts. -/
 theorem etrsEssInjClosed_one : ETrsEssInjClosed 1 := by
   rintro ⟨F, ⟨⟩⟩ ⟨F', ⟨⟩⟩ ⟨hF, h₁⟩ ⟨hF', h₂⟩ ⟨I⟩

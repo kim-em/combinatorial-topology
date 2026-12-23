@@ -5,11 +5,11 @@ public import FCT.Mesh.Lifts
 /-!
 # Pairwise local path-connectedness lifts along 1-mesh bundles
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Obs 4.1.68; App. B (pairwise
-locally path-connected stratifications); `docs/ReferenceResults.md` row DD14.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), App. B; pairwise local
+path-connectedness of stratifications is our condition; `docs/ReferenceResults.md` row DD14.
 
 **`MeshFamily.IsBundle.locallyPathConnectedSpace_union`**: for a 1-mesh bundle with singular
-limits over a frontier-constructible base with no 2-cycles of formal entrance paths, if the union
+limits over a boundary-constructible base with no 2-cycles of formal entrance paths, if the union
 of any two base strata is locally path-connected, so is the union of any two total strata.  Over
 unibranch bases the singular limits are automatic
 (`IsBundle.locallyPathConnectedSpace_union_of_isUnibranch`).
@@ -24,7 +24,7 @@ same strata.
 
 Let `p` lie on the sheet `X` over `x`, and `q` on a sheet `Y` over `y` near `p`.
 * If `p` is not in the closure of `Y`, nearby points lie on `X`.
-* Otherwise `X` lies in the closure of `Y`, by frontier-constructibility of the total
+* Otherwise `X` lies in the closure of `Y`, by boundary-constructibility of the total
   stratification.  Join `q.1` to `p.1` by a short path in the union of `x` and `y`, and stop it the
   first time it meets the closure of `x`.  It meets `x` there, since without 2-cycles the closure
   of `x` misses `y`.  Lift the path to `Y` by clamping a target height into a window between the
@@ -630,7 +630,7 @@ theorem HasSingularLimits.isSheet (hL : F.HasSingularLimits)
           · rw [← extendCut_eq_cut_of_continuousOn hi₀ hx]; exact h3
           · rw [← extendCut_eq_cut_of_continuousOn h₂' hx]; exact h4
 
-/-- Total strata of a bundle with singular limits over a frontier-constructible base lie in the
+/-- Total strata of a bundle with singular limits over a boundary-constructible base lie in the
 closure of each other as soon as they meet it. -/
 lemma IsBundle.subset_closure_image (hF : F.IsBundle) (hL : F.HasSingularLimits)
     (hB : IsFrontierConstructible σ) (t u : S × ℕ)
@@ -672,8 +672,8 @@ theorem IsBundle.locallyPathConnectedSpace_union_of_closed (hF : F.IsBundle)
     · rw [not_nonempty_iff_eq_empty.1 hu, image_empty]
       exact locallyPathConnectedSpace_empty
 
-/-- **Pairwise local path-connectedness lifts** (DD Obs 4.1.68, with singular limits): over a
-frontier-constructible base without 2-cycles of formal entrance paths whose pairs of strata have
+/-- **Pairwise local path-connectedness lifts** (with singular limits): over a
+boundary-constructible base without 2-cycles of formal entrance paths whose pairs of strata have
 locally path-connected unions, the union of any two total strata of a 1-mesh bundle with singular
 limits is locally path-connected.  The strata are those of the compactification. -/
 theorem IsBundle.locallyPathConnectedSpace_union (hF : F.IsBundle) (hL : F.HasSingularLimits)
@@ -704,7 +704,7 @@ theorem IsBundle.locallyPathConnectedSpace_union (hF : F.IsBundle) (hL : F.HasSi
     · rw [not_nonempty_iff_eq_empty.1 hu, image_empty]
       exact locallyPathConnectedSpace_empty
 
-/-- **Pairwise local path-connectedness lifts over unibranch bases** (DD Obs 4.1.68):
+/-- **Pairwise local path-connectedness lifts over unibranch bases**:
 unconditional, given no 2-cycles of formal entrance paths in the base. -/
 theorem IsBundle.locallyPathConnectedSpace_union_of_isUnibranch (hF : F.IsBundle)
     (hU : IsUnibranch σ) (hanti : ∀ r s, ClosureMeets σ r s → ClosureMeets σ s r → r = s)

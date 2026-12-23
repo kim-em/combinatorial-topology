@@ -3,12 +3,12 @@ module
 public import FCT.Geometry.BlockComplexes
 
 /-!
-# Framed regular cell complexes and regular block complexes (DD Thm 3.1.3)
+# Framed regular cell complexes and regular block sets (DD Thm 3.3)
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Thm 3.1.3.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), Thm 3.3.
 
-* `FrCellComplex.fr_eq_of_injective`, `FrCellComplex.isAxelVec_of_injective`: an injective axel
-  map of framed regular cells preserves frames and reflects axel vectors.
+* `FrCellComplex.fr_eq_of_injective`, `FrCellComplex.isAxelVec_of_injective`: an injective final-vector
+  map of framed regular cells preserves frames and reflects final frame vectors.
 * **`FrCellComplex.exists_factor`**, `FaceCplx.exists_factor`: a face map of cells whose image
   lies in the image of an injective one factors through it by a face map.
 * `GlueData`: a regular presheaf on framed regular cells and face maps with finitely many
@@ -17,8 +17,8 @@ Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), Thm 3.1.3.
   **`GlueData.nerveIso`**: its nerve is the presheaf.
 * **`FaceCplx.nerveEquivalence`**: framed regular cell complexes with face maps are equivalent to
   regular finitely generated presheaves on framed regular cells, by the nerve.
-* **`FaceCplx.blockComplexEquivalence`** (DD Thm 3.1.3): framed regular cell complexes with face
-  maps are equivalent to regular block complexes.
+* **`FaceCplx.blockComplexEquivalence`** (DD Thm 3.3): framed regular cell complexes with face
+  maps are equivalent to regular block sets.
 -/
 
 @[expose] public section
@@ -44,7 +44,7 @@ lemma comp_vec_pair {α β : Type*} (f : α → β) (a b : α) : f ∘ ![a, b] =
   funext i
   fin_cases i <;> rfl
 
-/-! ### Injective axel maps of cells -/
+/-! ### Injective final-vector maps of cells -/
 
 namespace FrCellComplex
 
@@ -56,7 +56,7 @@ lemma isSimplex_pair_iff_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X �
   rw [← comp_vec_pair]
   exact isSimplex_iff_of_injective hC hD hf hinj _
 
-/-- **An injective axel map of framed regular cells preserves frames.** -/
+/-- **An injective final-vector map of framed regular cells preserves frames.** -/
 theorem fr_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X} (hf : IsAxelMap f)
     (hinj : Function.Injective f) {m : ℕ} {x : Fin (m + 1) → C.X} (hx : C.K.IsSimplex x)
     (hx' : D.K.IsSimplex (f ∘ x)) : D.F.fr (f ∘ x) hx' = C.F.fr x hx :=
@@ -64,7 +64,7 @@ theorem fr_eq_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X} (hf
     rw [D.F.label_eq_lab, C.F.label_eq_lab]
     exact lab_eq_of_injective hC hD hf hinj _ _
 
-/-- **An injective axel map of framed regular cells reflects axel vectors.** -/
+/-- **An injective final-vector map of framed regular cells reflects final frame vectors.** -/
 theorem isAxelVec_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
     (hf : IsAxelMap f) (hinj : Function.Injective f) {x a b : C.X} (h : C.K.IsSimplex ![a, b])
     (h' : D.K.IsSimplex ![f a, f b]) (hx : D.IsAxelVec (f x) h') : C.IsAxelVec x h := by
@@ -79,8 +79,8 @@ theorem isAxelVec_of_injective (hC : C.IsCell) (hD : D.IsCell) {f : C.X → D.X}
     ← lab_eq_of_injective ⟨x₀, hx₀⟩ hD hf hinj h h']
   exact hmax h''' ((hle _ _).2 hc) ((hle _ _).2 hd)
 
-/-- **Factoring through an injective axel map of cells**: an axel map whose image lies in the
-image of an injective axel map of framed regular cells factors through it by an axel map. -/
+/-- **Factoring through an injective final-vector map of cells**: a final-vector map whose image lies in the
+image of an injective final-vector map of framed regular cells factors through it by a final-vector map. -/
 theorem exists_factor {A : FrCellComplex.{u} n} (hB : B.IsCell) (hD : D.IsCell) {ψ : B.X → D.X}
     (hψ : IsAxelMap ψ) (hψi : Function.Injective ψ) {φ : A.X → D.X} (hφ : IsAxelMap φ)
     (hr : ∀ a, φ a ∈ range ψ) : ∃ χ : A.X → B.X, IsAxelMap χ ∧ ψ ∘ χ = φ := by
@@ -514,7 +514,7 @@ nerve. -/
 def nerveEquivalence (n : ℕ) : FaceCplx.{u} n ≌ RegCellPsh.{u} n :=
   (regNerve n).asEquivalence
 
-/-- **Framed regular cell complexes are regular block complexes** (DD Thm 3.1.3). -/
+/-- **Framed regular cell complexes are regular block sets** (DD Thm 3.3). -/
 def blockComplexEquivalence (n : ℕ) : FaceCplx.{u} n ≌ RegBlockComplex.{u} n :=
   (nerveEquivalence n).trans (regBlockCellEquivalence n).symm
 

@@ -7,7 +7,7 @@ public import FCT.Geometry.ThinShellable
 /-!
 # PL cellular posets are thin
 
-In a PL cellular poset `X` (DD Def 1.3.18, `IsPLCellular`) the strict upper closure `Ioi x` of
+In a PL cellular poset `X` (DD Def 1.219, `IsPLCellular`) the strict upper closure `Ioi x` of
 every element realizes to a standard PL sphere, so the chains of `Ioi x` form a pseudomanifold
 (`IsPLCellular.chainPseudomanifold`, from `chainPseudomanifold_of_standardSpherePair`): the order
 complex of the boundary of every cell is pure, and each of its ridges lies in exactly two facets.

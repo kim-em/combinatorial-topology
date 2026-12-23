@@ -6,7 +6,7 @@ public import FCT.Geometry.MarkedPair
 /-!
 # Transport of PL cellularity
 
-PL cellularity (DD Def 1.3.18, `IsPLCellular`) asks for the realisation of the strict upper
+PL cellularity (DD Def 1.219, `IsPLCellular`) asks for the realisation of the strict upper
 closure of every element to be a PL sphere.  This module shows that it passes to closed cells and
 along order isomorphisms.
 

@@ -5,9 +5,10 @@ public import FCT.Geometry.CollapsibleProframing
 /-!
 # Fibres of framed collapses are linear
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering), §3.2.  The integral proframing of a
-collapsible framing (Prop 3.2.46) is the tower of its framed collapses; its collapsibility rests on
-the linearity of the fibres of a framed collapse (Obs 3.2.45).  This file proves the vertex part
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700), §1.2.3 and §3.1.1.  The integral proframing of a
+collapsible framing (`FCT.Geometry.CollapseLinear`; compare DD Lemma 3.4 and Prop 1.189 for flat
+framings) is the tower of its framed collapses; its collapsibility rests on the linearity of the
+fibres of a framed collapse (compare DD Obs 1.184 for flat proframings).  This file proves the vertex part
 of that observation: for a framed `k`-collapse `q` of a framing in which no vertex has two
 outgoing or two incoming frame `k`-vectors, which flow uniqueness provides, every fibre of `q` is
 a directed path of frame `k`-vectors.
@@ -392,7 +393,7 @@ theorem IsKCollapse.exists_ht {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} 
 /-! ### A simplex meets at most one fibre twice -/
 
 /-- **A simplex meets at most one fibre of a framed `k`-collapse twice**, the vectors inside fibres
-being highest frame vectors, hence spine vectors with the same label. -/
+being final frame vectors, hence spine vectors with the same label. -/
 theorem IsKCollapse.two {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}
     {G : Framing L n} {q : V → W} (hq : IsKCollapse k F G q) (hk : F.IsBelow k) ⦃σ : Set V⦄
     (hσ : K.IsFace σ) ⦃a b c d : V⦄ (ha : a ∈ σ) (hb : b ∈ σ) (hc : c ∈ σ) (hd : d ∈ σ)
@@ -430,10 +431,10 @@ theorem IsKCollapse.two {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : F
   have h₂ : q (x i') = q (x s.castSucc) := by rcases hs₁' with h | h <;> rw [h]; exact e'
   exact h₁.trans h₂.symm
 
-/-! ### The vertex part of Obs 3.2.45 -/
+/-! ### Linearity of fibres on vertices (compare DD Obs 1.184) -/
 
 /-- **The framed collapse of a collapsible framing satisfies the vertex conditions of a linear
-step** (DD Obs 3.2.45, on vertices): it is simplicial, simplices lift, and for suitable fibre
+step** (compare DD Obs 1.184, on vertices): it is simplicial, simplices lift, and for suitable fibre
 heights the vertices of a fibre are distinguished by their heights, the `1`-simplices inside a
 fibre go one step up, and a simplex meets at most one fibre twice. -/
 theorem IsKCollapse.linear {k : Fin n} {K : OrdComplex V} {L : OrdComplex W} {F : Framing K n}

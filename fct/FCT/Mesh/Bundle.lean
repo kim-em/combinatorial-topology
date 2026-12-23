@@ -8,42 +8,44 @@ import Mathlib.Tactic.IntervalCases
 /-!
 # Families of 1-meshes and 1-mesh bundles
 
-Dorn–Douglas, *Framed combinatorial topology* (AMS numbering): Term 4.1.27 and App. C (formal
-entrance paths and fundamental posets), Def 4.1.23–4.1.24 (families of 1-meshes), Notn 4.1.25
-(realization bounds), Term 4.1.26 (singular and regular strata), Def 4.1.28 (1-mesh bundles) and
-Term 4.1.29 (open and closed bundles); `docs/ReferenceResults.md` row DD14.
+Dorn–Douglas, *Framed combinatorial topology* (arXiv:2112.14700): App. B, Def B.6 and Def B.10
+(formal entrance paths and entrance path posets), Term 4.20 (fiber 1-framing bounds), Term 4.29
+(singular and regular strata), Def 4.19 and Def 4.30 (constructible 1-mesh bundles) and
+Term 4.23 (open and closed bundles); `docs/ReferenceResults.md` row DD14.
 
 ## Encoding
 
 A stratification of a space `X` is recorded by its characteristic function `τ : X → I`, whose
 nonempty fibres are the strata.  A *formal entrance path* `r → s` means that the closure of the
-stratum `r` meets `s` (`ClosureMeets`), and the arrows of the fundamental poset are its
+stratum `r` meets `s` (`ClosureMeets`), and the arrows of the entrance path poset are its
 reflexive-transitive closure (`Entr`).  Entrance arrows go from generic to special, as in
 `docs/Conventions.md` §4.
 
-A family of 1-meshes over `(B, σ)` is identified with its realization in `B × ℝ` (DD Rmk 4.1.56).
-It is given stratumwise, in the form that DD Obs 4.1.34 (trivialization over base strata) shows
+A family of 1-meshes over `(B, σ)` is identified with its realization in `B × ℝ` (DD Rmk 4.25).
+It is given stratumwise, in the form that DD Obs 4.28 (trivialization over base strata) shows
 any family has.  Over a base stratum `s` the fibres have
-* realization bounds `lo b ≤ hi b`, continuous on the stratum;
+* framing bounds `lo b ≤ hi b`, continuous on the stratum;
 * a fixed end type: `loClosed s`, `hiClosed s`;
 * `ncut s` cut points `cut s 0 b < ⋯ < cut s (ncut s - 1) b`, each continuous on the stratum,
   with every closed end cut.
 The total stratification is then determined.  Its strata are the sheets over the base strata,
 indexed by `(s, k)` where `k` is the height in the fibre: the cut `i` has height `2 i + 1`, and
 the open interval just below it has height `2 i` (`MeshFamily.tot`).  Odd heights are singular
-and even heights are regular (Term 4.1.26).
+and even heights are regular (Term 4.29).
 
 ## Main declarations
 
-* `FCT.Mesh.ClosureMeets`, `FCT.Mesh.Entr`: formal entrance paths and the fundamental (pre)order.
+* `FCT.Mesh.ClosureMeets`, `FCT.Mesh.Entr`: formal entrance paths and the entrance path
+  (pre)order.
 * `FCT.Mesh.MeshFamily σ`: a family of 1-meshes over `(B, σ)`; `MeshFamily.fib b : Mesh1` is the
-  fibre 1-mesh (Def 4.1.24), with `fib_cut` and `fib_supp`.
+  fibre 1-mesh, with `fib_cut` and `fib_supp`.
 * `MeshFamily.total`, `MeshFamily.tot`: the total space and its total stratification.
   **`MeshFamily.tot_eq_sing_iff`** identifies the singular strata with the cut sheets.
-* **`MeshFamily.IsBundle`**: Def 4.1.28.  The realization bounds are continuous, and every formal
-  entrance arrow `r → s` of the base lifts uniquely from each singular stratum over `r` to a
+* **`MeshFamily.IsBundle`**: constructible 1-mesh bundles (Def 4.19, Def 4.30), with
+  constructibility stated as a lifting condition.  The framing bounds are continuous, and every
+  formal entrance arrow `r → s` of the base lifts uniquely from each singular stratum over `r` to a
   stratum over `s`, which is singular.
-* `MeshFamily.IsClosedBundle`, `MeshFamily.IsOpenBundle`: Term 4.1.29.
+* `MeshFamily.IsClosedBundle`, `MeshFamily.IsOpenBundle`: Term 4.23.
 * `MeshFamily.const σ M` and **`MeshFamily.isBundle_const`**: the trivial family with fibre `M`
   is a 1-mesh bundle over any base.  Each cut sheet is closed, so its formal entrance paths keep
   their height, and they lift stratum by stratum.  So the definition is not vacuous.
@@ -53,7 +55,7 @@ and even heights are regular (Term 4.1.26).
   * `Tests.not_isBundle_tear`, a tearing section.  A cut over `ℝ² \ {0}` has a different limit
     along each ray into the origin, so its closure meets both a singular and a regular stratum
     over the origin.
-  Both families have constant, hence continuous, realization bounds.  They are rejected by
+  Both families have constant, hence continuous, framing bounds.  They are rejected by
   constructibility alone.
 -/
 
@@ -71,12 +73,12 @@ section Entrance
 
 variable {X : Type*} [TopologicalSpace X] {I : Type*}
 
-/-- A formal entrance path from the stratum `r` to the stratum `s` (DD Term 4.1.27, App. C):
+/-- A formal entrance path from the stratum `r` to the stratum `s` (DD Def B.6):
 the closure of `r` meets `s`. -/
 def ClosureMeets (τ : X → I) (r s : I) : Prop :=
   (closure (τ ⁻¹' {r}) ∩ τ ⁻¹' {s}).Nonempty
 
-/-- Arrows of the fundamental (pre)order: chains of formal entrance paths. -/
+/-- Arrows of the entrance path (pre)order: chains of formal entrance paths. -/
 def Entr (τ : X → I) : I → I → Prop := Relation.ReflTransGen (ClosureMeets τ)
 
 /-- If no formal entrance path leaves `t` except to itself, then `t` only reaches itself. -/
@@ -95,13 +97,13 @@ end Entrance
 
 variable {B : Type*} [TopologicalSpace B] {S : Type*}
 
-/-- A family of 1-meshes over a stratified space `(B, σ)` (DD Def 4.1.23–4.1.24), realized in
+/-- A family of 1-meshes over a stratified space `(B, σ)` (compare DD Def 4.19), realized in
 `B × ℝ` and given stratumwise: over each base stratum the end types and the number of cuts are
-fixed, and the realization bounds and the sorted cuts vary continuously. -/
+fixed, and the framing bounds and the sorted cuts vary continuously. -/
 structure MeshFamily (σ : B → S) where
-  /-- The lower realization bound `γ⁻`. -/
+  /-- The lower framing bound `γ⁻`. -/
   lo : B → ℝ
-  /-- The upper realization bound `γ⁺`. -/
+  /-- The upper framing bound `γ⁺`. -/
   hi : B → ℝ
   /-- The lower end of the fibres over a stratum is closed. -/
   loClosed : S → Prop
@@ -160,7 +162,7 @@ lemma le_hi_of_mem {b : B} {y : ℝ} (hy : y ∈ F.supp b) : y ≤ F.hi b := by
   rcases hy.2 with h | ⟨-, rfl⟩
   exacts [h.le, le_rfl]
 
-/-- The fibre over `b` is a 1-mesh (DD Def 4.1.24). -/
+/-- The fibre over `b` is a 1-mesh (DD Def 4.7). -/
 def fib (b : B) : Mesh1 where
   supp := F.supp b
   cut := F.cutSet b
@@ -271,7 +273,7 @@ lemma height_even_of_notMem {b : B} {y : ℝ} (hy : y ∉ F.cutSet b) :
     F.height b y = 2 * F.below b y := by
   simp [height, hy]
 
-/-- Singular strata: odd heights below `2 * ncut + 1` (Term 4.1.26). -/
+/-- Singular strata: odd heights below `2 * ncut + 1` (Term 4.29). -/
 def IsSing (t : S × ℕ) : Prop := ∃ i < F.ncut t.1, t.2 = 2 * i + 1
 
 lemma isSing_tot_iff (p : F.total) : F.IsSing (F.tot p) ↔ p.1.2 ∈ F.cutSet p.1.1 := by
@@ -285,11 +287,11 @@ lemma isSing_tot_iff (p : F.total) : F.IsSing (F.tot p) ↔ p.1.2 ∈ F.cutSet p
 
 /-! ### 1-mesh bundles -/
 
-/-- **1-Mesh bundles** (DD Def 4.1.28).
-1. *Continuity*: the realization bounds are continuous.
-2. *Constructibility*: for every arrow `r → s` of the fundamental poset of the base and every
+/-- **Constructible 1-mesh bundles** (DD Def 4.19, Def 4.30), in lifting form.
+1. *Continuity*: the framing bounds are continuous.
+2. *Constructibility*: for every arrow `r → s` of the entrance path poset of the base and every
    singular stratum `t` over `r`, there is exactly one stratum `u` over `s` with an arrow
-   `t → u` in the fundamental poset of the total stratification, and it is singular. -/
+   `t → u` in the entrance path poset of the total stratification, and it is singular. -/
 structure IsBundle : Prop where
   continuous_lo : Continuous F.lo
   continuous_hi : Continuous F.hi
@@ -297,10 +299,10 @@ structure IsBundle : Prop where
     ∃ u : S × ℕ, (u.1 = s ∧ Entr F.tot (F.tot p) u ∧ F.IsSing u) ∧
       ∀ v : S × ℕ, v.1 = s → Entr F.tot (F.tot p) v → v = u
 
-/-- A closed 1-mesh bundle: all fibres are closed (Term 4.1.29). -/
+/-- A closed 1-mesh bundle: all fibres are closed (Term 4.23). -/
 def IsClosedBundle : Prop := F.IsBundle ∧ ∀ b, F.loClosed (σ b) ∧ F.hiClosed (σ b)
 
-/-- An open 1-mesh bundle: all fibres are open (Term 4.1.29). -/
+/-- An open 1-mesh bundle: all fibres are open (Term 4.23). -/
 def IsOpenBundle : Prop := F.IsBundle ∧ ∀ b, ¬ F.loClosed (σ b) ∧ ¬ F.hiClosed (σ b)
 
 end MeshFamily
