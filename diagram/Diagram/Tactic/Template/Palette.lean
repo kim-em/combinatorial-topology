@@ -4,6 +4,8 @@ public meta import Diagram.Tactic.Template.Command
 public import Diagram.Tactic.Template.Command
 public meta import Diagram.Tactic.Conventional
 public import Diagram.Tactic.Conventional
+public meta import Diagram.Tactic.Action
+public import Diagram.Tactic.Action
 
 /-!
 # Palette queries (PLAN §8.1, T0 → U0)
@@ -21,8 +23,12 @@ Everything is read from the single template registry; nothing is stored here.  T
 JSON-serialisable (`Palette`), for the editor (U0): call `paletteAt goal rhs i j` from an RPC
 method.  `diagram_palette lhs at i j` logs it.
 
-Prefiltering is by index keys (generator heads of the rule side must occur in the selection) and
-by layer count, so only plausible rules are tried.  Laws inherited along several paths are tried
+On a morphism over a monoidal left action the layers are those of the action reifier
+(`Diagram.Tactic.Action.reifyA`) and each law is checked by the action rewrite `rwA`, replayed as
+`action_rw`; no generators are offered there.
+
+Prefiltering is by index keys (generator heads of the rule side must occur in the selection) and,
+for monoidal sides, by layer count, so only plausible rules are tried.  Laws inherited along several paths are tried
 once (by original source) and their other names are reported as `aliases`.
 -/
 
@@ -89,12 +95,33 @@ def mkLawProof (decl : Name) (symm : Bool) : MetaM Expr := do
 def layerConsts (ls : List Layer) : NameSet :=
   ls.foldl (init := {}) fun s ℓ => ℓ.atom.getUsedConstants.foldl (init := s) (·.insert ·)
 
-/-- The laws applicable to layers `i..j` of `e`. -/
+/-- Constants occurring in some action layers: their cores (an atom, or the `C`-morphism of a
+scalar) and their `c ⊴ₗ -` prefixes. -/
+def actionLayerConsts (ls : List Diagram.Tactic.Action.ALayer) : NameSet :=
+  ls.foldl (init := {}) fun s ℓ =>
+    let es := ℓ.pfx ++ (match ℓ.core with | .atom g => [g] | .scalar φ d => [φ, d])
+    es.foldl (init := s) fun s e => e.getUsedConstants.foldl (init := s) (·.insert ·)
+
+/-- The laws applicable to layers `i..j` of `e`.  When `e` is a morphism over a monoidal left
+action (`Diagram.Tactic.Action.findActingCat?`), the layers are those of the action reifier
+(`reifyA`) and each law is checked by the action rewrite `rwA` (as `action_rw side [r] at i j`);
+otherwise by the monoidal `rewriteBlock` (as `diagram_rw side [r] at i j`). -/
 def lawsAt (e : Expr) (i j : Nat) (side : String := "lhs") : MetaM (Array PaletteEntry) := do
-  let D ← reify e
-  let (_, block, _) ← splitBlock D i j
-  let consts := layerConsts block
-  let n := j - i + 1
+  let C? := Diagram.Tactic.Action.findActingCat? (← instantiateMVars e)
+  let (consts, n) ← match C? with
+    | some C =>
+      let R ← Diagram.Tactic.Action.reifyA C e
+      let (_, block, _) ← Diagram.Tactic.Action.splitA R.layers i j
+      pure (actionLayerConsts block, block.length)
+    | none =>
+      let D ← reify e
+      let (_, block, _) ← splitBlock D i j
+      pure (layerConsts block, j - i + 1)
+  let pre := if C?.isSome then "action_rw" else "diagram_rw"
+  let rewrite (h : Expr) : MetaM Expr := do
+    match C? with
+    | some C => return (← (Diagram.Tactic.Action.rwA C e i j h)).1
+    | none => return (← rewriteBlock e i j h).1
   let mut out : Array PaletteEntry := #[]
   let mut tried : NameMap (Array Nat) := {}
   for t in allTemplates (← getEnv) do
@@ -110,12 +137,14 @@ def lawsAt (e : Expr) (i j : Nat) (side : String := "lhs") : MetaM (Array Palett
         | .forward => [false] | .backward => [true] | .both => [false, true]
       for back in dirs do
         let (keys, layers) := if back then (l.rhsKeys, l.rhsLayers) else (l.lhsKeys, l.lhsLayers)
-        if let some m := layers then if m != n then continue
+        -- layer counts are those of the monoidal reading of the law, so they are no filter for
+        -- action sides
+        if C?.isNone then if let some m := layers then if m != n then continue
         unless keys.all consts.contains do continue
         let r? ← withoutModifyingState do
           try
             let h ← mkLawProof l.decl back
-            let (new, _) ← rewriteBlock e i j h
+            let new ← rewrite h
             let ty ← instantiateMVars (← inferType h)
             if ty.hasMVar then return none
             let nm ← unresolveNameGlobal l.decl
@@ -123,7 +152,7 @@ def lawsAt (e : Expr) (i j : Nat) (side : String := "lhs") : MetaM (Array Palett
             return some { kind := "law", template := t.name, name := l.name, decl := l.decl,
                           direction := if back then "←" else "→",
                           display := toString (← ppExpr ty),
-                          script := s!"diagram_rw {side} [{arrow}{nm}] at {i} {j}",
+                          script := s!"{pre} {side} [{arrow}{nm}] at {i} {j}",
                           result := toString (← ppExpr new) : PaletteEntry }
           catch _ => return none
         if let some en := r? then
@@ -489,8 +518,12 @@ def paletteAt (g : MVarId) (rhs : Bool) (i j : Nat) : MetaM Palette := g.withCon
   let (l, r) ← Diagram.Tactic.goalSides g
   let e := if rhs then r else l
   let side := if rhs then "rhs" else "lhs"
-  let D ← reify e
   let laws ← lawsAt e i j side
+  -- over an action: no generator insertion (`diagram_insert` is monoidal), action layers
+  if let some C := Diagram.Tactic.Action.findActingCat? (← instantiateMVars e) then
+    let R ← Diagram.Tactic.Action.reifyA C e
+    return { side, first := i, last := j, layers := R.layers.length, entries := laws }
+  let D ← reify e
   let gens ← generatorsAt e j
   return { side, first := i, last := j, layers := D.layers.size, entries := laws ++ gens }
 

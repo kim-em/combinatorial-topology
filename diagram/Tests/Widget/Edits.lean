@@ -144,7 +144,9 @@ example (M : D) [ModObj B M] :
     check (s.sides[0]!.scalars[0]!.diagram.layers.map (·.label) == #["μ", "f"]) "line 141"
     check (s.sides[1]!.scalars[0]!.diagram.layers.map (·.label) == #["f", "f", "μ"]) "line 142"
     let ts ← suggested #["IsMonHom.mul_hom f"] { side := "lhs", layers := #[1, 2], scalar? := some 1 }
-    check (ts == #["action_scalar_rw lhs [IsMonHom.mul_hom f] at 1 1 2"]) "line 144"
+    -- the marker's rule first, then registered laws that rewrite the scalar's layers
+    check (ts[0]? == some "action_scalar_rw lhs [IsMonHom.mul_hom f] at 1 1 2" &&
+      ts.all (·.startsWith "action_scalar_rw lhs [")) s!"line 144: {ts}"
   run_tac step (sact "scalarRewrite" 1 1 2) #["IsMonHom.mul_hom f"] "action_scalar_rw lhs [IsMonHom.mul_hom f] at 1 1 2"
   run_tac do
     let ts ← suggested #[] { side := "lhs", layers := #[1], scalar? := some 1 }

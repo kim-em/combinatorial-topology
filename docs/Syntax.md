@@ -537,10 +537,32 @@ offers only the checked candidates that have a block step (`EditAction.toBlockSt
 (no chosen occurrence), on monoidal and bicategory goals. A rule that is not an identifier is
 written in parentheses, `(r)`. The other checked candidates are counted under the list; they
 need a tactic line outside the block. `close` is not offered, since the block already ends with
-a terminal; delete the marker line to finish. `toBlockStep` does not cover action-mode goals,
-so there the panel offers no steps.
+a terminal; delete the marker line to finish.
 
 Each candidate is checked as its tactic line (§3), which is what the block lowers the step to.
+
+In an action block the block steps are `exchange … past`, `collect scalars`, `apply … under
+action`, `exchange under action`, `apply` and `exchange at` (`actionBlockSteps`). A move has
+several renderings, from the most readable to the most explicit:
+
+| Move (selection) | Renderings, in order |
+|---|---|
+| exchange of layers `i`, `i+1`, one a scalar `φ ⊵ₗ d` (layer `i`) | `side exchange f… past (t)`, `side exchange f… past k`, `side exchange at i..i+1` |
+| rewrite (layers `i..j`) | `side apply r`, `side apply r at i..j` |
+| collect (layers `i..j`) | `side collect scalars`, `side collect scalars at i..j` |
+| rewrite inside scalar `k` (its layers) | `side apply r under action`, `side apply r under action at k` |
+| exchange inside scalar `k` | `side exchange under action`, `side exchange under action at k` |
+
+In `exchange f… past s`, `f…` are the local morphisms that `φ` mentions and `s` is the other
+layer, named by its displayed term or its number. Each rendering is run as a step of the block
+itself, with the block's template (the header is read from the server's copy of the document),
+through the action reifier. The first rendering that leaves the same goal as the move's tactic
+line is the candidate's block step; a move with none is counted under the list. The rules
+offered on a range of action layers are the marker's, then the registered laws that `lawsAt`
+checks by the action rewrite `rwA`; inside a scalar, the registered laws that rewrite the
+selected layers of `φ`. Example (`Tests/Demos/EditBlockR4.lean`, harness fixture
+`widget/test/fixtures/BlockR4.lean`): selecting rhs layer 3 of `mul_smul` offers
+`rhs exchange f past (A ⊴ₗ γ)`.
 Insert writes the step as a new line above the marker, at the marker's indentation, so the
 marker then shows the goal after the inserted step. Example (`Tests/Demos/EditBlockR3.lean`):
 
