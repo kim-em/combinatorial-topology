@@ -91,14 +91,19 @@ theorem exists_iso_CMshGenAux : {n : ℕ} → {X : Type u} → [TopologicalSpace
     {C : Type} → [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) →
     (r : C →o B) → (hri : ∀ x, r (i x) = x) → IsLowerSet (range i) →
     (N : PCellModel τ' C (range i)) → (h : StratHomeo τ τ') →
-    Tower.Iso (ETrsGen T hΦ) U (h.fposIso.trans (baseIso hri N)) →
+    (J : Tower.Iso (ETrsGen T hΦ) U (h.fposIso.trans (baseIso hri N))) →
+    (hΦ' : (CMshGenAux U i r hri N).HasFund) →
     ∃ (k : T.Hom (CMshGenAux U i r hri N) h.toStratMap)
       (k' : (CMshGenAux U i r hri N).Hom T h.symm.toStratMap),
-      (k.comp k').Eqv (MeshTower.Hom.id T) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _)
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ =>
-    ⟨PUnit.unit, PUnit.unit, trivial, trivial⟩
+      (k.comp k').Eqv (MeshTower.Hom.id T) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _) ∧
+      Tower.Hom.IsNatSq (ETrsGen.map hΦ hΦ' k) J (etrsCMshGenAuxIso U i r hri N)
+        (Tower.Hom.id U) ∧
+      Tower.Hom.IsNatSq (ETrsGen.map hΦ' hΦ k') (etrsCMshGenAuxIso U i r hri N) J
+        (Tower.Hom.id U)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ =>
+    ⟨PUnit.unit, PUnit.unit, trivial, trivial, trivial, trivial⟩
   | _ + 1, _, _, _, _, _, ⟨F, T⟩, ⟨hB, hT⟩, ⟨hL, hLT⟩, ⟨hΦ, hΦT⟩, _, _, _, _, _, _, ⟨E, p, t⟩,
-    ⟨hp, ht⟩, _, _, _, _, i, r, hri, hi, N, h, ⟨c, J⟩ => by
+    ⟨hp, ht⟩, _, _, _, _, i, r, hri, hi, N, h, ⟨c, J⟩, ⟨_, hΦT'⟩ => by
     let _ := (p.stage r).fintypeTotal
     let _ : DecidableEq (p.pullback r).CplTot := Classical.decEq _
     have hB' := isBundle_stageMesh p hri N
@@ -120,12 +125,19 @@ theorem exists_iso_CMshGenAux : {n : ℕ} → {X : Type u} → [TopologicalSpace
       change c.toOrderIso a = r'.toOrderIso (((c.trans r'.symm).cast hα).toOrderIso a)
       rw [IsoOver.cast_toOrderIso]
       exact (r'.toOrderIso.apply_symm_apply _).symm
-    obtain ⟨k, k', hk, hk'⟩ := exists_iso_CMshGenAux T hT hLT hΦT t ht (p.stageIncl r i hri)
-      (p.stageRetr r) (stageRetr_stageIncl p hri) (isLowerSet_range_stageIncl p hri hi hp)
-      (stageModel p r hri N) κ (J.cast hβ)
-    exact ⟨⟨MeshFamily.kappaPartHom hB hB' hL hL' h L hE hi N gc, k⟩,
+    obtain ⟨k, k', hk, hk', nk, nk'⟩ := exists_iso_CMshGenAux T hT hLT hΦT t ht
+      (p.stageIncl r i hri) (p.stageRetr r) (stageRetr_stageIncl p hri)
+      (isLowerSet_range_stageIncl p hri hi hp) (stageModel p r hri N) κ (J.cast hβ) hΦT'
+    refine ⟨⟨MeshFamily.kappaPartHom hB hB' hL hL' h L hE hi N gc, k⟩,
       ⟨MeshFamily.kappaPartInvHom hB hB' hL hL' h L hE hi N gc, k'⟩,
-      ⟨κ.toHomeomorph.symm_apply_apply, hk⟩, ⟨κ.toHomeomorph.apply_symm_apply, hk'⟩⟩
+      ⟨κ.toHomeomorph.symm_apply_apply, hk⟩, ⟨κ.toHomeomorph.apply_symm_apply, hk'⟩,
+      ⟨fun e ↦ ?_, Tower.Hom.IsNatSq.of_cast_left hβ nk⟩,
+      ⟨fun e ↦ ?_, Tower.Hom.IsNatSq.of_cast_right hβ nk'⟩⟩
+    · change totIso p r hri N (κ.fposIso e) = c.toOrderIso e
+      rw [hβ]; rfl
+    · change c.toOrderIso (κ.fposIso.symm e) = totIso p r hri N e
+      rw [hβ, OrderIso.trans_apply, OrderIso.apply_symm_apply]
+      rfl
 
 /-! ### Over the point -/
 
@@ -137,13 +149,17 @@ lemma isLowerSet_range_id {P : Type*} [PartialOrder P] :
 theorem exists_iso_CMshGen_open {n : ℕ} (M : NMesh n) (hM : M.IsBundleTower)
     (hL : M.HasSingularLimits) (U : Truss.Tower n (PartOrd.of PUnit.{1})) (hU : U.IsOpen)
     (J : Tower.Iso (ETrsGen M (MeshTower.hasFund_of_isBundleTower M hM hL)) U
-      pointModel.{0, 0, 0}.fposIso) :
+      ((StratHomeo.refl pointStrat).fposIso.trans (baseIso (B := PartOrd.of PUnit.{1})
+        (r := OrderHom.id) (fun _ ↦ rfl) pointModel.{0, 0, 0}.toPCell))) :
     ∃ (k : M.Hom (CMshGen U) (StratHomeo.refl pointStrat).toStratMap)
       (k' : (CMshGen U).Hom M (StratHomeo.refl pointStrat).symm.toStratMap),
-      (k.comp k').Eqv (MeshTower.Hom.id M) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _) :=
+      (k.comp k').Eqv (MeshTower.Hom.id M) ∧ (k'.comp k).Eqv (MeshTower.Hom.id _) ∧
+      Tower.Hom.IsNatSq (ETrsGen.map _ (hasFund_CMshGen U) k) J (etrsCMshGenIso U)
+        (Tower.Hom.id U) ∧
+      Tower.Hom.IsNatSq (ETrsGen.map (hasFund_CMshGen U) _ k') (etrsCMshGenIso U) J
+        (Tower.Hom.id U) :=
   exists_iso_CMshGenAux M hM hL _ U hU OrderHom.id OrderHom.id (fun _ ↦ rfl) isLowerSet_range_id
-    pointModel.{0, 0, 0}.toPCell (StratHomeo.refl pointStrat)
-    (J.cast (DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _))
+    pointModel.{0, 0, 0}.toPCell (StratHomeo.refl pointStrat) J _
 
 /-- **Essential injectivity of `ETrs` for open `n`-meshes** (DD Prop 4.2.22 over the point, open
 case): open `n`-meshes with singular limits and isomorphic fundamental trusses are isomorphic.
@@ -157,9 +173,9 @@ theorem etrsEssInjOpen (n : ℕ) : ETrsEssInjOpen n := by
   have hU : U.IsOpen := Tower.isOpen_reBase _ _ (isOpen_ETrsGen M' hM' _)
   have e : ∀ {α β : FPos pointStrat.{0, 0} ≃o PUnit.{1}}, α = β :=
     DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _
-  obtain ⟨a, a', ha, ha'⟩ := exists_iso_CMshGen_open M hB hL U hU
+  obtain ⟨a, a', ha, ha', -⟩ := exists_iso_CMshGen_open M hB hL U hU
     ((I.trans (Tower.reBaseIso _ _).symm).cast e)
-  obtain ⟨b, b', hb, hb'⟩ := exists_iso_CMshGen_open M' hB' hL' U hU
+  obtain ⟨b, b', hb, hb', -⟩ := exists_iso_CMshGen_open M' hB' hL' U hU
     ((Tower.reBaseIso _ _).symm.cast e)
   exact ⟨a.comp b', b.comp a', MeshTower.Hom.Eqv.cancel a a' b b' ha hb',
     MeshTower.Hom.Eqv.cancel b b' a a' hb ha'⟩
