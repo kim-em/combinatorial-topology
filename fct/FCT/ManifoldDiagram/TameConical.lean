@@ -22,9 +22,16 @@ MD arXiv:2208.13758, Thm. 2.3.3 (1), for tame framed tubular neighbourhoods.
   invariant under coarsenings, `LSTower.Coarsening.coneCrit_iff`).
 * **`NMesh.coneCrit_model`**: in any open mesh refining the model `𝕀ᵏ × cone(l)` with a tame link,
   the cells of points of `𝕀ᵏ × 0` satisfy the cone criterion.
-* **`NMesh.TameFramedConicalAt`** (MD Rmk. 2.1.9): framed conicality whose neighbourhood descends
-  to a labelled lower embedding of stratified trusses of refining meshes;
+* **`NMesh.TameFramedConicalAt`** (MD Defn. 2.1.3, tame form, as used in Rmk. 2.1.9 and
+  Thm. 2.3.3): framed conicality with a tame posetal link whose neighbourhood descends to a lower
+  embedding of entrance path trusses of open refining meshes, tracking cells;
   **`tameFramedConicalAt_model`**: the model is tame framed conical at `𝕀ᵏ × 0`.
+  Fields that follow from the others are not asked for: the labels of the subtruss
+  (**`lowerEmbOfCells`**) and the antisymmetry of the model (**`isEntrAntisymm_coneLabel`**, from
+  **`isEntrAntisymm_comp`**).  The definition's docstring lists exactly how it differs from MD's
+  notion (the mesh map is replaced by its cell-tracking lower embedding into the given mesh; the
+  open rather than the closed cone is asked to be tame) and why conservativity, constancy on
+  strata and the tame link are kept.
 * **`NMesh.coneCrit_of_tameFramedConicalAt`**, **`isCombConicalAt_of_tameFramedConicalAt`**,
   **`coneCrit_of_isTameFramedConicalAt`**: MD Thm. 2.3.3 (1), framed conical ⇒ combinatorially
   conical, for tame neighbourhoods and any `k ≤ n`.  No (epi, mono)-factorization is needed: the
@@ -433,43 +440,111 @@ theorem coneCrit_model {k m : ℕ} (h : k + m = n) {J : Type*} {g : (Fin m → �
 
 /-! ### Tame framed conicality -/
 
+omit [Fact (IsEntrAntisymm f)] in
+/-- **Pulling back along continuous maps keeps the entrance path order antisymmetric**: formal
+entrance paths of `g ∘ u` are formal entrance paths of `g`. -/
+theorem isEntrAntisymm_comp {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {J : Type*}
+    {g : Y → J} (hg : IsEntrAntisymm g) {u : X → Y} (hu : Continuous u) : IsEntrAntisymm (g ∘ u) := by
+  have key : ∀ r s, ClosureMeets (g ∘ u) r s → ClosureMeets g r s := by
+    rintro r s ⟨p, hp, hps⟩
+    refine ⟨u p, ?_, hps⟩
+    refine closure_mono ?_ (hu.continuousWithinAt.mem_closure_image hp)
+    rintro _ ⟨q, hq, rfl⟩
+    exact hq
+  have entr : ∀ r s, Entr (g ∘ u) r s → Entr g r s :=
+    fun _ _ hrs => Relation.ReflTransGen.mono (r := ClosureMeets (g ∘ u)) key _ _ hrs
+  exact fun r s h₁ h₂ => hg (entr _ _ h₁) (entr _ _ h₂)
+
+omit [Fact (IsEntrAntisymm f)] in
+/-- **The model `𝕀ᵏ × cone(l)` is posetal if the link is**: it is the cone on the last `m`
+coordinates pulled back along the projection. -/
+theorem isEntrAntisymm_coneLabel {k m : ℕ} (h : k + m = n) {J : Type*}
+    {g : (Fin m → ℝ) → Option J} (hg : IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1)) :
+    IsEntrAntisymm (coneLabel k m h g) := by
+  let π : openCube n → cubes m (Fin.last m) :=
+    fun p => ⟨fun i => p.1 ⟨k + i, by omega⟩, fun i => p.2 _⟩
+  have hπ : Continuous π := by
+    refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
+    exact (continuous_apply _).comp continuous_subtypeVal
+  exact isEntrAntisymm_comp hg hπ
+
+/-- **Tracking cells makes a lower embedding of entrance path trusses labelled**: if a lower
+embedding `ETrs N ↪ ETrs M` sends the cell of every point `v` to the cell of `u v`, it is a labelled
+lower embedding of the stratified entrance path trusses, the source relabelled along the map of
+strata of `u`.  So the labels in MD's "stratified subtruss" are automatic. -/
+def lowerEmbOfCells {W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {J : Type*}
+    {g : W (Fin.last n) → J} [Fact (IsEntrAntisymm g)]
+    (N : NMesh n) (hN : N.HasEntrBundles) (hRN : N.Refines W g) (M : NMesh n)
+    (hM : M.HasEntrBundles) (hR : M.Refines Z f) (u : W (Fin.last n) → Z (Fin.last n))
+    (hu : Continuous u) (hs : ∀ p q, g p = g q → f (u p) = f (u q))
+    (φ : (ETrsGen N hN).top →o (ETrsGen M hM).top)
+    (hφ : (ETrsGen N hN).toSnoc.IsLowerEmbOver (ETrsGen M hM).toSnoc OrderHom.id φ)
+    (hc : ∀ v, φ (cellOf N hN ((N.zHomeo hRN.supp).symm v)) =
+      cellOf M hM ((M.zHomeo hR.supp).symm (u v))) :
+    LSTower.LowerEmb ((N.strTruss hN hRN).relabel (refineMap u hu hs)) (M.strTruss hM hR) where
+  toFun := φ
+  isLowerEmb := hφ
+  label := FCT.Truss.LSTower.StratCoarsening.functor_ext fun e => by
+    have he : e = cellOf N hN ((N.zHomeo hRN.supp).symm (N.zHomeo hRN.supp (topIso N hN e).rep)) := by
+      rw [Homeomorph.symm_apply_apply]
+      change e = (topIso N hN).symm (FPos.of N.topStrat (topIso N hN e).rep)
+      rw [FPos.of_rep]
+      exact ((topIso N hN).symm_apply_apply (e : (ETrsGen N hN).top)).symm
+    set v := N.zHomeo hRN.supp (topIso N hN e).rep
+    change M.strLabel hM hR (φ e) = refineMap u hu hs (N.strLabel hN hRN e)
+    rw [he, hc, strLabel_cellOf, strLabel_cellOf, refineMap_of]
+
+omit [Fact (IsEntrAntisymm f)] in
 /-- **Tame framed conicality at a point** (MD arXiv:2208.13758, Defn. 2.1.3 in its tame form, with
 tame links, Term. 2.1.2, and tame framed stratified maps), relative to an open mesh `M` refining
 `f`.  The data of `FramedConicalAt` (a cone stratification `g` of `ℝᵐ`, a framed open embedding
 `U` of `𝕀ᵏ × (𝕀ᵐ, g)` that is a substratification, through `z` along `𝕀ᵏ × 0`), and moreover:
-* the link is tame: the open cone `(𝕀ᵐ, g)` has an open refining mesh;
-* the neighbourhood descends to refining meshes: an open mesh `N` refines the model, and the
-  stratified entrance path truss of `N`, relabelled along the map of strata of `U`, is a labelled
-  lower embedding (a stratified subtruss) into `ETrs (M, f)` that carries the cell of every point
-  `v` to the cell of `U v`.
-MD asks that `U` factor through a mesh map `N → M'` for refining meshes and reads off that the
-induced map of trusses is a stratified subtruss; here that subtruss, into the given mesh `M`, is
-part of the data. -/
+* the link is tame and posetal: the open cone `(𝕀ᵐ, g)` has an open refining mesh, and its
+  entrance path order is antisymmetric;
+* the neighbourhood descends to refining meshes: an open mesh `N` refines the model, and a lower
+  embedding of entrance path trusses `ETrs N ↪ ETrs M` carries the cell of every point `v` to the
+  cell of `U v`.
+
+Compared with MD Defn. 2.1.3 and Defn. 1.4.15 (tame framed stratified maps):
+* MD asks that `U` factor through an `n`-mesh map `N → M'` between some refining meshes, and the
+  proof of Thm. 2.3.3 (1) then asserts that the induced map of stratified trusses is a stratified
+  subtruss.  Here the mesh `M'` is the given `M` (`IsTameFramedConicalAt` quantifies over it), and
+  the lower embedding with cell tracking is asked for directly instead of a mesh map.  Its labels
+  are automatic (`lowerEmbOfCells`), and so is the antisymmetry of the model
+  (`isEntrAntisymm_coneLabel`).
+* MD calls a link tame if the closed cone `(𝕀̄ᵐ, cone(l))` is tame; here the open cone is asked to
+  have an open refining mesh, and to be posetal (MD's stratifications are posetal throughout).
+* `IsConeStrat` asks `g` to be constant on open rays, MD's `cone(l)` on `𝕀ᵐ`.
+* Neither the conservativity of `U` nor its constancy on strata follows from the rest: a mesh map
+  is constant on cells, not on strata of the model, and with `U` the identity of `(-1, 1)`, `g` the
+  cone on two points and `f` labelling `[0, 1)` and `(-1, 0)`, every other field holds while `f` is
+  not combinatorially conical at `0`.
+* The tame link is implied in MD's setting by the mesh `N` (restricted to a fibre over `𝕀ᵏ`, as in
+  the proof of MD Lemma 2.3.1 (1)); deriving it here would need fibre restrictions of mesh towers,
+  so it is kept as a field. -/
 def TameFramedConicalAt (M : NMesh n) (hO : M.IsOpenTower) (hR : M.Refines Z f) (z : M.TopSp) :
     Prop :=
-  ∃ (k m : ℕ) (h : k + m = n) (J : Type) (g : (Fin m → ℝ) → Option J) (U : FramedEmb Z)
-    (hs : ∀ p q, coneLabel k m h g p = coneLabel k m h g q → f (U.φ _ p) = f (U.φ _ q)),
+  ∃ (k m : ℕ) (h : k + m = n) (J : Type) (g : (Fin m → ℝ) → Option J) (U : FramedEmb Z),
     IsConeStrat g ∧
+    (∀ p q, coneLabel k m h g p = coneLabel k m h g q → f (U.φ _ p) = f (U.φ _ q)) ∧
     (∀ p q, p ∈ closure {r | coneLabel k m h g r = coneLabel k m h g q} →
       f (U.φ _ p) = f (U.φ _ q) → coneLabel k m h g p = coneLabel k m h g q) ∧
     (∃ p : openCube n, (∀ j : Fin n, k ≤ j.val → p.1 j = 0) ∧ U.φ _ p = M.zHomeo hR.supp z) ∧
-    (∃ N₀ : NMesh m, N₀.IsOpenTower ∧
-      ∃ (_ : IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1)),
-        N₀.Refines (cubes m) (fun v => g v.1)) ∧
-    ∃ (hanti : IsEntrAntisymm (coneLabel k m h g)) (N : NMesh n) (hNO : N.IsOpenTower)
-      (hNR : N.Refines (cubes n) (coneLabel k m h g)),
-      haveI : Fact (IsEntrAntisymm (coneLabel k m h g)) := ⟨hanti⟩
-      ∃ q : LSTower.LowerEmb ((N.strTruss (N.hasEntrBundlesOpen hNO) hNR).relabel
-          (refineMap (U.φ (Fin.last n)) U.isOpenEmbedding.continuous hs))
-          (M.strTruss (M.hasEntrBundlesOpen hO) hR),
-        ∀ v : openCube n, q.toFun (cellOf N (N.hasEntrBundlesOpen hNO) ((N.zHomeo hNR.supp).symm v)) =
-          cellOf M (M.hasEntrBundlesOpen hO) ((M.zHomeo hR.supp).symm (U.φ _ v))
+    IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1) ∧
+    (∃ N₀ : NMesh m, N₀.IsOpenTower ∧ N₀.Refines (cubes m) (fun v => g v.1)) ∧
+    ∃ (N : NMesh n) (hNO : N.IsOpenTower) (hNR : N.Refines (cubes n) (coneLabel k m h g))
+      (φ : (ETrsGen N (N.hasEntrBundlesOpen hNO)).top →o (ETrsGen M (M.hasEntrBundlesOpen hO)).top),
+      (ETrsGen N (N.hasEntrBundlesOpen hNO)).toSnoc.IsLowerEmbOver
+        (ETrsGen M (M.hasEntrBundlesOpen hO)).toSnoc OrderHom.id φ ∧
+      ∀ v : openCube n, φ (cellOf N (N.hasEntrBundlesOpen hNO) ((N.zHomeo hNR.supp).symm v)) =
+        cellOf M (M.hasEntrBundlesOpen hO) ((M.zHomeo hR.supp).symm (U.φ _ v))
 
+omit [Fact (IsEntrAntisymm f)] in
 /-- **Tame framed conical points are framed conical.** -/
 theorem TameFramedConicalAt.framedConicalAt {M : NMesh n} {hO : M.IsOpenTower}
     {hR : M.Refines Z f} {z : M.TopSp} (h : M.TameFramedConicalAt hO hR z) :
     FramedConicalAt Z f (M.zHomeo hR.supp z) := by
-  obtain ⟨k, m, hkm, J, g, U, hs, hg, hcons, ⟨p, hp0, hpz⟩, -⟩ := h
+  obtain ⟨k, m, hkm, J, g, U, hg, hs, hcons, ⟨p, hp0, hpz⟩, -⟩ := h
   exact ⟨k, m, hkm, J, g, U, hg, hs, hcons, p, hp0, hpz⟩
 
 /-- **A conservative refinement of a model by a mesh is component-refining**: if `ψ` is the map of
@@ -540,13 +615,18 @@ relabelling along the map of strata is component-refining by conservativity
 theorem coneCrit_of_tameFramedConicalAt (M : NMesh n) (hO : M.IsOpenTower) (hR : M.Refines Z f)
     (z : M.TopSp) (h : M.TameFramedConicalAt hO hR z) :
     (M.strTruss (M.hasEntrBundlesOpen hO) hR).ConeCrit (cellOf M (M.hasEntrBundlesOpen hO) z) := by
-  obtain ⟨k, m, hkm, J, g, U, hs, hg, hcons, ⟨p, hp0, hpz⟩, hl, hanti, N, hNO, hNR, q, hq⟩ := h
-  have : Fact (IsEntrAntisymm (coneLabel k m hkm g)) := ⟨hanti⟩
+  obtain ⟨k, m, hkm, J, g, U, hg, hs, hcons, ⟨p, hp0, hpz⟩, hla, ⟨N₀, hO₀, hR₀⟩, N, hNO, hNR, φ,
+    hφ, hc⟩ := h
+  have : Fact (IsEntrAntisymm (coneLabel k m hkm g)) := ⟨isEntrAntisymm_coneLabel hkm hla⟩
+  let q := lowerEmbOfCells N (N.hasEntrBundlesOpen hNO) hNR M (M.hasEntrBundlesOpen hO) hR (U.φ _)
+    U.isOpenEmbedding.continuous hs φ hφ hc
   have e : q.toFun (cellOf N (N.hasEntrBundlesOpen hNO) ((N.zHomeo hNR.supp).symm p)) =
       cellOf M (M.hasEntrBundlesOpen hO) z := by
-    rw [hq, hpz, Homeomorph.symm_apply_apply]
+    change φ _ = _
+    rw [hc, hpz, Homeomorph.symm_apply_apply]
   refine (iff_of_eq (congrArg _ e)).1 ((q.coneCrit_iff _).2 ?_)
-  refine (LSTower.coneCrit_relabel_iff _ ?_).2 (coneCrit_model hkm hg hl N hNO hNR p hp0)
+  refine (LSTower.coneCrit_relabel_iff _ ?_).2
+    (coneCrit_model hkm hg ⟨N₀, hO₀, hla, hR₀⟩ N hNO hNR p hp0)
   exact (isCompRefining_strTruss hkm U hs hcons N hNO hNR).localBraceOver _ _ rfl
 
 /-- **The same, as combinatorial conicality** (MD Defn. 2.2.9). -/
@@ -561,37 +641,21 @@ theorem isCombConicalAt_of_tameFramedConicalAt (M : NMesh n) (hO : M.IsOpenTower
 /-- **The model is tame framed conical along its cone stratum**, with respect to any open mesh
 refining it, if the link is tame: the identity is a tame framed tubular neighbourhood. -/
 theorem tameFramedConicalAt_model {k m : ℕ} (h : k + m = n) {J : Type}
-    {g : (Fin m → ℝ) → Option J} (hg : IsConeStrat g) (hanti : IsEntrAntisymm (coneLabel k m h g))
-    (hl : ∃ N₀ : NMesh m, N₀.IsOpenTower ∧
-      ∃ (_ : IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1)),
-        N₀.Refines (cubes m) (fun v => g v.1))
+    {g : (Fin m → ℝ) → Option J} (hg : IsConeStrat g)
+    (hla : IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1))
+    (hl : ∃ N₀ : NMesh m, N₀.IsOpenTower ∧ N₀.Refines (cubes m) (fun v => g v.1))
     (N : NMesh n) (hO : N.IsOpenTower) (hR : N.Refines (cubes n) (coneLabel k m h g))
     (p : openCube n) (hp : ∀ j : Fin n, k ≤ j.val → p.1 j = 0) :
-    haveI : Fact (IsEntrAntisymm (coneLabel k m h g)) := ⟨hanti⟩
     N.TameFramedConicalAt hO hR ((N.zHomeo hR.supp).symm p) := by
-  have : Fact (IsEntrAntisymm (coneLabel k m h g)) := ⟨hanti⟩
   let U : FramedEmb (cubes n) := ⟨fun _ q => q, fun _ _ _ => rfl, IsOpenEmbedding.id⟩
-  have hs : ∀ p q, coneLabel k m h g p = coneLabel k m h g q →
-      coneLabel k m h g (U.φ (Fin.last n) p) = coneLabel k m h g (U.φ (Fin.last n) q) :=
-    fun _ _ e => e
-  set A := N.strTruss (N.hasEntrBundlesOpen hO) hR
-  set ψ := refineMap (U.φ (Fin.last n)) U.isOpenEmbedding.continuous hs
-  have hψ : ∀ t, ψ t = t := fun t => by
-    rw [← FPos.of_rep t]
-    exact refineMap_of _
-  let q : LSTower.LowerEmb (A.relabel ψ) A :=
-    ⟨OrderHom.id, STower.IsLowerEmbOver.refl _,
-      FCT.Truss.LSTower.StratCoarsening.functor_ext fun e => (hψ _).symm⟩
-  have hcons : ∀ p q : openCube n, p ∈ closure {r | coneLabel k m h g r = coneLabel k m h g q} →
-      coneLabel k m h g (U.φ (Fin.last n) p) = coneLabel k m h g (U.φ (Fin.last n) q) →
-        coneLabel k m h g p = coneLabel k m h g q := fun _ _ _ e => e
-  refine ⟨k, m, h, J, g, U, hs, hg, hcons, ⟨p, hp, ?_⟩, hl, hanti, N, hO, hR, q, fun _ => rfl⟩
+  refine ⟨k, m, h, J, g, U, hg, fun _ _ e => e, fun _ _ _ e => e, ⟨p, hp, ?_⟩, hla, hl, N, hO, hR,
+    OrderHom.id, STower.IsLowerEmbOver.refl _, fun _ => rfl⟩
   exact ((N.zHomeo hR.supp).apply_symm_apply p).symm
 
 /-- **Tame framed conicality of a stratification at a point**: tame framed conicality with
 respect to some open refining mesh. -/
 def IsTameFramedConicalAt (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) {I : Type*}
-    (f : Z (Fin.last n) → I) [Fact (IsEntrAntisymm f)] (z : Z (Fin.last n)) : Prop :=
+    (f : Z (Fin.last n) → I) (z : Z (Fin.last n)) : Prop :=
   ∃ (M : NMesh n) (hO : M.IsOpenTower) (hR : M.Refines Z f),
     M.TameFramedConicalAt hO hR ((M.zHomeo hR.supp).symm z)
 
