@@ -23,10 +23,11 @@ for the shrunk-star submesh of an open mesh (`NMesh.starMesh`, the local brace b
   conical structure of the restricted stratification in the shrunk-star submesh at the point over
   `z` is one of `f` in `M` at `z`.
 
-So the remaining gap between combinatorial conicality and tame framed conicality (MD Rmk. 2.1.9,
-Obs. 2.3.2 in tame form) is a tame chart of the shrunk star: an open mesh on `𝕀ⁿ` refining a cone
-model `𝕀ᵏ × cone(l)`, with a framed open embedding into the star supports that tracks cells into
-a lower subtower.
+* `HasTameStarCharts n` and **`IsNormalizedOf.isCombMDiag_iff_of_hasTameStarCharts`**: the gap
+  between combinatorial conicality and tame framed conicality (MD Rmk. 2.1.9, Obs. 2.3.2 in tame
+  form) is a tame chart of the shrunk star: an open mesh on `𝕀ⁿ` refining a cone model
+  `𝕀ᵏ × cone(l)`, with a framed open embedding into the star supports that tracks cells into a
+  lower subtower.  It is closed in `TameCone` (`hasTameStarCharts`).
 -/
 
 @[expose] public section
@@ -223,11 +224,11 @@ theorem tameFramedConicalAt_of_starMesh (hR : M.Refines Z f)
 universe u
 
 /-- **Tame charts of shrunk stars**, the step of MD arXiv:2208.13758, Thm. 2.3.3 (2) and
-Rmk. 2.1.9 not formalised here: in every open `n`-mesh refining a posetal `f`, at every cell
-satisfying the cone criterion, the restricted stratification of the shrunk-star submesh is tame
-framed conical at the point over `z`.  MD obtains it from the classifying mesh of the cone truss
-(Obs. 2.3.2); it amounts to a cell-tracking framed chart of the star by an open mesh refining
-`𝕀ᵏ × cone(l)`.  Proved for `n = 1` in `TameOne` (`hasTameStarCharts_one`). -/
+Rmk. 2.1.9: in every open `n`-mesh refining a posetal `f`, at every cell satisfying the cone
+criterion, the restricted stratification of the shrunk-star submesh is tame framed conical at the
+point over `z`.  MD obtains it from the classifying mesh of the cone truss (Obs. 2.3.2); it amounts
+to a cell-tracking framed chart of the star by an open mesh refining `𝕀ᵏ × cone(l)`.  Proved for
+every `n` in `TameCone` (`hasTameStarCharts`); the cases `n = 0, 1` are also in `TameOne`. -/
 def HasTameStarCharts (n : ℕ) : Prop :=
   ∀ {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type u} {f : Z (Fin.last n) → I}
     [Fact (IsEntrAntisymm f)] (M : NMesh n) (hO : M.IsOpenTower) (hR : M.Refines Z f)

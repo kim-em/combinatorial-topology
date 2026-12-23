@@ -28,8 +28,14 @@ the cell) in the tame form `HasTameStarCharts` of `TameStar`, and with it Thm. 2
   stratification is the ray stratification (`rayStrat`) in the cone coordinates.
 * **`NMesh.tameFramedConicalAt_of_const`**: where `f` is constant, the box chart with `k = n`.
 * **`NMesh.hasTameStarCharts_of_hasTameLinks`**: `HasTameStarCharts n` given `HasTameLinks k m`
-  for `0 < k`, `k + m = n`; **`IsNormalizedOf.isCombMDiag_iff_of_hasTameLinks`**, the iff of
-  MD Thm. 2.3.3 (open case) under the same hypothesis.
+  for `0 < k`, `k + m = n`.
+* **`NMesh.exists_fibre_cubes`**: the fibre restriction of an open `(n + 1)`-mesh on the cube over
+  the centre of the bottom interval (the inductive pullback `MeshTower.pull` of its upper levels to
+  a point) is an open `n`-mesh on the cube, refining the restricted stratification.  Hence
+  **`NMesh.hasTameLinks k m`** for all `k`, by induction on `k`.
+* **`NMesh.hasTameStarCharts n`** for every `n`, and **`IsNormalizedOf.isCombMDiag_iff`**: MD
+  Thm. 2.3.3 (open case), `N.IsCombMDiag ↔ ∀ z, IsTameFramedConicalAt Z f z` for a normalized
+  stratified truss `N` of a posetal `f` with respect to open meshes.
 -/
 
 @[expose] public section
@@ -232,7 +238,7 @@ theorem exists_boxChart (M : NMesh n) (hO : M.IsOpenTower)
 `(k + m)`-cube, some open mesh refines `cone(g)` on the open `m`-cube.  This is how MD obtains the
 tameness of the link of a tame framed conical point (restricting the mesh to a fibre over `𝕀ᵏ`, as
 in the proof of MD arXiv:2208.13758, Lemma 2.3.1 (1)).  For `k = 0` it is immediate
-(`hasTameLinks_zero`). -/
+(`hasTameLinks_zero`); in general it is `hasTameLinks`. -/
 def HasTameLinks (k m : ℕ) : Prop :=
   ∀ (n : ℕ) (h : k + m = n) (J : Type) (g : (Fin m → ℝ) → Option J), IsConeStrat g →
     (∃ N : NMesh n, N.IsOpenTower ∧ N.Refines (cubes n) (coneLabel k m h g)) →
@@ -510,16 +516,87 @@ theorem hasTameStarCharts_of_hasTameLinks (hl : ∀ k m, 0 < k → k + m = n →
     rw [← e]
     exact hv
 
-/-- **Combinatorial manifold diagrams are exactly the tame framed conical stratifications, given
-tame links** (MD arXiv:2208.13758, Thm. 2.3.3, open case): for a normalized stratified truss `N`
-of a posetal `f` with respect to open meshes, `N.IsCombMDiag ↔ ∀ z, IsTameFramedConicalAt Z f z`,
-provided `HasTameLinks k m` for `0 < k`, `k + m = n`. -/
-theorem IsNormalizedOf.isCombMDiag_iff_of_hasTameLinks {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+/-! ### Fibre restrictions and tame links -/
+
+/-- **The fibre of an open mesh on the cube over the centre of the first coordinate** (MD
+arXiv:2208.13758, Lemma 2.3.1 (1), proof: restricting a refining mesh to a fibre).  If an open
+`(n + 1)`-mesh `N` on the open cube refines `f`, then the inductive pullback of the upper `n`
+levels of `N` to the point `0` of the bottom interval is an open `n`-mesh on the open cube
+refining `w ↦ f (0, w)`. -/
+theorem exists_fibre_cubes (N : NMesh (n + 1)) (hO : N.IsOpenTower) {J : Type*}
+    {f : openCube (n + 1) → J} (hR : N.Refines (cubes (n + 1)) f) :
+    ∃ N' : NMesh n, N'.IsOpenTower ∧
+      N'.Refines (cubes n) (fun w => f ⟨Fin.cons 0 w.1, cons_mem_openCube (by norm_num) w.2⟩) := by
+  obtain ⟨F, T⟩ := N
+  have hm : ∀ (j : Fin (n + 1)) (w : Fin j → ℝ),
+      (∃ h : ((), (0 : ℝ)) ∈ F.total, T.Mem j (⟨((), 0), h⟩, w)) ↔ w ∈ cubes n j := by
+    intro j w
+    have e := hR.supp j.succ (Fin.cons 0 w)
+    simp only [Fin.val_succ] at e
+    change (∃ h : ((), (Fin.cons 0 w : Fin (j + 1) → ℝ) 0) ∈ F.total,
+      T.Mem j (⟨((), (Fin.cons 0 w : Fin (j + 1) → ℝ) 0), h⟩,
+        (Fin.tail (Fin.cons 0 w : Fin (j + 1) → ℝ) : Fin j → ℝ))) ↔ _ at e
+    simp only [Fin.cons_zero, Fin.tail_cons] at e
+    refine e.trans ⟨fun h i => by simpa using h i.succ, fun h => ?_⟩
+    exact cons_mem_openCube (by norm_num) h
+  obtain ⟨h0, -⟩ := (hm 0 Fin.elim0).2 (fun i => i.elim0)
+  let G : PUnit.{1} → F.total := fun _ => ⟨((), 0), h0⟩
+  have hG : Continuous G := continuous_const
+  have hσ : ∀ b', F.tot (G b') = (fun _ : PUnit.{1} => F.tot (G PUnit.unit)) (pointStrat b') :=
+    fun _ => rfl
+  have hL := (hasSingularLimits_of_isOpenTower (n := n + 1) ⟨F, T⟩ hO).2
+  refine ⟨T.pull hG (g := fun _ => F.tot (G PUnit.unit)) hσ,
+    isOpenTower_pull T hO.2 hL hG (g := fun _ => F.tot (G PUnit.unit)) hσ,
+    ⟨fun j w => ?_, fun x y hxy => ?_⟩⟩
+  · rw [mem_pull, ← hm]
+    exact ⟨fun h => ⟨h0, h⟩, fun ⟨_, h⟩ => h⟩
+  · rcases hxy with rfl | h
+    · rfl
+    refine hR.le (Or.inr ?_)
+    change ∃ (hx : ((), (Fin.cons 0 x.1 : Fin (n + 1) → ℝ) 0) ∈ F.total)
+      (hy : ((), (Fin.cons 0 y.1 : Fin (n + 1) → ℝ) 0) ∈ F.total),
+      T.Rel n (⟨((), (Fin.cons 0 x.1 : Fin (n + 1) → ℝ) 0), hx⟩,
+          (Fin.tail (Fin.cons 0 x.1 : Fin (n + 1) → ℝ) : Fin n → ℝ))
+        (⟨((), (Fin.cons 0 y.1 : Fin (n + 1) → ℝ) 0), hy⟩,
+          (Fin.tail (Fin.cons 0 y.1 : Fin (n + 1) → ℝ) : Fin n → ℝ))
+    simp only [Fin.cons_zero, Fin.tail_cons]
+    exact ⟨h0, h0, rel_pull T hG (g := fun _ => F.tot (G PUnit.unit)) hσ n _ _ h⟩
+
+/-- **Links of tame products are tame** (MD arXiv:2208.13758, Lemma 2.3.1 (1), proof): an open
+mesh refining `𝕀ᵏ × cone(g)` restricts, fibre by fibre over `0 ∈ 𝕀ᵏ` (`exists_fibre_cubes`), to
+an open mesh refining `cone(g)`. -/
+theorem hasTameLinks : (k m : ℕ) → HasTameLinks k m
+  | 0, m => hasTameLinks_zero m
+  | k + 1, m => by
+    rintro n h J g hg ⟨N, hO, hR⟩
+    obtain rfl : n = k + m + 1 := by omega
+    obtain ⟨N', hN'O, hN'R⟩ := exists_fibre_cubes N hO hR
+    refine hasTameLinks k m (k + m) rfl J g hg ⟨N', hN'O, hN'R.supp, fun x y hxy => ?_⟩
+    have e : ∀ w : openCube (k + m), coneLabel (k + 1) m h g
+        ⟨Fin.cons 0 w.1, cons_mem_openCube (by norm_num) w.2⟩ = coneLabel k m rfl g w := fun w =>
+      congrArg g (funext fun i => by
+        change (Fin.cons 0 w.1 : Fin (k + m + 1) → ℝ) ⟨k + 1 + i, _⟩ = _
+        rw [show (⟨k + 1 + i, by omega⟩ : Fin (k + m + 1)) = Fin.succ ⟨k + i, by omega⟩ from
+          Fin.ext (by simp only [Fin.val_succ]; omega), Fin.cons_succ])
+    have := hN'R.le hxy
+    change coneLabel (k + 1) m h g _ = coneLabel (k + 1) m h g _ at this
+    change coneLabel k m rfl g x = coneLabel k m rfl g y
+    rwa [e, e] at this
+
+/-- **Tame star charts in every dimension** (MD arXiv:2208.13758, Obs. 2.3.2 in tame form, and
+Rmk. 2.1.9). -/
+theorem hasTameStarCharts (n : ℕ) : HasTameStarCharts.{u} n :=
+  hasTameStarCharts_of_hasTameLinks fun k m _ _ => hasTameLinks k m
+
+/-- **Combinatorial manifold diagrams are exactly the tame framed conical stratifications**
+(MD arXiv:2208.13758, Thm. 2.3.3, open case, with tame framed conicality as in MD Defn. 2.1.5):
+for a normalized stratified truss `N` of a posetal `f` with respect to open meshes,
+`N.IsCombMDiag ↔ ∀ z, IsTameFramedConicalAt Z f z`. -/
+theorem IsNormalizedOf.isCombMDiag_iff {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
     {I : Type u} {f : Z (Fin.last n) → I} [Fact (IsEntrAntisymm f)]
-    (hl : ∀ k m, 0 < k → k + m = n → HasTameLinks k m)
     {N : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos f)} (hN : IsNormalizedOf True Z f N) :
     N.IsCombMDiag ↔ ∀ z, IsTameFramedConicalAt Z f z :=
-  hN.isCombMDiag_iff_of_hasTameStarCharts (hasTameStarCharts_of_hasTameLinks hl)
+  hN.isCombMDiag_iff_of_hasTameStarCharts (hasTameStarCharts n)
 
 end NMesh
 

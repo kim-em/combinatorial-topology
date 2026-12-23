@@ -519,9 +519,8 @@ Compared with MD Defn. 2.1.3 and Defn. 1.4.15 (tame framed stratified maps):
   is constant on cells, not on strata of the model, and with `U` the identity of `(-1, 1)`, `g` the
   cone on two points and `f` labelling `[0, 1)` and `(-1, 0)`, every other field holds while `f` is
   not combinatorially conical at `0`.
-* The tame link is implied in MD's setting by the mesh `N` (restricted to a fibre over `𝕀ᵏ`, as in
-  the proof of MD Lemma 2.3.1 (1)); deriving it here would need fibre restrictions of mesh towers,
-  so it is kept as a field. -/
+* The tame link is implied by the mesh `N`, restricted to a fibre over `𝕀ᵏ` as in the proof of MD
+  Lemma 2.3.1 (1) (`hasTameLinks` in `TameCone`); it is kept as a field to match MD's definition. -/
 def TameFramedConicalAt (M : NMesh n) (hO : M.IsOpenTower) (hR : M.Refines Z f) (z : M.TopSp) :
     Prop :=
   ∃ (k m : ℕ) (h : k + m = n) (J : Type) (g : (Fin m → ℝ) → Option J) (U : FramedEmb Z),
