@@ -661,3 +661,90 @@ def genCellModel : PCellModel (genStage q M O hc hO).tot D (O ∩ q.proj ⁻¹' 
 end MeshFamily
 
 end FCT.Mesh
+
+/-! ### Completed stages: old elements -/
+
+namespace FCT.Truss.Bundle
+
+open OneTrussStr OneTrussStr.Cpl
+
+universe w
+
+variable {B E C : Type w} [PartialOrder B] [PartialOrder E] [PartialOrder C] (p : Bundle B E)
+  {r : C →o B} {i : B →o C} (hri : ∀ x, r (i x) = x)
+
+lemma fibre_fLE_congr {x x' : B} (hx : x = x') {f g : E} (hf : p.proj f = x) (hg : p.proj g = x) :
+    (p.fibre x).FLE ⟨f, hf⟩ ⟨g, hg⟩ ↔ (p.fibre x').FLE ⟨f, hf.trans hx⟩ ⟨g, hg.trans hx⟩ := by
+  subst hx; rfl
+
+lemma fibre_dim_congr {x x' : B} (hx : x = x') {f : E} (hf : p.proj f = x) :
+    (p.fibre x).dim ⟨f, hf⟩ = (p.fibre x').dim ⟨f, hf.trans hx⟩ := by
+  subst hx; rfl
+
+/-- Old elements keep their dimension in the completed stage. -/
+lemma stage_dim_stageIncl (f : E) : (p.stage r).dim (p.stageIncl r i hri f) = p.dim f :=
+  fibre_dim_congr p (hri (p.proj f)) _
+
+omit [PartialOrder B] in
+lemma cpl_fLE_cplIncl {F : Type w} [PartialOrder F] (q : Bundle C F) {c : C} {a b : F}
+    (ha : q.proj a = c) (hb : q.proj b = c) :
+    (q.cpl.fibre c).FLE ⟨q.cplIncl a, ha⟩ ⟨q.cplIncl b, hb⟩ ↔ (q.fibre c).FLE ⟨a, ha⟩ ⟨b, hb⟩ := by
+  have e1 := toCpl_cplIncl (p := q) a ha
+  have e2 := toCpl_cplIncl (p := q) b hb
+  change (q.fibre c).cpl.FLE (toCpl (q.cplIncl a) c ha) (toCpl (q.cplIncl b) c hb) ↔ _
+  simp only [e1, e2, fLE_old_old]
+
+/-- Old elements keep their frame order in the completed stage. -/
+lemma stage_fLE_stageIncl {f g : E} (hfg : p.proj f = p.proj g) :
+    ((p.stage r).fibre (i (p.proj f))).FLE ⟨p.stageIncl r i hri f, rfl⟩
+        ⟨p.stageIncl r i hri g, by rw [stage_proj_stageIncl, hfg]⟩ ↔
+      (p.fibre (p.proj f)).FLE ⟨f, rfl⟩ ⟨g, hfg.symm⟩ := by
+  have hg : (p.pullback r).proj (⟨(i (p.proj g), g), hri _⟩ : p.PullTotal r) = i (p.proj f) := by
+    change i (p.proj g) = _; rw [hfg]
+  refine (cpl_fLE_cplIncl (p.pullback r) rfl hg).trans ?_
+  exact fibre_fLE_congr p (hri (p.proj f)) (f := f) (g := g) (hri _).symm (by rw [hri, hfg])
+
+end FCT.Truss.Bundle
+
+namespace FCT.Mesh
+
+open FCT.Truss FCT.Truss.Bundle OneTrussStr OneTrussStr.Cpl
+
+universe w
+
+variable {B E C : Type w} [PartialOrder B] [PartialOrder E] [PartialOrder C] (p : Bundle B E)
+  {r : C →o B} {i : B →o C} (hri : ∀ x, r (i x) = x)
+
+/-- **The old part of a completed stage**: over the old base, the new elements are the new frame
+ends, and a fibre with a single element is old. -/
+theorem isOldPart_stage :
+    MeshFamily.IsOldPart (p.stage r) (range i) (range (p.stageIncl r i hri)) where
+  ends := by
+    rintro ⟨⟨c, w⟩, hw⟩ ⟨b, hb⟩ hz
+    rcases w with _ | ⟨⟨c', f⟩, ha⟩ | _
+    · left
+      exact congrArg Subtype.val (eq_fmin (X := (p.stage r).fibre c) (a := ⟨⟨(c, .lft), hw⟩, rfl⟩) fun t ↦ (fLE_lft :
+        ((p.pullback r).fibre c).cpl.FLE (lft hw) ((p.pullback r).cplFibreIso c t)))
+    · exfalso
+      change c' = c at hw
+      change i b = c at hb
+      subst hw hb
+      have hf : p.proj f = b := ha.symm.trans (hri b)
+      subst hf
+      exact hz ⟨f, rfl⟩
+    · right
+      exact congrArg Subtype.val (eq_fmax (X := (p.stage r).fibre c) (a := ⟨⟨(c, .rgt), hw⟩, rfl⟩) fun t ↦ (fLE_rgt :
+        ((p.pullback r).fibre c).cpl.FLE ((p.pullback r).cplFibreIso c t) (rgt hw)))
+  single := by
+    rintro _ ⟨b, rfl⟩ h
+    obtain ⟨⟨g, hg⟩⟩ := (p.fibre b).nonempty
+    subst hg
+    have h1 := MeshFamily.bot_eq_top_iff.1 h
+    have hlt := fpos_lt (p := p.stage r) (p.stageIncl r i hri g)
+    rw [stage_proj_stageIncl] at hlt
+    have he : MeshFamily.bot (p.stage r) (i (p.proj g)) = p.stageIncl r i hri g :=
+      eq_of_fpos_eq (by rw [((((p.stage r).fibre _).fmin)).2, stage_proj_stageIncl])
+        (by rw [MeshFamily.fpos_bot]; omega)
+    exact ⟨g, he.symm⟩
+
+end FCT.Mesh
