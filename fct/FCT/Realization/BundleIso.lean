@@ -496,7 +496,7 @@ def cutPair : Interp.CutPair P where
   n z := F.ncut ((M.comap h).ι z)
   f z j v := F.extendCut ((M.comap h).ι z) j ((M.comap h).φ.symm v)
   g z j v := F'.extendCut (M.ι z) j (M.φ.symm v)
-  n_pos z := (minH_maxH_of_closed hF.2 ((M.comap h).stratum z)).1
+  n_pos z _ := (minH_maxH_of_closed hF.2 ((M.comap h).stratum z)).1
   continuousOn_f z _ j hj := (hF.hasSingularLimits.continuousOn_extendCut hj).comp
     (M.comap h).φ.symm.continuous.continuousOn fun _ hv ↦ mem_closure_symm _ hv.1
   continuousOn_g z _ j hj := (hF'.hasSingularLimits.continuousOn_extendCut
