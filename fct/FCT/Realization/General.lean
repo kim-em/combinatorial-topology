@@ -748,3 +748,257 @@ theorem isOldPart_stage :
     exact ⟨g, he.symm⟩
 
 end FCT.Mesh
+
+/-! ### Fundamental truss bundles of general 1-mesh bundles -/
+
+namespace FCT.Truss.OneTrussStr
+
+universe u u'
+
+/-- A 1-truss structure is the transport of another along an order isomorphism which identifies
+frame orders and dimensions. -/
+lemma eq_ofOrderIso {T : Type u} [PartialOrder T] {T' : Type u'} [PartialOrder T']
+    (X' : OneTrussStr T') (X : OneTrussStr T) (e : T' ≃o T)
+    (hf : ∀ a b, X'.FLE a b ↔ X.FLE (e a) (e b)) (hd : ∀ a, X'.dim a = X.dim (e a)) :
+    X' = X.ofOrderIso e := by
+  obtain ⟨fr, d, _, _, _, _⟩ := X'
+  have h1 : fr = (X.ofOrderIso e).frame := LinearOrder.ext fun a b ↦ hf a b
+  have h2 : d = (X.ofOrderIso e).dim := funext hd
+  unfold ofOrderIso at h1 h2 ⊢
+  subst h1 h2
+  rfl
+
+end FCT.Truss.OneTrussStr
+
+namespace FCT.Mesh
+
+open FCT.Truss
+
+universe u v w
+
+namespace MeshFamily
+
+variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} (F : MeshFamily σ)
+  [Fact (IsEntrAntisymm σ)]
+
+/-- A 1-mesh family has a **fundamental truss bundle** if formal entrance paths between the
+fibres over every base arrow form a bordism.  Closed 1-mesh bundles do
+(`MeshFamily.isFund_of_isClosedBundle`); the realizations of general truss bundles do
+(`MeshFamily.isFund_of_iso`). -/
+def IsFund : Prop :=
+  ∀ ⦃x y : FPos σ⦄, x ≤ y → IsBordism (F.fibStr x) (F.fibStr y) (fun a b ↦ a.1 ≤ b.1)
+
+variable {F} in
+theorem isFund_of_isClosedBundle (hF : F.IsClosedBundle) : F.IsFund :=
+  (F.fundBundle hF).arrow
+
+/-- **The fundamental 1-truss bundle of a general 1-mesh bundle** (DD Constr 4.2.11): the
+projection of fundamental posets, with fibres ordered by height. -/
+def fundBundleGen (hF : F.IsFund) : Truss.Bundle (FPos σ) (FPos F.tot) where
+  proj := F.fproj
+  fibre := F.fibStr
+  arrow := hF
+
+@[simp] lemma fundBundleGen_proj (hF : F.IsFund) : (F.fundBundleGen hF).proj = F.fproj := rfl
+
+@[simp] lemma fundBundleGen_fibre (hF : F.IsFund) : (F.fundBundleGen hF).fibre = F.fibStr := rfl
+
+section Transport
+
+variable {B' : Type w} [PartialOrder B'] {E' : Type w} [PartialOrder E'] (p : Truss.Bundle B' E')
+  {α : FPos σ ≃o B'} {β : FPos F.tot ≃o E'}
+
+/-- Identifications of the fundamental posets with a truss bundle, compatible with projections,
+frame orders and dimensions. -/
+structure FundIso (α : FPos σ ≃o B') (β : FPos F.tot ≃o E') : Prop where
+  proj_apply : ∀ t, p.proj (β t) = α (F.fproj t)
+  frame_iff : ∀ {x : FPos σ} (s t : F.Fib x),
+    (p.fibre (α x)).FLE ⟨β s.1, by rw [proj_apply, s.2]⟩ ⟨β t.1, by rw [proj_apply, t.2]⟩ ↔
+      (F.fibStr x).FLE s t
+  dim_eq : ∀ t, p.dim (β t) = (F.fibStr (F.fproj t)).dim ⟨t, rfl⟩
+
+variable {F p}
+
+/-- The fibre of the fundamental poset, identified with a fibre of the truss bundle. -/
+def FundIso.fibIso (h : F.FundIso p α β) (x : FPos σ) :
+    F.Fib x ≃o {e : E' // p.proj e = α x} where
+  toFun s := ⟨β s.1, by rw [h.proj_apply, s.2]⟩
+  invFun e := ⟨β.symm e.1, α.injective (by rw [← h.proj_apply, β.apply_symm_apply, e.2])⟩
+  left_inv s := Subtype.ext (β.symm_apply_apply _)
+  right_inv e := Subtype.ext (β.apply_symm_apply _)
+  map_rel_iff' {s t} := β.le_iff_le
+
+theorem FundIso.fibStr_eq (h : F.FundIso p α β) (x : FPos σ) :
+    F.fibStr x = (p.fibre (α x)).ofOrderIso (h.fibIso x) := by
+  refine OneTrussStr.eq_ofOrderIso _ _ _ (fun s t ↦ (h.frame_iff s t).symm) fun s ↦ ?_
+  have hd := h.dim_eq s.1
+  obtain ⟨s, rfl⟩ := s
+  rw [hd.symm]
+  exact Truss.Bundle.dim_mk (p := p) (h.fibIso _ ⟨s, rfl⟩)
+
+/-- **Fundamental truss bundles transport along identifications with a truss bundle.** -/
+theorem FundIso.isFund (h : F.FundIso p α β) : F.IsFund := by
+  intro x y hxy
+  rw [h.fibStr_eq x, h.fibStr_eq y]
+  exact ((p.arrow (α.monotone hxy)).comap (h.fibIso x) (h.fibIso y)).congr fun a b ↦
+    β.le_iff_le
+
+/-- The identification of the fundamental bundle with the truss bundle. -/
+def FundIso.isoOver (h : F.FundIso p α β) : (F.fundBundleGen h.isFund).IsoOver p α where
+  toOrderIso := β
+  proj_apply := h.proj_apply
+  frame_iff := h.frame_iff
+  dim_eq := h.dim_eq
+
+end Transport
+
+end MeshFamily
+
+end FCT.Mesh
+
+/-! ### The realization of a completed stage, restricted to the old stage -/
+
+namespace FCT.Mesh
+
+open FCT.Truss FCT.Truss.Bundle
+
+universe u v w
+
+/-- The identification of a poset with the image of a section of a retraction. -/
+def orderIsoRangeOfRetr {B C : Type*} [PartialOrder B] [PartialOrder C] (i : B →o C) (r : C →o B)
+    (hri : ∀ x, r (i x) = x) : B ≃o range i where
+  toFun b := ⟨i b, b, rfl⟩
+  invFun a := r a
+  left_inv := hri
+  right_inv := by rintro ⟨_, b, rfl⟩; simp [hri]
+  map_rel_iff' {a b} := ⟨fun h ↦ by simpa [hri] using r.monotone h, fun h ↦ i.monotone h⟩
+
+@[simp] lemma orderIsoRangeOfRetr_symm_apply {B C : Type*} [PartialOrder B] [PartialOrder C]
+    (i : B →o C) (r : C →o B) (hri : ∀ x, r (i x) = x) (a : range i) :
+    (orderIsoRangeOfRetr i r hri).symm a = r a := rfl
+
+/-- A partial cellular model by an equal set of cells. -/
+def PCellModel.ofEq {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} {P : Type w}
+    [PartialOrder P] {A A' : Set P} (M : PCellModel τ P A) (h : A = A') : PCellModel τ P A' where
+  φ := M.φ
+  isEmbedding := M.isEmbedding
+  range_eq := h ▸ M.range_eq
+  ι := M.ι
+  injOn := h ▸ M.injOn
+  label := M.label
+
+variable {X : Type u} [TopologicalSpace X] {S : Type v} {τ : X → S}
+  {B E C : Type w} [PartialOrder B] [PartialOrder E] [PartialOrder C] [Fintype C] [DecidableEq C]
+  (p : Bundle B E) {r : C →o B} {i : B →o C} (hri : ∀ x, r (i x) = x)
+  (M : PCellModel τ C (range i))
+
+variable (r) in
+/-- **The realization of a general stage** over a partial cellular model of the old base inside a
+completed base: the realization of the completed stage, restricted to the old elements. -/
+def stageMesh : MeshFamily τ :=
+  MeshFamily.genStage (p.stage r) M (range (p.stageIncl r i hri))
+    (fun c ↦ p.stage_fibre_isClosed c) (isOldPart_stage p hri)
+
+omit [Fintype C] [DecidableEq C] in
+lemma range_stageIncl_subset :
+    range (p.stageIncl r i hri) ⊆ (p.stage r).proj ⁻¹' range i := by
+  rintro _ ⟨f, rfl⟩
+  exact ⟨p.proj f, (stage_proj_stageIncl p hri f).symm⟩
+
+variable [Fintype (p.pullback r).CplTot]
+
+variable (r) in
+/-- The partial cellular model of the total space of the realization of a general stage, by the
+old elements of the completed stage. -/
+def stageModel : PCellModel (stageMesh p r hri M).tot (p.pullback r).CplTot
+    (range (p.stageIncl r i hri)) :=
+  (MeshFamily.genCellModel (p.stage r) M (range (p.stageIncl r i hri))
+    (fun c ↦ p.stage_fibre_isClosed c) (isOldPart_stage p hri)).ofEq
+    (inter_eq_left.2 (range_stageIncl_subset p hri))
+
+omit [Fintype C] [DecidableEq C] [Fintype (p.pullback r).CplTot] in
+lemma stageIncl_stageRetr_of_mem {z : (p.pullback r).CplTot} (hz : z ∈ range (p.stageIncl r i hri)) :
+    p.stageIncl r i hri (p.stageRetr r z) = z := by
+  obtain ⟨f, rfl⟩ := hz; rfl
+
+omit [Fintype C] [DecidableEq C] [Fintype (p.pullback r).CplTot] in
+lemma stage_fpos_le_iff {f g : E} (hfg : p.proj f = p.proj g) :
+    (p.stage r).fpos (p.stageIncl r i hri f) ≤ (p.stage r).fpos (p.stageIncl r i hri g) ↔
+      p.fpos f ≤ p.fpos g :=
+  (fpos_le_fpos_iff (s := ⟨p.stageIncl r i hri f, rfl⟩)
+    (t := ⟨p.stageIncl r i hri g, by simp only [stage_proj_stageIncl, hfg]⟩)).trans
+    ((stage_fLE_stageIncl p hri hfg).trans
+      (fpos_le_fpos_iff (s := ⟨f, rfl⟩) (t := ⟨g, hfg.symm⟩)).symm)
+
+variable [Fact (IsEntrAntisymm τ)]
+
+/-- The fundamental poset of the base, identified with the old base. -/
+def baseIso : FPos τ ≃o B := M.fposIso.trans (orderIsoRangeOfRetr i r hri).symm
+
+variable (r) in
+/-- The fundamental poset of the total space, identified with the old total poset. -/
+def totIso : FPos (stageMesh p r hri M).tot ≃o E :=
+  (stageModel p r hri M).fposIso.trans
+    (orderIsoRangeOfRetr (p.stageIncl r i hri) (p.stageRetr r) (stageRetr_stageIncl p hri)).symm
+
+omit [Fact (IsEntrAntisymm τ)] in
+lemma stageModel_cell_fst (t : FPos (stageMesh p r hri M).tot) :
+    M.ι ((p.stage r).proj ((stageModel p r hri M).cell t)) = t.1.1 :=
+  congrArg Prod.fst ((stageModel p r hri M).ι_cell t)
+
+omit [Fact (IsEntrAntisymm τ)] in
+lemma stageModel_cell_snd (t : FPos (stageMesh p r hri M).tot) :
+    (p.stage r).fpos ((stageModel p r hri M).cell t) + 1 -
+        2 * MeshFamily.loN (p.stage r) (range (p.stageIncl r i hri))
+          ((p.stage r).proj ((stageModel p r hri M).cell t)) = t.1.2 :=
+  congrArg Prod.snd ((stageModel p r hri M).ι_cell t)
+
+lemma stage_proj_cell (t : FPos (stageMesh p r hri M).tot) :
+    (p.stage r).proj ((stageModel p r hri M).cell t) =
+      M.cell ((stageMesh p r hri M).fproj t) :=
+  (M.cell_eq (range_stageIncl_subset p hri ((stageModel p r hri M).cell t).2)
+    (stageModel_cell_fst p hri M t)).symm
+
+lemma totIso_apply (t : FPos (stageMesh p r hri M).tot) :
+    totIso p r hri M t = p.stageRetr r ((stageModel p r hri M).cell t) := rfl
+
+lemma stageIncl_totIso (t : FPos (stageMesh p r hri M).tot) :
+    p.stageIncl r i hri (totIso p r hri M t) = (stageModel p r hri M).cell t :=
+  stageIncl_stageRetr_of_mem p hri ((stageModel p r hri M).cell t).2
+
+/-- **The fundamental bundle of the realization of a general stage is the stage** (DD Obs 4.2.62,
+one stage). -/
+theorem fundIso_stageMesh :
+    (stageMesh p r hri M).FundIso p (baseIso hri M) (totIso p r hri M) where
+  proj_apply t := by
+    rw [totIso_apply, proj_stageRetr, stage_proj_cell]; rfl
+  frame_iff {x} s t := by
+    rw [← fpos_le_fpos_iff]
+    change p.fpos (totIso p r hri M s.1) ≤ p.fpos (totIso p r hri M t.1) ↔ s.1.1.2 ≤ t.1.1.2
+    have hst : p.proj (totIso p r hri M s.1) = p.proj (totIso p r hri M t.1) := by
+      rw [totIso_apply, totIso_apply, proj_stageRetr, proj_stageRetr, stage_proj_cell,
+        stage_proj_cell, s.2, t.2]
+    rw [← stage_fpos_le_iff p hri hst, stageIncl_totIso, stageIncl_totIso,
+      ← stageModel_cell_snd p hri M s.1, ← stageModel_cell_snd p hri M t.1]
+    have hc : (p.stage r).proj ((stageModel p r hri M).cell s.1) =
+        (p.stage r).proj ((stageModel p r hri M).cell t.1) := by
+      rw [stage_proj_cell, stage_proj_cell, s.2, t.2]
+    rw [hc]
+    have hl := MeshFamily.loN_le (q := p.stage r) (O := range (p.stageIncl r i hri))
+      ((p.stage r).proj ((stageModel p r hri M).cell t.1))
+    have h1 := MeshFamily.fpos_pos_of_loN (q := p.stage r) ((stageModel p r hri M).cell t.1).2
+    have h2 := MeshFamily.fpos_pos_of_loN (q := p.stage r) ((stageModel p r hri M).cell s.1).2
+    rw [hc] at h2
+    omega
+  dim_eq t := by
+    have h := dim_eq_fpos_mod (p := p.stage r) ((stageModel p r hri M).cell t)
+      (p.stage_fibre_isClosed _)
+    have h' := stageModel_cell_snd p hri M t
+    have hl := MeshFamily.loN_le (q := p.stage r) (O := range (p.stageIncl r i hri))
+      ((p.stage r).proj ((stageModel p r hri M).cell t))
+    have h1 := MeshFamily.fpos_pos_of_loN (q := p.stage r) ((stageModel p r hri M).cell t).2
+    rw [← stage_dim_stageIncl p hri, stageIncl_totIso]
+    change (p.stage r).dim ((stageModel p r hri M).cell t) = if t.1.2 % 2 = 0 then 1 else 0
+    split_ifs with he <;> ext <;> simp only [Fin.val_one, Fin.val_zero] <;> omega
+
+end FCT.Mesh
