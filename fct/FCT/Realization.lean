@@ -40,6 +40,8 @@ public import FCT.Realization.HomContract
 public import FCT.Realization.HomSpaceOpen
 public import FCT.Realization.KappaLim
 public import FCT.Realization.CrsMsh
+public import FCT.Realization.CrsMshGen
+public import FCT.Realization.EtrsCoarsening
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/
