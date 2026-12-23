@@ -254,7 +254,14 @@ structure CheckResult where
 /-- Options for checking a step outside the elaboration of its declaration (an RPC request):
 C2's coherence steps as auxiliary lemmas (`diagram.auxCoherence`) are turned off, since the
 request's environment only accepts declarations under the enclosing declaration's prefix.  The
-proof is the same; the inserted step itself is elaborated normally in the document. -/
+proof is the same; the inserted step itself is elaborated normally in the document.
+
+Everything a request elaborates runs under these options (`suggestAll`, `Panel.withGoal`), not
+only the checked lines: T0's palette (`lawsAt`) proves its trial rewrites too.  Before, a
+registered law that the palette tried outside them was dropped whenever its coherence step was a
+new auxiliary lemma (`cannot add declaration _proof_1 … restricted to the prefix …`), and kept
+when the document already held an identical lemma (`mkAuxTheorem` reuses it), so whether it was
+offered depended on the document's other steps. -/
 def withCheckOptions {α} (k : TermElabM α) : TermElabM α :=
   withOptions (·.setBool `diagram.auxCoherence false) k
 
@@ -494,34 +501,65 @@ def selectedAtoms (g : MVarId) (side : String) (sel : Array Nat) : MetaM (List E
       return sel.toList.filterMap fun k => D.layers[k - 1]?.map (·.atom)
     catch _ => return []
 
+/-- Why a candidate was rejected: an error code of `docs/Syntax.md` §4 and a short message. -/
+structure Rejection where
+  code : String
+  message : String
+  deriving ToJson, FromJson, Inhabited, Repr, BEq
+
+/-- The candidates of a selection: the checked ones with their results, and the rejected near
+misses (see "Rejected candidates" below) with their failed results and the reasons. -/
+structure Suggestions where
+  checked : Array (EditAction × CheckResult) := #[]
+  rejected : Array (EditAction × CheckResult × Rejection) := #[]
+  deriving Inhabited
+
 /-- Checked candidates already computed in this server process, keyed by the document version
 and goal (`suggestFor`'s cache key: the document's URI and version, the marker, and the
 pretty-printed goal with its context), and by the selection or the tactic line.  A line is
 checked once per goal: for example `diagram_close` is not rechecked for every selection. -/
 structure SuggestCache where
-  results : Std.HashMap (String × String) (Array (EditAction × CheckResult)) := {}
+  results : Std.HashMap (String × String) Suggestions := {}
   checks : Std.HashMap (String × String) (Except String CheckResult) := {}
   deriving Inhabited
 
 initialize suggestCache : IO.Ref SuggestCache ← IO.mkRef {}
 
 /-- Run `f` on every element in parallel, each on its own copy of the current state (the
-states are discarded; only the results come back, in order).  `none` for an element whose run
-threw.  Used for the independent checks of a selection's candidates. -/
-def parMap {α β : Type} (xs : Array α) (f : α → TermElabM β) : TermElabM (Array (Option β)) := do
+states are discarded; only the results come back, in order).  An element whose run threw gives
+the exception's message.  Used for the independent checks of a selection's candidates.
+
+Each element is forked by its own `Core.wrapAsync`, so each gets its own child name generator:
+one `wrapAsync` closure run for several elements would give them all the *same* generator, so
+that every task mints the same fresh `MVarId`s, `FVarId`s and universe names, which then mean
+different things in different tasks. -/
+def parMapE {α β : Type} (xs : Array α) (f : α → TermElabM β) :
+    TermElabM (Array (Except String β)) := do
+  let msgOf (ex : Exception) : BaseIO String := do
+    let r : Except IO.Error String ← (ex.toMessageData.toString : IO String).toBaseIO
+    match r with
+    | Except.ok s => return s
+    | Except.error _ => return "the check threw an exception"
   if xs.size ≤ 1 then
-    return ← xs.mapM fun x => observing? (f x)
+    return ← xs.mapM fun x => withoutModifyingState do
+      try return .ok (← f x)
+      catch ex => return .error (← msgOf ex)
   let termCtx ← readThe Term.Context
   let termSt ← getThe Term.State
   let metaCtx ← readThe Meta.Context
   let metaSt ← getThe Meta.State
-  let run ← Core.wrapAsync (cancelTk? := none) fun (x : α) =>
-    ((f x).run' termCtx termSt).run' metaCtx metaSt
-  let tasks ← xs.mapM fun x => (EIO.asTask (run x) : BaseIO _)
+  let tasks ← xs.mapM fun x => do
+    let run ← Core.wrapAsync (cancelTk? := none) fun (_ : Unit) =>
+      ((f x).run' termCtx termSt).run' metaCtx metaSt
+    (EIO.asTask (run ()) : BaseIO _)
   tasks.mapM fun t => do
     match ← IO.wait t with
-    | .ok b => return some b
-    | .error _ => return none
+    | .ok b => return .ok b
+    | .error ex => return .error (← msgOf ex)
+
+/-- `parMapE`, with `none` for an element whose run threw. -/
+def parMap {α β : Type} (xs : Array α) (f : α → TermElabM β) : TermElabM (Array (Option β)) :=
+  return (← parMapE xs f).map (·.toOption)
 
 /-- Is `sel` a contiguous range `i..j`? -/
 def contiguous? (sel : Array Nat) : Option (Nat × Nat) := do
@@ -530,13 +568,261 @@ def contiguous? (sel : Array Nat) : Option (Nat × Nat) := do
   guard (sel.size == j + 1 - i && (List.range sel.size).all fun k => sel[k]! == i + k)
   return (i, j)
 
+/-! ## Rejected candidates
+
+A candidate rule that does not check is not dropped silently: if it is a *near miss* it is
+returned among the rejected candidates, with the error code (`docs/Syntax.md` §4) of the first
+thing that fails and a short message.  A rule is a near miss for a selection when
+
+* it is a marker rule that does not elaborate in the goal's context (for example it needs an
+  instance the context lacks: `rule/unlicensed`), or
+* its source has as many layers as the selection (as many action layers, over an action), and,
+  for a registered law, its atoms match the selected ones (the failure is a port, a side
+  condition or the check itself).
+
+Its diagnosis (`diagnoseRule`) compares the selection with the rule's source layer by layer: the
+first layer whose atom does not unify is `select/no-match`; on an action side, a layer whose core
+unifies but under another strand (`c ⊴ₗ -`) is `select/no-match` naming the strand; atoms that
+all unify at other relative wires are `type/port` (the first port that moved); a Prop hypothesis
+of the rule left open is `rule/side-condition`.  Otherwise the code is read off the check's own
+error (`classifyError`).  A rejected candidate is never edited into the source:
+`rpcPrepareEdit` rechecks every action and refuses one that does not check. -/
+
+/-- `s` with each run of whitespace (newlines included) replaced by one space, and cut after
+`max` characters. -/
+def oneLine (s : String) (max : Nat := 400) : String :=
+  let words := (s.split Char.isWhitespace).toList.map (·.toString) |>.filter (!·.isEmpty)
+  let t := " ".intercalate words
+  if t.length ≤ max then t else (t.take max).toString ++ " …"
+
+/-- The code and message of a coded error `… [code]: message` (`diagram [select/no-match]: …`). -/
+def codedMessage? (msg : String) : Option (String × String) := do
+  let parts := msg.splitOn "["
+  let rest ← parts[1]?
+  let pre := parts[0]!
+  guard (pre.endsWith "diagram " || pre.endsWith "action ")
+  let code := (rest.splitOn "]")[0]!
+  guard (!code.isEmpty && code.all fun c => c.isAlphanum || c == '/' || c == '-')
+  let body := (String.Pos.Raw.extract rest ⟨code.utf8ByteSize + 1⟩ rest.rawEndPos)
+  return (code, (body.dropWhile (fun c => c == ':' || c == ' ')).toString)
+
+/-- The error code of a failed check, read off its message: the code of a coded message, else the
+`docs/Syntax.md` code its text describes (the C0 layer tactics do not write codes yet). -/
+def classifyError (kind : String) (msg : String) : Rejection :=
+  match codedMessage? msg with
+  | some (code, m) => { code, message := oneLine m }
+  | none =>
+    let has (s : String) := (msg.splitOn s).length > 1
+    let code :=
+      if has "failed to synthesize" then "rule/unlicensed"
+      else if has "side condition" then "rule/side-condition"
+      else if has "up to coherence" || kind == "close" then "coherence/failed"
+      else if has "out of bounds" || has "out of range" then "select/out-of-range"
+      else if has "is not an equation" then "goal/not-equation"
+      else if has "metavariables" then "goal/mvars"
+      else "select/no-match"
+    let m := (msg.dropPrefix "diagram: ").toString
+    let m := ((m.toSlice.dropPrefix "action: ").toString)
+    { code, message := oneLine m }
+
+/-- A pattern, its unassigned metavariables printed as `?_`. -/
+def ppPattern (e : Expr) : MetaM String := do
+  withOptions (·.setBool `pp.mvars false) <| ppOneLine (← instantiateMVars e)
+
+/-- Lift `x` out of `MetaM` without changing the state, and with `none` if it throws. -/
+private def tryNone {α} (x : MetaM (Option α)) : MetaM (Option α) :=
+  withoutModifyingState do try x catch _ => return none
+
+/-- The first selected layer whose atom does not unify with the rule's, or, all atoms unifying,
+the first that sits at another relative wire (`type/port`).  `e` is the side (or the scalar's
+morphism), `sel` the selected layers (0-based, increasing), `l` the rule's source, with its
+metavariables.  `none` if the source does not have as many layers as the selection. -/
+def monoidalMismatch (e l : Expr) (sel : List Nat) (rule what : String) :
+    MetaM (Option (Option Rejection)) := tryNone do
+  let D ← Diagram.Conventional.reify e
+  let P ← Diagram.Conventional.reifyPattern l
+  if P.size != sel.length || P.isEmpty then return none
+  let selText := match contiguous? sel.toArray with
+    | some (i, j) => if i == j then s!"layer {i + 1}" else s!"layers {i + 1}..{j + 1}"
+    | none => "layers {" ++ ", ".intercalate (sel.map (toString <| · + 1)) ++ "}"
+  for (k, p) in sel.zip P.toList do
+    let some ℓ := D.layers[k]? | return none
+    unless ← isDefEq ℓ.atom p.atom do
+      let actual ← ppOneLine (← ℓ.toExpr)
+      let want ← ppPattern p.atom
+      return some (some { code := "select/no-match", message :=
+        s!"{selText} do not match the {what} of {rule}: layer {k + 1} is `{actual}`, where the \
+          {what} has `{want}`" })
+  -- the atoms unify in order: compare their relative wires once the selection is brought
+  -- together by exchanges
+  let lInst ← instantiateMVars l
+  if lInst.hasExprMVar then return some none
+  let R ← Diagram.Conventional.reify lInst
+  let some plan := Diagram.Conventional.planExpose D.layers sel
+    | return some (some { code := "select/no-match", message :=
+        s!"the {selText} cannot be brought together by exchanges of independent layers" })
+  let block := (plan.layers.toList.drop plan.start).take R.layers.size
+  let some b₀ := block.head? | return some none
+  let some r₀ := R.layers.toList.head? | return some none
+  let dl : Int := b₀.left.length - r₀.left.length
+  for (b, r) in block.zip R.layers.toList do
+    let found : Int := b.left.length - dl
+    if found != r.left.length then
+      let atom ← ppPattern r.atom
+      return some (some { code := "type/port", message :=
+        s!"{rule} expects port 1 of `{atom}` at wire {r.left.length + 1}, found wire {found + 1}" })
+  return some none
+
+/-- The factors of a composite `f₁ ≫ f₂ ≫ …` (any association). -/
+partial def compFactors (e : Expr) : List Expr :=
+  if e.isAppOfArity ``CategoryTheory.CategoryStruct.comp 7 then compFactors (e.getArg! 5) ++ compFactors (e.getArg! 6)
+  else [e]
+
+/-- `c ⊴ₗ t ↦ (c, t)`. -/
+def actionUnder? (e : Expr) : Option (Expr × Expr) :=
+  if e.isAppOf ``CategoryTheory.MonoidalCategory.MonoidalLeftActionStruct.actionHomRight && e.getAppNumArgs ≥ 4 then
+    let args := e.getAppArgs
+    some (args[args.size - 4]!, args[args.size - 1]!)
+  else none
+
+open Diagram.Tactic.Action in
+/-- On an action side: the first selected layer (of `i..j`) that does not unify with the factor of
+the rule's source `l` at its place; a layer `c ⊴ₗ t` whose inner `t` unifies but under another
+strand `c` names the strand.  `none` if `l` is not a morphism of the acted-on category or has
+not as many factors as the selection has layers. -/
+def actionMismatch (C e l : Expr) (i j : Nat) (rule what : String) :
+    MetaM (Option (Option Rejection)) := tryNone do
+  let R ← reifyA C e
+  let (_, block, _) ← splitA R.layers i j
+  -- a law of the acting category (such as `IsMonHom.mul_hom`) is no near miss on action layers
+  let (X, _) ← Diagram.Conventional.homEnds e
+  let (lX, _) ← Diagram.Conventional.homEnds l
+  unless ← isDefEq (← inferType lX) (← inferType X) do return none
+  let pat := compFactors (← instantiateMVars l)
+  if pat.length != block.length then return none
+  let selText := if i == j then s!"layer {i}" else s!"layers {i}..{j}"
+  for ((b, p), k) in (block.zip pat).zipIdx do
+    let n := i + k
+    let bE ← b.toExpr
+    if ← isDefEq bE p then continue
+    let actual ← ppOneLine bE
+    if let (some (c, t), some (c', t')) := (actionUnder? bE, actionUnder? (← instantiateMVars p)) then
+      if ← isDefEq t t' then
+        unless ← isDefEq c c' do
+          let want ← ppPattern c'
+          return some (some { code := "select/no-match", message :=
+            s!"{selText} do not match the {what} of {rule}: layer {n}, `{actual}`, acts with \
+              `{← ppOneLine c}` on the strand, where the {what} needs `{want}`" })
+    let want ← ppPattern p
+    return some (some { code := "select/no-match", message :=
+      s!"{selText} do not match the {what} of {rule}: layer {n} is `{actual}`, where the \
+        {what} has `{want}`" })
+  return some none
+
+/-- The local instance that the context provides for the category of a missing instance `cls`
+(the last local instance mentioning one of `cls`'s arguments), for a `rule/unlicensed` message. -/
+def providedInstance? (cls : Expr) : MetaM (Option String) := do
+  let args := cls.getAppArgs.filter (!·.hasMVar)
+  let mut found := none
+  for li in ← getLocalInstances do
+    let ty ← instantiateMVars (← inferType li.fvar)
+    if args.any fun a => ty.getAppArgs.contains a then found := some ty
+  match found with
+  | some ty => return some s!"`{← ppOneLine ty}`"
+  | none => return none
+
+/-- Diagnose why rule-table entry `a.rule` (reversed if `a.symm`) does not rewrite the selection
+`sel` (1-based) of goal `g` (see the section docstring); `raw` is the check's error.  `none` if
+the rule is no near miss for the selection.  `marker`: the rule is one of the marker's (only
+those are reported when they do not elaborate). -/
+def diagnoseRule (g : MVarId) (mode : String) (rules : Array String) (a : EditAction)
+    (sel : Array Nat) (marker : Bool) (raw : String) : TermElabM (Option Rejection) :=
+  withoutModifyingState <| g.withContext do
+  let some text := rules[a.rule]? | return none
+  let rule := s!"`{if a.symm then "← " else ""}{text}`"
+  let what := if a.symm then "target" else "source"
+  let unlicensed (cls : Expr) : TermElabM Rejection := do
+    let which := (← providedInstance? cls).getD "the goal's context"
+    return { code := "rule/unlicensed", message :=
+      s!"{rule} requires `{← ppOneLine cls}`, which {which} does not provide" }
+  -- elaborate the rule, keeping its instance problems
+  let stx ← match Parser.runParserCategory (← getEnv) `term text "<diagram-rule>" with
+    | .ok s => pure s
+    | .error _ => return none
+  let h? ← try
+      let h ← Term.withoutErrToSorry <| Term.elabTerm stx none
+      Term.synthesizeSyntheticMVars (postpone := .yes)
+      pure (some h)
+    catch ex =>
+      let msg ← ex.toMessageData.toString
+      let r ← match (msg.splitOn "type class")[1]? with
+        | some rest =>
+          -- `failed to synthesize instance of type class K x`: name the class as the goal does
+          let txt := ((rest.trimAscii.toString.splitOn "\n\n")[0]!.splitOn "Hint")[0]!.trimAscii.toString
+          let cls? ← try
+              let .ok stx := Parser.runParserCategory (← getEnv) `term txt | pure none
+              let e ← Term.withoutErrToSorry <| Term.elabTerm stx none
+              pure (some (← instantiateMVars e))
+            catch _ => pure none
+          match cls? with
+          | some cls => pure (← unlicensed cls)
+          | none => pure (classifyError a.kind msg)
+        | none => pure (classifyError a.kind msg)
+      return if marker then some r else none
+  let some h := h? | return none
+  -- a class instance that the context cannot provide: in the term, or a binder of the rule
+  let ty ← instantiateMVars (← inferType h)
+  let (xs, bis, body) ← forallMetaTelescopeReducing ty
+  let mut insts : Array Expr := #[]
+  for (mv, si) in (← getThe Term.State).syntheticMVars.toList do
+    if let .typeClass .. := si.kind then insts := insts.push (← mv.getType)
+  for (x, bi) in xs.zip bis do
+    if bi.isInstImplicit then insts := insts.push (← inferType x)
+  for cls in insts do
+    let cls ← instantiateMVars cls
+    if cls.hasExprMVar then continue
+    if (← (try synthInstance? cls catch _ => pure none)).isNone then
+      let r ← unlicensed cls
+      return if marker then some r else none
+  let some (_, lhs, rhs) := (← whnfR (← instantiateMVars body)).eq?
+    | return if marker then some { code := "goal/not-equation", message := s!"{rule} is not an equation" }
+      else none
+  let l := if a.symm then rhs else lhs
+  let (lS, rS) ← Diagram.Tactic.goalSides g
+  let side := if a.side == "rhs" then rS else lS
+  let found ← match a.kind, mode with
+    | "rewrite", "action" =>
+      let some C := Diagram.Tactic.Action.findActingCat? (← instantiateMVars (← g.getType))
+        | pure none
+      actionMismatch C side l a.i a.j rule what
+    | "rewrite", _ | "rewriteSet", _ =>
+      monoidalMismatch side l (sel.toList.map (· - 1)) rule what
+    | "scalarRewrite", _ =>
+      let some k := a.scalar? | pure none
+      let some φ ← scalarAt? g a.side k | pure none
+      monoidalMismatch φ l ((List.range' a.i (a.j + 1 - a.i)).map (· - 1)) rule what
+    | _, _ => pure none
+  match found with
+  | none => return none
+  | some (some r) => return some r
+  | some none =>
+    -- the layers match: a hypothesis of the rule that stays open is a side condition
+    for (x, bi) in xs.zip bis do
+      if bi.isExplicit && !(← x.mvarId!.isAssigned) then
+        let t ← instantiateMVars (← inferType x)
+        if ← isProp t then
+          return some { code := "rule/side-condition", message :=
+            s!"side condition of {rule} not discharged: {← ppOneLine t}" }
+    return some (classifyError a.kind raw)
+
 /-- Candidate actions for a selection.  Each candidate is checked; only successful ones are
 returned with their after-scene.  `rules` is the rule table (`ruleTable`) and `nMarker` the
 number of marker rules at its front: marker rules are tried in both directions for every
 selection, registered laws only when the palette (or, outside its scope, the index keys of the
-selection) proposes them. -/
-def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection)
-    (cacheKey? : Option String := none) : TermElabM (Array (EditAction × CheckResult)) := do
+selection) proposes them.  The rule candidates that do not check and are near misses come back
+as `Suggestions.rejected`, with the reason (see "Rejected candidates"). -/
+def suggestAll (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection)
+    (cacheKey? : Option String := none) : TermElabM Suggestions := withCheckOptions do
   -- the cache key names the document version and the goal (see `suggestCache`)
   let key? ← cacheKey?.mapM fun k => return s!"{k}\n{← g.withContext do ppGoal g}"
   if let some key := key? then
@@ -625,14 +911,21 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
     return (← suggestCache.get).checks[(key, text)]?
   let known ← uniq.mapM cached
   let todo := (uniq.zip known).filterMap fun (a, k) => if k.isNone then some a else none
-  let fresh ← parMap todo (planAction g rules)
+  let fresh ← parMapE todo (planAction g rules)
   let mut checks : Std.HashMap String (Except String CheckResult) := {}
+  -- a check that threw is a failed check, but it is not cached
+  let mut thrown : Std.HashMap String String := {}
   for (a, r?) in todo.zip fresh do
-    if let (.ok text, some r) := (a.toTactic mode rules, r?) then checks := checks.insert text r
-  let res := (uniq.zip known).filterMap fun (a, k) =>
-    let r? := k <|> (match a.toTactic mode rules with
-      | .ok text => checks[text]?
+    if let .ok text := a.toTactic mode rules then
+      match r? with
+      | .ok r => checks := checks.insert text r
+      | .error e => thrown := thrown.insert text e
+  let resultOf := fun (a : EditAction) (k : Option (Except String CheckResult)) =>
+    k <|> (match a.toTactic mode rules with
+      | .ok text => checks[text]? <|> (thrown[text]?.map .error)
       | .error _ => none)
+  let all := (uniq.zip known).map fun (a, k) => (a, resultOf a k)
+  let res := all.filterMap fun (a, r?) =>
     match r? with
     | some (.ok r) => some (a, r)
     | _ => none
@@ -656,12 +949,41 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
     if a.kind == "pattern" && a.including?.isSome then some (a.rule, a.symm) else none
   let res := res.filter fun (a, _) =>
     !(a.kind == "pattern" && a.occ?.isSome && a.including?.isNone && named.contains (a.rule, a.symm))
+  -- the rule candidates that failed: the near misses, with their diagnosis
+  let okRules := res.map fun (a, _) => (a.rule, a.symm)
+  let mut failed : Array (EditAction × String × String) := #[]
+  let mut tried : Array (Nat × Bool) := #[]
+  for (a, r?) in all do
+    unless a.kind == "rewrite" || a.kind == "rewriteSet" || a.kind == "scalarRewrite" do continue
+    let some (.error e) := r? | continue
+    let .ok text := a.toTactic mode rules | continue
+    if okRules.contains (a.rule, a.symm) || tried.contains (a.rule, a.symm) then continue
+    tried := tried.push (a.rule, a.symm)
+    failed := failed.push (a, text, e)
+  let diags ← parMapE failed fun (a, _, e) =>
+    diagnoseRule g mode rules a ls (a.rule < nMarker) e
+  let mut rejected : Array (EditAction × CheckResult × Rejection) := #[]
+  for ((a, text, e), d) in failed.zip diags do
+    let .ok (some why) := d | continue
+    -- a registered law whose atoms do not even match is not a near miss (it is one of many);
+    -- the marker's rules are the user's, so every one of them is explained
+    if a.rule ≥ nMarker && why.code == "select/no-match" then continue
+    -- a rule that does not elaborate is reported once, not for each direction
+    if why.code == "rule/unlicensed" &&
+        rejected.any fun (b, _, w) => b.rule == a.rule && w.code == why.code then continue
+    rejected := rejected.push (a, { tactic := text, ok := false, error? := some e }, why)
+  let out : Suggestions := { checked := res, rejected }
   if let some key := key? then
     suggestCache.modify fun c =>
       let c := if c.results.size + c.checks.size > 4000 then {} else c
-      { results := c.results.insert (key, (toJson sel).compress) res,
+      { results := c.results.insert (key, (toJson sel).compress) out,
         checks := checks.fold (init := c.checks) fun m t r => m.insert (key, t) r }
-  return res
+  return out
+
+/-- The checked candidates for a selection (`suggestAll` without the rejected ones). -/
+def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Selection)
+    (cacheKey? : Option String := none) : TermElabM (Array (EditAction × CheckResult)) :=
+  return (← suggestAll g rules nMarker sel cacheKey?).checked
 
 /-- Candidate actions for a selection of layers `i..j` on `side` (the U0 entry point). -/
 def suggestActions (g : MVarId) (rules : Array String) (side : String) (i j : Nat) :
