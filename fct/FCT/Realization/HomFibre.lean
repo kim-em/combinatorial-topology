@@ -5,11 +5,11 @@ public import FCT.Mesh.MixedCells
 public import Mathlib.Topology.Homotopy.Contractible
 
 /-!
-# Contractible fibres of the fundamental truss functor on maps of 1-meshes
+# Contractible fibres of the entrance path truss functor on maps of 1-meshes
 
 Dorn–Douglas, *Framed combinatorial topology*, DD arXiv:2112.14700, §4.2 (Prop 4.99, Prop 4.102),
-for towers of height one. The fibres of the fundamental truss functor on spaces of singular maps of
-one-stage mesh towers over a fixed base map are convex: two maps with the same fundamental truss
+for towers of height one. The fibres of the entrance path truss functor on spaces of singular maps of
+one-stage mesh towers over a fixed base map are convex: two maps with the same entrance path truss
 map send each point into the same stratum, and each stratum of a fibre is a point or an interval.
 So the straight-line homotopy contracts each nonempty fibre.
 
@@ -18,7 +18,7 @@ So the straight-line homotopy contracts each nonempty fibre.
 * **`FCT.Mesh.MeshTower.contractibleSpace_singFib_one`**: if the total space of the source is
   locally compact, every nonempty fibre of `etrsSing` on one-stage towers is contractible.
 * **`FCT.Mesh.MeshTower.contractibleSpace_singFib_closed`**: for closed 1-meshes, the fibre over
-  every singular map of fundamental trusses is contractible, in particular weakly contractible
+  every singular map of entrance path trusses is contractible, in particular weakly contractible
   (DD Prop 4.99 at `n = 1`).
 
 The case `n ≥ 2` needs the lifting of homotopies through the higher stages, whose base maps move
@@ -153,7 +153,7 @@ variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} [Fact (Is
 /-- The one-stage tower of a 1-mesh family. -/
 abbrev one (F : MeshFamily σ) : MeshTower 1 σ := ⟨F, PUnit.unit⟩
 
-variable {F : MeshFamily σ} {F' : MeshFamily σ'} (hF : F.IsFund) (hF' : F'.IsFund)
+variable {F : MeshFamily σ} {F' : MeshFamily σ'} (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle)
 
 omit [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] in
 lemma continuous_fst_one :
@@ -188,7 +188,7 @@ lemma tot_eq_of_mem_singFib
   rw [← d.comm, ← d'.comm] at this
   exact this
 
-/-- **Nonempty fibres of the fundamental truss functor on singular maps of one-stage towers are
+/-- **Nonempty fibres of the entrance path truss functor on singular maps of one-stage towers are
 contractible** (DD Prop 4.99 at `n = 1`), when the total space of the source is locally compact:
 the straight-line homotopy to a point of the fibre stays in the fibre. -/
 theorem contractibleSpace_singFib_one [LocallyCompactSpace F.total]
@@ -266,19 +266,19 @@ lemma locallyCompactSpace_total {F : MeshFamily pointStrat.{0, 0}} (hF : F.IsClo
     LocallyCompactSpace F.total :=
   (MeshFamily.isClosed_total_of_closed hF.1 hF.2).locallyCompactSpace
 
-/-- **The fibres of the fundamental truss functor on singular maps of closed 1-meshes are
-contractible** (DD Prop 4.99 and Rmk 4.100 at `n = 1`): over every singular map of fundamental
+/-- **The fibres of the entrance path truss functor on singular maps of closed 1-meshes are
+contractible** (DD Prop 4.99 and Rmk 4.100 at `n = 1`): over every singular map of entrance path
 trusses the fibre is nonempty and contractible, so weakly contractible. -/
 theorem contractibleSpace_singFib_closed {F F' : MeshFamily pointStrat.{0, 0}}
     (hF : F.IsClosedBundle) (hF' : F'.IsClosedBundle)
-    (c : (ETrsGen (one F) ⟨MeshFamily.isFund_of_isClosedBundle hF, trivial⟩).Hom
-      (ETrsGen (one F') ⟨MeshFamily.isFund_of_isClosedBundle hF', trivial⟩) OrderHom.id)
+    (c : (ETrsGen (one F) ⟨MeshFamily.isEntrBundle_of_isClosedBundle hF, trivial⟩).Hom
+      (ETrsGen (one F') ⟨MeshFamily.isEntrBundle_of_isClosedBundle hF', trivial⟩) OrderHom.id)
     (hc : c.IsSingular) :
     ContractibleSpace (SingFib (f := StratMap.id pointStrat) _ _ c) := by
   have := locallyCompactSpace_total hF
   obtain ⟨e, he⟩ := exists_etrsSing_eq (one F) (one F') ⟨hF, trivial⟩ ⟨hF', trivial⟩ c hc
-  exact contractibleSpace_singFib_one (MeshFamily.isFund_of_isClosedBundle hF)
-    (MeshFamily.isFund_of_isClosedBundle hF') c ⟨e, he⟩
+  exact contractibleSpace_singFib_one (MeshFamily.isEntrBundle_of_isClosedBundle hF)
+    (MeshFamily.isEntrBundle_of_isClosedBundle hF') c ⟨e, he⟩
 
 end MeshTower
 

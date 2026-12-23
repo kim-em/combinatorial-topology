@@ -75,7 +75,7 @@ lemma IsUnibranch.comp_homeomorph (e : X ≃ₜ Y) {τ : Y → I} (h : IsUnibran
       simpa using this
     · rw [hpre, ← preimage_inter, ← e.image_symm]
       exact hOc.image _ e.symm.continuous.continuousOn
-  · exact (show IsFrontierConstructible τ from h.frontier).comp_homeomorph e
+  · exact (show IsBoundaryConstructible τ from h.frontier).comp_homeomorph e
 
 /-- Unibranch stratifications only depend on the partition into strata. -/
 lemma IsUnibranch.of_ker_iff {τ : X → I} {τ' : X → I'} (h : IsUnibranch τ)
@@ -325,7 +325,7 @@ theorem exists_isJoinTower_of_isUnibranch : ∀ (n : ℕ) {B : Type u} [Topologi
     (M' : MeshTower n σ'), Nonempty B → M.IsBundleTower → M.HasSingularLimits →
     M'.IsBundleTower → M'.HasSingularLimits →
     (∀ k x, M.Mem k x ↔ M'.Mem k x) → (range σ).Finite → (range σ').Finite →
-    IsFrontierConstructible σ → IsFrontierConstructible σ' → IsEntrAntisymm σ →
+    IsBoundaryConstructible σ → IsBoundaryConstructible σ' → IsEntrAntisymm σ →
     (∀ k < n, IsUnibranch (M.joinStrat M' k)) →
     ∃ J : MeshTower n (join σ σ'), J.IsBundleTower ∧ J.HasSingularLimits ∧
       (M.IsOpenTower → J.IsOpenTower) ∧ (M.IsClosedTower → J.IsClosedTower) ∧
@@ -431,8 +431,8 @@ theorem exists_isJoinTower_of_isUnibranch : ∀ (n : ℕ) {B : Type u} [Topologi
       hN.1 hN.2 hN'.1 hN'.2 hsuppN
       ((F.finite_range_tot hfin).subset (range_comp_subset_range _ _))
       ((F'.finite_range_tot hfin').subset (range_comp_subset_range _ _))
-      ((hB.isFrontierConstructible hL hfc).comp_homeomorph E₂)
-      ((hB'.isFrontierConstructible hL' hfc').comp_homeomorph (E₂.trans E₁))
+      ((hB.isBoundaryConstructible hL hfc).comp_homeomorph E₂)
+      ((hB'.isBoundaryConstructible hL' hfc').comp_homeomorph (E₂.trans E₁))
       ((F.isEntrAntisymm_tot hanti).comp_homeomorph E₂) hρ₂
     -- relabel the joined tower over the join family
     let g : JoinLab σ σ' × ℕ → JoinLab σ₂ σ₂' := fun a ↦
@@ -542,7 +542,7 @@ theorem exists_isJoinTower_succ {m : ℕ} (M M' : NMesh (m + 1)) (hM : M.IsBundl
       (M.IsOpenTower → J'.IsOpenTower) ∧ IsJoinTower M M' J' := by
   have hfin : ∀ {T : Type} (τ : PUnit.{1} → T), (range τ).Finite := fun τ ↦
     (Set.finite_singleton (τ PUnit.unit)).subset (by rintro _ ⟨b, rfl⟩; cases b; rfl)
-  have hfc : ∀ {T : Type} (τ : PUnit.{1} → T), IsFrontierConstructible τ := by
+  have hfc : ∀ {T : Type} (τ : PUnit.{1} → T), IsBoundaryConstructible τ := by
     rintro T τ r s ⟨x, hcl, -⟩ y -
     rwa [Subsingleton.elim y x]
   -- the joined stages below the top are those of `J`

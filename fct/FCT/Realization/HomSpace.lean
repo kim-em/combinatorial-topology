@@ -18,16 +18,16 @@ continuous maps between their stages, each with the compact-open topology.
   (`Hom.eqv_of_data_eq`), so the label maps carry no further information on nonempty strata.
 * **`MeshTower.HomSp`**, **`MeshTower.SingHomSp`**: the hom space, and the space of singular maps
   (singular strata go to singular strata, `MeshTower.Hom.IsSingular`), as subspaces of `MapData`.
-* **`MeshTower.etrsSp`**, **`MeshTower.etrsSing`**: the fundamental truss functor on hom spaces,
+* **`MeshTower.etrsSp`**, **`MeshTower.etrsSing`**: the entrance path truss functor on hom spaces,
   `etrsSp_data`: it is `ETrsGen.map` on each map. `MeshTower.SingFib`: its fibres on singular
   maps.
 * **`MeshTower.isLocallyConstant_etrsSing`** (DD Prop 4.81, closed case): on singular maps of
-  closed mesh towers over a base with finitely many strata, the fundamental truss map is locally
+  closed mesh towers over a base with finitely many strata, the entrance path truss map is locally
   constant. Equivalently (`continuous_etrsSing`) it is continuous into the discrete set of truss
   maps.
 * **`MeshTower.isSingular_map_iff`**: a map of mesh towers is singular exactly when its
-  fundamental truss map is.
-* **`FCT.Mesh.exists_etrsSing_eq`**: for closed `n`-meshes, every singular map of fundamental
+  entrance path truss map is.
+* **`FCT.Mesh.exists_etrsSing_eq`**: for closed `n`-meshes, every singular map of entrance path
   trusses is the image of a point of the singular hom space. The fibres of `etrsSing` over
   singular truss maps are nonempty.
 
@@ -197,7 +197,7 @@ def Hom.cmap {f : StratMap σ σ'} (c : Hom F F' f) : C(F.total, F'.total) :=
 @[simp] lemma Hom.cmap_apply {f : StratMap σ σ'} (c : Hom F F' f) (z : F.total) :
     c.cmap z = c.toFun z := rfl
 
-/-- The fundamental poset of the total space of a family over a base with finitely many strata
+/-- The entrance path poset of the total space of a family over a base with finitely many strata
 is finite. -/
 instance finite_fpos_tot [Finite (FPos σ)] (F : MeshFamily σ) : Finite (FPos F.tot) := by
   refine Finite.of_injective (β := Σ s : FPos σ, Fin (2 * F.ncut s.1 + 1))
@@ -445,39 +445,39 @@ lemma singHomSp_subset (T : MeshTower n σ) (T' : MeshTower n σ') (f : StratMap
 variable [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] {T : MeshTower n σ}
   {T' : MeshTower n σ'} {f : StratMap σ σ'}
 
-/-- **The fundamental truss functor on hom spaces**: a point of the hom space goes to the
-fundamental truss map of any map of mesh towers with these maps of stages. -/
-def etrsSp (hT : T.HasFund) (hT' : T'.HasFund) (e : HomSp T T' f) :
+/-- **The entrance path truss functor on hom spaces**: a point of the hom space goes to the
+entrance path truss map of any map of mesh towers with these maps of stages. -/
+def etrsSp (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : HomSp T T' f) :
     (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos :=
   ETrsGen.map hT hT' e.2.choose
 
 /-- `etrsSp` is `ETrsGen.map`. -/
-theorem etrsSp_eq (hT : T.HasFund) (hT' : T'.HasFund) (e : HomSp T T' f) (h : T.Hom T' f)
+theorem etrsSp_eq (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : HomSp T T' f) (h : T.Hom T' f)
     (he : h.data = e.1) : etrsSp hT hT' e = ETrsGen.map hT hT' h :=
   Tower.Hom.eq_of_eqv _ _ (ETrsGen.map_congr hT hT'
     (Hom.eqv_of_data_eq _ _ (e.2.choose_spec.trans he.symm)))
 
-theorem etrsSp_data (hT : T.HasFund) (hT' : T'.HasFund) (h : T.Hom T' f) :
+theorem etrsSp_data (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (h : T.Hom T' f) :
     etrsSp hT hT' ⟨h.data, h, rfl⟩ = ETrsGen.map hT hT' h :=
   etrsSp_eq hT hT' _ h rfl
 
-/-- The fundamental truss functor on singular maps. -/
-def etrsSing (hT : T.HasFund) (hT' : T'.HasFund) (e : SingHomSp T T' f) :
+/-- The entrance path truss functor on singular maps. -/
+def etrsSing (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : SingHomSp T T' f) :
     (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos :=
   etrsSp hT hT' ⟨e.1, singHomSp_subset T T' f e.2⟩
 
-theorem etrsSing_eq (hT : T.HasFund) (hT' : T'.HasFund) (e : SingHomSp T T' f) (h : T.Hom T' f)
+theorem etrsSing_eq (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : SingHomSp T T' f) (h : T.Hom T' f)
     (he : h.data = e.1) : etrsSing hT hT' e = ETrsGen.map hT hT' h :=
   etrsSp_eq hT hT' _ h he
 
-/-- The **fibre** of the fundamental truss functor on singular maps over a truss map. -/
-def SingFib (hT : T.HasFund) (hT' : T'.HasFund) (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) :
+/-- The **fibre** of the entrance path truss functor on singular maps over a truss map. -/
+def SingFib (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (c : (ETrsGen T hT).Hom (ETrsGen T' hT') f.fpos) :
     Set (SingHomSp T T' f) :=
   etrsSing hT hT' ⁻¹' {c}
 
 end MeshTower
 
-/-! ### Stratum labels and the fundamental truss map -/
+/-! ### Stratum labels and the entrance path truss map -/
 
 namespace MeshFamily
 
@@ -495,13 +495,13 @@ lemma Hom.lab_eq_of_tot {c : Hom F F' f} {d : Hom F F' g}
 
 variable [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')]
 
-/-- The dimension of an element of the fundamental 1-truss bundle: odd heights are singular. -/
-lemma fundBundleGen_dim (hF : F.IsFund) (e : FPos F.tot) :
-    (F.fundBundleGen hF).dim e = if e.1.2 % 2 = 0 then 1 else 0 := rfl
+/-- The dimension of an element of the entrance path 1-truss bundle: odd heights are singular. -/
+lemma entrBundleGen_dim (hF : F.IsEntrBundle) (e : FPos F.tot) :
+    (F.entrBundleGen hF).dim e = if e.1.2 % 2 = 0 then 1 else 0 := rfl
 
-/-- **A map of families is singular exactly when its fundamental truss map is.** -/
-theorem Hom.isSingular_fund_iff (c : Hom F F' f) (hF : F.IsFund) (hF' : F'.IsFund) :
-    (c.fund hF hF').IsSingular ↔ c.IsSingular := by
+/-- **A map of families is singular exactly when its entrance path truss map is.** -/
+theorem Hom.isSingular_entrMap_iff (c : Hom F F' f) (hF : F.IsEntrBundle) (hF' : F'.IsEntrBundle) :
+    (c.entrMap hF hF').IsSingular ↔ c.IsSingular := by
   have key : ∀ m k : ℕ, ((if m % 2 = 0 then (1 : Fin 2) else 0) ≤ if k % 2 = 0 then 1 else 0) ↔
       (m % 2 = 0 → k % 2 = 0) := by
     intro m k
@@ -531,12 +531,12 @@ end MeshFamily
 
 namespace MeshTower
 
-/-- Maps of mesh towers sending every point to the same stratum have the same fundamental truss
+/-- Maps of mesh towers sending every point to the same stratum have the same entrance path truss
 map. -/
 theorem ETrsGen.map_eqv_of_labEq : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     {S : Type v} → {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} →
     [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] →
-    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasFund) → (hT' : T'.HasFund) →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) →
     {f g : StratMap σ σ'} → {h : T.Hom T' f} → {k : T.Hom T' g} → h.LabEq k →
     (ETrsGen.map hT hT' h).Eqv (ETrsGen.map hT hT' k)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
@@ -545,35 +545,35 @@ theorem ETrsGen.map_eqv_of_labEq : {n : ℕ} → {B : Type u} → [TopologicalSp
     ⟨fun t ↦ Subtype.ext (MeshFamily.Hom.lab_eq_of_tot he t.2),
       ETrsGen.map_eqv_of_labEq hT hT' hk⟩
 
-/-- **A map of mesh towers is singular exactly when its fundamental truss map is.** -/
+/-- **A map of mesh towers is singular exactly when its entrance path truss map is.** -/
 theorem isSingular_map_iff : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
     {S : Type v} → {σ : B → S} → [Fact (IsEntrAntisymm σ)] → {B' : Type u} →
     [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} → [Fact (IsEntrAntisymm σ')] →
-    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasFund) → (hT' : T'.HasFund) →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → (hT : T.HasEntrBundles) → (hT' : T'.HasEntrBundles) →
     {f : StratMap σ σ'} → (h : T.Hom T' f) → ((ETrsGen.map hT hT' h).IsSingular ↔ h.IsSingular)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => Iff.rfl
   | _ + 1, _, _, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, ⟨hF, hT⟩, ⟨hF', hT'⟩, _, ⟨c, h⟩ =>
-    and_congr (c.isSingular_fund_iff hF hF') (isSingular_map_iff hT hT' h)
+    and_congr (c.isSingular_entrMap_iff hF hF') (isSingular_map_iff hT hT' h)
 
 variable {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
   {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'}
   [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] {T : MeshTower n σ}
   {T' : MeshTower n σ'} {f : StratMap σ σ'}
 
-/-- The fundamental truss map of a singular map is singular. -/
-theorem isSingular_etrsSing (hT : T.HasFund) (hT' : T'.HasFund) (e : SingHomSp T T' f) :
+/-- The entrance path truss map of a singular map is singular. -/
+theorem isSingular_etrsSing (hT : T.HasEntrBundles) (hT' : T'.HasEntrBundles) (e : SingHomSp T T' f) :
     (etrsSing hT hT' e).IsSingular := by
   obtain ⟨h, hs, he⟩ := e.2
   rw [etrsSing_eq hT hT' e h he]
   exact (isSingular_map_iff hT hT' h).2 hs
 
-/-- **Continuity of the fundamental truss functor on singular maps of closed towers** (DD Prop
-4.81): over a base with finitely many strata, the fundamental truss map is locally constant on the
+/-- **Continuity of the entrance path truss functor on singular maps of closed towers** (DD Prop
+4.81): over a base with finitely many strata, the entrance path truss map is locally constant on the
 space of singular maps of closed mesh towers. -/
 theorem isLocallyConstant_etrsSing [Finite (FPos σ)] (hT : T.IsClosedTower)
     (hT' : T'.IsClosedTower) :
-    IsLocallyConstant (etrsSing (T.hasFund_of_isClosedTower hT)
-      (T'.hasFund_of_isClosedTower hT') (f := f)) := by
+    IsLocallyConstant (etrsSing (T.hasEntrBundles_of_isClosedTower hT)
+      (T'.hasEntrBundles_of_isClosedTower hT') (f := f)) := by
   rw [IsLocallyConstant.iff_eventually_eq]
   intro x
   obtain ⟨h, -, hx⟩ := x.2
@@ -584,25 +584,25 @@ theorem isLocallyConstant_etrsSing [Finite (FPos σ)] (hT : T.IsClosedTower)
   rw [etrsSing_eq _ _ y k hky, etrsSing_eq _ _ x h hx]
   exact (Tower.Hom.eq_of_eqv _ _ (ETrsGen.map_eqv_of_labEq _ _ (hy f k hk hky fun _ ↦ rfl))).symm
 
-/-- **The fundamental truss functor is continuous on singular maps of closed towers**, into the
+/-- **The entrance path truss functor is continuous on singular maps of closed towers**, into the
 discrete set of truss maps (DD Prop 4.81). -/
 theorem continuous_etrsSing [Finite (FPos σ)] (hT : T.IsClosedTower) (hT' : T'.IsClosedTower) :
-    @Continuous _ _ _ ⊥ (etrsSing (T.hasFund_of_isClosedTower hT)
-      (T'.hasFund_of_isClosedTower hT') (f := f)) :=
+    @Continuous _ _ _ ⊥ (etrsSing (T.hasEntrBundles_of_isClosedTower hT)
+      (T'.hasEntrBundles_of_isClosedTower hT') (f := f)) :=
   @IsLocallyConstant.continuous _ _ _ ⊥ _ (isLocallyConstant_etrsSing hT hT')
 
 end MeshTower
 
 /-! ### Nonempty fibres over singular truss maps -/
 
-/-- **Every singular map of fundamental trusses of closed `n`-meshes lies in the image of the
+/-- **Every singular map of entrance path trusses of closed `n`-meshes lies in the image of the
 singular hom space**: the fibres of `etrsSing` over singular truss maps are nonempty. This is the
 nonemptiness half of DD Prop 4.99 together with Rmk 4.100, via the mesh realization of truss maps
 (`etrsFullClosed`). -/
 theorem exists_etrsSing_eq {n : ℕ} (M M' : NMesh n) (hM : M.IsClosedTower)
     (hM' : M'.IsClosedTower)
-    (c : (ETrsGen M (M.hasFund_of_isClosedTower hM)).Hom
-      (ETrsGen M' (M'.hasFund_of_isClosedTower hM')) OrderHom.id) (hc : c.IsSingular) :
+    (c : (ETrsGen M (M.hasEntrBundles_of_isClosedTower hM)).Hom
+      (ETrsGen M' (M'.hasEntrBundles_of_isClosedTower hM')) OrderHom.id) (hc : c.IsSingular) :
     ∃ e : MeshTower.SingHomSp M M' (StratMap.id pointStrat),
       MeshTower.etrsSing _ _ e = c := by
   obtain ⟨h, rfl⟩ := etrsFullClosed n M M' hM hM' c hc

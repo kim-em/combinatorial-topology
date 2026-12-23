@@ -56,7 +56,7 @@ theorem G_eq_id (hfg : D.f = D.g) {x : OrdReal P} (hxA : x ∈ cellsOf D.A) {y :
       intro j hj s hs
       unfold lev
       split_ifs with h
-      · set w := catchProj' z x
+      · set w := radProj' z x
         have hwz := mem_spanned_Ici_of_lt h
         by_cases hwA : w ∈ cellsOf D.A
         · have hg := D.g_le hz (Nat.le_succ j) hj hwz
@@ -254,17 +254,17 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
     (hL : ContinuousOn D.Gp (Ov Z (spanned (Ioi z) ∩ cellsOf D.A)))
     {q₀ : (Z × OrdReal P) × ℝ}
     (hq₀ : q₀.1.2 ∈ spanned (Ici z)) (hq₀A : q₀.1.2 ∈ cellsOf D.A) (h1 : coords q₀.1.2 z < 1)
-    (hwA : catchProj' z q₀.1.2 ∈ cellsOf D.A)
+    (hwA : radProj' z q₀.1.2 ∈ cellsOf D.A)
     (hf : D.f q₀.1.1 z (j + 1) q₀.1.2 - D.f q₀.1.1 z j q₀.1.2 ≠ 0)
-    (hcd : (D.slice q₀.1.1).nu (catchProj' z q₀.1.2) * (1 - coords q₀.1.2 z) +
+    (hcd : (D.slice q₀.1.1).nu (radProj' z q₀.1.2) * (1 - coords q₀.1.2 z) +
       coords q₀.1.2 z ≠ 0)
-    (hd : (1 - (D.slice q₀.1.1).cw z q₀.1.2) * (D.g q₀.1.1 z (j + 1) (catchProj' z q₀.1.2) -
-      D.g q₀.1.1 z j (catchProj' z q₀.1.2)) + (D.slice q₀.1.1).cw z q₀.1.2 ≠ 0) :
+    (hd : (1 - (D.slice q₀.1.1).cw z q₀.1.2) * (D.g q₀.1.1 z (j + 1) (radProj' z q₀.1.2) -
+      D.g q₀.1.1 z j (radProj' z q₀.1.2)) + (D.slice q₀.1.1).cw z q₀.1.2 ≠ 0) :
     ContinuousWithinAt (D.mixF z j) (Ov Z (spanned (Ici z) ∩ cellsOf D.A)) q₀ := by
   set ζ₀ := q₀.1.1
-  set V := {x | coords x z < 1} ∩ catchProj' z ⁻¹' cellsOf D.A
+  set V := {x | coords x z < 1} ∩ radProj' z ⁻¹' cellsOf D.A
   have hV : IsOpen V :=
-    (continuousOn_catchProj' z).isOpen_inter_preimage (CutPair.isOpen_coords_lt z)
+    (continuousOn_radProj' z).isOpen_inter_preimage (CutPair.isOpen_coords_lt z)
       (isOpen_cellsOf D.isLowerSet_A)
   set S' := Ov Z (spanned (Ici z) ∩ cellsOf D.A ∩ V)
   have hS' : S' ∈ 𝓝[Ov Z (spanned (Ici z) ∩ cellsOf D.A)] q₀ := by
@@ -274,27 +274,27 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
     exact ⟨hq2, hq1⟩
   refine ContinuousWithinAt.mono_of_mem_nhdsWithin ?_ hS'
   have hS'sub : S' ⊆ Ov Z (spanned (Ici z) ∩ cellsOf D.A) := fun _ hq ↦ hq.1
-  have hw : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦ catchProj' z q.1.2) S' q₀ :=
-    (((continuousOn_catchProj' z).continuousAt ((CutPair.isOpen_coords_lt z).mem_nhds h1)).comp
+  have hw : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦ radProj' z q.1.2) S' q₀ :=
+    (((continuousOn_radProj' z).continuousAt ((CutPair.isOpen_coords_lt z).mem_nhds h1)).comp
       (f := fun q : (Z × OrdReal P) × ℝ ↦ q.1.2)
       (continuous_snd.comp continuous_fst).continuousAt).continuousWithinAt
-  have hpw : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦ (q.1.1, catchProj' z q.1.2))
+  have hpw : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦ (q.1.1, radProj' z q.1.2))
       S' q₀ := continuousWithinAt_fst.fst.prodMk hw
-  have hmaps : ∀ q ∈ S', catchProj' z q.1.2 ∈ spanned (Ioi z) ∩ cellsOf D.A :=
-    fun q hq ↦ ⟨CutPair.catchProj'_mem hq.1.1 hq.2.1, hq.2.2⟩
-  have hmaps' : ∀ q ∈ S', catchProj' z q.1.2 ∈ spanned (Ici z) ∩ cellsOf D.A :=
+  have hmaps : ∀ q ∈ S', radProj' z q.1.2 ∈ spanned (Ioi z) ∩ cellsOf D.A :=
+    fun q hq ↦ ⟨CutPair.radProj'_mem hq.1.1 hq.2.1, hq.2.2⟩
+  have hmaps' : ∀ q ∈ S', radProj' z q.1.2 ∈ spanned (Ici z) ∩ cellsOf D.A :=
     fun q hq ↦ ⟨spanned_mono (fun _ h ↦ le_of_lt h) (hmaps q hq).1, (hmaps q hq).2⟩
   have hq₀S : q₀ ∈ S' := ⟨⟨hq₀, hq₀A⟩, h1, hwA⟩
   have hfw : ∀ i, i < D.n z → ContinuousWithinAt
-      (fun q : (Z × OrdReal P) × ℝ ↦ D.f q.1.1 z i (catchProj' z q.1.2)) S' q₀ :=
+      (fun q : (Z × OrdReal P) × ℝ ↦ D.f q.1.1 z i (radProj' z q.1.2)) S' q₀ :=
     fun i hi ↦ ContinuousWithinAt.comp
-      (f := fun q : (Z × OrdReal P) × ℝ ↦ (q.1.1, catchProj' z q.1.2))
+      (f := fun q : (Z × OrdReal P) × ℝ ↦ (q.1.1, radProj' z q.1.2))
       (g := fun p : Z × OrdReal P ↦ D.f p.1 z i p.2)
       ((D.continuousOn_f z hz i hi) _ (hmaps' q₀ hq₀S)) hpw fun q hq ↦ hmaps' q hq
   have hgw : ∀ i, i < D.n z → ContinuousWithinAt
-      (fun q : (Z × OrdReal P) × ℝ ↦ D.g q.1.1 z i (catchProj' z q.1.2)) S' q₀ :=
+      (fun q : (Z × OrdReal P) × ℝ ↦ D.g q.1.1 z i (radProj' z q.1.2)) S' q₀ :=
     fun i hi ↦ ContinuousWithinAt.comp
-      (f := fun q : (Z × OrdReal P) × ℝ ↦ (q.1.1, catchProj' z q.1.2))
+      (f := fun q : (Z × OrdReal P) × ℝ ↦ (q.1.1, radProj' z q.1.2))
       (g := fun p : Z × OrdReal P ↦ D.g p.1 z i p.2)
       ((D.continuousOn_g z hz i hi) _ (hmaps' q₀ hq₀S).1) hpw fun q hq ↦ (hmaps' q hq).1
   have hfx : ∀ i, i < D.n z → ContinuousWithinAt
@@ -311,15 +311,15 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
     continuous_clamp01.continuousAt.comp_continuousWithinAt
       ((continuousWithinAt_snd.sub (hfx j (by omega))).div
         ((hfx (j + 1) hj).sub (hfx j (by omega))) hf)
-  have harg : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦ ((q.1.1, catchProj' z q.1.2),
-      D.f q.1.1 z j (catchProj' z q.1.2) + (D.slice q.1.1).sfun z j q.1.2 q.2 *
-        (D.f q.1.1 z (j + 1) (catchProj' z q.1.2) - D.f q.1.1 z j (catchProj' z q.1.2))))
+  have harg : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦ ((q.1.1, radProj' z q.1.2),
+      D.f q.1.1 z j (radProj' z q.1.2) + (D.slice q.1.1).sfun z j q.1.2 q.2 *
+        (D.f q.1.1 z (j + 1) (radProj' z q.1.2) - D.f q.1.1 z j (radProj' z q.1.2))))
       S' q₀ :=
     hpw.prodMk ((hfw j (by omega)).add (hs.mul ((hfw (j + 1) hj).sub (hfw j (by omega)))))
   have hGw : ContinuousWithinAt (fun q : (Z × OrdReal P) × ℝ ↦
-      (D.slice q.1.1).G (catchProj' z q.1.2)
-        (D.f q.1.1 z j (catchProj' z q.1.2) + (D.slice q.1.1).sfun z j q.1.2 q.2 *
-          (D.f q.1.1 z (j + 1) (catchProj' z q.1.2) - D.f q.1.1 z j (catchProj' z q.1.2))))
+      (D.slice q.1.1).G (radProj' z q.1.2)
+        (D.f q.1.1 z j (radProj' z q.1.2) + (D.slice q.1.1).sfun z j q.1.2 q.2 *
+          (D.f q.1.1 z (j + 1) (radProj' z q.1.2) - D.f q.1.1 z j (radProj' z q.1.2))))
       S' q₀ :=
     ContinuousWithinAt.comp (g := D.Gp) (hL _ (hmaps q₀ hq₀S)) harg fun q hq ↦ hmaps q hq
   exact ((hs.mul ha).add ((continuousWithinAt_const.sub ha).mul
@@ -374,12 +374,12 @@ lemma continuousWithinAt_termF_interior {z : P} (hz : z ∈ D.A) {j : ℕ} (hj :
   refine (D.continuousWithinAt_Δg hz hj hsub' hq₀).mul ?_
   have hs := D.continuousWithinAt_sfun hz hj hsub ⟨hq₀, hq₀A⟩ hf
   have hc : Continuous fun q : (Z × OrdReal P) × ℝ ↦ q.1.2 := continuous_snd.comp continuous_fst
-  by_cases hA : coords q₀.1.2 z < 1 ∧ catchProj' z q₀.1.2 ∈ cellsOf D.A
+  by_cases hA : coords q₀.1.2 z < 1 ∧ radProj' z q₀.1.2 ∈ cellsOf D.A
   · obtain ⟨h1, hwA⟩ := hA
-    have hwz := CutPair.lt_leastVertex_catchProj' hq₀ h1
+    have hwz := CutPair.lt_leastVertex_radProj' hq₀ h1
     have hg := (D.slice q₀.1.1).g_le hz (Nat.le_succ j) hj (CutPair.mem_spanned_Ici_of_lt hwz)
     have hd : (1 - (D.slice q₀.1.1).cw z q₀.1.2) * ((D.slice q₀.1.1).g z (j + 1)
-        (catchProj' z q₀.1.2) - (D.slice q₀.1.1).g z j (catchProj' z q₀.1.2)) +
+        (radProj' z q₀.1.2) - (D.slice q₀.1.1).g z j (radProj' z q₀.1.2)) +
         (D.slice q₀.1.1).cw z q₀.1.2 ≠ 0 := by
       have := mul_nonneg (sub_nonneg.2 ((D.slice q₀.1.1).cw_le_one h)) (sub_nonneg.2 hg)
       linarith [(D.slice q₀.1.1).cw_pos h]
@@ -394,7 +394,7 @@ lemma continuousWithinAt_termF_interior {z : P} (hz : z ∈ D.A) {j : ℕ} (hj :
       ((D.slice q₀.1.1).cw_den_pos h).ne' hd).mono hsub).congr_of_eventuallyEq hev
       ((D.slice q₀.1.1).lev_eq_mixF hq₀ h1 q₀.2)
   · -- at the vertex, or where the radial projection leaves the base
-    have hcase : coords q₀.1.2 z = 1 ∨ catchProj' z q₀.1.2 ∉ cellsOf D.A := by
+    have hcase : coords q₀.1.2 z = 1 ∨ radProj' z q₀.1.2 ∉ cellsOf D.A := by
       by_cases h1 : coords q₀.1.2 z < 1
       · exact Or.inr fun hw ↦ hA ⟨h1, hw⟩
       · exact Or.inl (le_antisymm (CutPair.coords_le_one _ _) (not_lt.1 h1))
@@ -483,14 +483,14 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
   · have hgpos := lt_of_le_of_ne hgle hdeg
     have hfpos : (D.slice q₀.1.1).f z j q₀.1.2 < (D.slice q₀.1.1).f z (j + 1) q₀.1.2 :=
       lt_of_le_of_ne hfle fun he ↦ hdeg (((D.slice q₀.1.1).f_eq_iff_g_eq hz hj hq₀ hA).1 he)
-    have hw₀ := CutPair.catchProj'_of_mem_Ioi h
+    have hw₀ := CutPair.radProj'_of_mem_Ioi h
     have h1 : coords q₀.1.2 z < 1 := by rw [h0]; exact zero_lt_one
     have hc0 : (D.slice q₀.1.1).cw z q₀.1.2 = 0 := by rw [CutPair.cw, h0, zero_div]
-    have hcd : (D.slice q₀.1.1).nu (catchProj' z q₀.1.2) * (1 - coords q₀.1.2 z) +
+    have hcd : (D.slice q₀.1.1).nu (radProj' z q₀.1.2) * (1 - coords q₀.1.2 z) +
         coords q₀.1.2 z ≠ 0 := by
       rw [hw₀, h0, sub_zero, mul_one, add_zero]; exact ((D.slice q₀.1.1).nu_pos hA).ne'
     have hd : (1 - (D.slice q₀.1.1).cw z q₀.1.2) * ((D.slice q₀.1.1).g z (j + 1)
-        (catchProj' z q₀.1.2) - (D.slice q₀.1.1).g z j (catchProj' z q₀.1.2)) +
+        (radProj' z q₀.1.2) - (D.slice q₀.1.1).g z j (radProj' z q₀.1.2)) +
         (D.slice q₀.1.1).cw z q₀.1.2 ≠ 0 := by
       rw [hw₀, hc0]; simp only [sub_zero, one_mul, add_zero]; exact (sub_pos.2 hgpos).ne'
     have hmix := (D.continuousWithinAt_mixF hz hj hL hq₀ hA h1 (hw₀.symm ▸ hA)
