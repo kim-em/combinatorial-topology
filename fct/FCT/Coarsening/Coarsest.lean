@@ -32,8 +32,9 @@ is levelwise and the size is the total number of strata (**`exists_isCoarsest_pi
 
 Thm 5.2.23 for `n`-meshes needs that the refining meshes of a tame stratification are closed
 under mesh joins (Key Lemma 5.2.13).  Here that is a hypothesis.  The join of two 1-mesh bundles
-is a family of 1-meshes with the joined stratification (`MeshJoin.T_eq_iff_family`), but its
-constructibility and the tower recursion are not yet proved.
+is a family of 1-meshes with the joined stratification (`MeshJoin.T_eq_iff_family`), and a 1-mesh
+bundle over a unibranch base join (`MeshJoin.isBundle_family`), but the tower recursion is not yet
+proved.
 -/
 
 @[expose] public section

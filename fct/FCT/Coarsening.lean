@@ -3,6 +3,7 @@ module
 public import FCT.Coarsening.Join
 public import FCT.Coarsening.JoinFamily
 public import FCT.Coarsening.JoinMesh
+public import FCT.Coarsening.JoinBundle
 public import FCT.Coarsening.Coarsest
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
