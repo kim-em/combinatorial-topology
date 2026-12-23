@@ -17,5 +17,6 @@ public import FCT.ManifoldDiagram.StarFibre
 public import FCT.ManifoldDiagram.StarTower
 public import FCT.ManifoldDiagram.ConeModel
 public import FCT.ManifoldDiagram.RealVertex
+public import FCT.ManifoldDiagram.CubeCone
 
 /-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
