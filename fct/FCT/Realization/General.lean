@@ -1094,3 +1094,59 @@ def etrsCMshGenAuxIso : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B
       (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
 
 end FCT.Mesh
+
+/-! ### Over the realization of the base, and over the point -/
+
+namespace FCT.Mesh
+
+open FCT.Truss FCT.Truss.Bundle
+
+universe u v w
+
+/-- A cellular model is a partial cellular model by all cells. -/
+def CellModel.toPCell {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I} {P : Type w}
+    [PartialOrder P] (M : CellModel τ P) : PCellModel τ P (range (OrderHom.id : P →o P)) where
+  φ := M.φ
+  isEmbedding := M.φ.isEmbedding
+  range_eq := by
+    rw [M.φ.range_coe, show range (OrderHom.id : P →o P) = univ from range_id, cellsOf_univ]
+  ι := M.ι
+  injOn := M.injective.injOn
+  label := M.label
+
+/-- **The mesh bundle realization of a general truss tower** over a finite poset `B`, over `|Δ B|`
+stratified by dual cells (DD Constr 4.2.69, 4.2.71). -/
+def CMshGenOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B] (T : Truss.Tower n B) :
+    MeshTower n (OrdReal.leastVertex : OrdReal B → B) :=
+  CMshGenAux T OrderHom.id OrderHom.id (fun _ ↦ rfl) (CellModel.ordReal B).toPCell
+
+theorem hasFund_CMshGenOver {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B]
+    (T : Truss.Tower n B) : (CMshGenOver T).HasFund :=
+  hasFund_CMshGenAux T _ _ _ _
+
+/-- **`ETrs (CMsh T) ≅ T`** for general truss towers over a finite poset, realized over `|Δ B|`
+(DD Obs 4.2.74). -/
+def etrsCMshGenOverIso {n : ℕ} {B : PartOrd.{w}} [Fintype B] [DecidableEq B]
+    (T : Truss.Tower n B) :
+    Tower.Iso (ETrsGen (CMshGenOver T) (hasFund_CMshGenOver T)) T
+      (baseIso (r := OrderHom.id) (fun _ ↦ rfl) (CellModel.ordReal B).toPCell) :=
+  etrsCMshGenAuxIso T _ _ _ _
+
+/-- **The mesh realization `CMsh`** of a general `n`-truss (DD Constr 4.2.52): an `n`-mesh with
+simplexwise linear heights, open where the truss is open. -/
+def CMshGen {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) : NMesh n :=
+  CMshGenAux (B := PartOrd.of PUnit.{1}) T OrderHom.id OrderHom.id (fun _ ↦ rfl)
+    pointModel.{0, 0, 0}.toPCell
+
+theorem hasFund_CMshGen {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) :
+    (CMshGen T).HasFund :=
+  hasFund_CMshGenAux (B := PartOrd.of PUnit.{1}) T _ _ _ _
+
+/-- **`ETrs (CMsh T) ≅ T`** for general `n`-trusses (DD Obs 4.2.62). -/
+def etrsCMshGenIso {n : ℕ} (T : Truss.Tower n (PartOrd.of PUnit.{1})) :
+    Tower.Iso (ETrsGen (CMshGen T) (hasFund_CMshGen T)) T
+      (baseIso (B := PartOrd.of PUnit.{1}) (r := OrderHom.id) (fun _ ↦ rfl)
+        pointModel.{0, 0, 0}.toPCell) :=
+  etrsCMshGenAuxIso (B := PartOrd.of PUnit.{1}) T _ _ _ _
+
+end FCT.Mesh
