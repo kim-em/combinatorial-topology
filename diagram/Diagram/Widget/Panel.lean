@@ -84,8 +84,9 @@ structure SuggestParams where
 structure Candidate where
   action : EditAction
   result : CheckResult
-  /-- The same step in the conventional block grammar (`EditAction.toBlockStep`), if it has one
-  (and is not `close`, which a block already ends with). -/
+  /-- The same step in the conventional block grammar (`EditAction.toBlockStep`; over an action,
+  `actionBlockStep?`, checked as a step of the enclosing block), if it has one (and is not
+  `close`, which a block already ends with). -/
   block? : Option String := none
   deriving ToJson, FromJson
 
@@ -149,6 +150,12 @@ def blockStepOf (a : EditAction) (mode : String) (rules : Array String) : Except
     .error "the block already ends with `close`; delete the marker line to finish"
   else a.toBlockStep mode rules
 
+/-- The header of the conventional block whose step is the marker, read from the server's copy
+of the document and parsed (`blockHeader?`, `parseBlockHeader`). -/
+def blockHeaderOf (text : FileMap) (marker : Lsp.Range) : MetaM (Option (Ident × Array Term)) := do
+  let some hdr := blockHeader? text marker | return none
+  return (parseBlockHeader (← getEnv) hdr).toOption
+
 @[server_rpc_method]
 def rpcScene (p : SceneParams) : RequestM (RequestTask Scene) := RequestM.asTask do
   checkProtocol p.protocol
@@ -181,8 +188,16 @@ def rpcSuggest (p : SuggestParams) : RequestM (RequestTask SuggestResponse) := R
     let key := s!"{doc.meta.uri}@{doc.meta.version}@{p.marker.start.line}:{p.marker.start.character}#{p.goalIndex}"
     let cs ← suggestFor g rules nMarker p.selection (cacheKey? := some key)
     let mode ← goalMode g
-    return { candidates := cs.map fun (a, r) =>
-      { action := a, result := r, block? := blockStepOf a mode rules |>.toOption } }
+    -- over an action, each block step is checked as a step of the enclosing block
+    let blocks ← if mode == "action" then
+        match ← blockHeaderOf doc.meta.text p.marker with
+        | none => pure (cs.map fun _ => none)
+        | some hdr =>
+          cs.mapM fun (a, r) =>
+            if a.kind == "close" then pure none else actionBlockStep? g hdr rules a r
+      else pure (cs.map fun (a, _) => blockStepOf a mode rules |>.toOption)
+    return { candidates := (cs.zip blocks).map fun ((a, r), b) =>
+      { action := a, result := r, block? := b } }
 
 @[server_rpc_method]
 def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := RequestM.asTask do
@@ -195,15 +210,26 @@ def rpcPrepareEdit (p : EditParams) : RequestM (RequestTask PlannedEdit) := Requ
   let r ← withGoal p.goals p.goalIndex p.marker fun g rules _ => do
     let fp ← goalFingerprint g
     if fp != p.fingerprint then return .error "the goal changed since the scene was computed"
-    -- the block step lowers to the checked tactic line (`Diagram.Tactic.Block`)
-    let step : Option String ← if block then
-        match blockStepOf p.action (← goalMode g) rules with
+    let mode ← goalMode g
+    if block && p.action.kind == "close" then
+      return Except.error "the block already ends with `close`; delete the marker line to finish"
+    -- a monoidal block step lowers to the checked tactic line (`Diagram.Tactic.Block`)
+    let step : Option String ← if block && mode != "action" then
+        match blockStepOf p.action mode rules with
         | .ok t => pure (some t)
         | .error e => return Except.error e
       else pure none
     match ← planAction g rules p.action with
     | .error e => return Except.error e
-    | .ok res => return Except.ok (step.getD res.tactic)
+    | .ok res =>
+      unless block && mode == "action" do return Except.ok (step.getD res.tactic)
+      -- over an action the block step itself is run as a step of the enclosing block
+      let some hdr ← blockHeaderOf doc.meta.text p.marker
+        | return Except.error "the marker is not a step of a conventional block"
+      match ← actionBlockStep? g hdr rules p.action res with
+      | some t => return Except.ok t
+      | none => return Except.error s!"`{res.tactic}` has no step in the conventional block \
+          grammar here; use the tactic line outside the block"
   match r with
   | .error e => reject e
   | .ok text =>

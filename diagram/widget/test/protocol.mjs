@@ -226,6 +226,65 @@ async function blockR3(lean) {
   await checkReplay(lean, doc, 'BlockR3')
 }
 
+async function blockR4(lean) {
+  console.log('R4 as conventional blocks in action mode (action block steps)')
+  const doc = new Doc(lean, join(here, 'fixtures', 'BlockR4.lean'))
+  await doc.open()
+  const dropMarker = async () => {
+    await doc.setText(doc.text.replace(/\n *diagram\? \[[^\n]*/, ''))
+  }
+  // one_smul: the marker inside an action block offers action-mode block steps
+  const p0 = await doc.panelAt('diagram?')
+  assert.equal(p0.block, true, 'the marker inside the block says so')
+  const s0 = await doc.scene(p0)
+  assert.equal(s0.goals[0].mode, 'action')
+  const r = await doc.call(p0.pos, NS + 'rpcSuggest', {
+    protocol: P, goals: p0.goals, marker: p0.marker, goalIndex: 0, fingerprint: s0.goals[0].fingerprint,
+    selection: { side: 'lhs', layers: [1, 2] },
+  })
+  const blocks = r.candidates.map(c => c.block).filter(b => b !== undefined && b !== null)
+  assert.deepEqual(blocks, ['lhs collect scalars'], JSON.stringify(r.candidates.map(c => [c.result.tactic, c.block])))
+  // `close` and a move whose tactic line does not check are refused as block steps
+  const base = { protocol: P, docVersion: s0.docVersion, goals: p0.goals, marker: p0.marker, goalIndex: 0,
+                 fingerprint: s0.goals[0].fingerprint, block: true }
+  await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
+    ...base, action: { kind: 'close', side: 'lhs', i: 0, j: 0, rule: 0, symm: false } }), '`close` as a block step')
+  await expectReject(doc.call(p0.pos, NS + 'rpcPrepareEdit', {
+    ...base, action: { kind: 'exchange', side: 'lhs', i: 1, j: 1, rule: 0, symm: false } }), 'an exchange of dependent layers')
+  log('✓ lhs layers 1..2 offer the block step', blocks[0])
+  await doc.step(['lhs', 1, 2], 'lhs collect scalars', true)
+  await doc.step({ side: 'lhs', layers: [1, 2], scalar: 1 }, 'lhs apply (IsMonHom.one_hom f) under action', true)
+  await doc.step(['lhs', 1, 2], 'lhs apply (ModObj.one_smul M)', true)
+  await dropMarker()
+  // mul_smul
+  await doc.step(['rhs', 3, 3], 'rhs exchange f past (A ⊴ₗ γ)', true)
+  await doc.step(['rhs', 4, 5], 'rhs apply (ModObj.assoc_flip M)', true)
+  await doc.step(['lhs', 1, 2], 'lhs collect scalars', true)
+  await doc.step({ side: 'lhs', layers: [1, 2], scalar: 1 }, 'lhs apply (IsMonHom.mul_hom f) under action', true)
+  await doc.step({ side: 'lhs', layers: [1], scalar: 1 }, 'lhs exchange under action', true)
+  await dropMarker()
+  // scalarRestriction_hom, under the pending instances
+  await doc.step(['rhs', 1, 1], 'rhs exchange f past (A ⊴ₗ g)', true)
+  await doc.step(['rhs', 2, 3], 'rhs apply ← (IsModHom.smul_hom (A := B) (f := g))', true)
+  await dropMarker()
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  assert.ok(!/ at \d/.test(doc.text.split('theorem one_smul')[1]), 'no positional ranges in the script')
+  await checkReplay(lean, doc, 'BlockR4')
+  // the demo file: the marker before the first step of `mul_smul`'s block offers its block step
+  const demo = new Doc(lean, join(pkg, 'Tests', 'Demos', 'EditBlockR4.lean'))
+  await demo.open()
+  assert.deepEqual(lean.errors(demo.uri), [], 'EditBlockR4 elaborates')
+  const pd = await demo.panelAt('diagram? [ModObj')
+  assert.equal(pd.block, true)
+  const sd = await demo.scene(pd)
+  const rd = await demo.call(pd.pos, NS + 'rpcSuggest', {
+    protocol: P, goals: pd.goals, marker: pd.marker, goalIndex: 0, fingerprint: sd.goals[0].fingerprint,
+    selection: { side: 'rhs', layers: [3] },
+  })
+  assert.deepEqual(rd.candidates.map(c => c.block), ['rhs exchange f past (A ⊴ₗ γ)'])
+  log('✓ EditBlockR4: rhs layer 3 offers the block step', rd.candidates[0].block)
+}
+
 async function reader(lean) {
   console.log('Reading existing proofs (verbatim Mathlib source, read-only)')
   // R1: the calc chain of braiding_leftUnitor_aux₂
@@ -707,7 +766,7 @@ try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
-  const parts = { r3, r4, r1, r3p, blockR3, demos, reader, replace, view, iedit, imoves, ismooth }
+  const parts = { r3, r4, r1, r3p, blockR3, blockR4, demos, reader, replace, view, iedit, imoves, ismooth }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {

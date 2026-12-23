@@ -341,6 +341,59 @@ async function main() {
     assert.ok(replayB.endsWith(br3.text.split('\n').filter(l => !l.includes('-- editor only')).join('\n')))
     log('✓ clicking "Insert step" produced exactly Tests/Widget/ReplayBlockR3.lean')
 
+    // ---- R4 rebuilt from markers inside action blocks: action-mode block steps ----
+    console.log('R4 as conventional blocks in action mode (block steps)')
+    const br4 = await startDoc(join(here, 'fixtures', 'BlockR4.lean'))
+    /** The goal is coherent: delete the first marker line, move to the next marker. */
+    const nextBlock = async () => {
+      await ed.setText(br4.uri, br4.text.replace(/\n *diagram\? \[[^\n]*/, ''))
+      if (br4.text.includes('diagram?')) await show(br4, 'diagram?')
+    }
+    const selectScalar = async (k, i, j) => {
+      await nodeIn(`lhs-scalar-${k}`, j).waitFor({ timeout: 120000 })
+      await nodeIn(`lhs-scalar-${k}`, i).click()
+      if (j !== i) await nodeIn(`lhs-scalar-${k}`, j).click({ modifiers: ['Shift'] })
+      await waitForText(panel, `Selected lhs scalar ${k} layers ${i}..${j}`)
+    }
+    // one_smul
+    await node('lhs', 3).waitFor({ timeout: 180000 })
+    await select('lhs', 1, 2)
+    await panel.locator('[data-testid=block-note]').waitFor({ timeout: 120000 })
+    assert.equal(await panel.locator('ul.diagram-candidates button:not([data-block])').count(), 0,
+      'inside an action block every Insert button inserts a block step')
+    await accept(br4, 'lhs collect scalars', 'block')
+    await selectScalar(1, 1, 2)
+    await accept(br4, 'lhs apply (IsMonHom.one_hom f) under action', 'block')
+    await select('lhs', 1, 2)
+    await accept(br4, 'lhs apply (ModObj.one_smul M)', 'block')
+    await nextBlock()
+    // mul_smul
+    await node('rhs', 5).waitFor({ timeout: 180000 })
+    await select('rhs', 3, 3)
+    await accept(br4, 'rhs exchange f past (A ⊴ₗ γ)', 'block')
+    await select('rhs', 4, 5)
+    await accept(br4, 'rhs apply (ModObj.assoc_flip M)', 'block')
+    await select('lhs', 1, 2)
+    await accept(br4, 'lhs collect scalars', 'block')
+    await selectScalar(1, 1, 2)
+    await accept(br4, 'lhs apply (IsMonHom.mul_hom f) under action', 'block')
+    await selectScalar(1, 1, 1)
+    await accept(br4, 'lhs exchange under action', 'block')
+    await page.screenshot({ path: join(outDir, 'block-r4.png'), fullPage: true })
+    await nextBlock()
+    // scalarRestriction_hom, under the pending instances
+    await waitForText(panel, 'A ⊴ₗ g')
+    await select('rhs', 1, 1)
+    await accept(br4, 'rhs exchange f past (A ⊴ₗ g)', 'block')
+    await select('rhs', 2, 3)
+    await accept(br4, 'rhs apply ← (IsModHom.smul_hom (A := B) (f := g))', 'block')
+    await nextBlock()
+    await ed.settle(br4.uri)
+    assert.deepEqual(lean.errors(br4.uri), [])
+    const replayB4 = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayBlockR4.lean'), 'utf8')
+    assert.ok(replayB4.endsWith(br4.text.split('\n').filter(l => !l.includes('-- editor only')).join('\n')))
+    log('✓ R4 rebuilt from the panel alone in action blocks: exactly Tests/Widget/ReplayBlockR4.lean')
+
     // ---- R4 and R1: rendering ----
     console.log('R4 / R1 rendering in the real InfoView')
     const r4 = await startDoc(join(here, 'fixtures', 'R4.lean'))

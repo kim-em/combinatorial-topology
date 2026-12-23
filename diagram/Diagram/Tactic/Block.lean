@@ -621,17 +621,23 @@ def resolveSelA (cx : Ctx) (C : Expr) (rhs : Bool) (s : TSyntax `diagConvSel) :
       st.restore
       if ok then ranges := ranges.push (a + 1, a + ps.length)
     let show_ := ranges.toList.map fun (a, b) => if a == b then s!"{a}" else s!"{a}..{b}"
-    match k, ranges.toList with
-    | none, [r] => return r
-    | none, [] => fail "select/no-match" m!"pattern {t} does not occur on {sideName rhs}"
-    | none, rs => fail "select/ambiguous" m!"pattern {t} matches {rs.length} times (layers \
-        {", ".intercalate show_}); add #k to choose"
-    | some k, rs =>
-      match rs[k.getNat - 1]? with
-      | some r => if k.getNat ≥ 1 then return r else
-          fail "select/out-of-range" m!"pattern {t} has no match #{k.getNat}"
-      | none => fail "select/out-of-range" m!"pattern {t} has no match #{k.getNat} \
-          ({rs.length} matches on {sideName rhs})"
+    let r ← match k, ranges.toList with
+      | none, [r] => pure r
+      | none, [] => fail "select/no-match" m!"pattern {t} does not occur on {sideName rhs}"
+      | none, rs => fail "select/ambiguous" m!"pattern {t} matches {rs.length} times (layers \
+          {", ".intercalate show_}); add #k to choose"
+      | some k, rs =>
+        match rs[k.getNat - 1]? with
+        | some r => if k.getNat ≥ 1 then pure r else
+            fail "select/out-of-range" m!"pattern {t} has no match #{k.getNat}"
+        | none => fail "select/out-of-range" m!"pattern {t} has no match #{k.getNat} \
+            ({rs.length} matches on {sideName rhs})"
+    -- the chosen match fixes the pattern's metavariables (so `(A ⊴ₗ γ)` leaves no instance of
+    -- `γ` pending)
+    for (q, d) in ps.zip (List.range ps.length) do
+      if let some ℓ := ls[r.1 - 1 + d]? then
+        discard <| try isDefEq (← ℓ.toExpr) q catch _ => pure false
+    return r
   | _ => throwUnsupportedSyntax
 
 /-- Run the move `move` (on the side expression) and replace the side. -/
@@ -921,17 +927,126 @@ def builtinSteps : List SyntaxNodeKind :=
   [``convSelect, ``convApply, ``convExchange, ``convSlide, ``convExchangePast, ``convCollect,
    ``convApplyUnder, ``convExchangeUnder, ``convClose, ``convNormalize, ``convDecide, ``convVia]
 
+/-- The template and context of a block header `diagram conventional using t args…`. -/
+def blockCtx (t : Ident) (args : Array Term) : TacticM Ctx := do
+  let env ← getEnv
+  let some T := resolveTemplate? env (← getCurrNamespace) (← getOpenDecls) t.getId
+    | throwErrorAt t "diagram [select/no-match]: `{t.getId}` is not a registered template"
+  unless T.mode == .conventional do
+    throwErrorAt t "diagram [unsupported/internal]: `{T.name}` is an internal template; use \
+      `diagram internal using`"
+  return { T, args }
+
+/-- Elaborate one step `st` of a block on the main goal, given the selection so far; returns the
+selection after it.  `isLast` says whether `st` is the block's last step (`close`, `decide` and
+`normalize p` without a side must be).  The diagram editor runs a single candidate step through
+this function to check it (`Diagram.Widget`, the marker inside a block).  `C?` is the acting
+category of an action block (`actingCat?` on the block's goal). -/
+def evalStep (cx : Ctx) (C? : Option Expr) (sel : Selection) (st : TSyntax `diagramConvStep)
+    (isLast : Bool) : TacticM Selection := withRef st do
+  let k := st.raw.getKind
+  unless builtinSteps.contains k do
+    if (tacticElabAttribute.getEntries (← getEnv) k).isEmpty then throwUnsupportedSyntax
+    let gs ← getGoals
+    evalTactic st
+    unless (← getGoals) == gs do
+      throwError "diagram [unsupported/syntax]: an extension step must leave the goal unchanged"
+    return sel
+  let side? : Option (TSyntax ``diagSide) :=
+    if st.raw[0].getNumArgs == 0 then none else some ⟨st.raw[0][0]⟩
+  let optSel (n : Syntax) : Option (TSyntax `diagConvSel) :=
+    if n.getNumArgs == 0 then none else some ⟨n[1]⟩
+  let rhs := sideOf side?
+  if k == ``convDecide then
+    unless isLast do
+      throwError "diagram [unsupported/open-block]: `decide` closes the goal, so it must be \
+        the last step"
+    runConvDecide st.raw[1] C?.isSome
+    return none
+  if k == ``convVia then
+    runVia rhs ⟨st.raw[3]⟩ C?.isSome
+    return none
+  if k == ``convNormalize then
+    let p ← convProfile st.raw[2]
+    checkProfileFits st.raw[2] p C?.isSome
+    if side?.isNone then
+      unless isLast do
+        throwError "diagram [unsupported/open-block]: `normalize {p.name}` without a side \
+          closes the goal, so it must be the last step"
+      runNormalizeClose st.raw[2] p
+    else
+      if let some C := C? then runNormalizeSideA C rhs
+      else runNormalizeSide st.raw[2] p rhs
+    return none
+  if k == ``convApplyUnder || k == ``convExchangeUnder || k == ``convExchangePast ||
+      k == ``convCollect then
+    let some C := C? | actionOnly <|
+      if k == ``convApplyUnder then "apply … under action"
+      else if k == ``convExchangeUnder then "exchange under action"
+      else if k == ``convExchangePast then "exchange … past" else "collect scalars"
+    if k == ``convApplyUnder then
+      runApplyUnder cx C rhs (st.raw[2].getNumArgs != 0) ⟨st.raw[3]⟩ (optSel st.raw[6])
+    else if k == ``convExchangeUnder then
+      runExchangeUnder cx C rhs (optSel st.raw[4])
+    else if k == ``convExchangePast then
+      let ids : Array Ident := st.raw[2].getArgs.map (⟨·⟩)
+      unless ids.size ≥ 2 && ids.back!.getId == `past do
+        throwErrorAt st "diagram [unsupported/syntax]: expected `exchange f… past s`"
+      runExchangePast cx C rhs ids.pop ⟨st.raw[3]⟩
+    else
+      runCollect cx C rhs (optSel st.raw[3])
+    return none
+  match C? with
+  | some C =>
+    match st with
+    | `(diagramConvStep| $[$side]? select $s) =>
+      let rhs := sideOf side
+      let (i, j) ← withMainContext (resolveSelA cx C rhs s)
+      pure (some (rhs, i, j))
+    | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[#$k]? $[at $s]?) =>
+      if let some k := k then
+        throwErrorAt k "diagram [unsupported/occurrence]: `#k` is not supported in action mode; use a pattern selector `at (t) #k`"
+      runApplyA cx C sel (sideOf side) rev.isSome r s
+      pure none
+    | `(diagramConvStep| $[$side]? exchange $[at $s]?) =>
+      runExchangeA cx C sel (sideOf side) s
+      pure none
+    | `(diagramConvStep| $[$_side]? slide $_fs* at $_s) =>
+      fail "unsupported/slide" m!"`slide` is not supported in action mode yet"
+    | `(diagramConvStep| close) =>
+      unless isLast do
+        throwError "diagram [unsupported/open-block]: `close` must be the last step"
+      runCloseA
+      pure none
+    | _ => throwUnsupportedSyntax
+  | none =>
+    match st with
+    | `(diagramConvStep| $[$side]? select $s) =>
+      let rhs := sideOf side
+      let (i, j) ← withMainContext (resolveSel cx rhs s)
+      pure (some (rhs, i, j))
+    | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[#$k]? $[at $s]?) =>
+      runApply cx sel (sideOf side) rev.isSome r k s
+      pure none
+    | `(diagramConvStep| $[$side]? exchange $[at $s]?) =>
+      runExchange cx sel (sideOf side) s
+      pure none
+    | `(diagramConvStep| $[$side]? slide $fs* at $s) =>
+      runSlide cx (sideOf side) fs s
+      pure none
+    | `(diagramConvStep| close) =>
+      unless isLast do
+        throwError "diagram [unsupported/open-block]: `close` must be the last step"
+      runClose
+      pure none
+    | _ => throwUnsupportedSyntax
+
 /-- Elaborate a conventional block. -/
 @[tactic diagramConventional] def evalDiagramConventional : Tactic := fun stx => withMainContext do
     let t : Ident := ⟨stx[3]⟩
     let args : Array Term := stx[4].getArgs.map (⟨·⟩)
     let steps : Array (TSyntax `diagramConvStep) := stx[5].getArgs.map (⟨·⟩)
-    let env ← getEnv
-    let some T := resolveTemplate? env (← getCurrNamespace) (← getOpenDecls) t.getId
-      | throwErrorAt t "diagram [select/no-match]: `{t.getId}` is not a registered template"
-    unless T.mode == .conventional do
-      throwErrorAt t "diagram [unsupported/internal]: `{T.name}` is an internal template; use \
-        `diagram internal using`"
+    let cx ← blockCtx t args
     let g ← getMainGoal
     let ty ← instantiateMVars (← g.getType)
     let isHomEq ← do
@@ -944,7 +1059,6 @@ def builtinSteps : List SyntaxNodeKind :=
       let ms ← getMVars ty
       throwError "diagram [goal/mvars]: the goal contains unassigned metavariables: \
         {ms.map Expr.mvar}"
-    let cx : Ctx := { T, args }
     let some last := steps.back? | throwUnsupportedSyntax
     let isNormClose (st : TSyntax `diagramConvStep) : Bool :=
       (st.raw.getKind == ``convNormalize && st.raw[0].getNumArgs == 0) ||
@@ -955,102 +1069,6 @@ def builtinSteps : List SyntaxNodeKind :=
     let mut sel : Selection := none
     let C? ← actingCat?
     for st in steps do
-      sel ← withRef st do
-        let k := st.raw.getKind
-        unless builtinSteps.contains k do
-          if (tacticElabAttribute.getEntries (← getEnv) k).isEmpty then throwUnsupportedSyntax
-          let gs ← getGoals
-          evalTactic st
-          unless (← getGoals) == gs do
-            throwError "diagram [unsupported/syntax]: an extension step must leave the goal unchanged"
-          return sel
-        let side? : Option (TSyntax ``diagSide) :=
-          if st.raw[0].getNumArgs == 0 then none else some ⟨st.raw[0][0]⟩
-        let optSel (n : Syntax) : Option (TSyntax `diagConvSel) :=
-          if n.getNumArgs == 0 then none else some ⟨n[1]⟩
-        let rhs := sideOf side?
-        if k == ``convDecide then
-          unless st == last do
-            throwError "diagram [unsupported/open-block]: `decide` closes the goal, so it must be \
-              the last step"
-          runConvDecide st.raw[1] C?.isSome
-          return none
-        if k == ``convVia then
-          runVia rhs ⟨st.raw[3]⟩ C?.isSome
-          return none
-        if k == ``convNormalize then
-          let p ← convProfile st.raw[2]
-          checkProfileFits st.raw[2] p C?.isSome
-          if side?.isNone then
-            unless st == last do
-              throwError "diagram [unsupported/open-block]: `normalize {p.name}` without a side \
-                closes the goal, so it must be the last step"
-            runNormalizeClose st.raw[2] p
-          else
-            if let some C := C? then runNormalizeSideA C rhs
-            else runNormalizeSide st.raw[2] p rhs
-          return none
-        if k == ``convApplyUnder || k == ``convExchangeUnder || k == ``convExchangePast ||
-            k == ``convCollect then
-          let some C := C? | actionOnly <|
-            if k == ``convApplyUnder then "apply … under action"
-            else if k == ``convExchangeUnder then "exchange under action"
-            else if k == ``convExchangePast then "exchange … past" else "collect scalars"
-          if k == ``convApplyUnder then
-            runApplyUnder cx C rhs (st.raw[2].getNumArgs != 0) ⟨st.raw[3]⟩ (optSel st.raw[6])
-          else if k == ``convExchangeUnder then
-            runExchangeUnder cx C rhs (optSel st.raw[4])
-          else if k == ``convExchangePast then
-            let ids : Array Ident := st.raw[2].getArgs.map (⟨·⟩)
-            unless ids.size ≥ 2 && ids.back!.getId == `past do
-              throwErrorAt st "diagram [unsupported/syntax]: expected `exchange f… past s`"
-            runExchangePast cx C rhs ids.pop ⟨st.raw[3]⟩
-          else
-            runCollect cx C rhs (optSel st.raw[3])
-          return none
-        match C? with
-        | some C =>
-          match st with
-          | `(diagramConvStep| $[$side]? select $s) =>
-            let rhs := sideOf side
-            let (i, j) ← withMainContext (resolveSelA cx C rhs s)
-            pure (some (rhs, i, j))
-          | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[#$k]? $[at $s]?) =>
-            if let some k := k then
-              throwErrorAt k "diagram [unsupported/occurrence]: `#k` is not supported in action mode; use a pattern selector `at (t) #k`"
-            runApplyA cx C sel (sideOf side) rev.isSome r s
-            pure none
-          | `(diagramConvStep| $[$side]? exchange $[at $s]?) =>
-            runExchangeA cx C sel (sideOf side) s
-            pure none
-          | `(diagramConvStep| $[$_side]? slide $_fs* at $_s) =>
-            fail "unsupported/slide" m!"`slide` is not supported in action mode yet"
-          | `(diagramConvStep| close) =>
-            unless st == last do
-              throwError "diagram [unsupported/open-block]: `close` must be the last step"
-            runCloseA
-            pure none
-          | _ => throwUnsupportedSyntax
-        | none =>
-          match st with
-          | `(diagramConvStep| $[$side]? select $s) =>
-            let rhs := sideOf side
-            let (i, j) ← withMainContext (resolveSel cx rhs s)
-            pure (some (rhs, i, j))
-          | `(diagramConvStep| $[$side]? apply $[←%$rev]? $r $[#$k]? $[at $s]?) =>
-            runApply cx sel (sideOf side) rev.isSome r k s
-            pure none
-          | `(diagramConvStep| $[$side]? exchange $[at $s]?) =>
-            runExchange cx sel (sideOf side) s
-            pure none
-          | `(diagramConvStep| $[$side]? slide $fs* at $s) =>
-            runSlide cx (sideOf side) fs s
-            pure none
-          | `(diagramConvStep| close) =>
-            unless st == last do
-              throwError "diagram [unsupported/open-block]: `close` must be the last step"
-            runClose
-            pure none
-          | _ => throwUnsupportedSyntax
+      sel ← evalStep cx C? sel st (st == last)
 
 end Diagram.Tactic.Block

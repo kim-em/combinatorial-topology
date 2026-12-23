@@ -32,8 +32,9 @@ Rules are not sent by the client either: the action carries an *index* into the 
    template registry, `Diagram.Tactic.Template`), named as it resolves in the goal's scope.
 
 Which entries are *offered* for a selection is decided by the palette: for a range of layers of a
-monoidal side, T0's `paletteRuleTexts` (laws checked by actually rewriting); otherwise laws whose
-index keys occur in the selection.  Every candidate is still elaborated here before it is shown.
+monoidal or action side, T0's `paletteRuleTexts` (laws checked by actually rewriting, over an
+action by the action reifier's `rwA`); inside a scalar `φ ⊵ₗ d`, T0's `lawsAt` on `φ`; otherwise
+laws whose index keys occur in the selection.  Every candidate is still elaborated here before it is shown.
 
 ## Vocabulary (`EditAction.kind`)
 
@@ -80,7 +81,9 @@ a script that needs them keeps the tactic-line form.
 block's current goal, and the panel's Insert button then writes `toBlockStep`'s line (each
 candidate carries it as `Candidate.block?`).  The step is checked as its tactic line, which is
 what the block lowers it to.  `close` has no block step there: the block already ends with it,
-so the user deletes the marker line to finish.
+so the user deletes the marker line to finish.  In an action block the block step is instead
+found among several renderings of the move, each run as a step of the block itself
+(`actionBlockStep?`, "Block steps over an action" below).
 
 Everything in this file is independent of the RPC layer so it can be tested headlessly.
 -/
@@ -325,6 +328,28 @@ def paletteEntries (g : MVarId) (rhs : Bool) (i j : Nat) (table : Array String) 
   let texts ← try paletteRuleTexts g rhs i j catch _ => pure #[]
   return texts.filterMap fun (t, symm) => (table.idxOf? t).map (·, symm)
 
+/-- The `C`-morphism `φ` of the scalar layer `k` (1-based) `φ ⊵ₗ d` of `side` of an action goal. -/
+def scalarAt? (g : MVarId) (side : String) (k : Nat) : MetaM (Option Expr) := g.withContext do
+  try
+    let some C := Diagram.Tactic.Action.findActingCat? (← instantiateMVars (← g.getType))
+      | return none
+    let (l, r) ← Diagram.Tactic.goalSides g
+    let R ← Diagram.Tactic.Action.reifyA C (if side == "rhs" then r else l)
+    match R.layers[k - 1]?.map (·.core) with
+    | some (Diagram.Tactic.Action.Core.scalar φ _) => return some φ
+    | _ => return none
+  catch _ => return none
+
+/-- Rule-table entries of the registered laws that rewrite layers `i..j` of the diagram inside the
+scalar layer `k` (T0's `lawsAt` on the `C`-morphism `φ`, checked by rewriting). -/
+def scalarPaletteEntries (g : MVarId) (side : String) (k i j : Nat) (table : Array String) :
+    MetaM (Array (Nat × Bool)) := g.withContext do
+  let some φ ← scalarAt? g side k | return #[]
+  let laws ← try lawsAt φ i j side catch _ => pure #[]
+  laws.filterMapM fun en => do
+    let t := toString (← unresolveNameGlobal en.decl)
+    return (table.idxOf? t).map (·, en.direction == "←")
+
 /-- The insertion rules (`Diagram.Tactic.Template.insertionsAt`) on the cut below layer `b` of
 `side`, or none if the side is not a monoidal diagram. -/
 def insertionTable (g : MVarId) (side : String) (b : Nat) : MetaM (Array InsertionRule) :=
@@ -536,7 +561,9 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
   | some k, _ =>
     if let some (i, j) := contiguous? ls then
       if i == j then cands := cands.push { base with kind := "scalarExchange", scalar? := k, i, j }
-      for (r, symm) in markerRs do
+      -- the marker's rules, then the registered laws that rewrite layers `i..j` of the scalar
+      let lawRs ← scalarPaletteEntries g side k i j rules
+      for (r, symm) in markerRs ++ lawRs.filter (!markerRs.contains ·) do
         cands := cands.push { base with kind := "scalarRewrite", scalar? := k, i, j, rule := r, symm }
   | none, some b =>
     if mode == "monoidal" || mode == "bicategory" then
@@ -553,7 +580,8 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
   | none, none =>
     let atoms ← selectedAtoms g side ls
     let lawRs ← match mode, contiguous? ls with
-      | "monoidal", some (i, j) => paletteEntries g (side == "rhs") i j rules
+      | "monoidal", some (i, j) | "action", some (i, j) =>
+        paletteEntries g (side == "rhs") i j rules
       | _, _ => lawsForAtoms nMarker atoms (some ls.size)
     let rs := markerRs ++ lawRs.filter (!markerRs.contains ·)
     -- named patterns first: the rule's unique (or `occ n`-th) occurrence is the selection
@@ -639,6 +667,146 @@ def suggestFor (g : MVarId) (rules : Array String) (nMarker : Nat) (sel : Select
 def suggestActions (g : MVarId) (rules : Array String) (side : String) (i j : Nat) :
     TermElabM (Array (EditAction × CheckResult)) :=
   suggestFor g rules rules.size { side, layers := (List.range' i (j + 1 - i)).toArray }
+
+/-! ## Block steps over an action
+
+In an action block (`Diagram.Tactic.Block`, "Action mode") a move has several renderings as a
+block step, from the most readable (no layer numbers) to the most explicit.  Each rendering is
+run as a step of the block itself (`Block.evalStep`, with the block's template, through the action
+reifier) and is kept only if it leaves exactly the goals the move's tactic line leaves; the first
+such rendering is the move's block step.
+
+| kind | renderings, in order |
+|---|---|
+| `exchange` (layers `i`, `i+1`, one a scalar `φ ⊵ₗ d`) | `side exchange f… past (t)`, `side exchange f… past k`, `side exchange at i..i+1` |
+| `rewrite` (`i..j`) | `side apply r`, `side apply r at i..j` |
+| `collect` (`i..j`) | `side collect scalars`, `side collect scalars at i..j` |
+| `scalarRewrite` (scalar `k`) | `side apply r under action`, `side apply r under action at k` |
+| `scalarExchange` (scalar `k`) | `side exchange under action`, `side exchange under action at k` |
+
+In `exchange f… past s`, `f…` are the local morphisms the scalar `φ` mentions and `s` is the other
+layer `k`, named by its displayed term `t` or its number.  The block's header is read from the
+server's own copy of the document (`blockHeader?`), never from the client.
+-/
+
+/-- The text of the header `diagram conventional using T a…` of the conventional block whose step
+is the marker at `marker`: the nearest line above the marker that contains the header and is
+indented less than the marker and every line in between. -/
+def blockHeader? (text : FileMap) (marker : Lsp.Range) : Option String := Id.run do
+  let lines := (text.source.splitOn "\n").toArray
+  let col := marker.start.character
+  let key := "diagram conventional using"
+  let indentOf (l : String) : Nat := (l.toList.takeWhile (· == ' ')).length
+  let mut minIndent := col
+  let mut k := marker.start.line
+  while k > 0 do
+    k := k - 1
+    let l := (lines[k]?.getD "").trimAsciiEnd.toString
+    if l.all (·.isWhitespace) then continue
+    let pre := (l.splitOn key)[0]!
+    if pre.length < l.length && indentOf l < minIndent then
+      return some (String.Pos.Raw.extract l ⟨pre.utf8ByteSize⟩ l.rawEndPos)
+    minIndent := min minIndent (indentOf l)
+    if minIndent == 0 then return none
+  return none
+
+/-- Parse a block header (`blockHeader?`): the template identifier and its arguments. -/
+def parseBlockHeader (env : Environment) (hdr : String) :
+    Except String (Ident × Array Term) := do
+  let stx ← Parser.runParserCategory env `tactic (hdr ++ "\n  close") "<diagram-block-header>"
+  unless stx.isOfKind ``Diagram.Tactic.Block.diagramConventional do
+    throw "not a conventional block header"
+  return (⟨stx[3]⟩, stx[4].getArgs.map (⟨·⟩))
+
+/-- Run `text` as one step of the conventional block with header `hdr` on `g`, without changing
+the state; the goals it leaves, as displayed in their scenes (`GoalScene.goal`). -/
+def checkBlockStep (g : MVarId) (hdr : Ident × Array Term) (text : String) :
+    TermElabM (Except String (Array String)) := do
+  let stx ← match Parser.runParserCategory (← getEnv) `diagramConvStep text "<diagram-widget>" with
+    | .ok stx => pure stx
+    | .error e => return .error s!"parse error: {e}"
+  withoutModifyingState <| withCheckOptions do
+    try
+      let gs ← g.withContext do
+        let gs ← Tactic.run g do
+          let cx ← Diagram.Tactic.Block.blockCtx hdr.1 hdr.2
+          let C? ← Diagram.Tactic.Block.actingCat?
+          discard <| Diagram.Tactic.Block.evalStep cx C? none ⟨stx⟩ false
+        Term.synthesizeSyntheticMVarsNoPostponing
+        pure gs
+      return .ok (← gs.toArray.zipIdx.mapM fun (g', k) => return (← sceneOfGoal k g').goal)
+    catch ex => return .error (← ex.toMessageData.toString)
+
+/-- The free variables of `e`, in order of first occurrence. -/
+partial def fvarsIn (e : Expr) (acc : Array FVarId := #[]) : Array FVarId :=
+  match e with
+  | .fvar id => if acc.contains id then acc else acc.push id
+  | .app f x => fvarsIn x (fvarsIn f acc)
+  | .lam _ t b _ | .forallE _ t b _ => fvarsIn b (fvarsIn t acc)
+  | .letE _ t v b _ => fvarsIn b (fvarsIn v (fvarsIn t acc))
+  | .mdata _ b | .proj _ _ b => fvarsIn b acc
+  | _ => acc
+
+/-- The names of the local morphisms that `φ` mentions, as they can be written in a step (an
+accessible atomic name that resolves to the same hypothesis). -/
+def morphismNames (φ : Expr) : MetaM (Array String) := do
+  let lctx ← getLCtx
+  (fvarsIn (← instantiateMVars φ)).filterMapM fun x => do
+    let some d := lctx.find? x | return none
+    let n := d.userName
+    unless n.isAtomic && !n.hasMacroScopes && !d.isImplementationDetail do return none
+    unless (lctx.findFromUserName? n).map (·.fvarId) == some x do return none
+    unless (← whnfR (← instantiateMVars d.type)).isAppOf ``Quiver.Hom do return none
+    return some n.toString
+
+/-- The renderings of an action-mode move as a block step, most readable first (see the section
+docstring).  Must be run in the goal's context. -/
+def actionBlockSteps (g : MVarId) (a : EditAction) (rules : Array String) :
+    MetaM (Array String) := g.withContext do
+  let some r₀ := rules[a.rule]? | return #[]
+  let r := (if a.symm then "← " else "") ++ blockRuleText r₀
+  let sel (i j : Nat) : String := if i == j then s!"{i}" else s!"{i}..{j}"
+  let s := a.side
+  match a.kind with
+  | "exchange" =>
+    let past ← try
+        let some C := Diagram.Tactic.Action.findActingCat? (← instantiateMVars (← g.getType))
+          | pure #[]
+        let (l, rr) ← Diagram.Tactic.goalSides g
+        let ls := (← Diagram.Tactic.Action.reifyA C (if s == "rhs" then rr else l)).layers.toArray
+        let mut out := #[]
+        for (q, k) in [(a.i, a.i + 1), (a.i + 1, a.i)] do
+          let some (Diagram.Tactic.Action.Core.scalar φ _) := ls[q - 1]?.map (·.core) | continue
+          let some ℓ := ls[k - 1]? | continue
+          if let Diagram.Tactic.Action.Core.scalar .. := ℓ.core then continue
+          let names ← morphismNames φ
+          if names.isEmpty then continue
+          let fs := " ".intercalate names.toList
+          out := out.push s!"{s} exchange {fs} past ({← ppOneLine (← ℓ.toExpr)})"
+          out := out.push s!"{s} exchange {fs} past {k}"
+        pure out
+      catch _ => pure #[]
+    return past.push s!"{s} exchange at {a.i}..{a.i + 1}"
+  | "rewrite" => return #[s!"{s} apply {r}", s!"{s} apply {r} at {sel a.i a.j}"]
+  | "collect" => return #[s!"{s} collect scalars", s!"{s} collect scalars at {sel a.i a.j}"]
+  | "scalarRewrite" =>
+    let some k := a.scalar? | return #[]
+    return #[s!"{s} apply {r} under action", s!"{s} apply {r} under action at {k}"]
+  | "scalarExchange" =>
+    let some k := a.scalar? | return #[]
+    return #[s!"{s} exchange under action", s!"{s} exchange under action at {k}"]
+  | _ => return #[]
+
+/-- The block step of an action-mode move whose tactic line left the goals of `res`: the first
+rendering (`actionBlockSteps`) that, run as a step of the block with header `hdr`, leaves the same
+goals.  `none` if there is none (the move then needs a tactic line outside the block). -/
+def actionBlockStep? (g : MVarId) (hdr : Ident × Array Term) (rules : Array String)
+    (a : EditAction) (res : CheckResult) : TermElabM (Option String) := do
+  let want := res.after.map (·.goal)
+  for t in ← actionBlockSteps g a rules do
+    if let .ok got ← checkBlockStep g hdr t then
+      if got == want then return some t
+  return none
 
 /-! ## The marker `diagram? [rules]` -/
 
