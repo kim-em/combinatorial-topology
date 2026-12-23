@@ -26,5 +26,6 @@ public import FCT.ManifoldDiagram.CellConverse
 public import FCT.ManifoldDiagram.TangleTruss
 public import FCT.ManifoldDiagram.ConeInvariance
 public import FCT.ManifoldDiagram.TameConical
+public import FCT.ManifoldDiagram.TameStar
 
 /-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
