@@ -10,8 +10,8 @@ combinatorial topology*, Constr 4.92 and Prop 4.86, arXiv:2112.14700).
 
 A **cut pair** `D : CutPair P` is two systems of cuts `f` and `g` over the dual cells of the cells
 of a lower set `A ⊆ P`, so over the open subspace `cellsOf A` of `|Δ P|` (the base): over the
-dual cell of `z ∈ A` there are `n z` strictly increasing cuts.  The cuts `f` extend continuously
-to the closed dual cell `spanned (Ici z)` within the base, the cuts `g` to all of it, and they
+dual cell of `z ∈ A` there are `n z` strictly increasing cuts.  Both systems extend continuously
+to the closed dual cell `spanned (Ici z)` within the base, the cuts `g` are bounded there, and they
 land on cuts of the boundary cells in the base, **with the same index for `f` and for `g`**
 (`CutPair.land`).  This is what the entrance path trusses of two 1-mesh bundles over a cellular
 base see; for closed bundles over a compact base, `A` is everything.
@@ -68,9 +68,16 @@ lemma clamp01_of_one_le {t : ℝ} (h : 1 ≤ t) : clamp01 t = 1 := by
 lemma clamp01_of_mem {t : ℝ} (h₀ : 0 ≤ t) (h₁ : t ≤ 1) : clamp01 t = t := by
   unfold clamp01; rw [min_eq_left h₁, max_eq_right h₀]
 
+/-- A function continuous over a closed dual cell is bounded on it. -/
+lemma bdd_of_continuousOn [Finite P] {g : OrdReal P → ℝ} {z : P}
+    (hg : ContinuousOn g (spanned (Ici z)))
+    (S : Set (OrdReal P)) : ∃ B, ∀ x ∈ spanned (Ici z) ∩ S, |g x| ≤ B := by
+  obtain ⟨C, hC⟩ := (isCompact_spanned (Ici z)).exists_bound_of_continuousOn hg
+  exact ⟨C, fun x hx ↦ by simpa [Real.norm_eq_abs] using hC x hx.1⟩
+
 /-- **Cut pairs** over the dual cells of the cells `A` of `|Δ P|`, a lower set, so that the base
-`cellsOf A` is open.  The first system is only given over the base; the second extends
-continuously to the whole closed dual cells. -/
+`cellsOf A` is open.  Both systems are only given over the base; the second is bounded on each
+closed dual cell. -/
 structure CutPair (P : Type*) [PartialOrder P] where
   /-- The cells of the base. -/
   A : Set P
@@ -83,7 +90,9 @@ structure CutPair (P : Type*) [PartialOrder P] where
   g : P → ℕ → OrdReal P → ℝ
   n_pos : ∀ z ∈ A, 0 < n z
   continuousOn_f : ∀ z ∈ A, ∀ j, j < n z → ContinuousOn (f z j) (spanned (Ici z) ∩ cellsOf A)
-  continuousOn_g : ∀ z ∈ A, ∀ j, j < n z → ContinuousOn (g z j) (spanned (Ici z))
+  continuousOn_g : ∀ z ∈ A, ∀ j, j < n z → ContinuousOn (g z j) (spanned (Ici z) ∩ cellsOf A)
+  /-- The second system is bounded over each closed dual cell, within the base. -/
+  bdd_g : ∀ z ∈ A, ∀ j, j < n z → ∃ B, ∀ x ∈ spanned (Ici z) ∩ cellsOf A, |g z j x| ≤ B
   f_lt : ∀ z ∈ A, ∀ {i j}, i < j → j < n z → ∀ x ∈ dualCell z, f z i x < f z j x
   g_lt : ∀ z ∈ A, ∀ {i j}, i < j → j < n z → ∀ x ∈ dualCell z, g z i x < g z j x
   /-- The cuts land on cuts of the boundary cells, with the same index for both systems. -/
@@ -158,9 +167,13 @@ lemma f_le {z : P} (hz : z ∈ D.A) {i j : ℕ} (hij : i ≤ j) (hj : j < D.n z)
     ((D.continuousOn_f z hz j hj x ⟨hx, hxA⟩).mono hsub) fun _ hy ↦ D.f_le_on hz hij hj hy
 
 lemma g_le {z : P} (hz : z ∈ D.A) {i j : ℕ} (hij : i ≤ j) (hj : j < D.n z) {x : OrdReal P}
-    (hx : x ∈ spanned (Ici z)) : D.g z i x ≤ D.g z j x :=
-  le_of_continuousOn (D.continuousOn_g z hz i (hij.trans_lt hj)) (D.continuousOn_g z hz j hj)
-    (fun _ hy ↦ D.g_le_on hz hij hj hy) hx
+    (hx : x ∈ spanned (Ici z)) (hxA : x ∈ cellsOf D.A) : D.g z i x ≤ D.g z j x := by
+  have hcl : x ∈ closure (dualCell z) := (closure_dualCell z).symm ▸ hx
+  have hsub : dualCell z ⊆ spanned (Ici z) ∩ cellsOf D.A := fun y hy ↦
+    ⟨closure_dualCell z ▸ subset_closure hy, D.dualCell_subset hz hy⟩
+  exact ContinuousWithinAt.closure_le hcl
+    ((D.continuousOn_g z hz i (hij.trans_lt hj) x ⟨hx, hxA⟩).mono hsub)
+    ((D.continuousOn_g z hz j hj x ⟨hx, hxA⟩).mono hsub) fun _ hy ↦ D.g_le_on hz hij hj hy
 
 lemma mem_spanned_of_dualCell {z : P} {x : OrdReal P} (hx : x ∈ dualCell z) :
     x ∈ spanned (Ici z) := closure_dualCell z ▸ subset_closure hx
@@ -419,11 +432,11 @@ lemma lev_props {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x : Ord
   split_ifs with h
   · set w := radProj' z x
     have hwz := mem_spanned_Ici_of_lt h
-    have hg := D.g_le hz (Nat.le_succ j) hj hwz
     have ha := D.cw_pos hx
     have ha1 := D.cw_le_one hx
     by_cases hwA : w ∈ cellsOf D.A
-    · have hw := hw h hwA
+    · have hg := D.g_le hz (Nat.le_succ j) hj hwz hwA
+      have hw := hw h hwA
       have hf := D.f_le hz (Nat.le_succ j) hj hwz hwA
       refine ⟨D.mix_zero (hw.cut_of_mem hz hwz hwA (by omega)),
         D.mix_one (hw.cut_of_mem hz hwz hwA hj) ?_, D.strictMono_mix hw.2 ha ha1 hf hg⟩
@@ -651,15 +664,15 @@ lemma lev_eq_mixF {z : P} {j : ℕ} {x : OrdReal P} (hx : x ∈ spanned (Ici z))
   unfold lev mixF
   simp only [lt_leastVertex_radProj' hx h1, ite_true]
 
-omit [DecidableEq P] in
+omit [DecidableEq P] [Fintype P] in
 lemma exists_bound {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) :
-    ∃ B, 0 ≤ B ∧ ∀ w ∈ spanned (Ici z), D.g z (j + 1) w - D.g z j w ≤ B := by
-  obtain ⟨C, hC⟩ := (isCompact_spanned (Ici z)).exists_bound_of_continuousOn
-    ((D.continuousOn_g z hz (j + 1) hj).sub (D.continuousOn_g z hz j (by omega)))
-  refine ⟨max C 0, le_max_right _ _, fun w hw ↦ ?_⟩
-  have := hC w hw
-  simp only [Pi.sub_apply, Real.norm_eq_abs] at this
-  exact (le_abs_self _).trans (this.trans (le_max_left _ _))
+    ∃ B, 0 ≤ B ∧ ∀ w ∈ spanned (Ici z) ∩ cellsOf D.A, D.g z (j + 1) w - D.g z j w ≤ B := by
+  obtain ⟨C₁, hC₁⟩ := D.bdd_g z hz (j + 1) hj
+  obtain ⟨C₀, hC₀⟩ := D.bdd_g z hz j (by omega)
+  refine ⟨max (C₁ + C₀) 0, le_max_right _ _, fun w hw ↦ ?_⟩
+  have h₁ := (le_abs_self _).trans (hC₁ w hw)
+  have h₀ := (neg_abs_le _).trans' (neg_le_neg (hC₀ w hw))
+  exact (by linarith : D.g z (j + 1) w - D.g z j w ≤ C₁ + C₀).trans (le_max_left _ _)
 
 lemma G_mem_bracket {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {w : OrdReal P}
     (hw : w ∈ spanned (Ici z)) (hwA : w ∈ cellsOf D.A) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
@@ -675,7 +688,7 @@ lemma G_mem_bracket {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {w :
 /-- Where the collar weight is near `1`, the relative map is close to the identity. -/
 lemma abs_lev_sub_le {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x : OrdReal P}
     (hx : x ∈ dualCell z) {B : ℝ} (hB0 : 0 ≤ B)
-    (hB : ∀ w ∈ spanned (Ici z), D.g z (j + 1) w - D.g z j w ≤ B)
+    (hB : ∀ w ∈ spanned (Ici z) ∩ cellsOf D.A, D.g z (j + 1) w - D.g z j w ≤ B)
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     |D.lev z j x s - s| ≤ (1 - D.cw z x) * B / D.cw z x := by
   have ha := D.cw_pos hx
@@ -688,7 +701,7 @@ lemma abs_lev_sub_le {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x 
     have hwz := mem_spanned_Ici_of_lt h
     by_cases hwA : w ∈ cellsOf D.A
     · obtain ⟨hN₁, hN₂⟩ := D.G_mem_bracket hz hj hwz hwA hs
-      have hg := D.g_le hz (Nat.le_succ j) hj hwz
+      have hg := D.g_le hz (Nat.le_succ j) hj hwz hwA
       set a := D.cw z x
       set N := D.G w (D.f z j w + s * (D.f z (j + 1) w - D.f z j w)) - D.g z j w with hN
       set Δ := D.g z (j + 1) w - D.g z j w with hΔ
@@ -703,7 +716,7 @@ lemma abs_lev_sub_le {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x 
       have hNs : |N - s * Δ| ≤ Δ := by
         rw [abs_le]; constructor <;> nlinarith [hs.1, hs.2]
       have h1 : (1 - a) * |N - s * Δ| ≤ (1 - a) * B :=
-        mul_le_mul_of_nonneg_left (hNs.trans (hB w hwz)) (sub_nonneg.2 ha1)
+        mul_le_mul_of_nonneg_left (hNs.trans (hB w ⟨hwz, hwA⟩)) (sub_nonneg.2 ha1)
       rw [div_le_div_iff₀ hden0 ha]
       exact mul_le_mul h1 hden ha.le (mul_nonneg (sub_nonneg.2 ha1) hB0)
     · rw [D.mix_of_cw_eq_one (D.cw_eq_one_of_nu hx (D.nu_eq_zero hwA))]
@@ -826,7 +839,7 @@ lemma continuousWithinAt_mixF {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
   have hgw : ∀ i, i < D.n z → ContinuousWithinAt
       (fun q : OrdReal P × ℝ ↦ D.g z i (radProj' z q.1)) S' q₀ :=
     fun i hi ↦ ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ radProj' z q.1)
-      ((D.continuousOn_g z hz i hi) _ (hmaps' hq₀S).1) hw fun q hq ↦ (hmaps' hq).1
+      ((D.continuousOn_g z hz i hi) _ (hmaps' hq₀S)) hw hmaps'
   have hfx : ∀ i, i < D.n z → ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ D.f z i q.1) S' q₀ :=
     fun i hi ↦ ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ q.1)
       ((D.continuousOn_f z hz i hi) _ ⟨hq₀, hq₀A⟩) continuousWithinAt_fst fun q hq ↦ hq.1.1
@@ -868,8 +881,8 @@ lemma continuousWithinAt_sfun {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D
 
 omit [DecidableEq P] [Fintype P] in
 lemma continuousWithinAt_Δg {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z)
-    {T : Set (OrdReal P × ℝ)} (hT : T ⊆ spanned (Ici z) ×ˢ univ) {q₀ : OrdReal P × ℝ}
-    (hq₀ : q₀.1 ∈ spanned (Ici z)) :
+    {T : Set (OrdReal P × ℝ)} (hT : T ⊆ (spanned (Ici z) ∩ cellsOf D.A) ×ˢ univ)
+    {q₀ : OrdReal P × ℝ} (hq₀ : q₀.1 ∈ spanned (Ici z) ∩ cellsOf D.A) :
     ContinuousWithinAt (fun q : OrdReal P × ℝ ↦ D.g z (j + 1) q.1 - D.g z j q.1) T q₀ :=
   ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ q.1)
     (((D.continuousOn_g z hz (j + 1) hj).sub (D.continuousOn_g z hz j (by omega))) _ hq₀)
@@ -896,15 +909,13 @@ lemma continuousWithinAt_termF_interior {z : P} (hz : z ∈ D.A) {j : ℕ} (hj :
   have hq₀ := mem_spanned_of_dualCell h
   have hq₀A := D.dualCell_subset hz h
   have hsub := D.dualCell_prod_subset hz
-  have hsub' : dualCell z ×ˢ (univ : Set ℝ) ⊆ spanned (Ici z) ×ˢ univ :=
-    fun q hq ↦ ⟨(hsub hq).1.1, trivial⟩
   have hf : D.f z (j + 1) q₀.1 - D.f z j q₀.1 ≠ 0 := (sub_pos.2 (D.f_lt_succ hz hj h)).ne'
-  refine (D.continuousWithinAt_Δg hz hj hsub' hq₀).mul ?_
+  refine (D.continuousWithinAt_Δg hz hj hsub ⟨hq₀, hq₀A⟩).mul ?_
   have hs := D.continuousWithinAt_sfun hz hj hsub ⟨hq₀, hq₀A⟩ hf
   by_cases hA : coords q₀.1 z < 1 ∧ radProj' z q₀.1 ∈ cellsOf D.A
   · obtain ⟨h1, hwA⟩ := hA
     have hwz := lt_leastVertex_radProj' hq₀ h1
-    have hg := D.g_le hz (Nat.le_succ j) hj (mem_spanned_Ici_of_lt hwz)
+    have hg := D.g_le hz (Nat.le_succ j) hj (mem_spanned_Ici_of_lt hwz) hwA
     have hd : (1 - D.cw z q₀.1) * (D.g z (j + 1) (radProj' z q₀.1) -
         D.g z j (radProj' z q₀.1)) + D.cw z q₀.1 ≠ 0 := by
       have := mul_nonneg (sub_nonneg.2 (D.cw_le_one h)) (sub_nonneg.2 hg)
@@ -953,8 +964,9 @@ lemma continuousWithinAt_interior {z : P} (hz : z ∈ D.A)
       (dualCell z ×ˢ univ) q₀ := by
     refine ContinuousWithinAt.add ?_ ?_
     · exact ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ q.1)
-        ((D.continuousOn_g z hz 0 (D.n_pos z hz)) _ (mem_spanned_of_dualCell h))
-        continuousWithinAt_fst fun q hq ↦ mem_spanned_of_dualCell hq.1
+        ((D.continuousOn_g z hz 0 (D.n_pos z hz)) _
+          ⟨mem_spanned_of_dualCell h, D.dualCell_subset hz h⟩)
+        continuousWithinAt_fst fun q hq ↦ ⟨mem_spanned_of_dualCell hq.1, D.dualCell_subset hz hq.1⟩
     · exact tendsto_finsetSum _ fun j hj ↦
         D.continuousWithinAt_termF_interior hz (by have := Finset.mem_range.1 hj; omega) hL h
   exact hsum.congr (fun q hq ↦ D.Gp_eq_sum hq.1) (D.Gp_eq_sum h)
@@ -967,10 +979,8 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
       (𝓝 (D.G q₀.1 (max (D.f z j q₀.1) (min q₀.2 (D.f z (j + 1) q₀.1))) - D.g z j q₀.1)) := by
   have hq₀ : q₀.1 ∈ spanned (Ici z) := spanned_mono (fun _ h ↦ le_of_lt h) h
   have hsub := D.dualCell_prod_subset hz
-  have hsub' : dualCell z ×ˢ (univ : Set ℝ) ⊆ spanned (Ici z) ×ˢ univ :=
-    fun q hq ↦ ⟨(hsub hq).1.1, trivial⟩
   have hfle := D.f_le hz (Nat.le_succ j) hj hq₀ hA
-  have hgle := D.g_le hz (Nat.le_succ j) hj hq₀
+  have hgle := D.g_le hz (Nat.le_succ j) hj hq₀ hA
   have h0 := coords_apply_eq_zero_of_mem_spanned_Ioi h
   by_cases hdeg : D.g z j q₀.1 = D.g z (j + 1) q₀.1
   · -- a collapsing interval: the term tends to `0`
@@ -979,7 +989,7 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
         D.g z j q₀.1 = 0 := by
       rw [← hfdeg, max_eq_left (min_le_right _ _), D.G_cut hz hq₀ hA (by omega), sub_self]
     rw [htgt]
-    have hΔ := D.continuousWithinAt_Δg hz hj hsub' hq₀
+    have hΔ := D.continuousWithinAt_Δg hz hj hsub ⟨hq₀, hA⟩
     rw [ContinuousWithinAt, ← hdeg, sub_self] at hΔ
     refine squeeze_zero_norm' ?_ (hΔ.norm.trans (by rw [norm_zero]))
     filter_upwards [self_mem_nhdsWithin] with q hq
@@ -1019,7 +1029,7 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
       field_simp
       ring_nf
     rw [← hval]
-    exact (D.continuousWithinAt_Δg hz hj hsub' hq₀).mul hmix
+    exact (D.continuousWithinAt_Δg hz hj hsub ⟨hq₀, hA⟩).mul hmix
 
 /-- **The fibre maps are continuous at the link**, from inside the dual cell, over the base. -/
 lemma continuousWithinAt_boundary {z : P} (hz : z ∈ D.A)
@@ -1060,8 +1070,8 @@ lemma continuousWithinAt_boundary {z : P} (hz : z ∈ D.A)
   have hg0 : Tendsto (fun q : OrdReal P × ℝ ↦ D.g z 0 q.1) (𝓝[dualCell z ×ˢ univ] q₀)
       (𝓝 (D.g z 0 q₀.1)) :=
     ContinuousWithinAt.comp (f := fun q : OrdReal P × ℝ ↦ q.1)
-      ((D.continuousOn_g z hz 0 (D.n_pos z hz)) _ hq₀) continuousWithinAt_fst
-      fun q hq ↦ mem_spanned_of_dualCell hq.1
+      ((D.continuousOn_g z hz 0 (D.n_pos z hz)) _ ⟨hq₀, hA⟩) continuousWithinAt_fst
+      fun q hq ↦ ⟨mem_spanned_of_dualCell hq.1, D.dualCell_subset hz hq.1⟩
   refine (hg0.add hsum).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with q hq
   exact (D.Gp_eq_sum hq.1).symm

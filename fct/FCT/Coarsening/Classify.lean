@@ -265,8 +265,8 @@ def IsNormalizedOf (o : Prop) (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (f 
 /-- **Existence of normalized stratified trusses** (DD arXiv:2112.14700, Thm 5.4, existence): a
 flat framed stratification, given by a refining `n`-mesh, with preconnected strata, has a
 normalized stratified truss: the endpoint-preserving normal form of `ETrs (M, f)`. -/
-theorem exists_isNormalizedOf (o : Prop) (hconn : ∀ i, IsPreconnected (f ⁻¹' {i})) {M : NMesh n}
-    (hMB : M.IsBundleTower) (hMo : o → M.IsOpenTower) (hM : M.HasEntrBundles)
+theorem exists_isNormalizedOf (o : Prop) (hconn : ∀ i, _root_.IsPreconnected (f ⁻¹' {i}))
+    {M : NMesh n} (hMB : M.IsBundleTower) (hMo : o → M.IsOpenTower) (hM : M.HasEntrBundles)
     (hR : M.Refines Z f) : ∃ N, IsNormalizedOf o Z f N := by
   obtain ⟨R, hR₁, hR₂, hR₃, -⟩ := LSTower.strat_confluence_ep _ (M.isStrat_strTruss hM hR hconn)
   exact ⟨R.tgt, hR₂, hR₃, M, hM, hR, hMB, hMo, R.map, hR₁⟩
@@ -484,7 +484,7 @@ lemma IsNormalizedOf.mem_refining {o : Prop} {M : NMesh n} (hMB : M.IsBundleTowe
   ⟨M, hMB, hMo, hR.supp, fun _ ↦ rfl, hR.le⟩
 
 /-- **Existence for open meshes** (DD arXiv:2112.14700, Thm 5.4, existence, open case). -/
-theorem exists_isNormalizedOf_open (hconn : ∀ i, IsPreconnected (f ⁻¹' {i})) {M : NMesh n}
+theorem exists_isNormalizedOf_open (hconn : ∀ i, _root_.IsPreconnected (f ⁻¹' {i})) {M : NMesh n}
     (hMo : M.IsOpenTower) (hR : M.Refines Z f) : ∃ N, IsNormalizedOf True Z f N :=
   exists_isNormalizedOf True hconn hMo.isBundleTower (fun _ ↦ hMo)
     (hasEntrBundles_of_isBundleTower M hMo.isBundleTower (hasSingularLimits_of_isOpenTower M hMo))
@@ -525,7 +525,7 @@ lemma hasSingularLimits_of_support {M₀ : NMesh n} (hM₀ : M₀.RegEndsMono)
 
 /-- **Existence for meshes with monotone open ends** (DD arXiv:2112.14700, Thm 5.4, existence,
 mixed case under monotone open ends below the top, every `n`). -/
-theorem exists_isNormalizedOf_of_regEndsMono (hconn : ∀ i, IsPreconnected (f ⁻¹' {i}))
+theorem exists_isNormalizedOf_of_regEndsMono (hconn : ∀ i, _root_.IsPreconnected (f ⁻¹' {i}))
     {M : NMesh n} (hMB : M.IsBundleTower) (hME : M.RegEndsMono) (hR : M.Refines Z f) :
     ∃ N, IsNormalizedOf False Z f N :=
   exists_isNormalizedOf False hconn hMB False.elim
