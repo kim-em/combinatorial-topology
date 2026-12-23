@@ -50,6 +50,50 @@ theorem smul_hom (M N : D) [ModObj B M] [ModObj B N] (g : M ⟶ N) [IsModHom B g
     rhs apply ← (IsModHom.smul_hom (A := B) (f := g))
     close
 
+/-! ## Exposure by exchanges, and collection under the action
+
+Without a selector, `apply r` brings its occurrence together by exchanges of independent layers
+first, and `apply r under action` collects the scalars that the source of `r` spans. -/
+
+theorem one_smul' (M : D) [ModObj B M] :
+    η[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) = (λₗ M).hom := by
+  diagram conventional using ModuleObject
+    lhs apply (IsMonHom.one_hom f) under action      -- collects (η ≫ f) ⊵ₗ M, then η ⊵ₗ M
+    lhs apply (ModObj.one_smul M)
+    close
+
+theorem mul_smul' (M : D) [ModObj B M] :
+    μ[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) =
+      (αₗ A A M).hom ≫ A ⊴ₗ (f ⊵ₗ M ≫ γ[B,M]) ≫ (f ⊵ₗ M ≫ γ[B,M]) := by
+  diagram conventional using ModuleObject
+    rhs apply (ModObj.assoc_flip M)                  -- exchanges f past A ⊴ₗ γ first
+    rhs apply ← (IsMonHom.mul_hom f) under action    -- collects A ◁ f ≫ f ▷ B ≫ μ first
+    close
+
+omit [MonObj A] [IsMonHom f] in
+theorem smul_hom' (M N : D) [ModObj B M] [ModObj B N] (g : M ⟶ N) [IsModHom B g] :
+    (f ⊵ₗ M ≫ γ[B,M]) ≫ g = A ⊴ₗ g ≫ (f ⊵ₗ N ≫ γ[B,N]) := by
+  diagram conventional using ModuleObject
+    rhs apply ← (IsModHom.smul_hom (A := B) (f := g))  -- exchanges f past A ⊴ₗ g first
+    close
+
+/-- An explicit range to collect. -/
+example (M : D) [ModObj B M] : η[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) = (λₗ M).hom := by
+  diagram conventional using ModuleObject
+    lhs apply (IsMonHom.one_hom f) under action at 1..2
+    lhs apply (ModObj.one_smul M)
+    close
+
+/--
+error: diagram [select/no-match]: layers 2..3 cannot be collected into one scalar containing the source of (IsMonHom.one_hom f)
+action: the selection must end at an object `c ⊙ₗ d`
+-/
+#guard_msgs in
+example (M : D) [ModObj B M] : η[A] ⊵ₗ M ≫ (f ⊵ₗ M ≫ γ[B,M]) = (λₗ M).hom := by
+  diagram conventional using ModuleObject
+    lhs apply (IsMonHom.one_hom f) under action at 2..3
+    close
+
 /-! ## Rejections -/
 
 section Rejections

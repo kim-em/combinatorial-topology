@@ -13,7 +13,7 @@ import Tests.MathlibProofs.Audit
 Mathlib `Mathlib/CategoryTheory/Monoidal/Hopf_.lean:140–270` (plan pin 143–273), Kim Morrison
 (#13317), Yuma Mizuno (#24646, #26705, #16852), Robin Carlier (#25922), David Loeffler (#47012),
 Yaël Dillies (#28406, #29641, #29660), Ruben Van de Velde (#20154), Joël Riou (#17904), Joachim
-Breitner (#26430).  Baseline: `Tests/MathlibProofs/R7AntipodeComul.lean`; layer-tactic re-proof:
+Breitner (#26430).  Baseline: `Tests/MathlibProofs/R7AntipodeComul.lean`; re-proof:
 `Tests/Reproofs/R7AntipodeComul.lean`.
 
 PLAN §8.4 R7: in `Conv A (A ⊗ A)` around `Δ`, use the reconstructed R2 law
