@@ -14,5 +14,6 @@ public import FCT.ManifoldDiagram.CubeProduct
 public import FCT.ManifoldDiagram.ProductMesh
 public import FCT.ManifoldDiagram.OpenStar
 public import FCT.ManifoldDiagram.StarFibre
+public import FCT.ManifoldDiagram.StarTower
 
 /-! Combinatorial manifold diagrams (MD arXiv:2208.13758). -/
