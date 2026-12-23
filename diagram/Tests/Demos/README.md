@@ -28,17 +28,24 @@ marker is a no-op.
 
 ## Known gaps
 
-- The editor panel lists only steps that check. A rejected rule (for example swapped antipode
-  ports) is left out silently. The explanation comes from Lean when the step is typed (the invalid
-  edit of each proof in `docs/ClickThrough.md`).
+- The editor panel lists the steps that check, each with an Insert button. A near miss that does
+  not check (for example swapped antipode ports, a law that needs a missing instance, an
+  insertion rule that does not fit the strand) is listed below them, greyed out with no Insert
+  button, with its error code and the reason (``[type/port] `HopfObj.antipode_right B` expects
+  port 1 of `𝒮` at wire 2, found wire 1``). The server refuses to insert it.
 - A marker written as a tactic inserts layer tactics (`diagram_rw … at i j`, `action_* … at i j`).
   Written as a step of a `diagram conventional` block, the marker inserts block steps instead
-  (`lhs apply (HopfObj.antipode_left B)`; `EditBlockR3.lean`, and the harness fixture
-  `widget/test/fixtures/BlockR3.lean`).
-  Block steps exist for monoidal and bicategory goals only: in an action block (R4, the braided
-  module) the panel offers no step, and the action-mode commands are typed.
-- R1 and `AntipodeUnique.lean` are single blocks: they insert an inverse pair or a counit/unit
-  pair with the block step `insert ← r above/below (t)` (a named pattern). R3 is one block
-  whose `convolution inverses around f` has the cases `left` and `right`, and R4's `mul_smul`
-  follows the §8.4 sketch (`reassociate action`, `collect scalars f f`). The editor panel does
-  not offer these steps; they are typed.
+  (`lhs apply (HopfObj.antipode_left B)`; `EditBlockR3.lean`, `EditR7.lean`, and the harness
+  fixture `widget/test/fixtures/BlockR3.lean`). This works in action blocks too (R4, the braided
+  module): the panel offers `exchange f past (t)`, `collect scalars`, `apply r under action`,
+  `exchange under action` and `apply r`, each checked as a step of the block
+  (`EditBlockR4.lean`, the fixture `BlockR4.lean`).
+- Inside a block the panel also offers the block commands of PLAN §8.4, each checked as a step of
+  the block: `insert ← r below (t)` / `above (t)` on a strand (R1 and `AntipodeUnique.lean`
+  insert an inverse pair or a counit/unit pair this way), `insert_unit above (t) #k` for a unit
+  law of the block's template, `fold r` beside each `apply ← r`, `whisker` when a strand passes
+  beside every layer, and `side reassociate` (`reassociate action` over an action, as in R4's
+  `mul_smul`). The fixture `widget/test/fixtures/BlockR1.lean` rebuilds R1 from the panel alone,
+  starting with `insert`. `focus`/`slice` and `convolution inverses around f` (R3's block, with
+  its cases `left` and `right`) open nested steps, so the panel does not offer them: they are
+  typed.

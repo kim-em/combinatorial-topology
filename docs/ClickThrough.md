@@ -35,8 +35,12 @@ All paths below are relative to that folder. The panels are:
   The line under the diagram says what is selected (`Selected lhs layers 2..4`). Below it are the
   checked steps for the selection, each with an **Insert** button and the goal after it. Insert
   writes the step above the marker, and the panel moves on to the new goal. **Undo last step**
-  removes it again (Ctrl+Z works too). Only steps that check are listed; a rule that does not
-  apply is left out.
+  removes it again (Ctrl+Z works too). Only steps that check have an Insert button. A near miss
+  that does not check (a rule of the marker, or a template law whose boxes match the selection)
+  is listed below them under *Rejected*, struck through and greyed out, with its error code and
+  the reason; it cannot be inserted. Inside a `diagram conventional` block the buttons read
+  **Insert step** and write block steps, including the block commands `insert`, `insert_unit`,
+  `fold`, `whisker` and `reassociate` (section 6).
 
 ## 1. R3 `HopfObj.hom_antipode`
 
@@ -60,11 +64,13 @@ All paths below are relative to that folder. The panels are:
 2. Click `Δ`, then shift-click `μ`: `Selected lhs layers 2..4`. The first offered step is
    `diagram_rw lhs [HopfObj.antipode_left B]` (the rule found by its pattern, no layer
    numbers). The positional form `… at 2 4` and the template's own law follow.
-3. **Swapped antipode ports.** `HopfObj.antipode_right B` is in the marker's rules but is not
-   offered: its source `Δ ≫ B ◁ 𝒮 ≫ μ` needs `𝒮` on the right port. To see the reason, replace
-   line 39, `diagram_contract_antipode`, by `diagram_rw lhs [HopfObj.antipode_right B]`. Lean
-   reports at that line: `diagram: no occurrence of Δ ≫ B ◁ 𝒮 ≫ μ that can be exposed by
-   exchanges of independent layers`. Ctrl+Z.
+3. **Swapped antipode ports.** `HopfObj.antipode_right B` is in the marker's rules but has no
+   Insert button: its source `Δ ≫ B ◁ 𝒮 ≫ μ` needs `𝒮` on the right port. Under *Rejected* the
+   panel shows `diagram_rw lhs [HopfObj.antipode_right B] at 2 4` struck through, with
+   ``[type/port] `HopfObj.antipode_right B` expects port 1 of `𝒮` at wire 2, found wire 1``.
+   Typed by hand: replace line 39, `diagram_contract_antipode`, by
+   `diagram_rw lhs [HopfObj.antipode_right B]`. Lean reports at that line: `diagram: no
+   occurrence of Δ ≫ B ◁ 𝒮 ≫ μ that can be exposed by exchanges of independent layers`. Ctrl+Z.
 4. Click **Insert** on `diagram_rw lhs [HopfObj.antipode_left B]`. The line appears above the
    marker; the panel shows `f ≫ ε ≫ η = ε ≫ η`. Click **Undo last step**, then Insert again.
 5. Delete the old line `diagram_contract_antipode` below the marker. The proof checks, and the
@@ -117,8 +123,10 @@ writes block steps.
    marker. The proof checks.
 5. The readable form is `Tests/Demos/R4.lean`: action-mode blocks that name no layer, e.g.
    `rhs exchange f past (A ⊴ₗ γ[B,M])`, `rhs collect scalars f f`,
-   `lhs apply (IsMonHom.mul_hom f) under action`. The editor writes no block steps for action
-   goals yet, so these lines are typed.
+   `lhs apply (IsMonHom.mul_hom f) under action`. In `Tests/Demos/EditBlockR4.lean` the marker
+   is the first step of `mul_smul`'s block: selecting the right side's layer 3 offers the block
+   steps `rhs exchange f past (A ⊴ₗ γ)` and `rhs reassociate action` (the sketch's next line),
+   each with **Insert step**.
 
 ## 3. R6 `HopfObj.mul_antipode₂` (Mathlib: 80 lines, 22 slices)
 
@@ -135,8 +143,9 @@ writes block steps.
 1. Put the cursor on line 82, `diagram? [HopfObj.antipode_left A, HopfObj.antipode_right A]`,
    before the second contraction (`x₁ S x₂`). The left side has the boxes `Δ, ε, 𝒮, μ`.
 2. Click `Δ`, ctrl-click `𝒮`, ctrl-click `μ`: `Selected lhs layers {1, 3, 4}`. The first offered
-   step is `diagram_rw lhs [HopfObj.antipode_right A]`; `antipode_left` is not offered (swapped
-   ports).
+   step is `diagram_rw lhs [HopfObj.antipode_right A]`. `antipode_left` (swapped ports) is
+   under *Rejected*: ``[type/port] `HopfObj.antipode_left A` expects port 1 of `𝒮` at wire 1,
+   found wire 2``.
 3. Invalid edit: replace line 83, `diagram_contract_antipode`, by
    `diagram_rw lhs [HopfObj.antipode_left A]`. Lean reports `diagram: no occurrence of
    Δ ≫ 𝒮 ▷ A ≫ μ that can be exposed by exchanges of independent layers`. Ctrl+Z.
@@ -168,8 +177,9 @@ The same proof as `Tests/Demos/R7.lean`, with the marker as a step of the `antip
    The editor shows the left side `Δ, Δ, Δ, 𝒮, 𝒮, μ, (β_ A A).hom, μ` (top to bottom).
 2. Click the third `Δ`, ctrl-click the first `𝒮`, ctrl-click the first `μ`:
    `Selected lhs layers {3, 4, 6}` (this is `p₂ S q₁`). The first offered step is
-   `lhs apply (HopfObj.antipode_right A)`, with **Insert step**. `antipode_left` is not offered:
-   the antipode is on the right port.
+   `lhs apply (HopfObj.antipode_right A)`, with **Insert step**. `antipode_left` is under
+   *Rejected*, since the antipode is on the right port: ``[type/port] `HopfObj.antipode_left A`
+   expects port 1 of `𝒮` at wire 1, found wire 2``.
 3. Invalid edit: change line 89 to `lhs apply (HopfObj.antipode_left A)`. Lean reports
    `diagram [select/no-match]: no occurrence of the source of (HopfObj.antipode_left A) on lhs`,
    `no occurrence of Δ ≫ 𝒮 ▷ A ≫ μ that can be exposed by exchanges of independent layers`.
@@ -205,19 +215,44 @@ and the bottom pane for the action equation. The InfoView follows the pane with 
    `(αₗ (A ⊗ B) (A ⊗ B) X).hom, f ⊗ₘ g, f ⊗ₘ g, γ, γ` (`h` has just been exchanged past the
    inner action).
 2. Click the right side's fourth box, shift-click the fifth: `Selected rhs layers 4..5`. The
-   offered step is the tactic `action_rw rhs [ModObj.assoc_flip X] at 4 5`; the next script
-   line, `rhs apply (ModObj.assoc_flip X)`, is its block form. (The panel writes no block steps
-   for action goals, as in R4.)
+   marker is a step of the action block, so the offered step is the block step
+   `rhs apply (ModObj.assoc_flip X)` (the next script line), with **Insert step**; it is checked
+   as a step of the block and as the tactic `action_rw rhs [ModObj.assoc_flip X] at 4 5`.
 3. Read on: `rhs collect scalars`, then the multiplication of `A' ⊗ B'` is written out
    (`tensor_mul_def`, the shuffle with the crossing `β_ B' A'`), and
    `rhs apply ← (R5_tensorHom_mul_hom_explicit f g) under action` moves `h` through it, using the
    law of the R5 pane. `close` closes the action equation.
 
+## 6. Block commands from the panel: R1 rebuilt by clicking (harness fixture)
+
+`widget/test/fixtures/BlockR1.lean` holds R1 (`braiding_leftUnitor_aux₂`) and two smaller goals,
+each a block whose only step is the marker. Inside a block the panel offers the block commands
+of PLAN §8.4, each run as a step of the block and kept only if it leaves the goal of its tactic
+line (`whisker` and `reassociate`, which have none, when they check and change the goal).
+
+1. Click the strand below the crossing (`Selected lhs strand 0 below layer 1`). The first offered
+   step is `lhs insert ← (Iso.hom_inv_id (β_ X (𝟙_ C))) below ((β_ X (𝟙_ C)).hom)`. The marker's
+   unapplied `Iso.hom_inv_id` is under *Rejected*: `[select/ambiguous]`, it does not determine
+   what to insert.
+2. Insert it; select layers 1..2: beside `lhs apply ← BraidedMonoidal.hexagon_forward` the panel
+   offers `lhs fold BraidedMonoidal.hexagon_forward`. Then layer 1, the naturality rule of the
+   marker (`lhs apply ← (…braiding_naturality_right X (λ_ (𝟙_ C)).hom)`), and layers 1..2,
+   `lhs apply Iso.hom_inv_id`. Delete the marker: `close` checks.
+3. `X ◁ (η ▷ A ≫ μ) = X ◁ (λ_ A).hom`: any selection offers `whisker`, then
+   `lhs apply MonoidObject.one_mul`.
+4. `S = Δ ≫ A ◁ ε ≫ (ρ_ A).hom ≫ S` over `Bimonoid`: the strand above `S` offers
+   `lhs insert_unit above (S) #1` … `#4`, one per unit law that fits; `#4` is the counit law.
+
+The result is exactly `Tests/Widget/ReplayBlockR1.lean` (protocol part `blockR1`, browser
+section `BlockR1`). `focus`/`slice` and `convolution inverses around f` open nested steps, so the
+panel does not offer them; they are typed.
+
 ## What is and is not checked
 
 - Checked headlessly, in CI: every goal, layer list, offered step and typed error message quoted
   above (`protocol.mjs`, part `demos`); clicking **Insert step** inside a block in the real
-  InfoView (`browser.mjs`, which ends with exactly `Tests/Widget/ReplayBlockR3.lean`); every file
+  InfoView (`browser.mjs`, which ends with exactly `Tests/Widget/ReplayBlockR3.lean`,
+  `ReplayBlockR4.lean` and `ReplayBlockR1.lean`); the rejected moves quoted above; every file
   builds and replays without the editor (`scripts/replay.sh Tests/Demos/*.lean`).
 - Not checked by a machine: VS Code itself (the extension's InfoView, themes, Ctrl+Z across
   inserted lines). `diagram/docs-notes/U1-editor.md` lists what still needs a human.

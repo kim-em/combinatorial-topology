@@ -1857,7 +1857,8 @@ function DiagramEditor(props) {
       marker: props.marker,
       goalIndex: sel.goal,
       fingerprint: g.fingerprint,
-      selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire }
+      selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire },
+      ...props.block ? { block: true } : {}
     }).then((r) => {
       if (cancelled) return;
       setCands(r.candidates);
@@ -2007,7 +2008,7 @@ function DiagramEditor(props) {
               rule: 0,
               symm: false,
               wire: cupCapAt.wire
-            }, cupCapAt.goal),
+            }, cupCapAt.goal, props.block),
             children: "cup/cap"
           }
         ),
