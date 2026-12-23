@@ -1002,3 +1002,95 @@ theorem fundIso_stageMesh :
     split_ifs with he <;> ext <;> simp only [Fin.val_one, Fin.val_zero] <;> omega
 
 end FCT.Mesh
+
+/-! ### General towers -/
+
+namespace FCT.Mesh
+
+open FCT.Truss FCT.Truss.Bundle
+
+universe u v w
+
+namespace MeshTower
+
+/-- Every stage of a mesh tower has a fundamental truss bundle (`MeshFamily.IsFund`). -/
+def HasFund : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
+    [Fact (IsEntrAntisymm σ)] → MeshTower n σ → Prop
+  | 0, _, _, _, _, _, _ => True
+  | _ + 1, _, _, _, _, _, ⟨F, T⟩ => F.IsFund ∧ HasFund T
+
+/-- Closed towers have fundamental truss bundles. -/
+theorem hasFund_of_isClosedTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    {S : Type v} → {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) →
+    T.IsClosedTower → T.HasFund
+  | 0, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, ⟨_, T⟩, ⟨hF, hT⟩ =>
+    ⟨MeshFamily.isFund_of_isClosedBundle hF, hasFund_of_isClosedTower T hT⟩
+
+end MeshTower
+
+/-- **The fundamental truss** `ETrs` of a general `n`-mesh bundle whose stages have fundamental
+truss bundles (DD Def 4.2.12): the tower of fundamental 1-truss bundles of its stages. -/
+def ETrsGen : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
+    [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → T.HasFund →
+    Truss.Tower n (PartOrd.of (FPos σ))
+  | 0, _, _, _, _, _, _, _ => PUnit.unit
+  | _ + 1, _, _, _, _, _, ⟨F, T⟩, ⟨hF, hT⟩ =>
+    ⟨PartOrd.of (FPos F.tot), F.fundBundleGen hF, ETrsGen T hT⟩
+
+/-- On closed towers, `ETrsGen` is `ETrs`. -/
+theorem eTrsGen_eq_eTrs : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
+    {σ : B → S} → [Fact (IsEntrAntisymm σ)] → (T : MeshTower n σ) → (hT : T.IsClosedTower) →
+    ETrsGen T (MeshTower.hasFund_of_isClosedTower T hT) = ETrs T hT
+  | 0, _, _, _, _, _, _, _ => rfl
+  | n + 1, _, _, _, σ, _, ⟨F, T⟩, ⟨hF, hT⟩ => by
+    change (⟨PartOrd.of (FPos F.tot), F.fundBundleGen _, ETrsGen T _⟩ :
+        Truss.Tower (n + 1) (PartOrd.of (FPos σ))) = ⟨PartOrd.of (FPos F.tot), F.fundBundle hF, ETrs T hT⟩
+    rw [eTrsGen_eq_eTrs T hT]
+    rfl
+
+/-- **The mesh realization of a general truss tower** (DD Constr 4.2.52, 4.2.71) over a space with
+a partial cellular model of the base by the image of a section `i` of a retraction `r`: each stage
+is the realization of the completed stage over the completed base, restricted to the old elements,
+over the total space of the previous stage with its partial cellular model. -/
+def CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {C : Type w} →
+    [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) → (r : C →o B) →
+    (∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] → {S : Type v} → {τ : X → S} →
+    PCellModel τ C (range i) → MeshTower n τ
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
+  | _ + 1, _, ⟨_, p, t⟩, _, _, _, _, i, r, hri, _, _, _, _, M =>
+    letI := (p.stage r).fintypeTotal
+    letI : DecidableEq (p.pullback r).CplTot := Classical.decEq _
+    ⟨stageMesh p r hri M, CMshGenAux t (p.stageIncl r i hri) (p.stageRetr r)
+      (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
+
+/-- Every stage of the realization of a general tower has a fundamental truss bundle. -/
+theorem hasFund_CMshGenAux : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {C : Type w} →
+    [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) → (r : C →o B) →
+    (hri : ∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] → {S : Type v} →
+    {τ : X → S} → (M : PCellModel τ C (range i)) → [Fact (IsEntrAntisymm τ)] →
+    (CMshGenAux T i r hri M).HasFund
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, ⟨_, p, t⟩, _, _, _, _, i, r, hri, _, _, _, _, M, _ =>
+    letI := (p.stage r).fintypeTotal
+    letI : DecidableEq (p.pullback r).CplTot := Classical.decEq _
+    ⟨(fundIso_stageMesh p hri M).isFund, hasFund_CMshGenAux t (p.stageIncl r i hri)
+      (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
+
+/-- **`ETrs (CMsh T) ≅ T`** for general truss towers (DD Obs 4.2.62) over a partial cellular model
+of the base: the fundamental truss of the realization is the tower, over the identification of the
+fundamental poset of the base with the old base. -/
+def etrsCMshGenAuxIso : {n : ℕ} → {B : PartOrd.{w}} → (T : Truss.Tower n B) → {C : Type w} →
+    [PartialOrder C] → [Fintype C] → [DecidableEq C] → (i : B →o C) → (r : C →o B) →
+    (hri : ∀ x, r (i x) = x) → {X : Type u} → [TopologicalSpace X] → {S : Type v} →
+    {τ : X → S} → (M : PCellModel τ C (range i)) → [Fact (IsEntrAntisymm τ)] →
+    Tower.Iso (ETrsGen (CMshGenAux T i r hri M) (hasFund_CMshGenAux T i r hri M)) T
+      (baseIso hri M)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => PUnit.unit
+  | _ + 1, _, ⟨_, p, t⟩, _, _, _, _, i, r, hri, _, _, _, _, M, _ =>
+    letI := (p.stage r).fintypeTotal
+    letI : DecidableEq (p.pullback r).CplTot := Classical.decEq _
+    ⟨(fundIso_stageMesh p hri M).isoOver, etrsCMshGenAuxIso t (p.stageIncl r i hri)
+      (p.stageRetr r) (stageRetr_stageIncl p hri) (stageModel p r hri M)⟩
+
+end FCT.Mesh
