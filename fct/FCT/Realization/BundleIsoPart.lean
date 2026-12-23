@@ -13,9 +13,9 @@ a general truss tower, by our reduction to closed bundles by compactification.
 
 The source is any closed family with continuous bounds and singular limits
 (`MeshFamily.IsClosedLim`, for instance a closed bundle); the target a closed bundle whose cuts
-over a cell extend to continuous functions on the whole closed dual cell (`GlobalCuts`).  This holds for the
-compactification of the realization of a general stage (`globalCuts_stageMesh`), whose cuts are
-sheet heights.
+over a cell extend to continuous functions on the whole closed dual cell (`GlobalCuts`).  This
+holds for the compactification of the realization of a general stage (`globalCuts_stageMesh`),
+whose cuts are sheet heights.
 
 * `PCellModel.comap`, `PCellModel.ext`: pulling back partial cellular models along stratified
   homeomorphisms, and reading functions on the base as functions on `|Δ P|`.
@@ -490,7 +490,8 @@ variable {X : Type u} [TopologicalSpace X] {I : Type v} {τ : X → I}
 
 /-- The bundle isomorphism of the compactifications. -/
 abbrev kappaCptP : StratHomeo F.compact.tot F'.compact.tot :=
-  kappaPStrat (hB.compact hL).1.isClosedLim (hB'.compact hL').1.isClosedLim h (L.compactMixed hB hB' hE) hA N gc
+  kappaPStrat (hB.compact hL).1.isClosedLim (hB'.compact hL').1.isClosedLim h
+    (L.compactMixed hB hB' hE) hA N gc
 
 lemma height_kappaCptP (q : F.compact.total) :
     F'.compact.height ((kappaCptP hB hB' hL hL' h L hE hA N gc).toHomeomorph q).1.1
@@ -590,7 +591,8 @@ def kappaPartStrat : StratHomeo F.tot F'.tot where
 lemma kappaPart_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'.1.2) :
     ((kappaPartStrat hB hB' hL hL' h L hE hA N gc).toHomeomorph q).1.2 <
       ((kappaPartStrat hB hB' hL hL' h L hE hA N gc).toHomeomorph q').1.2 :=
-  kappaP_strictMono (hB.compact hL).1.isClosedLim (hB'.compact hL').1.isClosedLim h (L.compactMixed hB hB' hE) hA N gc
+  kappaP_strictMono (hB.compact hL).1.isClosedLim (hB'.compact hL').1.isClosedLim h
+    (L.compactMixed hB hB' hE) hA N gc
     (q := ⟨q.1, F.total_subset_compact q.2⟩) (q' := ⟨q'.1, F.total_subset_compact q'.2⟩) hb hlt
 
 lemma kappaPartStrat_symm_fst (q' : F'.total) :

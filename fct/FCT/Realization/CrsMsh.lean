@@ -316,7 +316,7 @@ namespace FCT.Truss.Tower
 universe u
 
 /-- A map of truss towers is a **coarsening** if it is fibrewise a coarsening of 1-trusses on
-every level (DD arXiv Term 4.27). -/
+every level (DD arXiv Term 2.217). -/
 def Hom.IsCoarsening : {n : ℕ} → {B B' : PartOrd.{u}} → {T : Tower n B} → {T' : Tower n B'} →
     {α : B →o B'} → T.Hom T' α → Prop
   | 0, _, _, _, _, _, _ => True

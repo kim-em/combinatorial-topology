@@ -40,10 +40,10 @@ one stage at a time.
 
 ## The hypotheses
 
-* **Endpoint preservation** (`Tower.Hom.IsEndPres`).  DD's coarsenings (Term 4.27) preserve
-  endpoint types; the repository's 1-truss coarsenings need not.  Without it the completion has no
-  coarsening: the closed point coarsens to the open point, whose completion has new ends that
-  nothing old may go to.
+* **Endpoint preservation** (`Tower.Hom.IsEndPres`).  DD's coarsenings (Term 2.214,
+  Term 2.217) preserve endpoint types; the repository's 1-truss coarsenings need not.  Without it
+  the completion has no coarsening: the closed point coarsens to the open point, whose completion
+  has new ends that nothing old may go to.
 * **Monotone regular ends of the target** below the top (`Tower.RegEndsMono`).  It keeps the old
   cells of every completed stage of the target downward closed, which the bundle isomorphism over
   a partial base uses.  Open towers, and towers of height at most two over the point, have it.
@@ -575,7 +575,8 @@ lemma crsHomeoP_fst (z : (fullStage q hc M).total) :
 
 omit [Fintype D] in
 lemma crsHomeoP_strictMono {z z' : (fullStage q hc M).total} (hb : z.1.1 = z'.1.1)
-    (hlt : z.1.2 < z'.1.2) : (crsHomeoP hcr hc hc' hM hA' z).1.2 < (crsHomeoP hcr hc hc' hM hA' z').1.2 :=
+    (hlt : z.1.2 < z'.1.2) :
+    (crsHomeoP hcr hc hc' hM hA' z).1.2 < (crsHomeoP hcr hc hc' hM hA' z').1.2 :=
   kappaP_strictMono (F := crsFamP q q' c hcr hc hc' M M' f hM) _ _ _ _ _ _ _
     (q := ⟨z.1, by rw [← total_crsFamP hcr hc hc' hM]; exact z.2⟩)
     (q' := ⟨z'.1, by rw [← total_crsFamP hcr hc hc' hM]; exact z'.2⟩) hb hlt
@@ -700,7 +701,8 @@ theorem HomOver.crsStageMap_fib_isEPC (x : C) : ((c.crsStageMap hc hβ).fib x).I
 lemma HomOver.crsStageMap_stageIncl {i : B →o C} {i' : B' →o C'} (hri : ∀ x, r (i x) = x)
     (hri' : ∀ x, r' (i' x) = x) (hβi : ∀ x, β (i x) = i' (α x)) (f : E) :
     (c.crsStageMap hc hβ).toFun (p.stageIncl r i hri f) = p'.stageIncl r' i' hri' (c.toFun f) := by
-  change (c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ) ((p.pullback r).cplIncl _) = _
+  change (c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ)
+    ((p.pullback r).cplIncl _) = _
   rw [HomOver.cplFun_cplIncl]
   change (p'.pullback r').cplIncl _ = (p'.pullback r').cplIncl _
   congr 1
@@ -712,7 +714,8 @@ lemma HomOver.crsStageMap_stageIncl {i : B →o C} {i' : B' →o C'} (hri : ∀ 
 /-- The completed coarsening commutes with the retractions. -/
 lemma HomOver.stageRetr_crsStageMap (z : (p.pullback r).CplTot) :
     p'.stageRetr r' ((c.crsStageMap hc hβ).toFun z) = c.toFun (p.stageRetr r z) := by
-  change ((p'.pullback r').cplRetr ((c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ) z)).1.2 = _
+  change ((p'.pullback r').cplRetr
+    ((c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ) z)).1.2 = _
   rw [HomOver.cplRetr_cplFun]
   rfl
 
@@ -729,7 +732,8 @@ lemma HomOver.mem_range_of_crsStageMap {i : B →o C} {i' : B' →o C'} (hri : �
     exact ⟨g', hg'.symm⟩
   obtain ⟨g, rfl⟩ := hz
   refine ⟨g, rfl, hnew _ ?_⟩
-  change (c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ) ((p.pullback r).cplIncl g) = _ at hg'
+  change (c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ)
+    ((p.pullback r).cplIncl g) = _ at hg'
   rw [HomOver.cplFun_cplIncl] at hg'
   have := cplIncl_injective hg'
   rw [← this] at hgi
@@ -913,7 +917,8 @@ theorem isNatSq_etrsCrsMshGenAux : {n : ℕ} → {B B' : PartOrd.{w}} → {T : T
     [Fact (IsEntrAntisymm τ)] → [Fact (IsEntrAntisymm τ')] →
     (hΦ : (CMshGenAux T i r hri M).HasEntrBundles) →
     (hΦ' : (CMshGenAux T' i' r' hri' M').HasEntrBundles) →
-    Tower.Hom.IsNatSq (ETrsGen.map hΦ hΦ' (CrsMshGenAux c hcc hep hreg hri hri' hβr hβi hnew hA' hM))
+    Tower.Hom.IsNatSq
+      (ETrsGen.map hΦ hΦ' (CrsMshGenAux c hcc hep hreg hri hri' hβr hβi hnew hA' hM))
       (etrsCMshGenAuxIso T i r hri M) (etrsCMshGenAuxIso T' i' r' hri' M') c
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
     _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
