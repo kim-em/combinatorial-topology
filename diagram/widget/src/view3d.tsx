@@ -12,7 +12,9 @@
  *   - lines (codimension 2) as thick points along their incidences;
  *   - singular points (codimension 3) as large points.
  * - No WebGL2, a failed shader or a lost context falls back to the SVG frames (the caller
- *   renders them), and a restored context is used again.
+ *   renders them).  After a lost context the canvas stays mounted, hidden, and a restored context
+ *   is used again (`onRestored`).  A software renderer (for example SwiftShader) is a WebGL2
+ *   context like any other.
  * - Colours carry no theorem meaning: they are a stable palette per generator.
  */
 import * as React from 'react'
@@ -86,11 +88,12 @@ function compile(gl: WebGL2RenderingContext): WebGLProgram | undefined {
   return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : undefined
 }
 
-function initGl(canvas: HTMLCanvasElement): GlState | undefined {
-  const gl = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true })
-  if (!gl) return undefined
+function initGl(canvas: HTMLCanvasElement): GlState | string {
+  let gl: WebGL2RenderingContext | null = null
+  try { gl = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }) } catch { gl = null }
+  if (!gl) return 'WebGL2 is not available'
   const prog = compile(gl)
-  if (!prog) return undefined
+  if (!prog) return 'the WebGL2 shaders did not compile'
   const vao = gl.createVertexArray()!
   const mk = () => gl.createBuffer()!
   const fbo = gl.createFramebuffer()!, tex = gl.createTexture()!, depth = gl.createRenderbuffer()!
@@ -107,9 +110,12 @@ function primitives(b: Buffers) {
   return { strong, pick }
 }
 
-export function Gl3D({ scene, flip, selected, onPick, onUnavailable }: {
+export function Gl3D({ scene, flip, selected, onPick, onUnavailable, onRestored }: {
   scene: NScene; flip: boolean; selected?: number[]
-  onPick: (i: number) => void; onUnavailable: (why: string) => void
+  onPick: (i: number) => void
+  /** WebGL2 cannot be used; `recoverable`: the context was lost and may be restored */
+  onUnavailable: (why: string, recoverable: boolean) => void
+  onRestored?: () => void
 }) {
   const s = scene.slice!
   const b = React.useMemo(() => buildBuffers(s), [s])
@@ -117,6 +123,7 @@ export function Gl3D({ scene, flip, selected, onPick, onUnavailable }: {
   const st = React.useRef<GlState>()
   const [cam, setCam] = React.useState({ yaw: 0.6, pitch: 0.35, zoom: 1 })
   const [gen, setGen] = React.useState(0) // bumped when a lost context is restored
+  const lost = React.useRef(false)
   const drag = React.useRef<{ x: number; y: number; yaw: number; pitch: number; moved: boolean }>()
   const W = 420, H = 320
   const selIdx = selected ? s.points.findIndex(p => p.occ.length === selected.length && p.occ.every((h, k) => h === selected[k])) : -1
@@ -126,19 +133,23 @@ export function Gl3D({ scene, flip, selected, onPick, onUnavailable }: {
   React.useEffect(() => {
     const c = ref.current
     if (!c) return
-    const lost = (e: Event) => { e.preventDefault(); st.current = undefined; onUnavailable('the WebGL context was lost') }
-    const restored = () => { setGen(g => g + 1) }
-    c.addEventListener('webglcontextlost', lost)
-    c.addEventListener('webglcontextrestored', restored)
-    return () => { c.removeEventListener('webglcontextlost', lost); c.removeEventListener('webglcontextrestored', restored) }
+    // preventDefault: the context may be restored
+    const onLost = (e: Event) => { e.preventDefault(); lost.current = true; st.current = undefined; onUnavailable('the WebGL context was lost', true) }
+    const onRestore = () => { lost.current = false; setGen(g => g + 1); onRestored?.() }
+    c.addEventListener('webglcontextlost', onLost)
+    c.addEventListener('webglcontextrestored', onRestore)
+    return () => { c.removeEventListener('webglcontextlost', onLost); c.removeEventListener('webglcontextrestored', onRestore) }
   }, [])
 
   React.useEffect(() => {
     const c = ref.current
-    if (!c) return
-    if (!st.current) st.current = initGl(c)
+    if (!c || lost.current) return
+    if (!st.current) {
+      const r = initGl(c)
+      if (typeof r === 'string') { onUnavailable(r, false); return }
+      st.current = r
+    }
     const g = st.current
-    if (!g) { onUnavailable('WebGL2 is not available'); return }
     const gl = g.gl
     const dpr = 1
     c.width = W * dpr; c.height = H * dpr

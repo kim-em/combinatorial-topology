@@ -260,6 +260,15 @@ panel does not offer them; they are typed.
   `browser.mjs`, R3). A manual edit of an earlier line of the script, goals that the InfoView has
   not refreshed yet, a stale marker position and malformed requests are refused with the codes of
   `docs/Syntax.md` ("Stale views and malformed requests").
+- Also checked headlessly and in the real InfoView: if you click **Insert** and then, before the
+  step is inserted, click the diagram again, move the cursor or type, the panel says at once that
+  the insertion was cancelled (`limit/cancelled`) and never inserts it later (`browser.mjs`, which
+  also times that message; `protocol.mjs`, part `cancel`). A file you cannot write to shows
+  **Edits are unavailable** before you click anything; its moves are still listed and can be
+  copied (`protocol.mjs`, part `readonly`; `browser.mjs`). Two atoms that print alike (the same
+  morphism at two implicit objects) and long Unicode names are covered by
+  `widget/test/fixtures/Labels.lean` (`protocol.mjs`, part `labels`; `browser.mjs`;
+  `Tests/Widget/Labels.lean`).
 - Not checked by a machine: VS Code itself (the extension's InfoView, themes, Ctrl+Z across
   inserted lines). `diagram/docs-notes/U1-editor.md` lists what still needs a human.
 - Measurements and the reader checklist (crossing direction, each antipode application, the role
