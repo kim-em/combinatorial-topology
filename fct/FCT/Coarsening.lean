@@ -43,6 +43,8 @@ public import FCT.Coarsening.HauptCounter
 public import FCT.Coarsening.HauptPad
 public import FCT.Coarsening.LocClosed
 public import FCT.Coarsening.LocPartner
+public import FCT.Coarsening.LocSecTower
+public import FCT.Coarsening.LocEscape
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
 arXiv:2112.14700, §5.1). -/
