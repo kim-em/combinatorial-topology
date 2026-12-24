@@ -55,6 +55,8 @@ public import FCT.Alexander.CapInduction
 public import FCT.Alexander.ThinPiece
 public import FCT.Alexander.Supply
 public import FCT.Alexander.PetalCount
+public import FCT.Alexander.PetalRelax
+public import FCT.Alexander.ThinOffLevel
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -375,6 +377,20 @@ So far:
   induction reduces `AlexanderThinPieceAt` to the petal-free thin pieces and one step for thin
   pieces with a cap at the level of `p` (`alexanderThinPieceAt_of_petalFree_of_levelCapStep`,
   `AlexanderPetalReduction`, `ballFilling_three_of_petalReduction`).
+* `FCT.Alexander.PetalRelax`: **relaxed caps and free compressions at the vertex level** (step S2,
+  third part). Relaxed cap families (`IsPetalCapFamily`: caps at the height `ℓ p` may meet in `p`)
+  and relaxed thin pieces (`IsPetalThinInput`, `AlexanderPetalThinAt`, which implies
+  `AlexanderThinPieceAt`). The S1 slice is carried as level data (`IsVertexLevelData`) and passes
+  to both pieces of any compression along a planar disk of a circle meeting the sphere only in its
+  rim (`exists_petalThin_free_step`). Strong induction on `thinPieceCount` reduces the thin pieces
+  without caps at the level of `p` (`AlexanderThinOffLevelAt`) to the petal-free relaxed pieces
+  (`PetalThinFreeAt`) and the blocked ones (`PetalThinBlockedAt`, every circle's disk meets the
+  sphere in more than its rim; they have a cap at the level of `p`):
+  `exists_isPLBallFilling_of_petalThin`, `alexanderThinOffLevelAt_of_petalThin`.
+* `FCT.Alexander.ThinOffLevel`: the reduction of the one-vertex case run with
+  `AlexanderThinOffLevelAt` (`alexanderOneVertexCase_of_thinOffLevelCase`), and the target
+  `AlexanderPetalBlockedReduction` with `ballFilling_three_of_petalBlockedReduction`; it no longer
+  needs the level-cap step `ThinPieceLevelCapStepAt` of `FCT.Alexander.PetalCount`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

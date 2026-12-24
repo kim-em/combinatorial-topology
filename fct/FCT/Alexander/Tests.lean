@@ -24,6 +24,7 @@ public import FCT.Alexander.HeightInduction
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.Supply
 public import FCT.Alexander.PetalCount
+public import FCT.Alexander.ThinOffLevel
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1376,5 +1377,39 @@ example (h : AlexanderPetalReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3
 example (h : AlexanderPetalReduction) : AlexanderThinPieceCase :=
   alexanderThinPieceCase_of_petalReduction h
 
-end FCT.Geometry.AlexanderTests
+/-! ### Session 21a: relaxed caps and free compressions at the vertex level -/
 
+/-- **The S1 slice of a triangulated sphere at a vertex is level data**, with the counts of the
+petal induction. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (R : PLHomeo K.space (diskBoundary 3)) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {p : Fin 3 → ℝ}
+    (hpK : p ∈ K.vertices) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ ℓ p) :
+    ∃ L P : Finset (List (Fin 3 → ℝ)), IsVertexLevelData K.space ∅ ℓ p L P ∧
+      levelPieceCount K.space ∅ ℓ p = (L ∪ P).card ∧ petalCount K.space ∅ ℓ p = P.card := by
+  obtain ⟨L, P, hL, hP, hLd, hLP, hPP, hU, -⟩ :=
+    exists_vertex_slice_polygons_of_homeomorph hKf R.homeo ℓ hpK hoff
+  have hD := IsVertexLevelData.of_slice hL hP hLd hLP hPP hU
+  exact ⟨L, P, hD, hD.levelPieceCount_eq, hD.petalCount_eq⟩
+
+/-- A cap family is a relaxed cap family, at any vertex. -/
+example (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (H : Finset ℝ) (S : Set (Fin 3 → ℝ))
+    (𝓔 : Set (Set (Fin 3 → ℝ))) (h : IsCapFamily ℓ H S 𝓔) (p : Fin 3 → ℝ) :
+    IsPetalCapFamily ℓ H p S 𝓔 :=
+  h.isPetalCapFamily p
+
+/-- The relaxed thin-piece statement gives the thin-piece statement. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+    {p : Fin 3 → ℝ} {δ : ℝ} (h : AlexanderPetalThinAt K₀ ℓ p δ) : AlexanderThinPieceAt K₀ ℓ p δ :=
+  alexanderThinPieceAt_of_petalThinAt h
+
+/-- **The cube boundary from the relaxed petal reduction**, through the free compressions, the
+relaxed petal induction and the one-vertex reduction without caps at the vertex level. -/
+example (h : AlexanderPetalBlockedReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_petalBlockedReduction h ⟨PLHomeo.refl _⟩
+
+/-- The relaxed petal reduction is equivalent to Alexander's theorem, and so to the petal reduction
+of session 20a. -/
+example : AlexanderPetalBlockedReduction ↔ AlexanderPetalReduction :=
+  alexanderPetalBlockedReduction_iff.trans alexanderPetalReduction_iff.symm
+
+end FCT.Geometry.AlexanderTests
