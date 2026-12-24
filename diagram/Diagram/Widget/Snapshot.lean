@@ -181,6 +181,47 @@ def Snapshot.goal (s : Snapshot) (k : Nat) : Except String (ContextInfo × MVarI
   | none => .error <| codedText "select/out-of-range"
       s!"no goal number {k}: the view has {s.goals.size} goal(s)"
 
+/-! ## Read-only documents and cancelled requests -/
+
+/-- Why the document `uri` cannot be edited, if it cannot: it is a file on disk that cannot be
+opened for writing (read-only permissions, or a read-only file system).  The check opens the file
+with `O_RDWR`, which neither creates nor truncates it, and closes it at once.  A document that is
+not a `file:` URI, or whose file does not exist (yet), is taken as editable: the editor decides. -/
+def readOnlyReason? (uri : String) : IO (Option String) := do
+  let some path := System.Uri.fileUriToPath? uri | return none
+  unless ← path.pathExists do return none
+  if ← path.isDir then return none
+  try
+    let _h ← IO.FS.Handle.mk path .readWrite
+    return none
+  catch
+    | .permissionDenied .. =>
+      return some s!"the file `{path.fileName.getD path.toString}` is read-only"
+    | e =>
+      if ((toString e).toLower.splitOn "read-only file system").length > 1 then
+        return some s!"the file `{path.fileName.getD path.toString}` is on a read-only file system"
+      return none
+
+/-- The refusal of an edit of a read-only document (`edit/out-of-range`: the document is not an
+editable target). -/
+def readOnlyText (reason : String) : String :=
+  codedText "edit/out-of-range" s!"{reason}: edits are unavailable; nothing was edited"
+
+/-- Refuse the request if its document is read-only. -/
+def checkWritable (uri : String) : RequestM Unit := do
+  if let some r ← readOnlyReason? uri then throw <| .invalidParams (readOnlyText r)
+
+/-- The refusal of a request whose document was edited while it ran: its answer would describe
+the previous version, so it is dropped (`limit/cancelled`, an inconclusive outcome). -/
+def cancelledText (what : String) : String :=
+  codedText "limit/cancelled" s!"the document was edited while {what} ran: its answer was \
+    dropped; request a new view; nothing was edited"
+
+/-- Refuse the request (`limit/cancelled`) if the document was edited since it was received. -/
+def checkNotEdited (what : String) : RequestM Unit := do
+  if ← (← readThe RequestContext).cancelTk.wasCancelledByEdit then
+    throw <| .invalidParams (cancelledText what)
+
 /-! ## Source stamps -/
 
 /-- The source text up to a position, as a length and a hash (the internal editor's binding of a

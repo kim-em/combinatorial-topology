@@ -6,7 +6,7 @@
 //
 //   node test/browser.mjs     (needs a Chromium; set CHROME=/path/to/chrome or have the
 //                              Playwright cache in ~/.cache/ms-playwright)
-import { readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, chmodSync, accessSync, constants as fsc } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { homedir } from 'node:os'
@@ -96,6 +96,8 @@ class Editor {
     for (const te of we.documentChanges ?? []) {
       const d = this.docs.get(te.textDocument.uri)
       if (!d) throw new Error('unknown document')
+      // VS Code refuses an edit of a read-only file
+      try { accessSync(fileURLToPath(te.textDocument.uri), fsc.W_OK) } catch { throw new Error('Cannot edit in read-only editor.') }
       // VS Code refuses a versioned edit for another document version
       if (te.textDocument.version !== null && te.textDocument.version !== d.version)
         throw new Error(`version mismatch: edit for ${te.textDocument.version}, document at ${d.version}`)
@@ -138,10 +140,13 @@ async function main() {
   const lean = new LeanServer(pkg, { log: process.env.LSP_LOG === '1' })
   const initResult = await lean.initialize(pathToFileURL(pkg).href)
   const browser = await chromium.launch({ executablePath: findChrome(), headless: true })
-  const consoleErrors = []
+  const consoleErrors = [], consoleDebug = []
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 1400 } })
-    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+    page.on('console', m => {
+      if (m.type() === 'error') consoleErrors.push(m.text())
+      if (m.type() === 'debug') consoleDebug.push(m.text())
+    })
     page.on('pageerror', e => consoleErrors.push(String(e)))
     // Serve the harness page and the InfoView distribution; block every other request.
     await page.route('**/*', async route => {
@@ -675,6 +680,207 @@ async function main() {
     assert.deepEqual(lean.errors(mg.uri), [], 'the edited document has no errors')
     log('✓ Insert on goal 2 wrote `on_goal 2 => diagram_rw lhs [IsComonHom.hom_comul f]`')
 
+    // ---- cancellation: superseded requests (PLAN §11.2, "cancellation feedback within 200 ms") ----
+    console.log('Cancellation of superseded requests')
+    mkdirSync(outDir, { recursive: true })
+    const cfile = join(outDir, 'CancelBrowser.lean')
+    writeFileSync(cfile, readFileSync(join(here, 'fixtures', 'R3.lean'), 'utf8'))
+    const cd = await startDoc(cfile)
+    // the panel shows this one-goal document (not the two goals of the previous one)
+    await eventually(() => panel.locator('.diagram-goal').count(), 1, 'the copy of R3 is shown')
+    await node('lhs', 5).waitFor({ timeout: 180000 })
+    const exch = 'button[data-tactic="diagram_exchange lhs at 3"]'
+    const attr = async a => Number(await panel.getAttribute(`data-${a}`))
+    /** Click Insert, then (in the same task, so the request is in flight) supersede it by `kind`,
+     * and time, in the page, the trigger to the DOM showing `limit/cancelled` and to the next frame. */
+    const supersede = (kind, extra) => page.evaluate(([sel, kind, extra]) => new Promise((resolve, reject) => {
+      const panel = document.querySelector('[data-testid=diagram-panel]')
+      const n0 = Number(panel.dataset.cancelled)
+      document.querySelector(`[data-testid=diagram-panel] ${sel}`).click()
+      let t0
+      const done = () => {
+        const st = panel.querySelector('[data-testid=cancelled]')?.textContent ?? ''
+        if (Number(panel.dataset.cancelled) <= n0 || !st.includes('[limit/cancelled]')) return false
+        const tDom = performance.now()
+        requestAnimationFrame(() => resolve({ dom: tDom - t0, frame: performance.now() - t0, status: st }))
+        return true
+      }
+      const obs = new MutationObserver(() => { if (done()) obs.disconnect() })
+      obs.observe(panel, { subtree: true, childList: true, characterData: true, attributes: true })
+      setTimeout(() => { obs.disconnect(); reject(new Error('no cancellation feedback within 5 s')) }, 5000)
+      t0 = performance.now()
+      if (kind === 'click')
+        panel.querySelector('svg[data-side=lhs] g.diagram-node[data-layer="1"]')
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      else if (kind === 'cursor') window.infoviewApi.changedCursorLocation(extra)
+      else if (kind === 'edit') window.infoviewApi.sentClientNotification('textDocument/didChange', extra)
+    }), [exch, kind, extra])
+    /** Select lhs layer 3 and wait for its Insert button (a click on the selected layer would
+     * deselect it, so click only when another selection is shown). */
+    const select3 = async () => {
+      const selText = async () => (await panel.locator('.diagram-selection').textContent({ timeout: 200 }).catch(() => '')) ?? ''
+      for (let attempt = 0; ; attempt++) {
+        if (!(await selText()).startsWith('Selected lhs layers 3..3')) await node('lhs', 3).click()
+        try {
+          await panel.locator(exch).waitFor({ timeout: 30000 })
+          if ((await selText()).startsWith('Selected lhs layers 3..3')) return
+        } catch {}
+        if (attempt >= 3) throw new Error('could not select lhs layer 3')
+      }
+    }
+    const lat = { click: [], cursor: [], edit: [] }
+    const p0c = positionOf(cd.text, 'diagram?')
+    for (const [kind, runs] of [['cursor', 30], ['click', 10], ['edit', 5]]) {
+      for (let k = 0; k < runs; k++) {
+        await show(cd, 'diagram?')
+        await select3()
+        const nEdits = ed.edits.length, text = cd.text, dropped = await attr('discarded')
+        let extra
+        if (kind === 'cursor') {
+          // to another place inside the marker: the panel stays, the request is superseded
+          const at = { line: p0c.line, character: p0c.character + 2 + (k % 4) }
+          extra = { uri: cd.uri, range: { start: at, end: at } }
+        } else if (kind === 'edit') {
+          // the user types a comment after the proof (the server hears of it first, as from VS Code)
+          cd.text = text + `-- typed ${k}\n`; cd.version++
+          extra = { textDocument: { uri: cd.uri, version: cd.version }, contentChanges: [{ text: cd.text }] }
+          lean.notify('textDocument/didChange', extra)
+        }
+        const r = await supersede(kind, extra)
+        lat[kind].push(r)
+        // the late answer arrives and is dropped: no edit, the source as it was (or as typed)
+        for (const t0 = Date.now(); await attr('discarded') <= dropped; await new Promise(r => setTimeout(r, 50)))
+          if (Date.now() - t0 > 120000) throw new Error('the late answer never arrived')
+        assert.equal(ed.edits.length, nEdits, `${kind}: the late answer was not applied`)
+        assert.equal(cd.text, kind === 'edit' ? text + `-- typed ${k}\n` : text, `${kind}: the source is unchanged`)
+        if (kind === 'edit') { await ed.settle(cd.uri); await ed.setText(cd.uri, text) }
+      }
+      log(`✓ ${kind}: ${runs} superseded insertions, each shown cancelled and its late answer dropped: ${lat[kind][0].status.slice(0, 120)}`)
+    }
+    const q = (xs, p) => { const a = [...xs].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.ceil(p * a.length) - 1)] }
+    const summary = Object.fromEntries(Object.entries(lat).map(([k, rs]) => [k, {
+      runs: rs.length,
+      domP50: +q(rs.map(r => r.dom), 0.5).toFixed(1), domP95: +q(rs.map(r => r.dom), 0.95).toFixed(1),
+      frameP50: +q(rs.map(r => r.frame), 0.5).toFixed(1), frameP95: +q(rs.map(r => r.frame), 0.95).toFixed(1),
+      frameMax: +Math.max(...rs.map(r => r.frame)).toFixed(1),
+    }]))
+    writeFileSync(join(outDir, 'cancel-latency.json'), JSON.stringify(summary, null, 2) + '\n')
+    for (const [k, v] of Object.entries(summary)) {
+      log(`  ${k}: feedback in the DOM p50 ${v.domP50} ms, p95 ${v.domP95} ms; painted (next frame) p50 ${v.frameP50} ms, p95 ${v.frameP95} ms, max ${v.frameMax} ms (${v.runs} runs)`)
+      assert.ok(v.frameP95 < 200, `${k}: cancellation feedback p95 ${v.frameP95} ms ≥ 200 ms`)
+    }
+    log('✓ cancellation feedback within 200 ms (p95) for clicks, cursor moves and edits')
+    // the cursor leaves the marker: the panel goes, and its late answer is still never applied
+    {
+      await show(cd, 'diagram?')
+      await select3()
+      const nEdits = ed.edits.length, text = cd.text, nDebug = consoleDebug.length
+      await panel.locator(exch).click()
+      await ed.setCursor(cd.uri, { line: 0, character: 0 })
+      for (const t0 = Date.now(); !consoleDebug.slice(nDebug).some(m => m.includes('dropped the late answer')); await new Promise(r => setTimeout(r, 50)))
+        if (Date.now() - t0 > 120000) throw new Error('the late answer of the closed panel never arrived')
+      await new Promise(r => setTimeout(r, 300))
+      assert.equal(ed.edits.length, nEdits, 'the closed panel applied no edit')
+      assert.equal(cd.text, text)
+      log(`✓ cursor moved off the marker while inserting: the panel closed and dropped the late answer (${consoleDebug.slice(nDebug).find(m => m.includes('dropped')).slice(0, 100)})`)
+    }
+
+    // ---- read-only documents: the panel says so before any click ----
+    console.log('Read-only document')
+    const rofile = join(outDir, 'ReadOnlyBrowser.lean')
+    writeFileSync(rofile, readFileSync(join(here, 'fixtures', 'R3.lean'), 'utf8'))
+    chmodSync(rofile, 0o444)
+    let roWritable = true
+    try { accessSync(rofile, fsc.W_OK) } catch { roWritable = false }
+    if (roWritable) log('(skipped: this user can write a file without write permission)')
+    else try {
+      const ro = await startDoc(rofile)
+      const note = panel.locator('[data-testid=read-only]')
+      await note.waitFor({ timeout: 180000 })
+      assert.equal(await panel.getAttribute('data-read-only'), 'true')
+      await waitForText(note, 'Edits are unavailable: the file `ReadOnlyBrowser.lean` is read-only')
+      log(`✓ before any click: ${(await note.textContent()).slice(0, 120)}`)
+      await select('lhs', 3, 3)
+      const b = panel.locator(exch)
+      await b.waitFor({ timeout: 120000 })
+      assert.ok(await b.isDisabled(), 'Insert is disabled')
+      assert.match(await b.getAttribute('title'), /edits are unavailable/)
+      assert.ok(await panel.locator('[data-testid=undo]').isDisabled(), 'Undo is disabled')
+      const nEdits = ed.edits.length, nCopied = ed.copied.length
+      await b.click({ force: true })
+      await panel.locator('ul.diagram-candidates a[title="copy the step"]').first().click()
+      await waitFor(() => ed.copied.length > nCopied, 'the copy')
+      assert.equal(ed.copied[ed.copied.length - 1], 'diagram_exchange lhs at 3')
+      await new Promise(r => setTimeout(r, 300))
+      assert.equal(ed.edits.length, nEdits, 'no edit of a read-only file')
+      assert.equal(ro.text, readFileSync(rofile, 'utf8'))
+      await page.screenshot({ path: join(outDir, 'read-only.png'), fullPage: true })
+      log('✓ read-only: moves checked and shown, Insert and Undo disabled, the step can be copied; no edit')
+    } finally { chmodSync(rofile, 0o644) }
+
+    // ---- duplicate display names and long Unicode labels ----
+    console.log('Duplicate display names and long Unicode labels')
+    const lb = await startDoc(join(here, 'fixtures', 'Labels.lean'))
+    await eventually(() => panel.locator('svg[data-side=lhs] g.diagram-node text').allTextContents(), ['e', 'g', 'e'],
+      'two layers labelled e', 180000)
+    await select('lhs', 3, 3)
+    await panel.locator('button[data-tactic="diagram_rw lhs [he] at 3 3"]').waitFor({ timeout: 120000 })
+    assert.deepEqual(await panel.locator('ul.diagram-candidates button[data-tactic]').evaluateAll(bs => bs.map(b => b.dataset.tactic)),
+      ['diagram_rw lhs [he] occ 2', 'diagram_rw lhs [he] at 3 3'])
+    assert.equal(await panel.locator('li.diagram-rejected-move[data-tactic="diagram_rw lhs [hA] at 3 3"]').getAttribute('data-code'), 'select/no-match')
+    await accept(lb, 'diagram_rw lhs [he] occ 2')
+    await eventually(() => panel.locator('svg[data-side=lhs] g.diagram-node').evaluateAll(gs => gs.map(g => g.getAttribute('aria-label'))),
+      ['layer 1: e', 'layer 2: g'], 'occ 2 rewrote the second e')
+    log('✓ two layers displayed `e`: the second one is rewritten by `occ 2`, `hA` is refused there')
+    await select('lhs', 1, 1)
+    await accept(lb, 'diagram_rw lhs [hA]')
+    await select('lhs', 1, 1)
+    await accept(lb, 'diagram_close')
+    const longName = '𝓐𝓵𝓹𝓱𝓪_𝔟𝔢𝔱𝔞_ℂℍ_αβγδεζηθικμνξοπρστυφχψω_über'
+    await show(lb, 'diagram?')
+    await node('lhs', 2).waitFor({ timeout: 180000 })
+    {
+      const facts = await panel.locator('svg[data-side=lhs]').evaluate(svg => {
+        const W = svg.width.baseVal.value
+        return [...svg.querySelectorAll('g.diagram-node')].map(g => {
+          const r = g.querySelector('rect'), t = g.querySelector('text.diagram-node-label')
+          const bb = t.getBBox()
+          return { label: t.textContent, title: g.querySelector('title').textContent,
+            x: +r.getAttribute('x'), w: +r.getAttribute('width'), tx: bb.x, tw: bb.width, W }
+        })
+      })
+      const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
+      const [a, b] = facts
+      assert.ok(a.label.endsWith('…') && longName.startsWith(a.label.slice(0, -1)), `shortened at a character: ${a.label}`)
+      assert.ok(!lone.test(a.label), 'no half of a surrogate pair')
+      assert.equal(a.title, `1: ${longName}`, 'the tooltip has the whole label')
+      assert.equal(b.label, '«逆向きの射»')
+      for (const f of facts) {
+        assert.ok(f.tx >= f.x - 0.5 && f.tx + f.tw <= f.x + f.w + 0.5, `the label ${f.label} fits its box: text ${f.tx.toFixed(1)}+${f.tw.toFixed(1)}, box ${f.x.toFixed(1)}+${f.w}`)
+        assert.ok(f.x >= 0 && f.x + f.w <= f.W, `the box of ${f.label} is inside the diagram`)
+      }
+      const list = await panel.locator('ol.diagram-layer-list[data-side=lhs]').textContent()
+      assert.ok(list.includes(longName) && list.includes('«逆向きの射»'), 'the layer list has the whole labels')
+      await page.screenshot({ path: join(outDir, 'labels-long.png'), fullPage: true })
+      log(`✓ long labels: drawn "${a.label}" and "${b.label}" inside their boxes, whole in the tooltip and the layer list`)
+    }
+    const beforeLong = lb.text
+    await select('lhs', 1, 2)
+    await accept(lb, 'diagram_rw lhs [«長い名前🙂»]')
+    await panel.locator('[data-testid=undo]').click()
+    await waitFor(() => lb.text === beforeLong, 'undo of the line with CJK and an emoji')
+    await ed.settle(lb.uri)
+    log('✓ the line with CJK characters and an emoji inserted and undone exactly (UTF-16 ranges)')
+    await show(lb, 'diagram?')
+    await select('lhs', 1, 2)
+    await accept(lb, 'diagram_rw lhs [«長い名前🙂»]')
+    await pickStrand('lhs', 0, 0)
+    await acceptWhere(lb, t => t === 'diagram_close', 'close')
+    assert.deepEqual(lean.errors(lb.uri), [])
+    const replayL = readFileSync(join(pkg, 'Tests', 'Widget', 'ReplayLabels.lean'), 'utf8')
+    assert.ok(replayL.endsWith(lb.text.split('\n').filter(l => !l.includes('-- editor only')).join('\n')))
+    log('✓ clicking produced exactly Tests/Widget/ReplayLabels.lean')
+
     // ---- the proof reader on verbatim Mathlib source ----
     console.log('Proof reader (verbatim Mathlib source)')
     const rd = await ed.open(readingCopy(...READ_R1).file)
@@ -800,12 +1006,38 @@ async function main() {
       }
     }
     assert.ok(pickedAssoc && pickedM, `picked assoc (${pickedAssoc}) and an m line (${pickedM}) through the id buffer`)
+    // which WebGL2 implementation drew it: in headless Chromium, the software renderer
+    const renderer = await page.evaluate(() => {
+      const gl = document.querySelector('[data-testid=gl-canvas]').getContext('webgl2')
+      const ext = gl.getExtension('WEBGL_debug_renderer_info')
+      return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
+    })
+    log(`  WebGL2 renderer: ${renderer}`)
     await page.screenshot({ path: join(outDir, 'viewer-assoc-3d-picked.png'), fullPage: true })
     log('✓ 3D view (WebGL2): id-buffer picks of assoc and of an m line give their occurrences; the linked 2D slice selects them')
     // context loss: the SVG slices take over
-    await page.evaluate(() => document.querySelector('[data-testid=gl-canvas]').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+    await page.evaluate(() => {
+      window.__lc = document.querySelector('[data-testid=gl-canvas]').getContext('webgl2').getExtension('WEBGL_lose_context')
+      window.__lc.loseContext()
+    })
     await viewer.locator('[data-testid=gl-fallback] [data-testid=frames] [data-testid=frame-2] svg').waitFor({ timeout: 60000 })
+    await waitForText(viewer.locator('[data-testid=gl-fallback]'), 'the WebGL context was lost')
+    assert.ok(!(await canvas.isVisible()), 'the lost canvas is hidden')
     log('✓ 3D view: after a lost WebGL context the SVG frames are shown')
+    // the context is restored: the 3D view is drawn again, and picks again
+    await page.evaluate(() => window.__lc.restoreContext())
+    await canvas.waitFor({ state: 'visible', timeout: 60000 })
+    await eventually(() => viewer.locator('[data-testid=gl-fallback]').count(), 0, 'the fallback goes when the context is restored')
+    {
+      let again = false
+      for (const p of JSON.parse(await canvas.getAttribute('data-screen'))) {
+        await canvas.click({ position: { x: p.x, y: p.y } })
+        const want = p.occ.split('.').map(Number).map(h => h % 2 === 0 ? `R${h / 2}` : `S${(h - 1) / 2}`).join(' ')
+        try { await waitForText(viewer.locator('[data-testid=picked]'), `at ${want}`, 2000); again = true; break } catch {}
+      }
+      assert.ok(again, 'a pick through the id buffer after the restore')
+    }
+    log('✓ 3D view: a restored context is used again (drawn and picked through the id buffer)')
     await viewer.locator('[data-testid=mode-explore]').click()
 
     await show(vd, '#diagram_view wCell')
@@ -846,13 +1078,39 @@ async function main() {
     await eventually(frameName, 'R1', 'scrub to 2: R1')
     // play at 4 frames per second with loop: the frame advances and wraps
     await movie.locator('[data-testid=movie-speed]').selectOption('4')
-    await movie.locator('[data-testid=movie-play]').click()
-    const seen = new Set()
-    const t2 = Date.now()
-    while (Date.now() - t2 < 4000) { seen.add(await frameName()); await new Promise(r => setTimeout(r, 60)) }
-    await movie.locator('[data-testid=movie-play]').click()
-    assert.deepEqual([...seen].sort(), ['R0', 'R1', 'S0'], 'playing visits every frame and loops')
-    log('✓ movie: source/target, step, scrub, next-event (S0 · w, its boundaries checked), play with loop at 4×')
+    /** Play for `ms`: the frames seen and the number of frame changes. */
+    const play = async ms => {
+      await movie.locator('[data-testid=movie-play]').click()
+      const seen = new Set()
+      let changes = 0, last = await frameName()
+      for (const t2 = Date.now(); Date.now() - t2 < ms; await new Promise(r => setTimeout(r, 40))) {
+        const f = await frameName()
+        seen.add(f)
+        if (f !== last) { changes++; last = f }
+      }
+      await movie.locator('[data-testid=movie-play]').click()
+      return { seen: [...seen].sort(), changes }
+    }
+    const fast = await play(4000)
+    assert.deepEqual(fast.seen, ['R0', 'R1', 'S0'], 'playing visits every frame and loops')
+    assert.ok(fast.changes >= 10, `4 frames per second: ${fast.changes} changes in 4 s`)
+    log(`✓ movie: source/target, step, scrub, next-event (S0 · w, its boundaries checked), play with loop at 4× (${fast.changes} frame changes in 4 s)`)
+    // reduced motion (prefers-reduced-motion: reduce): the movie plays at most one frame per second
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await movie.locator('[data-testid=movie-reduced]').waitFor({ timeout: 10000 })
+    assert.equal(await movie.getAttribute('data-reduced-motion'), 'true')
+    assert.equal(await movie.getAttribute('data-rate'), '1', 'the 4× speed plays at 1×')
+    const slow = await play(4000)
+    assert.ok(slow.changes >= 2 && slow.changes <= 5, `reduced motion: ${slow.changes} frame changes in 4 s`)
+    // and nothing in the panels is animated by CSS
+    const anims = await page.evaluate(() => document.getAnimations().filter(a =>
+      a.effect?.target?.closest?.('[data-testid=diagram-viewer], [data-testid=diagram-panel], [data-testid=diagram-reader]')).length)
+    assert.equal(anims, 0, 'no CSS animations or transitions in the panels')
+    await page.screenshot({ path: join(outDir, 'viewer-movie-reduced.png'), fullPage: true })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await eventually(() => movie.locator('[data-testid=movie-reduced]').count(), 0, 'the preference is followed live')
+    assert.equal(await movie.getAttribute('data-rate'), '4')
+    log(`✓ reduced motion: the movie plays at most 1 frame per second (${slow.changes} frame changes in 4 s at the 4× setting), no CSS animation; followed live`)
     await viewer.locator('[data-testid=mode-explore]').click()
     // no WebGL2 at all: the 3D view of the half braid falls back to SVG slices
     await page.evaluate(() => {
@@ -868,6 +1126,19 @@ async function main() {
     await page.screenshot({ path: join(outDir, 'viewer-nowebgl.png'), fullPage: true })
     log('✓ 3D view without WebGL2: SVG slices')
     await page.evaluate(() => { HTMLCanvasElement.prototype.getContext = window.__origGetContext })
+    // WebGL2 present but its shaders do not compile (a broken driver): the SVG slices as well
+    await viewer.locator('[data-testid=mode-explore]').click()
+    await page.evaluate(() => {
+      const P = WebGL2RenderingContext.prototype
+      window.__origShaderParam = P.getShaderParameter
+      P.getShaderParameter = function (s, k) { return k === this.COMPILE_STATUS ? false : window.__origShaderParam.call(this, s, k) }
+    })
+    await viewer.locator('[data-testid=mode-3d]').click()
+    await waitForText(viewer.locator('[data-testid=gl-fallback]'), 'the WebGL2 shaders did not compile')
+    await viewer.locator('[data-testid=gl-fallback] [data-testid=frame-4] svg').waitFor({ timeout: 60000 })
+    await page.evaluate(() => { WebGL2RenderingContext.prototype.getShaderParameter = window.__origShaderParam })
+    await viewer.locator('[data-testid=mode-explore]').click()
+    log('✓ 3D view with shaders that do not compile: SVG slices')
 
     // ---- internal editor: picks drive checked steps ----
     console.log('internal editor (diagram? internal) in the real InfoView')

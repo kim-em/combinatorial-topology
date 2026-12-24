@@ -43,6 +43,8 @@ export interface Scene {
   palette: string[]; registryLaws?: number; goals: GoalScene[]; error?: string
   /** The server-owned token of this view, presented by every preview and edit request. */
   snapshot: string
+  /** Why the document cannot be edited, if it cannot: the panel offers no Insert. */
+  readOnly?: string
 }
 
 /** Validate one diagram; returns an error message or `undefined`. */
@@ -127,7 +129,7 @@ export function structuralGlyph(label: string): string {
   if (label.includes('λₗ') || label.includes('λ_')) return inv ? 'λ⁻¹' : 'λ'
   if (label.includes('ρ_')) return inv ? 'ρ⁻¹' : 'ρ'
   if (label.includes('⊗𝟙') || label.includes('MonoidalCoherence')) return '≅'
-  return label.length > 8 ? label.slice(0, 7) + '…' : label
+  return fitLabel(label, 8)
 }
 
 /** Is the layer a turning point of a strand (a cup or a cap glyph), drawn without a box? */
@@ -135,11 +137,57 @@ export function isTurn(l: Layer): boolean {
   return (l.glyph === 'cup' && l.inputs.length === 0) || (l.glyph === 'cap' && l.outputs.length === 0)
 }
 
+/** The characters of `s` as the user sees them (grapheme clusters: a base and its combining
+marks, an emoji sequence), never splitting a surrogate pair. */
+export function graphemes(s: string): string[] {
+  const Seg = (Intl as any).Segmenter
+  if (Seg) return Array.from(new Seg(undefined, { granularity: 'grapheme' }).segment(s), (x: any) => x.segment as string)
+  const out: string[] = []
+  for (const c of s) {
+    if (out.length && /^[\p{M}\u200d\ufe0f]$/u.test(c)) out[out.length - 1] += c
+    else out.push(c)
+  }
+  return out
+}
+
+/** Columns taken by one grapheme: 2 for a wide one (CJK, Hangul, fullwidth forms, emoji), 0 for
+a lone mark, 1 otherwise. */
+function graphemeColumns(g: string): number {
+  const c = g.codePointAt(0) ?? 0
+  if (/^[\p{M}\p{Cf}]+$/u.test(g)) return 0
+  if ((c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) ||
+      (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe4f) || (c >= 0xff00 && c <= 0xff60) ||
+      (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1faff) || (c >= 0x20000 && c <= 0x3fffd) ||
+      /\p{Extended_Pictographic}/u.test(g)) return 2
+  return 1
+}
+
+/** Display width of a label, in columns (`graphemeColumns`): not its length in UTF-16 units. */
+export function labelColumns(s: string): number {
+  return graphemes(s).reduce((n, g) => n + graphemeColumns(g), 0)
+}
+
+/** Labels longer than this many columns are drawn shortened (the full term is in the tooltip,
+the accessible name and the layer list). */
+export const MAX_LABEL_COLUMNS = 24
+
+/** `label`, shortened to at most `max` columns at a grapheme boundary, ending in `…`. */
+export function fitLabel(label: string, max = MAX_LABEL_COLUMNS): string {
+  if (labelColumns(label) <= max) return label
+  let out = '', n = 0
+  for (const g of graphemes(label)) {
+    const w = graphemeColumns(g)
+    if (n + w > max - 1) break
+    out += g; n += w
+  }
+  return out + '…'
+}
+
 /** Label drawn for a layer. */
 export function nodeLabel(l: Layer): string {
   if (l.kind === 'structural') return structuralGlyph(l.label)
   if (l.braid !== undefined) return l.label.includes('.inv') ? 'β⁻¹' : 'β'
-  return l.label
+  return fitLabel(l.label)
 }
 
 /**
@@ -154,7 +202,7 @@ export function layoutSide(side: SubDiagram, opt: LayoutOptions = defaultLayout)
   const maxW = Math.max(1, ...bs.map(b => b.length), ...side.layers.map(l => 1 + l.left))
   // wide enough for the wires and for every (centred) box label
   const labelW = Math.max(0, ...side.layers.map(l =>
-    l.braid !== undefined || l.kind === 'structural' || isTurn(l) ? 0 : nodeLabel(l).length * opt.charWidth + 12))
+    l.braid !== undefined || l.kind === 'structural' || isTurn(l) ? 0 : labelColumns(nodeLabel(l)) * opt.charWidth + 12))
   const width = Math.max(opt.margin * 2 + maxW * opt.dx, labelW + opt.margin * 2)
   const height = opt.margin * 2 + Math.max(1, side.layers.length) * opt.dy + opt.dy * 0.6
   const top = opt.margin + opt.dy * 0.3
@@ -181,7 +229,7 @@ export function layoutSide(side: SubDiagram, opt: LayoutOptions = defaultLayout)
     const turn = isTurn(l)
     const w = isBraid || turn ? 16 : l.kind === 'structural' && xs.length > 1
       ? Math.max(...xs) - Math.min(...xs) + 16
-      : Math.max(24, label.length * opt.charWidth + 12)
+      : Math.max(24, labelColumns(label) * opt.charWidth + 12)
     const h = isBraid || turn ? 16 : l.kind === 'structural' ? 10 : 22
     nodes.push({ layer: l, x: nx, y: ym, w, h })
     const consumed = new Set(l.inputs), produced = new Set(l.outputs)

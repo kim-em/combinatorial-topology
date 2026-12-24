@@ -43,8 +43,11 @@ the marker (`select/stale`), and a marker range that does not hold the marker.  
 `rpcPrepareEdit` refuse an unknown or expired token (`select/stale`) and a token of another
 document version (`edit/stale-version`); the panel then requests a new view and edits nothing.
 `rpcPrepareEdit` re-elaborates the step before returning the edit, and the returned edit is
-versioned, so the editor itself refuses it if the document changed in between.  Every refusal is
-coded, `diagram [<code>]: <message>`.
+versioned, so the editor itself refuses it if the document changed in between, and an answer
+computed while the document changed is dropped (`limit/cancelled`, `checkNotEdited`).  A document
+whose file cannot be written is marked in the scene and the proof view (`readOnly?`), and its edits
+are refused (`edit/out-of-range`, `checkWritable`).  Every refusal is coded,
+`diagram [<code>]: <message>`.
 -/
 
 public meta section
@@ -76,6 +79,9 @@ structure Scene where
   /-- The server-owned token of this view (`Diagram.Widget.Snapshot`), presented by every
   preview and edit request. -/
   snapshot : String := ""
+  /-- Why the document cannot be edited, if it cannot (`readOnlyReason?`): the panel says so
+  before any click, still checks and shows moves, and offers no Insert. -/
+  readOnly? : Option String := none
   deriving ToJson, FromJson
 
 structure SceneParams where
@@ -251,7 +257,7 @@ def rpcScene (p : Payload SceneParams) : RequestM (RequestTask Scene) := do
     { kind := "editor", uri := doc.meta.uri, docVersion := doc.meta.version, range := p.marker,
       block := p.block?.getD false, goals := cur, fingerprints }
   return { uri := doc.meta.uri, docVersion := doc.meta.version, palette, registryLaws := nLawsTotal, goals,
-           error?, snapshot }
+           error?, snapshot, readOnly? := ← readOnlyReason? doc.meta.uri }
 
 @[server_rpc_method]
 def rpcSuggest (p : Payload SuggestParams) : RequestM (RequestTask SuggestResponse) := RequestM.asTask do
@@ -259,7 +265,7 @@ def rpcSuggest (p : Payload SuggestParams) : RequestM (RequestTask SuggestRespon
   let doc ← RequestM.readDoc
   let snap ← snapshotOf p.snapshot "editor"
   let marker := snap.range
-  withGoal snap p.goalIndex fun g rules nMarker => do
+  let resp ← withGoal snap p.goalIndex fun g rules nMarker => do
     let key := s!"{doc.meta.uri}@{doc.meta.version}@{marker.start.line}:{marker.start.character}#{p.goalIndex}"
     let all ← suggestAll g rules nMarker p.selection (cacheKey? := some key)
     let cs := all.checked
@@ -297,6 +303,9 @@ def rpcSuggest (p : Payload SuggestParams) : RequestM (RequestTask SuggestRespon
                RejectedCandidate }
     return { candidates := cands.map (fun (a, r, b) => { action := a, result := r, block? := b }),
              rejected }
+  -- moves checked against the version the request was made for are not shown for a newer one
+  checkNotEdited "the check of the moves"
+  return resp
 
 /-- The line that runs `tac` on goal `k` (0-based) of the goals at the marker: `tac` itself on the
 main goal, `on_goal k+1 => tac` on another, so the other goals are untouched.  (`close` of the
@@ -313,6 +322,7 @@ def rpcPrepareEdit (p : Payload EditParams) : RequestM (RequestTask PlannedEdit)
     reject "edit/stale-version" s!"stale document: the request was made for version \
       {p.docVersion}, the document is at version {doc.meta.version}; nothing was edited"
   let snap ← snapshotOf p.snapshot "editor"
+  checkWritable doc.meta.uri
   let block := snap.block
   let r ← withGoal snap p.goalIndex fun g rules _ => do
     unless block do
@@ -325,6 +335,8 @@ def rpcPrepareEdit (p : Payload EditParams) : RequestM (RequestTask PlannedEdit)
     let rj := classifyError p.action.kind e
     reject rj.code rj.message
   | .ok text =>
+    -- the step was checked against the version the request was made for
+    checkNotEdited "the check of the step"
     match planTextEdit doc.meta.uri doc.meta.version doc.meta.text snap.range text
         (replace := !block && p.action.kind == "close" && p.goalIndex == 0) with
     | .ok e => return e
@@ -335,6 +347,7 @@ def rpcPrepareUndo (p : Payload UndoParams) : RequestM (RequestTask Lsp.TextDocu
   RequestM.asTask do
     let p ← p.get "rpcPrepareUndo"
     let doc ← RequestM.readDoc
+    checkWritable doc.meta.uri
     match planUndo doc.meta.uri doc.meta.version doc.meta.text p.insertedRange p.insertedText with
     | .ok e => return e
     | .error e => reject "edit/out-of-range" e
@@ -359,7 +372,7 @@ def rpcProofSteps (p : Payload ProofStepsParams) : RequestM (RequestTask ProofVi
       { kind := "reader", uri := doc.meta.uri, docVersion := doc.meta.version,
         range := ⟨p.position, p.position⟩ }
     let snapshot ← storeSnapshot view
-    return { v with snapshot }
+    return { v with snapshot, readOnly? := ← readOnlyReason? doc.meta.uri }
 
 /-- Parameters of `rpcReplaceBlock`: the block from step `fromStep` to the end of section
 `section` (innermost first, as in the `ProofView` of the reader token `snapshot`). -/
@@ -379,8 +392,11 @@ def rpcReplaceBlock (p : Payload ReplaceParams) : RequestM (RequestTask Replacem
   let text := doc.meta.text
   let pos := text.lspPosToUtf8Pos position
   RequestM.withWaitFindSnapAtPos position fun snap => do
-    replacementAt doc.meta.uri doc.meta.version text snap.stx snap.infoTree pos p.«section»
+    let r ← replacementAt doc.meta.uri doc.meta.version text snap.stx snap.infoTree pos p.«section»
       p.fromStep
+    checkNotEdited "the search for a replacement"
+    -- a read-only document gets the script (to copy) but no edit
+    if (← readOnlyReason? doc.meta.uri).isSome then return { r with edit? := none } else return r
 
 /-- The panel. The bundle is built from `widget/src` and committed (see
 `docs-notes/U0-frontend.md`); no Node is needed to use it. -/

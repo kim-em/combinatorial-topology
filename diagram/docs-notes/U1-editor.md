@@ -327,8 +327,109 @@ Tests:
 - `browser.mjs`: after the stale refusal in R3 the panel shows a new token without editing the
   source; on `Multi.lean`, **Insert** on goal 2 writes the `on_goal 2` line, with no errors.
 
-Still open from the §11.2 *Editor integrity* row: cancellation feedback for superseded requests,
-a read-only file (the edit is applied by the editor, which refuses it, but the panel does not
-say so beforehand), duplicate names and long Unicode labels, reduced motion and the software
-fallback are not tested here.
+The remaining items of the §11.2 *Editor integrity* row are covered in §10.
+
+## 10. Cancellation, read-only files, labels, reduced motion and the WebGL fallback
+
+PLAN §11.2 *Editor integrity* ("duplicate names, long Unicode, … cancellation, … read-only,
+reduced motion, software fallback") and the performance gate "cancellation feedback within
+200 ms". The protocol stays at version 3 and the scene schema at version 2: the new fields are
+optional. No new error code: cancellation uses `limit/cancelled` and a read-only file
+`edit/out-of-range` (`docs/Syntax.md`, "Cancelled requests and read-only documents").
+
+**Cancellation** (`widget/src/inflight.ts`). A request is superseded when the user acts again
+before its answer arrives:
+
+| Event | Cancels | Where |
+|---|---|---|
+| a click on the diagram (a new selection or strand pick) | the check of moves and the insertion in flight | editor |
+| another **Insert**, **Undo** or cup/cap | the insertion or undo in flight | editor |
+| a move of the cursor (`changedCursorLocation`, other than to the request's position) | the insertion or undo in flight | editor |
+| an edit of the document (`didChange` of its URI) | every request of the panel | editor, reader, internal editor |
+| a new search (**replace from here**), a new pick | the search, the insertion in flight | reader, internal editor |
+| the panel closes (the cursor left the marker) | every request, without a message | all |
+
+The panel shows the cancellation in the same event handler, on a line of its own under the status
+line (`data-testid=cancelled`), as `diagram [limit/cancelled]: <request> was cancelled (<reason>);
+its answer is ignored and nothing was edited`. When the answer arrives it is dropped
+(`Inflight.settle`), so a late list of moves is never shown and a late edit is never applied. An
+edit that has been handed to the editor is committed: its own `didChange` cancels nothing. Lean's
+RPC cannot cancel a call from the client, so the server still computes the answer. Besides,
+`rpcSuggest`, `rpcPrepareEdit`, `rpcReplaceBlock` and `rpcInternalEdit` refuse with
+`limit/cancelled` an answer computed while the document changed (`checkNotEdited`, from the
+request's `cancelTk.wasCancelledByEdit`); the panel then requests a new view.
+
+**Measured feedback latency** (`browser.mjs`, section "Cancellation of superseded requests"; real
+InfoView 0.11 in headless Chromium against `lake serve`, on the shared 192-core development host,
+written to `widget/test/out/cancel-latency.json`). Each run clicks **Insert** and, while the
+request is in flight, supersedes it. The time runs from the triggering event in the page (the
+click, or the InfoView's `changedCursorLocation` / `sentClientNotification` call) to the DOM
+showing `limit/cancelled` ("DOM"), and to the next animation frame after that ("painted"). The
+editor's own IPC to the InfoView is not included.
+
+| Trigger | Runs | DOM p50 / p95 | Painted p50 / p95 / max |
+|---|---|---|---|
+| click on another layer | 10 | 1.2 / 1.3 ms | 4.1 / 8.3 / 8.3 ms |
+| cursor moved inside the marker | 30 | 2.2 / 3.7 ms | 7.2 / 14.8 / 17.2 ms |
+| edit of the document | 5 | 2.3 / 3.6 ms | 8.9 / 17.7 / 17.7 ms |
+
+The harness fails if any p95 (painted) reaches 200 ms. In every run the late answer arrives and
+is dropped (`data-discarded`), with no edit and the source unchanged. A run where the cursor
+leaves the marker closes the panel; the late answer is dropped too (logged with `console.debug`).
+
+**Read-only documents.** `readOnlyReason?` (`Snapshot.lean`) opens the document's file with
+`O_RDWR` (no creation, no truncation) and closes it. A permission error or a read-only file system
+makes the document read-only; a document that is not a `file:` URI, or whose file does not exist,
+is left to the editor. The scene, the proof view and the internal editor's moves carry
+`readOnly`. The panel then shows **Edits are unavailable: …** before any click; moves are still
+checked, shown and can be copied; **Insert**, **Undo**, cup/cap, the internal moves and the
+reader's **apply to this file** are disabled; and the server refuses `rpcPrepareEdit`,
+`rpcPrepareUndo` and `rpcInternalEdit` with `edit/out-of-range`. The reader's replacement comes
+without an edit. The check is made for each view, so a file made writable again offers edits in
+its next view.
+
+**Duplicate names and long Unicode labels** (`widget/test/fixtures/Labels.lean`,
+`Tests/Widget/Labels.lean`, `Tests/Widget/ReplayLabels.lean`). `e (X := A)` and `e (X := B)` are
+both displayed `e`. The scene keeps them as two layers with the same label. The moves name the
+occurrence (`diagram_rw lhs [he] occ 2`) or the layers (`at 3 3`), never the shared displayed term
+(no `including e`); `hA`, which fits only the first, is refused on the second with
+`select/no-match`; and each move rewrites the occurrence that was selected. A 42-character name
+with 9 characters outside the BMP, a morphism named `«逆向きの射»` and a rule named `«長い名前🙂»` are
+carried whole. The panel measures labels in columns (`labelColumns`: graphemes, two columns for a
+wide character, none for a mark), not in UTF-16 units. It draws a label longer than 24 columns
+shortened at a grapheme boundary with `…` (`fitLabel`; wire labels at 16), and keeps the whole
+label in the tooltip, the accessible name and the layer list. The browser harness checks that
+every label fits its box, that each box lies inside the diagram, and that the shortened label
+splits no surrogate pair. The line with the CJK and emoji rule name is inserted, read back at its
+UTF-16 range and undone exactly. Internal signatures cannot declare a name twice
+(`decode/duplicate-name`, `Tests/Internal/Rejection.lean`).
+
+**Reduced motion.** Under `prefers-reduced-motion: reduce` (followed live, `useReducedMotion`)
+the movie plays at most one frame per second, whatever the speed setting, and says so; stepping
+and the slider are unchanged. Nothing else in the panels moves by itself: there are no CSS
+animations or transitions, and the harness checks `document.getAnimations()`. Measured: at the
+4× setting, 15 frame changes in 4 s normally and 3 under reduced motion.
+
+**Software rendering and the WebGL fallback** (`view3d.tsx`). Headless Chromium draws the 3D view
+with SwiftShader, a software WebGL2 (the harness logs the renderer: "ANGLE (Google, Vulkan 1.3.0
+(SwiftShader Device (Subzero))…)"), and the picks through the id buffer work there. With no
+WebGL2, or with shaders that do not compile, the SVG frames are shown with the reason. A lost
+context used to be final: the canvas was unmounted with the fallback, so a restored context was
+never seen. Now the canvas stays mounted, hidden, and a restored context is drawn and picked
+again. The harness tests all four cases.
+
+Tests:
+- `Tests/Widget/Labels.lean` (headless): the scene, the moves and their replay for the duplicate
+  names; the long labels and the rule name; the UTF-16 range of an inserted line and its undo.
+- `protocol.mjs` parts `labels` (writes `ReplayLabels.lean`, and checks `labelColumns` and
+  `fitLabel`), `readonly` (a copy of `R3.lean` and of `InternalEdit.lean` without write
+  permission; skipped for a user that can write such a file anyway), and `cancel` (an edit and
+  a check of moves overtaken by `didChange`: `limit/cancelled`).
+- `browser.mjs`: the cancellation runs and their latencies, the closed panel, the read-only file,
+  `Labels.lean` clicked to its replay, reduced motion in the movie, and the WebGL renderer, a
+  restored context and shaders that do not compile.
+
+Still needs a human in VS Code: a read-only editor that VS Code marks read-only for reasons the
+file system does not show (`files.readonlyInclude`, a read-only virtual file system). The server
+cannot see these; VS Code still refuses the edit, and the panel shows that refusal.
 

@@ -70,6 +70,8 @@ structure ProofView where
   /-- The server-owned token of this view (`Diagram.Widget.Snapshot`), which `rpcReplaceBlock`
   presents. -/
   snapshot : String := ""
+  /-- Why the document cannot be edited, if it cannot: the reader offers no "apply". -/
+  readOnly? : Option String := none
   deriving ToJson, FromJson, Inhabited
 
 /-- At most this many goals are rendered before and after each step. -/
