@@ -4,6 +4,7 @@ public import FCT.Coarsening.ClassifyMixed
 public import FCT.Coarsening.ClassifyRealize
 public import FCT.Mesh.MixedTests
 public import FCT.Realization.ConservativityMixed
+public import FCT.Realization.InterpTietze
 
 /-!
 # Thm 5.4 without monotone regular ends: the obstruction and a reduction
@@ -75,6 +76,16 @@ meshes with `n ≤ 3` to the two realization steps.
   (FCT/Realization/ConservativityMixed.lean); local compactness is no longer used.
 * **`NMesh.classify_iff_of_le_three_of_weakInterp`** (Thm 5.4 both ways, all meshes, `n ≤ 3`) and
   **`NMesh.IsNormalizedOf.exists_framedHomeo_of_weakInterp`** (the converse, all `n`).
+
+## Unconditional results
+
+`Interp.weakInterp` (FCT/Realization/InterpTietze.lean) proves the interpolation step, so:
+
+* **`NMesh.mixedRealization`**: `MixedRealization n` for every `n`.
+* **`NMesh.classify_iff_of_le_three`**: Thm 5.4, both directions, for all meshes with `n ≤ 3`
+  (any end types).
+* **`NMesh.IsNormalizedOf.exists_framedHomeo_anyEnds`**: the converse of Thm 5.4 for every `n` and
+  any end types, given singular limits of the refining meshes (which hold for `n ≤ 3`).
 -/
 
 @[expose] public section
@@ -576,6 +587,40 @@ theorem classify_iff_of_le_two (hn : n ≤ 2)
       ∃ (ψ : FPos f ≃o FPos g) (I : LSTower.Coarsening (N₁.mapLabel ψ.monotone.functor) N₂),
         I.IsIso :=
   classify_iff_of_le_three_of_mixedRealization (by omega) (mixedRealization_of_le_two hn) hN₁ hN₂
+
+/-! ### Unconditional results -/
+
+/-- **The realization steps hold in every dimension** (DD arXiv:2112.14700, Prop 4.83 and
+Constr 4.125, any end types): `mixedRealization_of_weakInterp` with `Interp.weakInterp`. -/
+theorem mixedRealization : MixedRealization n :=
+  mixedRealization_of_weakInterp Interp.weakInterp
+
+/-- **Normalized stratified trusses classify flat framed stratifications in dimension at most
+three** (DD arXiv:2112.14700, Thm 5.4, both directions, any end types, `n ≤ 3`): for normalized
+stratified trusses `N₁` of `f` and `N₂` of `g` there is a framed homeomorphism `Z ≅ W` carrying the
+strata of `f` to the strata of `g` if and only if `N₁` and `N₂` are isomorphic after relabelling
+along an isomorphism of entrance path posets. -/
+theorem classify_iff_of_le_three (hn : n ≤ 3)
+    {N₁ : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos f)}
+    {N₂ : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos g)}
+    (hN₁ : IsNormalizedOf False Z f N₁) (hN₂ : IsNormalizedOf False W g N₂) :
+    (∃ E : FramedHomeo Z W, ∀ z z', f z = f z' ↔ g (E.e _ z) = g (E.e _ z')) ↔
+      ∃ (ψ : FPos f ≃o FPos g) (I : LSTower.Coarsening (N₁.mapLabel ψ.monotone.functor) N₂),
+        I.IsIso :=
+  classify_iff_of_le_three_of_mixedRealization hn mixedRealization hN₁ hN₂
+
+/-- **The converse of Thm 5.4 for every `n` and any end types** (DD arXiv:2112.14700, Thm 5.4, from
+trusses to stratifications): normalized stratified trusses related by an endpoint-preserving
+coarsening come from framed stratified homeomorphic stratifications, given singular limits of the
+refining meshes.  Unlike `IsNormalizedOf.exists_framedHomeo`, no condition on the end types. -/
+theorem IsNormalizedOf.exists_framedHomeo_anyEnds
+    {o : Prop} {N₁ : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos f)}
+    {N₂ : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos g)}
+    (hN₁ : IsNormalizedOf o Z f N₁) (hN₂ : IsNormalizedOf o W g N₂)
+    (hL : ∀ M : NMesh n, M.IsBundleTower → (o → M.IsOpenTower) → M.HasSingularLimits)
+    (ψ : FPos f ≃o FPos g) (I : LSTower.Coarsening (N₁.mapLabel ψ.monotone.functor) N₂)
+    (hI : I.IsEP) : ∃ E : FramedHomeo Z W, ∀ z, FPos.of g (E.e _ z) = ψ (FPos.of f z) :=
+  IsNormalizedOf.exists_framedHomeo_of_mixedRealization mixedRealization hN₁ hN₂ hL ψ I hI
 
 end NMesh
 
