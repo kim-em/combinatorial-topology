@@ -47,6 +47,7 @@ public import FCT.ManifoldDiagram.ClosedStarMesh
 public import FCT.ManifoldDiagram.CompactInvariance
 public import FCT.ManifoldDiagram.CompactConverse
 public import FCT.ManifoldDiagram.CornerNormal
+public import FCT.ManifoldDiagram.CornerModel
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
