@@ -24,6 +24,7 @@ public import FCT.Alexander.SphereDisk
 public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.StarMove
 public import FCT.Alexander.Tests
+public import FCT.Alexander.Triangulation
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -140,6 +141,10 @@ So far:
   chart onto the pyramid over the top face (`exists_plHomeo_convexJoin_pyramid`,
   `isSolidPolytope_pyramid`, `frontier_pyramid`); hence a planar PL disk of a PL 2-sphere can be
   coned off (`IsPLBallFilling.union_convexJoin`).
+* `FCT.Alexander.Triangulation`: compact polyhedral sets are triangulated
+  (`IsPolyhedralSet.exists_simplicialComplex`) and finite sets have generic linear heights
+  (`exists_injOn_of_finite`), so every PL sphere is a finite complex with a height injective on
+  its vertices (`PLHomeo.exists_triangulation_injOn`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -153,7 +158,8 @@ So far:
   (`frontier_lowerCube_union_upperCube`); a planar disk in a level of `ℝ³`
   (`level_square_exists_disk`); the two cubes glued along the seam by `IsPLBallFilling.union`
   (`cubes_union_isPLBallFilling`); the cone over the seam (`seam_cone_isPLBallFilling`) and the
-  lower cube with a pyramid roof (`house_isPLBallFilling`).
+  lower cube with a pyramid roof (`house_isPLBallFilling`); the cube boundary triangulated with a
+  generic height.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

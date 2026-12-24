@@ -9,6 +9,7 @@ public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.ConeNbhd
+public import FCT.Alexander.Triangulation
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -80,6 +81,8 @@ balls glued along a marked disk.
   boundary the seam and the cone over its rim (`seam_cone_isPLBallFilling`); coning off the seam
   of the lower cube gives a "house", the lower cube with a pyramid roof
   (`house_isPLBallFilling`).
+* **A triangulated sphere** (step 9, first part). The cube boundary is the space of a finite
+  complex with a linear height injective on its vertices.
 -/
 
 public noncomputable section
@@ -858,5 +861,10 @@ theorem house_isPLBallFilling :
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (r := 0)
     (fun _ (hx : _ ∈ seam) => hx.1) (by simp [roofApex_zero]) seamChart
     (fun _ hx => (seam_subset_frontier hx).1) lowerCube_inter_seam_cone
+
+/-- The cube boundary is triangulated, with a generic height (step 9, first part). -/
+example : ∃ K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ), K.faces.Finite ∧
+    K.space = diskBoundary 3 ∧ ∃ ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ, InjOn ℓ K.vertices :=
+  (PLHomeo.refl (diskBoundary 3)).exists_triangulation_injOn
 
 end FCT.Geometry.AlexanderTests
