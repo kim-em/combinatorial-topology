@@ -61,6 +61,7 @@ public import FCT.ManifoldDiagram.TangleSphere
 public import FCT.ManifoldDiagram.TangleFlat
 public import FCT.ManifoldDiagram.TangleFlatLow
 public import FCT.ManifoldDiagram.TangleFlatCircle
+public import FCT.ManifoldDiagram.TangleFlatPosetCircle
 public import FCT.ManifoldDiagram.TorusTangleTruss
 public import FCT.ManifoldDiagram.ClosedRealize
 public import FCT.ManifoldDiagram.ClosedCube
@@ -206,6 +207,12 @@ results and their exact scope:
   `m - k = 2` once the marked link is a PL circle (`LSTower.standardLinkPairAt_of_circle`), and an
   MD `2`-tangle `3`-truss is a Wei tangle modulo PL-ness of its critical poset circles
   (`LSTower.IsTangleTruss.isTangle_of_plCircle`).
+* **Poset circles are standard PL circles** (`TangleFlatPosetCircle`): a finite poset `1`-sphere
+  spans a standard PL circle (**`FCT.Truss.IsPosetSphere.standardSpherePair_two`**, by
+  invariance of domain on the square boundary and the cycle-graph structure of its order
+  complex), so for `n = m + 1`, `m ≤ 2`, Wei tangles are exactly MD tangle trusses
+  (**`LSTower.isTangle_iff_isTangleTruss_of_codim_one`**), and the torus movie is a Wei tangle via
+  its truss structure (`Torus.isTangle_movie_of_isTangleTruss`).
 * Combinatorial conicality: `isCombConicalAt_iff` (cone criterion) and `isCubeCone_iff` (splitting
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
