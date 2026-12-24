@@ -47,6 +47,22 @@ public import FCT.ManifoldDiagram.ClosedStarMesh
 public import FCT.ManifoldDiagram.CompactInvariance
 public import FCT.ManifoldDiagram.CompactConverse
 public import FCT.ManifoldDiagram.CornerNormal
+public import FCT.ManifoldDiagram.CornerModel
+public import FCT.ManifoldDiagram.CornerTame
+public import FCT.ManifoldDiagram.CornerBox
+public import FCT.ManifoldDiagram.CornerChart
+public import FCT.ManifoldDiagram.CornerIff
+public import FCT.ManifoldDiagram.RealExamples
+public import FCT.ManifoldDiagram.DegeneracyNormal
+public import FCT.ManifoldDiagram.PosetDual
+public import FCT.ManifoldDiagram.CombCell
+public import FCT.ManifoldDiagram.CombCellDual
+public import FCT.ManifoldDiagram.TangleSphere
+public import FCT.ManifoldDiagram.TangleFlat
+public import FCT.ManifoldDiagram.TorusTangleTruss
+public import FCT.ManifoldDiagram.ClosedRealize
+public import FCT.ManifoldDiagram.ClosedCube
+public import FCT.ManifoldDiagram.CompactExamples
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -93,7 +109,7 @@ results and their exact scope:
   (`NMesh.HasStarMesh`) are the closed shrunk-star submeshes (`ClosedStar`, `ClosedStarTower`:
   the band of the open star of a sheet of a closed family is closed below or above uniformly over
   the base star, exactly when the sheet is the lowest or highest one;
-  `hasStarMesh_of_isClosedTower`).  Direction "framed ⇒ combinatorial", partial
+  `hasStarMesh_of_isClosedTower`).  Direction "framed ⇒ combinatorial"
   (`CompactInvariance`, `CompactConverse`): compact combinatorial conicality is invariant under
   endpoint-preserving coarsenings, labelled lower embeddings and component-refining relabellings,
   and does not depend on the refining bundle mesh
@@ -104,20 +120,83 @@ results and their exact scope:
   products in normal form (`CornerNormal`): `LSTower.IsEPNormal.cornerCons` (corner levels keep
   DD-normality), `isCornerCone_epnf_cornerShift`, and **`isCompactCombConicalAt_cornerShift`**:
   `𝕋^σ × U` is compact combinatorially conical at corner cells over cells where `U` is (Lemma
-  2.3.1 (1), compact case, in truss form).  Missing: the mesh-level corner model (the cone stratum
-  of `𝕀^σ × cone` as corner cells of its truss), that plain compact framed charts give refining
-  charts, and so the iff.
+  2.3.1 (1), compact case, in truss form).  The corner model on meshes (`CornerModel`):
+  **`NMesh.isCompactCombConicalAt_model`**: for a tame link, every bundle mesh refining
+  `𝕀^σ × cone(g)` on the corner cube is compact combinatorially conical at the corner cone points
+  (cone coordinates zero, half-open corner coordinates at the closed ends).  Hence
+  **`IsClosedNormalizedOf.isCompactCombMDiag_of_compactTame`** (compact tame framed conical
+  everywhere ⇒ compact combinatorial manifold diagram, `NMesh.CompactTameFramedConicalAt`) and
+  **`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_compactTame`**: the iff of Thm. 2.3.8, given
+  that compact framed conical points are compact tame framed conical.  Towards that hypothesis
+  (the corner form of Rmk. 2.1.9, the open case being `PlainTame`), `CornerTame` proves the
+  regularity of framed corner embeddings (stage maps injective; into closed supports also open,
+  with closed corner ends sent to fibre ends), shrinks charts to corner points, and makes them
+  radial and increasing (`CompactFramedConicalAt.exists_incrRadialChart`), so the iff holds given
+  that increasing radial corner charts are tame
+  (`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_radialCornerTame`).  `CornerBox` builds
+  closed box stars: closed shrunk-star submeshes whose open ends are given continuous bounds
+  (**`NMesh.exists_cboxStar`**).  `CornerChart` cuts such a box star out by the chart itself and
+  pushes it to a refining mesh on the corner cube (`NMesh.exists_cornerBoxChart`), and `CornerIff`
+  slices that mesh to a tame link and proves `RadialCornerTame` for closed normalized
+  stratifications (`IsClosedNormalizedOf.radialCornerTame`).
+* **MD Thm. 2.3.8, `IsClosedNormalizedOf.isCompactCombMDiag_iff_compactFramedConicalAt`**
+  (`CornerIff`): for posetal `f` and `N` a normalized stratified truss of `f` with respect to
+  closed meshes (`IsClosedNormalizedOf Z f N`), `N.IsCompactCombMDiag ↔ ∀ z,
+  CompactFramedConicalAt Z f z`, with MD's compact framed conicality (Defn. 2.1.11) and no added
+  hypothesis.
+* **Realized examples** (`RealExamples`): `NMesh.framedConicalAt_realStrat_iff` reads MD
+  Thm. 2.3.3 on the realization (DD arXiv:2112.14700 Thm. 5.4) of a stratified truss, so the
+  realized planar cap and cup with the apex as its own stratum, and the realized torus movie
+  refined by transversal strata, are framed conical everywhere
+  (`Torus.framedConicalAt_real_planar_cap_split`, `Torus.framedConicalAt_real_movie_tstr`), while
+  their Boolean stratifications are not (`Torus.exists_not_framedConicalAt_real_planar_cap`,
+  `Torus.exists_not_framedConicalAt_real_movie`).
+* **Realized closed examples** (`ClosedRealize`, `ClosedCube`, `CompactExamples`): MD Thm. 2.3.8
+  on realizations of fibrewise-closed trusses (`NMesh.compactFramedConicalAt_realStrat_iff`); the
+  realized closed cube is compact framed conical everywhere
+  (`Torus.compactFramedConicalAt_real_closedCube`, from
+  `LSTower.isCompactCombMDiag_ccs_closedCube`),
+  while the closed normal forms of the Boolean cap, cup, birth and torus movie are not
+  (`Torus.exists_not_compactFramedConicalAt_real_closed_planar_cap`, `…_cup`, `…_birth`,
+  `…_movie`, from `LSTower.not_isCompactCombMDiag_closedNF`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
   the combinatorial statement; the comparison with tame tangles (MD Thm. 3.1.25) is not formalised.
   Positive examples with a nonempty link sphere: `Torus.isTangleTruss_planar_cap`,
   `Torus.isTangleTruss_planar_cup` (`CapTangle`).
+* **Wei tangles are MD tangle trusses** (`TangleSphere`): the marked part of a standard sphere
+  pair is a poset sphere (`FCT.Geometry.StandardSpherePair.isPosetSphere`), so Wei's normalised
+  link test gives MD's transversality, and a normal fibrewise-open Wei tangle over a finite point
+  is an MD tangle truss (`LSTower.IsTangle.isTangleTruss`, `IsTangle.isTangleTruss_nf`).  The
+  torus movie is normal and a `2`-tangle `3`-truss (`Torus.isNormal_movie`,
+  **`Torus.isTangleTruss_movie`**, `TorusTangleTruss`), as are the four critical cones.
+* **MD tangle trusses with standard link pairs are Wei tangles** (`TangleFlat`): the sphere
+  condition of MD transversality, read back to the completion (`IsCombTransvAt.isPosetSphere_nf`),
+  plus the explicit standard PL pair hypothesis `LSTower.HasStandardLinkPairs` (a `Prop`, not
+  proved: "poset sphere ⇒ standard sphere pair", `FCT.Geometry.SpherePairStandard`) gives Wei's
+  flatness (**`LSTower.IsTangleTruss.isTangle`**, **`isTangle_iff_isTangleTruss`**); the
+  hypothesis can be checked on the model cones (`standardLinkPairAt_iff_cone`,
+  `isTangle_of_standardCones`).
 * Combinatorial conicality: `isCombConicalAt_iff` (cone criterion) and `isCubeCone_iff` (splitting
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
   coarsenings and degeneracies, closed facets as duals of open cones, and a counterexample to
-  MD's `NF((T, g)†) = NF(T, g)†` (`LSTower.not_nf_dual_rsrConst`).  Combinatorial cell diagrams
-  and MD Obs. 2.4.12 are not formalised: with coarsening normal forms on closed trusses the
-  observation needs `NF` read as the dual (degeneracy) normal form.
+  MD's `NF((T, g)†) = NF(T, g)†` (`LSTower.not_nf_dual_rsrConst`).  `DegeneracyNormal` builds
+  the dual **degeneracy normal form** `LSTower.dnf` (terminal outgoing labelled degeneracy:
+  `exists_isTopD`, `existsUnique_isoD_of_isTopD`; `isDNormal_iff_isNormal_dual`) and proves the
+  corrected statement `NF(A†) ≅ DNF(A)†` and `DNF(A†) ≅ NF(A)†` (`LSTower.nf_dual_iso_dnf`,
+  `LSTower.dnf_dual_iso_nf`).
+* **Combinatorial cell diagrams (MD Defn. 2.4.9, 2.4.10) and MD Obs. 2.4.12** in `PosetDual` and
+  `CombCell`: the poset-labelled dual `LSTower.dualP` (`isDNormal_iff_isNormal_dualP`,
+  `isStrat_dualP_iff`, component splitting `ccs_dualP`), the stratified truss closure
+  `LSTower.stratClosure` (MD Term. 2.4.6, its tower is `STower.faceBlock`), closed truss points and
+  closed shifts (`cunitL`, `cshift`), cube facets `IsCubeFacet`
+  (`isCubeFacet_iff_isCubeCone_dualP`), `IsCombFacetalAt`, `IsCombCellDiag`, and
+  **`LSTower.isCombCellDiag_iff_isCombMDiag_dualP`**: `A` is a combinatorial cell diagram iff `A†`
+  is a combinatorial manifold diagram, with "normalized" and `NF` on the cell side read with
+  degeneracies (`IsDNormal`, `dnf`), as the counterexample `not_nf_dual_rsrConst` requires.
+  The converse form `LSTower.isCombMDiag_iff_isCombCellDiag_dualP` and concrete cell diagrams (the
+  duals of the cap and the cup, `Torus.isCombCellDiag_dualP_splitAt_planar_cap`) are in
+  `CombCellDual`.
 -/
