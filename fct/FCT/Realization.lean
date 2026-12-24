@@ -65,6 +65,8 @@ public import FCT.Realization.HomRigidMixed
 public import FCT.Realization.HomRigidCex
 public import FCT.Realization.SubdivStrat
 public import FCT.Realization.CellMsh
+public import FCT.Realization.CellMshCex
+public import FCT.Realization.FibreGlue
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/
