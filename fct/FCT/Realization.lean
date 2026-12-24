@@ -70,6 +70,7 @@ public import FCT.Realization.FibreGlue
 public import FCT.Realization.TowerProj
 public import FCT.Realization.TowerGlue
 public import FCT.Realization.CellSubdiv
+public import FCT.Realization.SubdivFlat
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/
