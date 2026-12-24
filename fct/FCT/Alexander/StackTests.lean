@@ -3,6 +3,7 @@ module
 public import FCT.Alexander.Stack
 public import FCT.Alexander.Slice
 public import FCT.Alexander.SlabStack
+public import FCT.Alexander.VertexCone
 
 /-!
 # Tests for the stack lemma
@@ -16,6 +17,10 @@ Through the bridge of `FCT.Alexander.SlabStack`, the same holds for the slabs of
 spheres: every vertex-free slab of a triangulation of the cube boundary is a finite disjoint union
 of regions swept by simple crossing polygons (for any height), and every component of it (for the
 first coordinate as height), capped by planar fillings of its end slices, bounds a PL ball.
+
+Through `FCT.Alexander.VertexCone`, the top cap of every triangulated PL sphere is a cone: if only
+one vertex lies above a level, the part above the level, capped by a planar disk, bounds the cone
+over the disk.
 -/
 
 @[expose] public section
@@ -103,5 +108,42 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
   refine ⟨Da, Db, B, ?_, ?_, hB⟩
   · rw [hc, stackSide_inter_level ha, hDa.frontier_eq]
   · rw [hc, stackSide_inter_level hb, hDb.frontier_eq]
+
+/-- **The top cap of a triangulated PL sphere is a cone.** If exactly one vertex `p` of a
+triangulation of the cube boundary lies above the level `c`, the part of the sphere above `c` is
+the slab component of `p`, and capped by a planar disk of the level it bounds the cone from `p`
+over the disk. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (h : K.space ≃ₜ diskBoundary 3) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) {p : Fin 3 → ℝ}
+    (hp : p ∈ K.vertices) {c : ℝ} (hc : c < ℓ p) (hall : ∀ v ∈ K.vertices, v ≠ p → ℓ v < c) :
+    ∃ D, D ⊆ {x | ℓ x = c} ∧
+      IsPLBallFilling 3 (D ∪ K.space ∩ {y | c ≤ ℓ y}) (convexJoin ℝ {p} D) := by
+  have hS := isLocallyPlanar_of_homeomorph_diskBoundary h
+  have hlow : ∀ σ ∈ K.faces, p ∈ σ → ∀ v ∈ σ, v ≠ p → ℓ v < c := fun σ hσ _ v hv hvp =>
+    hall v (mem_vertices_of_mem_face hσ hv) hvp
+  have hoff : ∀ v ∈ K.vertices, ℓ v ≠ c := fun v hv => by
+    by_cases hvp : v = p
+    · rw [hvp]; exact hc.ne'
+    · exact (hall v hv hvp).ne
+  have hcap : K.space ∩ {y | c ≤ ℓ y} =
+      connectedComponentIn (K.space ∩ {y | ℓ y ∈ Icc c (ℓ p)}) p := by
+    rw [connectedComponentIn_slab_eq_starAbove hlow hc hKf hp le_rfl]
+    ext x
+    constructor
+    · rintro ⟨hxK, hcx⟩
+      obtain ⟨σ, hσ, hxσ⟩ := Geometry.SimplicialComplex.mem_space_iff.1 hxK
+      by_cases hpσ : p ∈ σ
+      · exact mem_starAbove_iff.2 ⟨σ, hσ, hpσ, hxσ, hcx⟩
+      · obtain ⟨v, hv, hxv⟩ := exists_le_apply_of_mem_convexHull (ℓ := ℓ) hxσ
+        have hvp : v ≠ p := fun e => hpσ (e ▸ hv)
+        exact absurd ((hcx : c ≤ ℓ x).trans hxv)
+          (not_le.2 (hall v (mem_vertices_of_mem_face hσ hv) hvp))
+    · intro hx
+      obtain ⟨-, -, -, -, hcx⟩ := mem_starAbove_iff.1 hx
+      exact ⟨starAbove_subset_space hx, hcx⟩
+  obtain ⟨D, hD, -, hB⟩ := exists_isPLBallFilling_cone_of_max' hKf hS hℓ hp hlow hc le_rfl hoff
+  refine ⟨D, hD, ?_⟩
+  rw [hcap]
+  exact hB
 
 end FCT.Geometry.AlexanderStackTests
