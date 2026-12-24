@@ -22,7 +22,7 @@ public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.CompressionSide
 public import FCT.Alexander.HeightInduction
 public import FCT.Alexander.CapInduction
-public import FCT.Alexander.Supply
+public import FCT.Alexander.ExtremalPiece
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1348,5 +1348,41 @@ example (h : AlexanderThinPieceCase) : ∃ U V : Set (Fin 3 → ℝ), IsOpen U �
     closure U = U ∪ diskBoundary 3 ∧ IsPLBallFilling 3 (diskBoundary 3) (closure U) :=
   plSchoenfliesChamber_of_thinPieceCase h ⟨PLHomeo.refl _⟩
 
-end FCT.Geometry.AlexanderTests
+/-! ### Session 20b: the thin piece at local extrema -/
 
+/-- **The thin piece at the top vertex bounds a ball, unconditionally**: a vertex of highest height
+of a triangulated PL sphere is a local maximum. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.faces.Finite)
+    (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3))) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ} (hp : p ∈ K₀.vertices)
+    (htop : ∀ v ∈ K₀.vertices, ℓ v ≤ ℓ p) : ∃ δ > 0, AlexanderThinPieceAt K₀ ℓ p δ :=
+  alexanderThinPieceAt_of_localMax hK₀f hK₀ hℓ hp fun σ hσ _ v hv hvp => by
+    have hvK : v ∈ K₀.vertices := K₀.down_closed hσ (Finset.singleton_subset_iff.2 hv) (by simp)
+    exact lt_of_le_of_ne (htop v hvK) fun he => hvp (hinj hvK hp he)
+
+/-- The thin piece at the bottom vertex bounds a ball, unconditionally. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.faces.Finite)
+    (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3))) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ} (hp : p ∈ K₀.vertices)
+    (hbot : ∀ v ∈ K₀.vertices, ℓ p ≤ ℓ v) : ∃ δ > 0, AlexanderThinPieceAt K₀ ℓ p δ :=
+  alexanderThinPieceAt_of_localMin hK₀f hK₀ hℓ hp fun σ hσ _ v hv hvp => by
+    have hvK : v ∈ K₀.vertices := K₀.down_closed hσ (Finset.singleton_subset_iff.2 hv) (by simp)
+    exact lt_of_le_of_ne (hbot v hvK) fun he => hvp (hinj hp hvK he).symm
+
+/-- **The cube boundary from the saddle-piece case.** -/
+example (h : AlexanderSaddlePieceCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddlePieceCase h ⟨PLHomeo.refl _⟩
+
+/-- The thin-piece case follows from the saddle-piece case. -/
+example (h : AlexanderSaddlePieceCase) : AlexanderThinPieceCase :=
+  alexanderThinPieceCase_of_saddlePieceCase h
+
+/-- The vertex-free stack bridge of SlabStack.lean through the edge condition. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hS : IsLocallyPlanar K.space) {a b : ℝ} (hv : ∀ v ∈ K.vertices, v 0 ∉ Icc a b) (hab : a ≤ b)
+    {x : Fin 3 → ℝ} (hx : x ∈ K.space) (hxab : x 0 ∈ Icc a b) :
+    ∃ n p w, IsStackPlanar n p w ∧ (∀ t ∈ Icc a b, IsSimplePolygon (stackPolygon n p w t)) ∧
+      connectedComponentIn (K.space ∩ {y | y 0 ∈ Icc a b}) x = stackSide n p w a b :=
+  exists_stack_of_slab_of_edge hKf (fun _ _ => hS.isSurfaceEdgeAt (by norm_num) hKf) hv hab hx hxab
+
+end FCT.Geometry.AlexanderTests

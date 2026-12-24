@@ -351,9 +351,9 @@ theorem polygonSet_subset (ht : t ∈ Icc a b) :
     ((hE.isCrossEdge i hi).apply_crossPoint ht)
     ((hE.isCrossEdge (cycSucc n i) (cycSucc_lt hE.ne_zero)).apply_crossPoint ht) hx
 
-/-- **A cross cycle is closed under adjacency** when `|K|` is locally planar: the only crossing
-edges adjacent to `E i` are its two neighbours in the cycle. -/
-theorem adj_closed (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+/-- **A cross cycle is closed under adjacency** under the edge condition at the bottom level: the
+only crossing edges adjacent to `E i` are its two neighbours in the cycle. -/
+theorem adj_closed_of_edge (hedge : IsSurfaceEdgeAt K ℓ a)
     (hab : a ≤ b) {i : ℕ} (hi : i < n) {q : (Fin m → ℝ) × (Fin m → ℝ)}
     (hq : IsCrossEdge K ℓ a b q) (h : CrossAdj K (E i) q) :
     q = E (cycSucc n i) ∨ q = E (cycPred n i) := by
@@ -362,7 +362,7 @@ theorem adj_closed (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.s
   have hn := hE.ne_zero
   have hEs := hE.isCrossEdge _ (cycSucc_lt hn (i := i))
   have hEp := hE.isCrossEdge _ (cycPred_lt hi)
-  obtain ⟨y₁, y₂, -, hN⟩ := sliceGraph_neighborSet hm hKf hS hoff
+  obtain ⟨y₁, y₂, -, hN⟩ := sliceGraph_neighborSet_of_edge hoff hedge
     ⟨_, (hE.isCrossEdge i hi).mem_slicePoints ha⟩
   have hpred : CrossAdj K (E i) (E (cycPred n i)) := by
     have := (hE.adj _ (cycPred_lt hi)).symm
@@ -387,6 +387,14 @@ theorem adj_closed (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.s
   | exact Or.inl (hq.eq_of_crossPoint_eq ha hv hEs (congrArg Subtype.val (h3.trans h1.symm)))
   | exact Or.inr (hq.eq_of_crossPoint_eq ha hv hEp (congrArg Subtype.val (h3.trans h2.symm)))
 
+/-- **A cross cycle is closed under adjacency** when `|K|` is locally planar: the only crossing
+edges adjacent to `E i` are its two neighbours in the cycle. -/
+theorem adj_closed (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+    (hab : a ≤ b) {i : ℕ} (hi : i < n) {q : (Fin m → ℝ) × (Fin m → ℝ)}
+    (hq : IsCrossEdge K ℓ a b q) (h : CrossAdj K (E i) q) :
+    q = E (cycSucc n i) ∨ q = E (cycPred n i) :=
+  hE.adj_closed_of_edge hv (hS.isSurfaceEdgeAt hm hKf) hab hi hq h
+
 end IsCrossCycle
 
 end CrossCycle
@@ -396,13 +404,13 @@ end CrossCycle
 section Decomposition
 
 variable {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)} {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {a b : ℝ}
-  (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+  (hKf : K.faces.Finite) (hedge : ∀ t ∈ Icc a b, IsSurfaceEdgeAt K ℓ t)
   (hv : ∀ v ∈ K.vertices, ℓ v ∉ Icc a b) (hab : a ≤ b)
 
-include hm hKf hS hv hab in
+include hKf hedge hv hab in
 /-- **The cross cycle of a component of the slice graph at the bottom level**: the crossing
 edges of the vertices of a cycle of the component, in the order of the cycle. -/
-theorem exists_isCrossCycle_component (c : (sliceGraph K ℓ a).ConnectedComponent) :
+theorem exists_isCrossCycle_component_of_edge (c : (sliceGraph K ℓ a).ConnectedComponent) :
     ∃ n E, IsCrossCycle K ℓ a b n E ∧
       (∀ i < n, ∀ h : crossPoint ℓ a (E i).1 (E i).2 ∈ slicePoints K ℓ a,
         (⟨_, h⟩ : slicePoints K ℓ a) ∈ c.supp) ∧
@@ -412,9 +420,9 @@ theorem exists_isCrossCycle_component (c : (sliceGraph K ℓ a).ConnectedCompone
   have ha : a ∈ Icc a b := ⟨le_rfl, hab⟩
   have hoff := not_mem_Icc_of_mem_vertices hv ha
   have : Finite (slicePoints K ℓ a) := (finite_slicePoints hKf hoff).to_subtype
-  have hcyc := sliceGraph_isCycles hm hKf hS hoff
+  have hcyc := sliceGraph_isCycles_of_edge hoff (hedge a ha)
   obtain ⟨v, hcv⟩ := c.exists_rep
-  obtain ⟨y₁, y₂, -, hN⟩ := sliceGraph_neighborSet hm hKf hS hoff v
+  obtain ⟨y₁, y₂, -, hN⟩ := sliceGraph_neighborSet_of_edge hoff (hedge a ha) v
   obtain ⟨w, hw, hverts⟩ := hcyc.exists_cycle_toSubgraph_verts_eq_connectedComponentSupp
     (c := (sliceGraph K ℓ a).connectedComponentMk v)
     SimpleGraph.ConnectedComponent.connectedComponentMk_mem (by rw [hN]; exact ⟨y₁, Or.inl rfl⟩)
@@ -482,17 +490,17 @@ theorem exists_isCrossCycle_component (c : (sliceGraph K ℓ a).ConnectedCompone
     refine ⟨i, hi, (hq.eq_of_crossPoint_eq ha hv (hE i) ?_).symm⟩
     rw [hEP i, hfi i hi, hiy]
 
-include hm hKf hS hv hab in
+include hKf hedge hv hab in
 /-- **The cross cycles of a slab**: one for each component of the slice graph at the bottom level;
 together they use every crossing edge exactly once. -/
-theorem exists_crossCycles :
+theorem exists_crossCycles_of_edge :
     ∃ (n : (sliceGraph K ℓ a).ConnectedComponent → ℕ)
       (E : (sliceGraph K ℓ a).ConnectedComponent → ℕ → (Fin m → ℝ) × (Fin m → ℝ)),
       (∀ c, IsCrossCycle K ℓ a b (n c) (E c)) ∧
       (∀ c c', ∀ i < n c, ∀ j < n c', E c i = E c' j → c = c') ∧
       ∀ q, IsCrossEdge K ℓ a b q → ∃ c, ∃ i < n c, E c i = q := by
   have ha : a ∈ Icc a b := ⟨le_rfl, hab⟩
-  choose n E hE hsupp hall using exists_isCrossCycle_component hm hKf hS hv hab
+  choose n E hE hsupp hall using exists_isCrossCycle_component_of_edge hKf hedge hv hab
   refine ⟨n, E, hE, fun c c' i hi j hj h => ?_, fun q hq => ?_⟩
   · have h₁ := hsupp c i hi (((hE c).isCrossEdge i hi).mem_slicePoints ha)
     have h₂ := hsupp c' j hj (((hE c').isCrossEdge j hj).mem_slicePoints ha)
@@ -507,17 +515,18 @@ theorem exists_crossCycles :
 variable {ι : Type*} {n : ι → ℕ} {E : ι → ℕ → (Fin m → ℝ) × (Fin m → ℝ)}
   (hE : ∀ c, IsCrossCycle K ℓ a b (n c) (E c))
 
-include hm hKf hS hv hab hE in
+omit hKf in
+include hedge hv hab hE in
 /-- **The slab part of `|K|` is the union of the regions swept by cross cycles** using every
 crossing edge. -/
-theorem slab_eq_iUnion_crossSide (hall : ∀ q, IsCrossEdge K ℓ a b q → ∃ c, ∃ i < n c, E c i = q) :
+theorem slab_eq_iUnion_crossSide_of_edge (hall : ∀ q, IsCrossEdge K ℓ a b q → ∃ c, ∃ i < n c, E c i = q) :
     K.space ∩ {x | ℓ x ∈ Icc a b} = ⋃ c, crossSide ℓ (n c) (E c) a b := by
   ext x
   constructor
   · rintro ⟨hxK, hxab⟩
     have hoff := not_mem_Icc_of_mem_vertices hv hxab
     have hx : x ∈ K.space ∩ {y | ℓ y = ℓ x} := ⟨hxK, rfl⟩
-    rw [slice_eq_iUnion_segment hm hKf hS hoff] at hx
+    rw [slice_eq_iUnion_segment_of_edge hoff (hedge _ hxab)] at hx
     simp only [mem_iUnion] at hx
     obtain ⟨y, z, hyz, hxyz⟩ := hx
     obtain ⟨q, hq, hqy⟩ := exists_isCrossEdge_of_mem_slicePoints hv hxab y.2
@@ -530,7 +539,7 @@ theorem slab_eq_iUnion_crossSide (hall : ∀ q, IsCrossEdge K ℓ a b q → ∃ 
     obtain ⟨c, i, hi, rfl⟩ := hall q hq
     refine mem_iUnion.2 ⟨c, hxab, ?_⟩
     rw [(hE c).polygonSet_eq]
-    rcases (hE c).adj_closed hv hm hKf hS hab hi hq' hadj with rfl | rfl
+    rcases (hE c).adj_closed_of_edge hv (hedge a ⟨le_rfl, hab⟩) hab hi hq' hadj with rfl | rfl
     · refine mem_iUnion₂.2 ⟨i, Finset.mem_range.2 hi, ?_⟩
       rw [hqy, hqz]; exact hxyz
     · refine mem_iUnion₂.2 ⟨cycPred (n c) i, Finset.mem_range.2 (cycPred_lt hi), ?_⟩
@@ -539,7 +548,7 @@ theorem slab_eq_iUnion_crossSide (hall : ∀ q, IsCrossEdge K ℓ a b q → ∃ 
     obtain ⟨c, hxab, hxP⟩ := mem_iUnion.1 hx
     exact ⟨((hE c).polygonSet_subset hv hxab hxP).1, hxab⟩
 
-omit hm hKf hS hab in
+omit hKf hedge hab in
 include hv hE in
 /-- **Cross cycles without common edges sweep disjoint regions.** -/
 theorem disjoint_crossSide (hdisj : ∀ c c', ∀ i < n c, ∀ j < n c', E c i = E c' j → c = c')
@@ -581,6 +590,46 @@ theorem disjoint_crossSide (hdisj : ∀ c c', ∀ i < n c, ∀ j < n c', E c i =
     · exact ⟨_, hsi, _, hsj, h1.symm.trans h2⟩
 
 end Decomposition
+
+section DecompositionPlanar
+
+variable {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)} {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {a b : ℝ}
+  (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+  (hv : ∀ v ∈ K.vertices, ℓ v ∉ Icc a b) (hab : a ≤ b)
+
+include hm hKf hS hv hab in
+/-- **The cross cycle of a component of the slice graph at the bottom level**: the crossing
+edges of the vertices of a cycle of the component, in the order of the cycle. -/
+theorem exists_isCrossCycle_component (c : (sliceGraph K ℓ a).ConnectedComponent) :
+    ∃ n E, IsCrossCycle K ℓ a b n E ∧
+      (∀ i < n, ∀ h : crossPoint ℓ a (E i).1 (E i).2 ∈ slicePoints K ℓ a,
+        (⟨_, h⟩ : slicePoints K ℓ a) ∈ c.supp) ∧
+      ∀ q, IsCrossEdge K ℓ a b q → ∀ h : crossPoint ℓ a q.1 q.2 ∈ slicePoints K ℓ a,
+        (⟨_, h⟩ : slicePoints K ℓ a) ∈ c.supp → ∃ i < n, E i = q :=
+  exists_isCrossCycle_component_of_edge hKf (fun _ _ => hS.isSurfaceEdgeAt hm hKf) hv hab c
+
+include hm hKf hS hv hab in
+/-- **The cross cycles of a slab**: one for each component of the slice graph at the bottom level;
+together they use every crossing edge exactly once. -/
+theorem exists_crossCycles :
+    ∃ (n : (sliceGraph K ℓ a).ConnectedComponent → ℕ)
+      (E : (sliceGraph K ℓ a).ConnectedComponent → ℕ → (Fin m → ℝ) × (Fin m → ℝ)),
+      (∀ c, IsCrossCycle K ℓ a b (n c) (E c)) ∧
+      (∀ c c', ∀ i < n c, ∀ j < n c', E c i = E c' j → c = c') ∧
+      ∀ q, IsCrossEdge K ℓ a b q → ∃ c, ∃ i < n c, E c i = q :=
+  exists_crossCycles_of_edge hKf (fun _ _ => hS.isSurfaceEdgeAt hm hKf) hv hab
+
+variable {ι : Type*} {n : ι → ℕ} {E : ι → ℕ → (Fin m → ℝ) × (Fin m → ℝ)}
+  (hE : ∀ c, IsCrossCycle K ℓ a b (n c) (E c))
+
+include hm hKf hS hv hab hE in
+/-- **The slab part of `|K|` is the union of the regions swept by cross cycles** using every
+crossing edge. -/
+theorem slab_eq_iUnion_crossSide (hall : ∀ q, IsCrossEdge K ℓ a b q → ∃ c, ∃ i < n c, E c i = q) :
+    K.space ∩ {x | ℓ x ∈ Icc a b} = ⋃ c, crossSide ℓ (n c) (E c) a b :=
+  slab_eq_iUnion_crossSide_of_edge (fun _ _ => hS.isSurfaceEdgeAt hm hKf) hv hab hE hall
+
+end DecompositionPlanar
 
 /-! ### Components of the slab -/
 
@@ -684,6 +733,35 @@ theorem isPreconnected_crossSide (hv : ∀ v ∈ K.vertices, ℓ v ∉ Icc a b) 
 
 end IsCrossCycle
 
+section EdgeCondition
+
+variable (hKf : K.faces.Finite) (hedge : ∀ t ∈ Icc a b, IsSurfaceEdgeAt K ℓ t)
+  (hv : ∀ v ∈ K.vertices, ℓ v ∉ Icc a b) (hab : a ≤ b)
+include hKf hedge hv hab
+
+/-- **The components of a vertex-free slab are the regions swept by cross cycles**, under the
+edge condition at the levels of the slab. -/
+theorem connectedComponentIn_slab_eq_crossSide_of_edge {x : Fin m → ℝ} (hx : x ∈ K.space)
+    (hxab : ℓ x ∈ Icc a b) :
+    ∃ n E, IsCrossCycle K ℓ a b n E ∧
+      connectedComponentIn (K.space ∩ {y | ℓ y ∈ Icc a b}) x = crossSide ℓ n E a b := by
+  have ha : a ∈ Icc a b := ⟨le_rfl, hab⟩
+  have : Finite (slicePoints K ℓ a) :=
+    (finite_slicePoints hKf (not_mem_Icc_of_mem_vertices hv ha)).to_subtype
+  have : Finite (sliceGraph K ℓ a).ConnectedComponent :=
+    Finite.of_surjective _ fun c => c.exists_rep
+  obtain ⟨n, E, hE, hdisj, hall⟩ := exists_crossCycles_of_edge (b := b) hKf hedge hv hab
+  have hU := slab_eq_iUnion_crossSide_of_edge hedge hv hab hE hall
+  have hx' : x ∈ ⋃ c, crossSide ℓ (n c) (E c) a b := hU ▸ ⟨hx, hxab⟩
+  obtain ⟨c, hc⟩ := mem_iUnion.1 hx'
+  refine ⟨n c, E c, hE c, ?_⟩
+  rw [hU]
+  exact connectedComponentIn_iUnion_eq (fun c => (hE c).isCompact_crossSide.isClosed)
+    (fun c => (hE c).isPreconnected_crossSide hv hab)
+    (fun c c' hcc => disjoint_crossSide hv hE hdisj hcc) hc
+
+end EdgeCondition
+
 variable (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
   (hv : ∀ v ∈ K.vertices, ℓ v ∉ Icc a b) (hab : a ≤ b)
 include hm hKf hS hv hab
@@ -693,21 +771,9 @@ swept by cross cycles.** -/
 theorem connectedComponentIn_slab_eq_crossSide {x : Fin m → ℝ} (hx : x ∈ K.space)
     (hxab : ℓ x ∈ Icc a b) :
     ∃ n E, IsCrossCycle K ℓ a b n E ∧
-      connectedComponentIn (K.space ∩ {y | ℓ y ∈ Icc a b}) x = crossSide ℓ n E a b := by
-  have ha : a ∈ Icc a b := ⟨le_rfl, hab⟩
-  have : Finite (slicePoints K ℓ a) :=
-    (finite_slicePoints hKf (not_mem_Icc_of_mem_vertices hv ha)).to_subtype
-  have : Finite (sliceGraph K ℓ a).ConnectedComponent :=
-    Finite.of_surjective _ fun c => c.exists_rep
-  obtain ⟨n, E, hE, hdisj, hall⟩ := exists_crossCycles (b := b) hm hKf hS hv hab
-  have hU := slab_eq_iUnion_crossSide hm hKf hS hv hab hE hall
-  have hx' : x ∈ ⋃ c, crossSide ℓ (n c) (E c) a b := hU ▸ ⟨hx, hxab⟩
-  obtain ⟨c, hc⟩ := mem_iUnion.1 hx'
-  refine ⟨n c, E c, hE c, ?_⟩
-  rw [hU]
-  exact connectedComponentIn_iUnion_eq (fun c => (hE c).isCompact_crossSide.isClosed)
-    (fun c => (hE c).isPreconnected_crossSide hv hab)
-    (fun c c' hcc => disjoint_crossSide hv hE hdisj hcc) hc
+      connectedComponentIn (K.space ∩ {y | ℓ y ∈ Icc a b}) x = crossSide ℓ n E a b :=
+  connectedComponentIn_slab_eq_crossSide_of_edge hKf (fun _ _ => hS.isSurfaceEdgeAt hm hKf) hv hab
+    hx hxab
 
 end Components
 
@@ -806,6 +872,22 @@ theorem stackSide_inter_level {p w : ℕ → Fin 2 → ℝ} (ht : t ∈ Icc a b)
     exact ⟨h0, h0 ▸ hx⟩
   · rintro ⟨h0, hx⟩
     exact ⟨⟨h0 ▸ ht, h0 ▸ hx⟩, h0⟩
+
+/-- **The bridge to the stack lemma under the edge condition**: if no vertex of `K` has its first
+coordinate in `[a, b]` and every edge of `K` crossing the slab lies in exactly two triangles and no
+other face (`IsSurfaceEdgeAt`), every component of `|K| ∩ {a ≤ x₀ ≤ b}` is the side of a planar
+stack whose polygon is simple at every level of the slab. The complex need not be a surface away
+from the slab. -/
+theorem exists_stack_of_slab_of_edge (hKf : K.faces.Finite)
+    (hedge : ∀ t ∈ Icc a b, IsSurfaceEdgeAt K heightZero t)
+    (hv : ∀ v ∈ K.vertices, v 0 ∉ Icc a b) (hab : a ≤ b) {x : Fin 3 → ℝ} (hx : x ∈ K.space)
+    (hxab : x 0 ∈ Icc a b) :
+    ∃ n p w, IsStackPlanar n p w ∧ (∀ t ∈ Icc a b, IsSimplePolygon (stackPolygon n p w t)) ∧
+      connectedComponentIn (K.space ∩ {y | y 0 ∈ Icc a b}) x = stackSide n p w a b := by
+  obtain ⟨n, E, hE, hc⟩ :=
+    connectedComponentIn_slab_eq_crossSide_of_edge (ℓ := heightZero) hKf hedge hv hab hx hxab
+  exact ⟨n, crossStackBase E, crossStackDir E, hE.isStackPlanar hab,
+    fun t ht => hE.isSimplePolygon_stack hv ht, hc.trans (hE.crossSide_eq_stackSide hv)⟩
 
 variable (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
   (hv : ∀ v ∈ K.vertices, v 0 ∉ Icc a b)
