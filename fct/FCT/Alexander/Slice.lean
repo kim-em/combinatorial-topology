@@ -35,6 +35,10 @@ The proof is the classical one:
   list of each cycle is a simple polygon whose union of edges is the part of the slice over the
   component.
 
+Finally, **a simple polygon in a plane `{ℓ = r}` of `ℝ³` is a PL circle bounding a planar PL disk**
+(`IsSimplePolygon.exists_isPLDisk_of_level`): an affine automorphism carries the plane onto the
+level `{x₀ = 0}` (`exists_affineEquiv_level`), where the planar PL Schoenflies theorem applies.
+
 Only Mathlib and `TauCeti` are imported (with siblings in `FCT.Alexander`).
 -/
 
