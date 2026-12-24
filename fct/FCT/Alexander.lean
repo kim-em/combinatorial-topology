@@ -54,9 +54,12 @@ public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.ThinPiece
 public import FCT.Alexander.Supply
+public import FCT.Alexander.ExtremalPiece
 public import FCT.Alexander.PetalCount
 public import FCT.Alexander.PetalRelax
 public import FCT.Alexander.ThinOffLevel
+public import FCT.Alexander.SaddlePiece
+public import FCT.Alexander.SaddleRelax
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -268,8 +271,11 @@ So far:
   `disjoint_crossSide`), and these are its components (`connectedComponentIn_slab_eq_crossSide`).
   In `ℝ³` with the first coordinate as height each component is a planar stack
   (`exists_stack_of_slab`) and, capped by planar fillings of its end slices, bounds a PL ball
-  (`exists_isPLBallFilling_slab`). Tests (StackTests.lean): both statements for every triangulation
-  of the cube boundary.
+  (`exists_isPLBallFilling_slab`). Local planarity enters only through the edge condition at the
+  levels of the slab (`IsSurfaceEdgeAt`: every crossing edge lies in exactly two triangles), so the
+  statements also hold for complexes that are surfaces only near the slab (`_of_edge` versions,
+  e.g. `exists_stack_of_slab_of_edge`; likewise `exists_slice_polygons_of_edge` in Slice.lean).
+  Tests (StackTests.lean): both statements for every triangulation of the cube boundary.
 
 * `FCT.Alexander.VertexCone`: **local extrema of the height are cones** (the extremum vertex model).
   If every neighbour of a vertex `p` lies below the level `c < ℓ p` and no vertex height lies in
@@ -367,6 +373,15 @@ So far:
   `PLSchoenflies3`) from `BallFilling 3`, and both statements conditional on exactly
   `AlexanderThinPieceCase` (`ballFilling_three_of_thinPieceCase`,
   `plSchoenfliesChamber_of_thinPieceCase`).
+* `FCT.Alexander.ExtremalPiece`: **the thin piece at a local extremum**. The tube argument of the
+  vertex-free case runs for any level family (`IsLevelFamily`: the level polygons of a stack, or the
+  slices of the star of a vertex); the components of a slab through a local maximum `p` that miss
+  the star of `p` are stacks (`exists_stack_of_slab_awayComplex`, via the subcomplex `awayComplex`
+  of the faces missing `p` and the edge condition), and a sphere through the star is the cone capped
+  at one end. So the one-vertex case holds at local extrema (`exists_isPLBallFilling_of_localMax`,
+  `exists_isPLBallFilling_of_localMin`), and `AlexanderThinPieceCase` reduces to the saddle vertices
+  (`AlexanderSaddlePieceCase`, `alexanderThinPieceCase_of_saddlePieceCase`,
+  `ballFilling_three_of_saddlePieceCase`).
 * `FCT.Alexander.PetalCount`: **the petal count and the petal induction** (step S2, second part).
   Counts at the level of the vertex `p` without a triangulation: the components of the slice off
   `p` and off the caps at that level (`levelPieceCount`), and those accumulating at `p`
@@ -391,6 +406,21 @@ So far:
   `AlexanderThinOffLevelAt` (`alexanderOneVertexCase_of_thinOffLevelCase`), and the target
   `AlexanderPetalBlockedReduction` with `ballFilling_three_of_petalBlockedReduction`; it no longer
   needs the level-cap step `ThinPieceLevelCapStepAt` of `FCT.Alexander.PetalCount`.
+* `FCT.Alexander.SaddleRelax`: the relaxed petal induction at the saddle vertices. With the
+  extrema of `FCT.Alexander.ExtremalPiece` and the core of `FCT.Alexander.SaddlePiece`, Alexander's
+  theorem follows from `AlexanderSaddleRelaxReduction` (core, petal-free relaxed pieces with
+  touching caps, blocked relaxed pieces, at saddles only):
+  `ballFilling_three_of_saddleRelaxReduction`.
+* `FCT.Alexander.SaddlePiece`: **the saddle bridge and the components off the vertex**. Both Props
+  of the petal induction are monotone in the radius, so Alexander's theorem follows from them at the
+  saddle vertices (`AlexanderSaddlePetalReduction`, `ballFilling_three_of_saddlePetalReduction`).
+  In a slab where `p` is the only vertex, the faces missing the component of `p`
+  (`vertexComponent`, `offComplex`) satisfy the edge condition, so the other components are stacks
+  (`exists_stack_of_slab_offComplex`), and a thin piece reaching off the component of `p` bounds a
+  ball (`exists_isPLBallFilling_of_notMem_vertexComponent`). What is left of the petal-free case is
+  the core (`ThinPieceCoreAt`: pieces meeting the level of `p` inside the component of `p` and the
+  caps; `exists_thinPiecePetalFreeAt_of_core`, `AlexanderSaddleCoreReduction`,
+  `ballFilling_three_of_saddleCoreReduction`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

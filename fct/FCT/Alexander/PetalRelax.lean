@@ -541,8 +541,8 @@ def PetalThinFreeAt (K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ))
 
 /-- **The blocked relaxed thin pieces.** A relaxed thin piece with level data, a petal and a cap at
 the level of `p`, in which the planar disk of every circle meets `S` in more than its rim, bounds a
-PL ball as soon as every relaxed thin piece with level data and a smaller `thinPieceCount` (in any
-slab and window allowed by `δ`) does. -/
+PL ball as soon as every relaxed thin piece with level data and a smaller `thinPieceCount`, in the
+same slab `(a, b)` (any cap heights and window), does. -/
 def PetalThinBlockedAt (K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ))
     (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (p : Fin 3 → ℝ) (δ : ℝ) : Prop :=
   ∀ H a b c d S 𝓔 (L P : Finset (List (Fin 3 → ℝ))), IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔 →
@@ -550,8 +550,8 @@ def PetalThinBlockedAt (K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ))
     (∃ E ∈ 𝓔, E ⊆ {x | ℓ x = ℓ p}) →
     (∀ l ∈ L ∪ P, ∀ (E : Set (Fin 3 → ℝ)) (Ψ : PLHomeo E (closedDisk 2)),
       E ⊆ {x | ℓ x = ℓ p} → chartRim Ψ = polygonSet l → E ∩ S ≠ chartRim Ψ) →
-    (∀ H' a' b' c' d' S' 𝓔' (L' P' : Finset (List (Fin 3 → ℝ))),
-      IsPetalThinInput K₀ ℓ p δ H' a' b' c' d' S' 𝓔' →
+    (∀ H' c' d' S' 𝓔' (L' P' : Finset (List (Fin 3 → ℝ))),
+      IsPetalThinInput K₀ ℓ p δ H' a b c' d' S' 𝓔' →
       IsVertexLevelData S' (levelCaps 𝓔' ℓ p) ℓ p L' P' →
       thinPieceCount S' 𝓔' ℓ p < thinPieceCount S 𝓔 ℓ p → ∃ B', IsPLBallFilling 3 S' B') →
     ∃ B, IsPLBallFilling 3 S B
@@ -592,7 +592,8 @@ theorem exists_isPLBallFilling_of_petalThin (hℓ : ℓ ≠ 0) (hfree : PetalThi
         exists_petalThin_free_step hℓ hI hD hl₀ Ψ hE hrim hES
       exact hball (ih' _ _ _ _ _ _ _ _ _ hI₁ hD₁ hlt₁) (ih' _ _ _ _ _ _ _ _ _ hI₂ hD₂ hlt₂)
     push Not at hfr
-    refine hblock H a b c d S 𝓔 L P hI hD hP ?_ hfr ih'
+    refine hblock H a b c d S 𝓔 L P hI hD hP ?_ hfr
+      fun H' c' d' S' 𝓔' L' P' hI' hD' hlt => ih' H' a b c' d' S' 𝓔' L' P' hI' hD' hlt
     -- without a cap at the level of `p`, the innermost disk is free
     by_contra hno
     push Not at hno
