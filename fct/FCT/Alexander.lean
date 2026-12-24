@@ -78,6 +78,8 @@ public import FCT.Alexander.PetalBox
 public import FCT.Alexander.PetalBoxTests
 public import FCT.Alexander.PetalFlatBox
 public import FCT.Alexander.PetalFlatBoxTests
+public import FCT.Alexander.PetalWalled
+public import FCT.Alexander.PetalWalledTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -534,6 +536,18 @@ So far:
   `RimDiskFillingZero`, `RimTouchFillingZero` and `PetalNestFlatBoxAt`
   (`AlexanderSaddlePetalFlatBoxReduction`, `ballFilling_three_of_saddlePetalFlatBoxReduction`).
   Tests in `FCT.Alexander.PetalFlatBoxTests`.
+* `FCT.Alexander.PetalWalled`: **walled pieces and their free compressions** (step 2 of the
+  walled design for `PetalNestFlatBoxAt`). Planar rims do not depend on the chart
+  (`chartRim_eq_of_level`). Walled cap families (`IsWalledCapFamily`: caps may meet in points of
+  both rims), walled level data at a finite set of levels (`IsWalledLevelData`: disjoint PL circles
+  of the sphere meeting the caps only in their rims) and walled pieces (`IsWalledPieceInput`:
+  covered by `K₀.space` off an open box, a wall and the caps). A free curve gives a compression
+  into two walled pieces with fewer curves (`exists_walled_free_step`), so every walled piece
+  reduces to the blocked ones (`WalledBlockedAt`, named Prop; `exists_isPLBallFilling_of_walled`,
+  `walledBlockedAt_of_ballFilling`). Walled pieces missing the level of `p` and covered by
+  `K₀.space` and disjoint caps are filled by the induction hypothesis of `PetalNestFlatBoxAt`
+  (`IsWalledPieceInput.exists_isPLBallFilling_of_inter_level_eq_empty`). Tests in
+  `FCT.Alexander.PetalWalledTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
