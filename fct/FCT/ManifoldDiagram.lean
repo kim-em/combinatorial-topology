@@ -46,6 +46,14 @@ public import FCT.ManifoldDiagram.ClosedStarTower
 public import FCT.ManifoldDiagram.ClosedStarMesh
 public import FCT.ManifoldDiagram.CompactInvariance
 public import FCT.ManifoldDiagram.CompactConverse
+public import FCT.ManifoldDiagram.CornerNormal
+public import FCT.ManifoldDiagram.CornerModel
+public import FCT.ManifoldDiagram.CornerTame
+public import FCT.ManifoldDiagram.CornerBox
+public import FCT.ManifoldDiagram.CornerChart
+public import FCT.ManifoldDiagram.CornerIff
+public import FCT.ManifoldDiagram.RealExamples
+public import FCT.ManifoldDiagram.DegeneracyNormal
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -92,15 +100,48 @@ results and their exact scope:
   (`NMesh.HasStarMesh`) are the closed shrunk-star submeshes (`ClosedStar`, `ClosedStarTower`:
   the band of the open star of a sheet of a closed family is closed below or above uniformly over
   the base star, exactly when the sheet is the lowest or highest one;
-  `hasStarMesh_of_isClosedTower`).  Direction "framed ⇒ combinatorial", partial
+  `hasStarMesh_of_isClosedTower`).  Direction "framed ⇒ combinatorial"
   (`CompactInvariance`, `CompactConverse`): compact combinatorial conicality is invariant under
   endpoint-preserving coarsenings, labelled lower embeddings and component-refining relabellings,
   and does not depend on the refining bundle mesh
   (`NMesh.isCompactCombConicalAt_cellOf_iff`), so `N.IsCompactCombMDiag` can be read cellwise in
   any refining bundle mesh (`IsClosedNormalizedOf.isCompactCombMDiag_iff_cellOf`), and
   `IsClosedNormalizedOf.isCompactCombMDiag_of_charts` proves it from charts that descend to
-  refining meshes of a model compact combinatorially conical at the chart point.  Missing: that
-  plain compact framed charts give such charts, and the conicality of the corner model.
+  refining meshes of a model compact combinatorially conical at the chart point.  Corner
+  products in normal form (`CornerNormal`): `LSTower.IsEPNormal.cornerCons` (corner levels keep
+  DD-normality), `isCornerCone_epnf_cornerShift`, and **`isCompactCombConicalAt_cornerShift`**:
+  `𝕋^σ × U` is compact combinatorially conical at corner cells over cells where `U` is (Lemma
+  2.3.1 (1), compact case, in truss form).  The corner model on meshes (`CornerModel`):
+  **`NMesh.isCompactCombConicalAt_model`**: for a tame link, every bundle mesh refining
+  `𝕀^σ × cone(g)` on the corner cube is compact combinatorially conical at the corner cone points
+  (cone coordinates zero, half-open corner coordinates at the closed ends).  Hence
+  **`IsClosedNormalizedOf.isCompactCombMDiag_of_compactTame`** (compact tame framed conical
+  everywhere ⇒ compact combinatorial manifold diagram, `NMesh.CompactTameFramedConicalAt`) and
+  **`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_compactTame`**: the iff of Thm. 2.3.8, given
+  that compact framed conical points are compact tame framed conical.  Towards that hypothesis
+  (the corner form of Rmk. 2.1.9, the open case being `PlainTame`), `CornerTame` proves the
+  regularity of framed corner embeddings (stage maps injective; into closed supports also open,
+  with closed corner ends sent to fibre ends), shrinks charts to corner points, and makes them
+  radial and increasing (`CompactFramedConicalAt.exists_incrRadialChart`), so the iff holds given
+  that increasing radial corner charts are tame
+  (`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_radialCornerTame`).  `CornerBox` builds
+  closed box stars: closed shrunk-star submeshes whose open ends are given continuous bounds
+  (**`NMesh.exists_cboxStar`**).  `CornerChart` cuts such a box star out by the chart itself and
+  pushes it to a refining mesh on the corner cube (`NMesh.exists_cornerBoxChart`), and `CornerIff`
+  slices that mesh to a tame link and proves `RadialCornerTame` for closed normalized
+  stratifications (`IsClosedNormalizedOf.radialCornerTame`).
+* **MD Thm. 2.3.8, `IsClosedNormalizedOf.isCompactCombMDiag_iff_compactFramedConicalAt`**
+  (`CornerIff`): for posetal `f` and `N` a normalized stratified truss of `f` with respect to
+  closed meshes (`IsClosedNormalizedOf Z f N`), `N.IsCompactCombMDiag ↔ ∀ z,
+  CompactFramedConicalAt Z f z`, with MD's compact framed conicality (Defn. 2.1.11) and no added
+  hypothesis.
+* **Realized examples** (`RealExamples`): `NMesh.framedConicalAt_realStrat_iff` reads MD
+  Thm. 2.3.3 on the realization (DD arXiv:2112.14700 Thm. 5.4) of a stratified truss, so the
+  realized planar cap and cup with the apex as its own stratum, and the realized torus movie
+  refined by transversal strata, are framed conical everywhere
+  (`Torus.framedConicalAt_real_planar_cap_split`, `Torus.framedConicalAt_real_movie_tstr`), while
+  their Boolean stratifications are not (`Torus.exists_not_framedConicalAt_real_planar_cap`,
+  `Torus.exists_not_framedConicalAt_real_movie`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
@@ -111,7 +152,11 @@ results and their exact scope:
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
   coarsenings and degeneracies, closed facets as duals of open cones, and a counterexample to
-  MD's `NF((T, g)†) = NF(T, g)†` (`LSTower.not_nf_dual_rsrConst`).  Combinatorial cell diagrams
-  and MD Obs. 2.4.12 are not formalised: with coarsening normal forms on closed trusses the
-  observation needs `NF` read as the dual (degeneracy) normal form.
+  MD's `NF((T, g)†) = NF(T, g)†` (`LSTower.not_nf_dual_rsrConst`).  `DegeneracyNormal` builds
+  the dual **degeneracy normal form** `LSTower.dnf` (terminal outgoing labelled degeneracy:
+  `exists_isTopD`, `existsUnique_isoD_of_isTopD`; `isDNormal_iff_isNormal_dual`) and proves the
+  corrected statement `NF(A†) ≅ DNF(A)†` and `DNF(A†) ≅ NF(A)†` (`LSTower.nf_dual_iso_dnf`,
+  `LSTower.dnf_dual_iso_nf`).  Combinatorial cell diagrams and MD Obs. 2.4.12 are not formalised:
+  with coarsening normal forms on closed trusses the observation needs `NF` read as the
+  degeneracy normal form.
 -/
