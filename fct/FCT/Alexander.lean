@@ -88,6 +88,10 @@ public import FCT.Alexander.Crosscut
 public import FCT.Alexander.CrosscutTests
 public import FCT.Alexander.WalledLevel
 public import FCT.Alexander.WalledLevelTests
+public import FCT.Alexander.WalledRimStack
+public import FCT.Alexander.WalledFlatMove
+public import FCT.Alexander.WalledTube
+public import FCT.Alexander.WalledTubeTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -606,6 +610,20 @@ So far:
   `S` and the trace of the wall (`excised_inter_level`) and the slice circles are walled level
   data there (`isWalledLevelData_excised_level`); level data combine
   (`IsWalledLevelData.union`). Tests in `FCT.Alexander.WalledLevelTests`.
+* `FCT.Alexander.WalledRimStack`: **rim stacks and flat compressions for complexes that are
+  surfaces only near the level** (step 3b of the walled design). The tube argument with a local
+  inclusion, the edge condition from local planarity at a level
+  (`isSurfaceEdgeAt_of_isLocallyPlanarAt`), the faces missing a set (`awaySetComplex`,
+  `IsCrossCycle.awaySetComplex`); `exists_rimStack_of_local` and
+  `exists_flatCompression_of_local` (vertices near the level at the level and off the cap, local
+  planarity just above the level).
+* `FCT.Alexander.WalledFlatMove`: **the flat move of a walled piece** (`exists_walled_flatMove`:
+  an isolated one-sided cap at a level of `R` moves to a nearby height off `H`, with walled level
+  data, fewer caps at the levels of `R`, and the ball of the piece from that of the new piece).
+* `FCT.Alexander.WalledTube`: **the vertex-free base case with closed ends**
+  (`exists_isPLBallFilling_of_closedSlab`: vertices allowed at the end levels off the caps, the
+  complex locally planar in the open slab). Tests for the three files in
+  `FCT.Alexander.WalledTubeTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
