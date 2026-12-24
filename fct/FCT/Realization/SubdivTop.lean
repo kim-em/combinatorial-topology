@@ -27,6 +27,11 @@ subdivisions are flat), stated as `FramedSubdivFlat` in `FCT.Realization.CellSub
   the face order), `NMesh.meshCplxTopIso` and **`subdivCplxIso`** (the cellular poset of the mesh
   complex of `subdivTower` is that of `Y`).
 
+* **`FrCellComplex.isSimplex_comp_of_isFinalVecMap`** and
+  **`FrCellComplex.isSimplex_comp_iff_of_isFinalVecMap`**: an injective final-vector map out of a
+  combinatorially flat framed regular cell into a combinatorially flat complex preserves and
+  reflects simplices and keeps the labels of `1`-simplices (for the comparison of framings).
+
 **Not yet done.** The framings: that `subdivCplxIso` carries the framing of `Y` to that of the
 mesh complex, which then gives `FramedSubdivFlat` by `IsCombFlat.of_equiv`.
 -/
@@ -543,3 +548,106 @@ def subdivCplxIso (Y : FrCellComplex.{0} n) (X : FlFrCellComplex.{0} n)
   (NMesh.meshCplxTopIso _ _).trans (subdivFposIso Y X F h hinj htop)
 
 end FCT.Mesh
+
+/-! ### Framed embeddings of cells -/
+
+namespace FCT.Geometry.FrCellComplex
+
+open FCT.Truss
+
+variable {n : ℕ}
+
+/-- **Injective final-vector maps out of combinatorially flat framed regular cells are framed
+embeddings**: they carry simplices to simplices and keep the labels of `1`-simplices. Through the
+truss translations of both complexes (`exists_framedTruss`), the map is an injective singular map
+of closed trusses out of a block (`STower.isSingMap_of_isFinalVecMap`), which keeps the
+lexicographic frame order and the gradient labels (`STower.IsSingMap.lexLT_glab`). -/
+theorem isSimplex_comp_of_isFinalVecMap {C D : FrCellComplex.{u} n} (hC : C.IsCombFlat)
+    (hcell : C.IsCell) (hD : D.IsCombFlat) {f : C.X → D.X}
+    (hf : IsFinalVecMap (C := C) (D := D) f) (hinj : Function.Injective f) :
+    (∀ ⦃k : ℕ⦄ (x : Fin (k + 1) → C.X), C.K.IsSimplex x → D.K.IsSimplex (f ∘ x)) ∧
+      ∀ ⦃a b : C.X⦄ (hab : C.K.IsSimplex ![a, b]) (hab' : D.K.IsSimplex ![f a, f b]),
+        D.F.lab hab' = C.F.lab hab := by
+  obtain ⟨x₀, hx₀⟩ := hcell
+  obtain ⟨F₁, T₁, hT₁, e₁, hK₁, hlab₁⟩ := exists_framedTruss C hC ⟨x₀⟩
+  obtain ⟨F₂, T₂, hT₂, e₂, hK₂, hlab₂⟩ := exists_framedTruss D hD ⟨f x₀⟩
+  have h₁ := isFinalVecMap_of_orderIso (C := T₁.toFrCellComplex hT₁) (D := C) e₁ hK₁
+    fun a b hab hab' => (hlab₁ hab hab').symm
+  have h₂ := isFinalVecMap_of_orderIso_symm (C := T₂.toFrCellComplex hT₂) (D := D) e₂ hK₂
+    fun a b hab hab' => (hlab₂ hab hab').symm
+  have hg := (h₁.comp hf).comp h₂
+  have hs := STower.isSingMap_of_isFinalVecMap T₁ T₂ hT₁ hT₂ hg
+  have hinj' : Function.Injective (e₂.symm ∘ (f ∘ e₁)) :=
+    e₂.symm.injective.comp (hinj.comp e₁.injective)
+  obtain ⟨hlex, hgl⟩ := STower.IsSingMap.lexLT_glab (B := PartOrd.of PUnit.{u + 1}) hs hT₁ hT₂
+    ⟨e₁.symm x₀, fun y => e₁.symm_apply_le.2 (hx₀ _)⟩ hinj'
+  have hge : ∀ c : C.X, e₂.symm (f (e₁ (e₁.symm c))) = e₂.symm (f c) := fun c => by simp
+  refine ⟨fun k x hx => ?_, fun a b hab hab' => ?_⟩
+  · have hx1 : T₁.cplx.IsSimplex (e₁.symm ∘ x) :=
+      (hK₁ _).2 (by convert hx using 1; funext i; simp)
+    have hx2 : T₂.cplx.IsSimplex (e₂.symm ∘ (f ∘ x)) := by
+      rw [STower.cplx_isSimplex T₁] at hx1
+      rw [STower.cplx_isSimplex T₂]
+      refine ⟨?_, fun a b hab => ?_⟩
+      · have := IsChain.image_of_map_rel _ _ (e₂.symm ∘ (f ∘ e₁)) (fun a b h => hg.1.1 h) hx1.1
+        rw [← Set.range_comp] at this
+        have hfun : (e₂.symm ∘ (f ∘ e₁)) ∘ (e₁.symm ∘ x) = e₂.symm ∘ (f ∘ x) :=
+          funext fun i => by simp
+        rw [hfun] at this
+        exact this
+      · have := hlex (e₁.symm (x a)) (e₁.symm (x b)) (hx1.2 hab)
+        change T₂.LexLT (e₂.symm (f (e₁ (e₁.symm (x a))))) (e₂.symm (f (e₁ (e₁.symm (x b)))))
+          at this
+        rwa [hge, hge] at this
+    have := (hK₂ _).1 hx2
+    convert this using 1
+    funext i
+    simp
+  · have hab1 : T₁.cplx.IsSimplex ![e₁.symm a, e₁.symm b] :=
+      (hK₁ _).2 (by convert hab using 1; funext i; fin_cases i <;> simp)
+    have hab2 : T₂.cplx.IsSimplex ![e₂.symm (f a), e₂.symm (f b)] :=
+      (hK₂ _).2 (by convert hab' using 1; funext i; fin_cases i <;> simp)
+    have hab'' : D.K.IsSimplex ![e₂ (e₂.symm (f a)), e₂ (e₂.symm (f b))] := by simpa using hab'
+    have hab₁'' : C.K.IsSimplex ![e₁ (e₁.symm a), e₁ (e₁.symm b)] := by simpa using hab
+    have hne₁ := T₁.cplx.ne_of_isSimplex_pair hab1
+    have hne₂ := T₂.cplx.ne_of_isSimplex_pair hab2
+    have hne₂' : (e₂.symm ∘ (f ∘ e₁)) (e₁.symm a) ≠ (e₂.symm ∘ (f ∘ e₁)) (e₁.symm b) :=
+      fun h => hne₁ (hinj' h)
+    calc D.F.lab hab' = D.F.lab hab'' :=
+          D.F.lab_congr hab' (e₂.apply_symm_apply _).symm (e₂.apply_symm_apply _).symm
+      _ = (STower.gradFraming T₂ hT₂).lab hab2 := (hlab₂ hab2 hab'').symm
+      _ = (STower.toCTower T₂).glab hne₂ := STower.lab_toFrCellComplex T₂ hT₂ hab2
+      _ = (STower.toCTower T₂).glab hne₂' :=
+          (STower.toCTower T₂).glab_congr hne₂ (hge a).symm (hge b).symm
+      _ = (STower.toCTower T₁).glab hne₁ := hgl hne₁ hne₂'
+      _ = (STower.gradFraming T₁ hT₁).lab hab1 := (STower.lab_toFrCellComplex T₁ hT₁ hab1).symm
+      _ = C.F.lab hab₁'' := hlab₁ hab1 hab₁''
+      _ = C.F.lab hab :=
+          (C.F.lab_congr hab (e₁.apply_symm_apply _).symm (e₁.apply_symm_apply _).symm).symm
+
+/-- **Injective final-vector maps out of combinatorially flat framed regular cells reflect
+simplices**: such a map is an order embedding (it is cellular), so the range of a sequence whose
+image is a simplex is a chain, hence the range of a simplex, which has the same image. -/
+theorem isSimplex_comp_iff_of_isFinalVecMap {C D : FrCellComplex.{u} n} (hC : C.IsCombFlat)
+    (hcell : C.IsCell) (hD : D.IsCombFlat) {f : C.X → D.X}
+    (hf : IsFinalVecMap (C := C) (D := D) f) (hinj : Function.Injective f) {k : ℕ}
+    (x : Fin (k + 1) → C.X) : C.K.IsSimplex x ↔ D.K.IsSimplex (f ∘ x) := by
+  refine ⟨(isSimplex_comp_of_isFinalVecMap hC hcell hD hf hinj).1 x, fun hx => ?_⟩
+  have hle : ∀ a b, f a ≤ f b → a ≤ b := fun a b h => by
+    obtain ⟨c, hc, hcb⟩ := (hf.1.2 a).symm ▸ (show f b ∈ Set.Ici (f a) from h)
+    exact hinj hcb ▸ hc
+  obtain ⟨hne, hch⟩ := (D.isFace_iff _).1 ⟨_, _, hx, rfl⟩
+  have hface : C.K.IsFace (Set.range x) := (C.isFace_iff _).2
+    ⟨Set.range_nonempty x, fun a ha b hb hab => by
+      obtain ⟨i, rfl⟩ := ha
+      obtain ⟨j, rfl⟩ := hb
+      exact (hch ⟨i, rfl⟩ ⟨j, rfl⟩ fun e => hab (hinj e)).imp (hle _ _) (hle _ _)⟩
+  obtain ⟨l, z, hz, hzx⟩ := hface
+  have hfz := (isSimplex_comp_of_isFinalVecMap hC hcell hD hf hinj).1 z hz
+  have hr : Set.range (f ∘ z) = Set.range (f ∘ x) := by rw [Set.range_comp, Set.range_comp, hzx]
+  obtain rfl := D.K.dim_eq hfz hx hr
+  have := D.K.ordered hfz hx hr
+  have hzx' : z = x := funext fun i => hinj (congrFun this i)
+  exact hzx' ▸ hz
+
+end FCT.Geometry.FrCellComplex
