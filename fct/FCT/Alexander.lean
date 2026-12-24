@@ -76,6 +76,8 @@ public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
 public import FCT.Alexander.CapCollarDisk
+public import FCT.Alexander.BoxCut
+public import FCT.Alexander.BoxCutTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -555,6 +557,14 @@ So far:
   the corner, inside a convex wedge polygon of the square touching the boundary only at the corner
   (`exists_squareWedge`). The circle is the preimage of the frontier of the polygon. The
   triangulation route (`PetalCapFrontierCircleAt`) is not needed.
+* `FCT.Alexander.BoxCut`: **box excision at a cone point**. The cone from the centre of a
+  sup-norm cube over a PL disk of its boundary fills the disk and the cone over its rim
+  (`isPLBallFilling_cone_sphere`). So a set that is a cone inside a small cube about one of its
+  points bounds a ball once the cube is cut out and the hole closed by a disk of the cube boundary
+  (`IsPLBallFilling.boxExcision`); two balls on the two sides of a level glue along a planar disk
+  of the level (`IsPLBallFilling.union_level`). The thin filling of a stack pinched at one point in
+  several runs (`StackPinchThinFilling`) implies the one-run case
+  (`stackRunThinFilling_of_stackPinchThinFilling`). Tests: `FCT.Alexander.BoxCutTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
