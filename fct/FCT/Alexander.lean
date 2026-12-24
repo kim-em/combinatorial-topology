@@ -230,7 +230,7 @@ So far:
 
 * `FCT.Alexander.CollarPush`: **absorbing an external collar by fibrewise pushes** (collar plan,
   step D, Connelly's push argument for Brown's collaring theorem). The fibrewise PL push between the
-  regions above two PL heights (`pushHomeo`), local product collars (`LocalCollar`), one push step
+  regions above two PL heights (`fiberPushHomeo`), local product collars (`LocalCollar`), one push step
   supported in a local collar (`LocalCollar.push`), the external chart of the attached ball
   (`exists_lensChart`), and cancellation from a local collar over the whole disk
   (`LocalCollar.exists_plHomeo`). This replaces the collar ball of `FCT.Alexander.Cancellation`:

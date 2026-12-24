@@ -23,7 +23,7 @@ between `M ∪ W` (`φ = 1 - ‖y‖`) and `M` (`φ = 0`).
 
 * `graphRegion X f g`: the region between the graphs of `f ≤ g` over `X`;
   `isPolyhedralSet_graphRegion` (PL `f`, `g` over a compact polyhedral `X`).
-* `pushHomeo`: the fibrewise PL push `s ↦ max s ((s + φ) / 3 - φ')` from the region above `-φ` to
+* `fiberPushHomeo`: the fibrewise PL push `s ↦ max s ((s + φ) / 3 - φ')` from the region above `-φ` to
   the region above `-φ'` (below the level `1`); it fixes the fibres where `φ = φ'` and the level
   `1`. The slope is constant on each of the two pieces, so the push is PL (a fibrewise affine
   rescaling would be projective, not PL).
@@ -241,7 +241,7 @@ theorem pullFun_eq_self_of_one {w : Fin (n + 1) → ℝ} (hw : w 0 = 1)
   rw [pullFun, min_eq_left (by rw [hw]; linarith), Fin.cons_self_tail]
 
 /-- **The fibrewise push** as a bi-PL homeomorphism of the regions above `-φ` and `-φ'`. -/
-noncomputable def pushHomeo (hφ : TauCeti.IsPLOn φ X) (hφ' : TauCeti.IsPLOn φ' X)
+noncomputable def fiberPushHomeo (hφ : TauCeti.IsPLOn φ X) (hφ' : TauCeti.IsPLOn φ' X)
     (hle : ∀ y ∈ X, 0 ≤ φ' y ∧ φ' y ≤ φ y ∧ φ y ≤ 1) :
     PLHomeo (graphRegion X (fun y => -φ y) (fun _ => 1))
       (graphRegion X (fun y => -φ' y) (fun _ => 1)) :=
@@ -258,13 +258,13 @@ noncomputable def pushHomeo (hφ : TauCeti.IsPLOn φ X) (hφ' : TauCeti.IsPLOn �
     (fun _ hw => pushFun_mem hle hw) (fun _ hw => pullFun_mem hle hw)
     (fun w _ => pullFun_pushFun w) (fun w _ => pushFun_pullFun w)
 
-theorem pushHomeo_apply (hφ : TauCeti.IsPLOn φ X) (hφ' : TauCeti.IsPLOn φ' X) {hle}
+theorem fiberPushHomeo_apply (hφ : TauCeti.IsPLOn φ X) (hφ' : TauCeti.IsPLOn φ' X) {hle}
     (w : graphRegion X (fun y => -φ y) (fun _ => 1)) :
-    ((pushHomeo hφ hφ' hle).homeo w : Fin (n + 1) → ℝ) = pushFun φ φ' w := rfl
+    ((fiberPushHomeo hφ hφ' hle).homeo w : Fin (n + 1) → ℝ) = pushFun φ φ' w := rfl
 
-theorem pushHomeo_symm_apply (hφ : TauCeti.IsPLOn φ X) (hφ' : TauCeti.IsPLOn φ' X) {hle}
+theorem fiberPushHomeo_symm_apply (hφ : TauCeti.IsPLOn φ X) (hφ' : TauCeti.IsPLOn φ' X) {hle}
     (w : graphRegion X (fun y => -φ' y) (fun _ => 1)) :
-    ((pushHomeo hφ hφ' hle).homeo.symm w : Fin (n + 1) → ℝ) = pullFun φ φ' w := rfl
+    ((fiberPushHomeo hφ hφ' hle).homeo.symm w : Fin (n + 1) → ℝ) = pullFun φ φ' w := rfl
 
 end Push
 
@@ -493,7 +493,7 @@ theorem LocalCollar.push (C : LocalCollar M Δ dΔ K L) {ω : PLHomeo lensSet W}
   have hAφ'p : IsPolyhedralSet (Φ.imageSet Gφ') :=
     (Φφ'.isPolyhedralSet (hGp φ' hφ').1 (hGp φ' hφ').2).1
   set f₁ : PLHomeo (Φ.imageSet Gφ) (Φ.imageSet Gφ') :=
-    (Φφ.symm.trans (pushHomeo (hφ.mono hK) (hφ'.mono hK) hle')).trans Φφ' with hf₁
+    (Φφ.symm.trans (fiberPushHomeo (hφ.mono hK) (hφ'.mono hK) hle')).trans Φφ' with hf₁
   have hf₁v : ∀ x (h : x ∈ Φ.imageSet Gφ), (f₁.homeo ⟨x, h⟩ : Fin 3 → ℝ) =
       Φ.homeo ⟨pushFun φ φ' (Φ.homeo.symm ⟨x, Φ.imageSet_subset _ h⟩), hG φ' hψφ'
         (pushFun_mem hle' h.2)⟩ := fun x h => rfl
