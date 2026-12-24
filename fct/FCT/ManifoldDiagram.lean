@@ -53,6 +53,7 @@ public import FCT.ManifoldDiagram.CornerBox
 public import FCT.ManifoldDiagram.CornerChart
 public import FCT.ManifoldDiagram.CornerIff
 public import FCT.ManifoldDiagram.RealExamples
+public import FCT.ManifoldDiagram.DegeneracyNormal
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -151,7 +152,11 @@ results and their exact scope:
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
   coarsenings and degeneracies, closed facets as duals of open cones, and a counterexample to
-  MD's `NF((T, g)†) = NF(T, g)†` (`LSTower.not_nf_dual_rsrConst`).  Combinatorial cell diagrams
-  and MD Obs. 2.4.12 are not formalised: with coarsening normal forms on closed trusses the
-  observation needs `NF` read as the dual (degeneracy) normal form.
+  MD's `NF((T, g)†) = NF(T, g)†` (`LSTower.not_nf_dual_rsrConst`).  `DegeneracyNormal` builds
+  the dual **degeneracy normal form** `LSTower.dnf` (terminal outgoing labelled degeneracy:
+  `exists_isTopD`, `existsUnique_isoD_of_isTopD`; `isDNormal_iff_isNormal_dual`) and proves the
+  corrected statement `NF(A†) ≅ DNF(A)†` and `DNF(A†) ≅ NF(A)†` (`LSTower.nf_dual_iso_dnf`,
+  `LSTower.dnf_dual_iso_nf`).  Combinatorial cell diagrams and MD Obs. 2.4.12 are not formalised:
+  with coarsening normal forms on closed trusses the observation needs `NF` read as the
+  degeneracy normal form.
 -/
