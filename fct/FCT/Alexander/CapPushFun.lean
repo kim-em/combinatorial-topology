@@ -10,16 +10,14 @@ ambient automorphism `levelPush`, given push data (`IsCapPushData`): a collar `E
 functions, a thickness `g` and a height `φ`. This file builds `g` and `φ` once the collar is known,
 so the named step `PetalCapPushAt` reduces to a statement about the collar alone.
 
-* `IsConicalAt X p ρ`: near `p`, the set `X` is a union of rays from `p`. A polyhedral set (a
-  finite union of convex polyhedra) is conical at each of its points
-  (`IsPolyhedralSet.exists_isConicalAt`), since each polyhedron is cut out by finitely many
-  affine inequalities.
+* `IsPolyhedralSet.exists_isLocalCone`: a polyhedral set is a local cone (`IsLocalCone`,
+  `FCT.Alexander.LocalCone`) at every point, member or not.
 * PL bumps on `ℝⁿ` in the sup norm: `farBump c s` (positive exactly on the open ball of radius
   `s` about `c`) and the **sector bump** `coneBump q ρ c s`, homogeneous of degree one about `q`
   up to radius `ρ`: positive at `q + t • u` (`‖u‖ = 1`, `0 < t < ρ`) exactly when `‖u - c‖ < s`.
   `pushMaxList` is the maximum of `0` and a list of functions.
 * **`exists_capPush_functions`**: let `E` be compact in the level `ℓ = ℓ p`, `F` closed with
-  `E ∩ F ⊆ {p}`, both conical at `p`. Then for every `ε > 0` and every direction `v` there are PL
+  `E ∩ F ⊆ {p}`, both local cones at `p`. Then for every `ε > 0` and every direction `v` there are PL
   `g ≤ ε` and `φ` with `φ > 0` on `E \ {p}`, `φ ≤ 0` at `p`, `2 φ ≤ g` on `E`, and, at every
   point `x` of `F`, `φ ≤ 0` or `g ≤ |ℓ x - ℓ p|` (all evaluated at `pushProj ℓ v x`). Take
   `g = min ε' (κ ‖y - q‖)` and `φ = min (g / 2) ψ`, where `ψ` is a maximum of sector bumps covering
@@ -40,64 +38,23 @@ open Set
 
 namespace FCT.Geometry
 
-/-! ### Conical sets -/
+/-! ### Local cones -/
 
 section Conical
 
 variable {n : ℕ}
 
-/-- `X` is **conical at `p` up to radius `ρ`**: for a point `y` of `X` closer than `ρ` to `p`,
-every point of the ray from `p` through `y` closer than `ρ` to `p` lies in `X`. -/
-def IsConicalAt (X : Set (Fin n → ℝ)) (p : Fin n → ℝ) (ρ : ℝ) : Prop :=
-  ∀ y ∈ X, ‖y - p‖ < ρ → ∀ t : ℝ, 0 ≤ t → ‖t • (y - p)‖ < ρ → p + t • (y - p) ∈ X
-
-theorem IsConicalAt.mono {X : Set (Fin n → ℝ)} {p : Fin n → ℝ} {ρ ρ' : ℝ}
-    (h : IsConicalAt X p ρ) (hρ : ρ' ≤ ρ) : IsConicalAt X p ρ' :=
-  fun y hy hyp t ht htp => h y hy (hyp.trans_le hρ) t ht (htp.trans_le hρ)
-
-/-- **A polyhedral set is conical at each point.** -/
-theorem IsPolyhedralSet.exists_isConicalAt {X : Set (Fin n → ℝ)} (hX : IsPolyhedralSet X)
-    (p : Fin n → ℝ) : ∃ ρ > 0, IsConicalAt X p ρ := by
-  obtain ⟨m, P, hP, rfl⟩ := hX
-  choose k G hG using fun i => TauCeti.isConvexPolyhedron_iff.1 (hP i)
-  -- the neighbourhood of `p` where the inactive inequalities stay strict
-  have hW : ∀ᶠ z in nhds p, ∀ i, (p ∉ P i → z ∉ P i) ∧ ∀ j, G i j p < 0 → G i j z < 0 := by
-    refine Filter.eventually_all.2 fun i => ?_
-    refine Filter.Eventually.and ?_ (Filter.eventually_all.2 fun j => ?_)
-    · by_cases hp : p ∈ P i
-      · exact Filter.Eventually.of_forall fun _ h => absurd hp h
-      · have hc : IsClosed (P i) := by
-          rw [hG i, ofPred_forall]
-          exact isClosed_iInter fun j => isClosed_le (G i j).continuous continuous_const
-        filter_upwards [hc.isOpen_compl.mem_nhds hp] with z hz _ using hz
-    · by_cases hj : G i j p < 0
-      · filter_upwards [(G i j).continuous.continuousAt.eventually (gt_mem_nhds hj)] with z hz _
-          using hz
-      · exact Filter.Eventually.of_forall fun _ h => absurd h hj
-  obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.1 hW
-  refine ⟨ρ, hρ, fun y hy hyp t ht htp => ?_⟩
-  obtain ⟨i, hyi⟩ := mem_iUnion.1 hy
-  have hyW := hball (show y ∈ Metric.ball p ρ by rwa [Metric.mem_ball, dist_eq_norm])
-  have hzW := hball (show p + t • (y - p) ∈ Metric.ball p ρ by
-    rwa [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left])
-  have hpi : p ∈ P i := by
-    by_contra hp
-    exact (hyW i).1 hp hyi
-  refine mem_iUnion.2 ⟨i, ?_⟩
-  rw [hG i] at hpi hyi ⊢
-  intro j
-  by_cases hj : G i j p < 0
-  · exact ((hzW i).2 j hj).le
-  · have h0 : G i j p = 0 := le_antisymm (hpi j) (not_lt.1 hj)
-    have hlin : G i j (p + t • (y - p)) = G i j p + t * (G i j y - G i j p) := by
-      have h1 : p + t • (y - p) = AffineMap.lineMap p y t := by
-        rw [AffineMap.lineMap_apply_module']; abel
-      rw [h1, ← ContinuousAffineMap.coe_toAffineMap, AffineMap.apply_lineMap,
-        AffineMap.lineMap_apply_ring']
-      ring
-    rw [hlin, h0]
-    have := hyi j
-    nlinarith
+/-- **A polyhedral set is a local cone at every point of the space**, member or not: off the set,
+a small ball misses it (`IsPolyhedralSet.eventually_cone` handles the members). -/
+theorem IsPolyhedralSet.exists_isLocalCone {X : Set (Fin n → ℝ)} (hX : IsPolyhedralSet X)
+    (p : Fin n → ℝ) : ∃ ρ > 0, IsLocalCone X p ρ := by
+  by_cases hp : p ∈ X
+  · obtain ⟨ρ, hρ, hρ0⟩ := ((hX.eventually_cone hp).and self_mem_nhdsWithin).exists
+    exact ⟨ρ, hρ0, hρ⟩
+  · obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 hX.isClosed.isOpen_compl p hp
+    refine ⟨ρ / 2, by positivity, fun w hw t _ _ hwX => absurd hwX (hball ?_)⟩
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left]
+    linarith
 
 end Conical
 
@@ -230,15 +187,15 @@ theorem isCompact_conicalDirs {X : Set (Fin n → ℝ)} (hX : IsClosed X) (p : F
   exact (isCompact_sphere 0 1).inter_right (hX.preimage (by fun_prop))
 
 theorem mem_conicalDirs {X : Set (Fin n → ℝ)} {p y : Fin n → ℝ} {ρ ρ₀ : ℝ}
-    (hX : IsConicalAt X p ρ₀) (hρ : 0 ≤ ρ) (hρ₀ : ρ < ρ₀) (hy : y ∈ X) (hyp : y ≠ p)
+    (hX : IsLocalCone X p ρ₀) (hρ : 0 ≤ ρ) (hρ₀ : ρ < ρ₀) (hy : y ∈ X) (hyp : y ≠ p)
     (hyρ : ‖y - p‖ < ρ₀) : ‖y - p‖⁻¹ • (y - p) ∈ conicalDirs X p ρ := by
   have hN : 0 < ‖y - p‖ := norm_pos_iff.2 (sub_ne_zero.2 hyp)
   refine ⟨norm_smul_inv_norm (sub_ne_zero.2 hyp), ?_⟩
   rw [smul_smul]
-  refine hX y hy hyρ _ (mul_nonneg hρ (inv_nonneg.2 hN.le)) ?_
+  refine hX (y - p) hyρ.le _ (mul_nonneg hρ (inv_nonneg.2 hN.le)) ?_ (by rwa [add_sub_cancel])
   rw [norm_smul, Real.norm_of_nonneg (mul_nonneg hρ (inv_nonneg.2 hN.le)), mul_assoc,
     inv_mul_cancel₀ hN.ne', mul_one]
-  exact hρ₀
+  exact hρ₀.le
 
 variable {ℓ : (Fin n → ℝ) →L[ℝ] ℝ} {v p : Fin n → ℝ}
 
@@ -248,12 +205,12 @@ theorem pushProj_sub_pushProj (x y : Fin n → ℝ) :
   abel
 
 /-- **The thickness and the height of a cone push.** Let `E` be compact in the level `ℓ = ℓ p`,
-`F` closed with `E ∩ F ⊆ {p}`, and both conical at `p`. For every `ε > 0` and every `v` there are
+`F` closed with `E ∩ F ⊆ {p}`, and both local cones at `p`. For every `ε > 0` and every `v` there are
 PL functions `g ≤ ε` and `φ` with `φ > 0` on `E \ {p}`, `φ ≤ 0` at `p`, `2 φ ≤ g` on `E`, and at
 every point `x` of `F` either `φ ≤ 0` or `g ≤ |ℓ x - ℓ p|`, all evaluated at `pushProj ℓ v x`. -/
 theorem exists_capPush_functions {E F : Set (Fin n → ℝ)} {ρ₀ ε : ℝ} (hE : IsCompact E)
     (hF : IsClosed F) (hEl : E ⊆ {x | ℓ x = ℓ p}) (hEF : E ∩ F ⊆ {p}) (hρ₀ : 0 < ρ₀)
-    (hEc : IsConicalAt E p ρ₀) (hFc : IsConicalAt F p ρ₀) (hε : 0 < ε) :
+    (hEc : IsLocalCone E p ρ₀) (hFc : IsLocalCone F p ρ₀) (hε : 0 < ε) :
     ∃ g φ : (Fin n → ℝ) → ℝ, TauCeti.IsPLOn g univ ∧ TauCeti.IsPLOn φ univ ∧
       (∀ y, g y ≤ ε) ∧ (∀ x ∈ E, x ≠ p → 0 < φ (pushProj ℓ v x)) ∧
       φ (pushProj ℓ v p) ≤ 0 ∧ (∀ x ∈ E, 2 * φ (pushProj ℓ v x) ≤ g (pushProj ℓ v x)) ∧
@@ -502,8 +459,8 @@ theorem petalCapPushAt_of_collarAt (hℓ : ℓ ≠ 0) (h : PetalCapCollarAt K₀
   obtain ⟨hEpoly, hEc⟩ :=
     Ψ.symm.isPolyhedralSet (isConvexPolyhedron_closedDisk 2).isPolyhedralSet
       (isCompact_closedDisk 2)
-  obtain ⟨ρ₁, hρ₁, hEcon⟩ := hEpoly.exists_isConicalAt p
-  obtain ⟨ρ₂, hρ₂, hFcon⟩ := hFp.exists_isConicalAt p
+  obtain ⟨ρ₁, hρ₁, hEcon⟩ := hEpoly.exists_isLocalCone p
+  obtain ⟨ρ₂, hρ₂, hFcon⟩ := hFp.exists_isLocalCone p
   obtain ⟨g, φ, hg, hφ, hgε, hpos, hat, hhalf, hfix⟩ :=
     exists_capPush_functions (ℓ := ℓ') (v := v) hEc hFp.isClosed hEl' hEF (lt_min hρ₁ hρ₂)
       (hEcon.mono (min_le_left _ _)) (hFcon.mono (min_le_right _ _)) hε
