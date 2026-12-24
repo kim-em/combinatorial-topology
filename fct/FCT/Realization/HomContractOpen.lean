@@ -18,6 +18,12 @@ case.
   stratum, and the lifting of homotopies (`MeshTower.exists_liftP`) applied to the constant
   homotopy of the base map contracts the fibre onto any of its points.
 * **`MeshTower.contractibleSpace_regFib`**: the same for the fibres on regular maps.
+* `MeshTower.HasLCTotals`, **`MeshTower.Hom.isContFam_of_continuous_lc`**,
+  **`MeshTower.contractibleSpace_homFib_lc`**, **`MeshTower.contractibleSpace_regFib_lc`**: the
+  same out of any mesh tower, possibly mixed, whose stage totals are locally compact (open towers
+  over locally compact bases have them, `hasLCTotals_of_isOpenTower`). With
+  `NMesh.hasPCells_of_regEndsMono` this gives the mixed case of the fibre statements
+  (FCT/Realization/HomCrsDegFull.lean).
 * **`MeshTower.hasPCells_CMshGenAux`**, **`MeshTower.hasPCells_of_iso`**: mesh realizations of
   truss towers with monotone regular ends have partial cellular models of their bases by lower
   sets, and these transport along isomorphisms; so every open `n`-mesh with singular limits has
@@ -62,19 +68,35 @@ namespace MeshTower
 
 /-! ### Conversions -/
 
-/-- **A continuous family of maps out of an open mesh tower over a locally compact base is a
-continuous family** in the sense of `Hom.IsContFam`: the stage totals are open, so locally
-compact, and evaluation is continuous. -/
-theorem Hom.isContFam_of_continuous_open : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
-    [LocallyCompactSpace B] → {S : Type v} → {σ : B → S} → {B' : Type u} →
-    [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} → {T : MeshTower n σ} →
-    {T' : MeshTower n σ'} → T.IsOpenTower → {X : Type w} → [TopologicalSpace X] →
-    {f : X → StratMap σ σ'} → (h : ∀ x, T.Hom T' (f x)) → (Continuous fun x ↦ (h x).data) →
-    Hom.IsContFam h
-  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
-  | _ + 1, _, _, _, _, _, _, _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨hF, hT⟩, _, _, _, h, hd => by
+/-- A mesh tower has **locally compact stage totals**: the total space of every stage is locally
+compact. Open towers over locally compact bases have them (`hasLCTotals_of_isOpenTower`); mixed
+towers need not (FCT/Realization/NotLocallyCompact.lean). -/
+def HasLCTotals : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} → {σ : B → S} →
+    MeshTower n σ → Prop
+  | 0, _, _, _, _, _ => True
+  | _ + 1, _, _, _, _, ⟨F, T⟩ => LocallyCompactSpace F.total ∧ HasLCTotals T
+
+/-- **Open mesh towers over a locally compact base have locally compact stage totals**: the stage
+totals are open. -/
+theorem hasLCTotals_of_isOpenTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    [LocallyCompactSpace B] → {S : Type v} → {σ : B → S} → {T : MeshTower n σ} →
+    T.IsOpenTower → T.HasLCTotals
+  | 0, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, ⟨F, _⟩, ⟨hF, hT⟩ =>
     have : LocallyCompactSpace F.total :=
       (MeshFamily.isOpen_total_of_open hF).locallyCompactSpace
+    ⟨this, hasLCTotals_of_isOpenTower hT⟩
+
+/-- **A continuous family of maps out of a mesh tower with locally compact stage totals is a
+continuous family** in the sense of `Hom.IsContFam`: evaluation is continuous. -/
+theorem Hom.isContFam_of_continuous_lc : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    {S : Type v} → {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} →
+    {σ' : B' → S'} → {T : MeshTower n σ} → {T' : MeshTower n σ'} → T.HasLCTotals →
+    {X : Type w} → [TopologicalSpace X] → {f : X → StratMap σ σ'} → (h : ∀ x, T.Hom T' (f x)) →
+    (Continuous fun x ↦ (h x).data) → Hom.IsContFam h
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨hF, hT⟩, _, _, _, h, hd => by
+    have : LocallyCompactSpace F.total := hF
     have e : (fun x ↦ (h x).data) = fun x ↦ ((Sigma.fst (h x)).cmap, (Sigma.snd (h x)).data) :=
       rfl
     rw [e] at hd
@@ -83,7 +105,17 @@ theorem Hom.isContFam_of_continuous_open : {n : ℕ} → {B : Type u} → [Topol
     have h₂ : Continuous fun x ↦ (Sigma.snd (h x)).data :=
       (@continuous_snd _ _ _ (MapData.topology T T')).comp hd
     exact ⟨continuous_eval.comp ((h₁.comp continuous_fst).prodMk continuous_snd),
-      Hom.isContFam_of_continuous_open hT _ h₂⟩
+      Hom.isContFam_of_continuous_lc hT _ h₂⟩
+
+/-- **A continuous family of maps out of an open mesh tower over a locally compact base is a
+continuous family** in the sense of `Hom.IsContFam`: the stage totals are open, so locally
+compact, and evaluation is continuous. -/
+theorem Hom.isContFam_of_continuous_open {n : ℕ} {B : Type u} [TopologicalSpace B]
+    [LocallyCompactSpace B] {S : Type v} {σ : B → S} {B' : Type u} [TopologicalSpace B']
+    {S' : Type v} {σ' : B' → S'} {T : MeshTower n σ} {T' : MeshTower n σ'} (hT : T.IsOpenTower)
+    {X : Type w} [TopologicalSpace X] {f : X → StratMap σ σ'} (h : ∀ x, T.Hom T' (f x))
+    (hd : Continuous fun x ↦ (h x).data) : Hom.IsContFam h :=
+  Hom.isContFam_of_continuous_lc (hasLCTotals_of_isOpenTower hT) h hd
 
 /-- A map sending every point to the same stratum as a regular map is regular. -/
 theorem Hom.isRegular_of_sameLab : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
@@ -121,7 +153,7 @@ omit [Fact (IsEntrAntisymm σ)] [Fact (IsEntrAntisymm σ')] in
 /-- The contraction of a set of maps of mesh towers onto one of them, by lifting the constant
 homotopy of the base map, for sets of maps all sending every point to the same stratum and closed
 under that relation. -/
-theorem contractibleSpace_of_sameLab [LocallyCompactSpace B] (hT : T.IsOpenTower)
+theorem contractibleSpace_of_sameLab (hT : T.HasLCTotals)
     (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
     (X : Set (MapData T T')) (hX : ∀ e ∈ X, ∃ h : T.Hom T' f, h.data = e)
     (h₀ : T.Hom T' f) (he₀ : h₀.data ∈ X)
@@ -142,7 +174,7 @@ theorem contractibleSpace_of_sameLab [LocallyCompactSpace B] (hT : T.IsOpenTower
     have : (fun x : X ↦ (wit x).data) = fun x ↦ x.1 := funext fun x ↦ hwit x
     rw [this]
     exact continuous_subtypeVal
-  have hk := Hom.isContFam_of_continuous_open hT wit hcont
+  have hk := Hom.isContFam_of_continuous_lc hT wit hcont
   have hf : Continuous fun p : X × B ↦ f.toFun p.2 := f.continuous.comp continuous_snd
   have hf' : Continuous fun p : (X × unitInterval) × B ↦ f.toFun p.2 :=
     f.continuous.comp continuous_snd
@@ -158,11 +190,11 @@ theorem contractibleSpace_of_sameLab [LocallyCompactSpace B] (hT : T.IsOpenTower
   · exact Subtype.ext ((Hom.data_eq_of_agree _ _ (hH0 x)).trans (hwit x))
   · exact Subtype.ext ((Hom.data_eq_of_agree _ _ (hH1 x)).trans (hwit x₀))
 
-/-- **Nonempty fibres of the entrance path truss functor on maps out of open mesh towers are
-contractible** (DD Prop 4.99 via Prop 4.102, open source), over a locally compact base, when the
-source has partial cellular models of its bases by lower sets and the target is a mesh bundle
-tower with singular limits. -/
-theorem contractibleSpace_homFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
+/-- **Nonempty fibres of the entrance path truss functor on maps out of mesh towers with locally
+compact stage totals are contractible** (DD Prop 4.99 via Prop 4.102), when the source has partial
+cellular models of its bases by lower sets and the target is a mesh bundle tower with singular
+limits. The source may be mixed. -/
+theorem contractibleSpace_homFib_lc (hT : T.HasLCTotals)
     (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
     (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
     (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos) (hne : (HomFib hTf hT'f c).Nonempty) :
@@ -192,11 +224,22 @@ theorem contractibleSpace_homFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
       exact ⟨⟨y, hy⟩, rfl⟩
   exact (hemb.toHomeomorph.trans (Homeomorph.setCongr hr)).contractibleSpace
 
-/-- **Nonempty fibres of the entrance path truss functor on regular maps out of open mesh towers
-are contractible** (DD Prop 4.99 via Prop 4.102, open case), over a locally compact base, when the
+/-- **Nonempty fibres of the entrance path truss functor on maps out of open mesh towers are
+contractible** (DD Prop 4.99 via Prop 4.102, open source), over a locally compact base, when the
 source has partial cellular models of its bases by lower sets and the target is a mesh bundle
 tower with singular limits. -/
-theorem contractibleSpace_regFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
+theorem contractibleSpace_homFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
+    (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
+    (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
+    (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos) (hne : (HomFib hTf hT'f c).Nonempty) :
+    ContractibleSpace (HomFib hTf hT'f c) :=
+  contractibleSpace_homFib_lc (hasLCTotals_of_isOpenTower hT) hC hB' hL' hTf hT'f c hne
+
+/-- **Nonempty fibres of the entrance path truss functor on regular maps out of mesh towers with
+locally compact stage totals are contractible** (DD Prop 4.99 via Prop 4.102), when the source has
+partial cellular models of its bases by lower sets and the target is a mesh bundle tower with
+singular limits. The source may be mixed. -/
+theorem contractibleSpace_regFib_lc (hT : T.HasLCTotals)
     (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
     (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
     (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos) (hne : (RegFib hTf hT'f c).Nonempty) :
@@ -230,6 +273,17 @@ theorem contractibleSpace_regFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
     · rintro ⟨y, hy, rfl⟩
       exact ⟨⟨y, hy⟩, rfl⟩
   exact (hemb.toHomeomorph.trans (Homeomorph.setCongr hr)).contractibleSpace
+
+/-- **Nonempty fibres of the entrance path truss functor on regular maps out of open mesh towers
+are contractible** (DD Prop 4.99 via Prop 4.102, open case), over a locally compact base, when the
+source has partial cellular models of its bases by lower sets and the target is a mesh bundle
+tower with singular limits. -/
+theorem contractibleSpace_regFib [LocallyCompactSpace B] (hT : T.IsOpenTower)
+    (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
+    (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
+    (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos) (hne : (RegFib hTf hT'f c).Nonempty) :
+    ContractibleSpace (RegFib hTf hT'f c) :=
+  contractibleSpace_regFib_lc (hasLCTotals_of_isOpenTower hT) hC hB' hL' hTf hT'f c hne
 
 end Contract
 
@@ -268,18 +322,26 @@ theorem hasPCells_of_iso : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
 
 end MeshTower
 
-/-- **Open `n`-meshes with singular limits have partial cellular models of their bases by lower
-sets**: they are isomorphic to the mesh realizations of their entrance path trusses
-(`isomorphic_CMshGen_etrsPoint`). -/
-theorem NMesh.hasPCells {n : ℕ} (M : NMesh n) (hM : M.IsOpenTower) (hL : M.HasSingularLimits) :
+/-- **`n`-meshes with singular limits whose entrance path trusses have monotone regular ends below
+the top have partial cellular models of their bases by lower sets**: they are isomorphic to the mesh
+realizations of their entrance path trusses (`isomorphic_CMshGen_etrsPoint`). -/
+theorem NMesh.hasPCells_of_regEndsMono {n : ℕ} (M : NMesh n) (hB : M.IsBundleTower)
+    (hL : M.HasSingularLimits)
+    (hU : (ETrsGen M (MeshTower.hasEntrBundles_of_isBundleTower M hB hL)).RegEndsMono) :
     M.HasPCells.{0, 0, 0} := by
-  have hB := MeshTower.isBundleTower_of_isOpenTower hM
-  have hU := Tower.regEndsMono_of_isOpen _
-    (isOpen_ETrsGen M hM (MeshTower.hasEntrBundles_of_isBundleTower M hB hL))
   obtain ⟨k, k', hk, hk'⟩ := isomorphic_CMshGen_etrsPoint M hB hL hU
   exact MeshTower.hasPCells_of_iso _ _ (fun _ ↦ rfl) (fun _ ↦ rfl) k k' hk hk'
     (MeshTower.hasPCells_CMshGenAux _ (Tower.regEndsMono_reBase _ _ hU) _ _ _
       (fun _ ↦ isLowerSet_range_id) _)
+
+/-- **Open `n`-meshes with singular limits have partial cellular models of their bases by lower
+sets**: they are isomorphic to the mesh realizations of their entrance path trusses
+(`isomorphic_CMshGen_etrsPoint`). -/
+theorem NMesh.hasPCells {n : ℕ} (M : NMesh n) (hM : M.IsOpenTower) (hL : M.HasSingularLimits) :
+    M.HasPCells.{0, 0, 0} :=
+  have hB := MeshTower.isBundleTower_of_isOpenTower hM
+  M.hasPCells_of_regEndsMono hB hL (Tower.regEndsMono_of_isOpen _
+    (isOpen_ETrsGen M hM (MeshTower.hasEntrBundles_of_isBundleTower M hB hL)))
 
 /-- **The fibres of the entrance path truss functor on regular maps of open `n`-meshes with
 singular limits are contractible** (DD Prop 4.99 and Rmk 4.100, open case): over every regular map

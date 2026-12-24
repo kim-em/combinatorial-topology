@@ -30,9 +30,15 @@ mesh coarsenings of closed mesh towers; here:
 * `n`-meshes: **`NMesh.contractibleSpace_crsMshFib_open`**, **`NMesh.contractibleSpace_degMshFib`**
   and **`NMesh.contractibleSpace_degMshFib_open`**: nonempty fibres are contractible.
 
+The degeneracy statements are stated for source towers with locally compact stage totals
+(`MeshTower.HasLCTotals`, so mixed sources are allowed: `nonempty_homotopyRel_degMshFib_lc`,
+`contractibleSpace_degMshFib_lc`), with the open forms as corollaries.
+
 The fullness half (that the fibres over truss coarsenings and degeneracies are nonempty) is
-`NMesh.exists_isCoarsening_etrs` for coarsenings of closed `n`-meshes (MeshSubdiv), and is not
-formalized for coarsenings of open `n`-meshes or for degeneracies.
+`NMesh.exists_isCoarsening_etrs` for coarsenings of closed `n`-meshes (MeshSubdiv), and
+`NMesh.exists_isCoarsening_etrs_open`, `NMesh.exists_isDegeneracy_etrs` for coarsenings of open and
+degeneracies of closed `n`-meshes (HomCrsDegFull). It is not formalized for degeneracies of open
+`n`-meshes.
 -/
 
 @[expose] public section
@@ -380,11 +386,11 @@ theorem contractibleSpace_degMshFib [LocallyCompactSpace B] (hT : T.IsClosedTowe
       (T'.hasEntrBundles_of_isClosedTower hT') c) := ⟨⟨x₀, hx₀⟩⟩
   exact (contractible_iff_id_nullhomotopic _).2 ⟨_, ⟨K.toHomotopy⟩⟩
 
-/-- **The fibres of the entrance path truss functor on mesh degeneracies out of open mesh towers
-contract onto each of their points, fixing that point** (DD Rmk 4.101 for degeneracies, open
-case), over a locally compact base, when the source has partial cellular models of its bases by
-lower sets and the target is a mesh bundle tower with singular limits. -/
-theorem nonempty_homotopyRel_degMshFib_open [LocallyCompactSpace B] (hT : T.IsOpenTower)
+/-- **The fibres of the entrance path truss functor on mesh degeneracies out of mesh towers with
+locally compact stage totals contract onto each of their points, fixing that point** (DD Rmk 4.101
+for degeneracies), when the source has partial cellular models of its bases by lower sets and the
+target is a mesh bundle tower with singular limits. The source may be mixed. -/
+theorem nonempty_homotopyRel_degMshFib_lc (hT : T.HasLCTotals)
     (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
     (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
     (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos) :
@@ -402,7 +408,7 @@ theorem nonempty_homotopyRel_degMshFib_open [LocallyCompactSpace B] (hT : T.IsOp
     have : (fun x : X ↦ (wit x).data) = fun x ↦ x.1.1 := funext fun x ↦ (hwit x).2
     rw [this]
     exact continuous_subtypeVal.comp continuous_subtypeVal
-  have hk := Hom.isContFam_of_continuous_open hT wit hcont
+  have hk := Hom.isContFam_of_continuous_lc hT wit hcont
   have hfc : Continuous fun p : X × B ↦ f.toFun p.2 := f.continuous.comp continuous_snd
   have hfc' : Continuous fun p : (X × unitInterval) × B ↦ f.toFun p.2 :=
     f.continuous.comp continuous_snd
@@ -414,6 +420,32 @@ theorem nonempty_homotopyRel_degMshFib_open [LocallyCompactSpace B] (hT : T.IsOp
   exact nonempty_homotopyRel_degMshFib_of_lift _ _ c x₀ wit hwit hmap H hH hHl hH0 hH1 hHQ
     (hHS fun x ↦ (hwit x).1.isFibSurj)
 
+/-- **Weak faithfulness on mesh degeneracies out of mesh towers with locally compact stage totals**
+(DD Rmk 4.101 for degeneracies): the nonempty fibres of the entrance path truss functor on mesh
+degeneracies are contractible, when the source has partial cellular models of its bases by lower
+sets and the target is a mesh bundle tower with singular limits. The source may be mixed. -/
+theorem contractibleSpace_degMshFib_lc (hT : T.HasLCTotals)
+    (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
+    (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
+    (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos)
+    (hne : (DegMshFib hTf hT'f c).Nonempty) : ContractibleSpace (DegMshFib hTf hT'f c) := by
+  obtain ⟨x₀, hx₀⟩ := hne
+  obtain ⟨K⟩ := nonempty_homotopyRel_degMshFib_lc hT hC hB' hL' hTf hT'f c ⟨x₀, hx₀⟩
+  have : Nonempty (DegMshFib hTf hT'f c) := ⟨⟨x₀, hx₀⟩⟩
+  exact (contractible_iff_id_nullhomotopic _).2 ⟨_, ⟨K.toHomotopy⟩⟩
+
+/-- **The fibres of the entrance path truss functor on mesh degeneracies out of open mesh towers
+contract onto each of their points, fixing that point** (DD Rmk 4.101 for degeneracies, open
+case), over a locally compact base, when the source has partial cellular models of its bases by
+lower sets and the target is a mesh bundle tower with singular limits. -/
+theorem nonempty_homotopyRel_degMshFib_open [LocallyCompactSpace B] (hT : T.IsOpenTower)
+    (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
+    (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
+    (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos) :
+    ∀ x₀ : DegMshFib hTf hT'f c,
+    Nonempty ((ContinuousMap.id _).HomotopyRel (ContinuousMap.const _ x₀) {x₀}) :=
+  nonempty_homotopyRel_degMshFib_lc (hasLCTotals_of_isOpenTower hT) hC hB' hL' hTf hT'f c
+
 /-- **Weak faithfulness on mesh degeneracies, open case** (DD Rmk 4.101 for degeneracies): the
 nonempty fibres of the entrance path truss functor on mesh degeneracies out of open mesh towers are
 contractible, over a locally compact base, when the source has partial cellular models of its
@@ -422,11 +454,8 @@ theorem contractibleSpace_degMshFib_open [LocallyCompactSpace B] (hT : T.IsOpenT
     (hC : T.HasPCells.{u, v, w}) (hB' : T'.IsBundleTower) (hL' : T'.HasSingularLimits)
     (hTf : T.HasEntrBundles) (hT'f : T'.HasEntrBundles)
     (c : (ETrsGen T hTf).Hom (ETrsGen T' hT'f) f.fpos)
-    (hne : (DegMshFib hTf hT'f c).Nonempty) : ContractibleSpace (DegMshFib hTf hT'f c) := by
-  obtain ⟨x₀, hx₀⟩ := hne
-  obtain ⟨K⟩ := nonempty_homotopyRel_degMshFib_open hT hC hB' hL' hTf hT'f c ⟨x₀, hx₀⟩
-  have : Nonempty (DegMshFib hTf hT'f c) := ⟨⟨x₀, hx₀⟩⟩
-  exact (contractible_iff_id_nullhomotopic _).2 ⟨_, ⟨K.toHomotopy⟩⟩
+    (hne : (DegMshFib hTf hT'f c).Nonempty) : ContractibleSpace (DegMshFib hTf hT'f c) :=
+  contractibleSpace_degMshFib_lc (hasLCTotals_of_isOpenTower hT) hC hB' hL' hTf hT'f c hne
 
 end MeshTower
 
