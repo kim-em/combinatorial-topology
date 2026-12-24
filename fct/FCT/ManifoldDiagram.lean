@@ -34,6 +34,7 @@ public import FCT.ManifoldDiagram.CellDiagram
 public import FCT.ManifoldDiagram.CapTangle
 public import FCT.ManifoldDiagram.PlainTame
 public import FCT.ManifoldDiagram.CompactComb
+public import FCT.ManifoldDiagram.CornerSplit
 public import FCT.ManifoldDiagram.MixedBand
 
 /-!
@@ -60,7 +61,10 @@ results and their exact scope:
   with `IsCombConicalAt` on fibrewise-open towers (`isCompactCombConicalAt_iff_of_isFibOpen`);
   normalized trusses of closed meshes (`NMesh.IsClosedNormalizedOf`, fibrewise closed);
   compact framed conicality (`NMesh.CompactFramedConicalAt`); bands of mixed 1-mesh families
-  (`MeshFamily.mband`).  The comparison theorem itself is not proved.
+  (`MeshFamily.mband`).  Splitting off corners (`CornerSplit`): `LSTower.cornerSplits_iff`,
+  `S ≅ 𝕋^σ × U` iff `S` splits off `𝕋^σ` level by level, with point-regular open levels and
+  half-open levels along which the tower above is constant (an explicit condition, not implied
+  by signatures).  The comparison theorem itself is not proved.
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
