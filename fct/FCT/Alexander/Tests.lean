@@ -13,6 +13,7 @@ public import FCT.Alexander.Triangulation
 public import FCT.Alexander.Measure
 public import FCT.Alexander.Slice
 public import FCT.Alexander.Innermost
+public import FCT.Alexander.SliceStability
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -961,5 +962,35 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     exists_compression_measure hKf (PLHomeo.ofEq hK) hℓ hoff hr₀ (hK ▸ hne)
   rw [hK] at hsum hle
   exact ⟨E, D₁, D₂, h₁, h₂, by omega⟩
+
+/-- Slice stability for a triangulated cube boundary: the number of slice components is constant
+over a closed slab containing no vertex height. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {a b : ℝ}
+    (hv : ∀ v ∈ K.vertices, ℓ v ∉ Set.Icc a b) {t t' : ℝ} (ht : t ∈ Set.Icc a b)
+    (ht' : t' ∈ Set.Icc a b) :
+    levelCount (diskBoundary 3) ℓ t = levelCount (diskBoundary 3) ℓ t' := by
+  rw [← hK]
+  exact levelCount_eq_of_slab hKf hv Set.Subset.rfl
+    (fun x _ _ => (connectedComponentIn_subset _ _).trans Set.inter_subset_left) ht ht'
+
+/-- Compression of a triangulated cube boundary lowers the measure of **each** new sphere, after
+moving the levels by less than `1` off any prescribed finite set of heights (step 10). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {R : Finset ℝ}
+    (hoff : ∀ r ∈ R, ∀ v ∈ K.vertices, ℓ v ≠ r) {r₀ : ℝ} (hr₀ : r₀ ∈ R)
+    (hne : (diskBoundary 3 ∩ {x | ℓ x = r₀}).Nonempty) (H : Finset ℝ) :
+    ∃ E D₁ D₂ : Set (Fin 3 → ℝ),
+      Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+        Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) ∧
+          (∃ f : ℝ → ℝ, (∀ r ∈ R, |f r - r| < 1 ∧ f r ∉ H) ∧
+            levelMeasure (D₁ ∪ E) ℓ (R.image f) < levelMeasure (diskBoundary 3) ℓ R) ∧
+          ∃ f : ℝ → ℝ, (∀ r ∈ R, |f r - r| < 1 ∧ f r ∉ H) ∧
+            levelMeasure (D₂ ∪ E) ℓ (R.image f) < levelMeasure (diskBoundary 3) ℓ R := by
+  obtain ⟨E, -, D₁, D₂, -, -, -, -, -, -, -, -, h₁, h₂, hdec⟩ :=
+    exists_compression_decrease hKf (PLHomeo.ofEq hK) hℓ hoff hr₀ (hK ▸ hne)
+  obtain ⟨⟨f₁, hf₁, hm₁⟩, f₂, hf₂, hm₂⟩ := hdec 1 one_pos H
+  rw [hK] at hm₁ hm₂
+  exact ⟨E, D₁, D₂, h₁, h₂, ⟨f₁, hf₁, hm₁⟩, f₂, hf₂, hm₂⟩
 
 end FCT.Geometry.AlexanderTests

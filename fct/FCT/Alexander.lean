@@ -23,6 +23,7 @@ public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
 public import FCT.Alexander.SimplePolygon
 public import FCT.Alexander.Slice
+public import FCT.Alexander.SliceStability
 public import FCT.Alexander.SphereCut
 public import FCT.Alexander.SphereDisk
 public import FCT.Alexander.StandardDisk
@@ -172,6 +173,13 @@ So far:
   `levelMeasure S ℓ R`; the two spheres of a compression at `r₀ ∈ R` share out the measure at the
   other levels, which is at least one less than the measure at `R`
   (`exists_compression_measure`).
+* `FCT.Alexander.SliceStability`: **slice stability and the measure decrease**. The components of
+  the slices of a finite union of closed convex sets whose meeting pieces meet every level are the
+  traces of the components of the union (`connectedComponentIn_biUnion_inter`,
+  `ncard_componentsIn_inter`); for a finite complex and a slab with no vertex height this gives a
+  constant slice count (`levelCount_eq_of_slab`). The side lemma (`exists_side`) and the decrease
+  for each new sphere of a compression, with the levels moved off any finite set of heights
+  (`exists_levels_decrease`, `exists_compression_decrease`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -188,7 +196,7 @@ So far:
   lower cube with a pyramid roof (`house_isPLBallFilling`); the cube boundary triangulated with a
   generic height; the tetrahedral sphere locally planar; edges of triangulations of the cube
   boundary in exactly two triangles; slices of such triangulations as disjoint simple polygons
-  bounding planar disks.
+  bounding planar disks; slice stability and the measure decrease of each compressed sphere.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
