@@ -4,10 +4,12 @@ public import FCT.Alexander.Ambient
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
+public import FCT.Alexander.Meisters
 public import FCT.Alexander.Pasting
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
+public import FCT.Alexander.SimplePolygon
 public import FCT.Alexander.StarMove
 public import FCT.Alexander.Tests
 
@@ -60,8 +62,21 @@ So far:
   inside any convex neighbourhood missing the other edges, the ear step
   (`IsPLStandard.of_ear`: `K ∪ [a, c]` PL-standard ⇒ `K ∪ [a, b] ∪ [b, c]` PL-standard when the
   triangle `abc` meets `K` only in `a`, `c`), PL-standard triangles (`isPLStandard_triangle`)
-  and the ear induction (`HasCleanEars.isPLStandard`), with the existence of ears (Meisters) as
-  the hypothesis.
+  and the ear induction (`HasCleanEars.isPLStandard`), with the existence of ears as the
+  hypothesis.
+* `FCT.Alexander.SimplePolygon`: simple polygons (`IsSimplePolygon`: distinct vertices, edges
+  meeting only in common endpoints) with their edges (`pathEdges`, `cycleEdges`), invariance
+  under rotation, new simple polygons from old ones by one new edge
+  (`IsSimplePolygon.of_cycleEdges_subset`) and preconnected open arcs
+  (`IsSimplePolygon.isPreconnected_pathSet_diff`) (Mathlib-only).
+* `FCT.Alexander.Meisters`: Meisters' two-ears theorem in inner form
+  (`IsSimplePolygon.hasInnerEars`), proved together with PL-standardness by induction on the
+  number of vertices, with sides (Tau Ceti's `IsSidePair`) taken from PL-standardness of the
+  smaller pieces instead of the Jordan curve theorem; hence every simple polygon is PL-standard
+  (`IsSimplePolygon.isPLStandard`), has a bounded preconnected side
+  (`IsSimplePolygon.exists_isSidePair`) and bounds a PL ball filling
+  (`IsSimplePolygon.exists_isPLBallFilling`), and simple polygons have clean ears
+  (`hasCleanEars_isSimplePolygon`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
