@@ -72,6 +72,8 @@ public import FCT.Alexander.PetalTouch
 public import FCT.Alexander.PetalTouchTests
 public import FCT.Alexander.PetalNest
 public import FCT.Alexander.PetalNestTests
+public import FCT.Alexander.FlatMove
+public import FCT.Alexander.FlatMoveTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -493,6 +495,16 @@ So far:
   caps through `p` (`PetalNestedAt`): `petalThinBlockedAt_of_flatMove_of_nested`,
   `AlexanderSaddleNestReduction`, `ballFilling_three_of_saddleNestReduction`. Tests in
   `FCT.Alexander.PetalNestTests`.
+* `FCT.Alexander.FlatMove`: **the flat moves** (`FlatCapMoveAt`, proved: `flatCapMoveAt`). On the
+  side where the piece leaves a flat level cap `E` missing `p`, the cross cycles just above a rim
+  point, followed down by the good levels, give a vertex-free stack in the piece ending in `E`
+  (`exists_rimStack`, by a uniform speed bound on the level polygons). The planar disk of a level
+  polygon of the stack at a nearby height meets the piece only in its rim (the capped stack is a
+  sphere in the piece by invariance of domain, and its ball contains the level disks:
+  `IsPLBallFilling.prism_subset_of_level`), so compressing along it moves `E` off the level with
+  the same level data and one flat level cap fewer (`exists_flatCompression`). So Alexander's
+  theorem follows from the nested petals alone (`AlexanderSaddlePetalNestReduction`,
+  `ballFilling_three_of_saddlePetalNestReduction`). Tests in `FCT.Alexander.FlatMoveTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
