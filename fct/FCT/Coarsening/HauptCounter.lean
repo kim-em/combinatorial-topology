@@ -34,6 +34,8 @@ The supports are not locally compact at `0`: points of the frontier (the open fi
 
 The rest of the hypotheses of `NMesh.FlatFramedHauptvermutung 3` hold, so
 **`HauptCounter.not_flatFramedHauptvermutung_three`**: `¬ NMesh.FlatFramedHauptvermutung 3`.
+Padded by point fibres it refutes the statement in every dimension `n ≥ 3`
+(`NMesh.not_flatFramedHauptvermutung`, FCT/Coarsening/HauptPad.lean).
 
 * **`HauptCounter.isPLStrat_Z`**, **`HauptCounter.isPLStrat_W`**: both top stages are piecewise
   linear stratifications (one label), from **`HauptCounter.isPLStrat_vertex_union_openSimplex`**: a
@@ -994,7 +996,9 @@ namespace FCT.Mesh.NMesh
 `FlatFramedHauptvermutung` with the stagewise supports of the source locally closed (equivalently,
 locally compact).  A named Prop, not proved here; it covers closed and open supports.  Without the
 hypothesis it fails for `n = 3` (`HauptCounter.not_flatFramedHauptvermutung_three`, whose source
-support is not locally closed, `HauptCounter.not_isLocallyClosed_Z3`). -/
+support is not locally closed, `HauptCounter.not_isLocallyClosed_Z3`), and for every `n ≥ 3`
+(`NMesh.not_flatFramedHauptvermutung`).  Local closedness of the top stage suffices
+(`FlatFramedHauptvermutungLocClosed.of_top`, FCT/Coarsening/LocClosed.lean). -/
 def FlatFramedHauptvermutungLocClosed (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
     (g : W (Fin.last n) → I),
