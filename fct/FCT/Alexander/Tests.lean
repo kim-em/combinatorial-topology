@@ -5,6 +5,14 @@ public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.StarMove
 public import FCT.Alexander.Prism
 public import FCT.Alexander.Ear
+public import FCT.Alexander.MarkedArc
+public import FCT.Alexander.PlanarDisk
+public import FCT.Alexander.StandardDisk
+public import FCT.Alexander.ConeNbhd
+public import FCT.Alexander.Triangulation
+public import FCT.Alexander.Measure
+public import FCT.Alexander.Slice
+public import FCT.Alexander.Innermost
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -50,6 +58,34 @@ balls glued along a marked disk.
   `(0, 2)`, `(2, 0)` (reflex at `(0, 1)`) has a clean ear at `(-2, 0)`; cutting it off leaves a
   triangle, so the dart is PL-standard and filled unconditionally (`dart_isPLStandard`,
   `dart_exists_isPLBallFilling`), by the ear induction's two moves.
+* **PL circles** (step 5). Polygon extraction applied to the identity chart presents the square
+  boundary as a simple polygon (`diskBoundary_two_exists_isSimplePolygon`); the image of the square
+  boundary under any ambient bi-PL automorphism of the plane, for instance a star move, bounds a
+  PL disk (`plAuto_image_diskBoundary_isPLStandard`, `plAuto_image_diskBoundary_exists_filling`,
+  instances of `BallFilling 2`).
+* **A marked arc** (relative step 5). The square has a filling chart carrying the arc
+  `squareLoop '' [0, 4]` (right and top sides) exactly onto the right side
+  (`square_marked_arc`); the top side `squareLoop '' [2, 4]`, an arc not starting at the base
+  point, is carried onto the right side by a chart from `PLHomeo.exists_isPLBallFilling_of_arc`
+  (`square_top_side_marked`).
+* **Two cubes glued along the marked square** (step 6). The cubes `[-2, 0] × [-1, 1]²` and
+  `[0, 2] × [-1, 1]²`, with charts onto the half cubes squeezing the first coordinate, and the
+  second chart twisted by an arbitrary bi-PL self-homeomorphism of the square, glue to a filling of
+  the union of their frontiers minus the open seam (`glued_cubes_isPLBallFilling`); with the
+  untwisted charts this recovers `frontier_box` through invariance of domain
+  (`frontier_lowerCube_union_upperCube`).
+* **A planar disk in `ℝ³`** (input to steps 6–8). The square boundary placed in the level
+  `x₀ = 5` bounds a disk in that level (`level_square_exists_disk`).
+* **Gluing along an arbitrary disk** (steps 6–7). The seam, with the chart from its level, is a
+  disk in both cube frontiers, so `IsPLBallFilling.union` glues the cubes with no chart hypotheses
+  (`cubes_union_isPLBallFilling`); the top face of the standard cube is standard
+  and the cap chart is the identity on the bottom face.
+* **A cone neighbourhood** (step 8). The cone from `(1, 0, 0)` over the seam is a PL ball with
+  boundary the seam and the cone over its rim (`seam_cone_isPLBallFilling`); coning off the seam
+  of the lower cube gives a "house", the lower cube with a pyramid roof
+  (`house_isPLBallFilling`).
+* **A triangulated sphere** (step 9, first part). The cube boundary is the space of a finite
+  complex with a linear height injective on its vertices.
 -/
 
 public noncomputable section
@@ -635,5 +671,295 @@ theorem dart_isPLStandard : IsPLStandard 2 (polygonSet dart) := by
 /-- The dart is filled. -/
 theorem dart_exists_isPLBallFilling : ∃ B, IsPLBallFilling 2 (polygonSet dart) B :=
   dart_isPLStandard.exists_isPLBallFilling
+
+/-! ### PL circles and marked arcs -/
+
+/-- Polygon extraction for the identity chart: the square boundary is a simple polygon. -/
+theorem diskBoundary_two_exists_isSimplePolygon :
+    ∃ l, IsSimplePolygon l ∧ polygonSet l = diskBoundary 2 :=
+  (PLHomeo.refl _).exists_isSimplePolygon
+
+/-- The image of the square boundary under an ambient bi-PL automorphism of the plane is
+PL-standard. -/
+theorem plAuto_image_diskBoundary_isPLStandard (h : PLAuto (Fin 2 → ℝ)) :
+    IsPLStandard 2 (h '' diskBoundary 2) :=
+  (h.restrict rfl).symm.isPLStandard
+
+/-- The image of the square boundary under an ambient bi-PL automorphism of the plane bounds a
+PL disk (an instance of `BallFilling 2`). -/
+theorem plAuto_image_diskBoundary_exists_filling (h : PLAuto (Fin 2 → ℝ)) :
+    ∃ B, IsPLBallFilling 2 (h '' diskBoundary 2) B :=
+  ballFilling_two ⟨(h.restrict rfl).symm⟩
+
+/-- **A marked arc on the square.** A filling chart of the square carries the arc
+`squareLoop '' [0, 4]` (the right and the top side) exactly onto the right side. -/
+theorem square_marked_arc :
+    ∃ B, frontier B = diskBoundary 2 ∧ ∃ Φ : PLHomeo B (closedDisk 2),
+      (∀ x : B, (Φ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔ (x : Fin 2 → ℝ) ∈ diskBoundary 2) ∧
+      ∀ x : B, (Φ.homeo x : Fin 2 → ℝ) ∈ {y : Fin 2 → ℝ | y 0 = 1 ∧ |y 1| ≤ 1} ↔
+        (x : Fin 2 → ℝ) ∈ squareLoop '' Icc 0 4 := by
+  obtain ⟨B, hB, Φ, hΦ, harc⟩ :=
+    (PLHomeo.refl (diskBoundary 2)).exists_isPLBallFilling_arc (q := 4) ⟨by norm_num, by norm_num⟩
+  refine ⟨B, hB, Φ, hΦ, fun x => ?_⟩
+  rw [← image_squareLoop_Icc_zero_two, harc x]
+  have hsub : squareLoop '' Icc 0 4 ⊆ diskBoundary 2 := by
+    rw [← image_squareLoop]
+    exact image_mono (Icc_subset_Icc le_rfl (by norm_num))
+  exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨hsub h, h⟩⟩
+
+/-- **An arc away from the base point.** A filling chart of the square carries the top side
+`squareLoop '' [2, 4]` exactly onto the right side. -/
+theorem square_top_side_marked :
+    ∃ B, frontier B = diskBoundary 2 ∧ ∃ Φ : PLHomeo B (closedDisk 2),
+      (∀ x : B, (Φ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔ (x : Fin 2 → ℝ) ∈ diskBoundary 2) ∧
+      ∀ x : B, (Φ.homeo x : Fin 2 → ℝ) ∈ squareLoop '' Icc 0 2 ↔
+        (x : Fin 2 → ℝ) ∈ squareLoop '' Icc 2 4 := by
+  have hcont : ContinuousOn squareLoop (Icc 2 4) :=
+    isPiecewiseAffineOn_squareLoop.isPLOn.continuousOn.mono (Icc_subset_Icc (by norm_num)
+      (by norm_num))
+  refine (PLHomeo.refl (diskBoundary 2)).exists_isPLBallFilling_of_arc ?_
+    (isCompact_Icc.image_of_continuousOn hcont) (isPreconnected_Icc.image _ hcont) ?_ ?_
+  · rw [← image_squareLoop]
+    exact image_mono (Icc_subset_Icc (by norm_num) (by norm_num))
+  · refine ⟨squareLoop 2, mem_image_of_mem _ ⟨le_rfl, by norm_num⟩, squareLoop 4,
+      mem_image_of_mem _ ⟨by norm_num, le_rfl⟩, fun h => ?_⟩
+    have := injOn_squareLoop ⟨by norm_num, by norm_num⟩ ⟨by norm_num, by norm_num⟩ h
+    norm_num at this
+  · intro h
+    have h0 : squareLoop 0 ∈ diskBoundary 2 := mapsTo_squareLoop ⟨le_rfl, by norm_num⟩
+    rw [← h, squareLoop_mem_image_Icc_iff' ⟨le_rfl, by norm_num⟩ (by norm_num) (by norm_num)] at h0
+    norm_num at h0
+
+/-! ### Two cubes glued along the marked square -/
+
+/-- The chart of `[-2, 0] × [-1, 1]²` onto the lower half cube, squeezing the first coordinate. -/
+def lowerChart : PLHomeo (prism (Icc (-2) 0) (closedDisk 2)) (lowerHalf 2) :=
+  (PLHomeo.prismIcc (by norm_num : (0 : ℝ) < 1 / 2) 0 (-2) 0 (closedDisk 2)).trans
+    (PLHomeo.ofEq (by rw [lowerHalf]; norm_num))
+
+/-- The chart of `[0, 2] × [-1, 1]²` onto the upper half cube, squeezing the first coordinate and
+twisting the levels by `h`. -/
+def upperChart (h : PLHomeo (closedDisk 2) (closedDisk 2)) :
+    PLHomeo (prism (Icc 0 2) (closedDisk 2)) (upperHalf 2) :=
+  ((PLHomeo.prismIcc (by norm_num : (0 : ℝ) < 1 / 2) 0 0 2 (closedDisk 2)).trans
+    (PLHomeo.ofEq (by norm_num))).trans (h.prism (Icc 0 1))
+
+theorem lowerChart_mem_iff {Z : Set (Fin 2 → ℝ)} (x : prism (Icc (-2) 0) (closedDisk 2)) :
+    (lowerChart.homeo x : Fin 3 → ℝ) ∈ prism {0} Z ↔ (x : Fin 3 → ℝ) ∈ prism {0} Z := by
+  have e := firstAffine_mem_prism_singleton_iff (c := (1 / 2 : ℝ)) (d := 0) (t := 0) (Z := Z)
+    (by norm_num) (x : Fin 3 → ℝ)
+  rw [show (1 / 2 : ℝ) * 0 + 0 = 0 by norm_num] at e
+  exact e
+
+theorem upperChart_mem_iff (h : PLHomeo (closedDisk 2) (closedDisk 2))
+    (x : prism (Icc 0 2) (closedDisk 2)) :
+    ((upperChart h).homeo x : Fin 3 → ℝ) ∈ prism {0} (closedDisk 2) ↔
+      (x : Fin 3 → ℝ) ∈ prism {0} (closedDisk 2) := by
+  change ((h.prism (Icc 0 1)).homeo _ : Fin 3 → ℝ) ∈ prism {0} (closedDisk 2) ↔ _
+  rw [h.prism_mem_prism_iff (Icc 0 1) (fun y => iff_of_true (h.homeo y).2 y.2) {0}]
+  have e := firstAffine_mem_prism_singleton_iff (c := (1 / 2 : ℝ)) (d := 0) (t := 0)
+    (Z := closedDisk 2) (by norm_num) (x : Fin 3 → ℝ)
+  rw [show (1 / 2 : ℝ) * 0 + 0 = 0 by norm_num] at e
+  exact e
+
+theorem prism_inter_prism :
+    prism (Icc (-2) 0) (closedDisk 2) ∩ prism (Icc 0 2) (closedDisk 2) =
+      prism {0} (closedDisk 2) := by
+  ext x
+  simp only [mem_inter_iff, mem_prism, mem_Icc, mem_singleton_iff]
+  constructor
+  · rintro ⟨⟨⟨-, h1⟩, h⟩, ⟨h2, -⟩, -⟩
+    exact ⟨le_antisymm h1 h2, h⟩
+  · rintro ⟨h0, h⟩
+    rw [h0]
+    exact ⟨⟨⟨by norm_num, le_rfl⟩, h⟩, ⟨le_rfl, by norm_num⟩, h⟩
+
+/-- **Gluing two cubes along the marked square** (step 6). With any twist `h` of the second chart,
+the two cubes glue to a filling of the union of their frontiers with the open seam removed. -/
+theorem glued_cubes_isPLBallFilling (h : PLHomeo (closedDisk 2) (closedDisk 2)) :
+    IsPLBallFilling 3
+      ((frontier (prism (Icc (-2) 0) (closedDisk 2)) ∪ frontier (prism (Icc 0 2) (closedDisk 2))) \
+        (prism {0} (closedDisk 2) \ prism {0} (diskBoundary 2)))
+      (prism (Icc (-2) 0) (closedDisk 2) ∪ prism (Icc 0 2) (closedDisk 2)) :=
+  lowerChart.isPLBallFilling_union (upperChart h) lowerChart_mem_iff (upperChart_mem_iff h)
+    lowerChart_mem_iff prism_inter_prism
+
+/-- The frontier of the glued box, read off from the gluing theorem (compare `frontier_box`). -/
+theorem frontier_lowerCube_union_upperCube :
+    frontier (lowerCube ∪ upperCube) =
+      (frontier lowerCube ∪ frontier upperCube) \
+        (prism {0} (closedDisk 2) \ prism {0} (diskBoundary 2)) := by
+  rw [lowerCube_eq_prism, upperCube_eq_prism]
+  exact (glued_cubes_isPLBallFilling (PLHomeo.refl _)).frontier_eq
+
+/-! ### A planar disk in `ℝ³` -/
+
+/-- The square boundary placed in the level `x₀ = 5` of `ℝ³` bounds a disk in that level. -/
+theorem level_square_exists_disk :
+    ∃ P B, IsPLBallFilling 2 P B ∧ prism {5} (diskBoundary 2) = prism {5} P ∧
+      ∃ Ψ : PLHomeo (prism {5} B) (closedDisk 2),
+        ∀ x : prism {5} B, (Ψ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔
+          (x : Fin 3 → ℝ) ∈ prism {5} (diskBoundary 2) :=
+  (PLHomeo.levelPrism 5 (diskBoundary 2)).exists_isPLDisk_level ballFilling_two fun _ hx => hx.1
+
+/-! ### Gluing along an arbitrary disk -/
+
+/-- The seam with the chart from its level. -/
+def seamChart : PLHomeo seam (closedDisk 2) :=
+  (PLHomeo.ofEq seam_eq_prism).trans (PLHomeo.levelPrism 0 (closedDisk 2))
+
+/-- **Gluing two cubes along the seam** (steps 6–7), with no hypothesis on the charts of the
+cubes: `IsPLBallFilling.union` only needs a chart of the seam. -/
+theorem cubes_union_isPLBallFilling :
+    IsPLBallFilling 3 ((frontier lowerCube ∪ frontier upperCube) \ (seam \ chartRim seamChart))
+      (lowerCube ∪ upperCube) :=
+  lowerCube_isPLBallFilling.union upperCube_isPLBallFilling seamChart
+    (fun _ hx => (seam_subset_frontier hx).1) (fun _ hx => (seam_subset_frontier hx).2)
+    lowerCube_inter_upperCube
+
+/-- The top face of the cube, with its level chart, is a standard disk. -/
+example : IsStandardDisk (prism {1} (closedDisk 2)) (PLHomeo.levelPrism 1 (closedDisk 2)) :=
+  isStandardDisk _ topFace_subset_diskBoundary
+
+/-- The cap chart is the identity on the tail of the bottom face. -/
+example : capMap ![-1, 1 / 2, 0] = ![1 / 2, 0] :=
+  (capMap_of_bottom rfl).trans (by ext i; fin_cases i <;> rfl)
+
+/-! ### A cone neighbourhood -/
+
+/-- The apex `(1, 0, 0)` above the seam. -/
+def roofApex : Fin 3 → ℝ := Pi.single 0 1
+
+theorem roofApex_zero : roofApex 0 = 1 := by simp [roofApex]
+
+/-- **The cone over the seam is a PL ball** (step 8), with boundary the seam and the cone over its
+rim. -/
+theorem seam_cone_isPLBallFilling :
+    IsPLBallFilling 3 (seam ∪ convexJoin ℝ {roofApex} (chartRim seamChart))
+      (convexJoin ℝ {roofApex} seam) :=
+  isPLBallFilling_convexJoin_of_level (n := 2)
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (r := 0)
+    (fun _ (hx : _ ∈ seam) => hx.1) (by simp [roofApex_zero]) seamChart
+
+theorem lowerCube_inter_seam_cone : lowerCube ∩ convexJoin ℝ {roofApex} seam = seam := by
+  have hseam : seam ⊆ lowerCube := fun x hx =>
+    (lowerCube_inter_upperCube.symm ▸ hx : x ∈ lowerCube ∩ upperCube).1
+  refine Subset.antisymm (fun y ⟨hyB, hyC⟩ => ?_) fun x hx =>
+    ⟨hseam hx, subset_convexJoin_right (singleton_nonempty _) hx⟩
+  obtain ⟨x, hx, s, hs, rfl⟩ := mem_convexJoin_singleton_iff.1 hyC
+  rw [lowerCube_eq_prism] at hyB
+  have h0 : ((1 - s) • roofApex + s • x) 0 = 1 - s := by
+    simp [roofApex_zero, hx.1]
+  have hs1 : s = 1 := le_antisymm hs.2 (by linarith [h0 ▸ hyB.1.2])
+  rw [hs1]
+  simpa using hx
+
+/-- **A house**: coning off the seam of the lower cube from `(1, 0, 0)` gives a PL ball, the lower
+cube with a pyramid roof, whose boundary is the frontier of the cube with the open seam replaced
+by the cone over the rim of the seam (steps 6–8). -/
+theorem house_isPLBallFilling :
+    IsPLBallFilling 3 ((frontier lowerCube \ (seam \ chartRim seamChart)) ∪
+      convexJoin ℝ {roofApex} (chartRim seamChart)) (lowerCube ∪ convexJoin ℝ {roofApex} seam) :=
+  lowerCube_isPLBallFilling.union_convexJoin
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (r := 0)
+    (fun _ (hx : _ ∈ seam) => hx.1) (by simp [roofApex_zero]) seamChart
+    (fun _ hx => (seam_subset_frontier hx).1) lowerCube_inter_seam_cone
+
+/-- The cube boundary is triangulated, with a generic height (step 9, first part). -/
+example : ∃ K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ), K.faces.Finite ∧
+    K.space = diskBoundary 3 ∧ ∃ ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ, InjOn ℓ K.vertices :=
+  (PLHomeo.refl (diskBoundary 3)).exists_triangulation_injOn
+
+/-- The tetrahedral sphere is locally planar (step 9). -/
+example : IsLocallyPlanar (frontier tetra) :=
+  isLocallyPlanar_of_homeomorph_diskBoundary tetra_exists_plHomeo.some.homeo
+
+/-- Every triangulation of the cube boundary is a surface: each edge lies in exactly two
+triangles (step 9). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) {a b : Fin 3 → ℝ} (hab : a ≠ b)
+    (he : ({a, b} : Finset (Fin 3 → ℝ)) ∈ K.faces) :
+    ∃ c d : Fin 3 → ℝ, c ≠ a ∧ c ≠ b ∧ d ≠ a ∧ d ≠ b ∧ c ≠ d ∧
+      ({a, b, c} : Finset (Fin 3 → ℝ)) ∈ K.faces ∧ ({a, b, d} : Finset (Fin 3 → ℝ)) ∈ K.faces ∧
+      ∀ s ∈ K.faces, ({a, b} : Finset (Fin 3 → ℝ)) ⊆ s →
+        s = {a, b} ∨ s = {a, b, c} ∨ s = {a, b, d} :=
+  (hK ▸ isLocallyPlanar_diskBoundary_three).edge_faces (by norm_num) hKf hab he
+
+/-- Slices of a triangulated cube boundary at non-vertex levels are disjoint simple polygons, each
+bounding a planar PL disk (step 9). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {r : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) :
+    ∃ L : Finset (List (Fin 3 → ℝ)), (∀ l ∈ L, IsSimplePolygon l ∧
+        ∃ D, polygonSet l ⊆ D ∧ D ⊆ {x | ℓ x = r} ∧ Nonempty (PLHomeo D (closedDisk 2))) ∧
+      (L : Set (List (Fin 3 → ℝ))).PairwiseDisjoint polygonSet ∧
+      ⋃ l ∈ L, polygonSet l = diskBoundary 3 ∩ {x | ℓ x = r} := by
+  obtain ⟨L, hL, hdisj, hU⟩ :=
+    exists_slice_polygons_of_homeomorph hKf (Homeomorph.setCongr hK) ℓ hoff
+  refine ⟨L, fun l hl => ⟨hL l hl, ?_⟩, hdisj, hK ▸ hU⟩
+  have hlev : polygonSet l ⊆ {x | ℓ x = r} := fun x hx =>
+    (hU ▸ mem_biUnion hl hx : x ∈ K.space ∩ {x | ℓ x = r}).2
+  obtain ⟨-, D, hlD, hD, Ψ, -⟩ := (hL l hl).exists_isPLDisk_of_level hℓ hlev
+  exact ⟨D, hlD, hD, ⟨Ψ⟩⟩
+
+/-- The equator of the cube boundary cuts it into two PL disks (cutting lemma). -/
+example : HasDiskCut (diskBoundary 3) (prism {0} (diskBoundary 2)) := by
+  have hsub : prism {0} (diskBoundary 2) ⊆ diskBoundary 3 := fun x hx => by
+    rw [diskBoundary, mem_sphere_zero_iff_norm, norm_eq_max_abs_tail,
+      mem_singleton_iff.1 hx.1, abs_zero, mem_sphere_zero_iff_norm.1 hx.2]
+    norm_num
+  have hq : (Fin.cons 1 0 : Fin 3 → ℝ) ∈ diskBoundary 3 := by
+    rw [diskBoundary, mem_sphere_zero_iff_norm, norm_eq_max_abs_tail]
+    simp
+  exact (PLHomeo.refl _).hasDiskCut (PLHomeo.levelPrism 0 (diskBoundary 2)) hsub hq
+    fun h => by simpa using h.1
+
+/-- The top face and its complement, two PL disks with a common rim, form a PL sphere (gluing
+lemma). -/
+example : Nonempty (PLHomeo (prism {1} (closedDisk 2) ∪ capDomain) (diskBoundary 3)) := by
+  have hrim : chartRim (PLHomeo.levelPrism 1 (closedDisk 2)) = prism {1} (diskBoundary 2) := by
+    ext x
+    exact ⟨fun ⟨h, hr⟩ => ⟨h.1, hr⟩, fun h => ⟨⟨h.1, sphere_subset_closedBall h.2⟩, h.2⟩⟩
+  exact exists_plHomeo_union _ (capChart.trans PLHomeo.scaleThree.symm)
+    (hrim.trans chartRim_capChart.symm) (prism_one_closedDisk_inter_capDomain.trans hrim.symm)
+
+/-- Compression of a triangulated cube boundary along an innermost slice disk at a non-vertex
+level (steps 9–10). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {r : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) (hne : (diskBoundary 3 ∩ {x | ℓ x = r}).Nonempty) :
+    ∃ (E : Set (Fin 3 → ℝ)) (Ψ : PLHomeo E (closedDisk 2)) (D₁ D₂ : Set (Fin 3 → ℝ)),
+      E ⊆ {x | ℓ x = r} ∧ E ∩ diskBoundary 3 = chartRim Ψ ∧ D₁ ∪ D₂ = diskBoundary 3 ∧
+        D₁ ∩ D₂ = chartRim Ψ ∧ Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+          Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) := by
+  have := exists_compression hKf (PLHomeo.ofEq hK) hℓ hoff (hK ▸ hne)
+  rwa [hK] at this
+
+/-- Two distinct points have two components (`ncard_componentsIn_union`). -/
+example {a b : Fin 3 → ℝ} (hab : a ≠ b) : (componentsIn ({a} ∪ {b} : Set (Fin 3 → ℝ))).ncard = 2 := by
+  have hd : Disjoint ({a} : Set (Fin 3 → ℝ)) {b} := Set.disjoint_singleton.2 hab
+  rw [ncard_componentsIn_union isClosed_singleton isClosed_singleton hd, componentsIn,
+    componentsIn, Set.image_singleton, Set.image_singleton, Set.ncard_singleton,
+    Set.ncard_singleton]
+  rw [componentsIn_union isClosed_singleton isClosed_singleton hd, componentsIn, componentsIn,
+    Set.image_singleton, Set.image_singleton]
+  exact (Set.finite_singleton _).union (Set.finite_singleton _)
+
+/-- Compression of a triangulated cube boundary lowers the height measure (step 10): the two new
+spheres share out the slice components at the other levels, and the compression level carries
+at least one. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {R : Finset ℝ}
+    (hoff : ∀ r ∈ R, ∀ v ∈ K.vertices, ℓ v ≠ r) {r₀ : ℝ} (hr₀ : r₀ ∈ R)
+    (hne : (diskBoundary 3 ∩ {x | ℓ x = r₀}).Nonempty) :
+    ∃ (E : Set (Fin 3 → ℝ)) (D₁ D₂ : Set (Fin 3 → ℝ)),
+      Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+        Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) ∧
+          levelMeasure (D₁ ∪ E) ℓ (R.erase r₀) + levelMeasure (D₂ ∪ E) ℓ (R.erase r₀) <
+            levelMeasure (diskBoundary 3) ℓ R := by
+  obtain ⟨E, -, D₁, D₂, -, -, -, -, h₁, h₂, hsum, hle⟩ :=
+    exists_compression_measure hKf (PLHomeo.ofEq hK) hℓ hoff hr₀ (hK ▸ hne)
+  rw [hK] at hsum hle
+  exact ⟨E, D₁, D₂, h₁, h₂, by omega⟩
 
 end FCT.Geometry.AlexanderTests
