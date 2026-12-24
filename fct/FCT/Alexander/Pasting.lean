@@ -14,7 +14,9 @@ the polyhedra making up its domain, stay inside that domain. The local version f
 Agreement on the overlap is then all that is needed to paste two PL maps
 (`isPLOn_piecewise`), and two bi-PL homeomorphisms of polyhedral sets that agree on the overlap
 and whose images meet only in the image of the overlap paste to a bi-PL homeomorphism of the
-unions (`PLHomeo.glue`).
+unions (`PLHomeo.glue`). PL images of compact polyhedral sets are polyhedral
+(`IsPolyhedralSet.image_of_isPLOn`): a bounded piece of the domain is a convex hull of finitely
+many points (Tau Ceti's Minkowski–Weyl theorem), and so is its affine image.
 
 The sets are **polyhedral** (`IsPolyhedralSet`): finite unions of convex polyhedra. Convex hulls of
 finite sets, in particular simplices and cubes, are examples, and so are the underlying spaces of
@@ -100,6 +102,36 @@ theorem IsPiecewiseAffineOn.union {f : E → F} {V W : Set E} (hV : IsPolyhedral
       exact Or.inr (mem_iUnion.2 ⟨(k, i), hk, hi⟩)
   · exact heq p.1 ⟨mem_iUnion.2 ⟨p.2, hx.2.2⟩, hx.2.1⟩
   · exact heq' q.1 ⟨mem_iUnion.2 ⟨q.2, hx.2.2⟩, hx.2.1⟩
+
+/-- **PL images of compact polyhedral sets are polyhedral.** On a compact set a PL map has a
+finite affine decomposition; each piece of the domain is a bounded convex polyhedron, hence the
+convex hull of a finite set, and its affine image is the convex hull of the finite image. -/
+theorem IsPolyhedralSet.image_of_isPLOn {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {V : Set (ι → ℝ)} (hV : IsPolyhedralSet V) (hc : IsCompact V) {f : (ι → ℝ) → (κ → ℝ)}
+    (hf : TauCeti.IsPLOn f V) : IsPolyhedralSet (f '' V) := by
+  obtain ⟨a, C, A, hC, hcov, heq⟩ :=
+    TauCeti.isPiecewiseAffineOn_iff.1 (hf.isPiecewiseAffineOn_of_isCompact hc)
+  obtain ⟨m, P, hP, rfl⟩ := hV
+  have himg : f '' ⋃ i, P i = ⋃ p : Fin m × Fin a, A p.2 '' (P p.1 ∩ C p.2) := by
+    ext y
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      obtain ⟨i, hi⟩ := mem_iUnion.1 hx
+      obtain ⟨j, hj⟩ := mem_iUnion.1 (hcov hx)
+      exact mem_iUnion.2 ⟨(i, j), x, ⟨hi, hj⟩, (heq j ⟨hx, hj⟩).symm⟩
+    · intro hy
+      obtain ⟨⟨i, j⟩, x, ⟨hi, hj⟩, rfl⟩ := mem_iUnion.1 hy
+      exact ⟨x, mem_iUnion.2 ⟨i, hi⟩, heq j ⟨mem_iUnion.2 ⟨i, hi⟩, hj⟩⟩
+  rw [himg]
+  refine isPolyhedralSet_iUnion fun p => ?_
+  have hb : Bornology.IsBounded (P p.1 ∩ C p.2) :=
+    hc.isBounded.subset (inter_subset_left.trans (subset_iUnion P p.1))
+  obtain ⟨F, hF⟩ :=
+    TauCeti.isConvexPolyhedron_and_isBounded_iff_convexHull.1 ⟨(hP p.1).inter (hC p.2), hb⟩
+  have h := (A p.2).toAffineMap.image_convexHull (𝕜 := ℝ) (F : Set (ι → ℝ))
+  rw [hF]
+  rw [show (A p.2 : (ι → ℝ) → (κ → ℝ)) = (A p.2).toAffineMap from rfl, h]
+  exact (F.finite_toSet.image (A p.2).toAffineMap).isConvexPolyhedron_convexHull
 
 end Polyhedral
 
