@@ -6,6 +6,7 @@ public import FCT.Alexander.Filling
 public import FCT.Alexander.Pasting
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
+public import FCT.Alexander.StarMove
 public import FCT.Alexander.Tests
 
 /-!
@@ -46,11 +47,16 @@ So far:
   onto a level so that they agree there (`PLHomeo.levelDiscrepancy`, `PLHomeo.adjust`), keeping
   the frontier when both charts carry the same set onto the boundary of the level
   (`PLHomeo.adjust_mem_frontier_iff`).
+* `FCT.Alexander.StarMove`: the star move of a polytope from its centre to an interior point
+  (`starMove`, `starMoveAt`), an ambient bi-PL automorphism supported in the open polytope that
+  straightens the radii to a frontier point (`image_segment_starMove`): the ear move of the planar
+  step.
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
   cube adjusted and pasted with the identity chart of the other (`exists_glued_chart`), keeping
-  the frontier (`exists_adjusted_chart_frontier`); the tetrahedral and box spheres are PL-standard.
+  the frontier (`exists_adjusted_chart_frontier`); the tetrahedral and box spheres are PL-standard; an ear move in the square
+  (`ear_move`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

@@ -2,6 +2,7 @@ module
 
 public import FCT.Alexander.Ambient
 public import FCT.Alexander.PseudoRadial
+public import FCT.Alexander.StarMove
 public import FCT.Alexander.Prism
 
 /-!
@@ -41,6 +42,9 @@ balls glued along a marked disk.
   are PL-standard (`tetra_isPLStandard`, `box_isPLStandard`); the tetrahedral sphere is filled
   inside the ball of radius `4` (`tetra_exists_filling_subset_ball`) and is a compact polyhedral
   set (`isPolyhedralSet_frontier_tetra`).
+* **An ear move** (step 5). The star move of the square from its centre to the midpoint of the
+  diagonal between `(-1, 0)` and `(0, 1)` is supported in the open square and carries the two radii
+  to the two halves of the diagonal (`ear_move`).
 -/
 
 public noncomputable section
@@ -524,5 +528,43 @@ theorem triangle_marked_chart :
   obtain ⟨Φ, h1, h2⟩ := exists_plHomeo_closedDisk_cubeFace isBounded_triangle
   refine ⟨Φ, h1, fun x => ?_⟩
   exact (h2 x (1, false)).trans (Set.ext_iff.1 frontier_triangle_inter_gaugeRegion x)
+
+/-! ### An ear move in the square -/
+
+/-- Two frontier points of the square and the midpoint of the diagonal between them. -/
+def earA : Fin 2 → ℝ := ![-1, 0]
+
+def earC : Fin 2 → ℝ := ![0, 1]
+
+def earM : Fin 2 → ℝ := ![-1 / 2, 1 / 2]
+
+theorem earM_eq_midpoint : earM = (1 / 2 : ℝ) • (earA + earC) := by
+  ext i; fin_cases i <;> norm_num [earM, earA, earC]
+
+theorem cubeForm_earM_lt (k : Fin 2 × Bool) : cubeForm 2 k earM < 1 := by
+  obtain ⟨i, b⟩ := k
+  fin_cases i <;> cases b <;> simp [cubeForm_apply, earM] <;> norm_num
+
+theorem polyGauge_earA : polyGauge (cubeForm 2) earA = 1 :=
+  le_antisymm ((polyGauge_le_iff _ _ _).2 ⟨zero_le_one, by
+    rintro ⟨i, b⟩; fin_cases i <;> cases b <;> simp [cubeForm_apply, earA]⟩)
+    (by simpa [cubeForm_apply, earA] using le_polyGauge (cubeForm 2) earA (0, false))
+
+theorem polyGauge_earC : polyGauge (cubeForm 2) earC = 1 :=
+  le_antisymm ((polyGauge_le_iff _ _ _).2 ⟨zero_le_one, by
+    rintro ⟨i, b⟩; fin_cases i <;> cases b <;> simp [cubeForm_apply, earC]⟩)
+    (by simpa [cubeForm_apply, earC] using le_polyGauge (cubeForm 2) earC (1, true))
+
+/-- **An ear move.** The star move of the square from its centre to the midpoint `earM` of the
+diagonal `[earA, earC]` is supported in the open square and carries the two radii `[0, earA]`,
+`[0, earC]` onto the two halves `[earM, earA]`, `[earM, earC]` of the diagonal. -/
+theorem ear_move :
+    ∃ g : PLAuto (Fin 2 → ℝ), g.IsSupportedIn (ball 0 1) ∧
+      g '' segment ℝ 0 earA = segment ℝ earM earA ∧ g '' segment ℝ 0 earC = segment ℝ earM earC := by
+  refine ⟨starMove cubeForm_earM_lt, (starMove_isSupportedIn cubeForm_earM_lt).mono fun x hx => ?_,
+    image_segment_starMove cubeForm_earM_lt polyGauge_earA,
+    image_segment_starMove cubeForm_earM_lt polyGauge_earC⟩
+  rw [mem_ball_zero_iff, ← polyGauge_cubeForm x]
+  exact hx
 
 end FCT.Geometry.AlexanderTests
