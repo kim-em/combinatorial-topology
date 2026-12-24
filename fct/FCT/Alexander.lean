@@ -2,10 +2,12 @@ module
 
 public import FCT.Alexander.Ambient
 public import FCT.Alexander.ConeExtension
+public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
 public import FCT.Alexander.Pasting
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
+public import FCT.Alexander.Segment
 public import FCT.Alexander.StarMove
 public import FCT.Alexander.Tests
 
@@ -51,12 +53,22 @@ So far:
   (`starMove`, `starMoveAt`), an ambient bi-PL automorphism supported in the open polytope that
   straightens the radii to a frontier point (`image_segment_starMove`): the ear move of the planar
   step.
+* `FCT.Alexander.Segment`: splitting a segment at a point, `[x, y] ∪ [y, z] = [x, z]`
+  (`segment_union_segment_of_mem`, Mathlib-only).
+* `FCT.Alexander.Ear`: the ear step of the planar step in ambient form. Polygons
+  (`pathSet`, `polygonSet`, finite unions of segments), the small quadrilateral around an ear
+  inside any convex neighbourhood missing the other edges, the ear step
+  (`IsPLStandard.of_ear`: `K ∪ [a, c]` PL-standard ⇒ `K ∪ [a, b] ∪ [b, c]` PL-standard when the
+  triangle `abc` meets `K` only in `a`, `c`), PL-standard triangles (`isPLStandard_triangle`)
+  and the ear induction (`HasCleanEars.isPLStandard`), with the existence of ears (Meisters) as
+  the hypothesis.
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
   cube adjusted and pasted with the identity chart of the other (`exists_glued_chart`), keeping
   the frontier (`exists_adjusted_chart_frontier`); the tetrahedral and box spheres are PL-standard; an ear move in the square
-  (`ear_move`).
+  (`ear_move`); a dart with a reflex vertex, PL-standard by one ear step and a triangle
+  (`dart_isPLStandard`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
