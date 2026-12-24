@@ -28,6 +28,7 @@ public import FCT.Alexander.PetalCount
 public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.CapPush
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1493,5 +1494,75 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.f
 21b): the level-cap step is not needed. -/
 example (h : AlexanderSaddleRelaxReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
   ballFilling_three_of_saddleRelaxReduction h ⟨PLHomeo.refl _⟩
+
+/-! ### Session 22a: pushing a level cap off its level -/
+
+/-- The fibre profile of the push is inverted by the drop profile, for all parameters. -/
+example (c u t : ℝ) : (t + capLiftAmt c u t) - capDropAmt c u (t + capLiftAmt c u t) = t := by
+  rw [capDropAmt_add_capLiftAmt]; ring
+
+/-- **The cone push of a half-space.** Pushing the closed upper half-space `{0 ≤ x₀}` off its
+boundary plane with the height `min (1/2) ‖y‖` (a cone from the origin) and thickness `1` gives a
+set meeting the plane only in the origin. -/
+example : ∃ (v : Fin 3 → ℝ) (hv : ContinuousLinearMap.proj (R := ℝ) 0 v = 1)
+    (hg : TauCeti.IsPLOn (fun _ : Fin 3 → ℝ => (1 : ℝ)) univ)
+    (hφ : TauCeti.IsPLOn (fun y : Fin 3 → ℝ => min (1 / 2) ‖y‖) univ),
+    levelPush hv 0 hg hφ '' {x | 0 ≤ x 0} ∩ {x | ContinuousLinearMap.proj (R := ℝ) 0 x = 0} =
+      {0} := by
+  set ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0
+  have hv : ℓ (Pi.single 0 1) = 1 := by simp [ℓ]
+  have hg : TauCeti.IsPLOn (fun _ : Fin 3 → ℝ => (1 : ℝ)) univ := isPLOn_const 1 univ
+  have hφ : TauCeti.IsPLOn (fun y : Fin 3 → ℝ => min (1 / 2) ‖y‖) univ :=
+    (isPLOn_const _ univ).min (isPLOn_norm_fin univ)
+  refine ⟨Pi.single 0 1, hv, hg, hφ, ?_⟩
+  have hproj : ∀ x : Fin 3 → ℝ, ℓ x = 0 → pushProj ℓ (Pi.single 0 1) x = x := fun x hx => by
+    rw [pushProj, hx, zero_smul, sub_zero]
+  have hd : IsCapPushData ℓ (Pi.single 0 1) 0 1 (fun _ => 1) (fun y => min (1 / 2) ‖y‖)
+      {x | 0 ≤ x 0} {x | x 0 = 0} {x | 0 ≤ x 0 ∧ x 0 < 1} 0 :=
+    { subset_collar := fun x hx =>
+        ⟨(show x 0 = 0 from hx).ge, by rw [show x 0 = 0 from hx]; norm_num⟩
+      collar_subset := fun x hx => hx.1
+      level := fun x hx => hx
+      collar_level := fun x hx => hx.2
+      collar_ge := fun x hx => hx.1
+      collar_lt := fun x hx => by change x 0 < 0 + 1; linarith [hx.2]
+      le_eps := fun _ => le_rfl
+      pos := fun x hx hx0 => by
+        rw [hproj x hx]
+        exact lt_min (by norm_num) (norm_pos_iff.2 hx0)
+      at_vertex := by rw [hproj 0 (map_zero ℓ), norm_zero, min_eq_right (by norm_num)]
+      half := fun x _ => by
+        have := min_le_left (1 / 2 : ℝ) ‖pushProj ℓ (Pi.single 0 1) x‖
+        linarith
+      fix := fun x hx hxE => Or.inr (by
+        have hx1 : 1 ≤ x 0 := by
+          by_contra h'
+          exact hxE ⟨hx, by linarith⟩
+        rw [show ℓ x - 0 = x 0 by simp [ℓ], abs_of_nonneg (by linarith)]
+        exact hx1) }
+  rw [hd.image_inter_level]
+  ext x
+  simp only [mem_union, mem_sdiff, mem_inter_iff, mem_ofPred_eq, mem_singleton_iff]
+  constructor
+  · rintro (⟨⟨_, h₁⟩, h₂⟩ | ⟨_, h₃⟩)
+    · exact absurd (show x 0 = 0 by simpa [ℓ] using h₁) h₂
+    · exact h₃
+  · rintro rfl
+    exact Or.inr ⟨by simp, rfl⟩
+
+/-- **The cone-cap push from the named local step**: a flat cap at the level of `p` is replaced
+by a cone cap, with the ball equivalence and the new slice. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+    {p : Fin 3 → ℝ} {δ : ℝ} (hpush : PetalCapPushAt K₀ ℓ p δ) {H : Finset ℝ} {a b c d : ℝ}
+    {S : Set (Fin 3 → ℝ)} {𝓔 : Set (Set (Fin 3 → ℝ))} {L P : Finset (List (Fin 3 → ℝ))}
+    (hI : IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔)
+    (hD : IsVertexLevelData S (levelCaps 𝓔 ℓ p) ℓ p L P) {E : Set (Fin 3 → ℝ)} (hE : E ∈ 𝓔)
+    (hEl : E ⊆ {x | ℓ x = ℓ p}) {ε : ℝ} (hε : 0 < ε) (hεa : a ≤ ℓ p - ε) (hεb : ℓ p + ε ≤ b)
+    (hεc : c < ℓ p - ε) (hεd : ℓ p + ε < d) :
+    ∃ S', ((∃ B, IsPLBallFilling 3 S B) ↔ ∃ B, IsPLBallFilling 3 S' B) ∧
+      S' ∩ {x | ℓ x = ℓ p} = ((S ∩ {x | ℓ x = ℓ p}) \ E) ∪ (E ∩ {p}) := by
+  obtain ⟨E', S', C, hC, -⟩ :=
+    exists_isConeCapPush_of_petalCapPushAt hpush hI hD hE hEl hε hεa hεb hεc hεd
+  exact ⟨S', hC.filling_iff, hC.inter_level⟩
 
 end FCT.Geometry.AlexanderTests
