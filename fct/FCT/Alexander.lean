@@ -46,6 +46,8 @@ public import FCT.Alexander.Stack
 public import FCT.Alexander.StackTests
 public import FCT.Alexander.SlabStack
 public import FCT.Alexander.VertexCone
+public import FCT.Alexander.CapBase
+public import FCT.Alexander.CapInduction
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -303,6 +305,20 @@ So far:
   filling of that polygon, bounds the cone ball (`exists_isPLBallFilling_cone_of_max`,
   `exists_isPLBallFilling_cone_of_max'`, `exists_isPLBallFilling_cone_of_min`). Test
   (StackTests.lean): the top cap of a triangulated PL sphere is a cone.
+
+* `FCT.Alexander.CapBase`: **the vertex-free base case with caps**. Invariance of domain for
+  locally planar sets (`IsLocallyPlanar.exists_isOpen_inter_subset`, `IsLocallyPlanar.eq_of_subset`;
+  a PL sphere is not planar, `not_subset_level`); cap families (`IsCapFamily`: finitely many disjoint
+  planar PL disks of a sphere at finitely many heights); planar fillings inside planar disks
+  (`IsPLBallFilling.subset_of_subset_chart`). A PL sphere in a slab with no vertex height of the
+  triangulated sphere `K₀`, contained in `K₀.space` and the caps of a cap family, is one long tube of
+  a vertex-free slab of `K₀` capped by two of the caps, so it bounds a PL ball
+  (`exists_isPLBallFilling_of_vertexFree`), whatever the cap clusters.
+* `FCT.Alexander.CapInduction`: **the height induction with cap families and the reduction to one
+  vertex**. The induction of `FCT.Alexander.HeightInduction` carries a cap family covering each piece
+  off `K₀.space` (`IsCapFamily.compress`), so its base case is `AlexanderCapBaseCase`; with the
+  vertex-free case this reduces to `AlexanderOneVertexCase` (exactly one vertex height in the slab):
+  `ballFilling_three_of_oneVertexCase` and `alexanderBaseCase_of_oneVertexCase`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
