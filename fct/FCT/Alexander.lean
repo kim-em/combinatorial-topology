@@ -11,6 +11,7 @@ public import FCT.Alexander.Filling
 public import FCT.Alexander.Gluing
 public import FCT.Alexander.Innermost
 public import FCT.Alexander.MarkedArc
+public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
 public import FCT.Alexander.Pasting
 public import FCT.Alexander.PLArith
@@ -163,6 +164,14 @@ So far:
   (`IsLocallyPlanar.exists_slice_polygons`, `exists_slice_polygons_of_homeomorph`). Planar simple
   polygons of `ℝ³` are PL circles bounding planar PL disks
   (`IsSimplePolygon.exists_isPLDisk_of_level`, via `exists_affineEquiv_level`).
+* `FCT.Alexander.Measure`: **the height measure of the induction**. Connected components of a set
+  (`componentsIn`), shared out by a disjoint closed union (`componentsIn_union`) and equal to the
+  sets of a finite disjoint family of closed preconnected sets (`componentsIn_biUnion`); the level
+  count `levelCount S ℓ r` (components of `S ∩ {ℓ = r}`, the slice polygons for a triangulated
+  sphere at a non-vertex level, `levelCount_eq_card_of_homeomorph`) and the measure
+  `levelMeasure S ℓ R`; the two spheres of a compression at `r₀ ∈ R` share out the measure at the
+  other levels, which is at least one less than the measure at `R`
+  (`exists_compression_measure`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
