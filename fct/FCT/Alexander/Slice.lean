@@ -610,4 +610,229 @@ theorem segment_inter_segment_subset {y z y' z' : slicePoints K ℓ r}
 
 end SliceGraph
 
+/-! ### Cycles of a graph as vertex lists -/
+
+section Walks
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- The ordered edges of the support of a walk are its darts. -/
+theorem pathEdges_support : ∀ {u v : V} (w : G.Walk u v),
+    pathEdges w.support = w.darts.map fun d => (d.fst, d.snd)
+  | _, _, .nil => rfl
+  | _, _, .cons _ p => by
+    rw [SimpleGraph.Walk.support_cons, ← p.cons_tail_support, pathEdges_cons_cons,
+      p.cons_tail_support, pathEdges_support p, SimpleGraph.Walk.darts_cons, List.map_cons]
+
+/-- The cycle edges of the support of a closed walk, without its repeated last vertex, are its
+darts. -/
+theorem tail_support_ne_nil {u : V} {w : G.Walk u u} (hw : ¬w.Nil) : w.support.tail ≠ [] := by
+  intro h
+  have := w.length_support
+  rw [← w.cons_tail_support, h, List.length_singleton] at this
+  exact hw (SimpleGraph.Walk.length_eq_zero_iff.1 (by omega))
+
+theorem getLast_tail_support {u : V} (w : G.Walk u u) (htail : w.support.tail ≠ []) :
+    w.support.tail.getLast htail = u := by
+  have h1 : (u :: w.support.tail).getLast (List.cons_ne_nil _ _) = u := by
+    simp only [w.cons_tail_support]; exact w.getLast_support
+  rwa [List.getLast_cons htail] at h1
+
+/-- The cycle edges of the support of a closed walk, without its repeated last vertex, are its
+darts. -/
+theorem cycleEdges_support_dropLast {u : V} (w : G.Walk u u) (hw : ¬w.Nil) :
+    cycleEdges w.support.dropLast = w.darts.map fun d => (d.fst, d.snd) := by
+  have htail := tail_support_ne_nil hw
+  have hlast := getLast_tail_support w htail
+  rw [← pathEdges_support, ← w.cons_tail_support, List.dropLast_cons_of_ne_nil htail,
+    cycleEdges_cons]
+  congr 2
+  conv_rhs => rw [← List.dropLast_append_getLast htail]
+  rw [hlast]
+
+theorem nodup_support_dropLast {u : V} {w : G.Walk u u} (hc : w.IsCycle) :
+    w.support.dropLast.Nodup := by
+  have htail := tail_support_ne_nil hc.not_nil
+  have hlast := getLast_tail_support w htail
+  have hnd := hc.support_nodup
+  rw [← List.dropLast_append_getLast htail, hlast, List.nodup_append] at hnd
+  rw [← w.cons_tail_support, List.dropLast_cons_of_ne_nil htail, List.nodup_cons]
+  refine ⟨fun h => ?_, hnd.1⟩
+  exact hnd.2.2 _ h _ (List.mem_singleton_self u) rfl
+
+theorem length_support_dropLast {u v : V} (w : G.Walk u v) :
+    w.support.dropLast.length = w.length := by
+  rw [List.length_dropLast, w.length_support]; rfl
+
+/-- The cycle edges of a mapped list. -/
+theorem cycleEdges_map {E F : Type*} (f : E → F) : ∀ l : List E,
+    cycleEdges (l.map f) = (cycleEdges l).map (Prod.map f f)
+  | [] => rfl
+  | p :: l => by
+    rw [List.map_cons, cycleEdges_cons, cycleEdges_cons, ← pathEdges_map]
+    simp
+
+end Walks
+
+/-! ### The slice as a disjoint union of simple polygons -/
+
+section SlicePolygons
+
+variable {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)} {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {r : ℝ}
+  (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+  (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+include hm hKf hS hoff
+
+/-- **Each component of the slice graph is a simple polygon**, whose edges are the segments of the
+graph edges in the component. -/
+theorem exists_isSimplePolygon_component (c : (sliceGraph K ℓ r).ConnectedComponent) :
+    ∃ l : List (Fin m → ℝ), IsSimplePolygon l ∧
+      polygonSet l = ⋃ (y : slicePoints K ℓ r) (z : slicePoints K ℓ r) (_ : y ∈ c.supp)
+        (_ : (sliceGraph K ℓ r).Adj y z), segment ℝ (y : Fin m → ℝ) z := by
+  classical
+  have : Finite (slicePoints K ℓ r) := (finite_slicePoints hKf hoff).to_subtype
+  have : Fintype (slicePoints K ℓ r) := Fintype.ofFinite _
+  have hcyc := sliceGraph_isCycles hm hKf hS hoff
+  obtain ⟨v, hv⟩ := c.exists_rep
+  obtain ⟨y₁, y₂, hne, hN⟩ := sliceGraph_neighborSet hm hKf hS hoff v
+  obtain ⟨w, hw, hverts⟩ := hcyc.exists_cycle_toSubgraph_verts_eq_connectedComponentSupp
+    (c := (sliceGraph K ℓ r).connectedComponentMk v) (SimpleGraph.ConnectedComponent.connectedComponentMk_mem)
+    (by rw [hN]; exact ⟨y₁, Or.inl rfl⟩)
+  have hv' : (sliceGraph K ℓ r).connectedComponentMk v = c := hv
+  rw [hv'] at hverts
+  have hnil : ¬w.Nil := hw.not_nil
+  set l := w.support.dropLast.map Subtype.val
+  have hedges : cycleEdges l = w.darts.map fun d => ((d.fst : Fin m → ℝ), (d.snd : Fin m → ℝ)) := by
+    rw [cycleEdges_map, cycleEdges_support_dropLast w hnil, List.map_map]
+    rfl
+  have hl : l ≠ [] := by
+    intro h
+    have := congrArg List.length h
+    rw [List.length_map, length_support_dropLast] at this
+    have := hw.three_le_length
+    simp_all
+  refine ⟨l, ⟨?_, ?_, ?_⟩, ?_⟩
+  · rw [List.length_map, length_support_dropLast]; exact hw.three_le_length
+  · exact (nodup_support_dropLast hw).map Subtype.val_injective
+  · -- distinct darts of a cycle have distinct edges
+    intro e he f hf hef
+    rw [hedges, List.mem_map] at he hf
+    obtain ⟨d₁, hd₁, rfl⟩ := he
+    obtain ⟨d₂, hd₂, rfl⟩ := hf
+    have hd : d₁ ≠ d₂ := fun h => hef (by rw [h])
+    have hedge : d₁.edge ≠ d₂.edge := fun h =>
+      hd (List.inj_on_of_nodup_map hw.edges_nodup hd₁ hd₂ h)
+    refine segment_inter_segment_subset hoff d₁.adj d₂.adj fun h => hedge ?_
+    rw [SimpleGraph.Dart.edge, SimpleGraph.Dart.edge, Sym2.eq_iff]
+    rcases Set.pair_eq_pair_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩
+    · exact Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩
+  · rw [polygonSet_eq_biUnion hl, hedges]
+    ext x
+    simp only [List.mem_map, mem_iUnion, exists_prop]
+    constructor
+    · rintro ⟨_, ⟨d, hd, rfl⟩, hx⟩
+      refine ⟨d.fst, d.snd, ?_, d.adj, hx⟩
+      rw [← hverts, SimpleGraph.Walk.mem_verts_toSubgraph]
+      exact w.dart_fst_mem_support_of_mem_darts hd
+    · rintro ⟨y, z, hy, hyz, hx⟩
+      have : (sliceGraph K ℓ r).LocallyFinite := fun _ => Fintype.ofFinite _
+      rw [← hverts] at hy
+      have hadj := (hw.adj_toSubgraph_iff_of_isCycles hcyc hy z).2 hyz
+      rw [SimpleGraph.Walk.adj_toSubgraph_iff_mem_edges, SimpleGraph.Walk.edges,
+        List.mem_map] at hadj
+      obtain ⟨d, hd, hde⟩ := hadj
+      refine ⟨_, ⟨d, hd, rfl⟩, ?_⟩
+      rw [SimpleGraph.Dart.edge, Sym2.eq_iff] at hde
+      rcases hde with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · rwa [h1, h2]
+      · rwa [h1, h2, segment_symm]
+
+/-- **Slices of a locally planar finite complex at a non-vertex level are finite disjoint unions of
+simple polygons.** -/
+theorem IsLocallyPlanar.exists_slice_polygons :
+    ∃ L : Finset (List (Fin m → ℝ)), (∀ l ∈ L, IsSimplePolygon l) ∧
+      (L : Set (List (Fin m → ℝ))).PairwiseDisjoint polygonSet ∧
+      ⋃ l ∈ L, polygonSet l = K.space ∩ {x | ℓ x = r} := by
+  classical
+  set G := sliceGraph K ℓ r
+  have : Finite (slicePoints K ℓ r) := (finite_slicePoints hKf hoff).to_subtype
+  choose lc hlc hlcU using exists_isSimplePolygon_component hm hKf hS hoff
+  -- graph edges stay in one component
+  have hcomp : ∀ {y z : slicePoints K ℓ r}, G.Adj y z →
+      G.connectedComponentMk z = G.connectedComponentMk y := fun h =>
+    SimpleGraph.ConnectedComponent.eq.2 h.reachable.symm
+  have hdisj : ∀ c c' : G.ConnectedComponent, c ≠ c' →
+      Disjoint (polygonSet (lc c)) (polygonSet (lc c')) := by
+    intro c c' hcc'
+    rw [hlcU c, hlcU c', Set.disjoint_left]
+    intro x hx hx'
+    simp only [mem_iUnion, exists_prop] at hx hx'
+    obtain ⟨y, z, hy, hyz, hx⟩ := hx
+    obtain ⟨y', z', hy', hyz', hx'⟩ := hx'
+    rw [SimpleGraph.ConnectedComponent.mem_supp_iff] at hy hy'
+    apply hcc'
+    rw [← hy, ← hy']
+    -- the two edges share an end
+    have hshare : ∃ u ∈ ({y, z} : Set (slicePoints K ℓ r)), u ∈ ({y', z'} : Set (slicePoints K ℓ r)) := by
+      by_cases hpair : ({(y : Fin m → ℝ), (z : Fin m → ℝ)} : Set (Fin m → ℝ)) =
+          {(y' : Fin m → ℝ), (z' : Fin m → ℝ)}
+      · have : (y : Fin m → ℝ) ∈ ({(y' : Fin m → ℝ), (z' : Fin m → ℝ)} : Set (Fin m → ℝ)) :=
+          hpair ▸ Or.inl rfl
+        rcases this with h | h
+        · exact ⟨y, Or.inl rfl, Or.inl (Subtype.ext h)⟩
+        · exact ⟨y, Or.inl rfl, Or.inr (Subtype.ext h)⟩
+      · obtain ⟨h1, h2⟩ := segment_inter_segment_subset hoff hyz hyz' hpair ⟨hx, hx'⟩
+        rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+        · exact ⟨y, Or.inl rfl, Or.inl (Subtype.ext (h1.symm.trans h2))⟩
+        · exact ⟨y, Or.inl rfl, Or.inr (Subtype.ext (h1.symm.trans h2))⟩
+        · exact ⟨z, Or.inr rfl, Or.inl (Subtype.ext (h1.symm.trans h2))⟩
+        · exact ⟨z, Or.inr rfl, Or.inr (Subtype.ext (h1.symm.trans h2))⟩
+    obtain ⟨u, hu, hu'⟩ := hshare
+    have e₁ : G.connectedComponentMk u = G.connectedComponentMk y := by
+      rcases hu with rfl | rfl
+      · rfl
+      · exact hcomp hyz
+    have e₂ : G.connectedComponentMk u = G.connectedComponentMk y' := by
+      rcases hu' with rfl | rfl
+      · rfl
+      · exact hcomp hyz'
+    exact e₁.symm.trans e₂
+  refine ⟨(Set.finite_range lc).toFinset, ?_, ?_, ?_⟩
+  · intro l hl
+    obtain ⟨c, rfl⟩ := (Set.Finite.mem_toFinset _).1 hl
+    exact hlc c
+  · intro l hl l' hl' hll'
+    obtain ⟨c, rfl⟩ := (Set.Finite.mem_toFinset _).1 hl
+    obtain ⟨c', rfl⟩ := (Set.Finite.mem_toFinset _).1 hl'
+    exact hdisj c c' fun h => hll' (h ▸ rfl)
+  · rw [slice_eq_iUnion_segment hm hKf hS hoff]
+    ext x
+    simp only [mem_iUnion, Set.Finite.mem_toFinset, exists_prop]
+    constructor
+    · rintro ⟨_, ⟨c, rfl⟩, hx⟩
+      rw [hlcU c] at hx
+      simp only [mem_iUnion, exists_prop] at hx
+      obtain ⟨y, z, -, hyz, hx⟩ := hx
+      exact ⟨y, z, hyz, hx⟩
+    · rintro ⟨y, z, hyz, hx⟩
+      refine ⟨_, ⟨G.connectedComponentMk y, rfl⟩, ?_⟩
+      rw [hlcU]
+      simp only [mem_iUnion, exists_prop]
+      exact ⟨y, z, rfl, hyz, hx⟩
+
+end SlicePolygons
+
+/-- **Slices of triangulated PL spheres.** If a finite complex in `ℝ³` has space homeomorphic to
+the cube boundary, its slice at a level containing no vertex is a finite disjoint union of simple
+polygons. -/
+theorem exists_slice_polygons_of_homeomorph {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)}
+    (hKf : K.faces.Finite) (h : K.space ≃ₜ diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {r : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) :
+    ∃ L : Finset (List (Fin 3 → ℝ)), (∀ l ∈ L, IsSimplePolygon l) ∧
+      (L : Set (List (Fin 3 → ℝ))).PairwiseDisjoint polygonSet ∧
+      ⋃ l ∈ L, polygonSet l = K.space ∩ {x | ℓ x = r} :=
+  IsLocallyPlanar.exists_slice_polygons (by norm_num) hKf
+    (isLocallyPlanar_of_homeomorph_diskBoundary h) hoff
+
 end FCT.Geometry
