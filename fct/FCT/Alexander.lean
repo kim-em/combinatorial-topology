@@ -84,6 +84,9 @@ public import FCT.Alexander.BoxRun
 public import FCT.Alexander.BoxRunTests
 public import FCT.Alexander.BoxSide
 public import FCT.Alexander.BoxSideTests
+public import FCT.Alexander.BoxTrace
+public import FCT.Alexander.BoxRunFill
+public import FCT.Alexander.BoxRunFillTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -595,6 +598,20 @@ So far:
   side at both ends of the slab (`exists_wallBox_sides`). The lid of a box excision is a disk with
   rim the trace when the excised set bounds a ball (`IsPLBallFilling.exists_chart_lid`). Tests:
   `FCT.Alexander.BoxSideTests`.
+* `FCT.Alexander.BoxTrace`: **the trace of a run on the box boundary**. A list whose affine image
+  is a simple polygon is one (`IsSimplePolygon.of_map`); simple paths join to simple polygons
+  (`IsSimplePath`, `IsSimplePolygon.of_join`). The trace of the walled stack of a run on the
+  boundary of the cube `[0, δ] × [-δ, δ]²` is a simple polygon (`traceList`,
+  `IsWallBox.isSimplePolygon_traceList`, `mem_polygonSet_traceList`).
+* `FCT.Alexander.BoxRunFill`: **the thin filling of a stack with one run**. The excised capped
+  stack of a run is the walled stack glued to the upper stack (`IsRunBox`,
+  `IsRunBox.sdiff_union_eq`), the lid is a disk with rim the trace, and the box excision gives the
+  left case (`exists_filling_of_boxLeft`); the right case is its reflection (`reflectEquiv`). Hence
+  `StackRunThinFillingNormal`, `StackRunThinFilling`, `RimDiskFillingZero` and
+  `RimCapFillingZero` hold (`stackRunThinFillingNormal`, `stackRunThinFilling`,
+  `rimDiskFillingZero`, `rimCapFillingZero`), and Alexander's theorem reduces to the saddle pieces
+  alone (`ballFilling_three_of_saddleTouchFree_blocked`,
+  `ballFilling_three_of_rimTouch_blocked`). Tests: `FCT.Alexander.BoxRunFillTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
