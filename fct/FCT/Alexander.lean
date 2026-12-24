@@ -56,8 +56,12 @@ public import FCT.Alexander.ThinPiece
 public import FCT.Alexander.Supply
 public import FCT.Alexander.ExtremalPiece
 public import FCT.Alexander.PetalCount
+public import FCT.Alexander.PetalRelax
+public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.RimStack
+public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimCap
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -390,6 +394,25 @@ So far:
   induction reduces `AlexanderThinPieceAt` to the petal-free thin pieces and one step for thin
   pieces with a cap at the level of `p` (`alexanderThinPieceAt_of_petalFree_of_levelCapStep`,
   `AlexanderPetalReduction`, `ballFilling_three_of_petalReduction`).
+* `FCT.Alexander.PetalRelax`: **relaxed caps and free compressions at the vertex level** (step S2,
+  third part). Relaxed cap families (`IsPetalCapFamily`: caps at the height `ℓ p` may meet in `p`)
+  and relaxed thin pieces (`IsPetalThinInput`, `AlexanderPetalThinAt`, which implies
+  `AlexanderThinPieceAt`). The S1 slice is carried as level data (`IsVertexLevelData`) and passes
+  to both pieces of any compression along a planar disk of a circle meeting the sphere only in its
+  rim (`exists_petalThin_free_step`). Strong induction on `thinPieceCount` reduces the thin pieces
+  without caps at the level of `p` (`AlexanderThinOffLevelAt`) to the petal-free relaxed pieces
+  (`PetalThinFreeAt`) and the blocked ones (`PetalThinBlockedAt`, every circle's disk meets the
+  sphere in more than its rim; they have a cap at the level of `p`):
+  `exists_isPLBallFilling_of_petalThin`, `alexanderThinOffLevelAt_of_petalThin`.
+* `FCT.Alexander.ThinOffLevel`: the reduction of the one-vertex case run with
+  `AlexanderThinOffLevelAt` (`alexanderOneVertexCase_of_thinOffLevelCase`), and the target
+  `AlexanderPetalBlockedReduction` with `ballFilling_three_of_petalBlockedReduction`; it no longer
+  needs the level-cap step `ThinPieceLevelCapStepAt` of `FCT.Alexander.PetalCount`.
+* `FCT.Alexander.SaddleRelax`: the relaxed petal induction at the saddle vertices. With the
+  extrema of `FCT.Alexander.ExtremalPiece` and the core of `FCT.Alexander.SaddlePiece`, Alexander's
+  theorem follows from `AlexanderSaddleRelaxReduction` (core, petal-free relaxed pieces with
+  touching caps, blocked relaxed pieces, at saddles only):
+  `ballFilling_three_of_saddleRelaxReduction`.
 * `FCT.Alexander.SaddlePiece`: **the saddle bridge and the components off the vertex**. Both Props
   of the petal induction are monotone in the radius, so Alexander's theorem follows from them at the
   saddle vertices (`AlexanderSaddlePetalReduction`, `ballFilling_three_of_saddlePetalReduction`).
@@ -408,6 +431,16 @@ So far:
   the core holds at every vertex given the rim-stack case (`RimStackFillingZero`,
   `exists_thinPieceCoreAt_of_rimStackFilling`, `AlexanderSaddleRimReduction`,
   `ballFilling_three_of_saddleRimReduction`).
+* `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
+  level, only finitely many components of the slice of `S` accumulate at `p`
+  (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
+  no petal at all (`petals_eq_empty_of_levelCap`), and a spoke of `K` in `S` off the caps is a
+  petal (`petalCount_ne_zero_of_inter_eq`). For a rim stack with an edge not at `p`, this puts `p`
+  on the rim of a cap at its level (`IsRimStack.exists_levelCap`); a rim stack with all edges at
+  `p` is a capped cone (`IsRimStack.exists_isPLBallFilling_of_forall`). So the rim-stack case
+  follows from the rim-cap case (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`),
+  and Alexander's theorem from it on the relaxed line (`AlexanderSaddleRimCapReduction`,
+  `ballFilling_three_of_saddleRimCapReduction`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

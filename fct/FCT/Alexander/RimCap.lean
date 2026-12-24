@@ -1,11 +1,46 @@
 module
 
 public import FCT.Alexander.RimStack
+public import FCT.Alexander.SaddleRelax
 
 /-!
 # Rim stacks end on a level cap
 
-Part of the core of the saddle case of the native Alexander theorem (PLAN §5.2 W3, step 10).
+Part of the core of the saddle case of the native Alexander theorem (PLAN §5.2 W3, step 10;
+Hatcher, *Notes on Basic 3-Manifold Topology*, proof of Theorem 1.1, the saddle picture). The core
+was reduced to the rim-stack case (`RimStackFillingZero`, `FCT.Alexander.RimStack`): a petal-free
+thin piece `S` containing a stack over `[p₀, β]`, capped at the top, whose bottom polygon runs
+through the vertex `p`. This file shows that the bottom of such a stack ends on a cap at the level
+of `p`, and reduces the rim-stack case to that situation.
+
+Work with the first coordinate as height, `p` the only vertex of `K` on its level.
+
+* **Spokes** (`convexHull_inter_level_cases`): a face through `p` meets the level of `p` in `p`
+  or in a segment from `p`; without `p` that is convex.
+* **Finitely many petals** (`finite_petals_of_inter_subset`). The petal count is an `ncard`, so
+  `petalCount = 0` also holds for infinitely many petals. Near `p`, the slice of `S` off `p` and
+  the caps lies on the finitely many spokes. If `S` lies near `p` in `|K|` and one polyhedral
+  cap `E₀`, each spoke near `p` lies in a petal or misses the slice: along the spoke `E₀`
+  contains or misses an initial segment (`eventually_lineMap_mem_or_notMem`), and off `E₀` the
+  spoke lies in `S` or misses it (invariance of domain). A spoke of `K` inside `S` off the caps is
+  a petal (`petalCount_ne_zero_of_inter_eq`).
+* **The vertex is on a level cap** (`IsRimStack.exists_levelCap`). If some edge of the rim stack
+  does not start at `p`, the triangle between an edge at `p` and the next edge has a spoke at
+  `p`. If `p` missed the caps, `S` would agree with `|K|` near `p` and that spoke would be a petal.
+  So `p` lies on a cap `E₀` at its level, on the rim of every chart: the bottom polygon of the
+  stack consists of limits of points of the stack above the level (`IsRimStack.mem_chartRim`).
+  With `E₀` the only cap near `p`, the petal count vanishes only if there is no petal at all
+  (`petals_eq_empty_of_levelCap`).
+* **All edges at `p`** (`IsRimStack.exists_isPLBallFilling_of_forall`): the levels of the stack
+  are homothetic images of the top polygon with centre `p`, so `S` is the cone from `p` over the
+  top cap, and bounds it.
+* **The reduction** (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`): the rim-stack
+  case follows from the rim-cap case, where in addition some edge does not start at `p`, `p` lies
+  on the rim of a cap `E₀` at its level, and there is no petal. On the line of the relaxed caps,
+  Alexander's theorem follows from the rim-cap case and the relaxed pieces at saddles
+  (`AlexanderSaddleRimCapReduction`, `ballFilling_three_of_saddleRimCapReduction`).
+
+Only Mathlib and `TauCeti` are imported (with siblings in `FCT.Alexander`).
 -/
 
 @[expose] public section
@@ -446,6 +481,53 @@ theorem IsRimStack.crossPoint_mem (h : IsRimStack K p b S 𝓔 n E β) {j : ℕ}
 theorem IsRimStack.mem (h : IsRimStack K p b S 𝓔 n E β) : p ∈ S :=
   h.side (stackLevel_subset_stackSide ⟨le_rfl, h.lt_top.le⟩ h.mem_stackLevel)
 
+/-- **Points of a stack level move continuously with the level**: every point of the level-`s`
+polygon of a stack is the value at `s` of a continuous curve through the level-`t` polygons. -/
+theorem exists_continuous_mem_stackLevel {q w : ℕ → Fin 2 → ℝ} (hn : n ≠ 0) {s : ℝ}
+    {y : Fin 3 → ℝ} (hy : y ∈ stackLevel n q w s) : ∃ γ : ℝ → Fin 3 → ℝ, Continuous γ ∧
+      γ s = y ∧ ∀ t, γ t ∈ stackLevel n q w t := by
+  obtain ⟨hy0, hyP⟩ := hy
+  rw [stackPolygon, polygonSet_map_range _ hn] at hyP
+  obtain ⟨i, hi, hyi⟩ := mem_iUnion₂.1 hyP
+  rw [segment_eq_image_lineMap] at hyi
+  obtain ⟨c, hcI, hc⟩ := hyi
+  refine ⟨fun t => (Fin.cons t (AffineMap.lineMap (stackVertex q w t i)
+    (stackVertex q w t (cycSucc n i)) c) : Fin 3 → ℝ), ?_, ?_, fun t => ⟨by simp, ?_⟩⟩
+  · simp only [AffineMap.lineMap_apply_module', stackVertex]
+    fun_prop
+  · show (Fin.cons s _ : Fin 3 → ℝ) = y
+    rw [hc, ← mem_singleton_iff.1 hy0, Fin.cons_self_tail]
+  · rw [Fin.tail_cons, stackPolygon, polygonSet_map_range _ hn]
+    refine mem_iUnion₂.2 ⟨i, hi, ?_⟩
+    rw [segment_eq_image_lineMap]
+    exact ⟨c, hcI, rfl⟩
+
+/-- **The bottom polygon of a rim stack misses the open part of every planar disk of `S` at the
+level of `p`**: its points are limits of points of the stack above the level. -/
+theorem IsRimStack.mem_chartRim (h : IsRimStack K p b S 𝓔 n E β) (hSl : IsLocallyPlanar S)
+    {D : Set (Fin 3 → ℝ)} (Ψ : PLHomeo D (closedDisk 2)) (hDS : D ⊆ S)
+    (hDl : D ⊆ {x | x 0 = p 0}) {y : Fin 3 → ℝ}
+    (hy : y ∈ stackLevel n (crossStackBase E) (crossStackDir E) (p 0)) (hyD : y ∈ D) :
+    y ∈ chartRim Ψ := by
+  by_contra hyr
+  have hE := h.cycle β ⟨h.lt_top, h.top_lt.le⟩
+  obtain ⟨ε, hε, hball⟩ := exists_ball_inter_level_subset (ℓ := heightZero) heightZero_ne_zero Ψ
+    (r := p 0) hDl hyD hyr
+  have hy0 : y 0 = p 0 := hy.1
+  obtain ⟨O', hO', hyO', hSO'⟩ := (isLocallyPlanar_level (p 0)).exists_isOpen_inter_subset hSl
+    isOpen_ball (fun x hx => hDS (hball ⟨hx.2, hx.1⟩))
+    (show y ∈ {x : Fin 3 → ℝ | x 0 = p 0} ∩ ball y ε from ⟨hy0, mem_ball_self hε⟩)
+  obtain ⟨γ, hγc, hγy, hγ⟩ := exists_continuous_mem_stackLevel hE.ne_zero hy
+  have ht : Tendsto γ (𝓝[>] (p 0)) (𝓝 y) := by
+    have := hγc.tendsto (p 0)
+    rw [hγy] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  obtain ⟨t, htO, htI⟩ := ((ht.eventually (hO'.mem_nhds hyO')).and
+    (Ioo_mem_nhdsGT h.lt_top)).exists
+  have hl := hSO' ⟨h.side (stackLevel_subset_stackSide ⟨htI.1.le, htI.2.le⟩ (hγ t)), htO⟩
+  rw [mem_ofPred_eq, apply_zero_of_mem_stackLevel (hγ t)] at hl
+  exact htI.1.ne' hl
+
 /-- **The rim of a rim stack is on a level cap through `p`** (step (a) of the rim-stack case).
 Let `p` be the only vertex of `K` with height in `[a, b]`, and let the rim stack have an edge not
 starting at `p`. If `S` has no petal at `p`, then `p` lies in a cap `E₀` at the level of `p`, on
@@ -517,37 +599,8 @@ theorem IsRimStack.exists_levelCap (h : IsRimStack K p b S 𝓔 n E β) (hKf : K
   have hr : p 0 = r := hEr hpE₀
   have hE₀l : E₀ ⊆ {x | x 0 = p 0} := fun x hx => by
     rw [mem_ofPred_eq, hr]; exact hEr hx
-  refine ⟨E₀, hE₀, hE₀l, hpE₀, fun Ψ => ?_⟩
-  by_contra hprim
-  obtain ⟨ε, hε, hball⟩ := exists_ball_inter_level_subset (ℓ := heightZero) heightZero_ne_zero Ψ
-    (r := p 0) hE₀l hpE₀ hprim
-  obtain ⟨O', hO', hpO', hSO'⟩ := (isLocallyPlanar_level (p 0)).exists_isOpen_inter_subset hSl
-    isOpen_ball (fun x hx => h𝓔.subset E₀ hE₀ (hball ⟨hx.2, hx.1⟩))
-    (show p ∈ {x : Fin 3 → ℝ | x 0 = p 0} ∩ ball p ε from ⟨rfl, mem_ball_self hε⟩)
-  -- the edge at `p` has points of `S` above the level arbitrarily close to `p`
-  have hcont : Continuous fun t : ℝ => crossPoint heightZero t (E i).1 (E i).2 := by
-    have : (fun t : ℝ => crossPoint heightZero t (E i).1 (E i).2) =
-        fun t => crossBase heightZero (E i) + t • crossDir heightZero (E i) :=
-      funext fun t => crossPoint_eq_crossBase_add t (E i)
-    rw [this]
-    exact continuous_const.add (continuous_id.smul continuous_const)
-  have hp0 : crossPoint heightZero (p 0) (E i).1 (E i).2 = p := by
-    rw [crossPoint, hip, heightZero_apply, sub_self, zero_div, AffineMap.lineMap_apply_zero]
-  have ht : Tendsto (fun t : ℝ => crossPoint heightZero t (E i).1 (E i).2) (𝓝[>] (p 0))
-      (𝓝 p) := by
-    have := hcont.tendsto (p 0)
-    rw [hp0] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  obtain ⟨t, htO, htI⟩ := ((ht.eventually (hO'.mem_nhds hpO')).and
-    (Ioo_mem_nhdsGT h.lt_top)).exists
-  have hS' := h.crossPoint_mem hi ⟨htI.1.le, htI.2.le⟩
-  have hl := hSO' ⟨hS', htO⟩
-  have hne : heightZero (E i).1 ≠ heightZero (E i).2 := by
-    have := (hE.isCrossEdge i hi).2.1; have := (hE.isCrossEdge i hi).2.2
-    intro h'; linarith [h.lt_top, h.top_lt]
-  have h0 : (crossPoint heightZero t (E i).1 (E i).2) 0 = t := FCT.Geometry.apply_crossPoint hne
-  rw [mem_ofPred_eq, h0] at hl
-  exact htI.1.ne' hl
+  exact ⟨E₀, hE₀, hE₀l, hpE₀, fun Ψ =>
+    h.mem_chartRim hSl Ψ (h𝓔.subset E₀ hE₀) hE₀l h.mem_stackLevel hpE₀⟩
 
 end RimCap
 
@@ -755,5 +808,41 @@ theorem ballFilling_three_of_rimCapFilling (h : RimCapFillingZero)
   ballFilling_three_of_saddleRimReduction ⟨rimStackFillingZero_of_rimCapFilling h, hstep⟩
 
 end Reduction
+
+/-! ### The bridge to the relaxed saddle reduction -/
+
+section Relax
+
+/-- **The rim-cap reduction at the saddle vertices** (the line of the relaxed caps): the rim-cap
+case, and at every saddle vertex the relaxed petal-free pieces with touching caps and the blocked
+pieces, each for some radius. The level-cap step is not needed. -/
+def AlexanderSaddleRimCapReduction : Prop :=
+  RimCapFillingZero ∧
+    ∀ (K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)), K₀.faces.Finite →
+      Nonempty (PLHomeo K₀.space (diskBoundary 3)) →
+      ∀ (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ), ℓ ≠ 0 → InjOn ℓ K₀.vertices →
+      ∀ p ∈ K₀.vertices, (∃ σ ∈ K₀.faces, p ∈ σ ∧ ∃ v ∈ σ, ℓ v < ℓ p) →
+        (∃ σ ∈ K₀.faces, p ∈ σ ∧ ∃ v ∈ σ, ℓ p < ℓ v) →
+        (∃ δ > 0, PetalThinTouchFreeAt K₀ ℓ p δ) ∧ ∃ δ > 0, PetalThinBlockedAt K₀ ℓ p δ
+
+/-- The rim-cap reduction gives the relaxed saddle reduction: the core comes from the rim-cap case
+(`exists_thinPieceCoreAt_of_rimStackFilling`). -/
+theorem alexanderSaddleRelaxReduction_of_rimCapReduction (h : AlexanderSaddleRimCapReduction) :
+    AlexanderSaddleRelaxReduction := fun K₀ hKf hK₀ ℓ hℓ hinj p hp hlo hhi =>
+  ⟨exists_thinPieceCoreAt_of_rimStackFilling (rimStackFillingZero_of_rimCapFilling h.1) hKf hK₀
+    hℓ hinj hp, h.2 K₀ hKf hK₀ ℓ hℓ hinj p hp hlo hhi⟩
+
+/-- **Alexander's theorem from the rim-cap reduction.** -/
+theorem ballFilling_three_of_saddleRimCapReduction (h : AlexanderSaddleRimCapReduction) :
+    BallFilling 3 :=
+  ballFilling_three_of_saddleRelaxReduction (alexanderSaddleRelaxReduction_of_rimCapReduction h)
+
+/-- The rim-cap reduction is equivalent to Alexander's theorem. -/
+theorem alexanderSaddleRimCapReduction_iff : AlexanderSaddleRimCapReduction ↔ BallFilling 3 :=
+  ⟨ballFilling_three_of_saddleRimCapReduction, fun hB => ⟨rimCapFillingZero_of_ballFilling hB,
+    fun K₀ hKf hK₀ ℓ hℓ hinj p hp hlo hhi =>
+      (alexanderSaddleRelaxReduction_iff.2 hB K₀ hKf hK₀ ℓ hℓ hinj p hp hlo hhi).2⟩⟩
+
+end Relax
 
 end FCT.Geometry

@@ -25,8 +25,11 @@ public import FCT.Alexander.CapInduction
 public import FCT.Alexander.ExtremalPiece
 public import FCT.Alexander.Supply
 public import FCT.Alexander.PetalCount
+public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.RimStack
+public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimCap
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1379,6 +1382,41 @@ example (h : AlexanderPetalReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3
 example (h : AlexanderPetalReduction) : AlexanderThinPieceCase :=
   alexanderThinPieceCase_of_petalReduction h
 
+/-! ### Session 21a: relaxed caps and free compressions at the vertex level -/
+
+/-- **The S1 slice of a triangulated sphere at a vertex is level data**, with the counts of the
+petal induction. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (R : PLHomeo K.space (diskBoundary 3)) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {p : Fin 3 → ℝ}
+    (hpK : p ∈ K.vertices) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ ℓ p) :
+    ∃ L P : Finset (List (Fin 3 → ℝ)), IsVertexLevelData K.space ∅ ℓ p L P ∧
+      levelPieceCount K.space ∅ ℓ p = (L ∪ P).card ∧ petalCount K.space ∅ ℓ p = P.card := by
+  obtain ⟨L, P, hL, hP, hLd, hLP, hPP, hU, -⟩ :=
+    exists_vertex_slice_polygons_of_homeomorph hKf R.homeo ℓ hpK hoff
+  have hD := IsVertexLevelData.of_slice hL hP hLd hLP hPP hU
+  exact ⟨L, P, hD, hD.levelPieceCount_eq, hD.petalCount_eq⟩
+
+/-- A cap family is a relaxed cap family, at any vertex. -/
+example (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (H : Finset ℝ) (S : Set (Fin 3 → ℝ))
+    (𝓔 : Set (Set (Fin 3 → ℝ))) (h : IsCapFamily ℓ H S 𝓔) (p : Fin 3 → ℝ) :
+    IsPetalCapFamily ℓ H p S 𝓔 :=
+  h.isPetalCapFamily p
+
+/-- The relaxed thin-piece statement gives the thin-piece statement. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+    {p : Fin 3 → ℝ} {δ : ℝ} (h : AlexanderPetalThinAt K₀ ℓ p δ) : AlexanderThinPieceAt K₀ ℓ p δ :=
+  alexanderThinPieceAt_of_petalThinAt h
+
+/-- **The cube boundary from the relaxed petal reduction**, through the free compressions, the
+relaxed petal induction and the one-vertex reduction without caps at the vertex level. -/
+example (h : AlexanderPetalBlockedReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_petalBlockedReduction h ⟨PLHomeo.refl _⟩
+
+/-- The relaxed petal reduction is equivalent to Alexander's theorem, and so to the petal reduction
+of session 20a. -/
+example : AlexanderPetalBlockedReduction ↔ AlexanderPetalReduction :=
+  alexanderPetalBlockedReduction_iff.trans alexanderPetalReduction_iff.symm
+
 /-! ### Session 20b: the thin piece at local extrema -/
 
 /-- **The thin piece at the top vertex bounds a ball, unconditionally**: a vertex of highest height
@@ -1476,5 +1514,41 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     (∃ B, IsPLBallFilling 3 S B) ∨ ∃ n E β, IsRimStack K p b S ∅ n E β :=
   exists_isPLBallFilling_or_isRimStack_zero hKf hKS hpI hv φ hSab (IsCapFamily.empty _ ∅ S)
     (fun _ hy => Or.inl (hcov hy)) hxS (Finset.notMem_empty _) hpx
+
+/-- **The cube boundary from the relaxed reduction at the saddle vertices** (session 21a on top of
+21b): the level-cap step is not needed. -/
+example (h : AlexanderSaddleRelaxReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRelaxReduction h ⟨PLHomeo.refl _⟩
+
+/-! ### Session 23b: rim stacks end on a level cap -/
+
+/-- The rim-stack case from the rim-cap case. -/
+example (h : RimCapFillingZero) : RimStackFillingZero := rimStackFillingZero_of_rimCapFilling h
+
+/-- The cube boundary from the rim-cap reduction on the relaxed line. -/
+example (h : AlexanderSaddleRimCapReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRimCapReduction h ⟨PLHomeo.refl _⟩
+
+/-- **Finitely many petals** at a vertex of any triangulated surface, for a sphere lying near the
+vertex in the surface (no cap through the vertex). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} (hpK : p ∈ K.vertices)
+    (hoff : ∀ v ∈ K.vertices, v ≠ p → v 0 ≠ p 0) {S : Set (Fin 3 → ℝ)}
+    (φ : PLHomeo S (diskBoundary 3)) (hSK : S ⊆ K.space) :
+    {C ∈ componentsIn (vertexLevelRest S ∅ heightZero p) | p ∈ closure C}.Finite :=
+  finite_petals_of_inter_subset hKf hKS hpK (ℓ := heightZero) hoff
+    (isLocallyPlanar_of_homeomorph_diskBoundary φ.homeo)
+    φ.isPolyhedralSet_of_diskBoundary.2.isClosed isPolyhedralSet_empty (empty_subset _)
+    isOpen_univ (mem_univ p) (fun _ hx => Or.inl (hSK hx.1)) (fun _ hx => hx.1)
+
+/-- **The surface itself has a petal at a saddle-type vertex**: a vertex with a face through it
+meeting its level elsewhere. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} (hpK : p ∈ K.vertices)
+    (hoff : ∀ v ∈ K.vertices, v ≠ p → v 0 ≠ p 0) {σ : Finset (Fin 3 → ℝ)} (hσ : σ ∈ K.faces)
+    (hpσ : p ∈ σ) {y : Fin 3 → ℝ} (hy : y ∈ convexHull ℝ (σ : Set (Fin 3 → ℝ)))
+    (hyl : y 0 = p 0) (hyp : y ≠ p) : petalCount K.space ∅ heightZero p ≠ 0 :=
+  petalCount_ne_zero_of_inter_eq hKf hKS hpK (ℓ := heightZero) hoff isOpen_univ (mem_univ p)
+    (fun _ hx => hx.1) (fun _ hx => hx.1) (empty_disjoint _) hσ hpσ hy hyl hyp
 
 end FCT.Geometry.AlexanderTests
