@@ -572,14 +572,16 @@ refining mesh (`NMesh.exists_coarsest_nMesh`) and whose sections contain the poi
 0-dimensional fibre cells (`PLSecMesh.exists_secTower_coarsest`, FCT/Coarsening/PLSecMesh.lean,
 gives a source tower with `Ties T T` whose positions determine the labels and refine the strata of
 the coarsest refining mesh; its fibre points are section values, `PLSecMesh.exists_eq_of_isFibPt`,
-which ones depending only on the position, `PLSecMesh.isFibPt_iff_of_pc_eq`); the target
-sections are built level by level.  At level `k` the target sections over the image of a point
-`x` under the stage map `F k` already built are prescribed where the source section over `x` is
-such a point: the corresponding point of the transported coarsest
-mesh (`NMesh.exists_coarsest_nMesh_transport`), piecewise linear by a cylindrical triangulation of
-the target.  The other values are filled in, piecewise linearly and in the order of the source
-sections, by `PLPattern.exists_transfer` (FCT/Coarsening/PLPattern.lean), and the coincidences are
-then tied by `SecTower.ties_of_pattern`.  The essential sections are only defined over parts of the
+which ones depending only on the position, `PLSecMesh.isFibPt_iff_of_pc_eq`, and the loci where a
+section is such a point are finite unions of closed simplices, `PLFibPt.exists_fibSet_eq`,
+FCT/Coarsening/PLFibPt.lean); the target sections are built level by level.  At level `k` the
+target sections over the image of a point `x` under the stage map `F k` already built are
+prescribed where the source section over `x` is such a point: the corresponding point of the
+transported coarsest mesh (`NMesh.exists_coarsest_nMesh_transport`), piecewise linear by a
+cylindrical triangulation of the target.  The other values are filled in, piecewise linearly and
+in the order of the source sections, by `PLPattern.exists_transfer`
+(FCT/Coarsening/PLPattern.lean), and the coincidences are then tied by
+`SecTower.ties_of_pattern`.  The essential sections are only defined over parts of the
 base, which is why they are not extended by hand. -/
 def SectionBridge (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
