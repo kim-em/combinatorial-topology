@@ -11,6 +11,7 @@ public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.Triangulation
 public import FCT.Alexander.Slice
+public import FCT.Alexander.Innermost
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -899,5 +900,38 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     (hU ▸ mem_biUnion hl hx : x ∈ K.space ∩ {x | ℓ x = r}).2
   obtain ⟨-, D, hlD, hD, Ψ, -⟩ := (hL l hl).exists_isPLDisk_of_level hℓ hlev
   exact ⟨D, hlD, hD, ⟨Ψ⟩⟩
+
+/-- The equator of the cube boundary cuts it into two PL disks (cutting lemma). -/
+example : HasDiskCut (diskBoundary 3) (prism {0} (diskBoundary 2)) := by
+  have hsub : prism {0} (diskBoundary 2) ⊆ diskBoundary 3 := fun x hx => by
+    rw [diskBoundary, mem_sphere_zero_iff_norm, norm_eq_max_abs_tail,
+      mem_singleton_iff.1 hx.1, abs_zero, mem_sphere_zero_iff_norm.1 hx.2]
+    norm_num
+  have hq : (Fin.cons 1 0 : Fin 3 → ℝ) ∈ diskBoundary 3 := by
+    rw [diskBoundary, mem_sphere_zero_iff_norm, norm_eq_max_abs_tail]
+    simp
+  exact (PLHomeo.refl _).hasDiskCut (PLHomeo.levelPrism 0 (diskBoundary 2)) hsub hq
+    fun h => by simpa using h.1
+
+/-- The top face and its complement, two PL disks with a common rim, form a PL sphere (gluing
+lemma). -/
+example : Nonempty (PLHomeo (prism {1} (closedDisk 2) ∪ capDomain) (diskBoundary 3)) := by
+  have hrim : chartRim (PLHomeo.levelPrism 1 (closedDisk 2)) = prism {1} (diskBoundary 2) := by
+    ext x
+    exact ⟨fun ⟨h, hr⟩ => ⟨h.1, hr⟩, fun h => ⟨⟨h.1, sphere_subset_closedBall h.2⟩, h.2⟩⟩
+  exact exists_plHomeo_union _ (capChart.trans PLHomeo.scaleThree.symm)
+    (hrim.trans chartRim_capChart.symm) (prism_one_closedDisk_inter_capDomain.trans hrim.symm)
+
+/-- Compression of a triangulated cube boundary along an innermost slice disk at a non-vertex
+level (steps 9–10). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {r : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) (hne : (diskBoundary 3 ∩ {x | ℓ x = r}).Nonempty) :
+    ∃ (E : Set (Fin 3 → ℝ)) (Ψ : PLHomeo E (closedDisk 2)) (D₁ D₂ : Set (Fin 3 → ℝ)),
+      E ⊆ {x | ℓ x = r} ∧ E ∩ diskBoundary 3 = chartRim Ψ ∧ D₁ ∪ D₂ = diskBoundary 3 ∧
+        D₁ ∩ D₂ = chartRim Ψ ∧ Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+          Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) := by
+  have := exists_compression hKf (PLHomeo.ofEq hK) hℓ hoff (hK ▸ hne)
+  rwa [hK] at this
 
 end FCT.Geometry.AlexanderTests
