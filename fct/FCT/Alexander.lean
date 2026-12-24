@@ -80,6 +80,10 @@ public import FCT.Alexander.PetalFlatBox
 public import FCT.Alexander.PetalFlatBoxTests
 public import FCT.Alexander.PetalWalled
 public import FCT.Alexander.PetalWalledTests
+public import FCT.Alexander.WalledEntry
+public import FCT.Alexander.WalledEntryTests
+public import FCT.Alexander.DiskExcision
+public import FCT.Alexander.DiskExcisionTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -548,6 +552,21 @@ So far:
   `K₀.space` and disjoint caps are filled by the induction hypothesis of `PetalNestFlatBoxAt`
   (`IsWalledPieceInput.exists_isPLBallFilling_of_inter_level_eq_empty`). Tests in
   `FCT.Alexander.PetalWalledTests`.
+* `FCT.Alexander.WalledEntry`: **generic flat box charts** (entry step of the walled design for
+  `PetalNestFlatBoxAt`). A flat box chart in which the star of `p` is steeper than the diagonal
+  planes (`IsGenericFlatBoxChart`), so it meets no vertical edge of a box
+  (`IsGenericFlatBoxChart.lt_of_corner`) and its level rays avoid the corners
+  (`IsGenericFlatBoxChart.abs_ne_of_level`); such charts exist for finite complexes of dimension at
+  most two (`exists_isGenericFlatBoxChart`). Tests in `FCT.Alexander.WalledEntryTests`.
+* `FCT.Alexander.DiskExcision`: **disks minus a small box** (entry step of the walled design).
+  Polygon surgery (`IsSimplePolygon.exists_insert`, `IsSimplePolygon.cons_reverse`,
+  `isSimplePolygon_append`, `IsSimplePolygon.eventually_rim`); a planar PL disk minus a small
+  open square at a frontier point is a PL disk filling the frontier off the square and the trace
+  on the square boundary (`PLHomeo.eventually_isPLBallFilling_sdiff_ball`, with
+  `frontier_sdiff_ball`); the same for a cap in a level of `ℝ³` minus a box
+  `e ⁻¹' ball (e p) ρ` of a chart with first coordinate `ℓ` at a rim point
+  (`PLHomeo.eventually_disk_sdiff_box`, via `levelChart`). Tests in
+  `FCT.Alexander.DiskExcisionTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
