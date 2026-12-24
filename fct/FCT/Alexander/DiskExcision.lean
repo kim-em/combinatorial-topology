@@ -1,6 +1,8 @@
 module
 
 public import FCT.Alexander.PetalWalled
+public import FCT.Alexander.BoxSide
+public import FCT.Alexander.BoxWall
 
 /-!
 # Planar disks minus a small square at a rim point
@@ -16,8 +18,9 @@ proves the planar statement that the rest is again a PL disk.
 * **Rim of a polygon near a vertex** (`segment_inter_closedBall_eq`,
   `IsSimplePolygon.eventually_rim`): near a vertex, a simple polygon meets a small square in the
   two edge germs, and cutting them at the square boundary leaves a simple polygon.
-* **Planar excision** (`exists_sphere_polygon`, `inter_sphere_eq_or_eq`, `frontier_sdiff_ball`,
-  `PLHomeo.eventually_isPLBallFilling_sdiff_ball`): for a planar PL disk `B` and a frontier point
+* **Planar excision** (`exists_sphere_polygon`, `inter_sphere_eq_or_eq`,
+  `PLHomeo.eventually_isPLBallFilling_sdiff_ball`, with `frontier_sdiff_ball` of
+  `FCT.Alexander.BoxSide`): for a planar PL disk `B` and a frontier point
   `z`, every small `B \ ball z ρ` (sup norm, so an open square) is a PL disk filling the frontier
   of `B` off the square together with the trace of `B` on the square boundary.
 * **Caps minus a box** (`norm_eq_norm_tail`, `dist_eq_dist_tail`, `levelChart`,
@@ -77,18 +80,6 @@ theorem pathSet_reverse : ∀ l : List E, pathSet l.reverse = pathSet l
     rw [h, pathSet_append_cons, ← List.reverse_cons, pathSet_reverse (q :: l), pathSet_cons_cons,
       pathSet_cons_cons, pathSet_singleton, segment_symm ℝ q p,
       union_eq_left.2 (singleton_subset_iff.2 (left_mem_segment ℝ p q)), union_comm]
-
-/-- The points of a path lie on its set. -/
-theorem mem_pathSet_of_mem : ∀ {l : List E} {x : E}, x ∈ l → x ∈ pathSet l
-  | [_], _, hx => by
-    rw [List.mem_singleton] at hx
-    rw [hx, pathSet_singleton]
-    exact mem_singleton _
-  | p :: q :: l, x, hx => by
-    rw [pathSet_cons_cons]
-    rcases List.mem_cons.1 hx with rfl | hx
-    · exact Or.inl (left_mem_segment ℝ _ _)
-    · exact Or.inr (mem_pathSet_of_mem hx)
 
 omit [AddCommGroup E] [Module ℝ E] in
 /-- A point of a list starts a rotation of it. -/
@@ -617,24 +608,6 @@ theorem inter_sphere_eq_or_eq {B : Set (Fin 2 → ℝ)} (hBc : IsClosed B)
         · exact hseg (Or.inl hqw)
         · exact hseg (Or.inr hqw)
     exact hqf.2 hqi
-
-/-- **The frontier of a closed set minus an open ball.** -/
-theorem frontier_sdiff_ball {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {B : Set E}
-    (hBc : IsClosed B) (z : E) {ρ : ℝ} (hρ : ρ ≠ 0) :
-    frontier (B \ ball z ρ) = (frontier B \ ball z ρ) ∪ (B ∩ sphere z ρ) := by
-  refine Subset.antisymm ?_ ?_
-  · refine (frontier_inter_subset B (ball z ρ)ᶜ).trans ?_
-    rw [isOpen_ball.isClosed_compl.closure_eq, hBc.closure_eq, frontier_compl, frontier_ball z hρ]
-    exact union_subset_union le_rfl le_rfl
-  · have hcl : B \ ball z ρ ⊆ closure (B \ ball z ρ) := subset_closure
-    rintro y (⟨hyf, hyb⟩ | ⟨hyB, hyS⟩)
-    · refine ⟨hcl ⟨hBc.frontier_subset hyf, hyb⟩, fun hyi => hyf.2 ?_⟩
-      exact interior_mono sdiff_subset hyi
-    · refine ⟨hcl ⟨hyB, fun h => (mem_sphere.1 hyS).not_lt (mem_ball.1 h)⟩, fun hyi => ?_⟩
-      have h1 : interior (B \ ball z ρ) ⊆ (closedBall z ρ)ᶜ := by
-        rw [← closure_ball z hρ, ← interior_compl]
-        exact interior_mono (fun x hx => hx.2)
-      exact h1 hyi (sphere_subset_closedBall hyS)
 
 /-- **A planar PL disk minus a small square at a rim point is a PL disk.** For every small
 `ρ > 0`, the set `B \ ball z ρ` fills the PL circle made of the frontier of `B` off the open
