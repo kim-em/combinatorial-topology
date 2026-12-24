@@ -65,6 +65,7 @@ public import FCT.ManifoldDiagram.ClosedRealize
 public import FCT.ManifoldDiagram.ClosedCube
 public import FCT.ManifoldDiagram.CompactExamples
 public import FCT.ManifoldDiagram.CompletionCons
+public import FCT.ManifoldDiagram.CompletionBrace
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -168,6 +169,10 @@ results and their exact scope:
   their completed cones are (`IsCubeCone.isCompactCombConicalAt_completion`); closed normal forms
   of such completions are compact combinatorial manifold diagrams
   (`LSTower.isCompactCombMDiag_closedNF`).
+* **Local braces of completions** (`CompletionBrace`): the retraction of the completion restricts
+  to a labelled coarsening of local braces `Ā^{≤ z} → A^{≤ retr z}`
+  (`LSTower.completionBraceRetr`), fibrewise injective at old levels and collapsing a half-open
+  level at each new end (`Bundle.isHalfOpen_stage_restrict_lft`, `_rgt`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
