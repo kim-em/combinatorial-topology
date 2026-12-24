@@ -52,6 +52,7 @@ public import FCT.ManifoldDiagram.CornerTame
 public import FCT.ManifoldDiagram.CornerBox
 public import FCT.ManifoldDiagram.CornerChart
 public import FCT.ManifoldDiagram.CornerIff
+public import FCT.ManifoldDiagram.RealExamples
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -133,6 +134,13 @@ results and their exact scope:
   closed meshes (`IsClosedNormalizedOf Z f N`), `N.IsCompactCombMDiag ↔ ∀ z,
   CompactFramedConicalAt Z f z`, with MD's compact framed conicality (Defn. 2.1.11) and no added
   hypothesis.
+* **Realized examples** (`RealExamples`): `NMesh.framedConicalAt_realStrat_iff` reads MD
+  Thm. 2.3.3 on the realization (DD arXiv:2112.14700 Thm. 5.4) of a stratified truss, so the
+  realized planar cap and cup with the apex as its own stratum, and the realized torus movie
+  refined by transversal strata, are framed conical everywhere
+  (`Torus.framedConicalAt_real_planar_cap_split`, `Torus.framedConicalAt_real_movie_tstr`), while
+  their Boolean stratifications are not (`Torus.exists_not_framedConicalAt_real_planar_cap`,
+  `Torus.exists_not_framedConicalAt_real_movie`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
