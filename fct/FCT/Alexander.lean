@@ -335,7 +335,8 @@ So far:
   that may touch at one point (`exists_innermost_touching`, `exists_innermost_level_touching`,
   `exists_innermost_vertex_slice_disk`), and the compression of a PL sphere along an innermost disk
   at the vertex level whenever there is a petal, with recombination by union or cancellation
-  (`exists_petal_compression`). Tests (StackTests.lean): the base-case form for every triangulated
+  (`exists_petal_compression`); the vertex slice with the hypotheses of `AlexanderOneVertexCase`
+  (`exists_vertex_slice_polygons_of_capFamily`). Tests (StackTests.lean): the base-case form for every triangulated
   PL sphere, and the compression at a vertex with a mixed triangle.
 * `FCT.Alexander.CapBase`: **the vertex-free base case with caps**. Invariance of domain for
   locally planar sets (`IsLocallyPlanar.exists_isOpen_inter_subset`, `IsLocallyPlanar.eq_of_subset`;

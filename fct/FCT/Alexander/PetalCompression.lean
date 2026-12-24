@@ -3,6 +3,7 @@ module
 public import FCT.Alexander.VertexSliceLocal
 public import FCT.Alexander.Innermost
 public import FCT.Alexander.CompressionSide
+public import FCT.Alexander.CapBase
 
 /-!
 # Petal compressions: compressing a sphere at the level through a vertex
@@ -28,6 +29,10 @@ touch at `p`, so the innermost choice of `FCT.Alexander.Innermost` is redone:
   `IsCompression` (`FCT.Alexander.CompressionSide`), and `S` bounds a ball as soon as both
   pieces do (`IsCompression.exists_isPLBallFilling`, union or cancellation). The compression
   machinery never used that the level is free of vertices.
+
+* **The one-vertex case form** (`exists_vertex_slice_polygons_of_capFamily`): the vertex slice
+  with the hypotheses of `AlexanderOneVertexCase` (`FCT.Alexander.CapInduction`), where `S` lies in
+  `K₀.space` and the caps of a cap family (`IsCapFamily`) at heights off `[c, d]`.
 
 The measure of the petal induction (a count of petals that does not depend on the triangulation)
 is not part of this file.
@@ -274,5 +279,43 @@ theorem exists_petal_compression {S : Set (Fin 3 → ℝ)} (φ : PLHomeo S (disk
   obtain ⟨D₁, D₂, d₁, d₂, hd₁, hd₂, hU, hI, h₁, h₂⟩ := φ.exists_split Ψ hES hqS hqC
   have hc : IsCompression ℓ r S E D₁ D₂ Ψ d₁ d₂ := ⟨hℓ, hE, hES, hd₁, hd₂, hU, hI⟩
   exact ⟨E, Ψ, D₁, D₂, d₁, d₂, hc, hrim, h₁, h₂, hc.exists_isPLBallFilling φ⟩
+
+/-! ### The one-vertex case form of the vertex slice -/
+
+/-- The caps of a cap family lie at the cap heights. -/
+theorem IsCapFamily.sUnion_subset {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} {H : Finset ℝ}
+    {S : Set (Fin 3 → ℝ)} {𝓔 : Set (Set (Fin 3 → ℝ))} (h𝓔 : IsCapFamily ℓ H S 𝓔) :
+    ⋃₀ 𝓔 ⊆ {x | ℓ x ∈ H} := by
+  rintro x ⟨E, hE, hxE⟩
+  obtain ⟨h, hH, hEh⟩ := h𝓔.level E hE
+  have : ℓ x = h := hEh hxE
+  show ℓ x ∈ H
+  rw [this]; exact hH
+
+/-- **The vertex slice with the hypotheses of `AlexanderOneVertexCase`**: `K₀.space` and `S` are
+PL spheres, `S` lies in `K₀.space` and the caps of a cap family at heights off `[c, d] ∋ ℓ p`, and
+`p ∈ S` is the only vertex of `K₀` at its level. -/
+theorem exists_vertex_slice_polygons_of_capFamily
+    {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K₀.faces.Finite)
+    (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3))) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ)
+    (H : Finset ℝ) {c d : ℝ} (hH : ∀ h ∈ H, h ∉ Icc c d) {S : Set (Fin 3 → ℝ)}
+    (hS : Nonempty (PLHomeo S (diskBoundary 3))) {𝓔 : Set (Set (Fin 3 → ℝ))}
+    (h𝓔 : IsCapFamily ℓ H S 𝓔) (hSK : S ⊆ K₀.space ∪ ⋃₀ 𝓔)
+    {p : Fin 3 → ℝ} (hpK : p ∈ K₀.vertices) (hpS : p ∈ S) (hcp : c < ℓ p) (hpd : ℓ p < d)
+    (hoff : ∀ v ∈ K₀.vertices, v ≠ p → ℓ v ≠ ℓ p) :
+    ∃ K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ), K.faces ⊆ K₀.faces ∧ K.faces.Finite ∧
+      p ∈ K.vertices ∧
+      S ∩ {x | c < ℓ x ∧ ℓ x < d} = K.space ∩ {x | c < ℓ x ∧ ℓ x < d} ∧
+      ∃ L P : Finset (List (Fin 3 → ℝ)),
+        (∀ l ∈ L, IsSimplePolygon l ∧ p ∉ polygonSet l) ∧
+        (∀ l ∈ P, IsSimplePolygon l ∧ p ∈ polygonSet l) ∧
+        (L : Set (List (Fin 3 → ℝ))).PairwiseDisjoint polygonSet ∧
+        (∀ l ∈ L, ∀ l' ∈ P, Disjoint (polygonSet l) (polygonSet l')) ∧
+        (∀ l ∈ P, ∀ l' ∈ P, l ≠ l' → polygonSet l ∩ polygonSet l' = {p}) ∧
+        insert p ((⋃ l ∈ L, polygonSet l) ∪ ⋃ l ∈ P, polygonSet l) = S ∩ {x | ℓ x = ℓ p} ∧
+        2 * P.card = {y | y ∈ slicePoints K ℓ (ℓ p) ∧ y ≠ p ∧ ∃ t ∈ K.faces, t.card = 3 ∧
+          p ∈ t ∧ y ∈ convexHull ℝ (t : Set (Fin 3 → ℝ))}.ncard :=
+  exists_vertex_slice_polygons_of_baseCase hKf hK₀ ℓ H hH hS
+    (hSK.trans (union_subset_union_right _ h𝓔.sUnion_subset)) hpK hpS hcp hpd hoff
 
 end FCT.Geometry
