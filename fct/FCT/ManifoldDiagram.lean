@@ -32,6 +32,7 @@ public import FCT.ManifoldDiagram.BoxStar
 public import FCT.ManifoldDiagram.TameCone
 public import FCT.ManifoldDiagram.CellDiagram
 public import FCT.ManifoldDiagram.CapTangle
+public import FCT.ManifoldDiagram.PlainTame
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -45,9 +46,12 @@ results and their exact scope:
   `f` with respect to an *open* refining mesh (`IsNormalizedOf True Z f N`),
   `N.IsCombMDiag ↔ ∀ z, IsTameFramedConicalAt Z f z`, in every dimension `n`.  Tame framed
   conicality (`TameConical`) is MD Defn. 2.1.3 restated with mesh data, the reading of MD
-  Rmk. 2.1.9 used by the proof.  The direction combinatorial ⇒ framed conical also holds for plain
-  framed conicality: `NMesh.framedConicalAt_of_isCombMDiag` (`CellConical`).  Not covered: the
-  closed (compact) case.
+  Rmk. 2.1.9 used by the proof.
+* **MD Rmk. 2.1.9 and Thm. 2.3.3 with plain framed conicality** (`PlainTame`): for posetal `f`
+  with an open refining mesh, `FramedConicalAt Z f z ↔ IsTameFramedConicalAt Z f z`
+  (`NMesh.framedConicalAt_iff_isTameFramedConicalAt`), hence
+  `IsNormalizedOf.isCombMDiag_iff_framedConicalAt`: `N.IsCombMDiag ↔ ∀ z, FramedConicalAt Z f z`
+  under the hypotheses above.  Not covered: the closed (compact) case.
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
