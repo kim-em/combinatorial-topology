@@ -26,6 +26,7 @@ public import FCT.Alexander.ExtremalPiece
 public import FCT.Alexander.Supply
 public import FCT.Alexander.PetalCount
 public import FCT.Alexander.SaddlePiece
+public import FCT.Alexander.RimStack
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1451,5 +1452,29 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.f
     (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ} (hp : p ∈ K₀.vertices) {δ : ℝ} (hδ : 0 < δ)
     (hc : ThinPieceCoreAt K₀ ℓ p δ) : ∃ δ > 0, ThinPiecePetalFreeAt K₀ ℓ p δ :=
   exists_thinPiecePetalFreeAt_of_core hK₀f hK₀ hℓ hinj hp ⟨δ, hδ, hc⟩
+
+/-! ### Session 22b: the tube argument inside the component of the vertex -/
+
+/-- The core of the thin piece at any vertex follows from the rim-stack case. -/
+example (h : RimStackFillingZero) {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)}
+    (hK₀f : K₀.faces.Finite) (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3)))
+    {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ}
+    (hp : p ∈ K₀.vertices) : ∃ δ > 0, ThinPieceCoreAt K₀ ℓ p δ :=
+  exists_thinPieceCoreAt_of_rimStackFilling h hK₀f hK₀ hℓ hinj hp
+
+/-- The cube boundary bounds a ball, from the rim reduction. -/
+example (h : AlexanderSaddleRimReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRimReduction h ⟨PLHomeo.refl _⟩
+
+/-- **The tube argument above a vertex** for any triangulated surface: a sphere with a point
+above the vertex off the cap heights bounds a ball or contains a rim stack. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} {a b : ℝ} (hpI : p 0 ∈ Icc a b)
+    (hv : ∀ v ∈ K.vertices, v ≠ p → v 0 ∉ Icc a b) {S : Set (Fin 3 → ℝ)}
+    (φ : PLHomeo S (diskBoundary 3)) (hSab : ∀ x ∈ S, a < x 0 ∧ x 0 < b) {x : Fin 3 → ℝ}
+    (hxS : x ∈ S) (hpx : p 0 < x 0) (hcov : S ⊆ K.space) :
+    (∃ B, IsPLBallFilling 3 S B) ∨ ∃ n E β, IsRimStack K p b S ∅ n E β :=
+  exists_isPLBallFilling_or_isRimStack_zero hKf hKS hpI hv φ hSab (IsCapFamily.empty _ ∅ S)
+    (fun _ hy => Or.inl (hcov hy)) hxS (Finset.notMem_empty _) hpx
 
 end FCT.Geometry.AlexanderTests

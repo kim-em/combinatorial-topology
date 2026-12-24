@@ -57,6 +57,7 @@ public import FCT.Alexander.Supply
 public import FCT.Alexander.ExtremalPiece
 public import FCT.Alexander.PetalCount
 public import FCT.Alexander.SaddlePiece
+public import FCT.Alexander.RimStack
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -399,6 +400,14 @@ So far:
   the core (`ThinPieceCoreAt`: pieces meeting the level of `p` inside the component of `p` and the
   caps; `exists_thinPiecePetalFreeAt_of_core`, `AlexanderSaddleCoreReduction`,
   `ballFilling_three_of_saddleCoreReduction`).
+* `FCT.Alexander.RimStack`: **the tube argument inside the component of the vertex**. Above `p`,
+  the component of a point in a slab over `p` is a cross cycle that stays one down to the level of
+  `p` (`IsCrossCycle.of_apply_lt`). From a point of `S` above `p` off the cap heights, `S` bounds a
+  ball or contains a rim stack at `p` (`IsRimStack`, `exists_isPLBallFilling_or_isRimStack_zero`):
+  a stack down to the level of `p`, capped at the top, whose bottom polygon runs through `p`. So
+  the core holds at every vertex given the rim-stack case (`RimStackFillingZero`,
+  `exists_thinPieceCoreAt_of_rimStackFilling`, `AlexanderSaddleRimReduction`,
+  `ballFilling_three_of_saddleRimReduction`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
