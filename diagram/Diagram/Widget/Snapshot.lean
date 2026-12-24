@@ -222,6 +222,25 @@ def checkNotEdited (what : String) : RequestM Unit := do
   if ← (← readThe RequestContext).cancelTk.wasCancelledByEdit then
     throw <| .invalidParams (cancelledText what)
 
+register_option diagram.test.holdUntilEdit : Bool := {
+  defValue := false
+  descr := "diagram (tests only): hold the editor's checks of moves and steps until the \
+    document is edited (at most 30 s), so that their cancellation by an edit is deterministic"
+}
+
+/-- With `diagram.test.holdUntilEdit` set where the view's goals were elaborated, wait until the
+request is cancelled by an edit (at most 30 s).  The protocol harness sets it in the document of
+its cancellation check (`widget/test/protocol.mjs`, `cancel`): a check of a step takes a few
+milliseconds, so without the hold the harness's edit can arrive after the answer, and the outcome
+it checks depends on timing.  Off by default; no other document sets it. -/
+def holdUntilEdit (snap : Snapshot) : RequestM Unit := do
+  let some (ci, _) := snap.goals[0]? | return
+  unless diagram.test.holdUntilEdit.get ci.options do return
+  let tk := (← readThe RequestContext).cancelTk
+  for _ in [0:3000] do
+    if ← tk.wasCancelledByEdit then return
+    IO.sleep 10
+
 /-! ## Source stamps -/
 
 /-- The source text up to a position, as a length and a hash (the internal editor's binding of a
