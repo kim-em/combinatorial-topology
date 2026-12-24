@@ -35,7 +35,7 @@ same total spaces, and as cuts the images of the cuts of the pieces.
   `lt_iff_lt_of_isPreconnected`, `sortedAt_eq_of_isPreconnected` (ranks of continuous graphs are
   constant on a preconnected set), `MeshFamily.between_of_height_eq`, `exists_ne_tot_eq` (a
   non-cut sheet meets each fibre twice), `Hom.exists_eq_of_le` (intermediate values along a
-  fibre), `cutPt`, `notMem_imgCuts_of_not_isSing`, `not_between_imgCuts`, `toRefine`,
+  fibre), `cutPoint`, `notMem_imgCuts_of_not_isSing`, `not_between_imgCuts`, `toRefine`,
   `height_refine_of_not_isSing`, `sortedAt_refine_transport`, and the two halves of the
   identification of the strata: **`tot_toRefine_eq`** (the image of a sheet of a piece lies in one
   refined stratum) and **`exists_of_tot_toRefine_eq`** (a refined stratum through such an image lies
@@ -700,16 +700,16 @@ namespace MeshFamily
 variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
 
 /-- The `m`-th cut point of the fibre through `p`. -/
-def cutPt (G : MeshFamily σ) (p : G.total) (m : ℕ) (hm : m < G.ncut (σ p.1.1)) : G.total :=
+def cutPoint (G : MeshFamily σ) (p : G.total) (m : ℕ) (hm : m < G.ncut (σ p.1.1)) : G.total :=
   ⟨(p.1.1, G.cut (σ p.1.1) m p.1.1), G.cut_mem _ hm⟩
 
-lemma tot_cutPt (G : MeshFamily σ) (p : G.total) {m : ℕ} (hm : m < G.ncut (σ p.1.1)) :
-    G.tot (G.cutPt p m hm) = (σ p.1.1, 2 * m + 1) :=
+lemma tot_cutPoint (G : MeshFamily σ) (p : G.total) {m : ℕ} (hm : m < G.ncut (σ p.1.1)) :
+    G.tot (G.cutPoint p m hm) = (σ p.1.1, 2 * m + 1) :=
   G.tot_eq_sing_iff.2 ⟨rfl, hm, rfl⟩
 
-lemma isSing_tot_cutPt (G : MeshFamily σ) (p : G.total) {m : ℕ} (hm : m < G.ncut (σ p.1.1)) :
-    G.IsSing (G.tot (G.cutPt p m hm)) := by
-  rw [tot_cutPt]; exact ⟨m, hm, rfl⟩
+lemma isSing_tot_cutPoint (G : MeshFamily σ) (p : G.total) {m : ℕ} (hm : m < G.ncut (σ p.1.1)) :
+    G.IsSing (G.tot (G.cutPoint p m hm)) := by
+  rw [tot_cutPoint]; exact ⟨m, hm, rfl⟩
 
 /-- A point of a closed family that is not a cut has an even height `2 (m + 1)`. -/
 lemma exists_height_eq_of_not_isSing {G : MeshFamily σ}
@@ -754,10 +754,10 @@ theorem not_between_imgCuts (hF : ∀ i, (F i).IsClosedBundle)
     (hT : IsImgPartition (fun i => (c i).toFun) (fun i => (F i).tot)) {i : ι}
     (p : (F i).total) {m : ℕ} (hm : m + 1 < (F i).ncut (σ i p.1.1)) {z : ℝ}
     (hz : z ∈ imgCuts c ((c i).toFun p).1.1)
-    (h₁ : ((c i).toFun ((F i).cutPt p m (by omega))).1.2 < z)
-    (h₂ : z < ((c i).toFun ((F i).cutPt p (m + 1) hm)).1.2) : False := by
-  set a := (F i).cutPt p m (by omega)
-  set a' := (F i).cutPt p (m + 1) hm
+    (h₁ : ((c i).toFun ((F i).cutPoint p m (by omega))).1.2 < z)
+    (h₂ : z < ((c i).toFun ((F i).cutPoint p (m + 1) hm)).1.2) : False := by
+  set a := (F i).cutPoint p m (by omega)
+  set a' := (F i).cutPoint p (m + 1) hm
   have hcl : (F i).cut (σ i p.1.1) m p.1.1 < (F i).cut (σ i p.1.1) (m + 1) p.1.1 :=
     (F i).cut_lt _ (Nat.lt_succ_self m) hm
   obtain ⟨u, hub, hu₁, hu₂, huz⟩ := Hom.exists_eq_of_le (c i) (a := a) (a' := a') rfl hcl.le
@@ -784,8 +784,8 @@ theorem not_between_imgCuts (hF : ∀ i, (F i).IsClosedBundle)
   rw [huz, (c i).fst, hub', ← (c i).fst]
   exact hz
 
-lemma fst_cutPt {i : ι} (p : (F i).total) {m : ℕ} (hm : m < (F i).ncut (σ i p.1.1)) :
-    ((c i).toFun ((F i).cutPt p m hm)).1.1 = ((c i).toFun p).1.1 := by
+lemma fst_cutPoint {i : ι} (p : (F i).total) {m : ℕ} (hm : m < (F i).ncut (σ i p.1.1)) :
+    ((c i).toFun ((F i).cutPoint p m hm)).1.1 = ((c i).toFun p).1.1 := by
   rw [(c i).fst, (c i).fst]; rfl
 
 end MeshFamily
@@ -845,17 +845,17 @@ theorem height_refine_of_not_isSing {i : ι} {x : (F i).total} {m : ℕ}
     (hm : (F i).height x.1.1 x.1.2 = 2 * (m + 1)) (hmn : m + 1 < (F i).ncut (σ i x.1.1)) {j : ℕ}
     (hj : j < ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1).card)
     (hja : sortedAt ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1) j =
-      ((c i).toFun ((F i).cutPt x m (by omega))).1.2) :
+      ((c i).toFun ((F i).cutPoint x m (by omega))).1.2) :
     j + 1 < ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1).card ∧
       sortedAt ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1) (j + 1) =
-        ((c i).toFun ((F i).cutPt x (m + 1) hmn)).1.2 ∧
+        ((c i).toFun ((F i).cutPoint x (m + 1) hmn)).1.2 ∧
       (refineData c hF' hF hβ hc hρ hT).toFamily.height ((c i).toFun x).1.1
         ((c i).toFun x).1.2 = 2 * (j + 1) := by
   set D := refineData c hF' hF hβ hc hρ hT
   set b := ((c i).toFun x).1.1
   obtain ⟨-, hx₁, hx₂⟩ := between_of_height_eq (hF i).2 x.2 hm
-  set a := (F i).cutPt x m (by omega)
-  set a' := (F i).cutPt x (m + 1) hmn
+  set a := (F i).cutPoint x m (by omega)
+  set a' := (F i).cutPoint x (m + 1) hmn
   have hne : ∀ q : (F i).total, q.1.1 = x.1.1 → q.1.2 ≠ x.1.2 →
       ((c i).toFun q).1.2 ≠ ((c i).toFun x).1.2 := fun q hq hqx h =>
     hqx (congrArg (fun r : (F i).total => r.1.2) (hc i (Subtype.ext (Prod.ext
@@ -865,8 +865,8 @@ theorem height_refine_of_not_isSing {i : ι} {x : (F i).total} {m : ℕ}
   have hxa : ((c i).toFun x).1.2 < ((c i).toFun a').1.2 :=
     lt_of_le_of_ne ((c i).mono x a' rfl hx₂.le) (hne a' rfl hx₂.ne').symm
   have ha'm : ((c i).toFun a').1.2 ∈ D.C b := by
-    have := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPt x hmn)
-    rwa [fst_cutPt] at this
+    have := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPoint x hmn)
+    rwa [fst_cutPoint] at this
   obtain ⟨hj1, hle⟩ := sortedAt_succ_le ha'm hj (by rw [hja]; exact hax.trans hxa)
   have heq : sortedAt (D.C b) (j + 1) = ((c i).toFun a').1.2 := by
     refine le_antisymm hle (not_lt.1 fun hlt => ?_)
@@ -918,18 +918,18 @@ theorem tot_toRefine_eq
     have hm' : (F i).height x'.1.1 x'.1.2 = 2 * (m + 1) := (congrArg Prod.snd ht).trans hm
     have hmn := (between_of_height_eq (hF i).2 x.2 hm).1
     have hmn' := (between_of_height_eq (hF i).2 x'.2 hm').1
-    have hma := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPt x
+    have hma := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPoint x
       (m := m) (by omega))
-    rw [fst_cutPt] at hma
+    rw [fst_cutPoint] at hma
     obtain ⟨j, hj, hja⟩ := exists_sortedAt_eq hma
-    have hjb : sortedAt (D.C ((c i).toFun ((F i).cutPt x m (by omega))).1.1) j =
-        ((c i).toFun ((F i).cutPt x m (by omega))).1.2 := by rw [fst_cutPt]; exact hja
-    have hjc : j < (D.C ((c i).toFun ((F i).cutPt x m (by omega))).1.1).card := by
-      rw [fst_cutPt]; exact hj
+    have hjb : sortedAt (D.C ((c i).toFun ((F i).cutPoint x m (by omega))).1.1) j =
+        ((c i).toFun ((F i).cutPoint x m (by omega))).1.2 := by rw [fst_cutPoint]; exact hja
+    have hjc : j < (D.C ((c i).toFun ((F i).cutPoint x m (by omega))).1.1).card := by
+      rw [fst_cutPoint]; exact hj
     have h' := sortedAt_refine_transport c hF' hF hβ hc hρ hT hpc
-      (p := (F i).cutPt x m (by omega)) (p' := (F i).cutPt x' m (by omega))
-      (by rw [tot_cutPt, tot_cutPt, hσ]) (by rw [fst_cutPt, fst_cutPt]; exact hρb) hjc hjb
-    rw [fst_cutPt] at h'
+      (p := (F i).cutPoint x m (by omega)) (p' := (F i).cutPoint x' m (by omega))
+      (by rw [tot_cutPoint, tot_cutPoint, hσ]) (by rw [fst_cutPoint, fst_cutPoint]; exact hρb) hjc hjb
+    rw [fst_cutPoint] at h'
     have hj' : j < (D.C ((c i).toFun x').1.1).card := by rw [D.card_eq _ _ hρb]; exact hj
     rw [(height_refine_of_not_isSing c hF' hF hβ hc hρ hT hm hmn hj hja).2.2,
       (height_refine_of_not_isSing c hF' hF hβ hc hρ hT hm' hmn' hj' h').2.2]
@@ -966,11 +966,11 @@ theorem exists_of_tot_toRefine_eq
     exact Prod.ext hx'q (hjx.symm.trans this.symm)
   · obtain ⟨m, hm⟩ := exists_height_eq_of_not_isSing (hF i).2 hs
     have hmn := (between_of_height_eq (hF i).2 x'.2 hm).1
-    set a := (F i).cutPt x' m (by omega)
-    set a' := (F i).cutPt x' (m + 1) hmn
-    have hma := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPt x'
+    set a := (F i).cutPoint x' m (by omega)
+    set a' := (F i).cutPoint x' (m + 1) hmn
+    have hma := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPoint x'
       (m := m) (by omega))
-    rw [fst_cutPt] at hma
+    rw [fst_cutPoint] at hma
     obtain ⟨j, hj, hja⟩ := exists_sortedAt_eq hma
     obtain ⟨hj1, heq, hhx⟩ := height_refine_of_not_isSing c hF' hF hβ hc hρ hT hm hmn hj hja
     rw [hx'q] at hj1 heq hhx hja
