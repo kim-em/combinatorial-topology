@@ -64,6 +64,7 @@ public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapPushFun
 public import FCT.Alexander.CapSide
+public import FCT.Alexander.ConeCapRelax
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -453,6 +454,16 @@ So far:
   `isPreconnected_inter_sphere_of_plHomeo`, `isPreconnected_sdiff_of_homeomorph`); the side is the
   same along the cap (`IsPetalThinInput.exists_side`). The push step then reduces to the collar on
   that side (`PetalCapCollarSideAt`, `petalCapPushAt_of_collarSideAt`).
+* `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
+  cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
+  (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
+  (`exists_coneThin_free_step`). Every flat cap at the level of `p` is pushed off the level
+  (`ConeCapPushAt`, the form of `PetalCapPushAt` with cone caps present;
+  `IsConeThinInput.exists_push`), so there is no blocked case and caps never touch
+  (`exists_isPLBallFilling_of_coneThin`, `petalThinBlockedAt_of_coneThin`). Alexander's theorem
+  follows from `ThinPieceCoreAt`, `ConeCapPetalFreeAt` and `ConeCapPushAt` at the saddle vertices
+  (`AlexanderSaddleConeReduction`, `ballFilling_three_of_saddleConeReduction`), without
+  `PetalThinTouchFreeAt` or `PetalThinBlockedAt`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

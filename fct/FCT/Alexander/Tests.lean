@@ -31,6 +31,7 @@ public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapSide
+public import FCT.Alexander.ConeCapRelax
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1645,5 +1646,60 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 �
     {p : Fin 3 → ℝ} {δ : ℝ} (h : PetalCapCollarSideAt K₀ ℓ p δ) :
     PetalCapCollarAt K₀ ℓ p δ ∧ PetalCapPushAt K₀ ℓ p δ :=
   ⟨petalCapCollarAt_of_collarSideAt hℓ h, petalCapPushAt_of_collarSideAt hℓ h⟩
+
+/-! ### Session 24d: cone caps in the relaxed petal induction -/
+
+/-- The square minus its centre is preconnected, and the centre is in its closure. -/
+example : IsPreconnected (closedDisk 2 \ {0}) ∧ (0 : Fin 2 → ℝ) ∈ closure (closedDisk 2 \ {0}) :=
+  ⟨isPreconnected_closedDisk_two_sdiff 0,
+    closedDisk_two_subset_closure_sdiff 0 (Metric.mem_closedBall_self zero_le_one)⟩
+
+/-- **A PL disk on one side of two closed sets meeting on it in one point**: the square and the
+closed half-planes `x₀ + x₁ ≥ -2`, `x₀ + x₁ ≤ -2`, which meet on it in the corner `(-1, -1)`. -/
+example : closedDisk 2 ⊆ {x : Fin 2 → ℝ | -2 ≤ x 0 + x 1} ∨
+    closedDisk 2 ⊆ {x : Fin 2 → ℝ | x 0 + x 1 ≤ -2} := by
+  refine (PLHomeo.refl (closedDisk 2)).subset_or_subset_of_puncture_closedDisk
+    (isClosed_le continuous_const ((continuous_apply 0).add (continuous_apply 1)))
+    (isClosed_le ((continuous_apply 0).add (continuous_apply 1)) continuous_const) ?_
+    (q := ![-1, -1]) ?_
+  · intro x _
+    rcases le_total (-2) (x 0 + x 1) with h | h
+    · exact Or.inl h
+    · exact Or.inr h
+  · rintro x ⟨hx, h₁, h₂⟩
+    change -2 ≤ x 0 + x 1 at h₁
+    change x 0 + x 1 ≤ -2 at h₂
+    have hx' : ‖x‖ ≤ 1 := mem_closedBall_zero_iff.1 hx
+    have h0 : -1 ≤ x 0 := by
+      have := norm_le_pi_norm x 0; rw [Real.norm_eq_abs] at this
+      linarith [neg_abs_le (x 0)]
+    have h1 : -1 ≤ x 1 := by
+      have := norm_le_pi_norm x 1; rw [Real.norm_eq_abs] at this
+      linarith [neg_abs_le (x 1)]
+    ext i
+    fin_cases i <;> simp <;> linarith
+
+/-- A relaxed thin piece is a thin piece with no cone caps, and back. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+    {p : Fin 3 → ℝ} {δ : ℝ} {H : Finset ℝ} {a b c d : ℝ} {S : Set (Fin 3 → ℝ)}
+    {𝓔 : Set (Set (Fin 3 → ℝ))} (hI : IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔) :
+    IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔 :=
+  hI.isConeThinInput.isPetalThinInput
+
+/-- **Every relaxed thin piece with level data bounds a ball** from the cone-cap Props, and the
+blocked Prop and the push step of 22a follow. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p : Fin 3 → ℝ} {δ : ℝ} (hf : ThinPiecePetalFreeAt K₀ ℓ p δ)
+    (hc : ConeCapPetalFreeAt K₀ ℓ p δ) (hpush : ConeCapPushAt K₀ ℓ p δ) :
+    PetalThinBlockedAt K₀ ℓ p δ ∧ PetalCapPushAt K₀ ℓ p δ :=
+  ⟨petalThinBlockedAt_of_coneThin hℓ (coneThinFreeAt_of_petalFree_of_coneFree hf hc) hpush,
+    petalCapPushAt_of_coneCapPushAt hpush⟩
+
+/-- **Alexander's theorem from the cone-cap reduction at the saddle vertices.** -/
+example (h : AlexanderSaddleConeReduction) : BallFilling 3 :=
+  ballFilling_three_of_saddleConeReduction h
+
+example (h : AlexanderSaddleConeCollarReduction) : BallFilling 3 :=
+  ballFilling_three_of_saddleConeCollarReduction h
 
 end FCT.Geometry.AlexanderTests
