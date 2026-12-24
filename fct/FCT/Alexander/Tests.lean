@@ -30,6 +30,7 @@ public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
+public import FCT.Alexander.CapSide
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1589,5 +1590,60 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     (∃ B, IsPLBallFilling 3 S B) ∨ ∃ n E β, IsRimStack K p b S ∅ n E β :=
   exists_isPLBallFilling_or_isRimStack_zero hKf hKS hpI hv φ hSab (IsCapFamily.empty _ ∅ S)
     (fun _ hy => Or.inl (hcov hy)) hxS (Finset.notMem_empty _) hpx
+
+/-! ### Session 23a: the thickness, the height and the side of the cone push -/
+
+/-- The square boundary minus a point is preconnected (a circle minus a compact preconnected
+set). -/
+example (w : Fin 2 → ℝ) : IsPreconnected (diskBoundary 2 \ {w}) := by
+  have h := isPreconnected_sdiff_of_homeomorph (Homeomorph.refl (diskBoundary 2))
+    (inter_subset_left (s := diskBoundary 2) (t := {w}))
+    ((Set.finite_singleton w).subset inter_subset_right).isCompact
+    (Set.Subsingleton.isPreconnected (subsingleton_singleton.anti inter_subset_right))
+  rwa [Set.sdiff_self_inter] at h
+
+/-- **The functions of the cone push for a flat square cap** with nothing else around: the height
+is positive on the cap off the apex. -/
+example : ∃ g φ : (Fin 3 → ℝ) → ℝ, TauCeti.IsPLOn g univ ∧ TauCeti.IsPLOn φ univ ∧
+    (∀ y, g y ≤ 1) ∧ ∀ x ∈ {x : Fin 3 → ℝ | x 0 = 0 ∧ ‖x‖ ≤ 1}, x ≠ 0 →
+      0 < φ (pushProj (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0)
+        (Pi.single 0 1) x) := by
+  set E : Set (Fin 3 → ℝ) := {x | x 0 = 0 ∧ ‖x‖ ≤ 1}
+  have hcl : IsClosed E := by
+    have := (isClosed_eq (continuous_apply (0 : Fin 3)) (continuous_const (y := (0 : ℝ)))).inter
+      (isClosed_le (continuous_norm (E := Fin 3 → ℝ)) (continuous_const (y := (1 : ℝ))))
+    exact this
+  have hEc : IsCompact E := (isCompact_closedBall (0 : Fin 3 → ℝ) 1).of_isClosed_subset hcl
+    fun x hx => mem_closedBall_zero_iff.2 hx.2
+  have hcone : IsLocalCone E 0 1 := fun w _ t ht htw hw => by
+    rw [zero_add] at hw ⊢
+    refine ⟨?_, htw⟩
+    change t * w 0 = 0
+    rw [hw.1, mul_zero]
+  obtain ⟨g, φ, hg, hφ, hgε, hpos, -⟩ := exists_capPush_functions
+    (ℓ := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (v := Pi.single 0 1)
+    (p := 0) (F := ∅) hEc isClosed_empty (fun x hx => by
+      change x 0 = (0 : Fin 3 → ℝ) 0
+      exact hx.1) (by simp) one_pos hcone
+    (fun _ _ _ _ _ h => absurd h (notMem_empty _)) one_pos
+  exact ⟨g, φ, hg, hφ, hgε, hpos⟩
+
+/-- **The sphere leaves a flat cap at the level of the vertex on one side**, the same along the
+cap. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p : Fin 3 → ℝ} {δ : ℝ} {H : Finset ℝ} {a b c d : ℝ} {S : Set (Fin 3 → ℝ)}
+    {𝓔 : Set (Set (Fin 3 → ℝ))} {L P : Finset (List (Fin 3 → ℝ))}
+    (hI : IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔)
+    (hD : IsVertexLevelData S (levelCaps 𝓔 ℓ p) ℓ p L P) {E : Set (Fin 3 → ℝ)} (hE : E ∈ 𝓔)
+    (hEl : E ⊆ {x | ℓ x = ℓ p}) :
+    ∃ ℓ' : (Fin 3 → ℝ) →L[ℝ] ℝ, (ℓ' = ℓ ∨ ℓ' = -ℓ) ∧
+      ∀ q ∈ E, q ≠ p → ∀ᶠ x in nhds q, x ∈ S → x ∉ E → ℓ' p < ℓ' x :=
+  hI.exists_side hℓ hD hE hEl
+
+/-- **The push step from the collar step on the side of the cap**, and from the collar step. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p : Fin 3 → ℝ} {δ : ℝ} (h : PetalCapCollarSideAt K₀ ℓ p δ) :
+    PetalCapCollarAt K₀ ℓ p δ ∧ PetalCapPushAt K₀ ℓ p δ :=
+  ⟨petalCapCollarAt_of_collarSideAt hℓ h, petalCapPushAt_of_collarSideAt hℓ h⟩
 
 end FCT.Geometry.AlexanderTests

@@ -62,6 +62,8 @@ public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
+public import FCT.Alexander.CapPushFun
+public import FCT.Alexander.CapSide
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -438,6 +440,19 @@ So far:
   the core holds at every vertex given the rim-stack case (`RimStackFillingZero`,
   `exists_thinPieceCoreAt_of_rimStackFilling`, `AlexanderSaddleRimReduction`,
   `ballFilling_three_of_saddleRimReduction`).
+* `FCT.Alexander.CapPushFun`: **the thickness and the height of the cone push**. For a compact
+  set `E` in the level of `p` and a closed set `F` meeting it in at most `p`, both local cones at
+  `p`, PL functions `g` (a cone near `p`) and `φ` (sector bumps near `p`, ball bumps away from
+  it) with the push conditions on `E` and on `F` (`exists_capPush_functions`). So `PetalCapPushAt`
+  follows from a statement about the collar alone (`PetalCapCollarAt`,
+  `petalCapPushAt_of_collarAt`).
+* `FCT.Alexander.CapSide`: **the side on which the sphere leaves a flat cap**. Near each point
+  `q ≠ p` of a flat cap at the level of `p`, the sphere meets the level only in the cap
+  (`IsPetalThinInput.eventually_cap`) and leaves it on one side (`IsPetalThinInput.eventually_side`:
+  the link of the sphere is a circle, the link of the cap a preconnected part of it,
+  `isPreconnected_inter_sphere_of_plHomeo`, `isPreconnected_sdiff_of_homeomorph`); the side is the
+  same along the cap (`IsPetalThinInput.exists_side`). The push step then reduces to the collar on
+  that side (`PetalCapCollarSideAt`, `petalCapPushAt_of_collarSideAt`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

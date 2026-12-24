@@ -17,8 +17,8 @@ so the named step `PetalCapPushAt` reduces to a statement about the collar alone
   up to radius `ρ`: positive at `q + t • u` (`‖u‖ = 1`, `0 < t < ρ`) exactly when `‖u - c‖ < s`.
   `pushMaxList` is the maximum of `0` and a list of functions.
 * **`exists_capPush_functions`**: let `E` be compact in the level `ℓ = ℓ p`, `F` closed with
-  `E ∩ F ⊆ {p}`, both local cones at `p`. Then for every `ε > 0` and every direction `v` there are PL
-  `g ≤ ε` and `φ` with `φ > 0` on `E \ {p}`, `φ ≤ 0` at `p`, `2 φ ≤ g` on `E`, and, at every
+  `E ∩ F ⊆ {p}`, both local cones at `p`. Then for every `ε > 0` and every direction `v` there are
+  PL `g ≤ ε` and `φ` with `φ > 0` on `E \ {p}`, `φ ≤ 0` at `p`, `2 φ ≤ g` on `E`, and, at every
   point `x` of `F`, `φ ≤ 0` or `g ≤ |ℓ x - ℓ p|` (all evaluated at `pushProj ℓ v x`). Take
   `g = min ε' (κ ‖y - q‖)` and `φ = min (g / 2) ψ`, where `ψ` is a maximum of sector bumps covering
   the directions of `E` at `p` and of ball bumps covering `E` away from `p`. The directions of `E`
@@ -205,9 +205,9 @@ theorem pushProj_sub_pushProj (x y : Fin n → ℝ) :
   abel
 
 /-- **The thickness and the height of a cone push.** Let `E` be compact in the level `ℓ = ℓ p`,
-`F` closed with `E ∩ F ⊆ {p}`, and both local cones at `p`. For every `ε > 0` and every `v` there are
-PL functions `g ≤ ε` and `φ` with `φ > 0` on `E \ {p}`, `φ ≤ 0` at `p`, `2 φ ≤ g` on `E`, and at
-every point `x` of `F` either `φ ≤ 0` or `g ≤ |ℓ x - ℓ p|`, all evaluated at `pushProj ℓ v x`. -/
+`F` closed with `E ∩ F ⊆ {p}`, and both local cones at `p`. For every `ε > 0` and every `v` there
+are PL functions `g ≤ ε` and `φ` with `φ > 0` on `E \ {p}`, `φ ≤ 0` at `p`, `2 φ ≤ g` on `E`, and
+at every point `x` of `F` either `φ ≤ 0` or `g ≤ |ℓ x - ℓ p|`, all evaluated at `pushProj ℓ v x`. -/
 theorem exists_capPush_functions {E F : Set (Fin n → ℝ)} {ρ₀ ε : ℝ} (hE : IsCompact E)
     (hF : IsClosed F) (hEl : E ⊆ {x | ℓ x = ℓ p}) (hEF : E ∩ F ⊆ {p}) (hρ₀ : 0 < ρ₀)
     (hEc : IsLocalCone E p ρ₀) (hFc : IsLocalCone F p ρ₀) (hε : 0 < ε) :
@@ -278,15 +278,16 @@ theorem exists_capPush_functions {E F : Set (Fin n → ℝ)} {ρ₀ ε : ℝ} (h
     · obtain ⟨c, -, rfl⟩ := List.mem_map.1 hf
       exact isPLOn_coneBump _ _ _ _ _
   have hmemF : ∀ c ∈ tF, farBump (pushProj ℓ v c) (d' / 2) ∈ lst := fun c hc =>
-    List.mem_append_left _ (List.mem_map.2 ⟨c, Finset.mem_toList.2 ((Set.Finite.mem_toFinset _).2 hc),
-      rfl⟩)
+    List.mem_append_left _
+      (List.mem_map.2 ⟨c, Finset.mem_toList.2 ((Set.Finite.mem_toFinset _).2 hc), rfl⟩)
   have hmemE : ∀ c ∈ tE, coneBump q ρ c (d / 2) ∈ lst := fun c hc =>
-    List.mem_append_right _ (List.mem_map.2 ⟨c, Finset.mem_toList.2 ((Set.Finite.mem_toFinset _).2 hc),
-      rfl⟩)
+    List.mem_append_right _
+      (List.mem_map.2 ⟨c, Finset.mem_toList.2 ((Set.Finite.mem_toFinset _).2 hc), rfl⟩)
   have hsubE : ∀ x ∈ E, pushProj ℓ v x - q = x - p := fun x hx => by
     rw [pushProj_sub_pushProj, show ℓ x = ℓ p from hEl hx, sub_self, zero_smul, sub_zero]
   refine ⟨g, φ, hgPL, ((hgPL.const_mul (1 / 2)).congr fun y _ => by ring).min hψPL,
-    fun y => (min_le_left _ _).trans (min_le_left _ _), fun x hx hxp => ?_, ?_, fun x _ => ?_, fun x hx => ?_⟩
+    fun y => (min_le_left _ _).trans (min_le_left _ _), fun x hx hxp => ?_, ?_, fun x _ => ?_,
+    fun x hx => ?_⟩
   · -- positivity on `E \ {p}`
     set y := pushProj ℓ v x
     have hyq : y - q = x - p := hsubE x hx
@@ -375,7 +376,9 @@ theorem exists_capPush_functions {E F : Set (Fin n → ℝ)} {ρ₀ ε : ℝ} (h
         rw [sub_neg_eq_add, norm_neg] at this
         linarith
       have hzpos : 0 < ‖x - p‖ := by nlinarith
-      have hxp : x ≠ p := fun h' => by rw [h', sub_self, norm_zero] at hzpos; exact lt_irrefl _ hzpos
+      have hxp : x ≠ p := fun h' => by
+        rw [h', sub_self, norm_zero] at hzpos
+        exact lt_irrefl _ hzpos
       have hxρ : ‖x - p‖ < ρ₀ := by
         have : N + η * N < ρ₀ := by nlinarith
         linarith

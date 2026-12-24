@@ -15,6 +15,23 @@ sphere leaves `E` on one side of the level only, and that side is the same for a
   `isPreconnected_sdiff_of_homeomorph`): a closed circle minus a compact preconnected subset is
   preconnected (the subset is an arc of the square loop `squareLoop '' [a, b]` once the base point
   is moved off it, `exists_eq_image_squareLoop_Icc`).
+* **Planar disks in surfaces** (`chartRim_subset_closure_sdiff`,
+  `eventually_mem_of_notMem_chartRim`): for a PL disk `E` in a plane inside a locally planar `S`,
+  the rim of `E` is in the closure of `S \ E`, and off the rim `S` is `E` nearby (invariance of
+  domain, `IsLocallyPlanarAt.exists_open_inter_subset`, with the plane locally planar).
+* **Links of PL disks are preconnected** (`isPreconnected_inter_sphere_of_plHomeo`): within a
+  local-cone radius, `E ∩ sphere q δ` is the radial image of a punctured neighbourhood of `q` in
+  `E`; the chart carries it to a punctured neighbourhood of a point of the square, which is the
+  fold (`squareFold`) of a punctured ball.
+* **The slice near a cap point** (`IsPetalThinInput.eventually_cap`): near `q ∈ E \ {p}`, `S`
+  lies in `E ∪ |K₀|` and meets the level only in `E`.
+* **The side** (`IsPetalThinInput.eventually_side`, **`IsPetalThinInput.exists_side`**): the link
+  of `S` at `q` is a PL circle (`PLHomeo.eventually_link_plHomeo`), the link of `E` is a compact
+  preconnected part of it and all of it on the level, so the rest of the link is preconnected and
+  on one side; `S` is the cone over its link near `q`. On the rim minus `p` (preconnected) the side
+  is read off the closures of the two open sides, so it is constant.
+* **`PetalCapCollarSideAt`** (part (b), the collar on the side, a named Prop) and
+  **`petalCapPushAt_of_collarSideAt`**: with `FCT.Alexander.CapPushFun`, `PetalCapPushAt` follows.
 
 Only Mathlib and `TauCeti` are imported (with siblings in `FCT.Alexander`).
 -/
@@ -86,8 +103,10 @@ theorem isPreconnected_diskBoundary_sdiff {β : Set (Fin 2 → ℝ)} (hβ : β �
   rw [diskBoundary_sdiff_image_squareLoop_Icc ha hab hb]
   refine IsPreconnected.union (squareLoop 0) (mem_image_of_mem _ ⟨le_rfl, ha⟩)
     ⟨8, ⟨by linarith, le_rfl⟩, by rw [squareLoop_eight, squareLoop_zero]⟩
-    (isPreconnected_Ico.image _ (continuousOn_squareLoop.mono fun t ht => ⟨ht.1, by linarith [ht.2]⟩))
-    (isPreconnected_Ioc.image _ (continuousOn_squareLoop.mono fun t ht => ⟨by linarith [ht.1], ht.2⟩))
+    (isPreconnected_Ico.image _
+      (continuousOn_squareLoop.mono fun t ht => ⟨ht.1, by linarith [ht.2]⟩))
+    (isPreconnected_Ioc.image _
+      (continuousOn_squareLoop.mono fun t ht => ⟨by linarith [ht.1], ht.2⟩))
 
 /-- **A circle minus a compact preconnected subset is preconnected.** -/
 theorem isPreconnected_sdiff_of_homeomorph {X : Type*} [TopologicalSpace X] {P α : Set X}
@@ -167,7 +186,7 @@ theorem notMem_chartRim_of_ball_inter_level_subset (hℓ : ℓ ≠ 0) {E : Set (
   set U : Set {y : Fin 3 → ℝ | ℓ y = r} := Subtype.val ⁻¹' ball x ε
   have hU : IsOpen U := isOpen_ball.preimage continuous_subtypeVal
   have hW : IsOpen (Subtype.val '' (P.homeo '' U)) :=
-    isOpen_univ.isOpenMap_subtype_val _ (P.homeo.isOpenMap _ hU)
+    isOpen_univ.isOpenMap_subtypeVal _ (P.homeo.isOpenMap _ hU)
   have hWsub : Subtype.val '' (P.homeo '' U) ⊆ P.imageSet E := by
     rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
     exact (P.mem_imageSet E y).2 (hball ⟨hy, y.2⟩)
@@ -209,7 +228,8 @@ theorem eventually_mem_of_notMem_chartRim (hℓ : ℓ ≠ 0) (hS : IsLocallyPlan
     (hqE : q ∈ E) (hq : q ∉ chartRim Ψ) : ∀ᶠ x in 𝓝 q, x ∈ S → x ∈ E := by
   obtain ⟨ε, hε, hball⟩ := exists_ball_inter_level_subset hℓ Ψ hE hqE hq
   have hEq : IsLocallyPlanarAt E q := by
-    refine IsLocallyPlanarAt.congr (isLocallyPlanar_setOf_apply_eq hℓ r q (hE hqE)) isOpen_ball (mem_ball_self hε) ?_
+    refine IsLocallyPlanarAt.congr (isLocallyPlanar_setOf_apply_eq hℓ r q (hE hqE)) isOpen_ball
+      (mem_ball_self hε) ?_
     ext x
     exact ⟨fun ⟨hxl, hxb⟩ => ⟨hball ⟨hxb, hxl⟩, hxb⟩, fun ⟨hxE, hxb⟩ => ⟨hE hxE, hxb⟩⟩
   obtain ⟨O, hO, hqO, hOE⟩ :=
@@ -331,8 +351,8 @@ theorem isPreconnected_closedDisk_inter_closedBall_sdiff {z : Fin 2 → ℝ} (hz
     apply Subset.antisymm
     · rintro _ ⟨w, ⟨hw, hwz⟩, rfl⟩
       have hwr : ‖w - z‖ ≤ r := by rwa [mem_closedBall, dist_eq_norm] at hw
-      refine ⟨⟨mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => ?_), ?_⟩,
-        ?_⟩
+      refine ⟨⟨mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => ?_),
+        ?_⟩, ?_⟩
       · have hi : |w i - z i| ≤ r := by
           have := norm_le_pi_norm (w - z) i
           rw [Pi.sub_apply, Real.norm_eq_abs] at this
@@ -394,7 +414,7 @@ theorem isPreconnected_inter_sphere_of_plHomeo {E : Set (Fin 3 → ℝ)} (Ψ : P
     by_cases h : |(z : Fin 2 → ℝ) i| = 1
     · exact Or.inl h
     · right
-      have hmi : m i = 1 - |(z : Fin 2 → ℝ) i| := by simp only [m, h, if_false]
+      have hmi : m i = 1 - |(z : Fin 2 → ℝ) i| := by simp only [m, h, ite_false]
       have hmin : min (m 0) (m 1) ≤ m i := by
         fin_cases i
         · exact min_le_left _ _
@@ -585,7 +605,7 @@ theorem isPreconnected_chartRim_sdiff_singleton {E : Set (Fin 3 → ℝ)}
   have h := isPreconnected_sdiff_of_homeomorph R.homeo (inter_subset_left (s := chartRim Ψ)
     (t := {p})) ((Set.finite_singleton p).subset inter_subset_right).isCompact
     (Set.Subsingleton.isPreconnected (subsingleton_singleton.anti inter_subset_right))
-  rwa [Set.diff_self_inter] at h
+  rwa [Set.sdiff_self_inter] at h
 
 /-- **The sphere leaves a flat cap on one side.** For a flat cap `E` at the level of `p` of a
 relaxed thin piece with level data, there is `ℓ' ∈ {ℓ, -ℓ}` such that near every point `q ≠ p` of
