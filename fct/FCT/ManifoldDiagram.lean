@@ -49,6 +49,7 @@ public import FCT.ManifoldDiagram.CompactConverse
 public import FCT.ManifoldDiagram.CornerNormal
 public import FCT.ManifoldDiagram.CornerModel
 public import FCT.ManifoldDiagram.CornerTame
+public import FCT.ManifoldDiagram.CornerBox
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -119,8 +120,10 @@ results and their exact scope:
   with closed corner ends sent to fibre ends), shrinks charts to corner points, and makes them
   radial and increasing (`CompactFramedConicalAt.exists_incrRadialChart`), so the iff holds given
   that increasing radial corner charts are tame
-  (`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_radialCornerTame`).  Missing: that step
-  (closed box stars and the descent of the chart to refining meshes).
+  (`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_radialCornerTame`).  `CornerBox` builds
+  closed box stars: closed shrunk-star submeshes whose open ends are given continuous bounds
+  (**`NMesh.exists_cboxStar`**).  Missing: the descent of the chart to refining meshes through
+  such a box star (the chart bounds, the push along the chart, the tame link).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
