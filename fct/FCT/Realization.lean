@@ -61,6 +61,7 @@ public import FCT.Realization.HomCrsMixed
 public import FCT.Realization.HomDegStrict
 public import FCT.Realization.HomStraight
 public import FCT.Realization.HomStraightOpen
+public import FCT.Realization.HomRigidMixed
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/
