@@ -38,6 +38,7 @@ public import FCT.Alexander.Stack
 public import FCT.Alexander.StackTests
 public import FCT.Alexander.SlabStack
 public import FCT.Alexander.VertexCone
+public import FCT.Alexander.VertexSlice
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -250,6 +251,16 @@ So far:
   filling of that polygon, bounds the cone ball (`exists_isPLBallFilling_cone_of_max`,
   `exists_isPLBallFilling_cone_of_max'`, `exists_isPLBallFilling_cone_of_min`). Test
   (StackTests.lean): the top cap of a triangulated PL sphere is a cone.
+* `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
+  model). At a level containing exactly one vertex `p` of a finite complex with locally planar
+  space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
+  polygons through `p` any two of which meet exactly in `p`
+  (`IsLocallyPlanar.exists_vertex_slice_polygons`, `exists_vertex_slice_polygons_of_homeomorph`);
+  twice the number of petals is the number of slice points other than `p` on triangles at `p`.
+  The petals are found by graph theory on the slice graph with `p` deleted
+  (`deleteGraph`, `ncard_adj_inter_supp_eq_two`, `attachGraph`, `isCycles_attachGraph`,
+  `exists_isSimplePolygon_of_isCycles`), not from a link order. Test (StackTests.lean): the
+  level through a local maximum has no petals.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
