@@ -10,6 +10,7 @@ public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.Triangulation
+public import FCT.Alexander.Slice
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -866,5 +867,37 @@ theorem house_isPLBallFilling :
 example : ∃ K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ), K.faces.Finite ∧
     K.space = diskBoundary 3 ∧ ∃ ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ, InjOn ℓ K.vertices :=
   (PLHomeo.refl (diskBoundary 3)).exists_triangulation_injOn
+
+/-- The tetrahedral sphere is locally planar (step 9). -/
+example : IsLocallyPlanar (frontier tetra) :=
+  isLocallyPlanar_of_homeomorph_diskBoundary tetra_exists_plHomeo.some.homeo
+
+/-- Every triangulation of the cube boundary is a surface: each edge lies in exactly two
+triangles (step 9). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) {a b : Fin 3 → ℝ} (hab : a ≠ b)
+    (he : ({a, b} : Finset (Fin 3 → ℝ)) ∈ K.faces) :
+    ∃ c d : Fin 3 → ℝ, c ≠ a ∧ c ≠ b ∧ d ≠ a ∧ d ≠ b ∧ c ≠ d ∧
+      ({a, b, c} : Finset (Fin 3 → ℝ)) ∈ K.faces ∧ ({a, b, d} : Finset (Fin 3 → ℝ)) ∈ K.faces ∧
+      ∀ s ∈ K.faces, ({a, b} : Finset (Fin 3 → ℝ)) ⊆ s →
+        s = {a, b} ∨ s = {a, b, c} ∨ s = {a, b, d} :=
+  (hK ▸ isLocallyPlanar_diskBoundary_three).edge_faces (by norm_num) hKf hab he
+
+/-- Slices of a triangulated cube boundary at non-vertex levels are disjoint simple polygons, each
+bounding a planar PL disk (step 9). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {r : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) :
+    ∃ L : Finset (List (Fin 3 → ℝ)), (∀ l ∈ L, IsSimplePolygon l ∧
+        ∃ D, polygonSet l ⊆ D ∧ D ⊆ {x | ℓ x = r} ∧ Nonempty (PLHomeo D (closedDisk 2))) ∧
+      (L : Set (List (Fin 3 → ℝ))).PairwiseDisjoint polygonSet ∧
+      ⋃ l ∈ L, polygonSet l = diskBoundary 3 ∩ {x | ℓ x = r} := by
+  obtain ⟨L, hL, hdisj, hU⟩ :=
+    exists_slice_polygons_of_homeomorph hKf (Homeomorph.setCongr hK) ℓ hoff
+  refine ⟨L, fun l hl => ⟨hL l hl, ?_⟩, hdisj, hK ▸ hU⟩
+  have hlev : polygonSet l ⊆ {x | ℓ x = r} := fun x hx =>
+    (hU ▸ mem_biUnion hl hx : x ∈ K.space ∩ {x | ℓ x = r}).2
+  obtain ⟨-, D, hlD, hD, Ψ, -⟩ := (hL l hl).exists_isPLDisk_of_level hℓ hlev
+  exact ⟨D, hlD, hD, ⟨Ψ⟩⟩
 
 end FCT.Geometry.AlexanderTests

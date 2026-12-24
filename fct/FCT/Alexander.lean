@@ -20,9 +20,11 @@ public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
 public import FCT.Alexander.SimplePolygon
+public import FCT.Alexander.Slice
 public import FCT.Alexander.SphereDisk
 public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.StarMove
+public import FCT.Alexander.SurfaceEdge
 public import FCT.Alexander.Tests
 public import FCT.Alexander.Triangulation
 
@@ -145,6 +147,20 @@ So far:
   (`IsPolyhedralSet.exists_simplicialComplex`) and finite sets have generic linear heights
   (`exists_injOn_of_finite`), so every PL sphere is a finite complex with a height injective on
   its vertices (`PLHomeo.exists_triangulation_injOn`).
+* `FCT.Alexander.SurfaceEdge`: locally planar sets (`IsLocallyPlanar`: planar charts given by
+  ambient formulas), among them every set homeomorphic to the cube boundary of `ℝ³`
+  (`isLocallyPlanar_of_homeomorph_diskBoundary`, through the cap chart); by invariance of domain,
+  **every edge of a finite complex with locally planar space lies in exactly two triangles and in
+  no other face** (`IsLocallyPlanar.edge_faces`), and faces have at most three vertices
+  (`IsLocallyPlanar.card_le_three`).
+* `FCT.Alexander.Slice`: **slices at non-vertex levels**. A triangle meets a level in a segment
+  between crossing points or not at all (`slice_triangle_lonely`, `slice_face_triangle`); the
+  crossing points form a graph of degree two (`sliceGraph`, `sliceGraph_isCycles`) whose edges
+  meet only in common ends (`segment_inter_segment_subset`), so the slice of a locally planar
+  finite complex is a finite disjoint union of simple polygons
+  (`IsLocallyPlanar.exists_slice_polygons`, `exists_slice_polygons_of_homeomorph`). Planar simple
+  polygons of `ℝ³` are PL circles bounding planar PL disks
+  (`IsSimplePolygon.exists_isPLDisk_of_level`, via `exists_affineEquiv_level`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -159,7 +175,9 @@ So far:
   (`level_square_exists_disk`); the two cubes glued along the seam by `IsPLBallFilling.union`
   (`cubes_union_isPLBallFilling`); the cone over the seam (`seam_cone_isPLBallFilling`) and the
   lower cube with a pyramid roof (`house_isPLBallFilling`); the cube boundary triangulated with a
-  generic height.
+  generic height; the tetrahedral sphere locally planar; edges of triangulations of the cube
+  boundary in exactly two triangles; slices of such triangulations as disjoint simple polygons
+  bounding planar disks.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
