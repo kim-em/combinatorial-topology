@@ -245,10 +245,10 @@ theorem isPLOn_sphereLift (x : Fin 3 → ℝ) (s : Set (Fin 3 → ℝ)) :
   · exact (isPLOn_apply j s).congr fun y _ => by simp [sphereLift]
 
 /-- The projection `ℝ⁴ → ℝ³` forgetting the first coordinate, as an affine map. -/
-noncomputable def tailAffine : (Fin 4 → ℝ) →ᵃ[ℝ] (Fin 3 → ℝ) :=
+noncomputable def liftTailAffine : (Fin 4 → ℝ) →ᵃ[ℝ] (Fin 3 → ℝ) :=
   (LinearMap.funLeft ℝ ℝ (Fin.succ : Fin 3 → Fin 4)).toAffineMap
 
-theorem tailAffine_apply (w : Fin 4 → ℝ) : tailAffine w = Fin.tail w := rfl
+theorem liftTailAffine_apply (w : Fin 4 → ℝ) : liftTailAffine w = Fin.tail w := rfl
 
 /-! ### The trace polygons -/
 
@@ -358,16 +358,16 @@ theorem IsLocallyPlanar.eventually_link {S : Set (Fin 3 → ℝ)} (hS : IsLocall
       rwa [huniq l' hl' l hl] at hw
     · exact fun hw => ⟨l, hl, hw⟩
   -- project back to `ℝ³`
-  have hinj : InjOn tailAffine (polygonSet l) := by
+  have hinj : InjOn liftTailAffine (polygonSet l) := by
     intro w hw w' hw' h
     rw [← hLl, hLU] at hw hw'
     obtain ⟨y, -, rfl⟩ := hw
     obtain ⟨y', -, rfl⟩ := hw'
-    rw [tailAffine_apply, tailAffine_apply, tail_sphereLift, tail_sphereLift] at h
+    rw [liftTailAffine_apply, liftTailAffine_apply, tail_sphereLift, tail_sphereLift] at h
     rw [h]
-  refine ⟨l.map tailAffine, (hL l hl).map_of_injOn tailAffine hinj, ?_⟩
+  refine ⟨l.map liftTailAffine, (hL l hl).map_of_injOn liftTailAffine hinj, ?_⟩
   rw [polygonSet_map, ← hLl, hLU, image_image]
-  simp only [tailAffine_apply, tail_sphereLift, image_id']
+  simp only [liftTailAffine_apply, tail_sphereLift, image_id']
 
 /-- **Links of locally planar polyhedral sets are PL circles**, and the set is the cone over its
 link near `x`. -/

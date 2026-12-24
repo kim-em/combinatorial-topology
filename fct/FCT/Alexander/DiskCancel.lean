@@ -127,7 +127,7 @@ theorem lensRegion_congr {φ φ' : (Fin 2 → ℝ) → ℝ} (h : ∀ y ∈ close
   · rintro ⟨h₁, h₂, h₃⟩; exact ⟨h₁, by rw [← h _ h₁]; exact h₂, h₃⟩
   · rintro ⟨h₁, h₂, h₃⟩; exact ⟨h₁, by rw [h _ h₁]; exact h₂, h₃⟩
 
-theorem isConvexPolyhedron_closedBall (c : Fin 2 → ℝ) {R : ℝ} (hR : 0 < R) :
+theorem isConvexPolyhedron_closedBall_two (c : Fin 2 → ℝ) {R : ℝ} (hR : 0 < R) :
     TauCeti.IsConvexPolyhedron (closedBall c R) := by
   set A : (Fin 2 → ℝ) →ᴬ[ℝ] (Fin 2 → ℝ) :=
     (R⁻¹ • ContinuousLinearMap.id ℝ (Fin 2 → ℝ)).toContinuousAffineMap.comp
@@ -189,7 +189,7 @@ theorem exists_plHomeo_of_localCollars (hB : Nonempty (PLHomeo (M ∪ W) (closed
     have hr0 : 0 < r := by linarith [hρ y.1 y.2]
     set K := closedDisk 2 ∩ closedBall y.1 (2 * r) with hK
     set L := closure (closedDisk 2 \ K) with hL
-    have hKp : IsPolyhedralSet K := hDp.inter (isConvexPolyhedron_closedBall _ (by linarith))
+    have hKp : IsPolyhedralSet K := hDp.inter (isConvexPolyhedron_closedBall_two _ (by linarith))
     have hKc : IsCompact K := hD.inter_right isClosed_closedBall
     have hKD : K ⊆ closedDisk 2 := inter_subset_left
     have hKb : K ⊆ ball y.1 (ρ y.1 y.2) := fun z hz => by
