@@ -206,10 +206,12 @@ def slice (ζ : Z) : CutPair P where
     obtain ⟨B, hB⟩ := D.bdd_g z hz j hj ζ
     exact ⟨B, hB.self_of_nhds⟩
   f_lt := D.f_lt ζ
-  g_lt := D.g_lt ζ
+  g_mono z hz _ _ hij hj x hx := (D.g_lt ζ z hz hij hj x hx).le
   land := D.land ζ
   land_zero := D.land_zero ζ
   land_last := D.land_last ζ
+
+lemma slice_gStrict (ζ : Z) : (D.slice ζ).GStrict := D.g_lt ζ
 
 /-- The points of the total parameter space over a set of `|Δ P|`. -/
 def Ov (Z : Type*) (S : Set (OrdReal P)) : Set ((Z × OrdReal P) × ℝ) := {q | q.1.2 ∈ S}
@@ -473,7 +475,7 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
   have hc : Continuous fun q : (Z × OrdReal P) × ℝ ↦ q.1.2 := continuous_snd.comp continuous_fst
   by_cases hdeg : (D.slice q₀.1.1).g z j q₀.1.2 = (D.slice q₀.1.1).g z (j + 1) q₀.1.2
   · -- a collapsing interval: the term tends to `0`
-    have hfdeg := ((D.slice q₀.1.1).f_eq_iff_g_eq hz hj hq₀ hA).2 hdeg
+    have hfdeg := ((D.slice q₀.1.1).f_eq_iff_g_eq (D.slice_gStrict _) hz hj hq₀ hA).2 hdeg
     have htgt : (D.slice q₀.1.1).G q₀.1.2 (max ((D.slice q₀.1.1).f z j q₀.1.2)
         (min q₀.2 ((D.slice q₀.1.1).f z (j + 1) q₀.1.2))) - (D.slice q₀.1.1).g z j q₀.1.2 = 0 := by
       rw [← hfdeg, max_eq_left (min_le_right _ _),
@@ -500,7 +502,8 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
     exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
   · have hgpos := lt_of_le_of_ne hgle hdeg
     have hfpos : (D.slice q₀.1.1).f z j q₀.1.2 < (D.slice q₀.1.1).f z (j + 1) q₀.1.2 :=
-      lt_of_le_of_ne hfle fun he ↦ hdeg (((D.slice q₀.1.1).f_eq_iff_g_eq hz hj hq₀ hA).1 he)
+      lt_of_le_of_ne hfle fun he ↦
+        hdeg (((D.slice q₀.1.1).f_eq_iff_g_eq (D.slice_gStrict _) hz hj hq₀ hA).1 he)
     have hw₀ := CutPair.radProj'_of_mem_Ioi h
     have h1 : coords q₀.1.2 z < 1 := by rw [h0]; exact zero_lt_one
     have hc0 : (D.slice q₀.1.1).cw z q₀.1.2 = 0 := by rw [CutPair.cw, h0, zero_div]
