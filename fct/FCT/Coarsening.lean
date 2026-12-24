@@ -25,6 +25,8 @@ public import FCT.Coarsening.ClassifyGap
 public import FCT.Coarsening.UnibranchStages
 public import FCT.Coarsening.ClassifyAll
 public import FCT.Coarsening.ClassifyPL
+public import FCT.Coarsening.PLTransfer
+public import FCT.Coarsening.HauptOne
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
 arXiv:2112.14700, §5.1). -/

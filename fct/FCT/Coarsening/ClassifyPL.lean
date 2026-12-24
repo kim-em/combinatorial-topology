@@ -336,7 +336,12 @@ What a proof needs, following DD's proof of Cor 5.6:
    compactified realization.  `CrsMshGenAuxW` is the topological version; its stage maps use the
    Tietze interpolation `Interp.weakInterp` and are not piecewise linear;
 3. the composite through the classifying mesh of the common coarsest truss (Thm 5.27 with
-   `NMesh.exists_coarsest_nMesh`). -/
+   `NMesh.exists_coarsest_nMesh`).
+
+For `n = 1` it is proved directly, without meshes, as `NMesh.flatFramedHauptvermutung_one`
+(FCT/Coarsening/HauptOne.lean).  The piecewise linearity of simplexwise linear maps between
+injective linear realizations, needed in steps 1 and 2, is
+`AbstractSimplicialComplex.exists_homeomorph_isPLOn` (FCT/Coarsening/PLTransfer.lean). -/
 def FlatFramedHauptvermutung (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
     (g : W (Fin.last n) → I),
