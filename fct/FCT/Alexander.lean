@@ -44,6 +44,7 @@ public import FCT.Alexander.PolygonExtend
 public import FCT.Alexander.Stack
 public import FCT.Alexander.StackTests
 public import FCT.Alexander.SlabStack
+public import FCT.Alexander.VertexCone
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -284,6 +285,17 @@ So far:
   (`exists_stack_of_slab`) and, capped by planar fillings of its end slices, bounds a PL ball
   (`exists_isPLBallFilling_slab`). Tests (StackTests.lean): both statements for every triangulation
   of the cube boundary.
+
+* `FCT.Alexander.VertexCone`: **local extrema of the height are cones** (the extremum vertex model).
+  If every neighbour of a vertex `p` lies below the level `c < ℓ p` and no vertex height lies in
+  `[c, ℓ p)` apart from `p`, the component of `K.space ∩ {c ≤ ℓ ≤ d}` containing `p` (for any
+  `d ≥ ℓ p`) is the part of the star of `p` above `c` (`connectedComponentIn_slab_eq_starAbove`),
+  the cone from `p` over its slice (`starAbove_eq_convexJoin`). For a locally planar space the slice
+  is preconnected (`isPreconnected_starSlice`, by radial projection from `p` in a planar chart) and
+  hence one simple polygon (`exists_isSimplePolygon_starSlice`); in `ℝ³` the cap, closed by a planar
+  filling of that polygon, bounds the cone ball (`exists_isPLBallFilling_cone_of_max`,
+  `exists_isPLBallFilling_cone_of_max'`, `exists_isPLBallFilling_cone_of_min`). Test
+  (StackTests.lean): the top cap of a triangulated PL sphere is a cone.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
