@@ -74,6 +74,8 @@ public import FCT.Alexander.PetalNest
 public import FCT.Alexander.PetalNestTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
+public import FCT.Alexander.CapCollar
+public import FCT.Alexander.CapCollarDisk
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -532,6 +534,27 @@ So far:
   `rimDiskFillingZero_of_stackRunThinFilling`), and Alexander's theorem from it on the relaxed
   line (`AlexanderSaddleStackRunReduction`, `ballFilling_three_of_saddleStackRunReduction`).
   Tests: `FCT.Alexander.RimRunTests`.
+* `FCT.Alexander.CapCollar`: **the collar of a flat cap from a cutting circle**. A PL circle `C` of
+  the sphere cutting off a closed region `W ⊇ E` (thin, on the side of the cap, meeting the level
+  only in `E`, a neighbourhood of `E` off `C`) gives the collar as the side of `C` containing `E`
+  (`exists_disk_of_cuttingCircle`, by the planar Schoenflies theorem on the sphere). The region is
+  built from a triangulation of the sphere with `p` as a vertex
+  (`IsPolyhedralSet.exists_simplicialComplex_vertex`): the cap and the parts below the level
+  `ℓ' p + η` of the simplices meeting `E \ {p}` (`capCollarRegion`, with all the properties but
+  one). So `PetalCapPushAt` follows from the named Prop `PetalCapFrontierCircleAt` (the frontier of
+  that region in the sphere is a PL circle for small `η`), through `PetalCapCircleSideAt`
+  (`petalCapPushAt_of_frontierCircleAt`). The generic form `CapCollarCircleAt` (any sphere with
+  the local properties used, avoiding finitely many cone caps) gives the collar with cone caps too
+  (`exists_capCollar_of_capCollarCircleAt`).
+* `FCT.Alexander.CapCollarDisk`: **the collar of a flat cap, unconditionally**
+  (`capCollarCircleAt`, hence `petalCapCollarSideAt` and `petalCapPushAt`). The cutting circle is
+  read off in a chart of the complementary disk `D` of the cap (`E ∪ D = S`, `E ∩ D` the rim;
+  `PLHomeo.exists_sphere_complement_disk`) sending `p` to a corner of the square: the bad part of
+  `D` (far above the level, the closures of the points below it and of the points at it off the
+  rim, and the cone caps) is polyhedral and meets the rim at most in `p`, so it lies, apart from
+  the corner, inside a convex wedge polygon of the square touching the boundary only at the corner
+  (`exists_squareWedge`). The circle is the preimage of the frontier of the polygon. The
+  triangulation route (`PetalCapFrontierCircleAt`) is not needed.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
