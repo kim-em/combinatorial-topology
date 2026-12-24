@@ -41,6 +41,9 @@ public import FCT.ManifoldDiagram.CornerFramed
 public import FCT.ManifoldDiagram.CornerMesh
 public import FCT.ManifoldDiagram.CornerCone
 public import FCT.ManifoldDiagram.CornerRebase
+public import FCT.ManifoldDiagram.ClosedStar
+public import FCT.ManifoldDiagram.ClosedStarTower
+public import FCT.ManifoldDiagram.ClosedStarMesh
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -81,12 +84,13 @@ results and their exact scope:
   Corner star charts (`NMesh.HasCornerStarChart`) give compact framed conicality
   (`compactFramedConicalAt_of_hasCornerStarChart`), as do charts with labels only refining the
   diagram (`NMesh.HasRefinedCornerStarChart`, `CornerRebase`).  Direction "combinatorial ⇒
-  framed" modulo star meshes (`CornerRebase`):
-  `IsClosedNormalizedOf.compactFramedConicalAt_of_hasStarMesh` proves `∀ w,
-  CompactFramedConicalAt Z f w` from `N.IsCompactCombMDiag`, under the explicit hypothesis that
-  closed bundle meshes have star meshes at every point (`NMesh.HasStarMesh`).  That hypothesis is
-  proved for open meshes (`hasStarMesh_of_isOpenTower`) but not for closed ones, and the converse
-  direction is missing.
+  framed" (`CornerRebase`, `ClosedStarMesh`): **`IsClosedNormalizedOf.compactFramedConicalAt`**
+  proves `∀ w, CompactFramedConicalAt Z f w` from `N.IsCompactCombMDiag`, for `N` a normalized
+  stratified truss of `f` with respect to closed meshes, with no added hypothesis.  Its star meshes
+  (`NMesh.HasStarMesh`) are the closed shrunk-star submeshes (`ClosedStar`, `ClosedStarTower`:
+  the band of the open star of a sheet of a closed family is closed below or above uniformly over
+  the base star, exactly when the sheet is the lowest or highest one;
+  `hasStarMesh_of_isClosedTower`).  The converse direction is missing.
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
