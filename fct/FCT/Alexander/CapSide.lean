@@ -568,4 +568,92 @@ theorem IsPetalThinInput.eventually_side (hI : IsPetalThinInput K₀ ℓ p δ H 
 
 end LocalSide
 
+/-! ### The side along the whole cap -/
+
+section Side
+
+variable {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+  {p : Fin 3 → ℝ} {δ : ℝ} {H : Finset ℝ} {a b c d : ℝ} {S : Set (Fin 3 → ℝ)}
+  {𝓔 : Set (Set (Fin 3 → ℝ))} {L P : Finset (List (Fin 3 → ℝ))}
+
+/-- The rim of a PL disk minus a point is preconnected. -/
+theorem isPreconnected_chartRim_sdiff_singleton {E : Set (Fin 3 → ℝ)}
+    (Ψ : PLHomeo E (closedDisk 2)) (p : Fin 3 → ℝ) : IsPreconnected (chartRim Ψ \ {p}) := by
+  have hsub : diskBoundary 2 ⊆ closedDisk 2 := sphere_subset_closedBall
+  let R : PLHomeo (chartRim Ψ) (diskBoundary 2) :=
+    Ψ.restrictIff (chartRim_subset Ψ) hsub fun x => (mem_chartRim_iff Ψ x).symm
+  have h := isPreconnected_sdiff_of_homeomorph R.homeo (inter_subset_left (s := chartRim Ψ)
+    (t := {p})) ((Set.finite_singleton p).subset inter_subset_right).isCompact
+    (Set.Subsingleton.isPreconnected (subsingleton_singleton.anti inter_subset_right))
+  rwa [Set.diff_self_inter] at h
+
+/-- **The sphere leaves a flat cap on one side.** For a flat cap `E` at the level of `p` of a
+relaxed thin piece with level data, there is `ℓ' ∈ {ℓ, -ℓ}` such that near every point `q ≠ p` of
+`E`, the points of `S` off `E` lie strictly above the level for `ℓ'`. The side is constant on the
+rim minus `p`, which is preconnected; off the rim, `S` is `E` near `q`. -/
+theorem IsPetalThinInput.exists_side (hℓ : ℓ ≠ 0) (hI : IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔)
+    (hD : IsVertexLevelData S (levelCaps 𝓔 ℓ p) ℓ p L P) {E : Set (Fin 3 → ℝ)} (hE : E ∈ 𝓔)
+    (hEl : E ⊆ {x | ℓ x = ℓ p}) :
+    ∃ ℓ' : (Fin 3 → ℝ) →L[ℝ] ℝ, (ℓ' = ℓ ∨ ℓ' = -ℓ) ∧
+      ∀ q ∈ E, q ≠ p → ∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ' p < ℓ' x := by
+  obtain ⟨φS⟩ := hI.sphere
+  obtain ⟨Ψ⟩ := hI.caps.disk E hE
+  have hES : E ⊆ S := hI.caps.subset E hE
+  have hSlp : IsLocallyPlanar S := isLocallyPlanar_of_homeomorph_diskBoundary φS.homeo
+  set Up := closure (S ∩ {x | ℓ p < ℓ x})
+  set Dn := closure (S ∩ {x | ℓ x < ℓ p})
+  have hnotE : ∀ x, ℓ x ≠ ℓ p → x ∉ E := fun x h hx => h (hEl hx)
+  have hcl := chartRim_subset_closure_sdiff hℓ hSlp Ψ hEl hES
+  -- on the rim, the side is read off the closures
+  have hside : ∀ q ∈ chartRim Ψ, ∀ (u : Set (Fin 3 → ℝ)),
+      ∀ v : Set (Fin 3 → ℝ), (∀ x ∈ v, x ∉ E) → Disjoint u v →
+      (∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → x ∈ u) → q ∈ closure (S ∩ u) ∧ q ∉ closure (S ∩ v) := by
+    intro q hq u v hv huv h
+    obtain ⟨W, hW, hWu⟩ := h.exists_mem
+    refine ⟨mem_closure_iff_nhds.2 fun t ht => ?_, fun hqv => ?_⟩
+    · obtain ⟨y, ⟨hyt, hyW⟩, hyS, hyE⟩ := mem_closure_iff_nhds.1 (hcl hq) _ (inter_mem ht hW)
+      exact ⟨y, hyt, hyS, hWu y hyW hyS hyE⟩
+    · obtain ⟨y, hyW, hyS, hyv⟩ := mem_closure_iff_nhds.1 hqv W hW
+      exact Set.disjoint_left.1 huv (hWu y hyW hyS (hv y hyv)) hyv
+  have hdisj : Disjoint {x : Fin 3 → ℝ | ℓ p < ℓ x} {x | ℓ x < ℓ p} :=
+    Set.disjoint_left.2 fun y (h₁ : ℓ p < ℓ y) (h₂ : ℓ y < ℓ p) => lt_asymm h₁ h₂
+  have hupv : ∀ x ∈ {x : Fin 3 → ℝ | ℓ x < ℓ p}, x ∉ E := fun x hx => hnotE x (ne_of_lt hx)
+  have hdnv : ∀ x ∈ {x : Fin 3 → ℝ | ℓ p < ℓ x}, x ∉ E := fun x hx => hnotE x (ne_of_gt hx)
+  have hrim : ∀ q ∈ chartRim Ψ \ {p}, ((∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ p < ℓ x) ∧ q ∈ Up ∧
+      q ∉ Dn) ∨ ((∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ x < ℓ p) ∧ q ∈ Dn ∧ q ∉ Up) := by
+    rintro q ⟨hq, hqp⟩
+    rcases hI.eventually_side hD hE hEl (chartRim_subset Ψ hq) hqp with h | h
+    · exact Or.inl ⟨h, hside q hq _ _ hupv hdisj h⟩
+    · exact Or.inr ⟨h, hside q hq _ _ hdnv hdisj.symm h⟩
+  have hR := isPreconnected_chartRim_sdiff_singleton Ψ p
+  rcases isPreconnected_iff_subset_of_disjoint_closed.1 hR Up Dn isClosed_closure isClosed_closure
+      (fun q hq => by
+        rcases hrim q hq with ⟨-, h, -⟩ | ⟨-, h, -⟩
+        · exact Or.inl h
+        · exact Or.inr h)
+      (eq_empty_of_forall_notMem fun q ⟨hq, hqU, hqD⟩ => by
+        rcases hrim q hq with ⟨-, -, h⟩ | ⟨-, -, h⟩
+        · exact h hqD
+        · exact h hqU) with hU | hDn
+  · refine ⟨ℓ, Or.inl rfl, fun q hqE hqp => ?_⟩
+    by_cases hq : q ∈ chartRim Ψ
+    · rcases hrim q ⟨hq, hqp⟩ with ⟨h, -⟩ | ⟨-, -, h⟩
+      · exact h
+      · exact absurd (hU ⟨hq, hqp⟩) h
+    · filter_upwards [eventually_mem_of_notMem_chartRim hℓ hSlp Ψ hEl hES hqE hq] with x hx hxS
+        hxE using absurd (hx hxS) hxE
+  · refine ⟨-ℓ, Or.inr rfl, fun q hqE hqp => ?_⟩
+    have key : ∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ x < ℓ p := by
+      by_cases hq : q ∈ chartRim Ψ
+      · rcases hrim q ⟨hq, hqp⟩ with ⟨-, -, h⟩ | ⟨h, -⟩
+        · exact absurd (hDn ⟨hq, hqp⟩) h
+        · exact h
+      · filter_upwards [eventually_mem_of_notMem_chartRim hℓ hSlp Ψ hEl hES hqE hq] with x hx hxS
+          hxE using absurd (hx hxS) hxE
+    filter_upwards [key] with x hx hxS hxE
+    change -ℓ p < -ℓ x
+    linarith [hx hxS hxE]
+
+end Side
+
 end FCT.Geometry
