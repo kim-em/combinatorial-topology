@@ -5,6 +5,7 @@ public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.StarMove
 public import FCT.Alexander.Prism
 public import FCT.Alexander.Ear
+public import FCT.Alexander.MarkedArc
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -50,6 +51,14 @@ balls glued along a marked disk.
   `(0, 2)`, `(2, 0)` (reflex at `(0, 1)`) has a clean ear at `(-2, 0)`; cutting it off leaves a
   triangle, so the dart is PL-standard and filled unconditionally (`dart_isPLStandard`,
   `dart_exists_isPLBallFilling`), by the ear induction's two moves.
+* **PL circles** (step 5). Polygon extraction applied to the identity chart presents the square
+  boundary as a simple polygon (`diskBoundary_two_exists_isSimplePolygon`); the image of the square
+  boundary under any ambient bi-PL automorphism of the plane, for instance a star move, bounds a
+  PL disk (`plAuto_image_diskBoundary_isPLStandard`, `plAuto_image_diskBoundary_exists_filling`,
+  instances of `BallFilling 2`).
+* **A marked arc** (relative step 5). The square has a filling chart carrying the arc
+  `squareLoop '' [0, 4]` (right and top sides) exactly onto the right side
+  (`square_marked_arc`).
 -/
 
 public noncomputable section
@@ -635,5 +644,40 @@ theorem dart_isPLStandard : IsPLStandard 2 (polygonSet dart) := by
 /-- The dart is filled. -/
 theorem dart_exists_isPLBallFilling : ∃ B, IsPLBallFilling 2 (polygonSet dart) B :=
   dart_isPLStandard.exists_isPLBallFilling
+
+/-! ### PL circles and marked arcs -/
+
+/-- Polygon extraction for the identity chart: the square boundary is a simple polygon. -/
+theorem diskBoundary_two_exists_isSimplePolygon :
+    ∃ l, IsSimplePolygon l ∧ polygonSet l = diskBoundary 2 :=
+  (PLHomeo.refl _).exists_isSimplePolygon
+
+/-- The image of the square boundary under an ambient bi-PL automorphism of the plane is
+PL-standard. -/
+theorem plAuto_image_diskBoundary_isPLStandard (h : PLAuto (Fin 2 → ℝ)) :
+    IsPLStandard 2 (h '' diskBoundary 2) :=
+  (h.restrict rfl).symm.isPLStandard
+
+/-- The image of the square boundary under an ambient bi-PL automorphism of the plane bounds a
+PL disk (an instance of `BallFilling 2`). -/
+theorem plAuto_image_diskBoundary_exists_filling (h : PLAuto (Fin 2 → ℝ)) :
+    ∃ B, IsPLBallFilling 2 (h '' diskBoundary 2) B :=
+  ballFilling_two ⟨(h.restrict rfl).symm⟩
+
+/-- **A marked arc on the square.** A filling chart of the square carries the arc
+`squareLoop '' [0, 4]` (the right and the top side) exactly onto the right side. -/
+theorem square_marked_arc :
+    ∃ B, frontier B = diskBoundary 2 ∧ ∃ Φ : PLHomeo B (closedDisk 2),
+      (∀ x : B, (Φ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔ (x : Fin 2 → ℝ) ∈ diskBoundary 2) ∧
+      ∀ x : B, (Φ.homeo x : Fin 2 → ℝ) ∈ {y : Fin 2 → ℝ | y 0 = 1 ∧ |y 1| ≤ 1} ↔
+        (x : Fin 2 → ℝ) ∈ squareLoop '' Icc 0 4 := by
+  obtain ⟨B, hB, Φ, hΦ, harc⟩ :=
+    (PLHomeo.refl (diskBoundary 2)).exists_isPLBallFilling_arc (q := 4) ⟨by norm_num, by norm_num⟩
+  refine ⟨B, hB, Φ, hΦ, fun x => ?_⟩
+  rw [← image_squareLoop_Icc_zero_two, harc x]
+  have hsub : squareLoop '' Icc 0 4 ⊆ diskBoundary 2 := by
+    rw [← image_squareLoop]
+    exact image_mono (Icc_subset_Icc le_rfl (by norm_num))
+  exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨hsub h, h⟩⟩
 
 end FCT.Geometry.AlexanderTests
