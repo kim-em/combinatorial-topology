@@ -76,6 +76,8 @@ public import FCT.Alexander.FlatMove
 public import FCT.Alexander.FlatMoveTests
 public import FCT.Alexander.PetalBox
 public import FCT.Alexander.PetalBoxTests
+public import FCT.Alexander.PetalFlatBox
+public import FCT.Alexander.PetalFlatBoxTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -519,6 +521,19 @@ So far:
   `petalNestBoxAt_of_ballFilling`), and Alexander's theorem follows from `RimDiskFillingZero`,
   `RimTouchFillingZero` and `PetalNestBoxAt` (`AlexanderSaddlePetalBoxReduction`,
   `ballFilling_three_of_saddlePetalBoxReduction`). Tests in `FCT.Alexander.PetalBoxTests`.
+* `FCT.Alexander.PetalFlatBox`: **flat-box excision at a vertex**. The box cut of `PetalBox` is
+  transported through a continuous affine automorphism `e` of `ℝ³`, for the box
+  `e ⁻¹' closedBall (e x) δ` (`PLHomeo.eventually_affineBoxCut`,
+  `PLHomeo.nonempty_plHomeo_affineBoxCut`, `PLHomeo.exists_isPLBallFilling_of_affineBoxCut`).
+  A flat box chart at `p` (`IsFlatBoxChart`) has first coordinate the height `ℓ` and every edge of
+  `K₀` at `p` steeper than the box, so the boxes are flat (`{|ℓ - ℓ p| ≤ ρ} × square`) and every
+  edge at `p` leaves them through the top or the bottom face; such charts exist for finite `K₀`
+  (`exists_isFlatBoxChart`). So `PetalNestedAt` reduces directly to its flat-box excised form
+  (`PetalNestFlatBoxAt`, named Prop; `petalNestedAt_of_petalNestFlatBoxAt`,
+  `petalNestFlatBoxAt_of_ballFilling`), and Alexander's theorem follows from
+  `RimDiskFillingZero`, `RimTouchFillingZero` and `PetalNestFlatBoxAt`
+  (`AlexanderSaddlePetalFlatBoxReduction`, `ballFilling_three_of_saddlePetalFlatBoxReduction`).
+  Tests in `FCT.Alexander.PetalFlatBoxTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
