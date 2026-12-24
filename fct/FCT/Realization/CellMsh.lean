@@ -59,7 +59,8 @@ maps of cell meshes whose top components are the realized poset maps.
 
 **Narrowings.** Complexes are combinatorially flat (F1's `FlFrCellComplex`). DD Lemma 4.133
 (framed subdivisions are flat) is avoided by assuming this of `Y`, which DD needs anyway in order
-to form `cellMsh Y`. DD's "framed map of meshes" is a map of mesh towers over the identity of the
+to form `cellMsh Y`; it is the named statement `FramedSubdivFlat` (FCT/Realization/CellSubdiv.lean),
+not proved. DD's "framed map of meshes" is a map of mesh towers over the identity of the
 point (`NMesh.Hom`). DD states the corollary for a framed regular cell `X`; nothing here uses that.
 -/
 
