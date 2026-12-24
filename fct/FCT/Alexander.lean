@@ -3,6 +3,7 @@ module
 public import FCT.Alexander.Ambient
 public import FCT.Alexander.CapChart
 public import FCT.Alexander.CapLift
+public import FCT.Alexander.Cancellation
 public import FCT.Alexander.CircleArc
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
@@ -10,6 +11,7 @@ public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
 public import FCT.Alexander.Gluing
 public import FCT.Alexander.Innermost
+public import FCT.Alexander.LocalCone
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
@@ -23,6 +25,7 @@ public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
 public import FCT.Alexander.SimplePolygon
 public import FCT.Alexander.Slice
+public import FCT.Alexander.SliceStability
 public import FCT.Alexander.SphereCut
 public import FCT.Alexander.SphereDisk
 public import FCT.Alexander.StandardDisk
@@ -172,6 +175,23 @@ So far:
   `levelMeasure S ℓ R`; the two spheres of a compression at `r₀ ∈ R` share out the measure at the
   other levels, which is at least one less than the measure at `R`
   (`exists_compression_measure`).
+* `FCT.Alexander.Cancellation`: **cancelling a ball attached along a boundary disk, given a
+  collar** (PL form of Hatcher's Lemma 1.3, the nested case of the recombination): if `M ∪ W` is a
+  PL ball, `W` a filling meeting `M` in a disk `Δ`, and `Q ⊆ M` a filled collar of `Δ` whose
+  frontier in `M` is a disk, then `M` is a PL ball (`exists_plHomeo_of_collar`,
+  `isPLBallFilling_frontier_of_collar`). The collar itself is not constructed.
+* `FCT.Alexander.LocalCone`: **polyhedral sets are locally conical**: near each of its points
+  `x`, a polyhedral set is stable under scaling from `x` inside a small cube
+  (`IsPolyhedralSet.eventually_cone`), hence equal there to the cone from `x` over its trace on
+  the cube boundary (`IsPolyhedralSet.exists_cone_nbhd`). First input of the local flatness of
+  polyhedral surfaces needed for collars.
+* `FCT.Alexander.SliceStability`: **slice stability and the measure decrease**. The components of
+  the slices of a finite union of closed convex sets whose meeting pieces meet every level are the
+  traces of the components of the union (`connectedComponentIn_biUnion_inter`,
+  `ncard_componentsIn_inter`); for a finite complex and a slab with no vertex height this gives a
+  constant slice count (`levelCount_eq_of_slab`). The side lemma (`exists_side`) and the decrease
+  for each new sphere of a compression, with the levels moved off any finite set of heights
+  (`exists_levels_decrease`, `exists_compression_decrease`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -188,7 +208,8 @@ So far:
   lower cube with a pyramid roof (`house_isPLBallFilling`); the cube boundary triangulated with a
   generic height; the tetrahedral sphere locally planar; edges of triangulations of the cube
   boundary in exactly two triangles; slices of such triangulations as disjoint simple polygons
-  bounding planar disks.
+  bounding planar disks; slice stability and the measure decrease of each compressed sphere; cancellation from a collar
+  for two stacked boxes.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

@@ -13,6 +13,9 @@ public import FCT.Alexander.Triangulation
 public import FCT.Alexander.Measure
 public import FCT.Alexander.Slice
 public import FCT.Alexander.Innermost
+public import FCT.Alexander.SliceStability
+public import FCT.Alexander.Cancellation
+public import FCT.Alexander.LocalCone
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -961,5 +964,108 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     exists_compression_measure hKf (PLHomeo.ofEq hK) hℓ hoff hr₀ (hK ▸ hne)
   rw [hK] at hsum hle
   exact ⟨E, D₁, D₂, h₁, h₂, by omega⟩
+
+/-- Slice stability for a triangulated cube boundary: the number of slice components is constant
+over a closed slab containing no vertex height. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {a b : ℝ}
+    (hv : ∀ v ∈ K.vertices, ℓ v ∉ Set.Icc a b) {t t' : ℝ} (ht : t ∈ Set.Icc a b)
+    (ht' : t' ∈ Set.Icc a b) :
+    levelCount (diskBoundary 3) ℓ t = levelCount (diskBoundary 3) ℓ t' := by
+  rw [← hK]
+  exact levelCount_eq_of_slab hKf hv Set.Subset.rfl
+    (fun x _ _ => (connectedComponentIn_subset _ _).trans Set.inter_subset_left) ht ht'
+
+/-- Compression of a triangulated cube boundary lowers the measure of **each** new sphere, after
+moving the levels by less than `1` off any prescribed finite set of heights (step 10). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {R : Finset ℝ}
+    (hoff : ∀ r ∈ R, ∀ v ∈ K.vertices, ℓ v ≠ r) {r₀ : ℝ} (hr₀ : r₀ ∈ R)
+    (hne : (diskBoundary 3 ∩ {x | ℓ x = r₀}).Nonempty) (H : Finset ℝ) :
+    ∃ E D₁ D₂ : Set (Fin 3 → ℝ),
+      Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+        Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) ∧
+          (∃ f : ℝ → ℝ, (∀ r ∈ R, |f r - r| < 1 ∧ f r ∉ H) ∧
+            levelMeasure (D₁ ∪ E) ℓ (R.image f) < levelMeasure (diskBoundary 3) ℓ R) ∧
+          ∃ f : ℝ → ℝ, (∀ r ∈ R, |f r - r| < 1 ∧ f r ∉ H) ∧
+            levelMeasure (D₂ ∪ E) ℓ (R.image f) < levelMeasure (diskBoundary 3) ℓ R := by
+  obtain ⟨E, -, D₁, D₂, -, -, -, -, -, -, -, -, h₁, h₂, hdec⟩ :=
+    exists_compression_decrease hKf (PLHomeo.ofEq hK) hℓ hoff hr₀ (hK ▸ hne)
+  obtain ⟨⟨f₁, hf₁, hm₁⟩, f₂, hf₂, hm₂⟩ := hdec 1 one_pos H
+  rw [hK] at hm₁ hm₂
+  exact ⟨E, D₁, D₂, h₁, h₂, ⟨f₁, hf₁, hm₁⟩, f₂, hf₂, hm₂⟩
+
+/-! ### Cancellation from a collar -/
+
+theorem prism_Icc_union_prism_Icc {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c) :
+    prism (Icc a b) (closedDisk 2) ∪ prism (Icc b c) (closedDisk 2) =
+      prism (Icc a c) (closedDisk 2) := by
+  rw [← Set.Icc_union_Icc_eq_Icc hab hbc]
+  ext x
+  simp only [mem_union, mem_prism]
+  tauto
+
+theorem prism_Icc_inter_prism_Icc {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c) :
+    prism (Icc a b) (closedDisk 2) ∩ prism (Icc b c) (closedDisk 2) =
+      prism {b} (closedDisk 2) := by
+  rw [← Set.Icc_inter_Icc_eq_singleton hab hbc]
+  ext x
+  simp only [mem_inter_iff, mem_prism]
+  tauto
+
+/-- Any prism `[a, b] × closedDisk 2` with `a < b` is bi-PL homeomorphic to the cube. -/
+def prismChart {a b : ℝ} (hab : a < b) :
+    PLHomeo (prism (Icc a b) (closedDisk 2)) (closedDisk 3) := by
+  have hc : 0 < 2 / (b - a) := div_pos two_pos (sub_pos.2 hab)
+  have e : prism (Icc (2 / (b - a) * a + -((a + b) / (b - a)))
+      (2 / (b - a) * b + -((a + b) / (b - a)))) (closedDisk 2) = closedDisk 3 := by
+    have hba : b - a ≠ 0 := (sub_pos.2 hab).ne'
+    rw [closedDisk_succ_eq_prism (n := 2)]
+    congr 2 <;> field_simp <;> ring
+  exact (PLHomeo.prismIcc hc _ a b (closedDisk 2)).trans (PLHomeo.ofEq e)
+
+theorem prism_Icc_isPLBallFilling {a b : ℝ} (hab : a < b) :
+    IsPLBallFilling 3 (frontier (prism (Icc a b) (closedDisk 2))) (prism (Icc a b) (closedDisk 2)) :=
+  (prismChart hab).isPLBallFilling_frontier
+
+theorem level_subset_frontier_prism_Icc {a b t : ℝ} (hab : a ≤ b) (ht : t = a ∨ t = b) :
+    prism {t} (closedDisk 2) ⊆ frontier (prism (Icc a b) (closedDisk 2)) := fun x hx => by
+  have hx0 : x 0 = t := hx.1
+  refine (mem_frontier_prism_Icc hab).2 ⟨⟨?_, hx.2⟩, Or.inr (hx0 ▸ ht)⟩
+  rcases ht with rfl | rfl
+  · exact ⟨hx0.ge, hx0.le.trans hab⟩
+  · exact ⟨hab.trans hx0.ge, hx0.le⟩
+
+/-- **Cancellation from a collar** (Hatcher's Lemma 1.3, given the collar): the box
+`[-2, 0] × closedDisk 2`, with the ball `[0, 1] × closedDisk 2` attached along the face `{0} × D`
+and the collar `[-1, 0] × closedDisk 2` of that face, is a PL ball. -/
+example : IsPLBallFilling 3 (frontier (prism (Icc (-2) 0) (closedDisk 2)))
+    (prism (Icc (-2) 0) (closedDisk 2)) := by
+  have hR : prism (Icc (-2 : ℝ) (-1)) (closedDisk 2) ∪ prism (Icc (-1) 0) (closedDisk 2) =
+      prism (Icc (-2) 0) (closedDisk 2) := prism_Icc_union_prism_Icc (by norm_num) (by norm_num)
+  have hMW : prism (Icc (-2 : ℝ) 0) (closedDisk 2) ∪ prism (Icc 0 1) (closedDisk 2) =
+      prism (Icc (-2) 1) (closedDisk 2) := prism_Icc_union_prism_Icc (by norm_num) (by norm_num)
+  refine isPLBallFilling_frontier_of_collar (R := prism (Icc (-2) (-1)) (closedDisk 2))
+    ⟨(PLHomeo.ofEq hMW).trans (prismChart (by norm_num))⟩ (prism_Icc_isPLBallFilling one_pos)
+    (prism_Icc_isPLBallFilling (by norm_num : (-1 : ℝ) < 0)) (PLHomeo.levelPrism 0 (closedDisk 2))
+    (PLHomeo.levelPrism (-1) (closedDisk 2)) (level_subset_frontier_prism_Icc zero_le_one
+      (Or.inl rfl)) (level_subset_frontier_prism_Icc (by norm_num) (Or.inr rfl))
+    (level_subset_frontier_prism_Icc (by norm_num) (Or.inl rfl)) ?_
+    (prism_Icc_inter_prism_Icc (by norm_num) zero_le_one) hR
+    (prism_Icc_inter_prism_Icc (by norm_num) (by norm_num)) ?_
+    (isPolyhedralSet_prism_Icc_closedDisk (-2) (-1))
+  · rintro x ⟨hx0, hx1⟩
+    have h0 : x 0 = 0 := hx0.1
+    have h1 : x 0 = -1 := hx1.1
+    linarith
+  · rintro x ⟨hx0, hx1⟩
+    have h0 : x 0 ≤ -1 := hx0.1.2
+    have h1 : 0 ≤ x 0 := hx1.1.1
+    linarith
+
+/-- The cube is the cone from its centre over its trace on every small cube boundary. -/
+example : ∃ δ > 0, ∀ δ' ∈ Set.Ioc 0 δ, closedDisk 3 ∩ Metric.closedBall 0 δ' =
+    insert 0 (convexJoin ℝ {0} (closedDisk 3 ∩ Metric.sphere 0 δ')) :=
+  isPolyhedralSet_closedDisk_three.exists_cone_nbhd (by simp [closedDisk])
 
 end FCT.Geometry.AlexanderTests
