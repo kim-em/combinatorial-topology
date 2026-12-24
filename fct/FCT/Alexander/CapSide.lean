@@ -476,4 +476,96 @@ theorem isPreconnected_inter_sphere_of_plHomeo {E : Set (Fin 3 → ℝ)} (Ψ : P
 
 end DiskLink
 
+/-! ### The side near one point of a flat cap -/
+
+section LocalSide
+
+variable {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+  {p : Fin 3 → ℝ} {δ : ℝ} {H : Finset ℝ} {a b c d : ℝ} {S : Set (Fin 3 → ℝ)}
+  {𝓔 : Set (Set (Fin 3 → ℝ))} {L P : Finset (List (Fin 3 → ℝ))}
+
+/-- **Near a point `q ≠ p` of a flat cap, the sphere leaves the cap on one side.** The link of
+`S` at `q` is a circle; the link of `E` is a preconnected part of it, and it is all of the link
+on the level. So the rest of the link is preconnected and off the level, hence on one side, and
+`S` is the cone over its link near `q`. -/
+theorem IsPetalThinInput.eventually_side (hI : IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔)
+    (hD : IsVertexLevelData S (levelCaps 𝓔 ℓ p) ℓ p L P) {E : Set (Fin 3 → ℝ)} (hE : E ∈ 𝓔)
+    (hEl : E ⊆ {x | ℓ x = ℓ p}) {q : Fin 3 → ℝ} (hqE : q ∈ E) (hqp : q ≠ p) :
+    (∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ p < ℓ x) ∨ (∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ x < ℓ p) := by
+  obtain ⟨φS⟩ := hI.sphere
+  obtain ⟨Ψ⟩ := hI.caps.disk E hE
+  have hES : E ⊆ S := hI.caps.subset E hE
+  obtain ⟨hEpoly, hEc⟩ :=
+    Ψ.symm.isPolyhedralSet (isConvexPolyhedron_closedDisk 2).isPolyhedralSet
+      (isCompact_closedDisk 2)
+  obtain ⟨ρ, hρ, hρball⟩ := Metric.eventually_nhds_iff_ball.1
+    (hI.eventually_cap hD hE hEl hqE hqp)
+  obtain ⟨r, ⟨⟨hlink, ⟨χ⟩⟩, hcone⟩, hr0, hrρ⟩ :=
+    (((φS.eventually_link_plHomeo (hES hqE)).and (hEpoly.eventually_cone hqE)).and
+      (Filter.Eventually.and (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))
+        (Ioo_mem_nhdsGT hρ))).exists
+  set Lk := S ∩ Metric.sphere q r
+  set α := E ∩ Metric.sphere q r
+  have hαL : α ⊆ Lk := fun y hy => ⟨hES hy.1, hy.2⟩
+  have hαpre : IsPreconnected α := isPreconnected_inter_sphere_of_plHomeo Ψ hqE hr0 hcone
+  have hαc : IsCompact α := hEc.inter_right isClosed_sphere
+  have hpre : IsPreconnected (Lk \ α) := isPreconnected_sdiff_of_homeomorph χ.homeo hαL hαc hαpre
+  have hoff : Lk \ α ⊆ {y | ℓ p < ℓ y} ∪ {y | ℓ y < ℓ p} := by
+    rintro y ⟨⟨hyS, hyr⟩, hyα⟩
+    rcases lt_trichotomy (ℓ p) (ℓ y) with h | h | h
+    · exact Or.inl h
+    · exfalso
+      have hyb : y ∈ ball q ρ := by
+        rw [mem_sphere] at hyr
+        rw [Metric.mem_ball, hyr]
+        exact hrρ.2
+      exact hyα ⟨(hρball y hyb hyS).2 h.symm, hyr⟩
+    · exact Or.inr h
+  have hcone' : ∀ x ∈ ball q r, x ∈ S → x ∉ E → ∃ y ∈ Lk \ α, ∃ t : ℝ, 0 < t ∧
+      ℓ x - ℓ p = t * (ℓ y - ℓ p) := by
+    intro x hxb hxS hxE
+    have hxc : x ∈ S ∩ closedBall q r := ⟨hxS, ball_subset_closedBall hxb⟩
+    rw [hlink] at hxc
+    rcases hxc with rfl | hxc
+    · exact absurd hqE hxE
+    obtain ⟨q', hq', y, hyL, s, t, hs, ht, hst, rfl⟩ := mem_convexJoin.1 hxc
+    have hq'' : q' = q := hq'
+    subst q'
+    have hxq : s • q + t • y = q + t • (y - q) := by
+      rw [smul_sub, show s = 1 - t by linarith, sub_smul, one_smul]; abel
+    have hyα : y ∉ α := by
+      intro hyα
+      apply hxE
+      rw [hxq]
+      have hyr : ‖y - q‖ = r := by rw [← dist_eq_norm]; exact hyα.2
+      refine hcone (y - q) hyr.le t ht ?_ (by rw [add_sub_cancel]; exact hyα.1)
+      rw [norm_smul, Real.norm_of_nonneg ht, hyr]
+      nlinarith
+    have ht0 : 0 < t := by
+      rcases ht.lt_or_eq with h | h
+      · exact h
+      · exfalso
+        apply hxE
+        rw [hxq, ← h, zero_smul, add_zero]
+        exact hqE
+    refine ⟨y, ⟨hyL, hyα⟩, t, ht0, ?_⟩
+    rw [hxq, map_add, map_smul, map_sub, smul_eq_mul, show ℓ q = ℓ p from hEl hqE]
+    ring
+  rcases hpre.subset_or_subset (isOpen_lt continuous_const ℓ.continuous)
+      (isOpen_lt ℓ.continuous continuous_const)
+      (Set.disjoint_left.2 fun y (h₁ : ℓ p < ℓ y) (h₂ : ℓ y < ℓ p) => lt_asymm h₁ h₂) hoff with
+    hup | hdn
+  · left
+    filter_upwards [ball_mem_nhds q hr0] with x hxb hxS hxE
+    obtain ⟨y, hy, t, ht, he⟩ := hcone' x hxb hxS hxE
+    have : ℓ p < ℓ y := hup hy
+    nlinarith
+  · right
+    filter_upwards [ball_mem_nhds q hr0] with x hxb hxS hxE
+    obtain ⟨y, hy, t, ht, he⟩ := hcone' x hxb hxS hxE
+    have : ℓ y < ℓ p := hdn hy
+    nlinarith
+
+end LocalSide
+
 end FCT.Geometry
