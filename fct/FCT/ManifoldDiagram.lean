@@ -48,6 +48,7 @@ public import FCT.ManifoldDiagram.CompactInvariance
 public import FCT.ManifoldDiagram.CompactConverse
 public import FCT.ManifoldDiagram.CornerNormal
 public import FCT.ManifoldDiagram.CornerModel
+public import FCT.ManifoldDiagram.CornerTame
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -112,8 +113,14 @@ results and their exact scope:
   **`IsClosedNormalizedOf.isCompactCombMDiag_of_compactTame`** (compact tame framed conical
   everywhere ⇒ compact combinatorial manifold diagram, `NMesh.CompactTameFramedConicalAt`) and
   **`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_compactTame`**: the iff of Thm. 2.3.8, given
-  that compact framed conical points are compact tame framed conical.  Missing: that hypothesis
-  (the corner form of Rmk. 2.1.9, the open case being `PlainTame`).
+  that compact framed conical points are compact tame framed conical.  Towards that hypothesis
+  (the corner form of Rmk. 2.1.9, the open case being `PlainTame`), `CornerTame` proves the
+  regularity of framed corner embeddings (stage maps injective; into closed supports also open,
+  with closed corner ends sent to fibre ends), shrinks charts to corner points, and makes them
+  radial and increasing (`CompactFramedConicalAt.exists_incrRadialChart`), so the iff holds given
+  that increasing radial corner charts are tame
+  (`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_radialCornerTame`).  Missing: that step
+  (closed box stars and the descent of the chart to refining meshes).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
