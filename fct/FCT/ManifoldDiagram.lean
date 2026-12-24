@@ -59,6 +59,9 @@ public import FCT.ManifoldDiagram.CombCell
 public import FCT.ManifoldDiagram.CombCellDual
 public import FCT.ManifoldDiagram.TangleSphere
 public import FCT.ManifoldDiagram.TorusTangleTruss
+public import FCT.ManifoldDiagram.ClosedRealize
+public import FCT.ManifoldDiagram.ClosedCube
+public import FCT.ManifoldDiagram.CompactExamples
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -147,6 +150,14 @@ results and their exact scope:
   (`Torus.framedConicalAt_real_planar_cap_split`, `Torus.framedConicalAt_real_movie_tstr`), while
   their Boolean stratifications are not (`Torus.exists_not_framedConicalAt_real_planar_cap`,
   `Torus.exists_not_framedConicalAt_real_movie`).
+* **Realized closed examples** (`ClosedRealize`, `ClosedCube`, `CompactExamples`): MD Thm. 2.3.8
+  on realizations of fibrewise-closed trusses (`NMesh.compactFramedConicalAt_realStrat_iff`); the
+  realized closed cube is compact framed conical everywhere
+  (`Torus.compactFramedConicalAt_real_closedCube`, from
+  `LSTower.isCompactCombMDiag_ccs_closedCube`),
+  while the closed normal forms of the Boolean cap, cup, birth and torus movie are not
+  (`Torus.exists_not_compactFramedConicalAt_real_closed_planar_cap`, `…_cup`, `…_birth`,
+  `…_movie`, from `LSTower.not_isCompactCombMDiag_closedNF`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
