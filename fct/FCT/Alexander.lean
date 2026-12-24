@@ -31,11 +31,13 @@ So far:
 * `FCT.Alexander.PseudoRadial`: pseudo-radial projection between the frontiers of two bounded
   polyhedra (`exists_plHomeo_frontier_setOf_forall_le_one`), keeping the cones over the faces of
   the second; hence the simplex/cube comparison (`exists_plHomeo_frontier_diskBoundary`) and the
-  unconditional filling of bounded polyhedra (`isPLBallFilling_setOf_forall_le_one`).
+  unconditional filling of bounded polyhedra (`isPLBallFilling_setOf_forall_le_one`), with charts
+  marking the faces of the cube (`exists_plHomeo_closedDisk_cubeFace`).
 * `FCT.Alexander.Prism`: prisms `I × X`, the prism extension of a bi-PL homeomorphism of `X`
   (`PLHomeo.prism`, frontier-preserving), and the adjustment of one of two charts carrying a set
   onto a level so that they agree there (`PLHomeo.levelDiscrepancy`, `PLHomeo.adjust`).
-* `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), and two cubes glued along a
+* `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
+  and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
   cube adjusted and pasted with the identity chart of the other (`exists_glued_chart`).
 
