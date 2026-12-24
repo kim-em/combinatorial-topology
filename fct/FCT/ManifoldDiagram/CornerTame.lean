@@ -1,0 +1,704 @@
+module
+
+public import FCT.ManifoldDiagram.CornerModel
+public import FCT.ManifoldDiagram.PlainTame
+
+/-!
+# Compact framed charts: regularity, corner points and radiality
+
+MD arXiv:2208.13758, Rmk. 2.1.9 in the compact case (Defn. 2.1.11), the first steps of
+"compact framed conical ⇒ compact tame framed conical" (the open case is `PlainTame`).
+
+* Continuous maps of intervals that are locally injective are injective
+  (`injOn_of_locallyInjOn`).
+* Regularity of framed corner embeddings `U : 𝕀^σ → Z`, for arbitrary supports `Z`: every stage
+  map is continuous (`FramedCornerEmb.continuous_val`) and injective
+  (`FramedCornerEmb.injective_val`).  Local injectivity descends from the top stage
+  (`FramedCornerEmb.locallyInj_of_succ`: near a point the fibre maps all pass through one value),
+  and injectivity then ascends (the fibre maps are locally injective maps of intervals).  So every
+  fibre map is strictly monotone on its corner interval, and on each level all fibre maps have the
+  same orientation (`FramedCornerEmb.fib_orient`).
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Set Topology Filter FCT.Truss Set.Notation
+
+/-! ### Corner intervals -/
+
+namespace FCT.Truss.Corner
+
+lemma Ioo_subset_interval (c : Corner) : Ioo (-1 : ℝ) 1 ⊆ c.interval := by
+  intro t ht
+  cases c
+  · exact ht
+  · exact Ioo_subset_Ico_self ht
+  · exact Ioo_subset_Ioc_self ht
+
+lemma interval_subset_Icc (c : Corner) : c.interval ⊆ Icc (-1 : ℝ) 1 := by
+  cases c
+  · exact Ioo_subset_Icc_self
+  · exact Ico_subset_Icc_self
+  · exact Ioc_subset_Icc_self
+
+lemma zero_mem_interval (c : Corner) : (0 : ℝ) ∈ c.interval :=
+  c.Ioo_subset_interval ⟨by norm_num, by norm_num⟩
+
+lemma ordConnected_interval (c : Corner) : c.interval.OrdConnected := by
+  cases c
+  · exact ordConnected_Ioo
+  · exact ordConnected_Ico
+  · exact ordConnected_Ioc
+
+lemma isPreconnected_interval (c : Corner) : IsPreconnected c.interval :=
+  c.ordConnected_interval.isPreconnected
+
+end FCT.Truss.Corner
+
+namespace FCT.Mesh
+
+/-! ### Locally injective maps of intervals -/
+
+/-- **A continuous locally injective function on an order connected set of reals is
+injective**: an extremum strictly inside a segment with equal end values is a point near which
+the function is not injective. -/
+theorem injOn_of_locallyInjOn {I : Set ℝ} (hI : I.OrdConnected) {f : ℝ → ℝ}
+    (hc : ContinuousOn f I) (hl : ∀ x ∈ I, ∃ ε > 0, InjOn f (I ∩ Ioo (x - ε) (x + ε))) :
+    InjOn f I := by
+  -- an interior maximum `c` of `f` on `[s, t] ⊆ I` contradicts local injectivity at `c`
+  have key : ∀ (g : ℝ → ℝ), ContinuousOn g I →
+      (∀ x ∈ I, ∃ ε > 0, InjOn g (I ∩ Ioo (x - ε) (x + ε))) →
+      ∀ s t c, s ∈ I → t ∈ I → c ∈ Ioo s t → (∀ u ∈ Icc s t, g u ≤ g c) → False := by
+    intro g hgc hgl s t c hs ht hc' hmax
+    have hsub : Icc s t ⊆ I := hI.out hs ht
+    have hcI : c ∈ I := hsub (Ioo_subset_Icc_self hc')
+    obtain ⟨ε, hε, hinj⟩ := hgl c hcI
+    obtain ⟨η, hη, hη₁, hη₂, hη₃⟩ : ∃ η : ℝ, 0 < η ∧ η < ε ∧ η < c - s ∧ η < t - c := by
+      refine ⟨min ε (min (c - s) (t - c)) / 2, ?_, ?_, ?_, ?_⟩
+      · have : 0 < min ε (min (c - s) (t - c)) := lt_min hε (lt_min (by linarith [hc'.1])
+          (by linarith [hc'.2]))
+        positivity
+      · have : min ε (min (c - s) (t - c)) ≤ ε := min_le_left _ _
+        linarith
+      · have : min ε (min (c - s) (t - c)) ≤ c - s := (min_le_right _ _).trans (min_le_left _ _)
+        have : 0 < min ε (min (c - s) (t - c)) := lt_min hε (lt_min (by linarith [hc'.1])
+          (by linarith [hc'.2]))
+        linarith
+      · have : min ε (min (c - s) (t - c)) ≤ t - c := (min_le_right _ _).trans (min_le_right _ _)
+        have : 0 < min ε (min (c - s) (t - c)) := lt_min hε (lt_min (by linarith [hc'.1])
+          (by linarith [hc'.2]))
+        linarith
+    have hmem : ∀ u, c - η ≤ u → u ≤ c + η → u ∈ I ∩ Ioo (c - ε) (c + ε) := fun u h₁ h₂ =>
+      ⟨hsub ⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+    have hIcc : ∀ u, c - η ≤ u → u ≤ c + η → u ∈ Icc s t := fun u h₁ h₂ =>
+      ⟨by linarith, by linarith⟩
+    have hm : g (c - η) < g c := lt_of_le_of_ne (hmax _ (hIcc _ le_rfl (by linarith)))
+      fun e => by
+        have := hinj (hmem _ le_rfl (by linarith)) (hmem _ (by linarith) (by linarith)) e
+        linarith
+    have hp : g (c + η) < g c := lt_of_le_of_ne (hmax _ (hIcc _ (by linarith) le_rfl))
+      fun e => by
+        have := hinj (hmem _ (by linarith) le_rfl) (hmem _ (by linarith) (by linarith)) e
+        linarith
+    have hcon : ∀ a b, c - η ≤ a → b ≤ c + η → ContinuousOn g (Icc a b) := fun a b h₁ h₂ =>
+      hgc.mono fun u hu => hsub ⟨by linarith [hu.1], by linarith [hu.2]⟩
+    rcases le_total (g (c + η)) (g (c - η)) with h | h
+    · obtain ⟨u, hu, hgu⟩ := intermediate_value_Icc' (show c ≤ c + η by linarith)
+        (hcon c (c + η) (by linarith) le_rfl) ⟨h, hm.le⟩
+      have := hinj (hmem _ le_rfl (by linarith)) (hmem u (by linarith [hu.1]) hu.2) hgu.symm
+      linarith [hu.1]
+    · obtain ⟨u, hu, hgu⟩ := intermediate_value_Icc (show c - η ≤ c by linarith)
+        (hcon (c - η) c le_rfl (by linarith)) ⟨h, hp.le⟩
+      have := hinj (hmem _ (by linarith) le_rfl) (hmem u hu.1 (by linarith [hu.2])) hgu.symm
+      linarith [hu.2]
+  intro s hs t ht hst
+  by_contra hne
+  wlog hlt : s < t generalizing s t
+  · exact this ht hs hst.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
+  have hsub : Icc s t ⊆ I := hI.out hs ht
+  have hcI : ContinuousOn f (Icc s t) := hc.mono hsub
+  obtain ⟨c, hc₁, hcmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hlt.le) hcI
+  obtain ⟨d, hd₁, hdmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hlt.le) hcI
+  have hend : ∀ u ∈ Icc s t, u ∉ Ioo s t → f u = f s := fun u hu hu' => by
+    rcases eq_or_lt_of_le hu.1 with h | h
+    · rw [h]
+    · rcases eq_or_lt_of_le hu.2 with h' | h'
+      · rw [h', hst]
+      · exact (hu' ⟨h, h'⟩).elim
+  by_cases hc' : c ∈ Ioo s t
+  · exact key f hc hl s t c hs ht hc' fun u hu => hcmax hu
+  by_cases hd' : d ∈ Ioo s t
+  · refine key (fun u => -f u) hc.neg (fun x hx => ?_) s t d hs ht hd' fun u hu => ?_
+    · obtain ⟨ε, hε, h⟩ := hl x hx
+      exact ⟨ε, hε, fun a ha b hb e => h ha hb (neg_injective e)⟩
+    · exact neg_le_neg (hdmin hu)
+  -- otherwise `f` is constant on `[s, t]`, contradicting local injectivity at `s`
+  have hconst : ∀ u ∈ Icc s t, f u = f s := fun u hu =>
+    le_antisymm ((hcmax hu).trans (hend c hc₁ hc').le) ((hend d hd₁ hd').symm.le.trans (hdmin hu))
+  obtain ⟨ε, hε, hinj⟩ := hl s hs
+  obtain ⟨u, hu₁, hu₂, hu₃⟩ : ∃ u : ℝ, s < u ∧ u < s + ε ∧ u ≤ t :=
+    ⟨s + min ε (t - s) / 2, by have := lt_min hε (sub_pos.2 hlt); linarith,
+      by have := min_le_left ε (t - s); have := lt_min hε (sub_pos.2 hlt); linarith,
+      by have := min_le_right ε (t - s); have := lt_min hε (sub_pos.2 hlt); linarith⟩
+  have hmu : u ∈ Icc s t := ⟨hu₁.le, hu₃⟩
+  have := hinj ⟨hs, by linarith, by linarith⟩ ⟨hsub hmu, by linarith, by linarith⟩
+    (hconst u hmu).symm
+  linarith
+
+/-- **A continuous injective function on an order connected set of reals is strictly monotone
+or strictly antitone.** -/
+theorem strictMonoOn_or_strictAntiOn_of_injOn {I : Set ℝ} (hI : I.OrdConnected) {f : ℝ → ℝ}
+    (hc : ContinuousOn f I) (hinj : InjOn f I) {a b : ℝ} (ha : a ∈ I) (hb : b ∈ I) (hab : a < b) :
+    StrictMonoOn f I ∨ StrictAntiOn f I := by
+  have H : ∀ s t, s ∈ I → t ∈ I → s ≤ t →
+      StrictMonoOn f (Icc s t) ∨ StrictAntiOn f (Icc s t) := fun s t hs ht hst =>
+    ContinuousOn.strictMonoOn_of_injOn_Icc' hst (hc.mono (hI.out hs ht)) (hinj.mono (hI.out hs ht))
+  -- on every segment containing `[a, b]` the orientation is that on `[a, b]`
+  have hseg : ∀ s t, s ∈ I → t ∈ I → s ≤ a → b ≤ t →
+      (StrictMonoOn f (Icc a b) → StrictMonoOn f (Icc s t)) ∧
+        (StrictAntiOn f (Icc a b) → StrictAntiOn f (Icc s t)) := by
+    intro s t hs ht hsa hbt
+    have hsub : Icc a b ⊆ Icc s t := Icc_subset_Icc hsa hbt
+    have ha' : a ∈ Icc a b := left_mem_Icc.2 hab.le
+    have hb' : b ∈ Icc a b := right_mem_Icc.2 hab.le
+    rcases H s t hs ht (hsa.trans (hab.le.trans hbt)) with h | h
+    · refine ⟨fun _ => h, fun h' => ?_⟩
+      exact absurd (h.mono hsub ha' hb' hab) (not_lt.2 (h' ha' hb' hab).le)
+    · refine ⟨fun h' => ?_, fun _ => h⟩
+      exact absurd (h.mono hsub ha' hb' hab) (not_lt.2 (h' ha' hb' hab).le)
+  have hext : ∀ x y, x ∈ I → y ∈ I → x < y →
+      Icc x y ⊆ Icc (min a x) (max b y) ∧ min a x ∈ I ∧ max b y ∈ I := by
+    intro x y hx hy _
+    refine ⟨Icc_subset_Icc (min_le_right _ _) (le_max_right _ _), ?_, ?_⟩
+    · rcases min_choice a x with h | h <;> rw [h] <;> assumption
+    · rcases max_choice b y with h | h <;> rw [h] <;> assumption
+  rcases H a b ha hb hab.le with h | h
+  · refine Or.inl fun x hx y hy hxy => ?_
+    obtain ⟨hsub, hs, ht⟩ := hext x y hx hy hxy
+    exact ((hseg _ _ hs ht (min_le_left _ _) (le_max_left _ _)).1 h) (hsub (left_mem_Icc.2 hxy.le))
+      (hsub (right_mem_Icc.2 hxy.le)) hxy
+  · refine Or.inr fun x hx y hy hxy => ?_
+    obtain ⟨hsub, hs, ht⟩ := hext x y hx hy hxy
+    exact ((hseg _ _ hs ht (min_le_left _ _) (le_max_left _ _)).2 h) (hsub (left_mem_Icc.2 hxy.le))
+      (hsub (right_mem_Icc.2 hxy.le)) hxy
+
+
+namespace NMesh
+
+variable {n : ℕ}
+
+lemma snoc_mem_cornerCube {σ : Fin n → Corner} {j : ℕ} (hj : j < n) {v : Fin j → ℝ}
+    (hv : v ∈ cornerCube (Corner.restr σ ⟨j, by omega⟩)) {a : ℝ} (ha : a ∈ (σ ⟨j, hj⟩).interval) :
+    (Fin.snoc v a : Fin (j + 1) → ℝ) ∈ cornerCube (Corner.restr σ ⟨j + 1, by omega⟩) := fun i => by
+  refine Fin.lastCases ?_ (fun l => ?_) i
+  · simp only [Fin.snoc_last]; exact ha
+  · simp only [Fin.snoc_castSucc]; exact hv l
+
+lemma zero_mem_cornerCube {k : ℕ} (τ : Fin k → Corner) : (0 : Fin k → ℝ) ∈ cornerCube τ :=
+  fun i => (τ i).zero_mem_interval
+
+lemma cornerCube_eq_pi {k : ℕ} (τ : Fin k → Corner) :
+    cornerCube τ = Set.univ.pi fun i => (τ i).interval := by
+  ext v
+  simp [cornerCube]
+
+instance {k : ℕ} (τ : Fin k → Corner) : PreconnectedSpace (cornerCube τ) :=
+  Subtype.preconnectedSpace (by
+    rw [cornerCube_eq_pi]
+    exact isPreconnected_univ_pi fun i => (τ i).isPreconnected_interval)
+
+variable {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {σ : Fin n → Corner}
+
+namespace FramedCornerEmb
+
+variable (U : FramedCornerEmb Z σ)
+
+/-! ### Regularity of framed corner embeddings -/
+
+/-- The `j`-th stage map of a framed corner embedding, as a map into `ℝʲ`. -/
+def val (j : ℕ) (hj : j ≤ n) (q : cornerCube (Corner.restr σ ⟨j, by omega⟩)) : Fin j → ℝ :=
+  (U.φ ⟨j, by omega⟩ q).1
+
+lemma val_init (j : ℕ) (hj : j < n) (p : cornerCube (Corner.restr σ ⟨j + 1, by omega⟩)) :
+    U.val j hj.le ⟨Fin.init p.1, init_mem_cornerCube hj p.2⟩ = Fin.init (U.val (j + 1) hj p) :=
+  (U.framed j hj p).symm
+
+/-- The point `(q, 0)` one level up. -/
+def _root_.FCT.Mesh.NMesh.cornerUp (j : ℕ) (hj : j < n) (q : cornerCube (Corner.restr σ ⟨j, by omega⟩)) :
+    cornerCube (Corner.restr σ ⟨j + 1, by omega⟩) :=
+  ⟨Fin.snoc q.1 0, snoc_mem_cornerCube hj q.2 (σ ⟨j, hj⟩).zero_mem_interval⟩
+
+lemma _root_.FCT.Mesh.NMesh.continuous_cornerUp (j : ℕ) (hj : j < n) : Continuous (cornerUp (σ := σ) j hj) :=
+  Continuous.subtype_mk (Continuous.finSnoc (A := fun _ => ℝ) continuous_subtypeVal
+    continuous_const) _
+
+lemma val_eq_init_up (j : ℕ) (hj : j < n) (q : cornerCube (Corner.restr σ ⟨j, by omega⟩)) :
+    U.val j hj.le q = Fin.init (U.val (j + 1) hj (cornerUp j hj q)) := by
+  rw [← val_init]
+  congr 1
+  exact Subtype.ext (by simp only [cornerUp, Fin.init_snoc])
+
+/-- **The stage maps of a framed corner embedding are continuous.** -/
+theorem continuous_val : ∀ (d j : ℕ) (hj : j + d = n), Continuous (U.val j (by omega))
+  | 0, j, hj => by
+    subst hj
+    exact continuous_subtypeVal.comp U.isOpenEmbedding.continuous
+  | d + 1, j, hj => by
+    have ih := continuous_val d (j + 1) (by omega)
+    have e : U.val j (by omega) = fun q => Fin.init (U.val (j + 1) (by omega) (cornerUp j (by omega) q)) :=
+      funext fun q => U.val_eq_init_up j (by omega) q
+    rw [e]
+    exact Continuous.finInit (ih.comp (continuous_cornerUp j _))
+
+lemma continuous_val' (j : ℕ) (hj : j ≤ n) : Continuous (U.val j hj) :=
+  U.continuous_val (n - j) j (by omega)
+
+open Classical in
+/-- **The fibre map of a framed corner embedding over a point of the `j`-th corner cube**, on the
+`j`-th corner interval (and `0` off it). -/
+def fib (j : ℕ) (hj : j < n) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) (t : ℝ) : ℝ :=
+  if ht : t ∈ (σ ⟨j, hj⟩).interval then
+    U.val (j + 1) hj ⟨Fin.snoc x.1 t, snoc_mem_cornerCube hj x.2 ht⟩ (Fin.last j)
+  else 0
+
+lemma fib_of_mem (j : ℕ) (hj : j < n) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) {t : ℝ}
+    (ht : t ∈ (σ ⟨j, hj⟩).interval) :
+    U.fib j hj x t = U.val (j + 1) hj ⟨Fin.snoc x.1 t, snoc_mem_cornerCube hj x.2 ht⟩ (Fin.last j) :=
+  by simp only [fib, ht, ↓reduceDIte]
+
+lemma val_snoc (j : ℕ) (hj : j < n) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) {t : ℝ}
+    (ht : t ∈ (σ ⟨j, hj⟩).interval) :
+    U.val (j + 1) hj ⟨Fin.snoc x.1 t, snoc_mem_cornerCube hj x.2 ht⟩ =
+      Fin.snoc (U.val j hj.le x) (U.fib j hj x t) := by
+  rw [← Fin.snoc_init_self (U.val (j + 1) hj _), ← U.val_init j hj, U.fib_of_mem j hj x ht]
+  congr 2
+  exact Subtype.ext (by simp only [Fin.init_snoc])
+
+lemma val_last_eq_fib (j : ℕ) (hj : j < n) (p : cornerCube (Corner.restr σ ⟨j + 1, by omega⟩)) :
+    U.val (j + 1) hj p (Fin.last j) =
+      U.fib j hj ⟨Fin.init p.1, init_mem_cornerCube hj p.2⟩ (p.1 (Fin.last j)) := by
+  rw [U.fib_of_mem j hj _ (p.2 (Fin.last j))]
+  exact congrArg (fun r => U.val (j + 1) hj r (Fin.last j))
+    (Subtype.ext (by simp only [Fin.snoc_init_self]))
+
+lemma continuousOn_fib (j : ℕ) (hj : j < n) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) :
+    ContinuousOn (U.fib j hj x) (σ ⟨j, hj⟩).interval := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  have hc := U.continuous_val' (j + 1) hj
+  refine ((continuous_apply (Fin.last j)).comp (hc.comp (Continuous.subtype_mk
+    (Continuous.finSnoc (A := fun _ => ℝ) continuous_const continuous_subtypeVal)
+    fun t => snoc_mem_cornerCube hj x.2 t.2))).congr fun t => ?_
+  exact (U.fib_of_mem j hj x t.2).symm
+
+lemma continuous_fib_left (j : ℕ) (hj : j < n) {t : ℝ} (ht : t ∈ (σ ⟨j, hj⟩).interval) :
+    Continuous fun x => U.fib j hj x t := by
+  have hc := U.continuous_val' (j + 1) hj
+  refine ((continuous_apply (Fin.last j)).comp (hc.comp (Continuous.subtype_mk
+    (Continuous.finSnoc (A := fun _ => ℝ) continuous_subtypeVal continuous_const)
+    fun x => snoc_mem_cornerCube hj x.2 ht))).congr fun x => ?_
+  exact (U.fib_of_mem j hj x ht).symm
+
+/-- Local injectivity of the `j`-th stage map. -/
+def LocInj (j : ℕ) (hj : j ≤ n) : Prop :=
+  ∀ x : cornerCube (Corner.restr σ ⟨j, by omega⟩), ∃ N ∈ 𝓝 x, InjOn (U.val j hj) N
+
+
+lemma locInj_top : U.LocInj n le_rfl := fun _ =>
+  ⟨univ, univ_mem, fun _ _ _ _ e => U.isOpenEmbedding.injective (Subtype.ext e)⟩
+
+lemma injOn_fib_of_injOn (j : ℕ) (hj : j < n) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩))
+    {N : Set (cornerCube (Corner.restr σ ⟨j + 1, by omega⟩))} (hN : InjOn (U.val (j + 1) hj) N)
+    {a b : ℝ} (ha : a ∈ (σ ⟨j, hj⟩).interval) (hb : b ∈ (σ ⟨j, hj⟩).interval)
+    (haN : ⟨Fin.snoc x.1 a, snoc_mem_cornerCube hj x.2 ha⟩ ∈ N)
+    (hbN : ⟨Fin.snoc x.1 b, snoc_mem_cornerCube hj x.2 hb⟩ ∈ N)
+    (e : U.fib j hj x a = U.fib j hj x b) : a = b := by
+  have h := hN haN hbN (by rw [U.val_snoc j hj x ha, U.val_snoc j hj x hb, e])
+  have := congrFun (congrArg Subtype.val h) (Fin.last j)
+  simpa only [Fin.snoc_last] using this
+
+/-- **Local injectivity descends**: if the `(j+1)`-st stage map is injective near `(x, 0)`, the
+fibre maps over points near `x` all pass through one value `s₀` near the parameter `0`, so two
+points near `x` with the same image have points with the same image above them. -/
+theorem locInj_of_succ (j : ℕ) (hj : j < n) (h : U.LocInj (j + 1) hj) : U.LocInj j hj.le := by
+  intro x
+  obtain ⟨N, hN, hinj⟩ := h (cornerUp j hj x)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hN
+  set I := (σ ⟨j, hj⟩).interval
+  obtain ⟨δ, hδ, hδr, hδ1⟩ : ∃ δ : ℝ, 0 < δ ∧ δ < r ∧ δ < 1 :=
+    ⟨min r 1 / 2, by have := lt_min hr one_pos; positivity,
+      by have := min_le_left r 1; have := lt_min hr one_pos; linarith,
+      by have := min_le_right r 1; have := lt_min hr one_pos; linarith⟩
+  have hI : ∀ t, |t| ≤ δ → t ∈ I := fun t ht =>
+    (σ ⟨j, hj⟩).Ioo_subset_interval ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
+  -- points `(x', t)` with `x'` near `x` and `|t| ≤ δ` lie in `N`
+  have hmemN : ∀ (x' : cornerCube (Corner.restr σ ⟨j, by omega⟩)) (t : ℝ) (ht : |t| ≤ δ),
+      dist x' x < r → ⟨Fin.snoc x'.1 t, snoc_mem_cornerCube hj x'.2 (hI t ht)⟩ ∈ N := by
+    intro x' t ht hx'
+    refine hball ?_
+    rw [Metric.mem_ball, Subtype.dist_eq, dist_pi_lt_iff hr]
+    intro i
+    refine Fin.lastCases ?_ (fun l => ?_) i
+    · simp only [cornerUp, Fin.snoc_last, Real.dist_eq, sub_zero]
+      linarith
+    · simp only [cornerUp, Fin.snoc_castSucc]
+      rw [Subtype.dist_eq] at hx'
+      exact lt_of_le_of_lt (dist_le_pi_dist x'.1 x.1 l) hx'
+  have hδI : Icc (-δ) δ ⊆ I := fun t ht => hI t (abs_le.2 ht)
+  have hcon : ∀ x', ContinuousOn (U.fib j hj x') (Icc (-δ) δ) := fun x' =>
+    (U.continuousOn_fib j hj x').mono hδI
+  have hinjx : InjOn (U.fib j hj x) (Icc (-δ) δ) := fun a ha b hb e =>
+    U.injOn_fib_of_injOn j hj x hinj (hδI ha) (hδI hb)
+      (hmemN x a (abs_le.2 ha) (by rw [dist_self]; exact hr))
+      (hmemN x b (abs_le.2 hb) (by rw [dist_self]; exact hr)) e
+  set s₀ := U.fib j hj x 0
+  have h₀ : (0 : ℝ) ∈ Icc (-δ) δ := ⟨by linarith, hδ.le⟩
+  have hm : (-δ) ∈ Icc (-δ) δ := ⟨le_rfl, by linarith⟩
+  have hp : δ ∈ Icc (-δ) δ := ⟨by linarith, le_rfl⟩
+  have hcl : Continuous fun x' => U.fib j hj x' (-δ) :=
+    U.continuous_fib_left j hj (hδI hm)
+  have hcr : Continuous fun x' => U.fib j hj x' δ :=
+    U.continuous_fib_left j hj (hδI hp)
+  -- near `x`, `s₀` lies between the values at `-δ` and `δ`
+  have hev : ∀ᶠ x' in 𝓝 x, s₀ ∈ uIcc (U.fib j hj x' (-δ)) (U.fib j hj x' δ) := by
+    rcases (hcon x).strictMonoOn_of_injOn_Icc' (by linarith) hinjx with hmo | han
+    · have h₁ : U.fib j hj x (-δ) < s₀ := hmo hm h₀ (by linarith)
+      have h₂ : s₀ < U.fib j hj x δ := hmo h₀ hp hδ
+      filter_upwards [hcl.continuousAt.eventually (gt_mem_nhds h₁),
+        hcr.continuousAt.eventually (lt_mem_nhds h₂)] with x' e₁ e₂
+      exact Set.mem_uIcc.2 (Or.inl ⟨e₁.le, e₂.le⟩)
+    · have h₁ : s₀ < U.fib j hj x (-δ) := han hm h₀ (by linarith)
+      have h₂ : U.fib j hj x δ < s₀ := han h₀ hp hδ
+      filter_upwards [hcl.continuousAt.eventually (lt_mem_nhds h₁),
+        hcr.continuousAt.eventually (gt_mem_nhds h₂)] with x' e₁ e₂
+      exact Set.mem_uIcc.2 (Or.inr ⟨e₂.le, e₁.le⟩)
+  refine ⟨{x' | s₀ ∈ uIcc (U.fib j hj x' (-δ)) (U.fib j hj x' δ)} ∩ Metric.ball x r,
+    inter_mem hev (Metric.ball_mem_nhds x hr), ?_⟩
+  -- the fibre maps over such points hit `s₀` at a parameter in `[-δ, δ]`
+  have hhit : ∀ x', s₀ ∈ uIcc (U.fib j hj x' (-δ)) (U.fib j hj x' δ) →
+      ∃ t ∈ Icc (-δ) δ, U.fib j hj x' t = s₀ := by
+    intro x' hx'
+    have hu : uIcc (-δ) δ = Icc (-δ) δ := uIcc_of_le (by linarith)
+    obtain ⟨t, ht, e⟩ := intermediate_value_uIcc (by rw [hu]; exact hcon x') hx'
+    rw [hu] at ht
+    exact ⟨t, ht, e⟩
+  rintro x₁ ⟨h₁, hb₁⟩ x₂ ⟨h₂, hb₂⟩ e
+  obtain ⟨t₁, ht₁, e₁⟩ := hhit x₁ h₁
+  obtain ⟨t₂, ht₂, e₂⟩ := hhit x₂ h₂
+  have hq := hinj (hmemN x₁ t₁ (abs_le.2 ht₁) hb₁) (hmemN x₂ t₂ (abs_le.2 ht₂) hb₂) (by
+    rw [U.val_snoc j hj x₁ (hδI ht₁), U.val_snoc j hj x₂ (hδI ht₂), e₁, e₂]
+    exact congrArg (fun v => (Fin.snoc v s₀ : Fin (j + 1) → ℝ)) e)
+  apply Subtype.ext
+  have := congrArg (fun q : cornerCube (Corner.restr σ ⟨j + 1, by omega⟩) => Fin.init q.1) hq
+  simpa only [Fin.init_snoc] using this
+
+/-- **All stage maps of a framed corner embedding are locally injective.** -/
+theorem locInj : ∀ (d j : ℕ) (hj : j + d = n), U.LocInj j (by omega)
+  | 0, j, hj => by subst hj; exact U.locInj_top
+  | d + 1, j, hj => U.locInj_of_succ j (by omega) (locInj d (j + 1) (by omega))
+
+/-- **The stage maps of a framed corner embedding are injective**: injectivity ascends, since the
+fibre maps over a level with injective stage map are locally injective continuous maps of an
+interval (`injOn_of_locallyInjOn`). -/
+theorem injective_val : ∀ (j : ℕ) (hj : j ≤ n), Function.Injective (U.val j hj)
+  | 0, _ => fun p q _ => Subtype.ext (funext fun i => i.elim0)
+  | j + 1, hj => by
+    have ih := injective_val j (by omega)
+    intro p p' hpp
+    have hi : Fin.init p.1 = Fin.init p'.1 := by
+      have e := congrArg Fin.init hpp
+      rw [← U.val_init j hj p, ← U.val_init j hj p'] at e
+      exact congrArg Subtype.val (ih e)
+    set x : cornerCube (Corner.restr σ ⟨j, by omega⟩) := ⟨Fin.init p.1, init_mem_cornerCube hj p.2⟩
+    have hloc := U.locInj (n - (j + 1)) (j + 1) (by omega)
+    have hinj : InjOn (U.fib j hj x) (σ ⟨j, hj⟩).interval := by
+      refine injOn_of_locallyInjOn (σ ⟨j, hj⟩).ordConnected_interval (U.continuousOn_fib j hj x)
+        fun t ht => ?_
+      obtain ⟨N, hN, hNi⟩ := hloc ⟨Fin.snoc x.1 t, snoc_mem_cornerCube hj x.2 ht⟩
+      obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hN
+      refine ⟨r, hr, fun a ha b hb e => U.injOn_fib_of_injOn j hj x hNi ha.1 hb.1 ?_ ?_ e⟩
+      · refine hball ?_
+        rw [Metric.mem_ball, Subtype.dist_eq, dist_pi_lt_iff hr]
+        intro i
+        refine Fin.lastCases ?_ (fun l => ?_) i
+        · simp only [Fin.snoc_last, Real.dist_eq]
+          exact abs_sub_lt_iff.2 ⟨by linarith [ha.2.2], by linarith [ha.2.1]⟩
+        · simp only [Fin.snoc_castSucc, dist_self]
+          exact hr
+      · refine hball ?_
+        rw [Metric.mem_ball, Subtype.dist_eq, dist_pi_lt_iff hr]
+        intro i
+        refine Fin.lastCases ?_ (fun l => ?_) i
+        · simp only [Fin.snoc_last, Real.dist_eq]
+          exact abs_sub_lt_iff.2 ⟨by linarith [hb.2.2], by linarith [hb.2.1]⟩
+        · simp only [Fin.snoc_castSucc, dist_self]
+          exact hr
+    have e₁ := U.val_last_eq_fib j hj p
+    have e₂ := U.val_last_eq_fib j hj p'
+    have hx' : (⟨Fin.init p'.1, init_mem_cornerCube hj p'.2⟩ :
+        cornerCube (Corner.restr σ ⟨j, by omega⟩)) = x := Subtype.ext hi.symm
+    rw [hx'] at e₂
+    have hl := hinj (p.2 (Fin.last j)) (p'.2 (Fin.last j))
+      (e₁.symm.trans ((congrFun hpp (Fin.last j)).trans e₂))
+    apply Subtype.ext
+    rw [← Fin.snoc_init_self p.1, ← Fin.snoc_init_self p'.1, hi, hl]
+
+/-- **The fibre maps of a framed corner embedding are injective on the corner intervals.** -/
+theorem injOn_fib (j : ℕ) (hj : j < n) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) :
+    InjOn (U.fib j hj x) (σ ⟨j, hj⟩).interval := fun _ ha _ hb e =>
+  U.injOn_fib_of_injOn j hj x (N := univ) ((U.injective_val (j + 1) hj).injOn) ha hb trivial
+    trivial e
+
+/-- **The fibre maps of each level of a framed corner embedding are all strictly increasing or
+all strictly decreasing** on the corner interval: they are injective, and the corner cube below
+is connected. -/
+theorem fib_orient (j : ℕ) (hj : j < n) :
+    (∀ x, StrictMonoOn (U.fib j hj x) (σ ⟨j, hj⟩).interval) ∨
+      (∀ x, StrictAntiOn (U.fib j hj x) (σ ⟨j, hj⟩).interval) := by
+  set I := (σ ⟨j, hj⟩).interval
+  have h0 : (0 : ℝ) ∈ I := (σ ⟨j, hj⟩).zero_mem_interval
+  have h1 : (1 / 2 : ℝ) ∈ I := (σ ⟨j, hj⟩).Ioo_subset_interval ⟨by norm_num, by norm_num⟩
+  have hmono : ∀ x, StrictMonoOn (U.fib j hj x) I ∨ StrictAntiOn (U.fib j hj x) I := fun x =>
+    strictMonoOn_or_strictAntiOn_of_injOn (σ ⟨j, hj⟩).ordConnected_interval
+      (U.continuousOn_fib j hj x) (U.injOn_fib j hj x) h0 h1 (by norm_num)
+  let D : cornerCube (Corner.restr σ ⟨j, by omega⟩) → ℝ :=
+    fun x => U.fib j hj x (1 / 2) - U.fib j hj x 0
+  have hD : Continuous D := (U.continuous_fib_left j hj h1).sub (U.continuous_fib_left j hj h0)
+  have hpos : ∀ x, StrictMonoOn (U.fib j hj x) I → 0 < D x := fun x h =>
+    sub_pos.2 (h h0 h1 (by norm_num))
+  have hneg : ∀ x, StrictAntiOn (U.fib j hj x) I → D x < 0 := fun x h =>
+    sub_neg.2 (h h0 h1 (by norm_num))
+  have hcov : (univ : Set (cornerCube (Corner.restr σ ⟨j, by omega⟩))) ⊆
+      {x | 0 < D x} ∪ {x | D x < 0} := fun x _ => (hmono x).imp (hpos x) (hneg x)
+  have hdis : Disjoint {x | 0 < D x} {x | D x < 0} :=
+    Set.disjoint_left.2 fun x (h₁ : 0 < D x) (h₂ : D x < 0) => lt_asymm h₁ h₂
+  have ho₁ : IsOpen {x | 0 < D x} := isOpen_lt continuous_const hD
+  have ho₂ : IsOpen {x | D x < 0} := isOpen_lt hD continuous_const
+  let x₀ : cornerCube (Corner.restr σ ⟨j, by omega⟩) := ⟨0, zero_mem_cornerCube _⟩
+  rcases hmono x₀ with h | h
+  · have hs := isPreconnected_univ.subset_left_of_subset_union ho₁ ho₂ hdis hcov
+      ⟨x₀, trivial, hpos x₀ h⟩
+    refine Or.inl fun x => (hmono x).resolve_right fun ha => ?_
+    exact lt_asymm (hneg x ha) (hs trivial)
+  · have hs := isPreconnected_univ.subset_right_of_subset_union ho₁ ho₂ hdis hcov
+      ⟨x₀, trivial, hneg x₀ h⟩
+    refine Or.inr fun x => (hmono x).resolve_left fun ha => ?_
+    exact lt_asymm (hpos x ha) (hs trivial)
+
+
+/-! ### Coordinatewise affine reparametrizations -/
+
+/-- The coordinatewise affine map `v ↦ b • v + a` on the first `j` coordinates. -/
+def affV (a b : Fin n → ℝ) (j : ℕ) (hj : j ≤ n) (v : Fin j → ℝ) : Fin j → ℝ :=
+  fun i => b (Fin.castLE hj i) * v i + a (Fin.castLE hj i)
+
+/-- **Coordinatewise affine maps of corners** `𝕀^σ' → 𝕀^σ`, `t ↦ b t + a` with `b > 0`, whose
+image in each coordinate is the part of the corner interval in an open set `O i`. -/
+structure IsCornerAff (σ' σ : Fin n → Corner) (a b : Fin n → ℝ) (O : Fin n → Set ℝ) : Prop where
+  pos : ∀ i, 0 < b i
+  isOpen : ∀ i, IsOpen (O i)
+  maps : ∀ i t, t ∈ (σ' i).interval → b i * t + a i ∈ (σ i).interval
+  mapsO : ∀ i t, t ∈ (σ' i).interval → b i * t + a i ∈ O i
+  back : ∀ i s, s ∈ (σ i).interval → s ∈ O i → (s - a i) / b i ∈ (σ' i).interval
+
+variable {σ' : Fin n → Corner} {a b : Fin n → ℝ} {O : Fin n → Set ℝ}
+
+lemma IsCornerAff.affV_mem (hA : IsCornerAff σ' σ a b O) (j : ℕ) (hj : j ≤ n) {v : Fin j → ℝ}
+    (hv : v ∈ cornerCube (Corner.restr σ' ⟨j, by omega⟩)) :
+    affV a b j hj v ∈ cornerCube (Corner.restr σ ⟨j, by omega⟩) := fun i =>
+  hA.maps (Fin.castLE hj i) (v i) (hv i)
+
+lemma init_affV (j : ℕ) (hj : j < n) (v : Fin (j + 1) → ℝ) :
+    Fin.init (affV a b (j + 1) hj v) = affV a b j hj.le (Fin.init v) := rfl
+
+/-- The top map of a coordinatewise affine map of corners. -/
+def IsCornerAff.top (hA : IsCornerAff σ' σ a b O) :
+    cornerCube (Corner.restr σ' (Fin.last n)) → cornerCube (Corner.restr σ (Fin.last n)) :=
+  fun v => ⟨affV a b n le_rfl v.1, hA.affV_mem n le_rfl v.2⟩
+
+/-- **Coordinatewise affine maps of corners are open embeddings.** -/
+theorem IsCornerAff.isOpenEmbedding_top (hA : IsCornerAff σ' σ a b O) :
+    IsOpenEmbedding hA.top := by
+  let A : (Fin n → ℝ) ≃ₜ (Fin n → ℝ) :=
+    Homeomorph.piCongrRight fun i => affineHomeomorph (b i) (a i) (hA.pos i).ne'
+  have hAv : ∀ v, A v = affV a b n le_rfl v := fun v => rfl
+  refine IsOpenEmbedding.of_continuous_injective_isOpenMap ?_ ?_ ?_
+  · refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
+    exact ((continuous_apply i).comp continuous_subtypeVal).const_mul _ |>.add continuous_const
+  · intro v w e
+    apply Subtype.ext
+    have e' : A v.1 = A w.1 := congrArg Subtype.val e
+    exact A.injective e'
+  · intro S hS
+    obtain ⟨S', hS', rfl⟩ := isOpen_induced_iff.1 hS
+    refine isOpen_induced_iff.2 ⟨A '' S' ∩ Set.univ.pi O, (A.isOpenMap _ hS').inter
+      (isOpen_set_pi finite_univ fun i _ => hA.isOpen i), ?_⟩
+    ext w
+    simp only [mem_preimage, mem_inter_iff, mem_image, mem_univ_pi]
+    constructor
+    · rintro ⟨⟨v, hv, hvw⟩, hO⟩
+      have hvc : v ∈ cornerCube (Corner.restr σ' (Fin.last n)) := by
+        intro i
+        have := hA.back i _ (w.2 i) (hO i)
+        rw [← hvw] at this
+        simpa [A, affineHomeomorph, (hA.pos _).ne', Corner.restr] using this
+      refine ⟨⟨v, hvc⟩, hv, Subtype.ext ?_⟩
+      rw [← hvw]
+      rfl
+    · rintro ⟨v, hv, rfl⟩
+      exact ⟨⟨v.1, hv, rfl⟩, fun i => hA.mapsO i _ (v.2 i)⟩
+
+/-- **A framed corner embedding precomposed with a coordinatewise affine map of corners.** -/
+def aff (hA : IsCornerAff σ' σ a b O) : FramedCornerEmb Z σ' where
+  φ k v := U.φ k ⟨affV a b k (Nat.lt_succ_iff.1 k.2) v.1,
+    hA.affV_mem k (Nat.lt_succ_iff.1 k.2) v.2⟩
+  framed k hk p := U.framed k hk ⟨affV a b (k + 1) hk p.1, hA.affV_mem (k + 1) hk p.2⟩
+  isOpenEmbedding := U.isOpenEmbedding.comp hA.isOpenEmbedding_top
+
+lemma aff_φ_last (hA : IsCornerAff σ' σ a b O) (v : cornerCube (Corner.restr σ' (Fin.last n))) :
+    (U.aff hA).φ (Fin.last n) v = U.φ (Fin.last n) (hA.top v) := rfl
+
+
+/-! ### Shrinking a chart around its point to a corner point -/
+
+section Shrink
+
+variable {I : Type*} {f : Z (Fin.last n) → I}
+
+/-- **Compact framed conicality at a corner point**: `CompactFramedConicalAt` with a chart point
+whose half-open corner coordinates are at the closed ends. -/
+def CornerFramedConicalAt (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) {I : Type*}
+    (f : Z (Fin.last n) → I) (z : Z (Fin.last n)) : Prop :=
+  ∃ (k m : ℕ) (h : k + m = n) (σ : Fin n → Corner) (J : Type) (g : (Fin m → ℝ) → Option J)
+    (U : FramedCornerEmb Z σ), (∀ j : Fin n, k ≤ j.val → σ j = .mid) ∧ IsConeStrat g ∧
+    (∀ p q, cornerConeLabel k m h g p = cornerConeLabel k m h g q →
+      f (U.φ _ p) = f (U.φ _ q)) ∧
+    (∀ p q, p ∈ closure {r | cornerConeLabel k m h g r = cornerConeLabel k m h g q} →
+      f (U.φ _ p) = f (U.φ _ q) → cornerConeLabel k m h g p = cornerConeLabel k m h g q) ∧
+    ∃ p : cornerCube (Corner.restr σ (Fin.last n)), (∀ j : Fin n, k ≤ j.val → p.1 j = 0) ∧
+      (∀ j : Fin n, σ j ≠ .mid → p.1 j ∉ Ioo (-1 : ℝ) 1) ∧ U.φ _ p = z
+
+/-- **Coordinatewise affine maps of corners fixing the cone coordinates carry charts to
+charts**: constancy on strata and conservativity pass to `U.aff hA`, since the labels of the
+corner model only read the cone coordinates, and the affine map is continuous. -/
+theorem aff_chart {k m : ℕ} (h : k + m = n) {J : Type} {g : (Fin m → ℝ) → Option J}
+    (hA : IsCornerAff σ' σ a b O) (hfix : ∀ j : Fin n, k ≤ j.val → a j = 0 ∧ b j = 1)
+    (hs : ∀ p q, cornerConeLabel (σ := σ) k m h g p = cornerConeLabel k m h g q →
+      f (U.φ _ p) = f (U.φ _ q))
+    (hcons : ∀ p q, p ∈ closure {r | cornerConeLabel (σ := σ) k m h g r =
+      cornerConeLabel k m h g q} →
+      f (U.φ _ p) = f (U.φ _ q) → cornerConeLabel k m h g p = cornerConeLabel k m h g q) :
+    (∀ p q, cornerConeLabel (σ := σ') k m h g p = cornerConeLabel k m h g q →
+      f ((U.aff hA).φ _ p) = f ((U.aff hA).φ _ q)) ∧
+    (∀ p q, p ∈ closure {r | cornerConeLabel (σ := σ') k m h g r = cornerConeLabel k m h g q} →
+      f ((U.aff hA).φ _ p) = f ((U.aff hA).φ _ q) →
+        cornerConeLabel k m h g p = cornerConeLabel k m h g q) := by
+  have hL : ∀ v, cornerConeLabel (σ := σ) k m h g (hA.top v) = cornerConeLabel k m h g v := by
+    intro v
+    unfold cornerConeLabel
+    congr 1
+    funext i
+    obtain ⟨ha, hb⟩ := hfix ⟨k + i, by omega⟩ (by simp)
+    change b _ * v.1 _ + a _ = _
+    rw [show (Fin.castLE (le_refl n) ⟨k + i, _⟩ : Fin n) = ⟨k + i, by omega⟩ from rfl, ha, hb,
+      one_mul, add_zero]
+  refine ⟨fun p q e => hs (hA.top p) (hA.top q) (by rw [hL, hL]; exact e), fun p q hp e => ?_⟩
+  change f (U.φ _ (hA.top p)) = f (U.φ _ (hA.top q)) at e
+  refine (hL p).symm.trans ((hcons _ _ ?_ e).trans (hL q))
+  have hc := hA.isOpenEmbedding_top.continuous
+  refine map_mem_closure hc hp fun r hr => ?_
+  change cornerConeLabel k m h g (hA.top r) = cornerConeLabel k m h g (hA.top q)
+  rw [hL, hL]
+  exact hr
+
+open Classical in
+/-- **Shrinking a compact framed chart to a corner point** (MD arXiv:2208.13758, Defn. 2.1.11):
+a half-open corner coordinate of the chart point that is not at the closed end is made open, by
+precomposing with an affine map of `(-1, 1)` onto a small interval around it.  The cone
+coordinates are untouched, so the chart is again a substratification. -/
+theorem _root_.FCT.Mesh.NMesh.CompactFramedConicalAt.cornerFramedConicalAt {z : Z (Fin.last n)}
+    (hz : CompactFramedConicalAt Z f z) : CornerFramedConicalAt Z f z := by
+  obtain ⟨k, m, h, σ, J, g, U, hσ, hg, hs, hcons, p, hp0, hpz⟩ := hz
+  let C : Fin n → Prop := fun i => σ i ≠ .mid ∧ p.1 i ∈ Ioo (-1 : ℝ) 1
+  let r : Fin n → ℝ := fun i => min (1 - p.1 i) (1 + p.1 i)
+  have hr : ∀ i, C i → 0 < r i := fun i hi => lt_min (by linarith [hi.2.2])
+    (by linarith [hi.2.1])
+  let σ' : Fin n → Corner := fun i => if C i then .mid else σ i
+  let a : Fin n → ℝ := fun i => if C i then p.1 i else 0
+  let b : Fin n → ℝ := fun i => if C i then r i else 1
+  let O : Fin n → Set ℝ := fun i => if C i then Ioo (p.1 i - r i) (p.1 i + r i) else univ
+  have hA : IsCornerAff σ' σ a b O := by
+    refine ⟨fun i => ?_, fun i => ?_, fun i t ht => ?_, fun i t ht => ?_, fun i t ht hO => ?_⟩
+    · by_cases hi : C i
+      · simp only [b, hi, ↓reduceIte]; exact hr i hi
+      · simp only [b, hi, ↓reduceIte]; exact one_pos
+    · by_cases hi : C i
+      · simp only [O, hi, ↓reduceIte]; exact isOpen_Ioo
+      · simp only [O, hi, ↓reduceIte]; exact isOpen_univ
+    · by_cases hi : C i
+      · simp only [σ', a, b, hi, ↓reduceIte] at ht ⊢
+        refine (σ i).Ioo_subset_interval ⟨?_, ?_⟩
+        · have h₁ : r i ≤ 1 + p.1 i := min_le_right _ _
+          nlinarith [ht.1, ht.2, hr i hi]
+        · have h₁ : r i ≤ 1 - p.1 i := min_le_left _ _
+          nlinarith [ht.1, ht.2, hr i hi]
+      · simp only [σ', a, b, hi, ↓reduceIte, one_mul, add_zero] at ht ⊢
+        exact ht
+    · by_cases hi : C i
+      · simp only [σ', a, b, O, hi, ↓reduceIte] at ht ⊢
+        exact ⟨by nlinarith [ht.1, ht.2, hr i hi], by nlinarith [ht.1, ht.2, hr i hi]⟩
+      · simp only [O, hi, ↓reduceIte]; exact mem_univ _
+    · by_cases hi : C i
+      · simp only [σ', a, b, O, hi, ↓reduceIte] at hO ⊢
+        have := hr i hi
+        refine ⟨?_, ?_⟩
+        · rw [lt_div_iff₀ this]; linarith [hO.1]
+        · rw [div_lt_iff₀ this]; linarith [hO.2]
+      · simp only [σ', a, b, hi, ↓reduceIte, sub_zero, div_one]
+        exact ht
+  have hfix : ∀ j : Fin n, k ≤ j.val → a j = 0 ∧ b j = 1 := fun j hj => by
+    have hC : ¬ C j := fun hc => hc.1 (hσ j hj)
+    simp only [a, b, hC, ↓reduceIte, and_self]
+  obtain ⟨hs', hcons'⟩ := U.aff_chart h hA hfix hs hcons
+  let p' : Fin n → ℝ := fun i => if C i then 0 else p.1 i
+  have hp' : p' ∈ cornerCube (Corner.restr σ' (Fin.last n)) := fun i => by
+    by_cases hi : C i
+    · change p' i ∈ (σ' i).interval
+      simp only [p', σ', hi, ↓reduceIte]
+      exact Corner.zero_mem_interval _
+    · change p' i ∈ (σ' i).interval
+      simp only [p', σ', hi, ↓reduceIte]
+      exact p.2 i
+  have hAp : hA.top ⟨p', hp'⟩ = p := by
+    apply Subtype.ext
+    funext i
+    change b i * p' i + a i = p.1 i
+    by_cases hi : C i
+    · simp only [p', a, b, hi, ↓reduceIte, mul_zero, zero_add]
+    · simp only [p', a, b, hi, ↓reduceIte, one_mul, add_zero]
+  refine ⟨k, m, h, σ', J, g, U.aff hA, fun j hj => ?_, hg, hs', hcons', ⟨p', hp'⟩, fun j hj => ?_,
+    fun j hj => ?_, ?_⟩
+  · have hC : ¬ C j := fun hc => hc.1 (hσ j hj)
+    simp only [σ', hC, ↓reduceIte]
+    exact hσ j hj
+  · have hC : ¬ C j := fun hc => hc.1 (hσ j hj)
+    change (if C j then 0 else p.1 j) = 0
+    simp only [hC, ↓reduceIte]
+    exact hp0 j hj
+  · by_cases hC : C j
+    · simp only [σ', hC, ↓reduceIte] at hj
+      exact (hj rfl).elim
+    · simp only [σ', hC, ↓reduceIte] at hj
+      change (if C j then 0 else p.1 j) ∉ _
+      simp only [hC, ↓reduceIte]
+      exact fun hm => hC ⟨hj, hm⟩
+  · rw [aff_φ_last, hAp, hpz]
+
+end Shrink
+
+end FramedCornerEmb
+
+end NMesh
+
+end FCT.Mesh
