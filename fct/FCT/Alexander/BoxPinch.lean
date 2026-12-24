@@ -24,6 +24,9 @@ statement.
   outside all the fillings (the punctured disk is connected); moving such a point off finitely
   many lines (`exists_det_ne_zero_near`) and towards `q` gives a short segment from `q` outside
   all the fillings.
+* **Rotating a stack** (`IsStackPlanar.rotate`, `stackSphere_rotate`): a rotation of the indices
+  puts any loop at the indices `0, …, k - 1`, where `exists_loopWallBox` and
+  `exists_loopWalledStack_filling` (`FCT.Alexander.BoxWall`) apply.
 * **The normal form** (`StackPinchThinFillingNormal`, `stackPinchThinFilling_of_normal`): the pinch
   at the origin and the bottom at height `0`, every edge at the origin steep (`4 |y₀| ≤ |y₁|`),
   small velocities, and a gap along the positive `y₀`-axis: the segment `(0, g] × {0}` misses the
@@ -674,5 +677,28 @@ theorem rimTouchFillingZero_of_stackPinchThinFillingNormal (h : StackPinchThinFi
   rimTouchFillingZero_of_stackPinchThinFilling (stackPinchThinFilling_of_normal h)
 
 end Normal
+
+/-! ### Rotating a pinched stack -/
+
+section Rotate
+
+/-- Rotating the indices of a planar stack keeps it planar. -/
+theorem IsStackPlanar.rotate {n : ℕ} {P w : ℕ → Fin 2 → ℝ} (hpl : IsStackPlanar n P w) (r : ℕ) :
+    IsStackPlanar n (fun i => P ((i + r) % n)) (fun i => w ((i + r) % n)) := by
+  intro i hi
+  obtain ⟨u, a, b, h1, h2⟩ := hpl ((i + r) % n) (Nat.mod_lt _ (by omega))
+  refine ⟨u, a, b, ?_, ?_⟩
+  · simp only [cycSucc_add_mod hi r]
+    exact h1
+  · simp only [cycSucc_add_mod hi r]
+    exact h2
+
+/-- Rotating the indices of a stack does not change its capped sphere. -/
+theorem stackSphere_rotate (n r : ℕ) (P w : ℕ → Fin 2 → ℝ) (a b : ℝ) (Da Db : Set (Fin 2 → ℝ)) :
+    stackSphere n (fun i => P ((i + r) % n)) (fun i => w ((i + r) % n)) a b Da Db =
+      stackSphere n P w a b Da Db := by
+  rw [stackSphere, stackSphere, stackSide_rotate]
+
+end Rotate
 
 end FCT.Geometry

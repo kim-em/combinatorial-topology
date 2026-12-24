@@ -634,7 +634,9 @@ So far:
   `exists_gap_segment`), and `StackPinchThinFilling` reduces to its normal form with steep edges
   at the pinch and a gap along the positive `y₀`-axis (`StackPinchThinFillingNormal`,
   `stackPinchThinFilling_of_normal`, `rimTouchFillingZero_of_stackPinchThinFillingNormal`).
-  Tests: `FCT.Alexander.BoxPinchTests`.
+  Rotating the indices (`IsStackPlanar.rotate`, `stackSphere_rotate`) puts a loop where the walled
+  box of one loop applies (`exists_loopWallBox`, `exists_loopWalledStack_filling` in
+  `FCT.Alexander.BoxWall`). Tests: `FCT.Alexander.BoxPinchTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

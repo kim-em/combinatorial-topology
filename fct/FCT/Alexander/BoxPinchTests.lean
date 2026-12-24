@@ -48,6 +48,30 @@ example : ∃ u : Fin 2 → ℝ, ‖u - ![1, 0]‖ < 1 ∧
     ∀ d ∈ [![1, 0], ![0, 1]], d ≠ 0 → u 0 * d 1 - u 1 * d 0 ≠ 0 :=
   exists_det_ne_zero_near (by simp [funext_iff, Fin.forall_fin_two]) _ one_pos
 
+/-- The walled stack of one loop, with only its two neighbouring bottom vertices at the origin,
+bounds a ball. -/
+example {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ} (hb : 0 < b) (hkn : k < n)
+    (hpl : IsStackPlanar n P w) (hsimple : ∀ t ∈ Ioc 0 b, IsSimplePolygon (stackPolygon n P w t))
+    (hPk : P k = 0) (hPn : P (n - 1) = 0) (hM : IsSimplePolygon (stackPolygon (k + 1) P w 0))
+    (hd₁ : 4 * |P (k - 1) 0| ≤ P (k - 1) 1) (hd₂ : 4 * |P 0 0| ≤ -P 0 1)
+    (hw : ∀ i < n, 4 * ‖w i‖ ≤ 1) :
+    ∃ δ₀ > 0, ∀ δ, 0 < δ → δ ≤ δ₀ → ∀ Da Db : Set (Fin 2 → ℝ),
+      IsPLBallFilling 2
+        (polygonSet (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) 0)) Da →
+      IsPLBallFilling 2
+        (polygonSet (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) δ)) Db →
+      ∃ B, IsPLBallFilling 3
+        (stackSphere (k + 4) (wallBase P k δ) (wallDir P w k n) 0 δ Da Db) B :=
+  exists_loopWalledStack_filling hb hkn hpl hsimple hPk hPn hM hd₁ hd₂ hw
+
+/-- Rotating the indices of a planar stack keeps it planar and its capped sphere. -/
+example {n : ℕ} {P w : ℕ → Fin 2 → ℝ} (hpl : IsStackPlanar n P w) (r : ℕ) (a b : ℝ)
+    (Da Db : Set (Fin 2 → ℝ)) :
+    IsStackPlanar n (fun i => P ((i + r) % n)) (fun i => w ((i + r) % n)) ∧
+      stackSphere n (fun i => P ((i + r) % n)) (fun i => w ((i + r) % n)) a b Da Db =
+        stackSphere n P w a b Da Db :=
+  ⟨hpl.rotate r, stackSphere_rotate n r P w a b Da Db⟩
+
 /-- The pinched thin filling and the touching rim case follow from the normal form. -/
 example (h : StackPinchThinFillingNormal) : StackPinchThinFilling :=
   stackPinchThinFilling_of_normal h
