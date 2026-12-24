@@ -723,10 +723,10 @@ noncomputable def heightZero : (Fin 3 → ℝ) →L[ℝ] ℝ :=
 theorem heightZero_apply (x : Fin 3 → ℝ) : heightZero x = x 0 := rfl
 
 /-- The projection `ℝ³ → ℝ²` forgetting the first coordinate, as an affine map. -/
-noncomputable def tailAffine : (Fin 3 → ℝ) →ᵃ[ℝ] (Fin 2 → ℝ) :=
+noncomputable def tailAffine₃ : (Fin 3 → ℝ) →ᵃ[ℝ] (Fin 2 → ℝ) :=
   (LinearMap.funLeft ℝ ℝ (Fin.succ : Fin 2 → Fin 3)).toAffineMap
 
-theorem tailAffine_apply (x : Fin 3 → ℝ) : tailAffine x = Fin.tail x := rfl
+theorem tailAffine₃₃_apply (x : Fin 3 → ℝ) : tailAffine₃ x = Fin.tail x := rfl
 
 /-- The base points of the stack of a family of crossing edges. -/
 noncomputable def crossStackBase (E : ℕ → (Fin 3 → ℝ) × (Fin 3 → ℝ)) (i : ℕ) : Fin 2 → ℝ :=
@@ -745,7 +745,7 @@ theorem stackVertex_crossStack (E : ℕ → (Fin 3 → ℝ) × (Fin 3 → ℝ)) 
 /-- The stack polygon is the projection of the crossing polygon. -/
 theorem stackPolygon_crossStack (n : ℕ) (E : ℕ → (Fin 3 → ℝ) × (Fin 3 → ℝ)) (t : ℝ) :
     stackPolygon n (crossStackBase E) (crossStackDir E) t =
-      (crossPolygon heightZero n E t).map tailAffine := by
+      (crossPolygon heightZero n E t).map tailAffine₃ := by
   rw [stackPolygon, crossPolygon, List.map_map]
   congr 1
   funext i
