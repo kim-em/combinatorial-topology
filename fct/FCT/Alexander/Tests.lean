@@ -16,6 +16,7 @@ public import FCT.Alexander.Innermost
 public import FCT.Alexander.SliceStability
 public import FCT.Alexander.Cancellation
 public import FCT.Alexander.LocalCone
+public import FCT.Alexander.LocalSide
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -89,6 +90,10 @@ balls glued along a marked disk.
   (`house_isPLBallFilling`).
 * **A triangulated sphere** (step 9, first part). The cube boundary is the space of a finite
   complex with a linear height injective on its vertices.
+* **Links and local sides** (collar plan, steps B and C). At the corner `(1, 1, 1)` of the cube, the
+  trace of the cube boundary on every small cube about the corner is a PL circle and the boundary is
+  the cone over it; the cube meets the small cube in a PL ball bounded by two PL disks meeting in
+  the link.
 -/
 
 public noncomputable section
@@ -1067,5 +1072,41 @@ example : IsPLBallFilling 3 (frontier (prism (Icc (-2) 0) (closedDisk 2)))
 example : ∃ δ > 0, ∀ δ' ∈ Set.Ioc 0 δ, closedDisk 3 ∩ Metric.closedBall 0 δ' =
     insert 0 (convexJoin ℝ {0} (closedDisk 3 ∩ Metric.sphere 0 δ')) :=
   isPolyhedralSet_closedDisk_three.exists_cone_nbhd (by simp [closedDisk])
+
+/-! ### Links and local sides at a corner of the cube (collar plan, steps B and C) -/
+
+theorem corner_mem_diskBoundary : (![1, 1, 1] : Fin 3 → ℝ) ∈ diskBoundary 3 := by
+  rw [mem_diskBoundary_three]
+  norm_num
+
+/-- The trace of the cube boundary on every small cube about a corner is a PL circle, and the
+cube boundary is the cone over it there. -/
+example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+    diskBoundary 3 ∩ closedBall ![1, 1, 1] δ =
+        insert ![1, 1, 1] (convexJoin ℝ {![1, 1, 1]} (diskBoundary 3 ∩ sphere ![1, 1, 1] δ)) ∧
+      Nonempty (PLHomeo (diskBoundary 3 ∩ sphere ![1, 1, 1] δ) (diskBoundary 2)) :=
+  (PLHomeo.refl _).eventually_link_plHomeo corner_mem_diskBoundary
+
+/-- Near a corner, the cube meets a small cube about the corner in a PL ball, bounded by two PL
+disks: its trace on the small cube boundary and the trace of the cube boundary, meeting in the
+link. -/
+example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), ∃ (D : Set (Fin 3 → ℝ))
+    (d : PLHomeo D (closedDisk 2)) (e : PLHomeo (diskBoundary 3 ∩ closedBall ![1, 1, 1] δ) (closedDisk 2)),
+    closedDisk 3 ∩ sphere ![1, 1, 1] δ = D ∧ chartRim d = diskBoundary 3 ∩ sphere ![1, 1, 1] δ ∧
+    chartRim e = diskBoundary 3 ∩ sphere ![1, 1, 1] δ ∧
+    D ∩ (diskBoundary 3 ∩ closedBall ![1, 1, 1] δ) = diskBoundary 3 ∩ sphere ![1, 1, 1] δ ∧
+    IsPLBallFilling 3 (D ∪ (diskBoundary 3 ∩ closedBall ![1, 1, 1] δ))
+      (closedDisk 3 ∩ closedBall ![1, 1, 1] δ) := by
+  refine eventually_local_ball isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    corner_mem_diskBoundary ?_
+  rw [show closedDisk 3 = closedBall 0 1 from rfl, interior_closedBall _ one_ne_zero,
+    closure_ball _ one_ne_zero]
+  exact sphere_subset_closedBall corner_mem_diskBoundary
+
+/-- Every simple polygon in `ℝ³`, planar or not, is a PL circle. -/
+example (l : List (Fin 3 → ℝ)) (hl : IsSimplePolygon l) :
+    Nonempty (PLHomeo (polygonSet l) (diskBoundary 2)) :=
+  hl.nonempty_plHomeo
 
 end FCT.Geometry.AlexanderTests
