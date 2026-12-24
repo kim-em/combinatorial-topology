@@ -38,6 +38,7 @@ public import FCT.Coarsening.PLSecMesh
 public import FCT.Coarsening.PLFibPt
 public import FCT.Coarsening.PLTower
 public import FCT.Coarsening.PLMatch
+public import FCT.Coarsening.PLHtpy
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
 arXiv:2112.14700, §5.1). -/
