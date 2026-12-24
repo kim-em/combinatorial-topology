@@ -60,6 +60,7 @@ public import FCT.ManifoldDiagram.CombCellDual
 public import FCT.ManifoldDiagram.TangleSphere
 public import FCT.ManifoldDiagram.TangleFlat
 public import FCT.ManifoldDiagram.TangleFlatLow
+public import FCT.ManifoldDiagram.TangleFlatCircle
 public import FCT.ManifoldDiagram.TorusTangleTruss
 public import FCT.ManifoldDiagram.ClosedRealize
 public import FCT.ManifoldDiagram.ClosedCube
@@ -199,6 +200,12 @@ results and their exact scope:
   `m - k ≤ 1` (`LSTower.standardLinkPairAt_of_le_one`).  Unconditionally, for `m ≤ 1`, Wei tangles
   are exactly MD tangle trusses (**`LSTower.isTangle_iff_isTangleTruss_of_le_one`**); for surfaces
   the hypothesis is needed only at the critical cells (`IsTangleTruss.isTangle_of_critical`).
+* **A PL circle in a PL `2`-sphere is standard** (`TangleFlatCircle`): planar PL Schoenflies on
+  the cube boundary via pseudo-radial projection to a pyramid
+  (**`FCT.Geometry.StandardSpherePair.circle`**), so `StandardLinkPairAt` holds when `n - k = 3`,
+  `m - k = 2` once the marked link is a PL circle (`LSTower.standardLinkPairAt_of_circle`), and an
+  MD `2`-tangle `3`-truss is a Wei tangle modulo PL-ness of its critical poset circles
+  (`LSTower.IsTangleTruss.isTangle_of_plCircle`).
 * Combinatorial conicality: `isCombConicalAt_iff` (cone criterion) and `isCubeCone_iff` (splitting
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
