@@ -463,7 +463,9 @@ So far:
   `ℓ' p + η` of the simplices meeting `E \ {p}` (`capCollarRegion`, with all the properties but
   one). So `PetalCapPushAt` follows from the named Prop `PetalCapFrontierCircleAt` (the frontier of
   that region in the sphere is a PL circle for small `η`), through `PetalCapCircleSideAt`
-  (`petalCapPushAt_of_frontierCircleAt`).
+  (`petalCapPushAt_of_frontierCircleAt`). The generic form `CapCollarCircleAt` (any sphere with
+  the local properties used, avoiding finitely many cone caps) gives the collar with cone caps too
+  (`exists_capCollar_of_capCollarCircleAt`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

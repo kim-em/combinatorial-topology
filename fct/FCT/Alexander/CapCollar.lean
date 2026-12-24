@@ -25,6 +25,12 @@ the sphere, `PLHomeo.hasDiskCut`), so no chart has to be built by hand.
   preconnected (`isPreconnected_sdiff_chartRim`) and `W \ C` is clopen in `S \ C`.
 * **`PetalCapCircleSideAt`** (a named Prop: the cutting circle and its region, on the side of the
   cap) and **`petalCapCollarSideAt_of_circleSideAt`**, **`petalCapPushAt_of_circleSideAt`**.
+* **The collar region of a triangulation** (`capCollarRegion`, with `p` made a vertex by
+  `IsPolyhedralSet.exists_simplicialComplex_vertex`): all the properties of the region but the
+  circle, so `PetalCapPushAt` follows from **`PetalCapFrontierCircleAt`** (its frontier in `S` is a
+  PL circle).
+* **The generic form** (`CapCollarCircleAt`, `exists_capCollar_of_capCollarCircleAt`): any PL
+  sphere with the local properties used, and finitely many polyhedral cone caps to avoid.
 
 Only Mathlib and `TauCeti` are imported (with siblings in `FCT.Alexander`).
 -/
@@ -633,6 +639,70 @@ theorem petalCapCircleSideAt_of_frontierCircleAt (h : PetalCapFrontierCircleAt K
 theorem petalCapPushAt_of_frontierCircleAt (hℓ : ℓ ≠ 0) (h : PetalCapFrontierCircleAt K₀ ℓ p δ) :
     PetalCapPushAt K₀ ℓ p δ :=
   petalCapPushAt_of_circleSideAt hℓ (petalCapCircleSideAt_of_frontierCircleAt h)
+
+/-! ### The generic form, with finitely many cone caps to avoid -/
+
+/-- **The cutting circle for any sphere with the local properties used** (a named Prop, the
+generic form of `PetalCapCircleSideAt`). `S` is a PL 2-sphere, `E ⊆ S` a PL disk in the level
+of `p` for `ℓ'`; near every `q ∈ E \ {p}`, `S \ E` is strictly above the level and `S` meets the
+level only in `E`; `𝓒` is a finite family of polyhedral sets meeting `E` in at most `p` (cone
+caps). Then for every `ε > 0` there are a region `W` and a cutting circle `C` as in
+`PetalCapCircleSideAt`, with `W` meeting every member of `𝓒` in at most `p`. -/
+def CapCollarCircleAt : Prop :=
+  ∀ (S E : Set (Fin 3 → ℝ)) (ℓ' : (Fin 3 → ℝ) →L[ℝ] ℝ) (p : Fin 3 → ℝ)
+    (𝓒 : Set (Set (Fin 3 → ℝ))), Nonempty (PLHomeo S (diskBoundary 3)) →
+    Nonempty (PLHomeo E (closedDisk 2)) → E ⊆ S → E ⊆ {x | ℓ' x = ℓ' p} →
+    (∀ q ∈ E, q ≠ p → ∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ' p < ℓ' x) →
+    (∀ q ∈ E, q ≠ p → ∀ᶠ x in 𝓝 q, x ∈ S → ℓ' x = ℓ' p → x ∈ E) →
+    𝓒.Finite → (∀ C ∈ 𝓒, IsPolyhedralSet C ∧ C ∩ E ⊆ {p}) → ∀ ε > 0,
+      ∃ W C : Set (Fin 3 → ℝ), IsClosed W ∧ E ⊆ W ∧ W ⊆ S ∧ W ∩ {x | ℓ' x = ℓ' p} ⊆ E ∧
+        W ⊆ {x | ℓ' p ≤ ℓ' x ∧ ℓ' x < ℓ' p + ε} ∧ C ⊆ W ∧
+        Nonempty (PLHomeo C (diskBoundary 2)) ∧ E ∩ C ⊆ {p} ∧
+        (∀ x ∈ W, x ∉ C → ∀ᶠ y in 𝓝 x, y ∈ S → y ∈ W) ∧ ∀ C' ∈ 𝓒, W ∩ C' ⊆ {p}
+
+/-- **The generic collar with cone caps**: from `CapCollarCircleAt`, a PL disk `E' ⊇ E` of `S`
+on the side of the cap, thin, meeting the level only in `E` and every member of `𝓒` in at most
+`p`, and a polyhedral `F ⊇ S \ E'` meeting `E` in at most `p`. This is the form that
+`ConeCapCollarAt` (cone caps present) and `PetalCapCollarSideAt` (none) both need. -/
+theorem exists_capCollar_of_capCollarCircleAt (h : CapCollarCircleAt) {S E : Set (Fin 3 → ℝ)}
+    {ℓ' : (Fin 3 → ℝ) →L[ℝ] ℝ} {p : Fin 3 → ℝ} {𝓒 : Set (Set (Fin 3 → ℝ))}
+    (R : PLHomeo S (diskBoundary 3)) (Ψ : PLHomeo E (closedDisk 2)) (hES : E ⊆ S)
+    (hEl : E ⊆ {x | ℓ' x = ℓ' p})
+    (hside : ∀ q ∈ E, q ≠ p → ∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ' p < ℓ' x)
+    (hcap : ∀ q ∈ E, q ≠ p → ∀ᶠ x in 𝓝 q, x ∈ S → ℓ' x = ℓ' p → x ∈ E) (h𝓒 : 𝓒.Finite)
+    (h𝓒E : ∀ C ∈ 𝓒, IsPolyhedralSet C ∧ C ∩ E ⊆ {p}) {ε : ℝ} (hε : 0 < ε) :
+    ∃ E' F : Set (Fin 3 → ℝ), Nonempty (PLHomeo E' (closedDisk 2)) ∧ E ⊆ E' ∧ E' ⊆ S ∧
+      E' ∩ {x | ℓ' x = ℓ' p} ⊆ E ∧ E' ⊆ {x | ℓ' p ≤ ℓ' x ∧ ℓ' x < ℓ' p + ε} ∧
+      IsPolyhedralSet F ∧ S \ E' ⊆ F ∧ E ∩ F ⊆ {p} ∧ ∀ C ∈ 𝓒, E' ∩ C ⊆ {p} := by
+  obtain ⟨W, C, hWc, hEW, hWS, hWl, hWslab, hCW, ⟨φ⟩, hEC, hopen, h𝓒W⟩ :=
+    h S E ℓ' p 𝓒 ⟨R⟩ ⟨Ψ⟩ hES hEl hside hcap h𝓒 h𝓒E ε hε
+  obtain ⟨E', F, hE', hEE', hE'W, hF, hSF, hEF⟩ :=
+    exists_disk_of_cuttingCircle R Ψ φ hWS hWc hEW hCW hEC hopen
+  exact ⟨E', F, hE', hEE', hE'W.trans hWS, fun x hx => hWl ⟨hE'W hx.1, hx.2⟩,
+    hE'W.trans hWslab, hF, hSF, hEF, fun C' hC' x hx => h𝓒W C' hC' ⟨hE'W hx.1, hx.2⟩⟩
+
+/-- The generic cutting circle gives the cutting circle of a relaxed thin piece (no cone caps). -/
+theorem petalCapCircleSideAt_of_capCollarCircleAt (h : CapCollarCircleAt) :
+    PetalCapCircleSideAt K₀ ℓ p δ := by
+  intro H a b c d S 𝓔 L P hI hD E hE hEl ℓ' hℓ' hside ε hε
+  obtain ⟨R⟩ := hI.sphere
+  obtain ⟨Ψ⟩ := hI.caps.disk E hE
+  have hlev : ∀ x, ℓ' x = ℓ' p ↔ ℓ x = ℓ p := fun x => by
+    rcases hℓ' with rfl | rfl
+    · exact Iff.rfl
+    · exact ⟨fun h => neg_injective h, fun h => by change -ℓ x = -ℓ p; rw [h]⟩
+  have hcap : ∀ q ∈ E, q ≠ p → ∀ᶠ x in 𝓝 q, x ∈ S → ℓ' x = ℓ' p → x ∈ E := fun q hq hqp => by
+    filter_upwards [hI.eventually_cap hD hE hEl hq hqp] with x hx hxS hxl
+    exact (hx hxS).2 ((hlev x).1 hxl)
+  obtain ⟨W, C, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, -⟩ :=
+    h S E ℓ' p ∅ ⟨R⟩ ⟨Ψ⟩ (hI.caps.subset E hE) (fun x hx => (hlev x).2 (hEl hx)) hside hcap
+      finite_empty (fun _ h => absurd h (notMem_empty _)) ε hε
+  exact ⟨W, C, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩
+
+/-- **The push step from the generic cutting circle.** -/
+theorem petalCapPushAt_of_capCollarCircleAt (hℓ : ℓ ≠ 0) (h : CapCollarCircleAt) :
+    PetalCapPushAt K₀ ℓ p δ :=
+  petalCapPushAt_of_circleSideAt hℓ (petalCapCircleSideAt_of_capCollarCircleAt h)
 
 end Steps
 

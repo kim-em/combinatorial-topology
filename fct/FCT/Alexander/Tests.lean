@@ -1684,4 +1684,9 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 �
     petalCapCollarSideAt_of_circleSideAt (petalCapCircleSideAt_of_frontierCircleAt h),
     petalCapPushAt_of_frontierCircleAt hℓ h⟩
 
+/-- **The push step from the generic cutting circle** (the form that also serves cone caps). -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p : Fin 3 → ℝ} {δ : ℝ} (h : CapCollarCircleAt) : PetalCapPushAt K₀ ℓ p δ :=
+  petalCapPushAt_of_capCollarCircleAt hℓ h
+
 end FCT.Geometry.AlexanderTests
