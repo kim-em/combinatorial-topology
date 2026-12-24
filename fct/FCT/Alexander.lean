@@ -1,6 +1,8 @@
 module
 
 public import FCT.Alexander.Ambient
+public import FCT.Alexander.CapChart
+public import FCT.Alexander.CapLift
 public import FCT.Alexander.CircleArc
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
@@ -9,12 +11,16 @@ public import FCT.Alexander.Gluing
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Meisters
 public import FCT.Alexander.Pasting
+public import FCT.Alexander.PLArith
 public import FCT.Alexander.PLCircle
 public import FCT.Alexander.PlanarDisk
+public import FCT.Alexander.PlanarJordan
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
 public import FCT.Alexander.SimplePolygon
+public import FCT.Alexander.SphereDisk
+public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.StarMove
 public import FCT.Alexander.Tests
 
@@ -108,6 +114,25 @@ So far:
 * `FCT.Alexander.PlanarDisk`: PL spheres of a hyperplane of `ℝⁿ⁺¹` bound disks in the hyperplane,
   given `BallFilling n` (`PLHomeo.exists_isPLDisk_level`, `PLHomeo.exists_isPLDisk_image_level`);
   in `ℝ³`, with a marked arc carried onto a side (`PLHomeo.exists_isPLDisk_level_arc`).
+* `FCT.Alexander.PLArith`: PL arithmetic of ambient formulas (sums, scalings, `max`, `min`,
+  `abs`, coordinates, maps into `Fin n → ℝ` with PL coordinates).
+* `FCT.Alexander.PlanarJordan`: uniqueness of planar fillings from the Jordan curve theorem in
+  `ℂ`: a compact set (`IsPLBallFilling.eq_of_frontier_eq`) or the closure of a bounded open set
+  (`IsPLBallFilling.closure_eq_of_isOpen`) with frontier a PL circle `C` is the filling of `C`.
+* `FCT.Alexander.CapChart`: the **cap chart** (`capChart`), a bi-PL homeomorphism from the cube
+  boundary minus the open top face onto the square of radius `3`, fixing the bottom face and
+  sending the level `x₀ = t` of the side faces onto the square boundary of radius `t + 2`.
+* `FCT.Alexander.SphereDisk`: a disk in the cube boundary containing the open upper half, with
+  its rim in the lower half, is carried onto the top face by a bi-PL self-homeomorphism of the
+  cube boundary (`exists_plHomeo_diskBoundary_of_upper_subset`), through the cap chart, planar
+  Jordan uniqueness and chart extension.
+* `FCT.Alexander.CapLift`: piecewise-linear knot maps of `[-3, 3]` and their products
+  (`knotChart`), lifted through the cap chart to self-homeomorphisms of the cube boundary
+  (`PLHomeo.capLift`); the flip `x₀ ↦ -x₀` (`flipChart`).
+* `FCT.Alexander.StandardDisk`: **every PL disk in a PL 2-sphere is standard**
+  (`isStandardDisk`, `IsPLBallFilling.exists_chart_top`: a filling chart carrying the disk onto
+  the top face and its rim onto the top rim), so **two PL balls meeting in a common PL disk of
+  their frontiers glue to a PL ball** with no hypothesis on charts (`IsPLBallFilling.union`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -119,7 +144,8 @@ So far:
   (`square_marked_arc`, `square_top_side_marked`); the two cubes glued along the seam with a
   twisted chart (`glued_cubes_isPLBallFilling`), recovering the frontier of the box
   (`frontier_lowerCube_union_upperCube`); a planar disk in a level of `ℝ³`
-  (`level_square_exists_disk`).
+  (`level_square_exists_disk`); the two cubes glued along the seam by `IsPLBallFilling.union`
+  (`cubes_union_isPLBallFilling`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
