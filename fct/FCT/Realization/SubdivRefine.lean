@@ -31,11 +31,23 @@ same total spaces, and as cuts the images of the cuts of the pieces.
   image cuts are continuous graphs in the above sense.
 * **`MeshFamily.refineData`** (the refined stage, as `ClosedCutData ρ`), `total_refineData` (its
   total space is that of `F'`) and `cutSet_refineData` (its cuts are the image cuts).
+* The strata of the refined stage: `exists_sortedAt_eq`, `sortedAt_succ_le`,
+  `lt_iff_lt_of_isPreconnected`, `sortedAt_eq_of_isPreconnected` (ranks of continuous graphs are
+  constant on a preconnected set), `MeshFamily.between_of_height_eq`, `exists_ne_tot_eq` (a
+  non-cut sheet meets each fibre twice), `Hom.exists_eq_of_le` (intermediate values along a
+  fibre), `cutPt`, `notMem_imgCuts_of_not_isSing`, `not_between_imgCuts`, `toRefine`,
+  `height_refine_of_not_isSing`, `sortedAt_refine_transport`, and the two halves of the
+  identification of the strata: **`tot_toRefine_eq`** (the image of a sheet of a piece lies in one
+  refined stratum) and **`exists_of_tot_toRefine_eq`** (a refined stratum through such an image lies
+  in it). Both assume that the image of a stratum of the base of a piece lies in one `ρ`-stratum and
+  that the `ρ`-strata are preconnected.
+* **`MeshFamily.isPreconnected_tot_preimage`** (sheets of a closed family over preconnected base
+  strata are preconnected), **`MeshTower.isPreconnected_topStrat`** and
+  `NMesh.isPreconnected_topStrat` (the strata of a closed mesh are preconnected).
 
-**Not yet done.** Constructibility of the refined stage (lifting inside one piece), the
-identification of its total strata with the images of the total strata of the pieces (this needs
-preconnected strata), the recursive assembly of the refined tower over the point, and the
-identification of its mesh complex with `Y` and its framing.
+**Not yet done.** Constructibility of the refined stage (lifting inside one piece), the recursive
+assembly of the refined tower over the point (the two halves above give the hypotheses on `ρ` at
+the next level), and the identification of its mesh complex with `Y` and its framing.
 -/
 
 @[expose] public section
@@ -361,14 +373,18 @@ of the base of `F'` such that the `ρ`-stratum of a point `β i v` lies in the i
 of `v`, and let the images of the total strata of the pieces partition the total space of `F'`.
 Then over the `ρ`-stratum `A` of `b₀` the image cuts are the values of finitely many functions
 continuous on `A` (one for each image cut over `b₀`: follow its image stratum), any two of which
-agree everywhere on `A` once they agree at one point. -/
+agree everywhere on `A` once they agree at one point; each of them follows the images of the
+points of one sheet of a piece. -/
 theorem exists_graphs_imgCuts [Finite ι] [∀ i, CompactSpace (B i)] [T2Space B']
     (hβ : ∀ i, Function.Injective (β i).toFun) {R : Type*} (ρ : B' → R)
     (hρ : ∀ i v b', ρ b' = ρ ((β i).toFun v) → ∃ v', σ i v' = σ i v ∧ (β i).toFun v' = b')
     (hT : IsImgPartition (fun i => (c i).toFun) (fun i => (F i).tot)) (b₀ : B') :
     ∃ (κ : Type) (_ : Fintype κ) (g : κ → B' → ℝ), (∀ k, ContinuousOn (g k) (ρ ⁻¹' {ρ b₀})) ∧
       (∀ b ∈ ρ ⁻¹' {ρ b₀}, (finite_imgCuts c hβ b).toFinset = Finset.univ.image (g · b)) ∧
-      ∀ k k', ∀ b ∈ ρ ⁻¹' {ρ b₀}, ∀ b' ∈ ρ ⁻¹' {ρ b₀}, g k b = g k' b → g k b' = g k' b' := by
+      (∀ k k', ∀ b ∈ ρ ⁻¹' {ρ b₀}, ∀ b' ∈ ρ ⁻¹' {ρ b₀}, g k b = g k' b → g k b' = g k' b') ∧
+      ∀ k, ∀ b ∈ ρ ⁻¹' {ρ b₀}, ∀ b' ∈ ρ ⁻¹' {ρ b₀}, ∀ i (x x' : (F i).total),
+        (F i).tot x' = (F i).tot x → ((c i).toFun x).1 = (b, g k b) →
+          ((c i).toFun x').1.1 = b' → ((c i).toFun x').1.2 = g k b' := by
   classical
   set A := ρ ⁻¹' {ρ b₀}
   have hex : ∀ i (p : (F i).total), ((c i).toFun p).1.1 = b₀ → ∀ b ∈ A,
@@ -394,7 +410,8 @@ theorem exists_graphs_imgCuts [Finite ι] [∀ i, CompactSpace (B i)] [T2Space B
     simp only [g, h, ↓reduceDIte]
     obtain ⟨h₁, h₂⟩ := h.choose_spec
     rw [Hom.eq_of_isSing c hβ (by rw [h₂]; exact hPs y) (h₂.trans hq.symm) h₁]
-  refine ⟨_, inferInstance, g, fun y => ?_, fun b hb => ?_, fun y y' b hb b' hb' hbb => ?_⟩
+  refine ⟨_, inferInstance, g, fun y => ?_, fun b hb => ?_, fun y y' b hb b' hb' hbb => ?_,
+    fun y b hb b' hb' i x x' hxx' hx hx'b => ?_⟩
   · -- continuity: follow the cut through the inverse of the closed embedding `β i`
     obtain ⟨m, hm, hm2⟩ := hPs y
     set i := I y
@@ -480,6 +497,17 @@ theorem exists_graphs_imgCuts [Finite ι] [∀ i, CompactSpace (B i)] [T2Space B
     rw [hq₁'] at h₃
     rw [← hx, hq₁'] at h₄
     rw [h₃, h₄, hx]
+  · obtain ⟨q₁, hq₁, hq₁t⟩ := hex (I y) (P y) (hP₀ y) b hb
+    have h₁ := hval y q₁ hq₁t
+    rw [hq₁] at h₁
+    have hxq : (c i).toFun x = (c (I y)).toFun q₁ :=
+      Subtype.ext (Prod.ext ((congrArg Prod.fst hx).trans hq₁.symm)
+        ((congrArg Prod.snd hx).trans h₁))
+    obtain ⟨w, hwt, hw⟩ := hT.2 i (I y) x q₁ hxq x' hxx'
+    beta_reduce at hwt hw
+    have h₂ := hval y w (hwt.trans hq₁t)
+    rw [← hw, hx'b] at h₂
+    rw [h₂, hw]
 
 variable [Finite ι] [∀ i, CompactSpace (B i)] [T2Space B'] {R : Type*} {ρ : B' → R}
 
@@ -498,14 +526,14 @@ def refineData (hF' : F'.IsClosedBundle) (hF : ∀ i, (F i).IsClosedBundle)
   hi_mem b := (Set.Finite.mem_toFinset _).2 (lo_hi_mem_imgCuts c hF' hF hc hT.1 b).2
   mem_Icc b _ hy := mem_Icc_of_mem_imgCuts c ((Set.Finite.mem_toFinset _).1 hy)
   card_eq b b' h := by
-    obtain ⟨κ, _, g, -, hC, hag⟩ := exists_graphs_imgCuts c hβ ρ hρ hT b
+    obtain ⟨κ, _, g, -, hC, hag, -⟩ := exists_graphs_imgCuts c hβ ρ hρ hT b
     exact card_eq_of_graphs hC hag rfl h.symm
   continuousOn_lo _ := hF'.1.continuous_lo.continuousOn
   continuousOn_hi _ := hF'.1.continuous_hi.continuousOn
   continuousOn_cut r j := by
     by_cases h : ∃ b₀, ρ b₀ = r
     · obtain ⟨b₀, rfl⟩ := h
-      obtain ⟨κ, _, g, hg, hC, hag⟩ := exists_graphs_imgCuts c hβ ρ hρ hT b₀
+      obtain ⟨κ, _, g, hg, hC, hag, -⟩ := exists_graphs_imgCuts c hβ ρ hρ hT b₀
       exact continuousOn_sortedAt_of_graphs hg hC hag j
     · have : ρ ⁻¹' {r} = ∅ := eq_empty_of_forall_notMem fun b hb => h ⟨b, hb⟩
       rw [this]
@@ -528,5 +556,577 @@ theorem cutSet_refineData (b : B') :
   exact Set.Finite.coe_toFinset _
 
 end MeshFamily
+
+/-! ### The strata of the refined stage -/
+
+
+section Pattern
+
+variable {B : Type u} [TopologicalSpace B]
+
+/-- **On a preconnected set, two continuous functions that never cross keep their order.** -/
+lemma lt_iff_lt_of_isPreconnected {A : Set B} (hA : IsPreconnected A) {f g : B → ℝ}
+    (hf : ContinuousOn f A) (hg : ContinuousOn g A)
+    (hag : ∀ b ∈ A, ∀ b' ∈ A, f b = g b → f b' = g b') {b b' : B} (hb : b ∈ A) (hb' : b' ∈ A) :
+    f b < g b ↔ f b' < g b' := by
+  have key : ∀ {b b'}, b ∈ A → b' ∈ A → f b < g b → f b' < g b' := fun {b b'} hb hb' hlt => by
+    by_contra hge
+    rcases (not_lt.1 hge).lt_or_eq with hgt | heq
+    · have hsub := hA.intermediate_value hb' hb (hg.sub hf)
+      have h0 : (0 : ℝ) ∈ Icc ((g - f) b') ((g - f) b) :=
+        ⟨by simp only [Pi.sub_apply]; linarith, by simp only [Pi.sub_apply]; linarith⟩
+      obtain ⟨c, hc, hc0⟩ := hsub h0
+      simp only [Pi.sub_apply] at hc0
+      have := hag c hc b hb (by linarith)
+      linarith
+    · have := hag b' hb' b hb heq.symm
+      linarith
+  exact ⟨key hb hb', key hb' hb⟩
+
+variable {C : B → Finset ℝ} {κ : Type*} [Fintype κ] {f : κ → B → ℝ}
+
+/-- **Ranks of continuous graphs are constant on a preconnected set.** -/
+lemma sortedAt_eq_of_isPreconnected {A : Set B} (hA : IsPreconnected A)
+    (hf : ∀ k, ContinuousOn (f k) A) (hC : ∀ b ∈ A, C b = Finset.univ.image (f · b))
+    (hag : ∀ k k', ∀ b ∈ A, ∀ b' ∈ A, f k b = f k' b → f k b' = f k' b') {b b' : B}
+    (hb : b ∈ A) (hb' : b' ∈ A) {j : ℕ} {k : κ} (hj : j < (C b).card)
+    (hk : sortedAt (C b) j = f k b) : sortedAt (C b') j = f k b' := by
+  rw [hC b hb] at hj hk
+  rw [hC b' hb']
+  exact sortedAt_image_of_lt_iff (fun k₁ k₂ => lt_iff_lt_of_isPreconnected hA (hf k₁) (hf k₂)
+    (hag k₁ k₂) hb hb') hk hj
+
+end Pattern
+
+/-- Each element of a finite set of reals is sorted at its place. -/
+lemma exists_sortedAt_eq {C : Finset ℝ} {y : ℝ} (hy : y ∈ C) : ∃ j < C.card, sortedAt C j = y := by
+  have : y ∈ Set.range (C.orderEmbOfFin rfl) := by rw [Finset.range_orderEmbOfFin]; exact hy
+  obtain ⟨i, rfl⟩ := this
+  exact ⟨i, i.2, by rw [sortedAt_eq rfl i.2]⟩
+
+/-- The next sorted element is the least one above. -/
+lemma sortedAt_succ_le {C : Finset ℝ} {j : ℕ} {y : ℝ} (hy : y ∈ C) (hj : j < C.card)
+    (hjy : sortedAt C j < y) :
+    j + 1 < C.card ∧ sortedAt C (j + 1) ≤ y := by
+  obtain ⟨k, hk, rfl⟩ := exists_sortedAt_eq hy
+  have hjk : j < k := by
+    by_contra h
+    rcases (not_lt.1 h).lt_or_eq with h | rfl
+    · exact lt_asymm hjy (sortedAt_lt h hj)
+    · exact lt_irrefl _ hjy
+  refine ⟨by omega, ?_⟩
+  rcases (show j + 1 ≤ k by omega).lt_or_eq with h | h
+  · exact (sortedAt_lt h hk).le
+  · rw [h]
+
+namespace MeshFamily
+
+variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S} {G : MeshFamily σ}
+
+/-- In a closed fibre a point of even height `2 (j + 1)` lies strictly between the cuts `j` and
+`j + 1`. -/
+lemma between_of_height_eq (hcl : ∀ b, G.loClosed (σ b) ∧ G.hiClosed (σ b)) {b : B} {y : ℝ}
+    (hy : y ∈ G.supp b) {j : ℕ} (h : G.height b y = 2 * (j + 1)) :
+    j + 1 < G.ncut (σ b) ∧ G.cut (σ b) j b < y ∧ y < G.cut (σ b) (j + 1) b := by
+  have hnc : y ∉ G.cutSet b := fun hc => by
+    obtain ⟨k, hk, rfl⟩ := G.mem_cutSet.1 hc
+    rw [(G.height_eq_odd_iff (i := k)).2 ⟨hk, rfl⟩] at h
+    omega
+  rw [G.height_even_of_notMem hnc] at h
+  have hbel : G.below b y = j + 1 := by omega
+  obtain ⟨hh₀, hh⟩ := G.hi_cut b (hcl b).2
+  have hlt : ¬ G.cut (σ b) (G.ncut (σ b) - 1) b < y := by
+    rw [hh]; exact not_lt.2 (G.le_hi_of_mem hy)
+  rw [G.cut_lt_iff_below (Nat.sub_lt hh₀ one_pos)] at hlt
+  have hj : j + 1 < G.ncut (σ b) := by omega
+  refine ⟨hj, (G.cut_lt_iff_below (by omega)).2 (by omega), ?_⟩
+  have h₂ := (G.cut_lt_iff_below (y := y) hj).not.2 (by omega)
+  rcases (not_lt.1 h₂).lt_or_eq with h₂ | h₂
+  · exact h₂
+  · exact absurd (G.mem_cutSet.2 ⟨j + 1, hj, h₂.symm⟩) hnc
+
+/-- **A non-cut sheet meets each fibre in more than one point.** -/
+lemma exists_ne_tot_eq (hcl : ∀ b, G.loClosed (σ b) ∧ G.hiClosed (σ b)) {x : G.total}
+    (hs : ¬ G.IsSing (G.tot x)) : ∃ x₂ : G.total, x₂.1.1 = x.1.1 ∧ G.tot x₂ = G.tot x ∧ x₂ ≠ x := by
+  set b := x.1.1
+  have hnc : x.1.2 ∉ G.cutSet b := fun h => hs ((G.isSing_tot_iff x).2 h)
+  have hmin := minH_le_height (F := G) x.2
+  rw [minH, ite_eq_left (hcl b).1] at hmin
+  rw [G.height_even_of_notMem hnc] at hmin
+  obtain ⟨j, hj⟩ : ∃ j, G.below b x.1.2 = j + 1 := ⟨G.below b x.1.2 - 1, by omega⟩
+  have hh : G.height b x.1.2 = 2 * (j + 1) := by rw [G.height_even_of_notMem hnc, hj]
+  obtain ⟨hjn, h₁, h₂⟩ := between_of_height_eq hcl x.2 hh
+  set y₂ := (x.1.2 + G.cut (σ b) (j + 1) b) / 2
+  have hy₂ : y₂ ∈ G.supp b := by
+    rw [mem_supp_iff_of_closed hcl]
+    exact ⟨(G.lo_le_of_mem x.2).trans (by simp only [y₂]; linarith),
+      (show y₂ ≤ G.cut (σ b) (j + 1) b by simp only [y₂]; linarith).trans
+        (G.le_hi_of_mem (G.cut_mem b hjn))⟩
+  refine ⟨⟨(b, y₂), hy₂⟩, rfl, Prod.ext rfl ?_, fun h => ?_⟩
+  · change G.height b y₂ = G.height b x.1.2
+    rw [hh, height_eq_of_between hjn.le (fun j' hj' => by
+      obtain rfl : j' = j := by omega
+      exact h₁.trans (by simp only [y₂]; linarith)) (fun _ => by simp only [y₂]; linarith)]
+  · have := congrArg (fun z : G.total => z.1.2) h
+    simp only [y₂] at this
+    linarith
+
+/-- **Intermediate values along a fibre**: a map of 1-mesh families takes every height between
+the images of two points of one fibre on the segment between them. -/
+lemma Hom.exists_eq_of_le {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'}
+    {H : MeshFamily σ'} {f : StratMap σ σ'} (d : Hom G H f) {a a' : G.total}
+    (hb : a.1.1 = a'.1.1) (haa : a.1.2 ≤ a'.1.2) {z : ℝ} (h₁ : (d.toFun a).1.2 ≤ z)
+    (h₂ : z ≤ (d.toFun a').1.2) :
+    ∃ u : G.total, u.1.1 = a.1.1 ∧ a.1.2 ≤ u.1.2 ∧ u.1.2 ≤ a'.1.2 ∧ (d.toFun u).1.2 = z := by
+  have ha' : a'.1.2 ∈ G.supp a.1.1 := by rw [hb]; exact a'.2
+  let seg : Icc a.1.2 a'.1.2 → G.total := fun t =>
+    ⟨(a.1.1, t.1), (G.fib a.1.1).ordConnected.out a.2 ha' t.2⟩
+  have hseg : Continuous seg :=
+    (continuous_const.prodMk continuous_subtypeVal).subtype_mk _
+  have : PreconnectedSpace (Icc a.1.2 a'.1.2) :=
+    Subtype.preconnectedSpace isPreconnected_Icc
+  have hφ : Continuous fun t => (d.toFun (seg t)).1.2 :=
+    continuous_snd.comp (continuous_subtypeVal.comp (d.continuous.comp hseg))
+  have e₁ : seg ⟨a.1.2, le_rfl, haa⟩ = a := Subtype.ext (Prod.ext rfl rfl)
+  have e₂ : seg ⟨a'.1.2, haa, le_rfl⟩ = a' := Subtype.ext (Prod.ext hb rfl)
+  obtain ⟨t, ht⟩ := intermediate_value_univ (⟨a.1.2, le_rfl, haa⟩ : Icc a.1.2 a'.1.2)
+    ⟨a'.1.2, haa, le_rfl⟩ hφ ⟨by simp only [e₁]; exact h₁, by simp only [e₂]; exact h₂⟩
+  exact ⟨seg t, rfl, t.2.1, t.2.2, ht⟩
+
+end MeshFamily
+
+namespace MeshFamily
+
+variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
+
+/-- The `m`-th cut point of the fibre through `p`. -/
+def cutPt (G : MeshFamily σ) (p : G.total) (m : ℕ) (hm : m < G.ncut (σ p.1.1)) : G.total :=
+  ⟨(p.1.1, G.cut (σ p.1.1) m p.1.1), G.cut_mem _ hm⟩
+
+lemma tot_cutPt (G : MeshFamily σ) (p : G.total) {m : ℕ} (hm : m < G.ncut (σ p.1.1)) :
+    G.tot (G.cutPt p m hm) = (σ p.1.1, 2 * m + 1) :=
+  G.tot_eq_sing_iff.2 ⟨rfl, hm, rfl⟩
+
+lemma isSing_tot_cutPt (G : MeshFamily σ) (p : G.total) {m : ℕ} (hm : m < G.ncut (σ p.1.1)) :
+    G.IsSing (G.tot (G.cutPt p m hm)) := by
+  rw [tot_cutPt]; exact ⟨m, hm, rfl⟩
+
+/-- A point of a closed family that is not a cut has an even height `2 (m + 1)`. -/
+lemma exists_height_eq_of_not_isSing {G : MeshFamily σ}
+    (hcl : ∀ b, G.loClosed (σ b) ∧ G.hiClosed (σ b)) {x : G.total}
+    (hs : ¬ G.IsSing (G.tot x)) : ∃ m, G.height x.1.1 x.1.2 = 2 * (m + 1) := by
+  have hnc : x.1.2 ∉ G.cutSet x.1.1 := fun h => hs ((G.isSing_tot_iff x).2 h)
+  have hmin := minH_le_height (F := G) x.2
+  rw [minH, ite_eq_left (hcl _).1, G.height_even_of_notMem hnc] at hmin
+  exact ⟨G.below x.1.1 x.1.2 - 1, by rw [G.height_even_of_notMem hnc]; omega⟩
+
+end MeshFamily
+
+namespace MeshFamily
+
+variable {ι : Type w} {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'}
+  {F' : MeshFamily σ'} {B : ι → Type u} [∀ i, TopologicalSpace (B i)] {S : ι → Type v}
+  {σ : ∀ i, B i → S i} {F : ∀ i, MeshFamily (σ i)} {β : ∀ i, StratMap (σ i) σ'}
+  (c : ∀ i, Hom (F i) F' (β i))
+
+/-- **Images of non-cut points are not image cuts**: otherwise the image of the non-cut sheet,
+which meets the fibre in more than one point, would be the image of a cut sheet, which meets it
+once. -/
+theorem notMem_imgCuts_of_not_isSing (hF : ∀ i, (F i).IsClosedBundle)
+    (hβ : ∀ i, Function.Injective (β i).toFun) (hc : ∀ i, Function.Injective (c i).toFun)
+    (hT : IsImgPartition (fun i => (c i).toFun) (fun i => (F i).tot)) {i : ι}
+    {x : (F i).total} (hs : ¬ (F i).IsSing ((F i).tot x)) :
+    ((c i).toFun x).1.2 ∉ imgCuts c ((c i).toFun x).1.1 := by
+  rintro ⟨j, w, hws, hw⟩
+  have hxw : (c i).toFun x = (c j).toFun w := Subtype.ext (hw.trans rfl).symm
+  obtain ⟨x₂, hx₂b, hx₂t, hx₂ne⟩ := exists_ne_tot_eq (hF i).2 hs
+  obtain ⟨w₂, hw₂t, hw₂⟩ := hT.2 i j x w hxw x₂ hx₂t
+  beta_reduce at hw₂t hw₂
+  have hww : (c j).toFun w₂ = (c j).toFun w :=
+    Hom.eq_of_isSing c hβ (by rw [hw₂t]; exact hws) hw₂t (by
+      rw [← hw₂, ← hxw, (c i).fst, (c i).fst, hx₂b])
+  exact hx₂ne (hc i (hw₂.trans (hww.trans hxw.symm)))
+
+/-- **No image cut lies strictly between the images of two consecutive cuts of a piece**: by
+intermediate values it would be the image of a non-cut point. -/
+theorem not_between_imgCuts (hF : ∀ i, (F i).IsClosedBundle)
+    (hβ : ∀ i, Function.Injective (β i).toFun) (hc : ∀ i, Function.Injective (c i).toFun)
+    (hT : IsImgPartition (fun i => (c i).toFun) (fun i => (F i).tot)) {i : ι}
+    (p : (F i).total) {m : ℕ} (hm : m + 1 < (F i).ncut (σ i p.1.1)) {z : ℝ}
+    (hz : z ∈ imgCuts c ((c i).toFun p).1.1)
+    (h₁ : ((c i).toFun ((F i).cutPt p m (by omega))).1.2 < z)
+    (h₂ : z < ((c i).toFun ((F i).cutPt p (m + 1) hm)).1.2) : False := by
+  set a := (F i).cutPt p m (by omega)
+  set a' := (F i).cutPt p (m + 1) hm
+  have hcl : (F i).cut (σ i p.1.1) m p.1.1 < (F i).cut (σ i p.1.1) (m + 1) p.1.1 :=
+    (F i).cut_lt _ (Nat.lt_succ_self m) hm
+  obtain ⟨u, hub, hu₁, hu₂, huz⟩ := Hom.exists_eq_of_le (c i) (a := a) (a' := a') rfl hcl.le
+    h₁.le h₂.le
+  have hne : ∀ q : (F i).total, q.1.1 = p.1.1 → ((c i).toFun q).1.2 ≠ z → u.1.2 ≠ q.1.2 :=
+    fun q hq hqz he => by
+      have hq' : u = q := Subtype.ext (Prod.ext (hub.trans hq.symm) he)
+      rw [hq'] at huz
+      exact hqz huz
+  have hu₁' := lt_of_le_of_ne hu₁ (hne a rfl h₁.ne).symm
+  have hu₂' := lt_of_le_of_ne hu₂ (hne a' rfl h₂.ne')
+  have hub' : u.1.1 = p.1.1 := hub
+  have hh : (F i).height u.1.1 u.1.2 = 2 * (m + 1) := by
+    have hσ : σ i u.1.1 = σ i p.1.1 := by rw [hub']
+    refine height_eq_of_between (by rw [hσ]; exact hm.le) (fun j hj => ?_) (fun _ => ?_)
+    · obtain rfl : j = m := by omega
+      rw [hσ, hub']; exact hu₁'
+    · rw [hσ, hub']; exact hu₂'
+  have hs : ¬ (F i).IsSing ((F i).tot u) := by
+    rintro ⟨k, -, hk⟩
+    change (F i).height u.1.1 u.1.2 = 2 * k + 1 at hk
+    omega
+  refine notMem_imgCuts_of_not_isSing c hF hβ hc hT hs ?_
+  rw [huz, (c i).fst, hub', ← (c i).fst]
+  exact hz
+
+lemma fst_cutPt {i : ι} (p : (F i).total) {m : ℕ} (hm : m < (F i).ncut (σ i p.1.1)) :
+    ((c i).toFun ((F i).cutPt p m hm)).1.1 = ((c i).toFun p).1.1 := by
+  rw [(c i).fst, (c i).fst]; rfl
+
+end MeshFamily
+
+namespace ClosedCutData
+
+variable {B : Type u} [TopologicalSpace B] {R : Type v} {ρ : B → R} (D : ClosedCutData ρ)
+
+lemma height_sortedAt {b : B} {j : ℕ} (hj : j < (D.C b).card) :
+    D.toFamily.height b (sortedAt (D.C b) j) = 2 * j + 1 := by
+  have hn : D.toFamily.ncut (ρ b) = (D.C b).card := D.ncut_eq b
+  exact (D.toFamily.height_eq_odd_iff (i := j)).2 ⟨by rw [hn]; exact hj, rfl⟩
+
+lemma height_eq_of_between {b : B} {y : ℝ} {j : ℕ} (hj : j + 1 < (D.C b).card)
+    (h₁ : sortedAt (D.C b) j < y) (h₂ : y < sortedAt (D.C b) (j + 1)) :
+    D.toFamily.height b y = 2 * (j + 1) := by
+  have hn : D.toFamily.ncut (ρ b) = (D.C b).card := D.ncut_eq b
+  refine MeshFamily.height_eq_of_between (by rw [hn]; exact hj.le) (fun j' hj' => ?_)
+    (fun _ => h₂)
+  obtain rfl : j' = j := by omega
+  exact h₁
+
+lemma between_of_height_eq {b : B} {y : ℝ} (hy : y ∈ D.toFamily.supp b) {j : ℕ}
+    (h : D.toFamily.height b y = 2 * (j + 1)) :
+    j + 1 < (D.C b).card ∧ sortedAt (D.C b) j < y ∧ y < sortedAt (D.C b) (j + 1) := by
+  have hn : D.toFamily.ncut (ρ b) = (D.C b).card := D.ncut_eq b
+  have := MeshFamily.between_of_height_eq (G := D.toFamily) (fun _ => ⟨trivial, trivial⟩) hy h
+  rw [hn] at this
+  exact this
+
+end ClosedCutData
+
+namespace MeshFamily
+
+variable {ι : Type w} {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'}
+  {F' : MeshFamily σ'} {B : ι → Type u} [∀ i, TopologicalSpace (B i)] {S : ι → Type v}
+  {σ : ∀ i, B i → S i} {F : ∀ i, MeshFamily (σ i)} {β : ∀ i, StratMap (σ i) σ'}
+  (c : ∀ i, Hom (F i) F' (β i))
+  [Finite ι] [∀ i, CompactSpace (B i)] [T2Space B'] {R : Type*} {ρ : B' → R}
+  (hF' : F'.IsClosedBundle) (hF : ∀ i, (F i).IsClosedBundle)
+  (hβ : ∀ i, Function.Injective (β i).toFun) (hc : ∀ i, Function.Injective (c i).toFun)
+  (hρ : ∀ i v b', ρ b' = ρ ((β i).toFun v) → ∃ v', σ i v' = σ i v ∧ (β i).toFun v' = b')
+  (hT : IsImgPartition (fun i => (c i).toFun) (fun i => (F i).tot))
+
+/-- The image of a point of a piece, as a point of the refined stage. -/
+def toRefine {i : ι} (x : (F i).total) : (refineData c hF' hF hβ hc hρ hT).toFamily.total :=
+  ⟨((c i).toFun x).1, by rw [total_refineData]; exact ((c i).toFun x).2⟩
+
+lemma mem_C_refineData {i : ι} {x : (F i).total} (hs : (F i).IsSing ((F i).tot x)) :
+    ((c i).toFun x).1.2 ∈ (refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1 :=
+  (Set.Finite.mem_toFinset _).2 ⟨i, x, hs, rfl⟩
+
+/-- **The refined height of the image of a non-cut point**: if the image of the cut below it is
+the `j`-th refined cut, the image of the cut above it is the `(j + 1)`-th, and the point has
+refined height `2 (j + 1)`. -/
+theorem height_refine_of_not_isSing {i : ι} {x : (F i).total} {m : ℕ}
+    (hm : (F i).height x.1.1 x.1.2 = 2 * (m + 1)) (hmn : m + 1 < (F i).ncut (σ i x.1.1)) {j : ℕ}
+    (hj : j < ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1).card)
+    (hja : sortedAt ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1) j =
+      ((c i).toFun ((F i).cutPt x m (by omega))).1.2) :
+    j + 1 < ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1).card ∧
+      sortedAt ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun x).1.1) (j + 1) =
+        ((c i).toFun ((F i).cutPt x (m + 1) hmn)).1.2 ∧
+      (refineData c hF' hF hβ hc hρ hT).toFamily.height ((c i).toFun x).1.1
+        ((c i).toFun x).1.2 = 2 * (j + 1) := by
+  set D := refineData c hF' hF hβ hc hρ hT
+  set b := ((c i).toFun x).1.1
+  obtain ⟨-, hx₁, hx₂⟩ := between_of_height_eq (hF i).2 x.2 hm
+  set a := (F i).cutPt x m (by omega)
+  set a' := (F i).cutPt x (m + 1) hmn
+  have hne : ∀ q : (F i).total, q.1.1 = x.1.1 → q.1.2 ≠ x.1.2 →
+      ((c i).toFun q).1.2 ≠ ((c i).toFun x).1.2 := fun q hq hqx h =>
+    hqx (congrArg (fun r : (F i).total => r.1.2) (hc i (Subtype.ext (Prod.ext
+      (by rw [(c i).fst, (c i).fst, hq]) h))))
+  have hax : ((c i).toFun a).1.2 < ((c i).toFun x).1.2 :=
+    lt_of_le_of_ne ((c i).mono a x rfl hx₁.le) (hne a rfl hx₁.ne)
+  have hxa : ((c i).toFun x).1.2 < ((c i).toFun a').1.2 :=
+    lt_of_le_of_ne ((c i).mono x a' rfl hx₂.le) (hne a' rfl hx₂.ne').symm
+  have ha'm : ((c i).toFun a').1.2 ∈ D.C b := by
+    have := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPt x hmn)
+    rwa [fst_cutPt] at this
+  obtain ⟨hj1, hle⟩ := sortedAt_succ_le ha'm hj (by rw [hja]; exact hax.trans hxa)
+  have heq : sortedAt (D.C b) (j + 1) = ((c i).toFun a').1.2 := by
+    refine le_antisymm hle (not_lt.1 fun hlt => ?_)
+    refine not_between_imgCuts c hF hβ hc hT x hmn ?_ ?_ hlt
+    · exact (Set.Finite.mem_toFinset _).1 (sortedAt_mem hj1)
+    · rw [← hja]; exact sortedAt_lt (Nat.lt_succ_self j) hj1
+  refine ⟨hj1, heq, D.height_eq_of_between hj1 (by rw [hja]; exact hax) (by rw [heq]; exact hxa)⟩
+
+/-- **Ranks of image cuts are constant along their image strata**, over a preconnected refined
+stratum. -/
+theorem sortedAt_refine_transport (hpc : ∀ r, IsPreconnected (ρ ⁻¹' {r})) {i : ι}
+    {p p' : (F i).total} (ht : (F i).tot p' = (F i).tot p)
+    (hρb : ρ ((c i).toFun p').1.1 = ρ ((c i).toFun p).1.1) {j : ℕ}
+    (hj : j < ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun p).1.1).card)
+    (hjp : sortedAt ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun p).1.1) j =
+      ((c i).toFun p).1.2) :
+    sortedAt ((refineData c hF' hF hβ hc hρ hT).C ((c i).toFun p').1.1) j =
+      ((c i).toFun p').1.2 := by
+  set b := ((c i).toFun p).1.1
+  obtain ⟨κ, _, g, hg, hC, hag, hfol⟩ := exists_graphs_imgCuts c hβ ρ hρ hT b
+  have hmem : ((c i).toFun p).1.2 ∈ Finset.univ.image (g · b) := by
+    rw [← hC b rfl, ← hjp]; exact sortedAt_mem hj
+  obtain ⟨k, -, hk⟩ := Finset.mem_image.1 hmem
+  have h' := hfol k b rfl _ hρb i p p' ht (Prod.ext rfl hk.symm) rfl
+  rw [h']
+  exact sortedAt_eq_of_isPreconnected (hpc (ρ b)) hg hC hag rfl hρb hj (hjp.trans hk.symm)
+
+/-- **Images of a sheet of a piece lie in one refined stratum.** -/
+theorem tot_toRefine_eq
+    (hρ' : ∀ i v v', σ i v = σ i v' → ρ ((β i).toFun v) = ρ ((β i).toFun v'))
+    (hpc : ∀ r, IsPreconnected (ρ ⁻¹' {r})) {i : ι} {x x' : (F i).total}
+    (ht : (F i).tot x' = (F i).tot x) :
+    (refineData c hF' hF hβ hc hρ hT).toFamily.tot (toRefine c hF' hF hβ hc hρ hT x') =
+      (refineData c hF' hF hβ hc hρ hT).toFamily.tot (toRefine c hF' hF hβ hc hρ hT x) := by
+  set D := refineData c hF' hF hβ hc hρ hT
+  have hσ : σ i x'.1.1 = σ i x.1.1 := congrArg Prod.fst ht
+  have hρb : ρ ((c i).toFun x').1.1 = ρ ((c i).toFun x).1.1 := by
+    rw [(c i).fst, (c i).fst]; exact hρ' i _ _ hσ
+  refine Prod.ext hρb ?_
+  change D.toFamily.height ((c i).toFun x').1.1 ((c i).toFun x').1.2 =
+    D.toFamily.height ((c i).toFun x).1.1 ((c i).toFun x).1.2
+  by_cases hs : (F i).IsSing ((F i).tot x)
+  · obtain ⟨j, hj, hjx⟩ := exists_sortedAt_eq (mem_C_refineData c hF' hF hβ hc hρ hT hs)
+    have h' := sortedAt_refine_transport c hF' hF hβ hc hρ hT hpc ht hρb hj hjx
+    have hj' : j < (D.C ((c i).toFun x').1.1).card := by rw [D.card_eq _ _ hρb]; exact hj
+    rw [← h', ← hjx, D.height_sortedAt hj, D.height_sortedAt hj']
+  · have hs' : ¬ (F i).IsSing ((F i).tot x') := by rwa [ht]
+    obtain ⟨m, hm⟩ := exists_height_eq_of_not_isSing (hF i).2 hs
+    have hm' : (F i).height x'.1.1 x'.1.2 = 2 * (m + 1) := (congrArg Prod.snd ht).trans hm
+    have hmn := (between_of_height_eq (hF i).2 x.2 hm).1
+    have hmn' := (between_of_height_eq (hF i).2 x'.2 hm').1
+    have hma := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPt x
+      (m := m) (by omega))
+    rw [fst_cutPt] at hma
+    obtain ⟨j, hj, hja⟩ := exists_sortedAt_eq hma
+    have hjb : sortedAt (D.C ((c i).toFun ((F i).cutPt x m (by omega))).1.1) j =
+        ((c i).toFun ((F i).cutPt x m (by omega))).1.2 := by rw [fst_cutPt]; exact hja
+    have hjc : j < (D.C ((c i).toFun ((F i).cutPt x m (by omega))).1.1).card := by
+      rw [fst_cutPt]; exact hj
+    have h' := sortedAt_refine_transport c hF' hF hβ hc hρ hT hpc
+      (p := (F i).cutPt x m (by omega)) (p' := (F i).cutPt x' m (by omega))
+      (by rw [tot_cutPt, tot_cutPt, hσ]) (by rw [fst_cutPt, fst_cutPt]; exact hρb) hjc hjb
+    rw [fst_cutPt] at h'
+    have hj' : j < (D.C ((c i).toFun x').1.1).card := by rw [D.card_eq _ _ hρb]; exact hj
+    rw [(height_refine_of_not_isSing c hF' hF hβ hc hρ hT hm hmn hj hja).2.2,
+      (height_refine_of_not_isSing c hF' hF hβ hc hρ hT hm' hmn' hj' h').2.2]
+
+/-- **A refined stratum through the image of a sheet of a piece lies in the image of that
+sheet.** With `tot_toRefine_eq`: the strata of the refined stage that meet the image of a piece
+are the images of the sheets of the piece. -/
+theorem exists_of_tot_toRefine_eq
+    (hρ' : ∀ i v v', σ i v = σ i v' → ρ ((β i).toFun v) = ρ ((β i).toFun v'))
+    (hpc : ∀ r, IsPreconnected (ρ ⁻¹' {r})) {i : ι} {x : (F i).total}
+    (q : (refineData c hF' hF hβ hc hρ hT).toFamily.total)
+    (hq : (refineData c hF' hF hβ hc hρ hT).toFamily.tot q =
+      (refineData c hF' hF hβ hc hρ hT).toFamily.tot (toRefine c hF' hF hβ hc hρ hT x)) :
+    ∃ x' : (F i).total, (F i).tot x' = (F i).tot x ∧ ((c i).toFun x').1 = q.1 := by
+  have hρq : ρ q.1.1 = ρ ((c i).toFun x).1.1 := congrArg Prod.fst hq
+  have hhq : (refineData c hF' hF hβ hc hρ hT).toFamily.height q.1.1 q.1.2 =
+      (refineData c hF' hF hβ hc hρ hT).toFamily.height ((c i).toFun x).1.1 ((c i).toFun x).1.2 := congrArg Prod.snd hq
+  obtain ⟨v', hv', hbv'⟩ := hρ i x.1.1 q.1.1 (by rw [← (c i).fst]; exact hρq)
+  obtain ⟨x', hx'b, hx't⟩ := (F i).exists_tot_eq x (b := v') hv'
+  have hx'q : ((c i).toFun x').1.1 = q.1.1 := by rw [(c i).fst, hx'b, hbv']
+  have hA := congrArg Prod.snd (tot_toRefine_eq c hF' hF hβ hc hρ hT hρ' hpc hx't)
+  change (refineData c hF' hF hβ hc hρ hT).toFamily.height ((c i).toFun x').1.1 ((c i).toFun x').1.2 =
+    (refineData c hF' hF hβ hc hρ hT).toFamily.height ((c i).toFun x).1.1 ((c i).toFun x).1.2 at hA
+  rw [hx'q] at hA
+  have hh' : (refineData c hF' hF hβ hc hρ hT).toFamily.height q.1.1 q.1.2 = (refineData c hF' hF hβ hc hρ hT).toFamily.height q.1.1 ((c i).toFun x').1.2 := by
+    rw [hhq, hA]
+  by_cases hs : (F i).IsSing ((F i).tot x')
+  · refine ⟨_, hx't, ?_⟩
+    obtain ⟨j, hj, hjx⟩ := exists_sortedAt_eq (mem_C_refineData c hF' hF hβ hc hρ hT hs)
+    rw [hx'q] at hj hjx
+    have hqh : (refineData c hF' hF hβ hc hρ hT).toFamily.height q.1.1 q.1.2 = 2 * j + 1 := by
+      rw [hh', ← hjx, (refineData c hF' hF hβ hc hρ hT).height_sortedAt hj]
+    have := (((refineData c hF' hF hβ hc hρ hT).toFamily.height_eq_odd_iff (i := j)).1 hqh).2
+    exact Prod.ext hx'q (hjx.symm.trans this.symm)
+  · obtain ⟨m, hm⟩ := exists_height_eq_of_not_isSing (hF i).2 hs
+    have hmn := (between_of_height_eq (hF i).2 x'.2 hm).1
+    set a := (F i).cutPt x' m (by omega)
+    set a' := (F i).cutPt x' (m + 1) hmn
+    have hma := mem_C_refineData c hF' hF hβ hc hρ hT ((F i).isSing_tot_cutPt x'
+      (m := m) (by omega))
+    rw [fst_cutPt] at hma
+    obtain ⟨j, hj, hja⟩ := exists_sortedAt_eq hma
+    obtain ⟨hj1, heq, hhx⟩ := height_refine_of_not_isSing c hF' hF hβ hc hρ hT hm hmn hj hja
+    rw [hx'q] at hj1 heq hhx hja
+    have hqh : (refineData c hF' hF hβ hc hρ hT).toFamily.height q.1.1 q.1.2 = 2 * (j + 1) := by
+      rw [hh', hhx]
+    obtain ⟨-, h₁, h₂⟩ := (refineData c hF' hF hβ hc hρ hT).between_of_height_eq q.2 hqh
+    rw [hja] at h₁
+    rw [heq] at h₂
+    obtain ⟨u, hub, hu₁, hu₂, huq⟩ := Hom.exists_eq_of_le (c i) (a := a) (a' := a') rfl
+      ((F i).cut_lt _ (Nat.lt_succ_self m) hmn).le h₁.le h₂.le
+    have hub' : u.1.1 = x'.1.1 := hub
+    have hne : ∀ r : (F i).total, r.1.1 = x'.1.1 → ((c i).toFun r).1.2 ≠ q.1.2 →
+        u.1.2 ≠ r.1.2 := fun r hr hrq he => by
+      have : u = r := Subtype.ext (Prod.ext (hub'.trans hr.symm) he)
+      rw [this] at huq
+      exact hrq huq
+    have hu₁' := lt_of_le_of_ne hu₁ (hne a rfl h₁.ne).symm
+    have hu₂' := lt_of_le_of_ne hu₂ (hne a' rfl h₂.ne')
+    have hσ : σ i u.1.1 = σ i x'.1.1 := by rw [hub']
+    have hh : (F i).height u.1.1 u.1.2 = 2 * (m + 1) := by
+      refine height_eq_of_between (by rw [hσ]; exact hmn.le) (fun j' hj' => ?_) (fun _ => ?_)
+      · obtain rfl : j' = m := by omega
+        rw [hσ, hub']; exact hu₁'
+      · rw [hσ, hub']; exact hu₂'
+    have hut : (F i).tot u = (F i).tot x' := Prod.ext hσ (hh.trans hm.symm)
+    exact ⟨u, hut.trans hx't, Prod.ext (by rw [(c i).fst, hub', ← (c i).fst, hx'q]) huq⟩
+
+end MeshFamily
+
+/-! ### Preconnected strata -/
+
+
+namespace MeshFamily
+
+variable {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
+
+/-- **Sheets over preconnected strata are preconnected** (closed fibres): a cut sheet is the
+graph of a cut over its base stratum, and an interval sheet is swept out by the segments between
+two consecutive cuts. -/
+theorem isPreconnected_tot_preimage {G : MeshFamily σ}
+    (hcl : ∀ b, G.loClosed (σ b) ∧ G.hiClosed (σ b)) (hpc : ∀ s, IsPreconnected (σ ⁻¹' {s}))
+    (t : S × ℕ) : IsPreconnected (G.tot ⁻¹' {t}) := by
+  rcases (G.tot ⁻¹' {t}).eq_empty_or_nonempty with he | ⟨p₀, hp₀⟩
+  · rw [he]; exact isPreconnected_empty
+  obtain ⟨s, h⟩ := t
+  have hp₀ : G.tot p₀ = (s, h) := hp₀
+  have hs₀ : σ p₀.1.1 = s := congrArg Prod.fst hp₀
+  have : PreconnectedSpace (σ ⁻¹' {s}) := Subtype.preconnectedSpace (hpc s)
+  have hσa : ∀ a : σ ⁻¹' {s}, σ a.1 = s := fun a => a.2
+  rcases Nat.even_or_odd' h with ⟨k, rfl | rfl⟩
+  · -- an interval sheet
+    have hp₀' : G.height p₀.1.1 p₀.1.2 = 2 * k := congrArg Prod.snd hp₀
+    have hk : k ≠ 0 := by
+      rintro rfl
+      have := minH_le_height (F := G) p₀.2
+      rw [minH, ite_eq_left (hcl _).1] at this
+      omega
+    obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+    have hmn : m + 1 < G.ncut s := by
+      rw [← hs₀]; exact (between_of_height_eq hcl p₀.2 hp₀').1
+    have : PreconnectedSpace (Ioo (0 : ℝ) 1) := Subtype.preconnectedSpace isPreconnected_Ioo
+    let lo' : σ ⁻¹' {s} → ℝ := fun a => G.cut s m a.1
+    let hi' : σ ⁻¹' {s} → ℝ := fun a => G.cut s (m + 1) a.1
+    have hlh : ∀ a, lo' a < hi' a := fun a => by
+      have := G.cut_lt a.1 (Nat.lt_succ_self m) (by rw [hσa]; exact hmn)
+      rwa [hσa] at this
+    let φ : (σ ⁻¹' {s}) × Ioo (0 : ℝ) 1 → B × ℝ := fun at' =>
+      (at'.1.1, lo' at'.1 + at'.2.1 * (hi' at'.1 - lo' at'.1))
+    have hφ₁ : ∀ at', lo' at'.1 < (φ at').2 := fun at' => by
+      have := hlh at'.1
+      have := at'.2.2.1
+      simp only [φ]; nlinarith
+    have hφ₂ : ∀ at', (φ at').2 < hi' at'.1 := fun at' => by
+      have := hlh at'.1
+      have := at'.2.2.2
+      simp only [φ]; nlinarith
+    have hmem : ∀ at', φ at' ∈ G.total := fun at' => by
+      change (φ at').2 ∈ G.supp at'.1.1
+      rw [mem_supp_iff_of_closed hcl]
+      have h₁ := G.lo_le_of_mem (G.cut_mem at'.1.1 (i := m) (by rw [hσa]; omega))
+      have h₂ := G.le_hi_of_mem (G.cut_mem at'.1.1 (i := m + 1) (by rw [hσa]; exact hmn))
+      rw [hσa] at h₁ h₂
+      exact ⟨h₁.trans (hφ₁ at').le, (hφ₂ at').le.trans h₂⟩
+    have hcont : Continuous fun at' => (⟨φ at', hmem at'⟩ : G.total) := by
+      have hlo : Continuous lo' := by
+        have := (G.continuousOn_cut s m (by omega))
+        exact continuousOn_iff_continuous_domRestrict.1 this
+      have hhi : Continuous hi' := by
+        have := (G.continuousOn_cut s (m + 1) hmn)
+        exact continuousOn_iff_continuous_domRestrict.1 this
+      refine Continuous.subtype_mk ?_ _
+      refine (continuous_subtypeVal.comp continuous_fst).prodMk ?_
+      exact (hlo.comp continuous_fst).add ((continuous_subtypeVal.comp continuous_snd).mul
+        ((hhi.comp continuous_fst).sub (hlo.comp continuous_fst)))
+    convert isPreconnected_range hcont using 1
+    ext p
+    simp only [mem_preimage, mem_singleton_iff, mem_range]
+    constructor
+    · intro hp
+      have hps : σ p.1.1 = s := congrArg Prod.fst hp
+      have hph : G.height p.1.1 p.1.2 = 2 * (m + 1) := congrArg Prod.snd hp
+      obtain ⟨-, h₁, h₂⟩ := between_of_height_eq hcl p.2 hph
+      rw [hps] at h₁ h₂
+      set a : σ ⁻¹' {s} := ⟨p.1.1, hps⟩
+      have hla := hlh a
+      refine ⟨(a, ⟨(p.1.2 - lo' a) / (hi' a - lo' a), div_pos (by simp only [lo', a]; linarith)
+        (by linarith), (div_lt_one (by linarith)).2 (by simp only [hi', lo', a]; linarith)⟩),
+        Subtype.ext (Prod.ext rfl ?_)⟩
+      simp only [φ]
+      field_simp
+      ring
+    · rintro ⟨at', rfl⟩
+      refine Prod.ext (hσa at'.1) ?_
+      change G.height at'.1.1 (φ at').2 = 2 * (m + 1)
+      refine height_eq_of_between (by rw [hσa]; exact hmn.le) (fun j hj => ?_) (fun _ => ?_)
+      · obtain rfl : j = m := by omega
+        rw [hσa]; exact hφ₁ at'
+      · rw [hσa]; exact hφ₂ at'
+  · -- a cut sheet
+    have hp₀' : G.tot p₀ = (s, 2 * k + 1) := hp₀
+    have hk : k < G.ncut s := by
+      have := (G.tot_eq_sing_iff.1 hp₀').2.1; exact this
+    let φ : σ ⁻¹' {s} → G.total := fun a => ⟨(a.1, G.cut s k a.1), by
+      have h := G.cut_mem a.1 (i := k) (by rw [hσa]; exact hk)
+      rw [hσa] at h
+      show G.cut s k a.1 ∈ G.supp a.1
+      simp only [MeshFamily.supp, Set.mem_ofPred_eq, hσa]
+      exact h⟩
+    have hcont : Continuous φ :=
+      (continuous_subtypeVal.prodMk (continuousOn_iff_continuous_domRestrict.1
+        (G.continuousOn_cut s k hk))).subtype_mk _
+    convert isPreconnected_range hcont using 1
+    ext p
+    simp only [mem_preimage, mem_singleton_iff, mem_range]
+    constructor
+    · intro hp
+      obtain ⟨hps, -, hpc'⟩ := G.tot_eq_sing_iff.1 hp
+      exact ⟨⟨p.1.1, hps⟩, Subtype.ext (Prod.ext rfl hpc'.symm)⟩
+    · rintro ⟨a, rfl⟩
+      exact G.tot_eq_sing_iff.2 ⟨hσa a, hk, rfl⟩
+
+end MeshFamily
+
+/-- **The strata of a closed tower over a base with preconnected strata are preconnected**, on
+the top level (and so, applied to the upper parts, on every level). -/
+theorem MeshTower.isPreconnected_topStrat : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    {S : Type v} → {σ : B → S} → (T : MeshTower n σ) → T.IsClosedTower →
+    (∀ s, IsPreconnected (σ ⁻¹' {s})) → ∀ t, IsPreconnected (T.topStrat ⁻¹' {t})
+  | 0, _, _, _, _, _, _, h => h
+  | _ + 1, _, _, _, _, ⟨_, T⟩, hT, h =>
+    MeshTower.isPreconnected_topStrat T hT.2 (MeshFamily.isPreconnected_tot_preimage hT.1.2 h)
+
+/-- **The strata of a closed mesh are preconnected.** -/
+theorem NMesh.isPreconnected_topStrat {n : ℕ} (M : NMesh n) (hM : M.IsClosedTower)
+    (t : M.TopLab) : IsPreconnected (M.topStrat ⁻¹' {t}) :=
+  MeshTower.isPreconnected_topStrat M hM
+    (fun _ => (Set.subsingleton_of_subsingleton).isPreconnected) t
 
 end FCT.Mesh
