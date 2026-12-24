@@ -28,12 +28,9 @@ subdivision of `X` by `Y` in DD's sense is a stratified coarsening `CStr Y → C
 * **`OrdReal.cellIncl`**: the cell inclusion `CStr (P^{≥ y}) → CStr P` as a stratified map, and
   **`CrsMap.cellRestr`**: a subdivision restricted to the cell of `y` (DD Term 4.130).
 
-**Not done.** DD Defn 4.131 asks each cell inclusion `CellMsh (Y^{≥ y}) → CellMsh X` to be the top
-component of a framed map of meshes. Stating it needs the restriction of a flat framed regular cell
-complex to the subcell `Y^{≥ y}` and its cell mesh with a cellular model of the top total space by
-`Y^{≥ y}`, compatible with `OrdReal.cellIncl`; Cor 4.134 then also needs the restriction of a mesh
-map to a subcell mesh and, conversely, the gluing of the lower components of the cellwise framed
-maps.
+**Continued in `FCT.Realization.CellMsh`**: cell meshes of combinatorially flat framed regular
+cell complexes with cellular models of their top total spaces, DD Defn 4.131 (`IsFramedSubdiv`), and
+the "if" direction of DD Cor 4.134 in full (`isFramedSubdiv_of_isCoarsening`).
 -/
 
 @[expose] public section
