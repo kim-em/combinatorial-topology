@@ -73,6 +73,7 @@ public import FCT.Realization.CellSubdiv
 public import FCT.Realization.SubdivFlat
 public import FCT.Realization.SubdivRefine
 public import FCT.Realization.SubdivTower
+public import FCT.Realization.SubdivTop
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/
