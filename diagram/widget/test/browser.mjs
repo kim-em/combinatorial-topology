@@ -6,6 +6,7 @@
 //
 //   node test/browser.mjs     (needs a Chromium; set CHROME=/path/to/chrome or have the
 //                              Playwright cache in ~/.cache/ms-playwright)
+//   THROTTLE=6 node test/browser.mjs   (the page CPU slowed 6-fold, as on a slow CI runner)
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, chmodSync, accessSync, constants as fsc } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -158,6 +159,14 @@ async function main() {
       if (m.type() === 'debug') consoleDebug.push(m.text())
     })
     page.on('pageerror', e => consoleErrors.push(String(e)))
+    // THROTTLE=N slows the page's CPU N-fold (Chromium's DevTools throttling), as on a slow CI
+    // runner: the timing assumptions of the harness are checked with it (e.g. THROTTLE=6)
+    const throttle = Number(process.env.THROTTLE ?? 1)
+    if (throttle > 1) {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
+      log(`page CPU throttled ${throttle}x`)
+    }
     // Serve the harness page and the InfoView distribution; block every other request.
     await page.route('**/*', async route => {
       const url = new URL(route.request().url())
@@ -712,13 +721,15 @@ async function main() {
     const supersedeHeld = (kind, extra) => page.evaluate(([sel, kind, extra]) => new Promise(async (resolve, reject) => {
       const panel = document.querySelector('[data-testid=diagram-panel]')
       const n0 = Number(panel.dataset.cancelled)
-      const btn = panel.querySelector(sel)
       const state = () => JSON.stringify({ busy: panel.dataset.busy, cancelled: panel.dataset.cancelled,
         discarded: panel.dataset.discarded, readOnly: panel.dataset.readOnly, button: !!panel.querySelector(sel),
         disabled: panel.querySelector(sel)?.disabled, status: panel.querySelector('[data-testid=status]')?.textContent,
         note: panel.querySelector('[data-testid=cancelled]')?.textContent, panels: document.querySelectorAll('[data-testid=diagram-panel]').length })
-      if (!btn || btn.disabled) return reject(new Error(`no enabled Insert button: ${state()}`))
-      btn.click()
+      // the shown view is for the current version and its moves are checked (`select3`); allow
+      // for a re-render in between
+      for (const t1 = performance.now(); !panel.querySelector(sel) || panel.querySelector(sel).disabled; await new Promise(r => setTimeout(r, 10)))
+        if (performance.now() - t1 > 10000) return reject(new Error(`no enabled Insert button: ${state()}`))
+      panel.querySelector(sel).click()
       for (const t1 = performance.now(); panel.dataset.busy !== 'true'; await new Promise(r => setTimeout(r, 5)))
         if (performance.now() - t1 > 5000) return reject(new Error(`the insertion is not in flight: ${state()}`))
       let t0
@@ -740,8 +751,11 @@ async function main() {
       else if (kind === 'edit') window.infoviewApi.sentClientNotification('textDocument/didChange', extra)
     }), [exch, kind, extra])
     /** Select lhs layer 3 and wait for its Insert button (a click on the selected layer would
-     * deselect it, so click only when another selection is shown). */
+     * deselect it, so click only when another selection is shown), in the view of the document's
+     * current version (after an edit run the text is restored: a new version, whose moves the
+     * panel checks again). */
     const select3 = async () => {
+      await eventually(() => panel.getAttribute('data-doc-version'), String(cd.version), 'the view of the current version')
       const selText = async () => (await panel.locator('.diagram-selection').textContent({ timeout: 200 }).catch(() => '')) ?? ''
       for (let attempt = 0; ; attempt++) {
         if (!(await selText()).startsWith('Selected lhs layers 3..3')) await node('lhs', 3).click()

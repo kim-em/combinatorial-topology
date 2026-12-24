@@ -362,23 +362,32 @@ an insertion only if the cursor leaves the position the insertion was requested 
 ticket's `at`, read from the editor's cursor when the request is made, not from the panel's
 `pos`, which the InfoView updates later).
 
+**Equal views are kept.** The InfoView hands the panel new but equal goals after every move of the
+cursor and while the file is elaborated, and the panel asks for its scene again each time. An
+answer equal to the shown scene except for its token (the same document version, goals, marker and
+kind) keeps the shown scene, with its selection and checked moves: the moves are not checked again
+and the **Insert** buttons stay. The shown token is for the same version, so it is still valid; if
+the store has dropped it, the refusal (`select/stale`) asks for a new view, and that one replaces
+the shown scene. The panel's `data-doc-version` is the version of the shown scene.
+
 **Measured feedback latency** (`browser.mjs`, section "Cancellation of superseded requests"; real
 InfoView 0.11 in headless Chromium against `lake serve`, on the shared 192-core development host,
 written to `widget/test/out/cancel-latency.json`). Each run clicks **Insert**, waits until the
 panel shows the request in flight (`data-busy`), and then supersedes it. The harness holds the
 answer of the insertion until the cancellation has been shown, so the request is still in flight
-however fast the server is; the timing is unaffected. The time runs from the triggering event in the page (the
+however fast the server is; the timing is unaffected. `THROTTLE=6 node test/browser.mjs` slows the
+page's CPU 6-fold (Chromium's DevTools throttling), like a slow CI runner. The time runs from the triggering event in the page (the
 click, or the InfoView's `changedCursorLocation` / `sentClientNotification` call) to the DOM
 showing `limit/cancelled` ("DOM"), and to the next animation frame after that ("painted"). The
 editor's own IPC to the InfoView is not included.
 
 | Trigger | Runs | DOM p50 / p95 | Painted p50 / p95 / max |
 |---|---|---|---|
-| click on another layer | 10 | 1.3 / 1.9 ms | 15.5 / 19.0 / 19.0 ms |
-| cursor moved inside the marker | 30 | 1.3 / 2.3 ms | 3.4 / 16.1 / 17.5 ms |
-| edit of the document | 5 | 1.2 / 1.4 ms | 13.4 / 16.3 / 16.3 ms |
+| click on another layer | 10 | 1.4 / 2.6 ms | 14.8 / 16.6 / 16.6 ms |
+| cursor moved inside the marker | 30 | 1.4 / 1.9 ms | 3.1 / 15.9 / 16.0 ms |
+| edit of the document | 5 | 1.1 / 1.2 ms | 5.7 / 15.1 / 15.1 ms |
 
-The harness fails if any p95 (painted) reaches 200 ms. In every run the late answer arrives and
+With `THROTTLE=6`, five consecutive full runs passed, the worst painted p95 being 65.8 ms. The harness fails if any p95 (painted) reaches 200 ms. In every run the late answer arrives and
 is dropped (`data-discarded`), with no edit and the source unchanged. A run where the cursor
 leaves the marker closes the panel; the late answer is dropped too (logged with `console.debug`).
 

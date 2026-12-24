@@ -2047,6 +2047,8 @@ function DiagramEditor(props) {
   }, [inf, cancel]);
   const readOnly = scene?.readOnly;
   const sceneRef = React4.useRef();
+  const sceneKey = React4.useRef();
+  const sceneReload = React4.useRef(reload);
   React4.useEffect(() => {
     let cancelled = false;
     rs.call(NS + "rpcScene", {
@@ -2059,6 +2061,10 @@ function DiagramEditor(props) {
       const bad = validateScene(s);
       const old = sceneRef.current;
       const same = (g) => !bad && old !== void 0 && old.goals[g]?.fingerprint === s.goals[g]?.fingerprint;
+      const key = bad ? void 0 : JSON.stringify([{ ...s, snapshot: "" }, props.marker, !!props.block]);
+      if (key !== void 0 && key === sceneKey.current && sceneReload.current === reload && old) return;
+      sceneKey.current = key;
+      sceneReload.current = reload;
       setSel((cur) => cur && same(cur.goal) ? cur : void 0);
       setSlice((cur) => cur && same(cur.goal) ? cur : void 0);
       if (bad) {
@@ -2076,6 +2082,7 @@ function DiagramEditor(props) {
       setError(isStale(m) ? `${m} (waiting for the new goals; nothing was edited)` : m);
       setScene(void 0);
       sceneRef.current = void 0;
+      sceneKey.current = void 0;
     });
     return () => {
       cancelled = true;
@@ -2211,6 +2218,7 @@ function DiagramEditor(props) {
       "data-cancelled": counts.cancelled,
       "data-discarded": counts.discarded,
       "data-busy": busy ? "true" : "false",
+      "data-doc-version": scene?.docVersion ?? "",
       "data-read-only": readOnly ? "true" : "false",
       children: [
         /* @__PURE__ */ jsx3("summary", { className: "mv2 pointer", children: "Diagram editor" }),

@@ -448,9 +448,14 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   const readOnly = scene?.readOnly
 
   // (Re)load the scene whenever the goals or the marker change, or the view went stale.  The
-  // InfoView may re-render the panel with equal goals; the selection survives as long as its
-  // goal's fingerprint is unchanged.
+  // InfoView may re-render the panel with equal goals (after a move of the cursor, or while the
+  // file is elaborated); the selection survives as long as its goal's fingerprint is unchanged,
+  // and an answer equal to the shown scene but for its token keeps the shown scene, so its
+  // candidates are not checked again (the shown token is for the same document version, and
+  // stays valid; if it was dropped, the refusal asks for a new view, which replaces it).
   const sceneRef = React.useRef<Scene | undefined>()
+  const sceneKey = React.useRef<string | undefined>()
+  const sceneReload = React.useRef(reload)
   React.useEffect(() => {
     let cancelled = false
     rs.call<any, Scene>(NS + 'rpcScene', {
@@ -462,6 +467,9 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
         const old = sceneRef.current
         const same = (g: number) => !bad && old !== undefined &&
           old.goals[g]?.fingerprint === s.goals[g]?.fingerprint
+        const key = bad ? undefined : JSON.stringify([{ ...s, snapshot: '' }, props.marker, !!props.block])
+        if (key !== undefined && key === sceneKey.current && sceneReload.current === reload && old) return
+        sceneKey.current = key; sceneReload.current = reload
         setSel(cur => cur && same(cur.goal) ? cur : undefined)
         setSlice(cur => cur && same(cur.goal) ? cur : undefined)
         if (bad) { setError(bad); setScene(undefined); sceneRef.current = undefined }
@@ -472,7 +480,7 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
         const m = errMsg(e)
         // goals of an older elaboration: the InfoView sends the new ones when they are ready
         setError(isStale(m) ? `${m} (waiting for the new goals; nothing was edited)` : m)
-        setScene(undefined); sceneRef.current = undefined
+        setScene(undefined); sceneRef.current = undefined; sceneKey.current = undefined
       })
     return () => { cancelled = true }
   }, [rs, props.goals, props.marker, reload])
@@ -585,6 +593,7 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   return (
     <details open className="diagram-panel" data-testid="diagram-panel" data-snapshot={scene?.snapshot ?? ''}
         data-cancelled={counts.cancelled} data-discarded={counts.discarded} data-busy={busy ? 'true' : 'false'}
+        data-doc-version={scene?.docVersion ?? ''}
         data-read-only={readOnly ? 'true' : 'false'}>
       <summary className="mv2 pointer">Diagram editor</summary>
       <div className="ml1">
