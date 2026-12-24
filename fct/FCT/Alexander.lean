@@ -52,6 +52,8 @@ public import FCT.Alexander.VertexSliceLocal
 public import FCT.Alexander.PetalCompression
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
+public import FCT.Alexander.ThinPiece
+public import FCT.Alexander.Supply
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -351,6 +353,17 @@ So far:
   off `K₀.space` (`IsCapFamily.compress`), so its base case is `AlexanderCapBaseCase`; with the
   vertex-free case this reduces to `AlexanderOneVertexCase` (exactly one vertex height in the slab):
   `ballFilling_three_of_oneVertexCase` and `alexanderBaseCase_of_oneVertexCase`.
+* `FCT.Alexander.ThinPiece`: **the one-vertex case reduced to a thin piece around the vertex**.
+  Inside the one-vertex case the compression induction runs again at two levels `c₀ < ℓ p < d₀`
+  close to `ℓ p` (`exists_isPLBallFilling_of_measure_thin`); pieces below or above them are
+  vertex-free (AX48), and the pieces between them are the hypothesis `AlexanderThinPieceCase`
+  (`AlexanderThinPieceAt K₀ ℓ p δ` for some radius `δ > 0` depending only on `K₀`, `ℓ`, `p`):
+  `alexanderOneVertexCase_of_thinPieceCase`, `ballFilling_three_of_thinPieceCase`.
+* `FCT.Alexander.Supply`: **the downstream (step 11) form**. The chamber of a filling
+  (`IsPLBallFilling.chamber`), the native PL Schoenflies chamber form `PLSchoenfliesChamber` (TT
+  `PLSchoenflies3`) from `BallFilling 3`, and both statements conditional on exactly
+  `AlexanderThinPieceCase` (`ballFilling_three_of_thinPieceCase`,
+  `plSchoenfliesChamber_of_thinPieceCase`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
