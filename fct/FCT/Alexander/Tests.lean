@@ -18,6 +18,7 @@ public import FCT.Alexander.Cancellation
 public import FCT.Alexander.LocalCone
 public import FCT.Alexander.LocalSide
 public import FCT.Alexander.LocalCollar
+public import FCT.Alexander.DiskCancel
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -98,6 +99,8 @@ balls glued along a marked disk.
 * **Pyramid charts and small-disk cancellation** (collar plan, step D, single chart). At the corner
   of the cube there are pyramid charts of all small radii, and every PL disk of the cube boundary
   close enough to the corner along which a ball is attached can be cancelled.
+* **Disk cancellation** (collar plan, step D, complete). A ball attached to the cube along any PL
+  disk of its boundary can be cancelled.
 -/
 
 public noncomputable section
@@ -1141,5 +1144,20 @@ example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), ∀ {W Δ S₂ : Set (F
 /-- The closure of the cube minus a face slab is polyhedral. -/
 example : IsPolyhedralSet (closure (closedDisk 3 \ FCT.Geometry.prism (Icc 0 1) (closedDisk 2))) :=
   isPolyhedralSet_closedDisk_three.closure_sdiff (isPolyhedralSet_prism_Icc_closedDisk 0 1)
+
+
+/-! ### Cancelling a ball attached to the cube along any PL disk (collar plan, step D) -/
+
+/-- A ball attached to the cube along any PL disk of its boundary can be cancelled. -/
+example {W Δ S₂ : Set (Fin 3 → ℝ)} (dΔ : PLHomeo Δ (closedDisk 2)) (hΔS : Δ ⊆ diskBoundary 3)
+    (hB : Nonempty (PLHomeo (closedDisk 3 ∪ W) (closedDisk 3))) (hW : IsPLBallFilling 3 S₂ W)
+    (hΔ₂ : Δ ⊆ S₂) (hMW : closedDisk 3 ∩ W ⊆ Δ) :
+    IsPLBallFilling 3 (diskBoundary 3) (closedDisk 3) := by
+  refine isPLBallFilling_of_attached isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    dΔ hΔS (fun x hx => ?_) hB hW hΔ₂ hMW
+  rw [show closedDisk 3 = closedBall 0 1 from rfl, interior_closedBall _ one_ne_zero,
+    closure_ball _ one_ne_zero]
+  exact sphere_subset_closedBall (hΔS hx)
 
 end FCT.Geometry.AlexanderTests

@@ -6,6 +6,7 @@ public import FCT.Alexander.CapLift
 public import FCT.Alexander.Cancellation
 public import FCT.Alexander.CircleArc
 public import FCT.Alexander.CollarPush
+public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
@@ -240,8 +241,13 @@ So far:
   of `ℝ³` carries a small local ball onto the solid pyramid and the surface onto its lateral
   surface (`eventually_isPyramidChart`); it gives local collars over compact polyhedral pieces of the
   disk inside the ball (`IsPyramidChart.nonempty_localCollar`), and so small disks cancel
-  (`eventually_cancel`). Large disks (pushes over a grid of boxes, by a Lebesgue number) are not
-  done.
+  (`eventually_cancel`).
+* `FCT.Alexander.DiskCancel`: **cancelling a ball attached along a disk** (PL form of Hatcher's
+  Lemma 1.3; collar plan, step D, complete). Finitely many pushes, one per ball of a finite cover of
+  the chart square of the disk by balls inside pyramid charts, with PL bumps lowering the height of
+  the external collar (`exists_plHomeo_of_localCollars`); then `exists_plHomeo_of_attached` and
+  `isPLBallFilling_of_attached`: if `M ∪ W` is a PL ball and `W` is attached to the polyhedron `M`
+  along a PL disk of its frontier, `M` is a PL ball filling its frontier.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
