@@ -233,6 +233,9 @@ structure ISuggestResponse where
   candidates : Array ICandidate
   /-- Why there is nothing to offer at this occurrence. -/
   note? : Option String := none
+  /-- Why the document cannot be edited, if it cannot (`readOnlyReason?`): the moves are shown,
+  checked, with no way to insert them. -/
+  readOnly? : Option String := none
   deriving ToJson, FromJson
 
 structure IEditParams where
@@ -261,16 +264,18 @@ def rpcInternalSuggest (p : Payload ISuggestParams) : RequestM (RequestTask ISug
   RequestM.asTask do
     let p ← p.get "rpcInternalSuggest"
     let doc ← RequestM.readDoc
+    let readOnly? ← readOnlyReason? doc.meta.uri
     let (v, c) ← editOf p.view
     if c.closed then
-      return { docVersion := doc.meta.version, candidates := #[], note? := some "the block is finished" }
+      return { docVersion := doc.meta.version, candidates := #[], note? := some "the block is finished",
+               readOnly? }
     if p.occ.size != v.diag.1 then
       reject "select/out-of-range" s!"an occurrence has {v.diag.1} coordinates"
     let cs := candidatesAt v c p.occ.toList
     let note? := if cs.isEmpty then
         some "attach at a point of the source (bottom) or target (top) slice of the current cell"
       else none
-    return { docVersion := doc.meta.version, candidates := cs, note? }
+    return { docVersion := doc.meta.version, candidates := cs, note?, readOnly? }
 
 /-- Plan the edit of a candidate: append its step to the block (and for `finish`, turn the
 marker `diagram?` into `diagram`). -/
@@ -293,6 +298,7 @@ def rpcInternalEdit (p : Payload IEditParams) : RequestM (RequestTask Lsp.TextDo
     if doc.meta.version != p.docVersion then
       reject "edit/stale-version" s!"stale document: the request was made for version \
         {p.docVersion}, the document is at version {doc.meta.version}; nothing was edited"
+    checkWritable doc.meta.uri
     let (v, c) ← editOf p.view
     if c.closed then reject "unsupported/step" "the block is finished"
     if p.occ.size != v.diag.1 then
@@ -303,6 +309,7 @@ def rpcInternalEdit (p : Payload IEditParams) : RequestM (RequestTask Lsp.TextDo
     unless cand.ok do
       reject (classifyError cand.kind (cand.error?.getD "")).code
         s!"`{cand.line}` does not check: {cand.error?.getD ""}"
+    checkNotEdited "the check of the move"
     match planInternalEdit doc.meta.uri doc.meta.version doc.meta.text c cand with
     | .ok e => return e
     | .error e => reject "edit/out-of-range" e

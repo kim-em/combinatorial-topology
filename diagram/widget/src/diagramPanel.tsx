@@ -15,14 +15,15 @@
  * `TextDocumentEdit`s.
  */
 import * as React from 'react'
-import { EditorContext, useRpcSession } from '@leanprover/infoview'
+import { EditorContext, useRpcSession, useEvent } from '@leanprover/infoview'
 import type { PanelWidgetProps } from '@leanprover/infoview'
 import {
   PROTOCOL_VERSION, Scene, GoalScene, Side, SubDiagram, Layer, Selection, ClickMode,
   validateScene, validateGoals, layoutSide, sliceSub, segmentPath, isTurn, wireColour, clickLayer,
-  clickStrand, layersInRect, describeSelection, nodeLabel, rangeOf, SideLayout, strandsNear,
+  clickStrand, layersInRect, describeSelection, nodeLabel, rangeOf, SideLayout, strandsNear, fitLabel,
 } from './scene'
 import { DiagramViewer } from './viewer'
+import { useInflight } from './inflight'
 
 interface LspPosition { line: number; character: number }
 interface LspRange { start: LspPosition; end: LspPosition }
@@ -52,6 +53,8 @@ interface ProofStep {
 interface ProofView {
   schema: string; version: number; snapshot: string
   sections: { kind: string; range: LspRange; steps: ProofStep[] }[]; error?: string
+  /** Why the document cannot be edited, if it cannot: no "apply to this file". */
+  readOnly?: string
 }
 
 interface Replacement {
@@ -81,6 +84,20 @@ export function refusalCode(m: string): string | undefined {
 export function isStale(m: string): boolean {
   const c = refusalCode(m)
   return c === 'select/stale' || c === 'edit/stale-version'
+}
+
+/** A refusal after which the panel requests a new view: a stale view, or an answer the server
+dropped because the document changed while it was computed (`limit/cancelled`). */
+export function needsNewView(m: string): boolean {
+  return isStale(m) || refusalCode(m) === 'limit/cancelled'
+}
+
+/** The notice of a read-only document, shown before any click. */
+function ReadOnlyNote({ reason, what }: { reason: string; what: string }) {
+  return <div className="diagram-read-only" data-testid="read-only" role="status"
+      style={{ margin: '4px 0', padding: '2px 6px', borderLeft: '3px solid var(--vscode-editorWarning-foreground, #b58900)' }}>
+    Edits are unavailable: {reason}. {what}
+  </div>
 }
 
 /** View settings shared by all diagrams of a panel. */
@@ -185,9 +202,9 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
         </g>
       })}
       {L.sourceLabels.map(l => <text key={`src${l.wire}`} x={l.x + 4} y={l.y + 9} fontSize={11}
-        fill={FG}>{wireById.get(l.wire)?.label}</text>)}
+        fill={FG} className="diagram-wire-label"><title>{wireById.get(l.wire)?.label}</title>{fitLabel(wireById.get(l.wire)?.label ?? '', 16)}</text>)}
       {L.targetLabels.map(l => <text key={`tgt${l.wire}`} x={l.x + 4} y={l.y} fontSize={11}
-        fill={FG}>{wireById.get(l.wire)?.label}</text>)}
+        fill={FG} className="diagram-wire-label"><title>{wireById.get(l.wire)?.label}</title>{fitLabel(wireById.get(l.wire)?.label ?? '', 16)}</text>)}
       {L.regionLabels.map(r => <text key={`r${r.k}.${r.pos}`} className="diagram-region"
         data-boundary={r.k} data-pos={r.pos} x={r.x} y={r.y + 4} textAnchor="middle" fontSize={10}
         fontStyle="italic" fill="#999" pointerEvents="none">{r.label}</text>)}
@@ -234,7 +251,7 @@ function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf,
                 fill={fill} stroke={selected ? '#d62728' : '#555'} strokeWidth={selected ? 2.5 : 1}
                 strokeDasharray={scalarOf?.(l) ? '4 2' : undefined} />}
             {!isBraid && !turn && l.kind !== 'structural' &&
-              <text x={n.x} y={n.y + 4} textAnchor="middle" fontSize={12} fill="#111">{label}</text>}
+              <text x={n.x} y={n.y + 4} textAnchor="middle" fontSize={12} fill="#111" className="diagram-node-label">{label}</text>}
             {(isBraid || turn || l.kind === 'structural') &&
               <text x={n.x + n.w / 2 + 3} y={n.y + 4} fontSize={10} fill="#666">{label}</text>}
           </g>)
@@ -407,11 +424,38 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   const [slice, setSlice] = React.useState<{ goal: number; side: string; i: number; j: number } | undefined>()
   // bumped when the server refuses the view as stale: the scene is requested again
   const [reload, setReload] = React.useState(0)
+  // requests in flight (`./inflight`): a new selection, another Insert, a move of the cursor or an
+  // edit of the document cancels them at once, with feedback; their late answers are dropped
+  const uri = props.pos.uri
+  // what the last user action (or a move of the cursor, or an edit) cancelled: its own line, so
+  // that the status line keeps the result of the request that superseded it
+  const [cancelNote, setCancelNote] = React.useState<string | undefined>()
+  const { inf, cancel, counts } = useInflight(uri, (msg, ts) => {
+    setCancelNote(msg)
+    if (ts.some(t => t.kind === 'edit')) { setBusy(false); setStatus('') }
+  })
+  /** Where the editor's cursor is now (the panel's `pos` follows it only after a render). */
+  const cursorNow = () => {
+    const c = ec.events.changedCursorLocation.current
+    return c ? { uri: c.uri, ...c.range.start } : { uri, line: props.pos.line, character: props.pos.character }
+  }
+  useEvent(ec.events.changedCursorLocation, loc => {
+    if (inf.size === 0) return
+    // the cursor moved away from where each edit request was made (not a re-sent location)
+    cancel('the cursor moved', t => t.kind === 'edit' && (!loc || !t.at || loc.uri !== t.at.uri ||
+      loc.range.start.line !== t.at.line || loc.range.start.character !== t.at.character))
+  }, [inf, cancel])
+  const readOnly = scene?.readOnly
 
   // (Re)load the scene whenever the goals or the marker change, or the view went stale.  The
-  // InfoView may re-render the panel with equal goals; the selection survives as long as its
-  // goal's fingerprint is unchanged.
+  // InfoView may re-render the panel with equal goals (after a move of the cursor, or while the
+  // file is elaborated); the selection survives as long as its goal's fingerprint is unchanged,
+  // and an answer equal to the shown scene but for its token keeps the shown scene, so its
+  // candidates are not checked again (the shown token is for the same document version, and
+  // stays valid; if it was dropped, the refusal asks for a new view, which replaces it).
   const sceneRef = React.useRef<Scene | undefined>()
+  const sceneKey = React.useRef<string | undefined>()
+  const sceneReload = React.useRef(reload)
   React.useEffect(() => {
     let cancelled = false
     rs.call<any, Scene>(NS + 'rpcScene', {
@@ -423,6 +467,9 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
         const old = sceneRef.current
         const same = (g: number) => !bad && old !== undefined &&
           old.goals[g]?.fingerprint === s.goals[g]?.fingerprint
+        const key = bad ? undefined : JSON.stringify([{ ...s, snapshot: '' }, props.marker, !!props.block])
+        if (key !== undefined && key === sceneKey.current && sceneReload.current === reload && old) return
+        sceneKey.current = key; sceneReload.current = reload
         setSel(cur => cur && same(cur.goal) ? cur : undefined)
         setSlice(cur => cur && same(cur.goal) ? cur : undefined)
         if (bad) { setError(bad); setScene(undefined); sceneRef.current = undefined }
@@ -433,14 +480,14 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
         const m = errMsg(e)
         // goals of an older elaboration: the InfoView sends the new ones when they are ready
         setError(isStale(m) ? `${m} (waiting for the new goals; nothing was edited)` : m)
-        setScene(undefined); sceneRef.current = undefined
+        setScene(undefined); sceneRef.current = undefined; sceneKey.current = undefined
       })
     return () => { cancelled = true }
   }, [rs, props.goals, props.marker, reload])
 
   /** A refusal of the view: say so, and if the view is stale request a new one. */
   const refused = (prefix: string, m: string) => {
-    if (isStale(m)) {
+    if (needsNewView(m)) {
       setStatus(`${prefix}: ${m} (the view is being refreshed; nothing was edited)`)
       setReload(n => n + 1)
     } else setStatus(`${prefix}: ${m}`)
@@ -455,57 +502,84 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
     setCands(undefined)
     setRejected([])
     if (!g) { setSel(undefined); return }
+    const t = inf.begin('moves', `the check of moves for: ${describeSelection(sel)}`)
     rs.call<any, { candidates: Candidate[]; rejected?: Rejected[]; error?: string }>(NS + 'rpcSuggest', {
       protocol: PROTOCOL_VERSION, snapshot: scene.snapshot, goalIndex: sel.goal,
       selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire },
     }).then(r => {
-      if (cancelled) return
+      if (!inf.settle(t) || cancelled) return
       setCands(r.candidates)
       setRejected(r.rejected ?? [])
       if (r.error) setStatus(r.error)
-    }).catch(e => { if (!cancelled) refused('no moves', errMsg(e)) })
-    return () => { cancelled = true }
+    }).catch(e => { if (inf.settle(t) && !cancelled) refused('no moves', errMsg(e)) })
+    // a new scene (no user action) supersedes the check silently
+    return () => { cancelled = true; inf.cancel('a new view', x => x === t) }
   }, [sel, scene])
 
-  // inside a block the server inserts the block step (the view's `block`)
-  const apply = async (a: EditAction, goalIndex: number) => {
-    if (!scene) return
+  /** Run one edit request: a click supersedes the edit still in flight (with feedback), and the
+   * planned edit is applied only if nothing cancelled it meanwhile.  Once handed to the editor the
+   * edit is committed (its own `didChange` cancels nothing). */
+  const runEdit = async <T,>(what: string, call: () => Promise<T>, commit: (r: T) => Promise<void>,
+      onRefused: (m: string) => void) => {
+    if (!cancel('another click', t => t.kind === 'edit')) setCancelNote(undefined)
+    const t = inf.begin('edit', what, cursorNow())
     setBusy(true)
-    try {
-      const pe = await rs.call<any, PlannedEdit>(NS + 'rpcPrepareEdit', {
-        protocol: PROTOCOL_VERSION, snapshot: scene.snapshot, docVersion: scene.docVersion, goalIndex, action: a,
-      })
-      await ec.api.applyEdit({ documentChanges: [pe.edit] })
-      setLastEdit(pe)
-      setStatus(`inserted: ${pe.tactic}`)
-      await ec.revealLocation({ uri: pe.edit.textDocument.uri, range: pe.newSelection })
-    } catch (e) {
-      const m = errMsg(e)
-      refused('refused', m)
-      // the server refused before planning any edit, so the source is unchanged
-      const k = m.indexOf('diagram [rule/unlicensed]')
-      if (k >= 0) setUnlicensed(m.slice(k))
-    } finally { setBusy(false) }
+    setStatus(`${what}… (a click elsewhere, a move of the cursor or an edit cancels it)`)
+    let r: T
+    try { r = await call() } catch (e) {
+      if (!inf.settle(t)) return
+      setBusy(false)
+      onRefused(errMsg(e))
+      return
+    }
+    if (!inf.settle(t)) return
+    try { await commit(r) } catch (e) { onRefused(errMsg(e)) } finally { setBusy(false) }
   }
 
-  const undo = async () => {
-    if (!lastEdit) return
-    setBusy(true)
-    try {
-      const te = await rs.call<any, TextDocumentEdit>(NS + 'rpcPrepareUndo', {
-        protocol: PROTOCOL_VERSION, insertedRange: lastEdit.insertedRange, insertedText: lastEdit.insertedText,
+  // inside a block the server inserts the block step (the view's `block`)
+  const apply = (a: EditAction, goalIndex: number, line: string) => {
+    if (!scene || readOnly) return
+    const snapshot = scene.snapshot, docVersion = scene.docVersion
+    return runEdit(`the insertion of \`${line}\``,
+      () => rs.call<any, PlannedEdit>(NS + 'rpcPrepareEdit', {
+        protocol: PROTOCOL_VERSION, snapshot, docVersion, goalIndex, action: a,
+      }),
+      async pe => {
+        await ec.api.applyEdit({ documentChanges: [pe.edit] })
+        setLastEdit(pe)
+        setStatus(`inserted: ${pe.tactic}`)
+        await ec.revealLocation({ uri: pe.edit.textDocument.uri, range: pe.newSelection })
+      },
+      m => {
+        refused('refused', m)
+        // the server refused before planning any edit, so the source is unchanged
+        const k = m.indexOf('diagram [rule/unlicensed]')
+        if (k >= 0) setUnlicensed(m.slice(k))
       })
-      await ec.api.applyEdit({ documentChanges: [te] })
-      setStatus(`undone: ${lastEdit.tactic}`)
-      setLastEdit(undefined)
-      await ec.revealLocation({ uri: te.textDocument.uri, range: { start: lastEdit.insertedRange.start, end: lastEdit.insertedRange.start } })
-    } catch (e) {
-      setStatus(`undo refused: ${errMsg(e)}`)
-    } finally { setBusy(false) }
+  }
+
+  const undo = () => {
+    if (!lastEdit || readOnly) return
+    const le = lastEdit
+    return runEdit(`the undo of \`${le.tactic}\``,
+      () => rs.call<any, TextDocumentEdit>(NS + 'rpcPrepareUndo', {
+        protocol: PROTOCOL_VERSION, insertedRange: le.insertedRange, insertedText: le.insertedText,
+      }),
+      async te => {
+        await ec.api.applyEdit({ documentChanges: [te] })
+        setStatus(`undone: ${le.tactic}`)
+        setLastEdit(undefined)
+        await ec.revealLocation({ uri: te.textDocument.uri, range: { start: le.insertedRange.start, end: le.insertedRange.start } })
+      },
+      m => setStatus(`undo refused: ${m}`))
   }
 
   const copyText = (t: string) => { void ec.api.copyToClipboard(t) }
-  const onSelect = (f: (s: Selection | undefined) => Selection | undefined) => setSel(s => f(s))
+  // a click on the diagram supersedes every request in flight
+  const onSelect = (f: (s: Selection | undefined) => Selection | undefined) => {
+    if (!cancel('a new selection')) setCancelNote(undefined)
+    setSel(s => f(s))
+  }
   const range = sel && sel.scalar === undefined && sel.boundary === undefined ? rangeOf(sel.layers) : undefined
   // the cup/cap palette entry (the rigid template): on a strand of a monoidal goal
   const cupCapAt = sel && scene && sel.boundary !== undefined && sel.wire !== undefined &&
@@ -517,9 +591,14 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   const lineOnly = props.block ? (cands ?? []).length - shown.length : 0
 
   return (
-    <details open className="diagram-panel" data-testid="diagram-panel" data-snapshot={scene?.snapshot ?? ''}>
+    <details open className="diagram-panel" data-testid="diagram-panel" data-snapshot={scene?.snapshot ?? ''}
+        data-cancelled={counts.cancelled} data-discarded={counts.discarded} data-busy={busy ? 'true' : 'false'}
+        data-doc-version={scene?.docVersion ?? ''}
+        data-read-only={readOnly ? 'true' : 'false'}>
       <summary className="mv2 pointer">Diagram editor</summary>
       <div className="ml1">
+        {readOnly && <ReadOnlyNote reason={readOnly}
+          what="Moves are still checked and shown; copy a step with ⧉ to use it in another file." />}
         {error && <div className="diagram-error" style={{ color: 'var(--vscode-errorForeground, #c00)' }}>{error}</div>}
         {!scene && !error && <div>Loading diagram…</div>}
         {scene && scene.goals.length === 0 && <div>No goals.</div>}
@@ -551,10 +630,10 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
         </div>}
         {cupCapAt && <div className="diagram-palette-entries" style={{ marginTop: 6 }}>
           Palette:{' '}
-          <button data-testid="palette-cupcap" disabled={busy}
-            title="insert a cup and a cap (a snake) on the selected strand, pairing it with a dual"
+          <button data-testid="palette-cupcap" disabled={!!readOnly}
+            title={readOnly ? `edits are unavailable: ${readOnly}` : 'insert a cup and a cap (a snake) on the selected strand, pairing it with a dual'}
             onClick={() => apply({ kind: 'cupcap', side: cupCapAt.side, i: cupCapAt.boundary!, j: cupCapAt.boundary!,
-              rule: 0, symm: false, wire: cupCapAt.wire }, cupCapAt.goal)}>cup/cap</button>
+              rule: 0, symm: false, wire: cupCapAt.wire }, cupCapAt.goal, 'cup/cap')}>cup/cap</button>
           {cands && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.8 }}>
             {cupCaps.length === 0 ? 'no dual of this strand' :
               `${cupCaps.length} pairing${cupCaps.length === 1 ? '' : 's'} below`}</span>}
@@ -573,11 +652,12 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
         {shown.length > 0 && <ul className="diagram-candidates">
           {shown.map((c, k) => <li key={k} style={{ marginBottom: 4 }}>
             {props.block
-              ? <button disabled={busy} data-block={c.block} data-tactic={c.result.tactic} data-kind={c.action.kind}
-                  title={`checked as: ${c.result.tactic}`}
-                  onClick={() => apply(c.action, sel!.goal)}>Insert step</button>
-              : <button disabled={busy} data-tactic={c.result.tactic} data-kind={c.action.kind}
-                  onClick={() => apply(c.action, sel!.goal)}>Insert</button>}{' '}
+              ? <button disabled={!!readOnly} data-block={c.block} data-tactic={c.result.tactic} data-kind={c.action.kind}
+                  title={readOnly ? `edits are unavailable: ${readOnly}` : `checked as: ${c.result.tactic}`}
+                  onClick={() => apply(c.action, sel!.goal, c.block!)}>Insert step</button>
+              : <button disabled={!!readOnly} data-tactic={c.result.tactic} data-kind={c.action.kind}
+                  title={readOnly ? `edits are unavailable: ${readOnly}` : undefined}
+                  onClick={() => apply(c.action, sel!.goal, c.result.tactic)}>Insert</button>}{' '}
             {c.action.kind === 'cupcap' && <span className="diagram-cupcap-tag" style={{ fontSize: 11, opacity: 0.8 }}>cup/cap </span>}
             <code>{props.block ? c.block : c.result.tactic}</code>{' '}
             <a className="pointer" title="copy the step" onClick={() => copyText(props.block ? c.block! : c.result.tactic)}>⧉</a>
@@ -601,9 +681,11 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
           </ul>
         </div>}
         <div style={{ marginTop: 6 }}>
-          <button disabled={busy || !lastEdit} onClick={undo} data-testid="undo">Undo last step</button>
+          <button disabled={!lastEdit || !!readOnly} onClick={() => { void undo() }} data-testid="undo">Undo last step</button>
           <span className="diagram-status" data-testid="status" style={{ marginLeft: 8 }}>{status}</span>
         </div>
+        {cancelNote && <div className="diagram-cancelled" data-testid="cancelled" role="status"
+          style={{ marginTop: 4, fontSize: 11, opacity: 0.85 }}>{cancelNote}</div>}
       </div>
     </details>)
 }
@@ -654,20 +736,26 @@ function ProofReader(props: Props) {
   const pos = props.pos
   // bumped when the server refuses the view as stale: the steps are requested again
   const [reload, setReload] = React.useState(0)
+  const [rstatus, setRstatus] = React.useState('')
+  // a search in flight is cancelled by a new search or an edit of the document, with feedback
+  const { inf, cancel, counts } = useInflight(pos.uri, msg => setRstatus(msg))
   const replace = (section: number, fromStep: number) => {
     if (!pv) return
     const key = `${section}.${fromStep}`
+    cancel('a new search')
+    const t = inf.begin('search', `the search for a replacement from step ${fromStep + 1}`)
     setRepl({ key })
     rs.call<any, Replacement>(NS + 'rpcReplaceBlock', {
       protocol: PROTOCOL_VERSION, snapshot: pv.snapshot, section, fromStep,
-    }).then(r => setRepl({ key, r }), e => {
+    }).then(r => { if (inf.settle(t)) setRepl({ key, r }) }, e => {
+      if (!inf.settle(t)) return
       const m = errMsg(e)
-      if (isStale(m)) { setRepl({ key, error: `${m} (the view is being refreshed; nothing was edited)` }); setReload(n => n + 1) }
+      if (needsNewView(m)) { setRepl({ key, error: `${m} (the view is being refreshed; nothing was edited)` }); setReload(n => n + 1) }
       else setRepl({ key, error: m })
     })
   }
   const applyRepl = async () => {
-    if (!repl?.r?.edit) return
+    if (!repl?.r?.edit || pv?.readOnly) return
     try {
       await ec.api.applyEdit({ documentChanges: [repl.r.edit] })
       setRepl({ ...repl, applied: true })
@@ -697,15 +785,18 @@ function ProofReader(props: Props) {
           <ul style={{ fontSize: 11 }}>{repl.r.steps.map((st, i) => <li key={i}><code>{st.original}</code> ↦ {st.lines.length ?
             <code>{st.lines.join('; ')}</code> : <i>structural only (dropped)</i>}</li>)}</ul></details>
         <button data-testid="replacement-copy" onClick={() => { void ec.api.copyToClipboard(repl.r!.newText) }}>copy</button>{' '}
-        <button data-testid="replacement-apply" disabled={repl.applied} onClick={() => { void applyRepl() }}
-          title="replace the block in this document (use a copy of the original file)">apply to this file</button>
+        <button data-testid="replacement-apply" disabled={repl.applied || !!pv?.readOnly || !repl.r.edit} onClick={() => { void applyRepl() }}
+          title={pv?.readOnly ? `edits are unavailable: ${pv.readOnly}` : 'replace the block in this document (use a copy of the original file)'}>apply to this file</button>
         {repl.applied && <span style={{ marginLeft: 6 }}>applied</span>}
       </>}
     </div>
   return (
-    <details open className="diagram-reader" data-testid="diagram-reader">
+    <details open className="diagram-reader" data-testid="diagram-reader"
+        data-cancelled={counts.cancelled} data-discarded={counts.discarded} data-read-only={pv?.readOnly ? 'true' : 'false'}>
       <summary className="mv2 pointer">Diagram proof reader</summary>
       <div className="ml1">
+        {pv?.readOnly && <ReadOnlyNote reason={pv.readOnly} what="Replacements are still found and can be copied." />}
+        {rstatus && <div data-testid="reader-status" style={{ fontSize: 11, opacity: 0.8 }}>{rstatus}</div>}
         <ViewControls view={view} setView={setView} extra={
           <label><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} data-testid="expand-all" /> expand all</label>} />
         {error && <div style={{ opacity: 0.8 }}>{error}</div>}

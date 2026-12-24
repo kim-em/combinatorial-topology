@@ -19,6 +19,25 @@ import { NScene, NAxis, validateNScene, heightName, breadcrumbs, listView, genNa
 import { buildBuffers, genColour, Buffers } from './geom'
 import { PROTOCOL_VERSION } from './scene'
 import { Gl3D } from './view3d'
+import { useInflight } from './inflight'
+
+/** The user asks for reduced motion (`prefers-reduced-motion: reduce`), followed live. */
+export function useReducedMotion(): boolean {
+  const q = React.useMemo(() => typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)') : undefined, [])
+  const [reduce, setReduce] = React.useState(q?.matches ?? false)
+  React.useEffect(() => {
+    if (!q) return
+    const f = () => setReduce(q.matches)
+    f()
+    q.addEventListener?.('change', f)
+    return () => q.removeEventListener?.('change', f)
+  }, [q])
+  return reduce
+}
+
+/** Under reduced motion a movie plays at most one frame per second (and never by itself). */
+export const REDUCED_MOTION_MAX_SPEED = 1
 
 export type ViewerProps = PanelWidgetProps & { view: any; title: string; dim: number; edit?: boolean; closed?: boolean }
 
@@ -224,6 +243,8 @@ function Movie({ view, path, axis, settings, selected, onPick }: {
   const [playing, setPlaying] = React.useState(false)
   const [speed, setSpeed] = React.useState(1)
   const [loop, setLoop] = React.useState(true)
+  const reduced = useReducedMotion()
+  const rate = reduced ? Math.min(speed, REDUCED_MOTION_MAX_SPEED) : speed
   React.useEffect(() => { setH(0); setPlaying(false) }, [path.join(','), axis.heights])
   React.useEffect(() => {
     if (!playing) return
@@ -232,9 +253,9 @@ function Movie({ view, path, axis, settings, selected, onPick }: {
       if (loop) return 0
       setPlaying(false)
       return x
-    }), 1000 / speed)
+    }), 1000 / rate)
     return () => clearInterval(t)
-  }, [playing, speed, loop, last])
+  }, [playing, rate, loop, last])
   const { scene, error } = useNScene(view, [...path, h], 2)
   // keep showing the previous frame while the next one is fetched (marked as such)
   const shown = React.useRef<{ scene: NScene; h: number }>()
@@ -242,7 +263,7 @@ function Movie({ view, path, axis, settings, selected, onPick }: {
   const ev = axis.events.indexOf(h)
   const go = (x: number | undefined) => { if (x !== undefined) { setPlaying(false); setH(Math.max(0, Math.min(last, x))) } }
   return (
-    <div data-testid="movie" style={{ marginTop: 4 }}>
+    <div data-testid="movie" data-rate={rate} data-reduced-motion={reduced ? 'true' : 'false'} style={{ marginTop: 4 }}>
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
         <button data-testid="movie-source" onClick={() => go(0)} title="first frame">source</button>
         <button data-testid="movie-prev-event" onClick={() => go(prevEvent(axis.events, h, loop))} title="previous event">⇤</button>
@@ -253,10 +274,13 @@ function Movie({ view, path, axis, settings, selected, onPick }: {
         <button data-testid="movie-target" onClick={() => go(last)} title="last frame">target</button>
         <input type="range" data-testid="movie-scrub" min={0} max={last} value={h}
           onChange={e => go(Number(e.target.value))} style={{ width: 160 }} />
-        <select data-testid="movie-speed" value={speed} onChange={e => setSpeed(Number(e.target.value))} title="frames per second">
-          {SPEEDS.map(v => <option key={v} value={v}>{v}×</option>)}
+        <select data-testid="movie-speed" value={speed} onChange={e => setSpeed(Number(e.target.value))}
+            title={reduced ? `frames per second (reduced motion: at most ${REDUCED_MOTION_MAX_SPEED})` : 'frames per second'}>
+          {SPEEDS.map(v => <option key={v} value={v}>{v}×{reduced && v > REDUCED_MOTION_MAX_SPEED ? ` (plays at ${REDUCED_MOTION_MAX_SPEED}×)` : ''}</option>)}
         </select>
         <label><input type="checkbox" data-testid="movie-loop" checked={loop} onChange={e => setLoop(e.target.checked)} /> loop</label>
+        {reduced && <span data-testid="movie-reduced" style={{ fontSize: 11, opacity: 0.8 }}>
+          reduced motion: at most {REDUCED_MOTION_MAX_SPEED} frame per second; use the step buttons or the slider</span>}
       </div>
       <div style={{ fontSize: 11, margin: '2px 0' }}>
         frame <span data-testid="movie-frame">{heightName(h)}</span> of {axis.heights} along the dim {axis.dim} axis
@@ -281,7 +305,8 @@ function View3D({ view, path, sliceDim, settings, picked, setPicked }: {
   picked?: Picked; setPicked: (p: Picked, s: NScene) => void
 }) {
   const { scene, error } = useNScene(view, path, 3)
-  const [unavailable, setUnavailable] = React.useState<string>()
+  // why WebGL2 is not used; after a lost context the canvas stays (hidden) to be restored
+  const [unavailable, setUnavailable] = React.useState<{ why: string; recoverable: boolean }>()
   const linked = picked && picked.occ.length === path.length + 3 && path.every((h, k) => picked.occ[k] === h)
     ? [...path, picked.occ[path.length]] : undefined
   const linkedScene = useNScene(view, linked ?? path, 2)
@@ -292,19 +317,24 @@ function View3D({ view, path, sliceDim, settings, picked, setPicked }: {
   if (scene.slice.truncated) return <div>This slice is too large to send; lock another coordinate.</div>
   const s = scene
   return <div data-testid="view3d">
-    {unavailable
-      ? <div data-testid="gl-fallback">
-          <div style={{ fontSize: 11 }}>{unavailable}: showing the SVG slices instead.</div>
-          <SliceBody view={view} scene={{ ...s, slice: undefined }} path={path} settings={settings}
-            selected={picked?.occ} onPick={setPicked} />
-        </div>
-      : <Gl3D scene={s} flip={settings.flip} selected={picked?.occ} onUnavailable={setUnavailable}
+    {unavailable &&
+      <div data-testid="gl-fallback">
+        <div style={{ fontSize: 11 }}>{unavailable.why}: showing the SVG slices instead{unavailable.recoverable ? ' (the 3D view comes back if the context is restored)' : ''}.</div>
+        <SliceBody view={view} scene={{ ...s, slice: undefined }} path={path} settings={settings}
+          selected={picked?.occ} onPick={setPicked} />
+      </div>}
+    {(!unavailable || unavailable.recoverable) &&
+      <div style={{ display: unavailable ? 'none' : undefined }}>
+        <Gl3D scene={s} flip={settings.flip} selected={picked?.occ}
+          onUnavailable={(why, recoverable) => setUnavailable({ why, recoverable })}
+          onRestored={() => setUnavailable(undefined)}
           onPick={i => {
             const p = s.slice!.points[i]
             const ports = [...new Set(s.slice!.edges.filter(e => (e.src === i || e.tgt === i) && e.port)
               .map(e => `${e.src === i ? 'out' : 'in'} ${e.port}`))]
             setPicked({ occ: p.occ, gen: p.gen, dim: p.dim, ports }, s)
-          }} />}
+          }} />
+      </div>}
     {!unavailable && linked && linkedScene.scene &&
       <div data-testid="linked-slice" style={{ marginTop: 4 }}>
         <div style={{ fontSize: 11 }}>linked 2D slice at {heightName(linked[linked.length - 1])} (the picked occurrence's height):</div>
@@ -322,39 +352,59 @@ export function describePicked(s: NScene, p: Picked): string {
 
 interface ICandidate { line: string; kind: string; gen?: string; boundary?: string; ok: boolean; error?: string; after?: string }
 
+function ReadOnlyNote({ reason }: { reason: string }) {
+  return <div data-testid="read-only" role="status"
+      style={{ margin: '2px 0', padding: '2px 6px', borderLeft: '3px solid var(--vscode-editorWarning-foreground, #b58900)' }}>
+    Edits are unavailable: {reason}. The moves are still checked and shown.</div>
+}
+
 /** Internal-mode moves at the picked occurrence (`diagram? internal`): checked by the server,
 inserted as one step of the block by a versioned edit. */
-function InternalMoves({ view, picked, closed }: { view: any; picked?: Picked; closed: boolean }) {
+function InternalMoves({ view, picked, closed, uri }: { view: any; picked?: Picked; closed: boolean; uri?: string }) {
   const rs = useRpcSession()
   const ec = React.useContext(EditorContext)
-  const [st, setSt] = React.useState<{ key?: string; docVersion?: number; cs?: ICandidate[]; note?: string; error?: string }>({})
+  const [st, setSt] = React.useState<{ key?: string; docVersion?: number; cs?: ICandidate[]; note?: string; error?: string; readOnly?: string }>({})
+  const [status, setStatus] = React.useState('')
+  // an insertion in flight is cancelled by a new pick or an edit of the document, with feedback
+  const { inf, cancel, counts } = useInflight(uri, msg => setStatus(msg))
   const key = picked?.occ.join('.')
   React.useEffect(() => {
     if (!picked || closed) return
+    cancel('a new pick')
     let cancelled = false
-    rs.call<any, { docVersion: number; candidates: ICandidate[]; note?: string }>('Diagram.Widget.rpcInternalSuggest',
+    rs.call<any, { docVersion: number; candidates: ICandidate[]; note?: string; readOnly?: string }>('Diagram.Widget.rpcInternalSuggest',
       { protocol: PROTOCOL_VERSION, view, occ: picked.occ })
-      .then(r => { if (!cancelled) setSt({ key, docVersion: r.docVersion, cs: r.candidates, note: r.note }) })
+      .then(r => { if (!cancelled) setSt({ key, docVersion: r.docVersion, cs: r.candidates, note: r.note, readOnly: r.readOnly }) })
       .catch(e => { if (!cancelled) setSt({ key, error: errMsg(e) }) })
     return () => { cancelled = true }
   }, [rs, view, key, closed])
   const apply = async (index: number) => {
+    if (st.readOnly) return
+    const c = st.cs?.[index]
+    cancel('another click')
+    const t = inf.begin('edit', `the insertion of \`${c?.line ?? ''}\``)
+    setStatus('')
+    let te: any
     try {
-      const te = await rs.call<any, any>('Diagram.Widget.rpcInternalEdit',
+      te = await rs.call<any, any>('Diagram.Widget.rpcInternalEdit',
         { protocol: PROTOCOL_VERSION, docVersion: st.docVersion, view, occ: picked!.occ, index })
-      await ec.api.applyEdit({ documentChanges: [te] })
-    } catch (e) { setSt({ ...st, error: errMsg(e) }) }
+    } catch (e) { if (inf.settle(t)) setSt(s => ({ ...s, error: errMsg(e) })); return }
+    if (!inf.settle(t)) return
+    try { await ec.api.applyEdit({ documentChanges: [te] }) } catch (e) { setSt(s => ({ ...s, error: errMsg(e) })) }
   }
   return (
-    <div data-testid="internal-moves" style={{ fontSize: 12, border: '1px solid rgba(128,128,128,0.35)', borderRadius: 4, padding: 4, margin: '4px 0' }}>
+    <div data-testid="internal-moves" data-cancelled={counts.cancelled} data-discarded={counts.discarded}
+        style={{ fontSize: 12, border: '1px solid rgba(128,128,128,0.35)', borderRadius: 4, padding: 4, margin: '4px 0' }}>
       <div style={{ fontSize: 11, opacity: 0.8 }}>internal editor: {closed ? 'the block is finished' :
         picked ? `moves at ${picked.occ.map(heightName).join(' ')}` : 'pick a point of the source or target slice'}</div>
+      {st.key === key && st.readOnly && <ReadOnlyNote reason={st.readOnly} />}
+      {status && <div data-testid="internal-status" style={{ fontSize: 11 }}>{status}</div>}
       {st.key === key && st.error && <div data-testid="internal-error">{st.error}</div>}
       {st.key === key && st.note && <div data-testid="internal-note">{st.note}</div>}
       {st.key === key && st.cs?.map((c, i) =>
         <div key={i} style={{ margin: '2px 0' }}>
-          <button data-testid="imove" data-line={c.line} disabled={!c.ok} onClick={() => { void apply(i) }}
-            title={c.ok ? 'insert this step (checked)' : c.error}><code>{c.line}</code></button>
+          <button data-testid="imove" data-line={c.line} disabled={!c.ok || !!st.readOnly} onClick={() => { void apply(i) }}
+            title={st.readOnly ? `edits are unavailable: ${st.readOnly}` : c.ok ? 'insert this step (checked)' : c.error}><code>{c.line}</code></button>
           {c.after && <span style={{ fontSize: 11, opacity: 0.8 }}> → {c.after}</span>}
           {!c.ok && <span style={{ fontSize: 11 }}> ✗ {c.error}</span>}
         </div>)}
@@ -416,7 +466,7 @@ export function DiagramViewer(props: ViewerProps) {
           </div>
           {picked && <div data-testid="picked" style={{ fontSize: 12, margin: '4px 0' }}>
             Selected: <span className="font-code">{describePicked(picked.scene, picked.p)}</span></div>}
-          {props.edit && <InternalMoves view={props.view} picked={picked?.p} closed={!!props.closed} />}
+          {props.edit && <InternalMoves view={props.view} picked={picked?.p} closed={!!props.closed} uri={props.pos?.uri} />}
           {scene.slice && <details><summary className="pointer" style={{ fontSize: 11 }}>list view</summary>
             <ul data-testid="list-view" style={{ fontSize: 11 }}>
               {listView(scene).map((l, i) => <li key={i} className="font-code">{l}</li>)}
