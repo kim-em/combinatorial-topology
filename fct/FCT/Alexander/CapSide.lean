@@ -274,4 +274,206 @@ theorem IsPetalThinInput.eventually_cap (hI : IsPetalThinInput K₀ ℓ p δ H a
 
 end Slice
 
+/-! ### Links of planar disks are preconnected -/
+
+section DiskLink
+
+/-- The fold of the plane about the sides of the square through `z`: the coordinates at which
+`z` is on a side are reflected into the square, the others are kept. -/
+noncomputable def squareFold (z w : Fin 2 → ℝ) : Fin 2 → ℝ := fun i =>
+  if z i = 1 then 1 - |w i - 1| else if z i = -1 then -1 + |w i + 1| else w i
+
+theorem continuous_squareFold (z : Fin 2 → ℝ) : Continuous (squareFold z) := by
+  refine continuous_pi fun i => ?_
+  simp only [squareFold]
+  split_ifs <;> fun_prop
+
+theorem abs_squareFold_sub (z w : Fin 2 → ℝ) (i : Fin 2) :
+    |squareFold z w i - z i| = |w i - z i| := by
+  simp only [squareFold]
+  split_ifs with h1 h2
+  · rw [h1, show 1 - |w i - 1| - 1 = -|w i - 1| by ring, abs_neg, abs_abs]
+  · rw [h2, show -1 + |w i + 1| - -1 = |w i + 1| by ring, abs_abs, sub_neg_eq_add]
+  · rfl
+
+theorem norm_squareFold_sub (z w : Fin 2 → ℝ) : ‖squareFold z w - z‖ = ‖w - z‖ := by
+  refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_)
+    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_)
+  · rw [Pi.sub_apply, Real.norm_eq_abs, abs_squareFold_sub, ← Real.norm_eq_abs, ← Pi.sub_apply]
+    exact norm_le_pi_norm (w - z) i
+  · rw [Pi.sub_apply, Real.norm_eq_abs, ← abs_squareFold_sub z w i, ← Real.norm_eq_abs,
+      ← Pi.sub_apply]
+    exact norm_le_pi_norm (squareFold z w - z) i
+
+theorem squareFold_eq_self {z w : Fin 2 → ℝ} (hw : w ∈ closedDisk 2) : squareFold z w = w := by
+  have hw' : ∀ i, |w i| ≤ 1 := fun i => by
+    have := norm_le_pi_norm w i
+    rw [Real.norm_eq_abs] at this
+    exact this.trans (mem_closedBall_zero_iff.1 hw)
+  funext i
+  simp only [squareFold]
+  have := abs_le.1 (hw' i)
+  split_ifs
+  · rw [abs_of_nonpos (by linarith)]; ring
+  · rw [abs_of_nonneg (by linarith)]; ring
+  · rfl
+
+/-- **The square minus a point, near the point, is preconnected**: it is the fold of a
+punctured ball. -/
+theorem isPreconnected_closedDisk_inter_closedBall_sdiff {z : Fin 2 → ℝ} (hz : z ∈ closedDisk 2)
+    {r : ℝ} (hr : 0 < r) (hr1 : r ≤ 1) (hside : ∀ i, |z i| = 1 ∨ r < 1 - |z i|) :
+    IsPreconnected ((closedDisk 2 ∩ closedBall z r) \ {z}) := by
+  have hz' : ∀ i, |z i| ≤ 1 := fun i => by
+    have := norm_le_pi_norm z i
+    rw [Real.norm_eq_abs] at this
+    exact this.trans (mem_closedBall_zero_iff.1 hz)
+  have himg : squareFold z '' (closedBall z r \ {z}) = (closedDisk 2 ∩ closedBall z r) \ {z} := by
+    apply Subset.antisymm
+    · rintro _ ⟨w, ⟨hw, hwz⟩, rfl⟩
+      have hwr : ‖w - z‖ ≤ r := by rwa [mem_closedBall, dist_eq_norm] at hw
+      refine ⟨⟨mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => ?_), ?_⟩,
+        ?_⟩
+      · have hi : |w i - z i| ≤ r := by
+          have := norm_le_pi_norm (w - z) i
+          rw [Pi.sub_apply, Real.norm_eq_abs] at this
+          exact this.trans hwr
+        rw [Real.norm_eq_abs]
+        simp only [squareFold]
+        split_ifs with h1 h2
+        · rw [h1] at hi
+          exact abs_le.2 ⟨by linarith [abs_nonneg (w i - 1)], by linarith [abs_nonneg (w i - 1)]⟩
+        · rw [h2, sub_neg_eq_add] at hi
+          exact abs_le.2 ⟨by linarith [abs_nonneg (w i + 1)], by linarith [abs_nonneg (w i + 1)]⟩
+        · rcases hside i with h | h
+          · rcases abs_eq (zero_le_one) |>.1 h with h' | h'
+            · exact absurd h' h1
+            · exact absurd h' h2
+          · have := abs_sub_abs_le_abs_sub (w i) (z i)
+            linarith
+      · rw [mem_closedBall, dist_eq_norm, norm_squareFold_sub]; exact hwr
+      · intro h
+        apply hwz
+        have h0 : ‖squareFold z w - z‖ = 0 := by rw [mem_singleton_iff.1 h, sub_self, norm_zero]
+        rw [norm_squareFold_sub, norm_eq_zero, sub_eq_zero] at h0
+        exact h0
+    · rintro w ⟨⟨hwD, hwb⟩, hwz⟩
+      exact ⟨w, ⟨hwb, hwz⟩, squareFold_eq_self hwD⟩
+  rw [← himg]
+  exact (isPreconnected_closedBall_diff_singleton z hr).image _
+    (continuous_squareFold z).continuousOn
+
+/-- **The link of a PL disk at a point is preconnected**: for a PL disk `E ⊆ ℝ³`, a point `q ∈ E`
+and a radius `δ > 0` within which `E` is a cone from `q`, the trace `E ∩ sphere q δ` is
+preconnected. It is the radial projection of a punctured neighbourhood of `q` in `E`, which the
+chart identifies with a punctured neighbourhood of a point of the square. -/
+theorem isPreconnected_inter_sphere_of_plHomeo {E : Set (Fin 3 → ℝ)} (Ψ : PLHomeo E (closedDisk 2))
+    {q : Fin 3 → ℝ} (hq : q ∈ E) {δ : ℝ} (hδ : 0 < δ) (hcone : IsLocalCone E q δ) :
+    IsPreconnected (E ∩ sphere q δ) := by
+  set z : closedDisk 2 := Ψ.homeo ⟨q, hq⟩
+  set G : closedDisk 2 → Fin 3 → ℝ := fun w => (Ψ.homeo.symm w : Fin 3 → ℝ)
+  have hG : Continuous G := continuous_subtypeVal.comp Ψ.homeo.symm.continuous
+  have hGz : G z = q := by simp [G, z]
+  -- a radius in the square whose preimage stays in the cone
+  obtain ⟨r₁, hr₁, hball₁⟩ := Metric.continuous_iff.1 hG z δ hδ
+  have hz' : ∀ i, |(z : Fin 2 → ℝ) i| ≤ 1 := fun i => by
+    have := norm_le_pi_norm (z : Fin 2 → ℝ) i
+    rw [Real.norm_eq_abs] at this
+    exact this.trans (mem_closedBall_zero_iff.1 z.2)
+  set m : Fin 2 → ℝ := fun i => if |(z : Fin 2 → ℝ) i| = 1 then 1 else 1 - |(z : Fin 2 → ℝ) i|
+  have hm : ∀ i, 0 < m i := fun i => by
+    simp only [m]
+    split_ifs with h
+    · exact zero_lt_one
+    · exact sub_pos.2 (lt_of_le_of_ne (hz' i) h)
+  set r := min (r₁ / 2) (min (1 / 2) (min (m 0) (m 1) / 2))
+  have hr : 0 < r := lt_min (by positivity) (lt_min (by norm_num)
+    (by have := hm 0; have := hm 1; positivity))
+  have hrr₁ : r < r₁ := (min_le_left _ _).trans_lt (by linarith)
+  have hr1 : r ≤ 1 := (min_le_right _ _).trans ((min_le_left _ _).trans (by norm_num))
+  have hside : ∀ i, |(z : Fin 2 → ℝ) i| = 1 ∨ r < 1 - |(z : Fin 2 → ℝ) i| := fun i => by
+    by_cases h : |(z : Fin 2 → ℝ) i| = 1
+    · exact Or.inl h
+    · right
+      have hmi : m i = 1 - |(z : Fin 2 → ℝ) i| := by simp only [m, h, if_false]
+      have hmin : min (m 0) (m 1) ≤ m i := by
+        fin_cases i
+        · exact min_le_left _ _
+        · exact min_le_right _ _
+      have : r ≤ min (m 0) (m 1) / 2 := (min_le_right _ _).trans (min_le_right _ _)
+      have := hm i
+      linarith
+  -- the punctured neighbourhood in the square and its preimage
+  set Z : Set (closedDisk 2) :=
+    Subtype.val ⁻¹' ((closedDisk 2 ∩ closedBall (z : Fin 2 → ℝ) r) \ {(z : Fin 2 → ℝ)})
+  have hZ : IsPreconnected Z := by
+    rw [← IsInducing.subtypeVal.isPreconnected_image, Subtype.image_preimage_coe,
+      inter_eq_right.2 (sdiff_subset.trans inter_subset_left)]
+    exact isPreconnected_closedDisk_inter_closedBall_sdiff z.2 hr hr1 hside
+  set Y := G '' Z
+  have hYpre : IsPreconnected Y := hZ.image _ hG.continuousOn
+  have hYE : ∀ y ∈ Y, y ∈ E ∧ y ≠ q ∧ ‖y - q‖ ≤ δ := by
+    rintro _ ⟨w, hw, rfl⟩
+    refine ⟨(Ψ.homeo.symm w).2, fun h => hw.2 ?_, ?_⟩
+    · exact mem_singleton_iff.2 (congrArg Subtype.val ((Ψ.homeo.symm_apply_eq).1 (Subtype.ext h)))
+    · have hwz : dist w z < r₁ := by
+        rw [Subtype.dist_eq, dist_eq_norm]
+        exact (mem_closedBall_iff_norm.1 hw.1.2).trans_lt hrr₁
+      have := hball₁ w hwz
+      rw [hGz, dist_eq_norm] at this
+      exact this.le
+  -- the radial projection
+  set π : (Fin 3 → ℝ) → Fin 3 → ℝ := fun y => q + (δ / ‖y - q‖) • (y - q)
+  have hπ : ContinuousOn π Y := by
+    refine continuousOn_const.add (ContinuousOn.smul (continuousOn_const.div
+      (continuous_norm.comp (continuous_id.sub continuous_const)).continuousOn fun y hy => ?_)
+        (continuous_id.sub continuous_const).continuousOn)
+    exact norm_ne_zero_iff.2 (sub_ne_zero.2 (hYE y hy).2.1)
+  have himg : π '' Y = E ∩ sphere q δ := by
+    apply Subset.antisymm
+    · rintro _ ⟨y, hy, rfl⟩
+      obtain ⟨hyE, hyq, hyδ⟩ := hYE y hy
+      have hN : 0 < ‖y - q‖ := norm_pos_iff.2 (sub_ne_zero.2 hyq)
+      have hnorm : ‖(δ / ‖y - q‖) • (y - q)‖ = δ := by
+        rw [norm_smul, Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ hN.ne']
+      refine ⟨hcone (y - q) hyδ _ (by positivity) hnorm.le (by rwa [add_sub_cancel]), ?_⟩
+      rw [mem_sphere, dist_eq_norm, add_sub_cancel_left, hnorm]
+    · rintro a ⟨haE, haδ⟩
+      rw [mem_sphere, dist_eq_norm] at haδ
+      -- points of the segment from `q` to `a` close to `q` are in `Y`
+      have hΨ : Continuous fun y : E => (Ψ.homeo y : Fin 2 → ℝ) :=
+        continuous_subtypeVal.comp Ψ.homeo.continuous
+      obtain ⟨ρ, hρ, hballρ⟩ := Metric.continuous_iff.1 hΨ ⟨q, hq⟩ r hr
+      set t : ℝ := min 1 (ρ / (2 * δ))
+      have ht0 : 0 < t := lt_min one_pos (by positivity)
+      have ht1 : t ≤ 1 := min_le_left _ _
+      have htδ : t * δ < ρ := by
+        have : t ≤ ρ / (2 * δ) := min_le_right _ _
+        calc t * δ ≤ ρ / (2 * δ) * δ := mul_le_mul_of_nonneg_right this hδ.le
+          _ = ρ / 2 := by field_simp
+          _ < ρ := by linarith
+      set y := q + t • (a - q)
+      have hyE : y ∈ E := hcone (a - q) haδ.le t ht0.le
+        (by rw [norm_smul, Real.norm_of_nonneg ht0.le, haδ]; nlinarith) (by rwa [add_sub_cancel])
+      have hyq : ‖y - q‖ = t * δ := by
+        rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht0.le, haδ]
+      have hyq0 : y ≠ q := fun h => by
+        rw [h, sub_self, norm_zero] at hyq
+        have : 0 < t * δ := by positivity
+        linarith
+      have hΨy := hballρ ⟨y, hyE⟩ (by rw [Subtype.dist_eq, dist_eq_norm, hyq]; exact htδ)
+      refine ⟨y, ⟨Ψ.homeo ⟨y, hyE⟩, ⟨⟨(Ψ.homeo ⟨y, hyE⟩).2, ?_⟩, ?_⟩, by simp [G]⟩, ?_⟩
+      · rw [mem_closedBall, ← Subtype.dist_eq]; exact hΨy.le
+      · intro h
+        apply hyq0
+        have : Ψ.homeo ⟨y, hyE⟩ = Ψ.homeo ⟨q, hq⟩ := Subtype.ext h
+        exact congrArg Subtype.val (Ψ.homeo.injective this)
+      · have hyq' : y - q = t • (a - q) := add_sub_cancel_left _ _
+        change q + (δ / ‖y - q‖) • (y - q) = a
+        rw [hyq, hyq', smul_smul, show δ / (t * δ) * t = 1 by field_simp, one_smul,
+          add_sub_cancel]
+  rw [← himg]
+  exact hYpre.image _ hπ
+
+end DiskLink
+
 end FCT.Geometry
