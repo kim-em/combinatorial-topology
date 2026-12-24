@@ -82,6 +82,8 @@ public import FCT.Alexander.BoxWall
 public import FCT.Alexander.BoxWallTests
 public import FCT.Alexander.BoxRun
 public import FCT.Alexander.BoxRunTests
+public import FCT.Alexander.BoxSide
+public import FCT.Alexander.BoxSideTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -585,6 +587,14 @@ So far:
   `stackRunThinFilling_of_normal`). A vertical segment off all level polygons meets both caps of a
   capped stack or neither (`IsPLBallFilling.mem_iff_mem_of_stackSphere`). Tests:
   `FCT.Alexander.BoxRunTests`.
+* `FCT.Alexander.BoxSide`: **the sides of a box cut**. A planar filling cut by a box boundary at
+  two points lies on one side of the cut (`IsPLBallFilling.sides_of_sphere`, `IsBoxCut.sides`), and
+  then the fillings of the walled polygons are the filling minus the open box or plus the closed box
+  (`IsBoxCut.sdiff_eq`, `IsBoxCut.union_eq`). The walled stack of a run in normal form is a box cut
+  at every height (`IsWallBox`, `IsWallBox.isBoxCut`, `IsWallBox.isBoxCut_merged`), on the same
+  side at both ends of the slab (`exists_wallBox_sides`). The lid of a box excision is a disk with
+  rim the trace when the excised set bounds a ball (`IsPLBallFilling.exists_chart_lid`). Tests:
+  `FCT.Alexander.BoxSideTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
