@@ -1,0 +1,466 @@
+module
+
+public import FCT.Alexander.PseudoRadial
+public import FCT.Alexander.Prism
+
+/-!
+# Checks for the ball filling: a tetrahedron and two cubes glued along a square
+
+PLAN §5.2 W3 asks for the steps of the Alexander proof to be tested on a tetrahedron and on two
+balls glued along a marked disk.
+
+* **Tetrahedron.** `tetra = {x | -xᵢ ≤ 1, x₀ + x₁ + x₂ ≤ 1}`, the simplex with vertices
+  `(3, -1, -1)`, `(-1, 3, -1)`, `(-1, -1, 3)`, `(-1, -1, -1)` around the origin, is a PL convex body
+  (`isPLConvexBody_tetra`), so every bi-PL chart of its frontier onto the cube boundary extends to a
+  filling (`tetra_isPLBallFilling`). Its vertices lie on the frontier and the origin does not.
+* **Two balls glued along a marked disk.** The cubes `lowerCube = [-2, 0] × [-1, 1]²` and
+  `upperCube = [0, 2] × [-1, 1]²` (translates of `closedDisk 3`) meet exactly in the square
+  `seam = 0 × [-1, 1]²`, which lies in both frontiers. Their union is the box
+  `[-2, 2] × [-1, 1]²`, whose frontier is the union of the two frontiers with the open square
+  removed (`frontier_box`): this is the boundary bookkeeping of the planar disk gluing step. The
+  box, image of the cube under a linear stretch, is filled unconditionally by coordinate transport
+  (`box_isPLBallFilling`), as are both cubes.
+* **Unconditional tetrahedron** (step 2). The simplex/cube comparison gives a chart of the
+  tetrahedral sphere (`tetra_exists_plHomeo`), so the tetrahedron fills its frontier with no
+  hypothesis (`tetra_isPLBallFilling'`), and the tetrahedral sphere satisfies the conclusion of
+  `BallFilling 3`.
+* **A triangle with a marked edge** (base case of step 5). The triangle `triangle` with vertices
+  `(-1, -1)`, `(1, -1)`, `(0, 1)` has a filling chart carrying its bottom edge exactly onto the
+  bottom face of the square (`triangle_marked_chart`), from the marked-face form of the
+  simplex/cube comparison.
+* **Gluing along the marked square** (steps 3–4). The cubes are prisms over the square
+  `closedDisk 2` and the seam is the level `0` (`lowerCube_eq_prism`, `upperCube_eq_prism`,
+  `seam_eq_prism`). For every bi-PL self-homeomorphism `h` of the square, the twisted chart
+  `h.prism` of the upper cube is adjusted along the seam to agree with the identity chart of the
+  lower cube, and the two charts paste to a bi-PL self-homeomorphism of the box which is the
+  identity on the lower cube (`exists_glued_chart`).
+-/
+
+public noncomputable section
+
+open Set Metric
+
+namespace FCT.Geometry.AlexanderTests
+
+/-! ### Coordinates in `ℝ³` -/
+
+theorem mem_closedDisk_three (y : Fin 3 → ℝ) :
+    y ∈ closedDisk 3 ↔ |y 0| ≤ 1 ∧ |y 1| ≤ 1 ∧ |y 2| ≤ 1 := by
+  simp [closedDisk, pi_norm_le_iff_of_nonneg, Fin.forall_fin_succ, Real.norm_eq_abs]
+
+theorem mem_diskBoundary_three (y : Fin 3 → ℝ) :
+    y ∈ diskBoundary 3 ↔
+      (|y 0| ≤ 1 ∧ |y 1| ≤ 1 ∧ |y 2| ≤ 1) ∧ ¬(|y 0| < 1 ∧ |y 1| < 1 ∧ |y 2| < 1) := by
+  rw [← mem_closedDisk_three, diskBoundary, mem_sphere_zero_iff_norm, closedDisk,
+    mem_closedBall_zero_iff]
+  have : ‖y‖ < 1 ↔ |y 0| < 1 ∧ |y 1| < 1 ∧ |y 2| < 1 := by
+    simp [pi_norm_lt_iff, Fin.forall_fin_succ, Real.norm_eq_abs]
+  rw [← this]
+  exact ⟨fun h => ⟨h.le, h.not_lt⟩, fun h => le_antisymm h.1 (not_lt.1 h.2)⟩
+
+theorem mem_image_of_apply_eq {e : (Fin 3 → ℝ) ≃ᴬ[ℝ] (Fin 3 → ℝ)} {x y : Fin 3 → ℝ} (h : e y = x)
+    (X : Set (Fin 3 → ℝ)) : x ∈ e '' X ↔ y ∈ X := by
+  rw [← h]
+  exact e.toHomeomorph.injective.mem_set_image
+
+theorem frontier_image (e : (Fin 3 → ℝ) ≃ᴬ[ℝ] (Fin 3 → ℝ)) (X : Set (Fin 3 → ℝ)) :
+    frontier (e '' X) = e '' frontier X :=
+  (e.toHomeomorph.image_frontier X).symm
+
+/-! ### A tetrahedron -/
+
+/-- The `i`-th coordinate. -/
+def pr (i : Fin 3) : (Fin 3 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj i
+
+/-- The four facet forms of the tetrahedron. -/
+def tetraForm : Fin 4 → (Fin 3 → ℝ) →L[ℝ] ℝ := ![-pr 0, -pr 1, -pr 2, pr 0 + pr 1 + pr 2]
+
+/-- The tetrahedron with vertices `(3, -1, -1)`, `(-1, 3, -1)`, `(-1, -1, 3)`, `(-1, -1, -1)`. -/
+def tetra : Set (Fin 3 → ℝ) := {x | ∀ k, tetraForm k x ≤ 1}
+
+theorem tetraForm_apply (x : Fin 3 → ℝ) :
+    tetraForm 0 x = -x 0 ∧ tetraForm 1 x = -x 1 ∧ tetraForm 2 x = -x 2 ∧
+      tetraForm 3 x = x 0 + x 1 + x 2 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [tetraForm, pr]
+
+theorem mem_tetra (x : Fin 3 → ℝ) :
+    x ∈ tetra ↔ -x 0 ≤ 1 ∧ -x 1 ≤ 1 ∧ -x 2 ≤ 1 ∧ x 0 + x 1 + x 2 ≤ 1 := by
+  obtain ⟨h0, h1, h2, h3⟩ := tetraForm_apply x
+  constructor
+  · intro h
+    exact ⟨h0 ▸ h 0, h1 ▸ h 1, h2 ▸ h 2, h3 ▸ h 3⟩
+  · rintro ⟨a, b, c, d⟩ k
+    fin_cases k
+    · exact h0 ▸ a
+    · exact h1 ▸ b
+    · exact h2 ▸ c
+    · exact h3 ▸ d
+
+theorem tetra_subset_closedBall : tetra ⊆ closedBall 0 3 := by
+  intro x hx
+  obtain ⟨h0, h1, h2, h3⟩ := (mem_tetra x).1 hx
+  rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg (by norm_num)]
+  intro i
+  rw [Real.norm_eq_abs, abs_le]
+  fin_cases i <;> simp <;> constructor <;> linarith
+
+theorem isPLConvexBody_tetra : IsPLConvexBody tetra :=
+  isPLConvexBody_setOf_forall_le_one tetraForm (isBounded_closedBall.subset tetra_subset_closedBall)
+
+/-- Every bi-PL chart of the tetrahedral sphere onto the cube boundary extends to a filling. -/
+theorem tetra_isPLBallFilling (φ : PLHomeo (frontier tetra) (diskBoundary 3)) :
+    IsPLBallFilling 3 (frontier tetra) tetra :=
+  isPLConvexBody_tetra.isPLBallFilling φ
+
+theorem gauge_tetra (x : Fin 3 → ℝ) : gauge tetra x = polyGauge tetraForm x :=
+  gauge_setOf_forall_le_one tetraForm x
+
+/-- A vertex of the tetrahedron lies on its frontier. -/
+theorem vertex_mem_frontier_tetra : (![3, -1, -1] : Fin 3 → ℝ) ∈ frontier tetra := by
+  rw [← isPLConvexBody_tetra.gauge_eq_one_iff, gauge_tetra]
+  obtain ⟨h0, h1, h2, h3⟩ := tetraForm_apply ![3, -1, -1]
+  refine le_antisymm ((polyGauge_le_iff _ _ _).2 ⟨zero_le_one, fun k => ?_⟩) ?_
+  · fin_cases k
+    · simp only [Fin.zero_eta] at h0 ⊢; rw [h0]; norm_num
+    · simp only [Fin.mk_one] at h1 ⊢; rw [h1]; norm_num
+    · change tetraForm 2 _ ≤ 1; rw [h2]; norm_num
+    · change tetraForm 3 _ ≤ 1; rw [h3]; norm_num
+  · have := le_polyGauge tetraForm ![3, -1, -1] 3
+    rw [h3] at this
+    norm_num at this
+    exact this
+
+/-- The origin is interior. -/
+theorem zero_notMem_frontier_tetra : (0 : Fin 3 → ℝ) ∉ frontier tetra := by
+  rw [← isPLConvexBody_tetra.gauge_eq_one_iff, gauge_zero]
+  norm_num
+
+/-! ### Two cubes glued along a square -/
+
+/-- Translation by `t` in the first coordinate. -/
+def shift (t : ℝ) : (Fin 3 → ℝ) ≃ᴬ[ℝ] (Fin 3 → ℝ) :=
+  ContinuousAffineEquiv.constVAdd ℝ (Fin 3 → ℝ) (t • Pi.single 0 1)
+
+/-- Stretching the first coordinate by `2`. -/
+def stretch : (Fin 3 → ℝ) ≃ᴬ[ℝ] (Fin 3 → ℝ) :=
+  (LinearEquiv.piCongrRight fun i : Fin 3 =>
+    LinearEquiv.smulOfNeZero ℝ ℝ (if i = 0 then 2 else 1) (by split_ifs <;> norm_num)
+      ).toContinuousLinearEquiv.toContinuousAffineEquiv
+
+theorem shift_apply (t : ℝ) (x : Fin 3 → ℝ) : shift t x = t • Pi.single 0 1 + x := by
+  change (shift t).toAffineEquiv x = _
+  rw [shift, ContinuousAffineEquiv.constVAdd_coe, AffineEquiv.constVAdd_apply, vadd_eq_add]
+
+theorem stretch_apply (x : Fin 3 → ℝ) :
+    stretch x = fun i => (if i = 0 then (2 : ℝ) else 1) • x i := by
+  simp only [stretch, ContinuousLinearEquiv.coe_toContinuousAffineEquiv,
+    LinearEquiv.coe_toContinuousLinearEquiv']
+  rfl
+
+/-- The cube `[-2, 0] × [-1, 1]²`. -/
+def lowerCube : Set (Fin 3 → ℝ) := shift (-1) '' closedDisk 3
+
+/-- The cube `[0, 2] × [-1, 1]²`. -/
+def upperCube : Set (Fin 3 → ℝ) := shift 1 '' closedDisk 3
+
+/-- The box `[-2, 2] × [-1, 1]²`. -/
+def box : Set (Fin 3 → ℝ) := stretch '' closedDisk 3
+
+/-- The marked square `0 × [-1, 1]²` along which the cubes are glued. -/
+def seam : Set (Fin 3 → ℝ) := {x | x 0 = 0 ∧ |x 1| ≤ 1 ∧ |x 2| ≤ 1}
+
+/-- The open square `0 × (-1, 1)²`. -/
+def openSeam : Set (Fin 3 → ℝ) := {x | x 0 = 0 ∧ |x 1| < 1 ∧ |x 2| < 1}
+
+theorem shift_symm_point (t : ℝ) (x : Fin 3 → ℝ) : shift t (x - t • Pi.single 0 1) = x := by
+  rw [shift_apply]; abel
+
+theorem sub_single_apply (t : ℝ) (x : Fin 3 → ℝ) :
+    (x - t • (Pi.single 0 1 : Fin 3 → ℝ)) 0 = x 0 - t ∧
+      (x - t • (Pi.single 0 1 : Fin 3 → ℝ)) 1 = x 1 ∧
+      (x - t • (Pi.single 0 1 : Fin 3 → ℝ)) 2 = x 2 := by
+  simp
+
+theorem mem_shift_closedDisk (t : ℝ) (x : Fin 3 → ℝ) :
+    x ∈ shift t '' closedDisk 3 ↔ |x 0 - t| ≤ 1 ∧ |x 1| ≤ 1 ∧ |x 2| ≤ 1 := by
+  obtain ⟨h0, h1, h2⟩ := sub_single_apply t x
+  rw [mem_image_of_apply_eq (shift_symm_point t x), mem_closedDisk_three, h0, h1, h2]
+
+theorem mem_frontier_shift_closedDisk (t : ℝ) (x : Fin 3 → ℝ) :
+    x ∈ frontier (shift t '' closedDisk 3) ↔
+      (|x 0 - t| ≤ 1 ∧ |x 1| ≤ 1 ∧ |x 2| ≤ 1) ∧ ¬(|x 0 - t| < 1 ∧ |x 1| < 1 ∧ |x 2| < 1) := by
+  obtain ⟨h0, h1, h2⟩ := sub_single_apply t x
+  rw [frontier_image, frontier_closedDisk, mem_image_of_apply_eq (shift_symm_point t x),
+    mem_diskBoundary_three, h0, h1, h2]
+
+theorem stretch_point (x : Fin 3 → ℝ) :
+    stretch (fun i => (if i = 0 then (1 / 2 : ℝ) else 1) * x i) = x := by
+  rw [stretch_apply]
+  funext i
+  split_ifs <;> simp [smul_eq_mul]
+
+theorem mem_box (x : Fin 3 → ℝ) : x ∈ box ↔ |x 0| ≤ 2 ∧ |x 1| ≤ 1 ∧ |x 2| ≤ 1 := by
+  rw [box, mem_image_of_apply_eq (stretch_point x), mem_closedDisk_three]
+  simp only [↓reduceIte, one_ne_zero, Fin.reduceEq, one_mul, one_div, abs_mul,
+    abs_inv, abs_two]
+  rw [inv_mul_le_iff₀ two_pos, mul_one]
+
+theorem mem_frontier_box (x : Fin 3 → ℝ) :
+    x ∈ frontier box ↔
+      (|x 0| ≤ 2 ∧ |x 1| ≤ 1 ∧ |x 2| ≤ 1) ∧ ¬(|x 0| < 2 ∧ |x 1| < 1 ∧ |x 2| < 1) := by
+  rw [box, frontier_image, frontier_closedDisk, mem_image_of_apply_eq (stretch_point x),
+    mem_diskBoundary_three]
+  simp only [↓reduceIte, one_ne_zero, Fin.reduceEq, one_mul, one_div, abs_mul,
+    abs_inv, abs_two]
+  rw [inv_mul_le_iff₀ two_pos, mul_one, inv_mul_lt_iff₀ two_pos, mul_one]
+
+/-- The two cubes make up the box. -/
+theorem lowerCube_union_upperCube : lowerCube ∪ upperCube = box := by
+  ext x
+  rw [mem_union, lowerCube, upperCube, mem_shift_closedDisk, mem_shift_closedDisk, mem_box]
+  simp only [sub_neg_eq_add, abs_le]
+  constructor
+  · rintro (⟨⟨h1, h2⟩, hb, hc⟩ | ⟨⟨h1, h2⟩, hb, hc⟩)
+    · exact ⟨⟨by linarith, by linarith⟩, hb, hc⟩
+    · exact ⟨⟨by linarith, by linarith⟩, hb, hc⟩
+  · rintro ⟨⟨h1, h2⟩, hb, hc⟩
+    rcases le_or_gt (x 0) 0 with h | h
+    · exact Or.inl ⟨⟨by linarith, by linarith⟩, hb, hc⟩
+    · exact Or.inr ⟨⟨by linarith, by linarith⟩, hb, hc⟩
+
+/-- The two cubes meet exactly in the marked square. -/
+theorem lowerCube_inter_upperCube : lowerCube ∩ upperCube = seam := by
+  ext x
+  rw [mem_inter_iff, lowerCube, upperCube, mem_shift_closedDisk, mem_shift_closedDisk]
+  simp only [seam, mem_ofPred_eq, sub_neg_eq_add]
+  constructor
+  · rintro ⟨⟨h1, hb, hc⟩, h2, -⟩
+    rw [abs_le] at h1 h2
+    exact ⟨by linarith [h1.1, h2.2], hb, hc⟩
+  · rintro ⟨h0, hb, hc⟩
+    rw [h0]
+    exact ⟨⟨by norm_num, hb, hc⟩, by norm_num, hb, hc⟩
+
+/-- The marked square lies on the boundary of both cubes. -/
+theorem seam_subset_frontier : seam ⊆ frontier lowerCube ∩ frontier upperCube := by
+  rintro x ⟨h0, hb, hc⟩
+  refine ⟨?_, ?_⟩
+  · rw [lowerCube, mem_frontier_shift_closedDisk, h0]
+    exact ⟨⟨by norm_num, hb, hc⟩, fun h => by norm_num at h⟩
+  · rw [upperCube, mem_frontier_shift_closedDisk, h0]
+    exact ⟨⟨by norm_num, hb, hc⟩, fun h => by norm_num at h⟩
+
+theorem frontier_box_aux (a b c : ℝ) :
+    ((|a| ≤ 2 ∧ |b| ≤ 1 ∧ |c| ≤ 1) ∧ ¬(|a| < 2 ∧ |b| < 1 ∧ |c| < 1)) ↔
+      ((((|a + 1| ≤ 1 ∧ |b| ≤ 1 ∧ |c| ≤ 1) ∧ ¬(|a + 1| < 1 ∧ |b| < 1 ∧ |c| < 1)) ∨
+        ((|a - 1| ≤ 1 ∧ |b| ≤ 1 ∧ |c| ≤ 1) ∧ ¬(|a - 1| < 1 ∧ |b| < 1 ∧ |c| < 1))) ∧
+        ¬(a = 0 ∧ |b| < 1 ∧ |c| < 1)) := by
+  simp only [abs_le, abs_lt]
+  constructor
+  · rintro ⟨⟨⟨h1, h2⟩, hb, hc⟩, hn⟩
+    refine ⟨?_, fun ⟨h0, hb', hc'⟩ => hn ⟨⟨by linarith, by linarith⟩, hb', hc'⟩⟩
+    rcases le_or_gt a 0 with ha | ha
+    · exact Or.inl ⟨⟨⟨by linarith, by linarith⟩, hb, hc⟩, fun ⟨⟨h3, h4⟩, hb', hc'⟩ =>
+        hn ⟨⟨by linarith, by linarith⟩, hb', hc'⟩⟩
+    · exact Or.inr ⟨⟨⟨by linarith, by linarith⟩, hb, hc⟩, fun ⟨⟨h3, h4⟩, hb', hc'⟩ =>
+        hn ⟨⟨by linarith, by linarith⟩, hb', hc'⟩⟩
+  · rintro ⟨h | h, hs⟩
+    · obtain ⟨⟨⟨h3, h4⟩, hb, hc⟩, hn⟩ := h
+      refine ⟨⟨⟨by linarith, by linarith⟩, hb, hc⟩, fun ⟨⟨h5, h6⟩, hb', hc'⟩ => ?_⟩
+      rcases lt_trichotomy a 0 with ha | rfl | ha
+      · exact hn ⟨⟨by linarith, by linarith⟩, hb', hc'⟩
+      · exact hs ⟨rfl, hb', hc'⟩
+      · linarith
+    · obtain ⟨⟨⟨h3, h4⟩, hb, hc⟩, hn⟩ := h
+      refine ⟨⟨⟨by linarith, by linarith⟩, hb, hc⟩, fun ⟨⟨h5, h6⟩, hb', hc'⟩ => ?_⟩
+      rcases lt_trichotomy a 0 with ha | rfl | ha
+      · linarith
+      · exact hs ⟨rfl, hb', hc'⟩
+      · exact hn ⟨⟨by linarith, by linarith⟩, hb', hc'⟩
+
+/-- **Boundary of the glued ball.** The frontier of the box is the union of the frontiers of the
+two cubes with the open marked square removed. -/
+theorem frontier_box : frontier box = (frontier lowerCube ∪ frontier upperCube) \ openSeam := by
+  ext x
+  rw [mem_frontier_box, mem_sdiff, mem_union, lowerCube, upperCube, mem_frontier_shift_closedDisk,
+    mem_frontier_shift_closedDisk, sub_neg_eq_add, frontier_box_aux]
+  rfl
+
+theorem openSeam_subset_seam : openSeam ⊆ seam := fun _ ⟨h0, hb, hc⟩ => ⟨h0, hb.le, hc.le⟩
+
+/-- The glued ball is filled, by transport of the cube along the stretch. -/
+theorem box_isPLBallFilling : IsPLBallFilling 3 (frontier box) box := by
+  have h := (isPLBallFilling_closedDisk 3).image stretch
+  have e := h.frontier_eq
+  rw [← e] at h
+  exact h
+
+/-- Each cube is filled, by transport of the standard cube along a translation. -/
+theorem shift_isPLBallFilling (t : ℝ) :
+    IsPLBallFilling 3 (frontier (shift t '' closedDisk 3)) (shift t '' closedDisk 3) := by
+  have h := (isPLBallFilling_closedDisk 3).image (shift t)
+  have e := h.frontier_eq
+  rw [← e] at h
+  exact h
+
+theorem lowerCube_isPLBallFilling : IsPLBallFilling 3 (frontier lowerCube) lowerCube :=
+  shift_isPLBallFilling (-1)
+
+theorem upperCube_isPLBallFilling : IsPLBallFilling 3 (frontier upperCube) upperCube :=
+  shift_isPLBallFilling 1
+
+/-! ### The tetrahedron, unconditionally -/
+
+theorem tetra_exists_plHomeo : Nonempty (PLHomeo (frontier tetra) (diskBoundary 3)) :=
+  ⟨(exists_plHomeo_frontier_diskBoundary (isBounded_closedBall.subset tetra_subset_closedBall)).choose⟩
+
+/-- The tetrahedron fills its frontier, with no chart hypothesis. -/
+theorem tetra_isPLBallFilling' : IsPLBallFilling 3 (frontier tetra) tetra :=
+  isPLBallFilling_setOf_forall_le_one (isBounded_closedBall.subset tetra_subset_closedBall)
+
+/-- The tetrahedral sphere satisfies the hypothesis and the conclusion of `BallFilling 3`. -/
+theorem tetra_ballFilling :
+    Nonempty (PLHomeo (frontier tetra) (diskBoundary 3)) ∧ ∃ B, IsPLBallFilling 3 (frontier tetra) B :=
+  ⟨tetra_exists_plHomeo, tetra, tetra_isPLBallFilling'⟩
+
+/-! ### The cubes as prisms over the square -/
+
+theorem mem_closedDisk_two (y : Fin 2 → ℝ) : y ∈ closedDisk 2 ↔ |y 0| ≤ 1 ∧ |y 1| ≤ 1 := by
+  simp [closedDisk, pi_norm_le_iff_of_nonneg, Fin.forall_fin_two, Real.norm_eq_abs]
+
+theorem mem_prism_closedDisk_two (I : Set ℝ) (x : Fin 3 → ℝ) :
+    x ∈ prism I (closedDisk 2) ↔ x 0 ∈ I ∧ |x 1| ≤ 1 ∧ |x 2| ≤ 1 := by
+  rw [mem_prism, mem_closedDisk_two]
+  rfl
+
+theorem upperCube_eq_prism : upperCube = prism (Icc 0 2) (closedDisk 2) := by
+  ext x
+  rw [upperCube, mem_shift_closedDisk, mem_prism_closedDisk_two, abs_le, mem_Icc]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, hb⟩; exact ⟨⟨by linarith, by linarith⟩, hb⟩
+  · rintro ⟨⟨h1, h2⟩, hb⟩; exact ⟨⟨by linarith, by linarith⟩, hb⟩
+
+theorem lowerCube_eq_prism : lowerCube = prism (Icc (-2) 0) (closedDisk 2) := by
+  ext x
+  rw [lowerCube, mem_shift_closedDisk, mem_prism_closedDisk_two, sub_neg_eq_add, abs_le, mem_Icc]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, hb⟩; exact ⟨⟨by linarith, by linarith⟩, hb⟩
+  · rintro ⟨⟨h1, h2⟩, hb⟩; exact ⟨⟨by linarith, by linarith⟩, hb⟩
+
+theorem seam_eq_prism : seam = prism {0} (closedDisk 2) := by
+  ext x
+  rw [mem_prism_closedDisk_two, mem_singleton_iff]
+  rfl
+
+theorem isPolyhedralSet_prism_Icc (a b : ℝ) : IsPolyhedralSet (prism (Icc a b) (closedDisk 2)) :=
+  ((isConvexPolyhedron_Icc a b).prism (isConvexPolyhedron_closedDisk 2)).isPolyhedralSet
+
+/-! ### Gluing a twisted chart along the seam -/
+
+/-- **Two charts glued along the marked square.** For every bi-PL self-homeomorphism `h` of the
+square, the twisted chart `h.prism` of the upper cube, adjusted on the seam (step 4), pastes with
+the identity chart of the lower cube (step 3) to a bi-PL self-homeomorphism of the box that is the
+identity on the lower cube. -/
+theorem exists_glued_chart (h : PLHomeo (closedDisk 2) (closedDisk 2)) :
+    ∃ Φ : PLHomeo (prism (Icc (-2) 0) (closedDisk 2) ∪ prism (Icc 0 2) (closedDisk 2))
+        (prism (Icc (-2) 0) (closedDisk 2) ∪ prism (Icc 0 2) (closedDisk 2)),
+      ∀ x (hx : x ∈ prism (Icc (-2) 0) (closedDisk 2)), (Φ.homeo ⟨x, Or.inl hx⟩ : Fin 3 → ℝ) = x := by
+  set L := prism (Icc (-2 : ℝ) 0) (closedDisk 2)
+  set U := prism (Icc (0 : ℝ) 2) (closedDisk 2)
+  set S := prism ({0} : Set ℝ) (closedDisk 2)
+  have hSL : S ⊆ L := fun x hx => ⟨by rw [mem_singleton_iff.1 hx.1]; norm_num, hx.2⟩
+  have hSU : S ⊆ U := fun x hx => ⟨by rw [mem_singleton_iff.1 hx.1]; norm_num, hx.2⟩
+  have hLU : ∀ x, x ∈ L → x ∈ U → x ∈ S := fun x hL hU =>
+    ⟨mem_singleton_iff.2 (le_antisymm hL.1.2 hU.1.1), hL.2⟩
+  let χ₁ : PLHomeo L L := PLHomeo.refl L
+  let χ₂ : PLHomeo U U := h.prism (Icc 0 2)
+  have hD₁ : ∀ x : L, (χ₁.homeo x : Fin 3 → ℝ) ∈ S ↔ (x : Fin 3 → ℝ) ∈ S := fun _ => Iff.rfl
+  have hD₂ : ∀ x : U, (χ₂.homeo x : Fin 3 → ℝ) ∈ S ↔ (x : Fin 3 → ℝ) ∈ S :=
+    h.prism_mem_prism_iff (Icc 0 2) (fun y => iff_of_true (h.homeo y).2 y.2) {0}
+  let χ₂' := χ₁.adjust χ₂ hD₁ hD₂ hSL hSU (by norm_num) (by norm_num)
+  refine ⟨χ₁.glue χ₂' (isPolyhedralSet_prism_Icc _ _) (isPolyhedralSet_prism_Icc _ _)
+    (isPolyhedralSet_prism_Icc _ _) (isPolyhedralSet_prism_Icc _ _) (fun x h₁ h₂ => ?_)
+    (fun y h₁ h₂ => hSU (hLU y h₁ h₂)), fun x hx => PLHomeo.glue_apply_left _ _ hx⟩
+  exact (χ₁.adjust_apply_of_mem χ₂ x h₁ h₂ (hLU x h₁ h₂)).symm
+
+/-! ### A triangle with a marked edge -/
+
+/-- The coordinate forms of the plane. -/
+def pr2 (i : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj i
+
+/-- The three edge forms of the triangle. -/
+def triForm : Fin 3 → (Fin 2 → ℝ) →L[ℝ] ℝ := ![-pr2 1, 2 • pr2 0 + pr2 1, -(2 • pr2 0) + pr2 1]
+
+/-- The triangle with vertices `(-1, -1)`, `(1, -1)`, `(0, 1)`. -/
+def triangle : Set (Fin 2 → ℝ) := {x | ∀ j, triForm j x ≤ 1}
+
+/-- Its bottom edge. -/
+def bottomEdge : Set (Fin 2 → ℝ) := {x | x 1 = -1 ∧ |x 0| ≤ 1}
+
+theorem triForm_apply (x : Fin 2 → ℝ) :
+    triForm 0 x = -x 1 ∧ triForm 1 x = 2 * x 0 + x 1 ∧ triForm 2 x = -(2 * x 0) + x 1 := by
+  refine ⟨?_, ?_, ?_⟩ <;> simp [triForm, pr2]
+
+theorem polyGauge_triForm_le_iff (x : Fin 2 → ℝ) (r : ℝ) :
+    polyGauge triForm x ≤ r ↔ 0 ≤ r ∧ -x 1 ≤ r ∧ 2 * x 0 + x 1 ≤ r ∧ -(2 * x 0) + x 1 ≤ r := by
+  obtain ⟨h0, h1, h2⟩ := triForm_apply x
+  rw [polyGauge_le_iff, Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_one]
+  simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two, h0, h1, h2]
+
+theorem triangle_subset_closedDisk : triangle ⊆ closedDisk 2 := by
+  intro x hx
+  have h := fun j => hx j
+  obtain ⟨h0, h1, h2⟩ := triForm_apply x
+  have a := h 0; have b := h 1; have c := h 2
+  rw [h0] at a; rw [h1] at b; rw [h2] at c
+  rw [mem_closedDisk_two, abs_le, abs_le]
+  exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+
+theorem isBounded_triangle : Bornology.IsBounded triangle :=
+  isBounded_closedBall.subset triangle_subset_closedDisk
+
+/-- The part of the frontier of the triangle in the cone over the bottom face of the square is
+the bottom edge. -/
+theorem frontier_triangle_inter_gaugeRegion :
+    frontier triangle ∩ gaugeRegion (cubeForm 2) (1, false) = bottomEdge := by
+  ext x
+  rw [triangle, frontier_setOf_forall_le_one isBounded_triangle, mem_inter_iff, mem_ofPred_eq]
+  have hreg : x ∈ gaugeRegion (cubeForm 2) (1, false) ↔ 0 ≤ -x 1 ∧ |x 0| ≤ -x 1 ∧ |x 1| ≤ -x 1 := by
+    simp only [gaugeRegion, mem_ofPred_eq, Prod.forall, Fin.forall_fin_two, Bool.forall_bool,
+      cubeForm_apply, Bool.false_eq_true, ↓reduceIte]
+    constructor
+    · rintro ⟨h, ⟨a, b⟩, c, d⟩
+      exact ⟨h, abs_le.2 ⟨by linarith, b⟩, abs_le.2 ⟨by linarith, d⟩⟩
+    · rintro ⟨h, a, b⟩
+      rw [abs_le] at a b
+      exact ⟨h, ⟨by linarith, a.2⟩, by linarith, b.2⟩
+  rw [hreg]
+  have hge := le_polyGauge triForm x 0
+  obtain ⟨h0, -, -⟩ := triForm_apply x
+  rw [h0] at hge
+  constructor
+  · rintro ⟨h1, h2, h3, -⟩
+    rw [abs_le] at h3
+    have : polyGauge triForm x ≤ -x 1 := by
+      rw [polyGauge_triForm_le_iff]
+      refine ⟨h2, le_rfl, ?_, ?_⟩ <;> linarith [h3.1, h3.2]
+    exact ⟨by linarith, by rw [abs_le]; constructor <;> linarith [h3.1, h3.2]⟩
+  · rintro ⟨h1, h2⟩
+    have hle : polyGauge triForm x ≤ 1 := by
+      rw [polyGauge_triForm_le_iff, h1]
+      rw [abs_le] at h2
+      exact ⟨zero_le_one, by norm_num, by linarith, by linarith⟩
+    refine ⟨le_antisymm hle (by rw [h1] at hge; linarith), by rw [h1]; norm_num, by
+      rw [h1]; norm_num; exact h2, by rw [h1]; norm_num⟩
+
+/-- **The triangle with its marked bottom edge.** A filling chart of the triangle carries the bottom
+edge exactly onto the bottom face of the square. -/
+theorem triangle_marked_chart :
+    ∃ Φ : PLHomeo triangle (closedDisk 2),
+      (∀ x, (Φ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔ (x : Fin 2 → ℝ) ∈ frontier triangle) ∧
+      ∀ x, (Φ.homeo x : Fin 2 → ℝ) ∈ cubeFace 2 (1, false) ↔ (x : Fin 2 → ℝ) ∈ bottomEdge := by
+  obtain ⟨Φ, h1, h2⟩ := exists_plHomeo_closedDisk_cubeFace isBounded_triangle
+  refine ⟨Φ, h1, fun x => ?_⟩
+  exact (h2 x (1, false)).trans (Set.ext_iff.1 frontier_triangle_inter_gaugeRegion x)
+
+end FCT.Geometry.AlexanderTests

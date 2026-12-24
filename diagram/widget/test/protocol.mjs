@@ -5,13 +5,14 @@
 //
 //   node test/protocol.mjs            # check
 //   node test/protocol.mjs --update   # rewrite Tests/Widget/Replay*.lean from the run
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, chmodSync, accessSync, constants as fsc } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import assert from 'node:assert/strict'
 import { LeanServer, applyEdits, positionOf } from './lsp.mjs'
 import { readingCopy, READ_R1, READ_R3 } from './reading.mjs'
 import { buildBuffers, pickPoint, idToRgba, rgbaToId } from '../src/geom.ts'
+import { fitLabel, labelColumns, MAX_LABEL_COLUMNS } from '../src/scene.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const pkg = join(here, '..', '..')
@@ -1160,13 +1161,167 @@ async function multi(lean) {
   log(`✓ goal 2 edited by \`${pe.tactic}\`; goal 1 untouched; the old token is refused`)
 }
 
+/** Duplicate display names and long Unicode labels (`fixtures/Labels.lean`): two atoms displayed
+ * `e` are two layers, each move names its occurrence and rewrites the selected one; a long label
+ * with characters outside the BMP and a rule named with CJK characters and an emoji are carried
+ * whole, and the inserted line, its range and its undo count UTF-16 units.  The result is the
+ * replay `Tests/Widget/ReplayLabels.lean`. */
+async function labels(lean) {
+  console.log('Duplicate display names and long Unicode labels')
+  const doc = new Doc(lean, join(here, 'fixtures', 'Labels.lean'))
+  await doc.open()
+  const lhs = async () => (await doc.scene(await doc.panelAt('diagram?'))).goals[0].sides[0].layers
+  assert.deepEqual((await lhs()).map(l => l.label), ['e', 'g', 'e'], 'two layers labelled e')
+  {
+    const p = await doc.panelAt('diagram?'), s = await doc.scene(p)
+    const at = async ls => (await doc.call(p.pos, NS + 'rpcSuggest', { protocol: P, snapshot: s.snapshot, goalIndex: 0,
+      selection: { side: 'lhs', layers: ls } }))
+    const r3 = await at([3])
+    assert.deepEqual(r3.candidates.map(c => c.result.tactic), ['diagram_rw lhs [he] occ 2', 'diagram_rw lhs [he] at 3 3'])
+    assert.deepEqual(r3.rejected.map(r => [r.tactic, r.code]), [['diagram_rw lhs [hA] at 3 3', 'select/no-match']])
+    const r1 = await at([1])
+    assert.deepEqual(r1.candidates.map(c => c.result.tactic),
+      ['diagram_rw lhs [hA]', 'diagram_rw lhs [he] occ 1', 'diagram_rw lhs [hA] at 1 1', 'diagram_rw lhs [he] at 1 1'])
+    log('✓ two atoms displayed `e`: the moves name the occurrence (occ 1, occ 2) or the layers; hA only on the first')
+  }
+  await doc.step(['lhs', 3, 3], 'diagram_rw lhs [he] occ 2')
+  assert.deepEqual((await lhs()).map(l => l.term), ['e', 'g'], 'occ 2 rewrote the second e')
+  await doc.step(['lhs', 1, 1], 'diagram_rw lhs [hA]')
+  await doc.step(['lhs', 1, 1], 'diagram_close')
+  const long = '𝓐𝓵𝓹𝓱𝓪_𝔟𝔢𝔱𝔞_ℂℍ_αβγδεζηθικμνξοπρστυφχψω_über'
+  assert.deepEqual((await lhs()).map(l => l.label), [long, '«逆向きの射»'], 'the long label is whole')
+  // insert, undo, insert again: the ranges are in UTF-16 units
+  const before = doc.text
+  const { pe } = await doc.step(['lhs', 1, 2], 'diagram_rw lhs [«長い名前🙂»]')
+  const lines = doc.text.split('\n')
+  const ins = pe.insertedRange
+  assert.equal(lines[ins.start.line].slice(ins.start.character), 'diagram_rw lhs [«長い名前🙂»]')
+  assert.equal(pe.newSelection.start.line, ins.start.line + 1, 'the cursor follows the marker')
+  const p = await doc.panelAt('diagram?')
+  const te = await doc.call(p.pos, NS + 'rpcPrepareUndo', { protocol: P, insertedRange: pe.insertedRange, insertedText: pe.insertedText })
+  await doc.setText(applyEdits(doc.text, te.edits))
+  assert.equal(doc.text, before, 'undo restores the text exactly')
+  log('✓ a line with a CJK and emoji rule name: inserted, its range read back in UTF-16 units, undone exactly')
+  await doc.step(['lhs', 1, 2], 'diagram_rw lhs [«長い名前🙂»]')
+  await doc.step({ side: 'lhs', layers: [], boundary: 0, wire: 0 }, 'diagram_close')
+  // the panel's label widths: columns, not UTF-16 units; shortened at a character boundary
+  assert.equal(labelColumns(long), 42, 'one column per character, astral or not')
+  assert.equal(labelColumns('«逆向きの射»'), 12, 'two columns per CJK character')
+  assert.equal(labelColumns('🙂'), 2)
+  assert.equal(labelColumns('e\u0301'), 1, 'a combining mark takes no column')
+  const short = fitLabel(long)
+  assert.ok(short.endsWith('…') && labelColumns(short) <= MAX_LABEL_COLUMNS && long.startsWith(short.slice(0, -1)), short)
+  assert.equal(fitLabel('e\u0301'.repeat(30), 5), 'e\u0301'.repeat(4) + '…', 'a mark stays with its letter')
+  assert.equal(fitLabel('«逆向きの射»'), '«逆向きの射»')
+  log(`✓ label widths in columns; ${long} is drawn as ${short}`)
+  assert.deepEqual(lean.errors(doc.uri), [], 'the edited document has no errors')
+  await checkReplay(lean, doc, 'Labels')
+}
+
+/** Read-only documents: a copy of `fixtures/R3.lean` (and of `fixtures/InternalEdit.lean`)
+ * without write permission.  The views say so before any request (`readOnly`), moves are still
+ * checked, and every edit is refused with `edit/out-of-range`; once writable again the views offer
+ * edits. */
+async function readonly(lean) {
+  console.log('Read-only documents')
+  mkdirSync(join(here, 'out'), { recursive: true })
+  const file = join(here, 'out', 'ReadOnlyR3.lean')
+  writeFileSync(file, readFileSync(join(here, 'fixtures', 'R3.lean'), 'utf8'))
+  chmodSync(file, 0o444)
+  const ifile = join(here, 'out', 'ReadOnlyInternal.lean')
+  writeFileSync(ifile, readFileSync(join(here, 'fixtures', 'InternalEdit.lean'), 'utf8'))
+  chmodSync(ifile, 0o444)
+  let writable = true
+  try { accessSync(file, fsc.W_OK) } catch { writable = false }
+  if (writable) {
+    // the superuser can write any file: there is no read-only file to test with
+    chmodSync(file, 0o644); chmodSync(ifile, 0o644)
+    log('(skipped: this user can write a file without write permission)')
+    return
+  }
+  try {
+    const doc = new Doc(lean, file)
+    await doc.open()
+    const p = await doc.panelAt('diagram?')
+    const s = await doc.scene(p)
+    assert.match(s.readOnly ?? '', /`ReadOnlyR3\.lean` is read-only/, `the scene says the file is read-only: ${s.readOnly}`)
+    const r = await doc.call(p.pos, NS + 'rpcSuggest', { protocol: P, snapshot: s.snapshot, goalIndex: 0, selection: { side: 'lhs', layers: [3] } })
+    const c = r.candidates.find(c => c.result.tactic === 'diagram_exchange lhs at 3')
+    assert.ok(c, 'moves are still checked')
+    const e = await expectReject(doc.call(p.pos, NS + 'rpcPrepareEdit',
+      { protocol: P, snapshot: s.snapshot, docVersion: doc.version, goalIndex: 0, action: c.action }), 'an edit of a read-only file', 'edit/out-of-range')
+    assert.match(e.message, /read-only: edits are unavailable; nothing was edited/)
+    await expectReject(doc.call(p.pos, NS + 'rpcPrepareUndo',
+      { protocol: P, insertedRange: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, insertedText: 'i' }),
+      'an undo in a read-only file', 'edit/out-of-range')
+    const pv = await doc.call(p.pos, NS + 'rpcProofSteps', { protocol: P, position: p.pos })
+    assert.match(pv.readOnly ?? '', /read-only/, 'the reader says so too')
+    assert.equal(readFileSync(file, 'utf8'), doc.text, 'the file is unchanged')
+    // the check is made for each view: writable again, the next view offers edits
+    chmodSync(file, 0o644)
+    const s2 = await doc.scene(p)
+    assert.equal(s2.readOnly, undefined, 'a writable file has no readOnly')
+    const pe = await doc.call(p.pos, NS + 'rpcPrepareEdit',
+      { protocol: P, snapshot: s2.snapshot, docVersion: doc.version, goalIndex: 0, action: c.action })
+    assert.equal(pe.tactic, 'diagram_exchange lhs at 3')
+    log(`✓ read-only file: the scene and the reader say "${s.readOnly}"; moves checked, edits refused; writable again, edits planned`)
+    // the internal editor
+    const idoc = new Doc(lean, ifile)
+    await idoc.open()
+    const ipos = positionOf(idoc.text, 'diagram? internal using Mon\n    start fff'); ipos.character += 1
+    const ws = await idoc.call(ipos, 'Lean.Widget.getWidgets', ipos)
+    const w = ws.widgets.find(w => w.id === NS + 'DiagramView')
+    const im = await idoc.call(ipos, NS + 'rpcInternalSuggest', { protocol: P, view: w.props.view, occ: [0, 3] })
+    assert.match(im.readOnly ?? '', /read-only/)
+    assert.ok(im.candidates.some(c => c.ok), 'internal moves are still checked')
+    await expectReject(idoc.call(ipos, NS + 'rpcInternalEdit', { protocol: P, docVersion: im.docVersion, view: w.props.view, occ: [0, 3], index: 0 }),
+      'an internal edit of a read-only file', 'edit/out-of-range')
+    log('✓ read-only file, internal editor: moves shown with readOnly, the edit refused')
+  } finally {
+    chmodSync(file, 0o644); chmodSync(ifile, 0o644)
+  }
+}
+
+/** Requests overtaken by an edit of the document: the server drops their answers
+ * (`limit/cancelled`) instead of answering for the previous version. */
+async function cancel(lean) {
+  console.log('Requests cancelled by an edit')
+  mkdirSync(join(here, 'out'), { recursive: true })
+  const file = join(here, 'out', 'CancelR3.lean')
+  writeFileSync(file, readFileSync(join(here, 'fixtures', 'R3.lean'), 'utf8'))
+  const doc = new Doc(lean, file)
+  await doc.open()
+  /** Send `didChange` without waiting for the new elaboration. */
+  const edit = t => {
+    doc.text = t; doc.version++
+    lean.notify('textDocument/didChange', { textDocument: { uri: doc.uri, version: doc.version }, contentChanges: [{ text: t }] })
+  }
+  for (const [method, what] of [['rpcPrepareEdit', 'an edit'], ['rpcSuggest', 'a check of moves']]) {
+    const p = await doc.panelAt('diagram?')
+    const s = await doc.scene(p)
+    const sel = { side: 'lhs', layers: [3] }
+    const action = { kind: 'exchange', side: 'lhs', i: 3, j: 3, rule: 0, symm: false }
+    const v = doc.version
+    const req = doc.call(p.pos, NS + method, method === 'rpcSuggest'
+      ? { protocol: P, snapshot: s.snapshot, goalIndex: 0, selection: { ...sel, layers: [1, 2, 3] } }
+      : { protocol: P, snapshot: s.snapshot, docVersion: v, goalIndex: 0, action })
+    edit(doc.text + `\n-- typed while ${what} ran\n`)
+    const e = await expectReject(req, `${what} overtaken by an edit`)
+    assert.ok(/^diagram \[(limit\/cancelled|edit\/stale-version)\]/.test(e.message), e.message)
+    log(`  (${method}: ${/limit\/cancelled/.test(e.message) ? 'dropped after the edit' : 'refused as stale before it ran'})`)
+    await lean.request('textDocument/waitForDiagnostics', { uri: doc.uri, version: doc.version })
+  }
+  assert.ok(!doc.text.includes('diagram_exchange lhs at 3'), 'nothing was edited')
+  log('✓ requests overtaken by an edit are refused with a code; nothing was edited')
+}
+
 const lean = new LeanServer(pkg, { log: process.env.LSP_LOG === '1' })
 try {
   await lean.initialize(pathToFileURL(pkg).href)
   // `ONLY=replace,reader node test/protocol.mjs` runs a subset
   const only = process.env.ONLY?.split(',')
   const parts = { r3, r4, r1, r3p, blockR3, blockR4, blockR1, demos, reader, replace, view, iedit, imoves, ismooth,
-    rejected, registryR4, integrity, multi }
+    rejected, registryR4, integrity, multi, labels, readonly, cancel }
   for (const [name, f] of Object.entries(parts)) if (!only || only.includes(name)) await f(lean)
   console.log('protocol harness: all checks passed')
 } catch (e) {
