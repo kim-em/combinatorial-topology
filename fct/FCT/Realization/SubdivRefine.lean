@@ -45,9 +45,12 @@ same total spaces, and as cuts the images of the cuts of the pieces.
   strata are preconnected), **`MeshTower.isPreconnected_topStrat`** and
   `NMesh.isPreconnected_topStrat` (the strata of a closed mesh are preconnected).
 
-**Not yet done.** Constructibility of the refined stage (lifting inside one piece), the recursive
-assembly of the refined tower over the point (the two halves above give the hypotheses on `ρ` at
-the next level), and the identification of its mesh complex with `Y` and its framing.
+* `Entr.exists_push`, `Entr.exists_pull` (entrance chains along continuous maps and along closed
+  embeddings whose image is a union of strata), `isClosedEmbedding_toRefine` and
+  **`MeshFamily.isClosedBundle_refineData`**: the refined stage is a closed 1-mesh bundle (lift
+  inside one piece and push the lift forward).
+
+The refined tower is assembled in `FCT.Realization.SubdivTower`.
 -/
 
 @[expose] public section
@@ -1128,5 +1131,134 @@ theorem NMesh.isPreconnected_topStrat {n : ℕ} (M : NMesh n) (hM : M.IsClosedTo
     (t : M.TopLab) : IsPreconnected (M.topStrat ⁻¹' {t}) :=
   MeshTower.isPreconnected_topStrat M hM
     (fun _ => (Set.subsingleton_of_subsingleton).isPreconnected) t
+
+
+/-! ### Constructibility of the refined stage -/
+
+section EntrTransport
+
+variable {X : Type*} [TopologicalSpace X] {X' : Type*} [TopologicalSpace X'] {I : Type*}
+  {I' : Type*} {τ : X → I} {τ' : X' → I'} {g : X → X'}
+
+/-- **Entrance chains push forward** along a continuous map that sends each stratum into one
+stratum, starting from the stratum of a given point. -/
+theorem Entr.exists_push (hg : Continuous g) (hcomp : ∀ x y, τ x = τ y → τ' (g x) = τ' (g y))
+    {x₀ : X} {a : I} (h : Entr τ (τ x₀) a) : ∃ x, τ x = a ∧ Entr τ' (τ' (g x₀)) (τ' (g x)) := by
+  induction h with
+  | refl => exact ⟨x₀, rfl, .refl⟩
+  | tail _ hcm ih =>
+    obtain ⟨x, hx, he⟩ := ih
+    obtain ⟨z, hzc, hzs⟩ := hcm
+    refine ⟨z, hzs, he.tail ⟨g z, map_mem_closure hg hzc fun y hy => ?_, rfl⟩⟩
+    have hy : τ y = τ x := (mem_singleton_iff.1 hy).trans hx.symm
+    exact hcomp y x hy
+
+/-- **Entrance chains pull back** along a closed embedding whose image is a union of strata,
+each the image of one stratum: an entrance chain of the target that starts in the image stays in
+it, and comes from an entrance chain of the source. -/
+theorem Entr.exists_pull (hg : IsClosedEmbedding g)
+    (hcomp : ∀ x y, τ x = τ y → τ' (g x) = τ' (g y))
+    (hsat : ∀ x q, τ' q = τ' (g x) → ∃ x', τ x' = τ x ∧ g x' = q) {x₀ : X} {b : I'}
+    (h : Entr τ' (τ' (g x₀)) b) : ∃ x, τ' (g x) = b ∧ Entr τ (τ x₀) (τ x) := by
+  induction h with
+  | refl => exact ⟨x₀, rfl, .refl⟩
+  | tail _ hcm ih =>
+    obtain ⟨x, hx, he⟩ := ih
+    obtain ⟨q, hqc, hqs⟩ := hcm
+    have himg : τ' ⁻¹' {τ' (g x)} = g '' (τ ⁻¹' {τ x}) := by
+      ext q'
+      refine ⟨fun hq' => ?_, ?_⟩
+      · obtain ⟨x', hx', rfl⟩ := hsat x q' hq'
+        exact ⟨x', hx', rfl⟩
+      · rintro ⟨x', hx', rfl⟩
+        exact hcomp x' x hx'
+    rw [← hx, himg, hg.closure_image_eq] at hqc
+    obtain ⟨x', hx'c, rfl⟩ := hqc
+    exact ⟨x', hqs, he.tail ⟨x', hx'c, rfl⟩⟩
+
+end EntrTransport
+
+namespace MeshFamily
+
+variable {ι : Type w} {B' : Type u} [TopologicalSpace B'] {S' : Type v} {σ' : B' → S'}
+  {F' : MeshFamily σ'} {B : ι → Type u} [∀ i, TopologicalSpace (B i)] {S : ι → Type v}
+  {σ : ∀ i, B i → S i} {F : ∀ i, MeshFamily (σ i)} {β : ∀ i, StratMap (σ i) σ'}
+  (c : ∀ i, Hom (F i) F' (β i))
+  [Finite ι] [∀ i, CompactSpace (B i)] [T2Space B'] {R : Type*} {ρ : B' → R}
+  (hF' : F'.IsClosedBundle) (hF : ∀ i, (F i).IsClosedBundle)
+  (hβ : ∀ i, Function.Injective (β i).toFun) (hc : ∀ i, Function.Injective (c i).toFun)
+  (hρ : ∀ i v b', ρ b' = ρ ((β i).toFun v) → ∃ v', σ i v' = σ i v ∧ (β i).toFun v' = b')
+  (hT : IsImgPartition (fun i => (c i).toFun) (fun i => (F i).tot))
+
+/-- The image map of a piece into the refined stage is a closed embedding. -/
+theorem isClosedEmbedding_toRefine (i : ι) :
+    IsClosedEmbedding (toRefine c hF' hF hβ hc hρ hT (i := i)) := by
+  have := compactSpace_total (hF i).2 (hF i).1
+  refine Continuous.isClosedEmbedding ?_ fun x y hxy => hc i (Subtype.ext ?_)
+  · exact (continuous_subtypeVal.comp (c i).continuous).subtype_mk _
+  · have h := congrArg Subtype.val hxy
+    exact h
+
+/-- **The refined stage is a closed 1-mesh bundle** (step L3 of DD's outline for Lemma 4.133).
+Its framing bounds are those of `F'`. For constructibility, a singular refined point is the image
+of a singular point of some piece; an entrance chain of the base starting in the image of that
+piece stays in it (the image is closed, and `ρ`-strata meeting it lie in it), so it comes from an
+entrance chain of the base of the piece. The constructibility of the piece gives a lift, which is
+pushed forward; uniqueness holds because entrance chains of the refined total space starting in
+the image of the piece stay in it, by `exists_of_tot_toRefine_eq`. -/
+theorem isClosedBundle_refineData
+    (hρ' : ∀ i v v', σ i v = σ i v' → ρ ((β i).toFun v) = ρ ((β i).toFun v'))
+    (hpc : ∀ r, IsPreconnected (ρ ⁻¹' {r})) :
+    (refineData c hF' hF hβ hc hρ hT).toFamily.IsClosedBundle := by
+  refine ⟨⟨hF'.1.continuous_lo, hF'.1.continuous_hi, ?_⟩, fun _ => ⟨trivial, trivial⟩⟩
+  intro r s hrs p hp hsing
+  rw [isSing_tot_iff, ClosedCutData.cutSet_toFamily] at hsing
+  obtain ⟨i, x, hxs, hxp⟩ := (Set.Finite.mem_toFinset _).1 hsing
+  have hpx : toRefine c hF' hF hβ hc hρ hT x = p := Subtype.ext hxp
+  subst hpx
+  have hcomp : ∀ y y' : (F i).total, (F i).tot y = (F i).tot y' →
+      (refineData c hF' hF hβ hc hρ hT).toFamily.tot (toRefine c hF' hF hβ hc hρ hT y) =
+        (refineData c hF' hF hβ hc hρ hT).toFamily.tot (toRefine c hF' hF hβ hc hρ hT y') :=
+    fun y y' h => tot_toRefine_eq c hF' hF hβ hc hρ hT hρ' hpc h
+  have hsat : ∀ (y : (F i).total) (q : (refineData c hF' hF hβ hc hρ hT).toFamily.total),
+      (refineData c hF' hF hβ hc hρ hT).toFamily.tot q =
+        (refineData c hF' hF hβ hc hρ hT).toFamily.tot (toRefine c hF' hF hβ hc hρ hT y) →
+      ∃ y', (F i).tot y' = (F i).tot y ∧ toRefine c hF' hF hβ hc hρ hT y' = q := fun y q h => by
+    obtain ⟨y', hy', hy'q⟩ := exists_of_tot_toRefine_eq c hF' hF hβ hc hρ hT hρ' hpc q h
+    exact ⟨y', hy', Subtype.ext hy'q⟩
+  have hbx : ((c i).toFun x).1.1 = (β i).toFun x.1.1 := (c i).fst x
+  -- the strata of the base of the piece and the `ρ`-strata of its image correspond
+  have hσρ : ∀ v w : B i, ρ ((β i).toFun v) = ρ ((β i).toFun w) → σ i v = σ i w := fun v w h => by
+    obtain ⟨v', hv', hv'w⟩ := hρ i w ((β i).toFun v) h
+    rw [← hβ i hv'w]; exact hv'
+  -- pull the base chain back into the piece
+  have hemb := (β i).continuous.isClosedEmbedding (hβ i)
+  have hrs' : Entr ρ (ρ ((β i).toFun x.1.1)) s := by rw [← hbx]; exact hp ▸ hrs
+  obtain ⟨w, hws, hwe⟩ := Entr.exists_pull (τ := σ i) hemb (fun v v' h => hρ' i v v' h)
+    (fun v q h => hρ i v q h) hrs'
+  obtain ⟨u, ⟨hu1, hue, hus⟩, huniq⟩ := (hF i).1.constructible _ _ hwe x rfl hxs
+  -- push the lift forward
+  obtain ⟨xu, hxu, hxue⟩ := Entr.exists_push (isClosedEmbedding_toRefine c hF' hF hβ hc hρ hT i).continuous
+    hcomp hue
+  have hxuσ : σ i xu.1.1 = σ i w := (congrArg Prod.fst hxu).trans hu1
+  refine ⟨(refineData c hF' hF hβ hc hρ hT).toFamily.tot (toRefine c hF' hF hβ hc hρ hT xu),
+    ⟨?_, hxue, ?_⟩, fun v hv hve => ?_⟩
+  · change ρ ((c i).toFun xu).1.1 = s
+    rw [(c i).fst, ← hws]
+    exact hρ' i _ _ hxuσ
+  · rw [isSing_tot_iff, ClosedCutData.cutSet_toFamily]
+    exact mem_C_refineData c hF' hF hβ hc hρ hT (hxu ▸ hus)
+  · obtain ⟨x₁, hx₁v, hx₁e⟩ := Entr.exists_pull
+      (isClosedEmbedding_toRefine c hF' hF hβ hc hρ hT i) hcomp hsat hve
+    have hx₁σ : ((F i).tot x₁).1 = σ i w := by
+      refine hσρ _ _ ?_
+      have h₁ : ρ ((c i).toFun x₁).1.1 = v.1 := congrArg Prod.fst hx₁v
+      rw [(c i).fst, hv, ← hws] at h₁
+      exact h₁
+    have := huniq _ hx₁σ hx₁e
+    rw [← hx₁v]
+    exact hcomp _ _ (this.trans hxu.symm)
+
+end MeshFamily
 
 end FCT.Mesh
