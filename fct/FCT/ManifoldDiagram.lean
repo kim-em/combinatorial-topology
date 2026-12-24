@@ -64,6 +64,7 @@ public import FCT.ManifoldDiagram.TorusTangleTruss
 public import FCT.ManifoldDiagram.ClosedRealize
 public import FCT.ManifoldDiagram.ClosedCube
 public import FCT.ManifoldDiagram.CompactExamples
+public import FCT.ManifoldDiagram.CompletionCons
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -160,6 +161,13 @@ results and their exact scope:
   while the closed normal forms of the Boolean cap, cup, birth and torus movie are not
   (`Torus.exists_not_compactFramedConicalAt_real_closed_planar_cap`, `…_cup`, `…_birth`,
   `…_movie`, from `LSTower.not_isCompactCombMDiag_closedNF`).
+* **Completion and the bottom level** (`CompletionCons`): the completion of `p ⊳ T` is
+  `p̄ ⊳ r^* T̄` (`LSTower.exists_isIso_completion_cons`), so the completion of `𝕋 × A` is `𝕋̄ × Ā`
+  (`exists_isIso_completion_cons_unit`); coarsenings extend to completions
+  (`Coarsening.exists_completion`); completed cube cones are compact combinatorially conical when
+  their completed cones are (`IsCubeCone.isCompactCombConicalAt_completion`); closed normal forms
+  of such completions are compact combinatorial manifold diagrams
+  (`LSTower.isCompactCombMDiag_closedNF`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
