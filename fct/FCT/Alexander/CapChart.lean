@@ -123,7 +123,7 @@ section Norm
 variable {n : ℕ}
 
 /-- Some coordinate of a vector of `ℝⁿ⁺¹` realises its sup norm. -/
-theorem exists_abs_eq_norm (y : Fin (n + 1) → ℝ) : ∃ i, |y i| = ‖y‖ := by
+theorem exists_abs_apply_eq_norm (y : Fin (n + 1) → ℝ) : ∃ i, |y i| = ‖y‖ := by
   obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup (Finset.univ : Finset (Fin (n + 1)))
     Finset.univ_nonempty fun b => ‖y b‖₊
   refine ⟨i, ?_⟩
@@ -133,7 +133,7 @@ theorem exists_abs_eq_norm (y : Fin (n + 1) → ℝ) : ∃ i, |y i| = ‖y‖ :=
 norms accordingly: `‖F ∘ y‖ = F ‖y‖`. -/
 theorem norm_comp_eq {F : ℝ → ℝ} (hF : ∀ u, |F u| = F |u|) (hm : Monotone F)
     (y : Fin (n + 1) → ℝ) : ‖fun i => F (y i)‖ = F ‖y‖ := by
-  obtain ⟨i, hi⟩ := exists_abs_eq_norm y
+  obtain ⟨i, hi⟩ := exists_abs_apply_eq_norm y
   have h0 : 0 ≤ F ‖y‖ := by
     rw [← hi, ← hF]
     exact abs_nonneg _

@@ -195,7 +195,7 @@ section KnotChart
 theorem norm_eq_three_iff {w : Fin 2 → ℝ} (hw : ‖w‖ ≤ 3) : ‖w‖ = 3 ↔ ∃ i, |w i| = 3 := by
   constructor
   · intro h
-    obtain ⟨i, hi⟩ := exists_abs_eq_norm w
+    obtain ⟨i, hi⟩ := exists_abs_apply_eq_norm w
     exact ⟨i, hi.trans h⟩
   · rintro ⟨i, hi⟩
     refine le_antisymm hw ?_
