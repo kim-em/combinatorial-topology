@@ -2,6 +2,7 @@ module
 
 public import FCT.Alexander.Stack
 public import FCT.Alexander.Slice
+public import FCT.Alexander.SlabStack
 
 /-!
 # Tests for the stack lemma
@@ -10,6 +11,11 @@ An oblique frustum over an arbitrary simple polygon `q₀, …, qₙ₋₁` of `
 the vertices are `qᵢ + t • (qᵢ + v)`, the image of the polygon under the affine map
 `x ↦ (1 + t) • x + t • v`, so every level polygon is simple and consecutive vertices span planar
 trapezoids. The stack lemma (`exists_stack_filling`) fills the capped frustum.
+
+Through the bridge of `FCT.Alexander.SlabStack`, the same holds for the slabs of triangulated PL
+spheres: every vertex-free slab of a triangulation of the cube boundary is a finite disjoint union
+of regions swept by simple crossing polygons (for any height), and every component of it (for the
+first coordinate as height), capped by planar fillings of its end slices, bounds a PL ball.
 -/
 
 @[expose] public section
@@ -53,5 +59,49 @@ example {n : ℕ} {q : ℕ → Fin 2 → ℝ} (hq : IsSimplePolygon ((List.range
   obtain ⟨Da, hDa⟩ := (hsimple 0 ⟨le_rfl, zero_le_one⟩).exists_isPLBallFilling
   obtain ⟨Db, hDb⟩ := (hsimple 1 ⟨zero_le_one, le_rfl⟩).exists_isPLBallFilling
   exact ⟨Da, Db, exists_stack_filling zero_lt_one hsimple hplanar hDa hDb⟩
+
+/-- **Vertex-free slabs of triangulated PL spheres decompose into cross cycles.** For any height
+`ℓ`, the slab part is the disjoint union of finitely many regions swept by crossing polygons that
+are simple at every level of the slab. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (h : K.space ≃ₜ diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {a b : ℝ} (hab : a ≤ b)
+    (hv : ∀ v ∈ K.vertices, ℓ v ∉ Icc a b) :
+    ∃ (ι : Type) (_ : Finite ι) (n : ι → ℕ) (E : ι → ℕ → (Fin 3 → ℝ) × (Fin 3 → ℝ)),
+      (∀ c, ∀ t ∈ Icc a b, IsSimplePolygon (crossPolygon ℓ (n c) (E c) t)) ∧
+      K.space ∩ {x | ℓ x ∈ Icc a b} = ⋃ c, crossSide ℓ (n c) (E c) a b ∧
+      Pairwise fun c c' => Disjoint (crossSide ℓ (n c) (E c) a b) (crossSide ℓ (n c') (E c') a b) := by
+  have hS := isLocallyPlanar_of_homeomorph_diskBoundary h
+  have ha : a ∈ Icc a b := ⟨le_rfl, hab⟩
+  have : Finite (slicePoints K ℓ a) :=
+    (finite_slicePoints hKf (not_mem_Icc_of_mem_vertices hv ha)).to_subtype
+  obtain ⟨n, E, hE, hdisj, hall⟩ := exists_crossCycles (b := b) (by norm_num) hKf hS hv hab
+  exact ⟨_, Finite.of_surjective _ fun c => c.exists_rep, n, E,
+    fun c t ht => (hE c).isSimplePolygon hv ht,
+    slab_eq_iUnion_crossSide (by norm_num) hKf hS hv hab hE hall,
+    fun c c' hcc => disjoint_crossSide hv hE hdisj hcc⟩
+
+/-- **Capped components of vertex-free slabs of triangulated PL spheres bound PL balls.** Every
+component of the slab part of a triangulation of the cube boundary between two levels without
+vertex heights, capped by planar fillings `Da`, `Db` of its two end slices, bounds a PL ball. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (h : K.space ≃ₜ diskBoundary 3) {a b : ℝ} (hab : a < b) (hv : ∀ v ∈ K.vertices, v 0 ∉ Icc a b)
+    {x : Fin 3 → ℝ} (hx : x ∈ K.space) (hxab : x 0 ∈ Icc a b) :
+    ∃ Da Db B : Set _,
+      connectedComponentIn (K.space ∩ {y | y 0 ∈ Icc a b}) x ∩ {y | y 0 = a} =
+        FCT.Geometry.prism {a} (frontier Da) ∧
+      connectedComponentIn (K.space ∩ {y | y 0 ∈ Icc a b}) x ∩ {y | y 0 = b} =
+        FCT.Geometry.prism {b} (frontier Db) ∧
+      IsPLBallFilling 3 (FCT.Geometry.prism {a} Da ∪
+        connectedComponentIn (K.space ∩ {y | y 0 ∈ Icc a b}) x ∪ FCT.Geometry.prism {b} Db) B := by
+  have ha : a ∈ Icc a b := ⟨le_rfl, hab.le⟩
+  have hb : b ∈ Icc a b := ⟨hab.le, le_rfl⟩
+  obtain ⟨n, p, w, hc, hsimple, hfill⟩ :=
+    exists_isPLBallFilling_slab hKf (isLocallyPlanar_of_homeomorph_diskBoundary h) hv hab hx hxab
+  obtain ⟨Da, hDa⟩ := (hsimple a ha).exists_isPLBallFilling
+  obtain ⟨Db, hDb⟩ := (hsimple b hb).exists_isPLBallFilling
+  obtain ⟨B, hB⟩ := hfill Da Db hDa hDb
+  refine ⟨Da, Db, B, ?_, ?_, hB⟩
+  · rw [hc, stackSide_inter_level ha, hDa.frontier_eq]
+  · rw [hc, stackSide_inter_level hb, hDb.frontier_eq]
 
 end FCT.Geometry.AlexanderStackTests

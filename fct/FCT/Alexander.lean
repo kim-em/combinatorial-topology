@@ -36,6 +36,7 @@ public import FCT.Alexander.Triangulation
 public import FCT.Alexander.PolygonExtend
 public import FCT.Alexander.Stack
 public import FCT.Alexander.StackTests
+public import FCT.Alexander.SlabStack
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -224,6 +225,19 @@ So far:
   levelwise staircase map that is a PL automorphism (`exists_stack_filling_thin`, via
   `PLAuto.ofContinuousBijective`); slabs are glued along level disks (`IsPLBallFilling.stack_union`).
 * `FCT.Alexander.StackTests`: the capped oblique frustum over any simple polygon bounds a PL ball.
+
+* `FCT.Alexander.SlabStack`: **vertex-free slabs of triangulated surfaces are stacks** (the bridge
+  from triangulations to the stack lemma). The crossing points of the edges of a finite complex
+  crossing a slab with no vertex height move affinely with the level, slice-graph adjacency does
+  not depend on the level (`sliceGraph_adj_iff`), and adjacent crossing edges share a vertex, so
+  consecutive crossing points move in a plane (`CrossAdj.exists_crossBase_sub`). For a locally
+  planar space the slab part is the disjoint union of the regions swept by finitely many cross
+  cycles, simple at every level (`exists_crossCycles`, `slab_eq_iUnion_crossSide`,
+  `disjoint_crossSide`), and these are its components (`connectedComponentIn_slab_eq_crossSide`).
+  In `ℝ³` with the first coordinate as height each component is a planar stack
+  (`exists_stack_of_slab`) and, capped by planar fillings of its end slices, bounds a PL ball
+  (`exists_isPLBallFilling_slab`). Tests (StackTests.lean): both statements for every triangulation
+  of the cube boundary.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
