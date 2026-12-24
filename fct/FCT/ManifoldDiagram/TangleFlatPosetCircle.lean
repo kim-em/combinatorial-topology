@@ -33,8 +33,8 @@ tangles and MD tangle trusses agree unconditionally in codimension one for `m �
   `3` it has length `k ≥ 4` (`exists_cycle_of_homeomorph`).
 * **The PL map.**  The linear map `cycleMap` sends the `i`th vertex of the cycle to
   `squareLoop tᵢ`, with knots `0, 2, 4, 6` at the corners and the others in `[6, 8]`
-  (`knot`).  Each edge then goes affinely onto an arc of one side, so `cycleMap` is a PL bijection
-  of `spanned S` onto `∂[-1,1]²` (`injOn_squareLoop`, `image_squareLoop`), and
+  (`cycleKnot`).  Each edge then goes affinely onto an arc of one side, so `cycleMap` is a PL
+  bijection of `spanned S` onto `∂[-1,1]²` (`injOn_squareLoop`, `image_squareLoop`), and
   `standardSpherePair_of_cone` gives the chart (`IsCycleEnum.standardSpherePair`).
 
 ## Main results
@@ -419,21 +419,21 @@ lemma max_sub_max_neg (c : ℝ) : max c 0 - max (-c) 0 = c := by
   · rw [max_eq_left h, max_eq_right (by linarith)]; ring
 
 /-- The weights of the segment from the vertex `a` to the vertex `b`. -/
-noncomputable def segW (a b : Q) (t : ℝ) : Q → ℝ :=
+noncomputable def vtxSegW (a b : Q) (t : ℝ) : Q → ℝ :=
   fun i => (if i = a then 1 - clamp01 t else 0) + (if i = b then clamp01 t else 0)
 
-lemma segW_nonneg (a b : Q) (t : ℝ) (i : Q) : 0 ≤ segW a b t i := by
-  unfold segW
+lemma vtxSegW_nonneg (a b : Q) (t : ℝ) (i : Q) : 0 ≤ vtxSegW a b t i := by
+  unfold vtxSegW
   have := clamp01_nonneg t; have := clamp01_le_one t
   split_ifs <;> linarith
 
-lemma sum_segW [Fintype Q] (a b : Q) (t : ℝ) : ∑ i, segW a b t i = 1 := by
-  simp [segW, Finset.sum_add_distrib]
+lemma sum_vtxSegW [Fintype Q] (a b : Q) (t : ℝ) : ∑ i, vtxSegW a b t i = 1 := by
+  simp [vtxSegW, Finset.sum_add_distrib]
 
-lemma segW_chain [PartialOrder Q] {a b : Q} (hab : a ≤ b ∨ b ≤ a) (t : ℝ) (i j : Q)
-    (hi : segW a b t i ≠ 0) (hj : segW a b t j ≠ 0) : i ≤ j ∨ j ≤ i := by
-  have hm (k : Q) (hk : segW a b t k ≠ 0) : k = a ∨ k = b := by
-    by_contra h; push Not at h; simp [segW, h.1, h.2] at hk
+lemma vtxSegW_chain [PartialOrder Q] {a b : Q} (hab : a ≤ b ∨ b ≤ a) (t : ℝ) (i j : Q)
+    (hi : vtxSegW a b t i ≠ 0) (hj : vtxSegW a b t j ≠ 0) : i ≤ j ∨ j ≤ i := by
+  have hm (k : Q) (hk : vtxSegW a b t k ≠ 0) : k = a ∨ k = b := by
+    by_contra h; push Not at h; simp [vtxSegW, h.1, h.2] at hk
   rcases hm i hi with rfl | rfl <;> rcases hm j hj with rfl | rfl
   · exact Or.inl le_rfl
   · exact hab
@@ -515,35 +515,36 @@ variable {Q : Type*} [PartialOrder Q] [Fintype Q] [DecidableEq Q]
 
 /-- The **segment** from the vertex `a` to the vertex `b` of a comparable pair, parametrised by
 `[0, 1]` (clamped outside). -/
-noncomputable def seg {a b : Q} (hab : a ≤ b ∨ b ≤ a) (t : ℝ) : OrdReal Q :=
-  ofCoords (segW a b t) (segW_nonneg a b t) (sum_segW a b t) (segW_chain hab t)
+noncomputable def vtxSeg {a b : Q} (hab : a ≤ b ∨ b ≤ a) (t : ℝ) : OrdReal Q :=
+  ofCoords (vtxSegW a b t) (vtxSegW_nonneg a b t) (sum_vtxSegW a b t) (vtxSegW_chain hab t)
 
-lemma coords_seg {a b : Q} (hab : a ≤ b ∨ b ≤ a) (t : ℝ) :
-    coords (seg hab t) = segW a b t := coords_ofCoords _ _ _
+lemma coords_vtxSeg {a b : Q} (hab : a ≤ b ∨ b ≤ a) (t : ℝ) :
+    coords (vtxSeg hab t) = vtxSegW a b t := coords_ofCoords _ _ _
 
-lemma continuous_seg {a b : Q} (hab : a ≤ b ∨ b ≤ a) : Continuous (seg hab) := by
+lemma continuous_vtxSeg {a b : Q} (hab : a ≤ b ∨ b ≤ a) : Continuous (vtxSeg hab) := by
   refine continuous_ofCoords ?_ _ _ _
-  unfold segW
+  unfold vtxSegW
   have := continuous_clamp01
   refine continuous_pi fun i => ?_
   split_ifs <;> fun_prop
 
-lemma coords_seg_right {a b : Q} (hab : a ≤ b ∨ b ≤ a) (hne : a ≠ b) (t : ℝ) :
-    coords (seg hab t) b = clamp01 t := by
-  rw [coords_seg]; simp [segW, hne.symm]
+lemma coords_vtxSeg_right {a b : Q} (hab : a ≤ b ∨ b ≤ a) (hne : a ≠ b) (t : ℝ) :
+    coords (vtxSeg hab t) b = clamp01 t := by
+  rw [coords_vtxSeg]; simp [vtxSegW, hne.symm]
 
-lemma coords_seg_left {a b : Q} (hab : a ≤ b ∨ b ≤ a) (hne : a ≠ b) (t : ℝ) :
-    coords (seg hab t) a = 1 - clamp01 t := by
-  rw [coords_seg]; simp [segW, hne]
+lemma coords_vtxSeg_left {a b : Q} (hab : a ≤ b ∨ b ≤ a) (hne : a ≠ b) (t : ℝ) :
+    coords (vtxSeg hab t) a = 1 - clamp01 t := by
+  rw [coords_vtxSeg]; simp [vtxSegW, hne]
 
-lemma coords_seg_of_ne {a b : Q} (hab : a ≤ b ∨ b ≤ a) (t : ℝ) {i : Q} (ha : i ≠ a)
-    (hb : i ≠ b) : coords (seg hab t) i = 0 := by
-  rw [coords_seg]; simp [segW, ha, hb]
+lemma coords_vtxSeg_of_ne {a b : Q} (hab : a ≤ b ∨ b ≤ a) (t : ℝ) {i : Q} (ha : i ≠ a)
+    (hb : i ≠ b) : coords (vtxSeg hab t) i = 0 := by
+  rw [coords_vtxSeg]; simp [vtxSegW, ha, hb]
 
-lemma injOn_seg {a b : Q} (hab : a ≤ b ∨ b ≤ a) (hne : a ≠ b) : InjOn (seg hab) (Icc 0 1) := by
+lemma injOn_vtxSeg {a b : Q} (hab : a ≤ b ∨ b ≤ a) (hne : a ≠ b) :
+    InjOn (vtxSeg hab) (Icc 0 1) := by
   intro t ht t' ht' e
   have := congrArg (fun x => coords x b) e
-  simp only [coords_seg_right hab hne, clamp01_of_mem ht, clamp01_of_mem ht'] at this
+  simp only [coords_vtxSeg_right hab hne, clamp01_of_mem ht, clamp01_of_mem ht'] at this
   exact this
 
 /-- The **arc through `a`** from the vertex `b₁` to the vertex `b₂`, both comparable to `a`,
@@ -590,17 +591,17 @@ lemma injOn_arcThrough : InjOn (arcThrough h₁ h₂ hb) (Icc (-1) 1) := by
     clampPM_of_mem hu, clampPM_of_mem hu'] at e1 e2
   rw [← max_sub_max_neg u, ← max_sub_max_neg u', e1, e2]
 
-lemma coords_arcThrough_zero : coords (arcThrough h₁ h₂ hb 0) = segW a b₁ 0 := by
+lemma coords_arcThrough_zero : coords (arcThrough h₁ h₂ hb 0) = vtxSegW a b₁ 0 := by
   rw [coords_arcThrough]
   funext i
-  simp [arcW, segW, clampPM, clamp01]
+  simp [arcW, vtxSegW, clampPM, clamp01]
 
 end Arc
 
 /-- A point supported on `{a, b}` lies on the segment from `a` to `b`. -/
-lemma coords_eq_segW {x : OrdReal Q} {a b : Q} (hne : a ≠ b)
+lemma coords_eq_vtxSegW {x : OrdReal Q} {a b : Q} (hne : a ≠ b)
     (hsupp : ∀ i, i ≠ a → i ≠ b → coords x i = 0) :
-    coords x = segW a b (coords x b) := by
+    coords x = vtxSegW a b (coords x b) := by
   have hsum : coords x a + coords x b = 1 := by
     rw [← OrdReal.sum_coords x]
     exact (Finset.sum_eq_add a b hne (fun c _ hc => hsupp c hc.1 hc.2)
@@ -609,10 +610,10 @@ lemma coords_eq_segW {x : OrdReal Q} {a b : Q} (hne : a ≠ b)
   have hb1 := OrdReal.coords_le_one x b
   funext i
   by_cases hia : i = a
-  · subst hia; simp [segW, hne, clamp01_of_mem ⟨hb0, hb1⟩]; linarith
+  · subst hia; simp [vtxSegW, hne, clamp01_of_mem ⟨hb0, hb1⟩]; linarith
   by_cases hib : i = b
-  · subst hib; simp [segW, hia, clamp01_of_mem ⟨hb0, hb1⟩]
-  · simp [segW, hia, hib, hsupp i hia hib]
+  · subst hib; simp [vtxSegW, hia, clamp01_of_mem ⟨hb0, hb1⟩]
+  · simp [vtxSegW, hia, hib, hsupp i hia hib]
 
 end Paths
 
@@ -675,7 +676,7 @@ theorem not_lt_lt_of_homeomorph {a b c : Q} (hab : a < b) (hbc : b < c) : False 
   · apply coords_injective
     rw [hβ, coords_arcThrough_zero]
     funext i
-    simp [triW, segW, clamp01]
+    simp [triW, vtxSegW, clamp01]
   · rintro t ⟨ht0, ht1⟩ ⟨u, hu, e⟩
     have ea := congrArg (fun x => coords x a) e
     have ec := congrArg (fun x => coords x c) e
@@ -693,14 +694,14 @@ theorem not_three_neighbours_of_homeomorph {a b₁ b₂ b₃ : Q} (h₁ : a ≤ 
     (h₂ : a ≤ b₂ ∨ b₂ ≤ a) (h₃ : a ≤ b₃ ∨ b₃ ≤ a) (ha₁ : a ≠ b₁) (ha₂ : a ≠ b₂) (ha₃ : a ≠ b₃)
     (h12 : b₁ ≠ b₂) (h13 : b₁ ≠ b₃) (h23 : b₂ ≠ b₃) : False := by
   refine not_branch_of_homeomorph h (continuous_arcThrough h₁ h₂ h12)
-    (injOn_arcThrough h₁ h₂ h12 ha₁ ha₂) (continuous_seg h₃) ?_ ?_
+    (injOn_arcThrough h₁ h₂ h12 ha₁ ha₂) (continuous_vtxSeg h₃) ?_ ?_
   · apply coords_injective
-    rw [coords_seg, coords_arcThrough_zero]
+    rw [coords_vtxSeg, coords_arcThrough_zero]
     funext i
-    simp [segW, clamp01]
+    simp [vtxSegW, clamp01]
   · rintro t ⟨ht0, ht1⟩ ⟨u, hu, e⟩
     have e3 := congrArg (fun x => coords x b₃) e
-    simp only [coords_seg_right h₃ ha₃, clamp01_of_mem ⟨ht0.le, ht1.le⟩,
+    simp only [coords_vtxSeg_right h₃ ha₃, clamp01_of_mem ⟨ht0.le, ht1.le⟩,
       coords_arcThrough_of_ne h₁ h₂ h12 u ha₃.symm h13.symm h23.symm] at e3
     linarith
 
@@ -736,10 +737,10 @@ theorem exists_second_neighbour_of_homeomorph {a b : Q} (hab : a ≤ b ∨ b ≤
     ∃ c, a ≠ c ∧ c ≠ b ∧ (a ≤ c ∨ c ≤ a) := by
   by_contra hno
   push Not at hno
-  refine not_end_of_homeomorph h (continuous_seg hab) (injOn_seg hab hne) (isOpen_openStar a)
+  refine not_end_of_homeomorph h (continuous_vtxSeg hab) (injOn_vtxSeg hab hne) (isOpen_openStar a)
     ?_ ?_
-  · change 0 < coords (seg hab 0) a
-    rw [coords_seg_left hab hne]; simp [clamp01]
+  · change 0 < coords (vtxSeg hab 0) a
+    rw [coords_vtxSeg_left hab hne]; simp [clamp01]
   · intro x hx
     have hsupp (i : Q) (hia : i ≠ a) (hib : i ≠ b) : coords x i = 0 := by
       by_contra hi
@@ -751,7 +752,7 @@ theorem exists_second_neighbour_of_homeomorph {a b : Q} (hab : a ≤ b ∨ b ≤
     have hb0 := OrdReal.coords_nonneg x b
     have hb1 := OrdReal.coords_le_one x b
     refine ⟨coords x b, ⟨hb0, hb1⟩, coords_injective ?_⟩
-    rw [coords_seg, ← coords_eq_segW hne hsupp]
+    rw [coords_vtxSeg, ← coords_eq_vtxSegW hne hsupp]
 
 include h in
 /-- **The comparability graph of a poset circle is connected**: the cells spanned by a
@@ -879,28 +880,28 @@ section Knots
 /-- The **knots** `0 = t₀ < t₁ < ⋯ < t_k = 8` of the parametrisation of the square by a
 `k`-cycle: the first four are the corners `0, 2, 4, 6` of `squareLoop`, the others divide
 `[6, 8]` evenly. -/
-noncomputable def knot (k j : ℕ) : ℝ :=
+noncomputable def cycleKnot (k j : ℕ) : ℝ :=
   if j ≤ 3 then 2 * j else 6 + 2 * ((j : ℝ) - 3) / ((k : ℝ) - 3)
 
-lemma knot_zero (k : ℕ) : knot k 0 = 0 := by simp [knot]
+lemma cycleKnot_zero (k : ℕ) : cycleKnot k 0 = 0 := by simp [cycleKnot]
 
 variable {k : ℕ} (hk : 4 ≤ k)
 
 include hk in
-lemma knot_self : knot k k = 8 := by
+lemma cycleKnot_self : cycleKnot k k = 8 := by
   have hpos : (0 : ℝ) < k - 3 := by
     have : (4 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
-  rw [knot, ite_eq_right (by omega), mul_sub, show (2 : ℝ) * k - 2 * 3 = 2 * (k - 3) by ring,
+  rw [cycleKnot, ite_eq_right (by omega), mul_sub, show (2 : ℝ) * k - 2 * 3 = 2 * (k - 3) by ring,
     mul_div_assoc, div_self hpos.ne']
   norm_num
 
 include hk in
-lemma knot_lt_succ (j : ℕ) : knot k j < knot k (j + 1) := by
+lemma cycleKnot_lt_succ (j : ℕ) : cycleKnot k j < cycleKnot k (j + 1) := by
   have hpos : (0 : ℝ) < k - 3 := by
     have : (4 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
-  unfold knot
+  unfold cycleKnot
   by_cases h1 : j + 1 ≤ 3
   · rw [ite_eq_left (by omega), ite_eq_left h1]; push_cast; linarith
   by_cases h2 : j ≤ 3
@@ -915,22 +916,23 @@ lemma knot_lt_succ (j : ℕ) : knot k j < knot k (j + 1) := by
     push_cast; linarith
 
 include hk in
-lemma knot_strictMono : StrictMono (knot k) := strictMono_nat_of_lt_succ (knot_lt_succ hk)
+lemma cycleKnot_strictMono : StrictMono (cycleKnot k) :=
+  strictMono_nat_of_lt_succ (cycleKnot_lt_succ hk)
 
 include hk in
-lemma exists_squareInterval_knot {j : ℕ} (hj : j < k) :
-    ∃ m, knot k j ∈ squareInterval m ∧ knot k (j + 1) ∈ squareInterval m := by
+lemma exists_squareInterval_cycleKnot {j : ℕ} (hj : j < k) :
+    ∃ m, cycleKnot k j ∈ squareInterval m ∧ cycleKnot k (j + 1) ∈ squareInterval m := by
   by_cases h3 : j ≤ 2
   · interval_cases j
-    · exact ⟨0, by simp [knot, squareInterval], by norm_num [knot, squareInterval]⟩
-    · exact ⟨1, by norm_num [knot, squareInterval], by norm_num [knot, squareInterval]⟩
-    · exact ⟨2, by norm_num [knot, squareInterval], by norm_num [knot, squareInterval]⟩
-  · have h6 : knot k 3 = 6 := by norm_num [knot]
-    have hm := (knot_strictMono hk).monotone
+    · exact ⟨0, by simp [cycleKnot, squareInterval], by norm_num [cycleKnot, squareInterval]⟩
+    · exact ⟨1, by norm_num [cycleKnot, squareInterval], by norm_num [cycleKnot, squareInterval]⟩
+    · exact ⟨2, by norm_num [cycleKnot, squareInterval], by norm_num [cycleKnot, squareInterval]⟩
+  · have h6 : cycleKnot k 3 = 6 := by norm_num [cycleKnot]
+    have hm := (cycleKnot_strictMono hk).monotone
     have e3 : squareInterval 3 = Icc 6 8 := rfl
     refine ⟨3, ?_, ?_⟩ <;> rw [e3]
-    · exact ⟨h6 ▸ hm (by omega), (hm (by omega : j ≤ k)).trans (knot_self hk).le⟩
-    · exact ⟨h6 ▸ hm (by omega), (hm (by omega : j + 1 ≤ k)).trans (knot_self hk).le⟩
+    · exact ⟨h6 ▸ hm (by omega), (hm (by omega : j ≤ k)).trans (cycleKnot_self hk).le⟩
+    · exact ⟨h6 ▸ hm (by omega), (hm (by omega : j + 1 ≤ k)).trans (cycleKnot_self hk).le⟩
 
 lemma squareLoop_lineMap {m : Fin 4} {a b : ℝ} (ha : a ∈ squareInterval m)
     (hb : b ∈ squareInterval m) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
@@ -942,66 +944,67 @@ lemma squareLoop_lineMap {m : Fin 4} {a b : ℝ} (ha : a ∈ squareInterval m)
   exact (squarePiece m).toAffineMap.apply_lineMap a b s
 
 /-- The parameter of the point at fraction `s` of the `i`th edge. -/
-noncomputable def knotParam (k i : ℕ) (s : ℝ) : ℝ := (1 - s) * knot k i + s * knot k (i + 1)
+noncomputable def cycleKnotParam (k i : ℕ) (s : ℝ) : ℝ :=
+  (1 - s) * cycleKnot k i + s * cycleKnot k (i + 1)
 
 include hk in
-lemma knotParam_mem (i : ℕ) {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) :
-    knot k i ≤ knotParam k i s ∧ knotParam k i s < knot k (i + 1) := by
-  have := knot_lt_succ hk i
-  unfold knotParam
+lemma cycleKnotParam_mem (i : ℕ) {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) :
+    cycleKnot k i ≤ cycleKnotParam k i s ∧ cycleKnotParam k i s < cycleKnot k (i + 1) := by
+  have := cycleKnot_lt_succ hk i
+  unfold cycleKnotParam
   constructor <;> nlinarith [hs.1, hs.2]
 
 include hk in
-lemma knotParam_mem_Ico {i : ℕ} (hi : i < k) {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) :
-    knotParam k i s ∈ Ico (0 : ℝ) 8 := by
-  obtain ⟨h1, h2⟩ := knotParam_mem hk i hs
-  have hm := (knot_strictMono hk).monotone
-  refine ⟨(knot_zero k).symm.le.trans ((hm (Nat.zero_le i)).trans h1), h2.trans_le ?_⟩
-  exact (hm (by omega : i + 1 ≤ k)).trans (knot_self hk).le
+lemma cycleKnotParam_mem_Ico {i : ℕ} (hi : i < k) {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) :
+    cycleKnotParam k i s ∈ Ico (0 : ℝ) 8 := by
+  obtain ⟨h1, h2⟩ := cycleKnotParam_mem hk i hs
+  have hm := (cycleKnot_strictMono hk).monotone
+  refine ⟨(cycleKnot_zero k).symm.le.trans ((hm (Nat.zero_le i)).trans h1), h2.trans_le ?_⟩
+  exact (hm (by omega : i + 1 ≤ k)).trans (cycleKnot_self hk).le
 
 include hk in
-lemma knotParam_injective {i i' : ℕ} {s s' : ℝ}
+lemma cycleKnotParam_injective {i i' : ℕ} {s s' : ℝ}
     (hs : s ∈ Ico (0 : ℝ) 1) (hs' : s' ∈ Ico (0 : ℝ) 1)
-    (e : knotParam k i s = knotParam k i' s') : i = i' ∧ s = s' := by
-  have hsm := knot_strictMono hk
+    (e : cycleKnotParam k i s = cycleKnotParam k i' s') : i = i' ∧ s = s' := by
+  have hsm := cycleKnot_strictMono hk
   have hii : i = i' := by
     by_contra hne
-    obtain ⟨a1, a2⟩ := knotParam_mem hk i hs
-    obtain ⟨b1, b2⟩ := knotParam_mem hk i' hs'
+    obtain ⟨a1, a2⟩ := cycleKnotParam_mem hk i hs
+    obtain ⟨b1, b2⟩ := cycleKnotParam_mem hk i' hs'
     rcases lt_or_gt_of_ne hne with hlt | hlt
     · have := hsm.monotone (show i + 1 ≤ i' by omega); linarith
     · have := hsm.monotone (show i' + 1 ≤ i by omega); linarith
   subst hii
   refine ⟨rfl, ?_⟩
-  have := knot_lt_succ hk i
-  unfold knotParam at e
-  have : (s - s') * (knot k (i + 1) - knot k i) = 0 := by linear_combination e
+  have := cycleKnot_lt_succ hk i
+  unfold cycleKnotParam at e
+  have : (s - s') * (cycleKnot k (i + 1) - cycleKnot k i) = 0 := by linear_combination e
   rcases mul_eq_zero.1 this with h | h
   · linarith
   · linarith
 
 include hk in
-lemma exists_knotParam_eq {u : ℝ} (hu : u ∈ Ico (0 : ℝ) 8) :
-    ∃ i < k, ∃ s ∈ Ico (0 : ℝ) 1, knotParam k i s = u := by
+lemma exists_cycleKnotParam_eq {u : ℝ} (hu : u ∈ Ico (0 : ℝ) 8) :
+    ∃ i < k, ∃ s ∈ Ico (0 : ℝ) 1, cycleKnotParam k i s = u := by
   classical
-  have hex : ∃ j, u < knot k (j + 1) := ⟨k - 1, by
-    rw [show k - 1 + 1 = k by omega, knot_self hk]; exact hu.2⟩
+  have hex : ∃ j, u < cycleKnot k (j + 1) := ⟨k - 1, by
+    rw [show k - 1 + 1 = k by omega, cycleKnot_self hk]; exact hu.2⟩
   set i := Nat.find hex
-  have hi1 : u < knot k (i + 1) := Nat.find_spec hex
+  have hi1 : u < cycleKnot k (i + 1) := Nat.find_spec hex
   have hik : i < k := by
-    have := Nat.find_min' hex (show u < knot k (k - 1 + 1) by
-      rw [show k - 1 + 1 = k by omega, knot_self hk]; exact hu.2)
+    have := Nat.find_min' hex (show u < cycleKnot k (k - 1 + 1) by
+      rw [show k - 1 + 1 = k by omega, cycleKnot_self hk]; exact hu.2)
     omega
-  have hi0 : knot k i ≤ u := by
+  have hi0 : cycleKnot k i ≤ u := by
     rcases Nat.eq_zero_or_pos i with h0 | hpos
-    · rw [h0, knot_zero]; exact hu.1
+    · rw [h0, cycleKnot_zero]; exact hu.1
     · have := Nat.find_min hex (show i - 1 < i by omega)
       rw [show i - 1 + 1 = i by omega] at this
       exact not_lt.1 this
-  have hd := knot_lt_succ hk i
-  refine ⟨i, hik, (u - knot k i) / (knot k (i + 1) - knot k i),
+  have hd := cycleKnot_lt_succ hk i
+  refine ⟨i, hik, (u - cycleKnot k i) / (cycleKnot k (i + 1) - cycleKnot k i),
     ⟨div_nonneg (by linarith) (by linarith), (div_lt_one (by linarith)).2 (by linarith)⟩, ?_⟩
-  unfold knotParam
+  unfold cycleKnotParam
   field_simp
   ring
 
@@ -1040,46 +1043,47 @@ lemma IsCycleEnum.succ_ne {i : ℕ} (hi : i < k) : v i ≠ v (i + 1) := by
 
 variable [Fintype P] [DecidableEq P]
 
-/-- The linear map sending the vertex `v i` to the knot `squareLoop (knot k i)`. -/
+/-- The linear map sending the vertex `v i` to the cycleKnot `squareLoop (cycleKnot k i)`. -/
 noncomputable def cycleMap (k : ℕ) (v : ℕ → P) : (P → ℝ) →L[ℝ] (Fin 2 → ℝ) :=
-  ∑ i ∈ Finset.range k, (ContinuousLinearMap.proj (v i)).smulRight (squareLoop (knot k i))
+  ∑ i ∈ Finset.range k, (ContinuousLinearMap.proj (v i)).smulRight (squareLoop (cycleKnot k i))
 
 omit [PartialOrder P] [Fintype P] [DecidableEq P] in
 lemma cycleMap_apply (c : P → ℝ) :
-    cycleMap k v c = ∑ i ∈ Finset.range k, c (v i) • squareLoop (knot k i) := by
+    cycleMap k v c = ∑ i ∈ Finset.range k, c (v i) • squareLoop (cycleKnot k i) := by
   simp [cycleMap]
 
 omit [Fintype P] in
 include hv in
 lemma cycleMap_sum_ite {j : ℕ} (hj : j ≤ k) (x : ℝ) :
-    ∑ i ∈ Finset.range k, (if v i = v j then x else 0) • squareLoop (knot k i) =
-      x • squareLoop (knot k j) := by
+    ∑ i ∈ Finset.range k, (if v i = v j then x else 0) • squareLoop (cycleKnot k i) =
+      x • squareLoop (cycleKnot k j) := by
   have hk := hv.four_le
   have key {j : ℕ} (hj : j < k) :
-      ∑ i ∈ Finset.range k, (if v i = v j then x else 0) • squareLoop (knot k i) =
-        x • squareLoop (knot k j) := by
+      ∑ i ∈ Finset.range k, (if v i = v j then x else 0) • squareLoop (cycleKnot k i) =
+        x • squareLoop (cycleKnot k j) := by
     rw [Finset.sum_eq_single j (fun i hi hij => by
       rw [ite_eq_right fun e => hij (hv.inj i (Finset.mem_range.1 hi) j hj e), zero_smul])
       (fun h => (h (Finset.mem_range.2 hj)).elim), ite_eq_left rfl]
   rcases hj.lt_or_eq with hj | rfl
   · exact key hj
-  · rw [hv.last, key (by omega), knot_zero, knot_self hk, squareLoop_zero, squareLoop_eight]
+  · rw [hv.last, key (by omega), cycleKnot_zero, cycleKnot_self hk, squareLoop_zero,
+      squareLoop_eight]
 
 /-- The point at fraction `s` of the `i`th edge. -/
-noncomputable def IsCycleEnum.pt {i : ℕ} (hi : i < k) (s : ℝ) : OrdReal P := seg (hv.comp i hi) s
+noncomputable def IsCycleEnum.pt {i : ℕ} (hi : i < k) (s : ℝ) : OrdReal P := vtxSeg (hv.comp i hi) s
 
 include hv in
 lemma IsCycleEnum.cycleMap_pt {i : ℕ} (hi : i < k) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
-    cycleMap k v (coords (hv.pt hi s)) = squareLoop (knotParam k i s) := by
+    cycleMap k v (coords (hv.pt hi s)) = squareLoop (cycleKnotParam k i s) := by
   have hk := hv.four_le
   have hne := hv.succ_ne hi
-  rw [IsCycleEnum.pt, coords_seg, cycleMap_apply]
-  simp only [segW, clamp01_of_mem hs, add_smul, Finset.sum_add_distrib]
+  rw [IsCycleEnum.pt, coords_vtxSeg, cycleMap_apply]
+  simp only [vtxSegW, clamp01_of_mem hs, add_smul, Finset.sum_add_distrib]
   rw [cycleMap_sum_ite hv hi.le, cycleMap_sum_ite hv (by omega : i + 1 ≤ k)]
-  obtain ⟨m, hm1, hm2⟩ := exists_squareInterval_knot hk hi
+  obtain ⟨m, hm1, hm2⟩ := exists_squareInterval_cycleKnot hk hi
   have := squareLoop_lineMap hm1 hm2 hs
   rw [AffineMap.lineMap_apply_module, AffineMap.lineMap_apply_module] at this
-  rw [knotParam, ← smul_eq_mul, ← smul_eq_mul, this]
+  rw [cycleKnotParam, ← smul_eq_mul, ← smul_eq_mul, this]
 
 include hv in
 lemma IsCycleEnum.pt_mem_spanned {i : ℕ} (hi : i < k) (s : ℝ) : hv.pt hi s ∈ spanned S := by
@@ -1088,7 +1092,7 @@ lemma IsCycleEnum.pt_mem_spanned {i : ℕ} (hi : i < k) (s : ℝ) : hv.pt hi s �
   by_contra hpS
   have h1 : p ≠ v i := fun e => hpS (e ▸ hv.mem i)
   have h2 : p ≠ v (i + 1) := fun e => hpS (e ▸ hv.mem (i + 1))
-  exact hp' (coords_seg_of_ne _ s h1 h2)
+  exact hp' (coords_vtxSeg_of_ne _ s h1 h2)
 
 open OrdReal in
 include hv in
@@ -1132,7 +1136,7 @@ lemma IsCycleEnum.exists_eq_pt {x : OrdReal P} (hx : x ∈ spanned S) :
         · exact Or.inr (h.trans e2.symm)
         · exact Or.inl (h.trans e1.symm)
   have hne := hv.succ_ne hi
-  have hc := coords_eq_segW (x := x) hne fun r h1 h2 =>
+  have hc := coords_eq_vtxSegW (x := x) hne fun r h1 h2 =>
     Finsupp.notMem_support_iff.1 fun hr => (hsub r hr).elim h1 h2
   set s := coords x (v (i + 1))
   have hs0 : 0 ≤ s := coords_nonneg x _
@@ -1140,33 +1144,33 @@ lemma IsCycleEnum.exists_eq_pt {x : OrdReal P} (hx : x ∈ spanned S) :
   have hvi' : 0 < coords x (v i) :=
     lt_of_le_of_ne (coords_nonneg x _) (Ne.symm (Finsupp.mem_support_iff.1 hvi))
   have hcv : coords x (v i) = 1 - s := by
-    rw [congrFun hc (v i)]; simp [segW, clamp01_of_mem ⟨hs0, hs1⟩, hne]
+    rw [congrFun hc (v i)]; simp [vtxSegW, clamp01_of_mem ⟨hs0, hs1⟩, hne]
   refine ⟨i, hi, s, ⟨hs0, by linarith⟩, coords_injective ?_⟩
-  rw [IsCycleEnum.pt, coords_seg, hc]
+  rw [IsCycleEnum.pt, coords_vtxSeg, hc]
 
 include hv in
 /-- **A cyclic enumeration spans a standard PL circle**: the linear map `cycleMap` sending `v i`
-to the `i`th knot of `squareLoop` is a PL bijection of `spanned S` onto the boundary of the
+to the `i`th cycleKnot of `squareLoop` is a PL bijection of `spanned S` onto the boundary of the
 square. -/
 theorem IsCycleEnum.standardSpherePair : StandardSpherePair (spanned S) ∅ 2 0 := by
   have hk := hv.four_le
   set Λ := cycleMap k v
   have hpar (x : OrdReal P) (hx : x ∈ spanned S) :
       ∃ i, ∃ hi : i < k, ∃ s ∈ Ico (0 : ℝ) 1,
-        x = hv.pt hi s ∧ Λ (coords x) = squareLoop (knotParam k i s) := by
+        x = hv.pt hi s ∧ Λ (coords x) = squareLoop (cycleKnotParam k i s) := by
     obtain ⟨i, hi, s, hs, rfl⟩ := hv.exists_eq_pt hx
     exact ⟨i, hi, s, hs, rfl, hv.cycleMap_pt hi ⟨hs.1, hs.2.le⟩⟩
   have hS (x : OrdReal P) (hx : x ∈ spanned S) : Λ (coords x) ∈ diskBoundary 2 := by
     obtain ⟨i, hi, s, hs, -, e⟩ := hpar x hx
     rw [e]
-    exact mapsTo_squareLoop (Ico_subset_Icc_self (knotParam_mem_Ico hk hi hs))
+    exact mapsTo_squareLoop (Ico_subset_Icc_self (cycleKnotParam_mem_Ico hk hi hs))
   have hinj (x : OrdReal P) (hx : x ∈ spanned S) (x' : OrdReal P) (hx' : x' ∈ spanned S)
       (e : Λ (coords x) = Λ (coords x')) : x = x' := by
     obtain ⟨i, hi, s, hs, rfl, e1⟩ := hpar x hx
     obtain ⟨i', hi', s', hs', rfl, e2⟩ := hpar x' hx'
     rw [e1, e2] at e
-    obtain ⟨rfl, rfl⟩ := knotParam_injective hk hs hs'
-      (injOn_squareLoop (knotParam_mem_Ico hk hi hs) (knotParam_mem_Ico hk hi' hs') e)
+    obtain ⟨rfl, rfl⟩ := cycleKnotParam_injective hk hs hs'
+      (injOn_squareLoop (cycleKnotParam_mem_Ico hk hi hs) (cycleKnotParam_mem_Ico hk hi' hs') e)
     rfl
   have hsurj (q : Fin 2 → ℝ) (hq : q ∈ diskBoundary 2) :
       ∃ x ∈ spanned S, Λ (coords x) = q := by
@@ -1176,7 +1180,7 @@ theorem IsCycleEnum.standardSpherePair : StandardSpherePair (spanned S) ∅ 2 0 
       rcases hu.2.lt_or_eq with h | h
       · exact ⟨u, ⟨hu.1, h⟩, rfl⟩
       · exact ⟨0, ⟨le_rfl, by norm_num⟩, by rw [h, squareLoop_zero, squareLoop_eight]⟩
-    obtain ⟨i, hi, s, hs, rfl⟩ := exists_knotParam_eq hk hu'
+    obtain ⟨i, hi, s, hs, rfl⟩ := exists_cycleKnotParam_eq hk hu'
     exact ⟨hv.pt hi s, hv.pt_mem_spanned hi s, (hv.cycleMap_pt hi ⟨hs.1, hs.2.le⟩).trans e⟩
   have hnorm (x : OrdReal P) (hx : x ∈ spanned S) : ‖Λ (coords x)‖ = 1 :=
     mem_sphere_zero_iff_norm.1 (hS x hx)
