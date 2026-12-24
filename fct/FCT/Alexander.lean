@@ -70,6 +70,8 @@ public import FCT.Alexander.RimCap
 public import FCT.Alexander.RimDisk
 public import FCT.Alexander.PetalTouch
 public import FCT.Alexander.PetalTouchTests
+public import FCT.Alexander.PetalNest
+public import FCT.Alexander.PetalNestTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -476,6 +478,15 @@ So far:
   `exists_coneDiskFillingAt_of_saddleConeReduction`). By a linear squash this is Alexander's
   theorem for all PL spheres, so the cone caps need more structure before `ConeCapPetalFreeAt` is
   a local statement.
+* `FCT.Alexander.PetalNest`: **the blocked pieces split into flat moves and nested petals**.
+  If every flat cap at the level of `p` contains `p`, an innermost circle of the slice missing
+  `p` is free, since a flat level cap inside its disk would contain `p`
+  (`exists_free_or_innermost_petal`, `IsPreconnected.subset_of_level_disk`). So an induction on
+  the number of flat level caps reduces `PetalThinBlockedAt` to moving the flat level caps that
+  miss `p` off the level (`FlatCapMoveAt`) and to the innermost petals whose disks contain flat
+  caps through `p` (`PetalNestedAt`): `petalThinBlockedAt_of_flatMove_of_nested`,
+  `AlexanderSaddleNestReduction`, `ballFilling_three_of_saddleNestReduction`. Tests in
+  `FCT.Alexander.PetalNestTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
