@@ -31,8 +31,7 @@ The extraction goes through a parameter interval.
   `IsPLOn.isPiecewiseAffineOn_of_isCompact_of_finiteDimensional`), and the loop lemma applies.
 
 References: the planar PL Schoenflies theorem is classical (E. E. Moise, *Geometric Topology in
-Dimensions 2 and 3*, Springer (1977), §3; C. P. Rourke and B. J. Sanderson, *Introduction to
-Piecewise-Linear Topology*, Springer (1972), Chapter 3).
+Dimensions 2 and 3*, Springer (1977), the Schönflies theorem for polygons in `ℝ²`).
 
 Only Mathlib and `TauCeti` are imported (with the siblings `FCT.Alexander.Meisters` and
 `FCT.Alexander.Prism`).
