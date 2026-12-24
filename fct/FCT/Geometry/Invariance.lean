@@ -83,10 +83,11 @@ theorem exists_coarseningExtends : {n : ℕ} → {F F' : PartOrd.{u}} → {T : S
     obtain ⟨Fa, ⟨-, hi, hr, hA⟩, hEP⟩ := exists_coarseningExtends ha
     have hc : ∀ x, (c.fib x).IsEPC := fun x => ⟨hcc x, hce x⟩
     let pl := c.pull T.completion.retr S.completion.retr Fa hr
-    have hpl := c.pull_fib_isEPC hc T.completion.retr S.completion.retr Fa hr
+    have hpe := c.pull_fib_isEPC hc T.completion.retr S.completion.retr Fa hr
+    have hpl : ∀ x, (pl.fib x).IsEndSurj := fun x => (hpe x).isEndSurj
     have hEP' : (snoc T p).completion.tower.IsEPCoarsening (snoc S p').completion.tower
         (pl.cplFun hpl) :=
-      ⟨Fa, hEP, pl.cpl hpl, rfl, pl.cpl_isCoarsening hpl, fun x => (pl.cpl_fib_isEPC hpl x).2⟩
+      ⟨Fa, hEP, pl.cpl hpl, rfl, pl.cpl_isCoarsening hpe, fun x => (pl.cpl_fib_isEPC hpe x).2⟩
     refine ⟨pl.cplFun hpl, ⟨hEP'.isCoarsening, fun x => ?_, fun z => ?_, ?_⟩, hEP'⟩
     · change pl.cplFun hpl ((p.pullback _).cplIncl _) = (p'.pullback _).cplIncl _
       rw [pl.cplFun_cplIncl hpl]
