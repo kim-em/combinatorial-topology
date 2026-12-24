@@ -1,6 +1,7 @@
 module
 
 public import FCT.ManifoldDiagram.CornerNormal
+public import FCT.ManifoldDiagram.ClosedStarMesh
 
 /-!
 # The corner model `𝕀^σ × cone` is compact combinatorially conical
@@ -26,6 +27,29 @@ detected by dimension signatures and the cone point by its label.
   `𝕀^{m+1}`, the stratified entrance path truss of `𝕀^σ × N₀`, for any stratification with the
   strata of the cone on the last `m + 1` coordinates, is compact combinatorially conical at every
   point whose cone coordinates vanish and whose half-open corner coordinates are at the closed ends.
+* `NMesh.mem_cornerSuppIter_cubes`, `mem_cornerCubeSupp_iff`: the supports of `𝕀^σ × 𝕀^{m+1}` and
+  of `𝕀^σ` are corner cubes; `NMesh.refines_cornerMeshIter`: `𝕀^σ × N₀` refines every
+  stratification pulled back from one refined by `N₀`.
+* `LSTower.isCornerCone_of_zero`, `isCompactCombConicalAt_of_zero`, `IsCornerCellUnit`,
+  **`isCompactCombConicalAt_cornerUnit`**: corner trusses over a point are compact combinatorially
+  conical at their corner cells; `NMesh.dimSig_cellOf_cornerCubeMesh`,
+  **`isCompactCombConicalAt_cornerCubeModel`**: the pure corner model, on meshes.
+* **`NMesh.isCompactCombConicalAt_model`** (with `_pos`, `_zero`): MD Lemma 2.3.1 in the compact
+  case in the form used by Thm. 2.3.8 (the compact analogue of `coneCrit_model`).  For a tame link,
+  in every bundle mesh refining the model `𝕀^σ × cone(g)` on the corner cube, the stratified
+  entrance path truss is compact combinatorially conical at every corner cone point (cone
+  coordinates zero, half-open corner coordinates at the closed ends).  By mesh independence the
+  mesh may be taken to be `𝕀^σ × N₀`, or the corner cube mesh if the cone is a point.
+  `isEntrAntisymm_cornerConeLabel`: the model is posetal if the link is.
+* **`NMesh.CompactTameFramedConicalAt`**: compact framed conicality at a corner point with a tame
+  posetal link, whose neighbourhood descends to refining bundle meshes with a cell-tracking lower
+  embedding of entrance path trusses (the compact analogue of `TameFramedConicalAt`).
+* **`NMesh.IsClosedNormalizedOf.isCompactCombMDiag_of_compactTame`**: MD Thm. 2.3.8, framed ⇒
+  combinatorial, for compact tame neighbourhoods; **`isCompactCombMDiag_iff_of_compactTame`**:
+  the iff `N.IsCompactCombMDiag ↔ ∀ z, CompactFramedConicalAt Z f z`, given that compact framed
+  conical points are compact tame framed conical (the compact form of MD Rmk. 2.1.9).
+* `NMesh.compactTameFramedConicalAt_model`: the model is compact tame framed conical at its corner
+  cone points, so the tame notion is not vacuous.
 -/
 
 @[expose] public section
@@ -411,6 +435,490 @@ theorem isCompactCombConicalAt_cornerModel (hg : IsConeStrat g)
     change ((ETrsGen N₀ hM₀).toLS L).IsCompactCombConicalAt u
     rw [hue]
     exact isCompactCombConicalAt_cone hg N₀ hO hR₀ (τ w) hτ0
+end NMesh
+
+end FCT.Mesh
+
+namespace FCT.Mesh
+
+namespace NMesh
+
+open MeshTower
+
+/-- The corner type of `𝕀^σ × 𝕀^{m+1}` at a coordinate: `σ` on the first `k`, open above. -/
+def cornerAt {k : ℕ} (σ : Fin k → Corner) (i : ℕ) : Corner :=
+  if h : i < k then σ ⟨i, h⟩ else .mid
+
+lemma cornerAt_zero {k : ℕ} (σ : Fin (k + 1) → Corner) : cornerAt σ 0 = σ 0 := by
+  simp [cornerAt]
+
+lemma cornerAt_succ {k : ℕ} (σ : Fin (k + 1) → Corner) (i : ℕ) :
+    cornerAt σ (i + 1) = cornerAt (Fin.tail σ) i := by
+  by_cases h : i < k
+  · simp [cornerAt, h, Fin.tail]
+  · simp [cornerAt, h]
+
+variable {m : ℕ}
+
+/-- **The stages of `𝕀^σ × 𝕀^{m+1}` are corner cubes.** -/
+theorem mem_cornerSuppIter_cubes : (k : ℕ) → (σ : Fin k → Corner) →
+    ∀ (j : Fin (m + k + 1 + 1)) (v : Fin j → ℝ),
+      v ∈ cornerSuppIter (cubes (m + 1)) k σ j ↔ ∀ i : Fin j, v i ∈ (cornerAt σ i).interval
+  | 0, σ, j, v => by
+    change v ∈ openCube j ↔ _
+    simp only [cornerAt, Nat.not_lt_zero, ↓reduceDIte]
+    rfl
+  | k + 1, σ, j, v => by
+    refine Fin.cases (motive := fun j : Fin (m + (k + 1) + 1 + 1) => ∀ v : Fin j → ℝ,
+      v ∈ cornerSuppIter (cubes (m + 1)) (k + 1) σ j ↔ ∀ i : Fin j, v i ∈ (cornerAt σ i).interval)
+      ?_ (fun j v => ?_) j v
+    · intro v
+      exact ⟨fun _ i => i.elim0, fun _ => mem_univ _⟩
+    · refine (mem_cornerSuppCons_succ (σ 0) j v).trans ?_
+      rw [mem_cornerSuppIter_cubes k (Fin.tail σ) j (Fin.tail v)]
+      change _ ↔ ∀ i : Fin (j + 1), v i ∈ (cornerAt σ i).interval
+      rw [Fin.forall_fin_succ]
+      simp only [Fin.val_zero, cornerAt_zero, Fin.val_succ, cornerAt_succ]
+      rfl
+
+/-- **`𝕀^σ × N₀` refines every stratification of its supports pulled back from a stratification
+refined by `N₀`.** -/
+theorem refines_cornerMeshIter {N₀ : NMesh (m + 1)} (hB₀ : N₀.IsBundleTower)
+    (hL₀ : N₀.HasSingularLimits) {Y : ∀ j : Fin (m + 1 + 1), Set (Fin j → ℝ)} {I₀ : Type*}
+    {f₀ : Y (Fin.last (m + 1)) → I₀} (hR₀ : N₀.Refines Y f₀) (k : ℕ) (σ : Fin k → Corner)
+    {W : ∀ j : Fin (m + k + 1 + 1), Set (Fin j → ℝ)}
+    (hW : ∀ j v, v ∈ cornerSuppIter Y k σ j ↔ v ∈ W j) {I : Type*}
+    (f : W (Fin.last (m + k + 1)) → I)
+    (hf : ∀ w w' : W (Fin.last (m + k + 1)),
+      f₀ (cornerTailIter k σ ⟨w.1, (hW _ _).2 w.2⟩) =
+        f₀ (cornerTailIter k σ ⟨w'.1, (hW _ _).2 w'.2⟩) → f w = f w') :
+    (cornerMeshIter N₀ k σ).Refines W f where
+  supp j v := (mem_cornerMeshIter_iff hR₀.supp k σ j v).trans (hW j v)
+  le := by
+    have hM₀ : N₀.HasEntrBundles := hasEntrBundles_of_isBundleTower N₀ hB₀ hL₀
+    have hP := hasEntrBundles_cornerMeshIter hB₀ hL₀ k σ
+    set P := cornerMeshIter N₀ k σ
+    have hWσ := mem_cornerMeshIter_iff hR₀.supp k σ
+    have hsupp : ∀ (j : Fin (m + k + 1 + 1)) (v : Fin j → ℝ), P.Mem j ((), v) ↔ v ∈ W j :=
+      fun j v => (hWσ j v).trans (hW j v)
+    have hsym : ∀ w : W (Fin.last (m + k + 1)), (P.zHomeo hsupp).symm w =
+        (P.zHomeo hWσ).symm ⟨w.1, (hW _ _).2 w.2⟩ := fun w => by
+      apply (P.zHomeo hWσ).injective
+      rw [Homeomorph.apply_symm_apply]
+      exact Subtype.ext (congrArg Prod.snd (topFlat_zHomeo_symm (N := P) hsupp w))
+    have key : ∀ w : W (Fin.last (m + k + 1)), f₀ (cornerTailIter k σ ⟨w.1, (hW _ _).2 w.2⟩) =
+        f₀ (N₀.zHomeo hR₀.supp (cornerTop k σ ((P.zHomeo hsupp).symm w))) := fun w => by
+      rw [hsym, zHomeo_cornerTop]
+    rintro x y (h | h)
+    · subst h; rfl
+    · apply hf
+      rw [key, key]
+      apply hR₀.strat
+      have hxy : P.topStrat ((P.zHomeo hsupp).symm x) = P.topStrat ((P.zHomeo hsupp).symm y) := by
+        refine (rel_topFlat P _ _).1 ?_
+        rw [topFlat_zHomeo_symm, topFlat_zHomeo_symm]
+        exact h
+      have hc : cellOf P hP ((P.zHomeo hsupp).symm x) = cellOf P hP ((P.zHomeo hsupp).symm y) :=
+        congrArg (topIso P hP).symm (Subtype.ext hxy)
+      have hc' := congrArg (cornerCellMap hB₀ hL₀ k σ) hc
+      rw [cornerCellMap_cellOf, cornerCellMap_cellOf] at hc'
+      exact congrArg Subtype.val ((topIso N₀ hM₀).symm.injective hc')
+
+/-- **The corner model is compact combinatorially conical at its corner cone points, in every
+refining bundle mesh** (MD arXiv:2208.13758, Lemma 2.3.1 (1) and (2), compact case, as used in
+Thm. 2.3.8; the compact analogue of `coneCrit_model`): if the link is tame (the open cone on `g`
+has an open refining mesh), then in every bundle mesh refining the model `𝕀^σ × cone(g)` on the
+corner cube, `σ` open above `k`, the stratified entrance path truss is compact combinatorially
+conical at every point of `𝕀^σ × 0` whose half-open corner coordinates are at the closed ends.
+Here the cone has positive dimension `m`; `isCompactCombConicalAt_model` covers all `m`.  By mesh
+independence the mesh may be taken to be
+`𝕀^σ × N₀` (`isCompactCombConicalAt_cornerModel`). -/
+theorem isCompactCombConicalAt_model_pos {n k m : ℕ} (h : k + m = n) (hm : 0 < m)
+    (σ : Fin n → Corner) (hσ : ∀ j : Fin n, k ≤ j.val → σ j = .mid) {J : Type}
+    {g : (Fin m → ℝ) → Option J} (hg : IsConeStrat g)
+    [Fact (IsEntrAntisymm (cornerConeLabel (σ := σ) k m h g))]
+    (hl : ∃ N₀ : NMesh m, N₀.IsOpenTower ∧
+      ∃ (_ : IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1)),
+        N₀.Refines (cubes m) (fun v => g v.1))
+    (P : NMesh n) (hPB : P.IsBundleTower) (hP : P.HasEntrBundles)
+    (hR : P.Refines (fun j => cornerCube (Corner.restr σ j)) (cornerConeLabel k m h g))
+    (p : cornerCube (Corner.restr σ (Fin.last n))) (hp0 : ∀ j : Fin n, k ≤ j.val → p.1 j = 0)
+    (hpc : ∀ j : Fin n, σ j ≠ .mid → p.1 j ∉ Ioo (-1 : ℝ) 1) :
+    (P.strTruss hP hR).IsCompactCombConicalAt (cellOf P hP ((P.zHomeo hR.supp).symm p)) := by
+  obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+  obtain rfl : n = m + k + 1 := by omega
+  obtain ⟨N₀, hO, hanti, hR₀⟩ := hl
+  have : Fact (IsEntrAntisymm (fun v : cubes (m + 1) (Fin.last (m + 1)) => g v.1)) := ⟨hanti⟩
+  have hB₀ := hO.isBundleTower
+  have hL₀ := hasSingularLimits_of_isOpenTower N₀ hO
+  set σk : Fin k → Corner := fun i => σ ⟨i, by omega⟩
+  have hca : ∀ (i : ℕ) (hi : i < m + k + 1), cornerAt σk i = σ ⟨i, hi⟩ := by
+    intro i hi
+    by_cases hik : i < k
+    · simp only [cornerAt, hik, ↓reduceDIte, σk]
+    · simp only [cornerAt, hik, ↓reduceDIte]
+      exact (hσ _ (by simp only; omega)).symm
+  have hW : ∀ (j : Fin (m + k + 1 + 1)) (v : Fin j → ℝ),
+      v ∈ cornerSuppIter (cubes (m + 1)) k σk j ↔ v ∈ cornerCube (Corner.restr σ j) := by
+    intro j v
+    rw [mem_cornerSuppIter_cubes]
+    refine forall_congr' fun i => ?_
+    rw [hca i (lt_of_lt_of_le i.isLt (Nat.lt_succ_iff.1 j.isLt))]
+    rfl
+  have hR' : (cornerMeshIter N₀ k σk).Refines (fun j => cornerCube (Corner.restr σ j))
+      (cornerConeLabel k (m + 1) h g) := by
+    refine refines_cornerMeshIter hB₀ hL₀ hR₀ k σk hW _ fun w w' e => ?_
+    change g _ = g _ at e
+    change g _ = g _
+    rw [show (cornerTailIter k σk ⟨w.1, (hW _ _).2 w.2⟩).1 = _ from funext (cornerTailIter_val _ _ _),
+      show (cornerTailIter k σk ⟨w'.1, (hW _ _).2 w'.2⟩).1 = _ from
+        funext (cornerTailIter_val _ _ _)] at e
+    exact e
+  have hBP := isBundleTower_cornerMeshIter hB₀ hL₀ k σk
+  refine (isCompactCombConicalAt_cellOf_iff
+    (regEndsMono_cornerMeshIter (MeshTower.IsOpenTower.regEndsMono hO) k σk) hR'.supp P
+    (cornerMeshIter N₀ k σk) hPB hBP.1 hP (hasEntrBundles_cornerMeshIter hB₀ hL₀ k σk) hR hR'
+    p).2 ?_
+  exact isCompactCombConicalAt_cornerModel hg N₀ hO hR₀ k σk _ hR' (fun _ _ => Iff.rfl) p
+    (fun i => hp0 _ (by simp only; omega)) (fun j hj => hpc _ hj)
+
+end NMesh
+
+end FCT.Mesh
+
+namespace FCT.Truss.LSTower
+
+universe u₁ v₁
+
+variable {C : Type u₁} [Category.{v₁} C]
+
+/-- **Height-zero towers over a point are corner cones** (the point cone, `k = n = 0`). -/
+theorem isCornerCone_of_zero {B : PartOrd.{0}} [Subsingleton B] (b₀ : B) (N : LSTower B 0 C) :
+    N.IsCornerCone := by
+  obtain ⟨F, T, L⟩ := N
+  cases T
+  refine .inl ⟨Fin.elim0, L, ⟨b₀, fun b => (Subsingleton.elim b b₀).le, fun b _ =>
+    Subsingleton.elim b b₀⟩, Coarsening.id _, Coarsening.id _, Coarsening.eq_id _,
+    Coarsening.eq_id _⟩
+
+variable {P : Type u₁} [PartialOrder P]
+
+/-- **Height-zero towers over a point are compact combinatorially conical everywhere.** -/
+theorem isCompactCombConicalAt_of_zero {B : PartOrd.{0}} [Subsingleton B] (A : LSTower B 0 P)
+    (x : A.top) : A.IsCompactCombConicalAt x := by
+  have : Subsingleton (PartOrd.of (Set.Iic (A.tower.proj x))) :=
+    ⟨fun a b => Subtype.ext (Subsingleton.elim a.1 b.1)⟩
+  exact isCornerCone_of_zero (B := PartOrd.of (Set.Iic (A.tower.proj x)))
+    ⟨A.tower.proj x, le_rfl⟩ _
+
+/-- **Corner cells of `𝕋^σ`**: corner cells at every corner level. -/
+def IsCornerCellUnit {B : PartOrd.{0}} {C : Type*} [Category C] (K : B ⥤ C) :
+    (k : ℕ) → (σ : Fin k → Corner) → (cornerUnit K k σ).top → Prop
+  | 0, _, _ => True
+  | k + 1, σ, y => IsCornerCell (σ 0) (cornerUnit K k (Fin.tail σ)) y ∧
+      IsCornerCellUnit K k (Fin.tail σ) (cornerConsProj (σ 0) _ y)
+
+/-- **Corner cells of `𝕋^σ` are read off the signature.** -/
+theorem isCornerCellUnit_of_dimSig {B : PartOrd.{0}} {C : Type*} [Category C] (K : B ⥤ C) :
+    (k : ℕ) → (σ : Fin k → Corner) → (y : (cornerUnit K k σ).top) →
+    (∀ j : Fin k, σ j ≠ .mid → (cornerUnit K k σ).tower.dimSig y j = 0) →
+    IsCornerCellUnit K k σ y
+  | 0, _, _, _ => trivial
+  | k + 1, σ, y, h => by
+    refine ⟨isCornerCell_of_dimSig (σ 0) _ y fun h0 => h 0 h0, ?_⟩
+    refine isCornerCellUnit_of_dimSig K k (Fin.tail σ) _ fun j hj => ?_
+    exact (dimSig_cornerConsProj (σ 0) (cornerUnit K k (Fin.tail σ)) y j).trans (h j.succ hj)
+
+/-- **Corner trusses over a point are compact combinatorially conical at their corner cells**
+(MD arXiv:2208.13758, Lemma 2.3.1 (1), compact case, the pure corner). -/
+theorem isCompactCombConicalAt_cornerUnit {B : PartOrd.{0}} [Subsingleton B] (K : B ⥤ P) :
+    (k : ℕ) → (σ : Fin k → Corner) → (y : (cornerUnit K k σ).top) →
+      IsCornerCellUnit K k σ y → (cornerUnit K k σ).IsCompactCombConicalAt y
+  | 0, _, y, _ => isCompactCombConicalAt_of_zero _ y
+  | k + 1, σ, y, ⟨h₀, h₁⟩ => isCompactCombConicalAt_cornerCons (σ 0) _ y h₀
+      (isCompactCombConicalAt_cornerUnit K k (Fin.tail σ) _ h₁)
+
+end FCT.Truss.LSTower
+
+namespace FCT.Mesh
+
+namespace NMesh
+
+open MeshTower
+
+/-- **At the ends of the half-open corners of `𝕀^σ` cells are singular** at those levels. -/
+theorem dimSig_cellOf_cornerCubeMesh : (k : ℕ) → (σ : Fin k → Corner) →
+    (p : (cornerCubeMesh k σ).TopSp) → (j : Fin k) → σ j ≠ .mid →
+    ((cornerCubeMesh k σ).topFlat p).1.2 j ∉ Ioo (-1 : ℝ) 1 →
+    (ETrsGen (cornerCubeMesh k σ) (hasEntrBundles_cornerCubeMesh k σ)).toSnoc.dimSig
+      (cellOf _ (hasEntrBundles_cornerCubeMesh k σ) p) j = 0
+  | 0, _, _, j, _, _ => j.elim0
+  | k + 1, σ, p, j, hj, hp => by
+    refine Fin.cases (motive := fun j : Fin (k + 1) => σ j ≠ .mid →
+      ((cornerCubeMesh (k + 1) σ).topFlat p).1.2 j ∉ Ioo (-1 : ℝ) 1 →
+      (ETrsGen (cornerCubeMesh (k + 1) σ) (hasEntrBundles_cornerCubeMesh (k + 1) σ)).toSnoc.dimSig
+        (cellOf _ (hasEntrBundles_cornerCubeMesh (k + 1) σ) p) j = 0) ?_ ?_ j hj hp
+    · intro h0 hp0
+      exact dimSig_cellOf_cornerCons_zero _ (σ 0) h0 _ p hp0
+    · intro j hj hpj
+      refine (dimSig_cellOf_famCons_succ (MeshFamily.cornerFam (σ 0))
+        (cornerCubeMesh k (Fin.tail σ)) (hasEntrBundles_cornerCubeMesh k (Fin.tail σ))
+        (hasEntrBundles_cornerCubeMesh (k + 1) σ) p _).trans ?_
+      refine dimSig_cellOf_cornerCubeMesh k (Fin.tail σ) _ j hj ?_
+      rw [topFlat_famTop (MeshFamily.cornerFam (σ 0)) (cornerCubeMesh k (Fin.tail σ))
+        (p : (famCons (MeshFamily.cornerFam (σ 0)) (cornerCubeMesh k (Fin.tail σ))).TopSp)]
+      exact hpj
+
+/-- **The corner cube `𝕀^σ` is compact combinatorially conical at its corner points**, for a
+constant stratification (MD arXiv:2208.13758, Lemma 2.3.1 (1), compact case, the pure corner).
+At a point whose half-open corner coordinates are at the closed ends, the stratified entrance path
+truss of the corner cube mesh is compact combinatorially conical. -/
+theorem isCompactCombConicalAt_cornerCubeModel (k : ℕ) (σ : Fin k → Corner)
+    {W : ∀ j : Fin (k + 1), Set (Fin j → ℝ)} {I : Type*} (f : W (Fin.last k) → I)
+    [Fact (IsEntrAntisymm f)] (hR : (cornerCubeMesh k σ).Refines W f) (hf : ∀ w w', f w = f w')
+    (w : W (Fin.last k)) (hwc : ∀ j : Fin k, σ j ≠ .mid → w.1 j ∉ Ioo (-1 : ℝ) 1) :
+    ((cornerCubeMesh k σ).strTruss (hasEntrBundles_cornerCubeMesh k σ) hR).IsCompactCombConicalAt
+      (cellOf _ (hasEntrBundles_cornerCubeMesh k σ) (((cornerCubeMesh k σ).zHomeo hR.supp).symm w)) := by
+  set P := cornerCubeMesh k σ
+  have hP := hasEntrBundles_cornerCubeMesh k σ
+  have : Subsingleton (FPos f) := ⟨fun a b => by
+    rw [← FPos.of_rep a, ← FPos.of_rep b]
+    exact Subtype.ext (hf _ _)⟩
+  have : Subsingleton (PartOrd.of (FPos pointStrat.{0, 0})) :=
+    ⟨fun a b => MeshFamily.fpos_pointStrat_subsingleton a b⟩
+  let K : PartOrd.of (FPos pointStrat.{0, 0}) ⥤ FPos f := (Functor.const _).obj (FPos.of f w)
+  have hlab : (P.strTruss hP hR).label = cornerCubeLab K k σ :=
+    CategoryTheory.Functor.ext (fun _ => Subsingleton.elim _ _) fun _ _ _ => Subsingleton.elim _ _
+  let c₀ : LSTower.Coarsening (P.strTruss hP hR) ((ETrsGen P hP).toLS (cornerCubeLab K k σ)) :=
+    LSTower.Coarsening.ofLabel _ _ hlab
+  have hc₀ : c₀.IsIso := ⟨LSTower.Coarsening.ofLabel _ _ hlab.symm, LSTower.Coarsening.eq_id _,
+    LSTower.Coarsening.eq_id _⟩
+  refine (hc₀.isEP.isCompactCombConicalAt_iff _).1 ?_
+  obtain ⟨g₁, hg₁⟩ := exists_isIso_etrsCornerCubeMesh K k σ
+  refine (hg₁.isEP.isCompactCombConicalAt_iff _).1 ?_
+  refine LSTower.isCompactCombConicalAt_cornerUnit K k σ _
+    (LSTower.isCornerCellUnit_of_dimSig K k σ _ fun j hj => ?_)
+  rw [hg₁.dimSig_eq]
+  refine dimSig_cellOf_cornerCubeMesh k σ _ j hj ?_
+  rw [topFlat_zHomeo_symm]
+  exact hwc j hj
+
+end NMesh
+
+end FCT.Mesh
+
+
+namespace FCT.Mesh
+
+namespace NMesh
+
+open MeshTower
+
+/-- **The stages of the corner cube mesh are corner cubes.** -/
+theorem mem_cornerCubeSupp_iff : (k : ℕ) → (σ : Fin k → Corner) →
+    ∀ (j : Fin (k + 1)) (v : Fin j → ℝ),
+      v ∈ cornerCubeSupp k σ j ↔ ∀ i : Fin j, v i ∈ (cornerAt σ i).interval
+  | 0, σ, j, v => by
+    obtain rfl : j = 0 := Fin.ext (by omega)
+    exact ⟨fun _ i => i.elim0, fun _ => mem_univ _⟩
+  | k + 1, σ, j, v => by
+    refine Fin.cases (motive := fun j : Fin (k + 1 + 1) => ∀ v : Fin j → ℝ,
+      v ∈ cornerCubeSupp (k + 1) σ j ↔ ∀ i : Fin j, v i ∈ (cornerAt σ i).interval)
+      ?_ (fun j v => ?_) j v
+    · intro v
+      exact ⟨fun _ i => i.elim0, fun _ => mem_univ _⟩
+    · refine (mem_cornerSuppCons_succ (σ 0) j v).trans ?_
+      rw [mem_cornerCubeSupp_iff k (Fin.tail σ) j (Fin.tail v)]
+      change _ ↔ ∀ i : Fin (j + 1), v i ∈ (cornerAt σ i).interval
+      rw [Fin.forall_fin_succ]
+      simp only [Fin.val_zero, cornerAt_zero, Fin.val_succ, cornerAt_succ]
+      rfl
+
+lemma cornerAt_eq {n : ℕ} (σ : Fin n → Corner) (i : ℕ) (hi : i < n) :
+    cornerAt σ i = σ ⟨i, hi⟩ := by
+  simp [cornerAt, hi]
+
+/-- **The pure corner model is compact combinatorially conical at its corner points, in every
+refining bundle mesh** (the case `m = 0` of `isCompactCombConicalAt_model`). -/
+theorem isCompactCombConicalAt_model_zero {n k : ℕ} (h : k + 0 = n) (σ : Fin n → Corner) {J : Type}
+    (g : (Fin 0 → ℝ) → Option J) [Fact (IsEntrAntisymm (cornerConeLabel (σ := σ) k 0 h g))]
+    (P : NMesh n) (hPB : P.IsBundleTower) (hP : P.HasEntrBundles)
+    (hR : P.Refines (fun j => cornerCube (Corner.restr σ j)) (cornerConeLabel k 0 h g))
+    (p : cornerCube (Corner.restr σ (Fin.last n)))
+    (hpc : ∀ j : Fin n, σ j ≠ .mid → p.1 j ∉ Ioo (-1 : ℝ) 1) :
+    (P.strTruss hP hR).IsCompactCombConicalAt (cellOf P hP ((P.zHomeo hR.supp).symm p)) := by
+  have hconst : ∀ w w' : cornerCube (Corner.restr σ (Fin.last n)),
+      cornerConeLabel (σ := σ) k 0 h g w = cornerConeLabel (σ := σ) k 0 h g w' :=
+    fun _ _ => congrArg g (funext fun i => i.elim0)
+  have hW : ∀ (j : Fin (n + 1)) (v : Fin j → ℝ),
+      (cornerCubeMesh n σ).Mem j ((), v) ↔ v ∈ cornerCube (Corner.restr σ j) := by
+    intro j v
+    rw [mem_cornerCubeMesh_iff, mem_cornerCubeSupp_iff]
+    refine forall_congr' fun i => ?_
+    rw [cornerAt_eq σ i (lt_of_lt_of_le i.isLt (Nat.lt_succ_iff.1 j.isLt))]
+    rfl
+  have hR' : (cornerCubeMesh n σ).Refines (fun j => cornerCube (Corner.restr σ j))
+      (cornerConeLabel k 0 h g) := ⟨hW, fun x y _ => hconst x y⟩
+  refine (isCompactCombConicalAt_cellOf_iff (regEndsMono_cornerCubeMesh n σ) hR'.supp P
+    (cornerCubeMesh n σ) hPB (isBundleTower_cornerCubeMesh n σ).1 hP
+    (hasEntrBundles_cornerCubeMesh n σ) hR hR' p).2 ?_
+  exact isCompactCombConicalAt_cornerCubeModel n σ _ hR' hconst p hpc
+
+/-- **The corner model is posetal if the link is**: it is the cone on the last `m` coordinates
+pulled back along the projection. -/
+theorem isEntrAntisymm_cornerConeLabel {n k m : ℕ} (h : k + m = n) (σ : Fin n → Corner)
+    (hσ : ∀ j : Fin n, k ≤ j.val → σ j = .mid) {J : Type*} {g : (Fin m → ℝ) → Option J}
+    (hg : IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1)) :
+    IsEntrAntisymm (cornerConeLabel (σ := σ) k m h g) := by
+  let π : cornerCube (Corner.restr σ (Fin.last n)) → cubes m (Fin.last m) :=
+    fun p => ⟨fun i => p.1 ⟨k + i, by have := i.isLt; simp only [Fin.val_last] at this ⊢; omega⟩,
+      fun i => by
+      have := p.2 ⟨k + i, by have := i.isLt; simp only [Fin.val_last] at this ⊢; omega⟩
+      change p.1 _ ∈ (σ ⟨k + i, _⟩).interval at this
+      rw [hσ _ (by simp only; omega)] at this
+      exact this⟩
+  have hπ : Continuous π := by
+    refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
+    exact (continuous_apply _).comp continuous_subtypeVal
+  exact isEntrAntisymm_comp hg hπ
+
+/-- **The corner model is compact combinatorially conical at its corner cone points, in every
+refining bundle mesh** (MD arXiv:2208.13758, Lemma 2.3.1 (1) and (2), compact case, as used in
+Thm. 2.3.8), for a tame link: `isCompactCombConicalAt_model_pos` for cones of positive dimension,
+`isCompactCombConicalAt_model_zero` for the pure corner. -/
+theorem isCompactCombConicalAt_model {n k m : ℕ} (h : k + m = n)
+    (σ : Fin n → Corner) (hσ : ∀ j : Fin n, k ≤ j.val → σ j = .mid) {J : Type}
+    {g : (Fin m → ℝ) → Option J} (hg : IsConeStrat g)
+    [Fact (IsEntrAntisymm (cornerConeLabel (σ := σ) k m h g))]
+    (hl : ∃ N₀ : NMesh m, N₀.IsOpenTower ∧
+      ∃ (_ : IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1)),
+        N₀.Refines (cubes m) (fun v => g v.1))
+    (P : NMesh n) (hPB : P.IsBundleTower) (hP : P.HasEntrBundles)
+    (hR : P.Refines (fun j => cornerCube (Corner.restr σ j)) (cornerConeLabel k m h g))
+    (p : cornerCube (Corner.restr σ (Fin.last n))) (hp0 : ∀ j : Fin n, k ≤ j.val → p.1 j = 0)
+    (hpc : ∀ j : Fin n, σ j ≠ .mid → p.1 j ∉ Ioo (-1 : ℝ) 1) :
+    (P.strTruss hP hR).IsCompactCombConicalAt (cellOf P hP ((P.zHomeo hR.supp).symm p)) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact isCompactCombConicalAt_model_zero h σ g P hPB hP hR p hpc
+  · exact isCompactCombConicalAt_model_pos h hm σ hσ hg hl P hPB hP hR p hp0 hpc
+
+end NMesh
+
+end FCT.Mesh
+
+namespace FCT.Mesh
+
+namespace NMesh
+
+open MeshTower
+
+variable {n : ℕ} {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type*} {f : Z (Fin.last n) → I}
+
+/-- **Compact tame framed conicality at a point** (MD arXiv:2208.13758, Defn. 2.1.11 in its tame
+form, as used in the proof of Thm. 2.3.8; the compact analogue of `TameFramedConicalAt`): the
+data of `CompactFramedConicalAt` (a corner `σ`, open on the top `m` coordinates, a cone
+stratification `g` of `ℝᵐ`, a framed open embedding `U` of `𝕀^σ × (𝕀ᵐ, g)` that is a
+substratification), and moreover:
+* the chart point `p` is a *corner point*: its half-open corner coordinates are at the closed
+  ends (any chart can be shrunk around its point to one of this form);
+* the link is tame and posetal: the open cone `(𝕀ᵐ, g)` has an open refining mesh, and its
+  entrance path order is antisymmetric;
+* the neighbourhood descends to refining meshes: a bundle mesh `P` with singular limits refines
+  the model `𝕀^σ × cone(g)` on the corner cube, a bundle mesh `M` refines `f`, and a lower
+  embedding of entrance path trusses `ETrs P ↪ ETrs M` carries the cell of every point `v` to
+  the cell of `U v`.
+As in the open case, the mesh map of MD's tame framed stratified maps is replaced by its
+cell-tracking lower embedding, and conservativity and constancy on strata are kept. -/
+def CompactTameFramedConicalAt (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) {I : Type*}
+    (f : Z (Fin.last n) → I) (z : Z (Fin.last n)) : Prop :=
+  ∃ (k m : ℕ) (h : k + m = n) (σ : Fin n → Corner) (J : Type) (g : (Fin m → ℝ) → Option J)
+    (U : FramedCornerEmb Z σ), (∀ j : Fin n, k ≤ j.val → σ j = .mid) ∧ IsConeStrat g ∧
+    (∀ p q, cornerConeLabel k m h g p = cornerConeLabel k m h g q →
+      f (U.φ _ p) = f (U.φ _ q)) ∧
+    (∀ p q, p ∈ closure {r | cornerConeLabel k m h g r = cornerConeLabel k m h g q} →
+      f (U.φ _ p) = f (U.φ _ q) → cornerConeLabel k m h g p = cornerConeLabel k m h g q) ∧
+    (∃ p : cornerCube (Corner.restr σ (Fin.last n)), (∀ j : Fin n, k ≤ j.val → p.1 j = 0) ∧
+      (∀ j : Fin n, σ j ≠ .mid → p.1 j ∉ Ioo (-1 : ℝ) 1) ∧ U.φ _ p = z) ∧
+    IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1) ∧
+    (∃ N₀ : NMesh m, N₀.IsOpenTower ∧ N₀.Refines (cubes m) (fun v => g v.1)) ∧
+    ∃ (M : NMesh n) (_ : M.IsBundleTower) (hM : M.HasEntrBundles) (hR : M.Refines Z f)
+      (P : NMesh n) (_ : P.IsBundleTower) (_ : P.HasSingularLimits) (hP : P.HasEntrBundles)
+      (hRP : P.Refines (fun j => cornerCube (Corner.restr σ j)) (cornerConeLabel k m h g))
+      (φ : (ETrsGen P hP).top →o (ETrsGen M hM).top),
+      (ETrsGen P hP).toSnoc.IsLowerEmbOver (ETrsGen M hM).toSnoc OrderHom.id φ ∧
+      ∀ v, φ (cellOf P hP ((P.zHomeo hRP.supp).symm v)) =
+        cellOf M hM ((M.zHomeo hR.supp).symm (U.φ _ v))
+
+/-- **Compact tame framed conical points are compact framed conical.** -/
+theorem CompactTameFramedConicalAt.compactFramedConicalAt {z : Z (Fin.last n)}
+    (h : CompactTameFramedConicalAt Z f z) : CompactFramedConicalAt Z f z := by
+  obtain ⟨k, m, hkm, σ, J, g, U, hσ, hg, hs, hcons, ⟨p, hp0, -, hpz⟩, -⟩ := h
+  exact ⟨k, m, hkm, σ, J, g, U, hσ, hg, hs, hcons, p, hp0, hpz⟩
+
+variable [Fact (IsEntrAntisymm f)]
+
+/-- **Compact tame framed conicality ⇒ compact combinatorial manifold diagram** (MD
+arXiv:2208.13758, Thm. 2.3.8, framed ⇒ combinatorial, for compact tame framed neighbourhoods):
+if `f` is compact tame framed conical at every point, every normalized stratified truss of `f`
+with respect to closed meshes is a compact combinatorial manifold diagram.  The chart is a
+stratified subtruss (`isCompactCombMDiag_of_charts`) and the model is compact combinatorially
+conical at its corner cone points (`isCompactCombConicalAt_model`). -/
+theorem IsClosedNormalizedOf.isCompactCombMDiag_of_compactTame
+    {N : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos f)}
+    (h : IsClosedNormalizedOf Z f N) (ht : ∀ z, CompactTameFramedConicalAt Z f z) :
+    N.IsCompactCombMDiag := by
+  refine h.isCompactCombMDiag_of_charts fun z => ?_
+  obtain ⟨k, m, hkm, σ, J, g, U, hσ, hg, hs, hcons, ⟨p, hp0, hpc, hpz⟩, hla, ⟨N₀, hO₀, hR₀⟩,
+    M, hMB, hM, hR, P, hPB, hPL, hP, hRP, φ, hφ, hc⟩ := ht z
+  have hfa : Fact (IsEntrAntisymm (cornerConeLabel (σ := σ) k m hkm g)) :=
+    ⟨isEntrAntisymm_cornerConeLabel hkm σ hσ hla⟩
+  have hmod := isCompactCombConicalAt_model hkm σ hσ hg ⟨N₀, hO₀, hla, hR₀⟩ P hPB hP hRP p hp0 hpc
+  refine ⟨M, hMB, hM, hR, fun j => cornerCube (Corner.restr σ j), Option J,
+    cornerConeLabel k m hkm g, hfa, P, hPB, hPL, hP, hRP, U.φ (Fin.last n),
+    U.isOpenEmbedding.continuous, hs, hcons, φ, hφ, hc, p, hpz, hmod⟩
+
+/-- **MD Thm. 2.3.8, given compact tame charts** (MD arXiv:2208.13758, Thm. 2.3.8 with the compact
+form of Rmk. 2.1.9 as a hypothesis): for a normalized stratified truss `N` of `f` with respect to
+closed meshes, compact tame framed conicality everywhere implies that `N` is a compact
+combinatorial manifold diagram, which implies compact framed conicality everywhere.  If every
+compact framed conical point is compact tame framed conical (`hT`), the three are equivalent. -/
+theorem IsClosedNormalizedOf.isCompactCombMDiag_iff_of_compactTame
+    {N : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos f)}
+    (h : IsClosedNormalizedOf Z f N)
+    (hT : ∀ z, CompactFramedConicalAt Z f z → CompactTameFramedConicalAt Z f z) :
+    N.IsCompactCombMDiag ↔ ∀ z, CompactFramedConicalAt Z f z :=
+  ⟨h.compactFramedConicalAt, fun H => h.isCompactCombMDiag_of_compactTame fun z => hT z (H z)⟩
+
+end NMesh
+
+end FCT.Mesh
+
+namespace FCT.Mesh
+
+namespace NMesh
+
+variable {n : ℕ}
+
+/-- **The corner model is compact tame framed conical at its corner cone points**, with respect to
+any refining bundle mesh with singular limits, if the link is tame: the identity is a compact tame
+framed neighbourhood.  So `CompactTameFramedConicalAt` is not vacuous. -/
+theorem compactTameFramedConicalAt_model {k m : ℕ} (h : k + m = n) (σ : Fin n → Corner)
+    (hσ : ∀ j : Fin n, k ≤ j.val → σ j = .mid) {J : Type} {g : (Fin m → ℝ) → Option J}
+    (hg : IsConeStrat g) (hla : IsEntrAntisymm (fun v : cubes m (Fin.last m) => g v.1))
+    (hl : ∃ N₀ : NMesh m, N₀.IsOpenTower ∧ N₀.Refines (cubes m) (fun v => g v.1))
+    (P : NMesh n) (hPB : P.IsBundleTower) (hPL : P.HasSingularLimits)
+    (hR : P.Refines (fun j => cornerCube (Corner.restr σ j)) (cornerConeLabel k m h g))
+    (p : cornerCube (Corner.restr σ (Fin.last n))) (hp0 : ∀ j : Fin n, k ≤ j.val → p.1 j = 0)
+    (hpc : ∀ j : Fin n, σ j ≠ .mid → p.1 j ∉ Ioo (-1 : ℝ) 1) :
+    CompactTameFramedConicalAt (fun j => cornerCube (Corner.restr σ j)) (cornerConeLabel k m h g)
+      p := by
+  let U : FramedCornerEmb (fun j => cornerCube (Corner.restr σ j)) σ :=
+    ⟨fun _ q => q, fun _ _ _ => rfl, IsOpenEmbedding.id⟩
+  have hP := MeshTower.hasEntrBundles_of_isBundleTower P hPB hPL
+  exact ⟨k, m, h, σ, J, g, U, hσ, hg, fun _ _ e => e, fun _ _ _ e => e, ⟨p, hp0, hpc, rfl⟩, hla,
+    hl, P, hPB, hP, hR, P, hPB, hPL, hP, hR, OrderHom.id, STower.IsLowerEmbOver.refl _,
+    fun _ => rfl⟩
+
 end NMesh
 
 end FCT.Mesh
