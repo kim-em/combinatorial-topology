@@ -36,6 +36,9 @@ public import FCT.Alexander.StarMove
 public import FCT.Alexander.SurfaceEdge
 public import FCT.Alexander.Tests
 public import FCT.Alexander.Triangulation
+public import FCT.Alexander.PolygonExtend
+public import FCT.Alexander.Stack
+public import FCT.Alexander.StackTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -225,6 +228,17 @@ So far:
   boundary in exactly two triangles; slices of such triangulations as disjoint simple polygons
   bounding planar disks; slice stability and the measure decrease of each compressed sphere; cancellation from a collar
   for two stacked boxes.
+
+* `FCT.Alexander.PolygonExtend`: values prescribed at the vertices of a simple polygon extend to a
+  Lipschitz PL function on the whole space, affine along every edge
+  (`IsSimplePolygon.exists_isPLOn_extend`).
+* `FCT.Alexander.Stack`: **a vertex-free stack of polygons bounds a ball** (Hatcher's notes on
+  3-manifolds, Lemma 1.2, in PL form). Moving the vertices of a simple polygon affinely in the
+  height, keeping each moving edge in a plane and the level polygons simple, and capping both ends
+  with planar disks gives a sphere that bounds a PL ball (`exists_stack_filling`). Thin slabs use a
+  levelwise staircase map that is a PL automorphism (`exists_stack_filling_thin`, via
+  `PLAuto.ofContinuousBijective`); slabs are glued along level disks (`IsPLBallFilling.stack_union`).
+* `FCT.Alexander.StackTests`: the capped oblique frustum over any simple polygon bounds a PL ball.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
