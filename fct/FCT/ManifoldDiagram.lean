@@ -41,6 +41,15 @@ public import FCT.ManifoldDiagram.CornerFramed
 public import FCT.ManifoldDiagram.CornerMesh
 public import FCT.ManifoldDiagram.CornerCone
 public import FCT.ManifoldDiagram.CornerRebase
+public import FCT.ManifoldDiagram.ClosedStar
+public import FCT.ManifoldDiagram.ClosedStarTower
+public import FCT.ManifoldDiagram.ClosedStarMesh
+public import FCT.ManifoldDiagram.CompactInvariance
+public import FCT.ManifoldDiagram.CompactConverse
+public import FCT.ManifoldDiagram.CornerNormal
+public import FCT.ManifoldDiagram.CornerModel
+public import FCT.ManifoldDiagram.CornerTame
+public import FCT.ManifoldDiagram.CornerBox
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -81,12 +90,40 @@ results and their exact scope:
   Corner star charts (`NMesh.HasCornerStarChart`) give compact framed conicality
   (`compactFramedConicalAt_of_hasCornerStarChart`), as do charts with labels only refining the
   diagram (`NMesh.HasRefinedCornerStarChart`, `CornerRebase`).  Direction "combinatorial ⇒
-  framed" modulo star meshes (`CornerRebase`):
-  `IsClosedNormalizedOf.compactFramedConicalAt_of_hasStarMesh` proves `∀ w,
-  CompactFramedConicalAt Z f w` from `N.IsCompactCombMDiag`, under the explicit hypothesis that
-  closed bundle meshes have star meshes at every point (`NMesh.HasStarMesh`).  That hypothesis is
-  proved for open meshes (`hasStarMesh_of_isOpenTower`) but not for closed ones, and the converse
-  direction is missing.
+  framed" (`CornerRebase`, `ClosedStarMesh`): **`IsClosedNormalizedOf.compactFramedConicalAt`**
+  proves `∀ w, CompactFramedConicalAt Z f w` from `N.IsCompactCombMDiag`, for `N` a normalized
+  stratified truss of `f` with respect to closed meshes, with no added hypothesis.  Its star meshes
+  (`NMesh.HasStarMesh`) are the closed shrunk-star submeshes (`ClosedStar`, `ClosedStarTower`:
+  the band of the open star of a sheet of a closed family is closed below or above uniformly over
+  the base star, exactly when the sheet is the lowest or highest one;
+  `hasStarMesh_of_isClosedTower`).  Direction "framed ⇒ combinatorial", partial
+  (`CompactInvariance`, `CompactConverse`): compact combinatorial conicality is invariant under
+  endpoint-preserving coarsenings, labelled lower embeddings and component-refining relabellings,
+  and does not depend on the refining bundle mesh
+  (`NMesh.isCompactCombConicalAt_cellOf_iff`), so `N.IsCompactCombMDiag` can be read cellwise in
+  any refining bundle mesh (`IsClosedNormalizedOf.isCompactCombMDiag_iff_cellOf`), and
+  `IsClosedNormalizedOf.isCompactCombMDiag_of_charts` proves it from charts that descend to
+  refining meshes of a model compact combinatorially conical at the chart point.  Corner
+  products in normal form (`CornerNormal`): `LSTower.IsEPNormal.cornerCons` (corner levels keep
+  DD-normality), `isCornerCone_epnf_cornerShift`, and **`isCompactCombConicalAt_cornerShift`**:
+  `𝕋^σ × U` is compact combinatorially conical at corner cells over cells where `U` is (Lemma
+  2.3.1 (1), compact case, in truss form).  The corner model on meshes (`CornerModel`):
+  **`NMesh.isCompactCombConicalAt_model`**: for a tame link, every bundle mesh refining
+  `𝕀^σ × cone(g)` on the corner cube is compact combinatorially conical at the corner cone points
+  (cone coordinates zero, half-open corner coordinates at the closed ends).  Hence
+  **`IsClosedNormalizedOf.isCompactCombMDiag_of_compactTame`** (compact tame framed conical
+  everywhere ⇒ compact combinatorial manifold diagram, `NMesh.CompactTameFramedConicalAt`) and
+  **`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_compactTame`**: the iff of Thm. 2.3.8, given
+  that compact framed conical points are compact tame framed conical.  Towards that hypothesis
+  (the corner form of Rmk. 2.1.9, the open case being `PlainTame`), `CornerTame` proves the
+  regularity of framed corner embeddings (stage maps injective; into closed supports also open,
+  with closed corner ends sent to fibre ends), shrinks charts to corner points, and makes them
+  radial and increasing (`CompactFramedConicalAt.exists_incrRadialChart`), so the iff holds given
+  that increasing radial corner charts are tame
+  (`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_radialCornerTame`).  `CornerBox` builds
+  closed box stars: closed shrunk-star submeshes whose open ends are given continuous bounds
+  (**`NMesh.exists_cboxStar`**).  Missing: the descent of the chart to refining meshes through
+  such a box star (the chart bounds, the push along the chart, the tame link).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
