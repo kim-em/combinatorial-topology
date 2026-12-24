@@ -8,6 +8,7 @@ public import FCT.Alexander.Ear
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.StandardDisk
+public import FCT.Alexander.ConeNbhd
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -75,6 +76,10 @@ balls glued along a marked disk.
   disk in both cube frontiers, so `IsPLBallFilling.union` glues the cubes with no chart hypotheses
   (`cubes_union_isPLBallFilling`); the top face of the standard cube is standard
   and the cap chart is the identity on the bottom face.
+* **A cone neighbourhood** (step 8). The cone from `(1, 0, 0)` over the seam is a PL ball with
+  boundary the seam and the cone over its rim (`seam_cone_isPLBallFilling`); coning off the seam
+  of the lower cube gives a "house", the lower cube with a pyramid roof
+  (`house_isPLBallFilling`).
 -/
 
 public noncomputable section
@@ -813,5 +818,45 @@ example : IsStandardDisk (prism {1} (closedDisk 2)) (PLHomeo.levelPrism 1 (close
 /-- The cap chart is the identity on the tail of the bottom face. -/
 example : capMap ![-1, 1 / 2, 0] = ![1 / 2, 0] :=
   (capMap_of_bottom rfl).trans (by ext i; fin_cases i <;> rfl)
+
+/-! ### A cone neighbourhood -/
+
+/-- The apex `(1, 0, 0)` above the seam. -/
+def roofApex : Fin 3 → ℝ := Pi.single 0 1
+
+theorem roofApex_zero : roofApex 0 = 1 := by simp [roofApex]
+
+/-- **The cone over the seam is a PL ball** (step 8), with boundary the seam and the cone over its
+rim. -/
+theorem seam_cone_isPLBallFilling :
+    IsPLBallFilling 3 (seam ∪ convexJoin ℝ {roofApex} (chartRim seamChart))
+      (convexJoin ℝ {roofApex} seam) :=
+  isPLBallFilling_convexJoin_of_level (n := 2)
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (r := 0)
+    (fun _ (hx : _ ∈ seam) => hx.1) (by simp [roofApex_zero]) seamChart
+
+theorem lowerCube_inter_seam_cone : lowerCube ∩ convexJoin ℝ {roofApex} seam = seam := by
+  have hseam : seam ⊆ lowerCube := fun x hx =>
+    (lowerCube_inter_upperCube.symm ▸ hx : x ∈ lowerCube ∩ upperCube).1
+  refine Subset.antisymm (fun y ⟨hyB, hyC⟩ => ?_) fun x hx =>
+    ⟨hseam hx, subset_convexJoin_right (singleton_nonempty _) hx⟩
+  obtain ⟨x, hx, s, hs, rfl⟩ := mem_convexJoin_singleton_iff.1 hyC
+  rw [lowerCube_eq_prism] at hyB
+  have h0 : ((1 - s) • roofApex + s • x) 0 = 1 - s := by
+    simp [roofApex_zero, hx.1]
+  have hs1 : s = 1 := le_antisymm hs.2 (by linarith [h0 ▸ hyB.1.2])
+  rw [hs1]
+  simpa using hx
+
+/-- **A house**: coning off the seam of the lower cube from `(1, 0, 0)` gives a PL ball, the lower
+cube with a pyramid roof, whose boundary is the frontier of the cube with the open seam replaced
+by the cone over the rim of the seam (steps 6–8). -/
+theorem house_isPLBallFilling :
+    IsPLBallFilling 3 ((frontier lowerCube \ (seam \ chartRim seamChart)) ∪
+      convexJoin ℝ {roofApex} (chartRim seamChart)) (lowerCube ∪ convexJoin ℝ {roofApex} seam) :=
+  lowerCube_isPLBallFilling.union_convexJoin
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (r := 0)
+    (fun _ (hx : _ ∈ seam) => hx.1) (by simp [roofApex_zero]) seamChart
+    (fun _ hx => (seam_subset_frontier hx).1) lowerCube_inter_seam_cone
 
 end FCT.Geometry.AlexanderTests

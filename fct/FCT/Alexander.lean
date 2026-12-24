@@ -4,6 +4,7 @@ public import FCT.Alexander.Ambient
 public import FCT.Alexander.CapChart
 public import FCT.Alexander.CapLift
 public import FCT.Alexander.CircleArc
+public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
@@ -133,6 +134,12 @@ So far:
   (`isStandardDisk`, `IsPLBallFilling.exists_chart_top`: a filling chart carrying the disk onto
   the top face and its rim onto the top rim), so **two PL balls meeting in a common PL disk of
   their frontiers glue to a PL ball** with no hypothesis on charts (`IsPLBallFilling.union`).
+* `FCT.Alexander.ConeNbhd`: **cone neighbourhoods**. The cone `p * L` from a point over a PL
+  disk of a hyperplane missing it is a PL ball with boundary `L ∪ p * ∂L`
+  (`isPLBallFilling_convexJoin`, `isPLBallFilling_convexJoin_of_level`), through the cone of the
+  chart onto the pyramid over the top face (`exists_plHomeo_convexJoin_pyramid`,
+  `isSolidPolytope_pyramid`, `frontier_pyramid`); hence a planar PL disk of a PL 2-sphere can be
+  coned off (`IsPLBallFilling.union_convexJoin`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -145,7 +152,8 @@ So far:
   twisted chart (`glued_cubes_isPLBallFilling`), recovering the frontier of the box
   (`frontier_lowerCube_union_upperCube`); a planar disk in a level of `ℝ³`
   (`level_square_exists_disk`); the two cubes glued along the seam by `IsPLBallFilling.union`
-  (`cubes_union_isPLBallFilling`).
+  (`cubes_union_isPLBallFilling`); the cone over the seam (`seam_cone_isPLBallFilling`) and the
+  lower cube with a pyramid roof (`house_isPLBallFilling`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
