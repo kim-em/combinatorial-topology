@@ -29,12 +29,14 @@ every level, how many sections lie strictly and weakly below its coordinate.
 * **`NMesh.FlatFramedHauptvermutungCompact n`**: the flat framed Hauptvermutung for compact
   supports.  It holds for `n = 1` (`flatFramedHauptvermutungCompact_one`, from
   FCT/Coarsening/HauptOne.lean) and `n = 2` (`flatFramedHauptvermutungCompact_two`, from
-  FCT/Coarsening/PLBridgeTwo.lean).
+  FCT/Coarsening/PLBridgeTwo.lean), and for every `n` (`NMesh.flatFramedHauptvermutungCompact`,
+  FCT/Coarsening/PLMatch.lean).
 * **`PLTower.SecTower.ties_of_pattern`**: the coincidences are tied once those of the source are
   determined by the positions and, at every level, the target sections over the image of a point
   under the stage map built so far coincide exactly where the source sections over the point do.
   This is the form in which target sections can be built level by level.
-* **`PLTower.SectionBridge n`** (named Prop, not proved for `n ≥ 3`): piecewise linear
+* **`PLTower.SectionBridge n`** (named Prop, proved for every `n` as `PLTower.sectionBridge`,
+  FCT/Coarsening/PLMatch.lean): piecewise linear
   stratifications of compact supports with refining meshes, related by a framed stratified
   homeomorphism, carry section towers with tied coincidences whose positions determine the labels.
   **`PLTower.flatFramedHauptvermutungCompact_of_sectionBridge`**: it implies the Hauptvermutung
@@ -560,13 +562,14 @@ end SecTower
 
 open NMesh
 
-/-- **The section bridge in dimension `n`** (named Prop, not proved here for `n ≥ 3`): piecewise
+/-- **The section bridge in dimension `n`** (named Prop, proved for every `n` as
+`PLTower.sectionBridge`, FCT/Coarsening/PLMatch.lean): piecewise
 linear stratifications of compact supports with refining `n`-meshes that are related by a framed
 stratified homeomorphism carry section towers, with the same numbers of sections and tied
 coincidences, whose positions determine the labels in the same way.
 
 This is the combinatorial and topological part of DD arXiv:2112.14700, proof of Cor 5.6, in the
-form used by `SecTower.exists_framedHomeo`.  Expected proof: a cylindrical triangulation of the
+form used by `SecTower.exists_framedHomeo`.  Proof outline: a cylindrical triangulation of the
 source supplies a source tower `T` with `Ties T T` whose positions refine the cells of the coarsest
 refining mesh (`NMesh.exists_coarsest_nMesh`) and whose sections contain the points of its
 0-dimensional fibre cells (`PLSecMesh.exists_secTower_coarsest`, FCT/Coarsening/PLSecMesh.lean,
