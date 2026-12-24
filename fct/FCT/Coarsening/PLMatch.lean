@@ -35,6 +35,11 @@ point of `m'`, its **partner**, and elsewhere they are filled in by `PLPattern.e
 * **`PLMatch.exists_level`**: the target sections at one level.  **`PLMatch.build`**: the target
   tower `PLMatch.tgt`, chosen level by level over the stage maps `PLMatch.stp`, has tied
   coincidences, and its stage maps carry each part of `m` into its transport.
+* **`PLTower.exists_secTowers_sameCells`** and
+  **`NMesh.flatFramedHauptvermutungCompact_sameCells`**: the piecewise linear framed
+  homeomorphism can be chosen to send every point into the same cell of the coarsest refining mesh
+  of `g` as the given one, at every stage.  So the two induce the same map of coarsest refining
+  meshes; this is the step of DD's proof of Cor 5.6 before the homotopy.
 -/
 
 @[expose] public section
@@ -1268,6 +1273,45 @@ theorem sectionBridge (n : ℕ) : SectionBridge n := by
   have h3 : g w = g (E.e _ ⟨_, hGZ⟩) := hmg h2
   rw [h1, h3, hEfg]
 
+/-- **The section towers of the section bridge carry each cell into its transport**
+(DD arXiv:2112.14700, proof of Cor 5.6, compact supports, every `n`): under the hypotheses of
+`SectionBridge n`, there are section towers with tied coincidences and a coarsest refining mesh
+`m'` of `g` such that, at every level, the stage map of the two towers sends every point to the
+cell of `m'` of its image under `E`.  This is `PLMatch.build` at every level. -/
+theorem exists_secTowers_sameCells {n : ℕ} {Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type}
+    {f : Z (Fin.last n) → I} {g : W (Fin.last n) → I} (hf : IsPLStrat f) (hg : IsPLStrat g)
+    (hM : ∃ M : NMesh n, M.IsBundleTower ∧ M.Refines Z f)
+    (hN : ∃ N : NMesh n, N.IsBundleTower ∧ N.Refines W g) (hc : ∀ k, IsCompact (Z k))
+    (E : FramedHomeo Z W) (hEfg : ∀ z, g (E.e _ z) = f z) :
+    ∃ (N : ℕ → ℕ) (T : SecTower n Z N) (T' : SecTower n W N)
+      (m' : ∀ k : Fin (n + 1), Setoid (W k)), IsCoarsest (refiningNMeshes W g) m' ∧
+        Ties T T' ∧ ∀ (k : Fin (n + 1)) (z : Z k) (hy : SecTower.F T T' k z.1 ∈ W k),
+          m' k ⟨_, hy⟩ (E.e k z) := by
+  obtain ⟨M, hMB, hMR⟩ := hM
+  obtain ⟨M', hM'B, hM'R⟩ := hN
+  have hWc : ∀ k, IsCompact (W k) := by
+    intro k
+    have : CompactSpace (Z k) := isCompact_iff_compactSpace.1 (hc k)
+    have h := isCompact_range (continuous_subtypeVal.comp (E.e k).continuous)
+    rwa [(E.e k).surjective.range_comp, Subtype.range_coe] at h
+  obtain ⟨N, T, hTT, hT, hlab, -⟩ := exists_secTower_coarsest hf hMB hMR hc
+  obtain ⟨N'', T'', -, hT'', hlab'', -⟩ := exists_secTower_coarsest hg hM'B hM'R hWc
+  have hne : (refiningNMeshes Z f).Nonempty := ⟨_, mem_refiningNMeshes hT hlab⟩
+  have hWb : FibBdd W := fibBdd_of_mem_refiningMeshesIf (mem_refiningNMeshes hT'' hlab'')
+  have hfg : ∀ z z', f z = f z' ↔ g (E.e _ z) = g (E.e _ z') := fun z z' ↦ by
+    rw [hEfg, hEfg]
+  obtain ⟨m, hm, hm'⟩ := exists_coarsest_nMesh_transport E hWb hfg hne
+  set m' := piSetoidCongr (fun k ↦ (E.e k).toEquiv) m
+  have hE : ∀ k a b, m' k (E.e k a) (E.e k b) ↔ m k a b := fun k a b ↦ by
+    change m k ((E.e k).symm (E.e k a)) ((E.e k).symm (E.e k b)) ↔ m k a b
+    rw [Homeomorph.symm_apply_apply, Homeomorph.symm_apply_apply]
+  have hZc : ∀ k, IsClosed (Z k) := fun k ↦ (hc k).isClosed
+  obtain ⟨M₀, -, -, hMZ, -, -⟩ := hm.mem
+  have hpt := lo_eq_hi T T'' E (projClosed_of_mem hMZ)
+  have hB := build hT hTT hlab hm hT'' hlab'' hm' E hE hZc hWc hpt
+  exact ⟨N, T, tgt T T'' E m m' hpt, m', hm', fun k hk ↦ (hB n le_rfl).2.2 k hk hk,
+    fun k z hy ↦ (hB k.1 (by omega)).2.1 z.1 z.2 hy⟩
+
 end PLTower
 
 namespace NMesh
@@ -1276,6 +1320,33 @@ namespace NMesh
 (DD arXiv:2112.14700, Cor 5.6, without the homotopy, compact supports). -/
 theorem flatFramedHauptvermutungCompact (n : ℕ) : FlatFramedHauptvermutungCompact n :=
   PLTower.flatFramedHauptvermutungCompact_of_sectionBridge (PLTower.sectionBridge n)
+
+/-- **The flat framed Hauptvermutung for compact supports, cell by cell** (DD arXiv:2112.14700,
+Cor 5.6, compact supports, every `n`, the step of its proof before the homotopy): the piecewise
+linear framed homeomorphism `E'` replacing `E` can be chosen to send every point, at every stage,
+into the same cell of the coarsest refining mesh of `g` as `E` does.  So `E` and `E'` induce the
+same map of coarsest refining meshes.  The stage maps of `PLTower.SecTower.exists_framedHomeo` are
+those of `PLTower.exists_secTowers_sameCells`; the labels are kept since the coarsest refining mesh
+refines `g`, and the coarsest refining mesh is unique. -/
+theorem flatFramedHauptvermutungCompact_sameCells {n : ℕ}
+    {Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type} {f : Z (Fin.last n) → I}
+    {g : W (Fin.last n) → I} (hf : IsPLStrat f) (hg : IsPLStrat g)
+    (hM : ∃ M : NMesh n, M.IsBundleTower ∧ M.Refines Z f)
+    (hN : ∃ N : NMesh n, N.IsBundleTower ∧ N.Refines W g) (hc : ∀ k, IsCompact (Z k))
+    (E : FramedHomeo Z W) (hE : ∀ z, g (E.e _ z) = f z) :
+    ∃ E' : FramedHomeo Z W, E'.IsPL ∧ (∀ z, g (E'.e _ z) = f z) ∧
+      ∀ m' : ∀ k : Fin (n + 1), Setoid (W k), IsCoarsest (refiningNMeshes W g) m' →
+        ∀ k (z : Z k), m' k (E'.e k z) (E.e k z) := by
+  obtain ⟨N, T, T', m', hm', hT, hQ⟩ := PLTower.exists_secTowers_sameCells hf hg hM hN hc E hE
+  obtain ⟨E', hE', -, hF⟩ := T.exists_framedHomeo hT
+  have hc' : ∀ k (z : Z k), m' k (E'.e k z) (E.e k z) := fun k z ↦ by
+    have hy : PLTower.SecTower.F T T' k z.1 ∈ W k := hF k z ▸ (E'.e k z).2
+    have e : E'.e k z = ⟨_, hy⟩ := Subtype.ext (hF k z)
+    rw [e]; exact hQ k z hy
+  obtain ⟨M₁, -, -, -, -, hmg⟩ := hm'.mem
+  refine ⟨E', hE', fun z ↦ (hmg (hc' _ z)).trans (hE z), fun m'' hm'' k z ↦ ?_⟩
+  rw [hm''.unique hm']
+  exact hc' k z
 
 end NMesh
 

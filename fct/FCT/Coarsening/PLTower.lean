@@ -509,7 +509,8 @@ theorem inv (hT : Ties T T') : ∀ k ≤ n, Inv T T' k := fun k hk ↦
 piecewise linear framed homeomorphism `Z ≅ W` preserving the positions of points. -/
 theorem exists_framedHomeo (hT : Ties T T') :
     ∃ E : NMesh.FramedHomeo Z W, E.IsPL ∧
-      ∀ k (z : Z k), pc T'.σ M k (E.e k z).1 = pc T.σ M k z.1 := by
+      (∀ k (z : Z k), pc T'.σ M k (E.e k z).1 = pc T.σ M k z.1) ∧
+        ∀ k (z : Z k), (E.e k z).1 = F T T' k z.1 := by
   have hI : ∀ k : Fin (n + 1), Inv T T' k := fun k ↦ inv hT k (by omega)
   let e : ∀ k : Fin (n + 1), Z k ≃ₜ W k := fun k ↦
     homeomorphOfInvOn (F T T' k) (G T T' k)
@@ -520,7 +521,7 @@ theorem exists_framedHomeo (hT : Ties T T') :
       (by rw [← St_eq (Z := Z) k]; exact (hI k).left)
       (by rw [← St_eq (Z := W) k]; exact (hI k).right)
   refine ⟨⟨e, fun k hk z hz ↦ ?_, fun k hk z z' hzz' hlt ↦ ?_⟩, fun k ↦ ⟨F T T' k, ?_, fun _ ↦ rfl⟩,
-    fun k z ↦ (hI k).pcF z.1 ((St_eq (Z := Z) k).symm ▸ z.2)⟩
+    fun k z ↦ (hI k).pcF z.1 ((St_eq (Z := Z) k).symm ▸ z.2), fun _ _ ↦ rfl⟩
   · show Fin.init (F T T' (k + 1) z.1) = F T T' k (Fin.init z.1)
     rw [F_succ, Fin.init_snoc]
   · show F T T' (k + 1) z.1 (Fin.last k) < F T T' (k + 1) z'.1 (Fin.last k)
@@ -642,7 +643,7 @@ theorem flatFramedHauptvermutungCompact_of_sectionBridge {n : ℕ} (h : SectionB
     FlatFramedHauptvermutungCompact n := by
   intro Z W I f g hf hg hM hN hc E hE
   obtain ⟨M, T, T', hT, hlab⟩ := h Z W I f g hf hg hM hN hc E hE
-  obtain ⟨E', hE', hpc⟩ := T.exists_framedHomeo hT
+  obtain ⟨E', hE', hpc, -⟩ := T.exists_framedHomeo hT
   exact ⟨E', hE', fun z ↦ (hlab z (E'.e _ z) (hpc _ z).symm).symm⟩
 
 end FCT.Mesh.PLTower
