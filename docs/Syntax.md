@@ -724,6 +724,31 @@ block and is refused with `select/stale` once that text changes. A move on goal 
 goals at the marker is inserted as `on_goal k => tac`, so it runs on that goal and leaves the
 others as they are.
 
+**Cancelled requests and read-only documents.** A request is *superseded* when the user acts
+again before its answer arrives: a click on the diagram (a new selection or pick), another
+**Insert** or **Undo**, a move of the cursor, or an edit of the document. The panel says so at
+once, on a line under its status line, and drops the answer when it arrives, so a late answer is never shown
+and a late edit is never applied:
+
+```
+diagram [limit/cancelled]: the insertion of `diagram_exchange lhs at 3` was cancelled (the cursor moved); its answer is ignored and nothing was edited
+```
+
+When the cursor leaves the marker the panel closes, and the answers of its requests are dropped
+without a message. The server itself drops an answer that it computed while the document changed,
+and the panel then requests a new view. A document that cannot be edited is shown with **Edits are
+unavailable: …** before any click; its moves are still checked and shown and can be copied, and
+**Insert**, **Undo** and the reader's **apply to this file** are disabled:
+
+| Refusal | Code | Message |
+|---|---|---|
+| the document was edited while the request ran (`rpcSuggest`, `rpcPrepareEdit`, `rpcReplaceBlock`, `rpcInternalEdit`) | `limit/cancelled` | `` the document was edited while {the check of the step, …} ran: its answer was dropped; request a new view; nothing was edited `` |
+| the file cannot be opened for writing (read-only permissions or file system), for `rpcPrepareEdit`, `rpcPrepareUndo`, `rpcInternalEdit` | `edit/out-of-range` | `` the file `{name}` is read-only: edits are unavailable; nothing was edited `` |
+
+`limit/cancelled` is an inconclusive outcome: it says nothing about the move. A read-only file uses
+`edit/out-of-range` (the edit is outside what can be edited); a dedicated code would need an
+interface request to `docs/Conventions.md` §9.
+
 In an action block the block steps are `exchange … past`, `collect scalars`, `apply … under
 action`, `exchange under action`, `apply` and `exchange at` (`actionBlockSteps`). A move has
 several renderings, from the most readable to the most explicit:
