@@ -352,7 +352,8 @@ For compact supports in every dimension, the Hauptvermutung (`FlatFramedHauptver
 follows from the named Prop `PLTower.SectionBridge n`
 (`PLTower.flatFramedHauptvermutungCompact_of_sectionBridge`, FCT/Coarsening/PLTower.lean): section
 towers with tied coincidences are related by piecewise linear framed homeomorphisms in every
-dimension. -/
+dimension.  `SectionBridge n` is proved for every `n` in FCT/Coarsening/PLMatch.lean, which gives
+`NMesh.flatFramedHauptvermutungCompact`. -/
 def FlatFramedHauptvermutung (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
     (g : W (Fin.last n) → I),
