@@ -47,6 +47,9 @@ public import FCT.Alexander.StackTests
 public import FCT.Alexander.SlabStack
 public import FCT.Alexander.VertexCone
 public import FCT.Alexander.VertexSlice
+public import FCT.Alexander.LocalEdge
+public import FCT.Alexander.VertexSliceLocal
+public import FCT.Alexander.PetalCompression
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -314,6 +317,24 @@ So far:
   perturbation clause; the pieces of measure zero are the named hypothesis `AlexanderBaseCase`
   (Hatcher's Lemma 1.2 in this setting, not proved here), and
   `ballFilling_three_of_baseCase : AlexanderBaseCase → BallFilling 3`.
+
+* `FCT.Alexander.LocalEdge`: **local planarity at a point** (`IsLocallyPlanarAt`; it depends only
+  on the germ, `IsLocallyPlanarAt.congr`), invariance of domain between two planar charts
+  (`IsLocallyPlanarAt.exists_open_inter_subset`), and the edge lemma at any point of the open edge
+  (`IsLocallyPlanarAt.edge_faces`), so local planarity is needed only near the points used.
+  `FCT.Alexander.VertexSlice` now needs planar charts only at the points of the level other than
+  the vertex (`exists_vertex_slice_polygons_of_isLocallyPlanarAt`).
+* `FCT.Alexander.VertexSliceLocal`: **the slice through one vertex when the sphere agrees with the
+  complex only near the level** (step S1 in the form the base case consumes). Local form
+  (`exists_vertex_slice_polygons_of_inter_eq`); the complex carried by a slab (`starComplex`,
+  `starComplex_space_inter_eq`); and the form with the hypotheses of `AlexanderBaseCase`
+  (`exists_vertex_slice_polygons_of_subset_space`, `exists_vertex_slice_polygons_of_baseCase`).
+* `FCT.Alexander.PetalCompression`: **petal compressions** (step S2, first part). Innermost circles
+  that may touch at one point (`exists_innermost_touching`, `exists_innermost_level_touching`,
+  `exists_innermost_vertex_slice_disk`), and the compression of a PL sphere along an innermost disk
+  at the vertex level whenever there is a petal, with recombination by union or cancellation
+  (`exists_petal_compression`). Tests (StackTests.lean): the base-case form for every triangulated
+  PL sphere, and the compression at a vertex with a mixed triangle.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
