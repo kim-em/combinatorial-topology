@@ -62,6 +62,8 @@ public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimCap
+public import FCT.Alexander.PetalTouch
+public import FCT.Alexander.PetalTouchTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -441,6 +443,19 @@ So far:
   follows from the rim-cap case (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`),
   and Alexander's theorem from it on the relaxed line (`AlexanderSaddleRimCapReduction`,
   `ballFilling_three_of_saddleRimCapReduction`).
+* `FCT.Alexander.PetalTouch`: **petal-free relaxed pieces whose caps touch at the vertex**. The
+  tube argument only needs the caps as a closed set at the cap heights
+  (`IsLevelFamily.exists_good_above_of_isClosed`), and an end polygon of a capped stack missing `p`
+  lies in a single relaxed cap (`exists_isPLBallFilling_of_cappedStack_of_petal`). So the pieces
+  reaching off the component of `p` bound balls
+  (`exists_isPLBallFilling_of_notMem_vertexComponent_petal`), the tube dichotomy holds for relaxed
+  caps (`exists_isPLBallFilling_or_isRimStack_petal_zero`), and a vanishing petal count means no
+  petal at all (`petals_eq_empty_of_petalCap`). The touching pieces (`PetalThinTouchFreeAt`)
+  follow from the touching rim case (`RimTouchFillingZero`: a rim stack and two caps meeting
+  exactly in `p`, which lies on the rim of both; `exists_petalThinTouchFreeAt_of_rimTouchFilling`),
+  and Alexander's theorem from the rim-cap case, the touching rim case and the blocked pieces
+  (`AlexanderSaddleRimTouchReduction`, `ballFilling_three_of_saddleRimTouchReduction`). Tests:
+  `FCT.Alexander.PetalTouchTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
