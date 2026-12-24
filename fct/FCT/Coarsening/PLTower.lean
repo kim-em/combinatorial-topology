@@ -30,6 +30,10 @@ every level, how many sections lie strictly and weakly below its coordinate.
   supports.  It holds for `n = 1` (`flatFramedHauptvermutungCompact_one`, from
   FCT/Coarsening/HauptOne.lean) and `n = 2` (`flatFramedHauptvermutungCompact_two`, from
   FCT/Coarsening/PLBridgeTwo.lean).
+* **`PLTower.SecTower.ties_of_pattern`**: the coincidences are tied once those of the source are
+  determined by the positions and, at every level, the target sections over the image of a point
+  under the stage map built so far coincide exactly where the source sections over the point do.
+  This is the form in which target sections can be built level by level.
 * **`PLTower.SectionBridge n`** (named Prop, not proved for `n ≥ 3`): piecewise linear
   stratifications of compact supports with refining meshes, related by a framed stratified
   homeomorphism, carry section towers with tied coincidences whose positions determine the labels.
@@ -306,6 +310,12 @@ def Ties (T : SecTower n Z M) (T' : SecTower n W M) : Prop :=
     y ∈ W ⟨k, by omega⟩ → pc T.σ M k x = pc T'.σ M k y →
     ∀ j < M k, (T.σ k j x = T.σ k (j + 1) x ↔ T'.σ k j y = T'.σ k (j + 1) y)
 
+/-- Tied coincidences at the level `k` only (`Ties T T'` is `∀ k, TiesAt T T' k`). -/
+def TiesAt (T : SecTower n Z M) (T' : SecTower n W M) (k : ℕ) : Prop :=
+  ∀ hk : k < n, ∀ x : Fin k → ℝ, x ∈ Z ⟨k, by omega⟩ → ∀ y : Fin k → ℝ,
+    y ∈ W ⟨k, by omega⟩ → pc T.σ M k x = pc T'.σ M k y →
+    ∀ j < M k, (T.σ k j x = T.σ k (j + 1) x ↔ T'.σ k j y = T'.σ k (j + 1) y)
+
 /-- The stage `k` of stagewise supports, as a subset of `ℝᵏ` for every `k : ℕ` (empty above `n`). -/
 def St (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (k : ℕ) : Set (Fin k → ℝ) :=
   {x | ∃ h : k < n + 1, x ∈ Z ⟨k, h⟩}
@@ -368,7 +378,7 @@ lemma inv_zero : Inv T T' 0 := by
   · rw [hZ]; exact mapsTo_univ _ _
 
 /-- The slopes at level `k` exist once the stage map `F k` has the properties of `Inv`. -/
-lemma good (hT : Ties T T') {k : ℕ} (hk : k < n) (hI : Inv T T' k) :
+lemma good {k : ℕ} (hT : TiesAt T T' k) (hk : k < n) (hI : Inv T T' k) :
     ∀ j < M k, Good (St Z k) (T.σ k) (fun j x ↦ T'.σ k j (F T T' k x)) j
       (rp (St Z k) (T.σ k) (fun j x ↦ T'.σ k j (F T T' k x)) j) := by
   intro j hj
@@ -400,12 +410,13 @@ lemma good (hT : Ties T T') {k : ℕ} (hk : k < n) (hI : Inv T T' k) :
       have hpc := hI.pcF x hx
       rw [hY] at hy
       rw [hXZ] at hx
-      have := hT k hk x hx _ hy hpc.symm j hj
+      have := hT hk x hx _ hy hpc.symm j hj
       simp only [dl, sub_eq_zero]
       exact ⟨fun h ↦ (this.1 h.symm).symm, fun h ↦ (this.2 h.symm).symm⟩)
   exact ⟨(ρ, ρ'), h1, h2, fun x hx ↦ h3 x (hX ▸ hx)⟩
 
-lemma inv_succ (hT : Ties T T') {k : ℕ} (hk : k < n) (hI : Inv T T' k) : Inv T T' (k + 1) := by
+lemma inv_succ {k : ℕ} (hT : TiesAt T T' k) (hk : k < n) (hI : Inv T T' k) :
+    Inv T T' (k + 1) := by
   have hg := good hT hk hI
   have hZ1 : ∀ v : Fin (k + 1) → ℝ, v ∈ St Z (k + 1) ↔ Fin.init v ∈ St Z k ∧
       T.σ k 0 (Fin.init v) ≤ v (Fin.last k) ∧ v (Fin.last k) ≤ T.σ k (M k) (Fin.init v) :=
@@ -481,9 +492,15 @@ lemma inv_succ (hT : Ties T T') {k : ℕ} (hk : k < n) (hI : Inv T T' k) : Inv T
     rw [hs, lv]
     exact ⟨(strictMono_lift hg hx).lt_iff_lt, (strictMono_lift hg hx).le_iff_le⟩
 
-theorem inv (hT : Ties T T') : ∀ k ≤ n, Inv T T' k
-  | 0, _ => inv_zero
-  | k + 1, hk => inv_succ hT (by omega) (inv hT k (by omega))
+/-- The stage maps up to level `k` have the properties of `Inv` once the coincidences are tied
+below level `k`. -/
+theorem inv_of_tiesAt : ∀ k ≤ n, (∀ j < k, TiesAt T T' j) → Inv T T' k
+  | 0, _, _ => inv_zero
+  | k + 1, hk, hT => inv_succ (hT k (by omega)) (by omega)
+      (inv_of_tiesAt k (by omega) fun j hj ↦ hT j (by omega))
+
+theorem inv (hT : Ties T T') : ∀ k ≤ n, Inv T T' k := fun k hk ↦
+  inv_of_tiesAt k hk fun j _ ↦ hT j
 
 /-- **Section towers with tied coincidences are piecewise linearly framed homeomorphic**
 (a building block for DD arXiv:2112.14700, Cor 5.6, every `n`): the stage maps `F k` form a
@@ -508,8 +525,34 @@ theorem exists_framedHomeo (hT : Ties T T') :
     have hx : Fin.init z.1 ∈ St Z k :=
       (mem_St (by omega)).2 ((T.supp k hk z.1).1 z.2).1
     rw [F_succ, F_succ, Fin.snoc_last, Fin.snoc_last, ← hzz']
-    exact strictMono_lift (good hT hk (hI ⟨k, by omega⟩)) hx hlt
+    exact strictMono_lift (good (hT k) hk (hI ⟨k, by omega⟩)) hx hlt
   · rw [← St_eq (Z := Z) k]; exact (hI k).plF
+
+/-- **Tied coincidences from the pattern along the stage maps.** If the coincidences of the source
+sections are determined by the positions (`Ties T T`), and at every level the target sections over
+the image of a point under the stage map built so far coincide exactly where the source sections
+over the point do, then the coincidences are tied (`Ties T T'`).  This is the form in which target
+sections are built level by level: the condition at level `k` only involves the stage map `F k`,
+which depends on the sections below level `k`. -/
+theorem ties_of_pattern (hTT : Ties T T)
+    (hpat : ∀ k (hk : k < n), ∀ x : Fin k → ℝ, x ∈ Z ⟨k, by omega⟩ → ∀ j < M k,
+      (T'.σ k j (F T T' k x) = T'.σ k (j + 1) (F T T' k x) ↔ T.σ k j x = T.σ k (j + 1) x)) :
+    Ties T T' := by
+  suffices h : ∀ k, TiesAt T T' k from fun k ↦ h k
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro hk x hx y hy hxy j hj
+    have hI := inv_of_tiesAt (T := T) (T' := T') k hk.le ih
+    have hyW : y ∈ St W k := (mem_St (by omega)).2 hy
+    have hx' := hI.mapG hyW
+    have hFx' : F T T' k (G T T' k y) = y := hI.right hyW
+    have hpc : pc T.σ M k x = pc T.σ M k (G T T' k y) := by
+      rw [hxy, ← hFx', hI.pcF _ hx', hFx']
+    have h1 := hTT k hk x hx _ ((mem_St (by omega)).1 hx') hpc j hj
+    have h2 := hpat k hk _ ((mem_St (by omega)).1 hx') j hj
+    rw [hFx'] at h2
+    exact h1.trans h2.symm
 
 end SecTower
 
@@ -523,12 +566,17 @@ stratified homeomorphism carry section towers, with the same numbers of sections
 coincidences, whose positions determine the labels in the same way.
 
 This is the combinatorial and topological part of DD arXiv:2112.14700, proof of Cor 5.6, in the
-form used by `SecTower.exists_framedHomeo`.  Expected proof: by induction on the levels, the
-coarsest refining mesh (`NMesh.exists_coarsest_nMesh`) and its transport along the framed
-homeomorphism (`NMesh.exists_coarsest_nMesh_transport`) give corresponding essential sections; a
-cylindrical triangulation of the source complex supplies further sections over the source, and
-their images under the piecewise linear stage map already built (`SecTower.F`) supply the matching
-sections over the target. -/
+form used by `SecTower.exists_framedHomeo`.  Expected proof: a cylindrical triangulation of the
+source supplies a source tower `T` with `Ties T T` whose positions refine the cells of the coarsest
+refining mesh (`NMesh.exists_coarsest_nMesh`) and whose sections contain the points of its
+0-dimensional fibre cells; the target sections are built level by level.  At level `k` the target
+sections over the image of a point `x` under the stage map `F k` already built are prescribed where
+the source section over `x` is such a point: the corresponding point of the transported coarsest
+mesh (`NMesh.exists_coarsest_nMesh_transport`), piecewise linear by a cylindrical triangulation of
+the target.  The other values are filled in, piecewise linearly and in the order of the source
+sections, by `PLPattern.exists_transfer` (FCT/Coarsening/PLPattern.lean), and the coincidences are
+then tied by `SecTower.ties_of_pattern`.  The essential sections are only defined over parts of the
+base, which is why they are not extended by hand. -/
 def SectionBridge (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
     (g : W (Fin.last n) → I),
