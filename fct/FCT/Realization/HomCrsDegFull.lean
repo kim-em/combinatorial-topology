@@ -48,17 +48,18 @@ contractions of FCT/Realization/HomCrsDegFaith.lean these spaces are homotopy eq
   makes a continuous family of maps jointly continuous; open towers over locally compact bases have
   it, but mixed towers need not (FCT/Realization/NotLocallyCompact.lean: a mixed 2-mesh whose top
   total space is not locally compact).
-* Mixed `n`-meshes: the hom spaces are not packaged as homotopy equivalent to discrete sets, since
-  `ETrs` on all maps is only continuous into the specialization topology (Prop 4.80), and local
-  constancy on regular or singular maps is proved for open or closed sources only. Weak
+* Mixed `n`-meshes: the hom spaces of all maps and of regular maps are not packaged as homotopy
+  equivalent to discrete sets, since `ETrs` on all maps is only continuous into the specialization
+  topology (Prop 4.80), and local constancy on regular or singular maps is proved for open or closed
+  sources only (mesh degeneracies of mixed meshes are packaged in DegMshGen.lean). Weak
   faithfulness on mesh coarsenings of mixed meshes is not formalized: a map bijective on fibres is
   shown to be a homeomorphism only out of closed (compact) or open towers.
-* Fullness on degeneracies of open (or mixed) meshes is not formalized. Out of open fibres a map
-  whose entrance path truss map is surjective on fibres need not be surjective on fibres
-  (`x ↦ x / 2` on `(0, 1)` with no cuts), so a realization of the truss degeneracy that is
-  surjective on fibres has to be built. The realization of truss maps (`CMshGenAux.map`) does not
-  do this, since it factors through the retraction of the completed stages; one would need a
-  completion of degeneracies sending new ends to new ends, as `crsStageMap` does for coarsenings.
+* Fullness on degeneracies of open and mixed meshes is in FCT/Realization/DegMshGen.lean. Out of
+  open fibres
+  a map whose entrance path truss map is surjective on fibres need not be surjective on fibres
+  (`x ↦ x / 2` on `(0, 1)` with no cuts), and the realization of truss maps (`CMshGenAux.map`) is
+  not, since it factors through the retraction of the completed stages; there the degeneracy is
+  completed, sending new ends to new ends, before it is realized.
 -/
 
 @[expose] public section

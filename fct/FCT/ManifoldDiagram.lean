@@ -33,6 +33,8 @@ public import FCT.ManifoldDiagram.TameCone
 public import FCT.ManifoldDiagram.CellDiagram
 public import FCT.ManifoldDiagram.CapTangle
 public import FCT.ManifoldDiagram.PlainTame
+public import FCT.ManifoldDiagram.CompactComb
+public import FCT.ManifoldDiagram.MixedBand
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -51,7 +53,14 @@ results and their exact scope:
   with an open refining mesh, `FramedConicalAt Z f z ↔ IsTameFramedConicalAt Z f z`
   (`NMesh.framedConicalAt_iff_isTameFramedConicalAt`), hence
   `IsNormalizedOf.isCombMDiag_iff_framedConicalAt`: `N.IsCombMDiag ↔ ∀ z, FramedConicalAt Z f z`
-  under the hypotheses above.  Not covered: the closed (compact) case.
+  under the hypotheses above.
+* **The compact case (MD Thm. 2.3.8), definitions and first steps** (`CompactComb`, `MixedBand`):
+  compact combinatorial manifold diagrams `LSTower.IsCompactCombMDiag` (closed, DD-normalized,
+  with corner cones `𝕋^σ × C_x` computed by the endpoint-preserving normal form), which agree
+  with `IsCombConicalAt` on fibrewise-open towers (`isCompactCombConicalAt_iff_of_isFibOpen`);
+  normalized trusses of closed meshes (`NMesh.IsClosedNormalizedOf`, fibrewise closed);
+  compact framed conicality (`NMesh.CompactFramedConicalAt`); bands of mixed 1-mesh families
+  (`MeshFamily.mband`).  The comparison theorem itself is not proved.
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
