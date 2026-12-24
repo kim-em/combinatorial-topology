@@ -38,15 +38,16 @@ homeomorphically onto its image stratum or onto a point stratum. `MeshFamily.Hom
 * `MeshFamily.exists_isDegeneracy_not_intvStrict`: the clause is not implied by the other
   conditions (a plateau map of the closed unit interval).
 
-**Fullness is not formalized for this notion.** The realization `DegMshGenAux` of a truss
-degeneracy (FCT/Realization/DegMshGen.lean) need not be strictly increasing on the interval strata
-it does not collapse. Example: the degeneracy of closed 2-trusses that collapses the right edge of
-the square onto a point (the fibre over the right end of the base has three elements, which go to
-one element). Let `a` be the element of the open square and `e` one of the three elements over the
-right end. Over a base point at weight `λ` towards the right end, the realization sends the three
-points `(1 - λ) a + λ e` of the realization of the total poset to one point, while their heights
-differ. So the fibres of `ETrs` on these mesh degeneracies are only known to be contractible when
-nonempty.
+**Fullness.** The realization `DegMshGenAux` of a truss degeneracy (FCT/Realization/DegMshGen.lean)
+need not be strictly increasing on the interval strata it does not collapse. Example: the
+degeneracy of closed 2-trusses that collapses the right edge of the square onto a point (the fibre
+over the right end of the base has three elements, which go to one element). Let `a` be the element
+of the open square and `e` one of the three elements over the right end. Over a base point at
+weight `λ` towards the right end, the realization sends the three points `(1 - λ) a + λ e` of the
+realization of the total poset to one point, while their heights differ. For closed sources this is
+repaired by straightening (FCT/Realization/HomStraight.lean: `NMesh.exists_isStrictDegeneracy_etrs`
+and `meshStrictDegWeakEquivClosed`); for open and mixed sources the fibres here are only known to
+be contractible when nonempty.
 -/
 
 @[expose] public section

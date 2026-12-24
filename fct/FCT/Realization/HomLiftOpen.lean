@@ -423,11 +423,13 @@ lemma height_transportP (p : W × X) {y : ℝ} (hy : y ∈ F'.supp (β p)) :
   refine (height_eq_of_cmp' hk.symm (fun i hi ↦ ?_) (fun i hi ↦ ?_)).symm
   · unfold transportP
     rw [F'.lt_dnm_iff, ← transportFamP_g hF' hA M hβ hη hβg hηg p (by rw [hk]; exact hi),
-      ← (D.lt_iff_lt_G hc (mem_dualCell_φ M p.2) hy' (by rw [hn]; exact hi)),
+      ← (D.lt_iff_lt_G (Interp.CutFam.slice_gStrict _ _) hc (mem_dualCell_φ M p.2) hy'
+        (by rw [hn]; exact hi)),
       transportFamP_f hF' hA M hβ hη hβg hηg p hi, F'.nrm_lt_nrm]
   · unfold transportP
     rw [F'.eq_dnm_iff, ← transportFamP_g hF' hA M hβ hη hβg hηg p (by rw [hk]; exact hi),
-      ← (D.eq_iff_eq_G hc (mem_dualCell_φ M p.2) hy' (by rw [hn]; exact hi)),
+      ← (D.eq_iff_eq_G (Interp.CutFam.slice_gStrict _ _) hc (mem_dualCell_φ M p.2) hy'
+        (by rw [hn]; exact hi)),
       transportFamP_f hF' hA M hβ hη hβg hηg p hi, F'.nrm_inj]
 
 /-- **The transport is strictly monotone on fibres.** -/
@@ -436,7 +438,9 @@ lemma transportP_strictMono (p : W × X) {y y' : ℝ} (hy : y ∈ F'.supp (β p)
     transportP hF' hA M hβ hη hβg hηg p y < transportP hF' hA M hβ hη hβg hηg p y' := by
   unfold transportP
   rw [F'.dnm_lt_dnm]
-  exact Interp.CutPair.strictMonoOn_G _ (M.leastVertex_mem p.2) (mem_dualCell_φ M p.2)
+  exact Interp.CutPair.strictMonoOn_G _ ((transportFamP hF' hA M hβ hη hβg hηg).slice_gStrict p.1)
+    (M.leastVertex_mem p.2)
+    (mem_dualCell_φ M p.2)
     (nrm_mem_transportFamP hF' hA M hβ hη hβg hηg p hy)
     (nrm_mem_transportFamP hF' hA M hβ hη hβg hηg p hy') (F'.nrm_lt_nrm.2 hlt)
 
