@@ -31,6 +31,7 @@ public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapSide
+public import FCT.Alexander.CapCollar
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1645,5 +1646,42 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 �
     {p : Fin 3 → ℝ} {δ : ℝ} (h : PetalCapCollarSideAt K₀ ℓ p δ) :
     PetalCapCollarAt K₀ ℓ p δ ∧ PetalCapPushAt K₀ ℓ p δ :=
   ⟨petalCapCollarAt_of_collarSideAt hℓ h, petalCapPushAt_of_collarSideAt hℓ h⟩
+
+/-! ### Session 24a: the collar of a flat cap from a cutting circle -/
+
+/-- The square minus any point, and a PL disk minus any point, are preconnected. -/
+example (z : Fin 2 → ℝ) : IsPreconnected (closedDisk 2 \ {z}) :=
+  isPreconnected_closedDisk_two_sdiff_singleton z
+
+example {E : Set (Fin 3 → ℝ)} (Ψ : PLHomeo E (closedDisk 2)) (p : Fin 3 → ℝ) :
+    IsPreconnected (E \ {p}) :=
+  Ψ.isPreconnected_sdiff_singleton p
+
+/-- **The cube boundary is triangulated with the origin of a face as a vertex.** -/
+example : ∃ T : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ), T.faces.Finite ∧
+    T.space = diskBoundary 3 ∧ ∀ σ ∈ T.faces,
+      (Pi.single 0 1 : Fin 3 → ℝ) ∈ convexHull ℝ (σ : Set (Fin 3 → ℝ)) →
+        (Pi.single 0 1 : Fin 3 → ℝ) ∈ σ :=
+  (isPolyhedralSet_diskBoundary 3).exists_simplicialComplex_vertex (isCompact_diskBoundary 3) _
+
+/-- **The cutting circle**: for a PL disk `E` in a PL 2-sphere and a region `W ⊇ E` of `S` cut
+off by a PL circle `C` meeting `E` in at most `p`, the side of `C` containing `E` is a PL disk in
+`W`. -/
+example {S E W C : Set (Fin 3 → ℝ)} {p : Fin 3 → ℝ} (R : PLHomeo S (diskBoundary 3))
+    (Ψ : PLHomeo E (closedDisk 2)) (φ : PLHomeo C (diskBoundary 2)) (hWS : W ⊆ S)
+    (hWc : IsClosed W) (hEW : E ⊆ W) (hCW : C ⊆ W) (hEC : E ∩ C ⊆ {p})
+    (hopen : ∀ x ∈ W, x ∉ C → ∀ᶠ y in nhds x, y ∈ S → y ∈ W) :
+    ∃ E' : Set (Fin 3 → ℝ), Nonempty (PLHomeo E' (closedDisk 2)) ∧ E ⊆ E' ∧ E' ⊆ W := by
+  obtain ⟨E', -, hE', hEE', hE'W, -⟩ := exists_disk_of_cuttingCircle R Ψ φ hWS hWc hEW hCW hEC hopen
+  exact ⟨E', hE', hEE', hE'W⟩
+
+/-- **The push step from the frontier circle of the collar region**, through the cutting circle
+and the collar on the side of the cap. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p : Fin 3 → ℝ} {δ : ℝ} (h : PetalCapFrontierCircleAt K₀ ℓ p δ) :
+    PetalCapCircleSideAt K₀ ℓ p δ ∧ PetalCapCollarSideAt K₀ ℓ p δ ∧ PetalCapPushAt K₀ ℓ p δ :=
+  ⟨petalCapCircleSideAt_of_frontierCircleAt h,
+    petalCapCollarSideAt_of_circleSideAt (petalCapCircleSideAt_of_frontierCircleAt h),
+    petalCapPushAt_of_frontierCircleAt hℓ h⟩
 
 end FCT.Geometry.AlexanderTests

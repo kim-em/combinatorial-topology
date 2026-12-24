@@ -64,6 +64,7 @@ public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapPushFun
 public import FCT.Alexander.CapSide
+public import FCT.Alexander.CapCollar
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -453,6 +454,16 @@ So far:
   `isPreconnected_inter_sphere_of_plHomeo`, `isPreconnected_sdiff_of_homeomorph`); the side is the
   same along the cap (`IsPetalThinInput.exists_side`). The push step then reduces to the collar on
   that side (`PetalCapCollarSideAt`, `petalCapPushAt_of_collarSideAt`).
+* `FCT.Alexander.CapCollar`: **the collar of a flat cap from a cutting circle**. A PL circle `C` of
+  the sphere cutting off a closed region `W ⊇ E` (thin, on the side of the cap, meeting the level
+  only in `E`, a neighbourhood of `E` off `C`) gives the collar as the side of `C` containing `E`
+  (`exists_disk_of_cuttingCircle`, by the planar Schoenflies theorem on the sphere). The region is
+  built from a triangulation of the sphere with `p` as a vertex
+  (`IsPolyhedralSet.exists_simplicialComplex_vertex`): the cap and the parts below the level
+  `ℓ' p + η` of the simplices meeting `E \ {p}` (`capCollarRegion`, with all the properties but
+  one). So `PetalCapPushAt` follows from the named Prop `PetalCapFrontierCircleAt` (the frontier of
+  that region in the sphere is a PL circle for small `η`), through `PetalCapCircleSideAt`
+  (`petalCapPushAt_of_frontierCircleAt`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
