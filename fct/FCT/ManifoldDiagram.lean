@@ -44,6 +44,8 @@ public import FCT.ManifoldDiagram.CornerRebase
 public import FCT.ManifoldDiagram.ClosedStar
 public import FCT.ManifoldDiagram.ClosedStarTower
 public import FCT.ManifoldDiagram.ClosedStarMesh
+public import FCT.ManifoldDiagram.CompactInvariance
+public import FCT.ManifoldDiagram.CompactConverse
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -90,7 +92,15 @@ results and their exact scope:
   (`NMesh.HasStarMesh`) are the closed shrunk-star submeshes (`ClosedStar`, `ClosedStarTower`:
   the band of the open star of a sheet of a closed family is closed below or above uniformly over
   the base star, exactly when the sheet is the lowest or highest one;
-  `hasStarMesh_of_isClosedTower`).  The converse direction is missing.
+  `hasStarMesh_of_isClosedTower`).  Direction "framed ⇒ combinatorial", partial
+  (`CompactInvariance`, `CompactConverse`): compact combinatorial conicality is invariant under
+  endpoint-preserving coarsenings, labelled lower embeddings and component-refining relabellings,
+  and does not depend on the refining bundle mesh
+  (`NMesh.isCompactCombConicalAt_cellOf_iff`), so `N.IsCompactCombMDiag` can be read cellwise in
+  any refining bundle mesh (`IsClosedNormalizedOf.isCompactCombMDiag_iff_cellOf`), and
+  `IsClosedNormalizedOf.isCompactCombMDiag_of_charts` proves it from charts that descend to
+  refining meshes of a model compact combinatorially conical at the chart point.  Missing: that
+  plain compact framed charts give such charts, and the conicality of the corner model.
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
