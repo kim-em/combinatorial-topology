@@ -55,6 +55,19 @@ lemma ordConnected_interval (c : Corner) : c.interval.OrdConnected := by
 lemma isPreconnected_interval (c : Corner) : IsPreconnected c.interval :=
   c.ordConnected_interval.isPreconnected
 
+/-- Reflection of corner types: `lo ↔ hi`. -/
+def flip : Corner → Corner
+  | .mid => .mid
+  | .lo => .hi
+  | .hi => .lo
+
+lemma mem_flip_interval (c : Corner) (t : ℝ) : t ∈ c.flip.interval ↔ -t ∈ c.interval := by
+  cases c <;> simp only [flip, interval, mem_Ioo, mem_Ico, mem_Ioc] <;> constructor <;>
+    rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+
+lemma flip_eq_mid_iff (c : Corner) : c.flip = .mid ↔ c = .mid := by
+  cases c <;> simp [flip]
+
 end FCT.Truss.Corner
 
 namespace FCT.Mesh
@@ -493,10 +506,10 @@ theorem fib_orient (j : ℕ) (hj : j < n) :
 def affV (a b : Fin n → ℝ) (j : ℕ) (hj : j ≤ n) (v : Fin j → ℝ) : Fin j → ℝ :=
   fun i => b (Fin.castLE hj i) * v i + a (Fin.castLE hj i)
 
-/-- **Coordinatewise affine maps of corners** `𝕀^σ' → 𝕀^σ`, `t ↦ b t + a` with `b > 0`, whose
+/-- **Coordinatewise affine maps of corners** `𝕀^σ' → 𝕀^σ`, `t ↦ b t + a` with `b ≠ 0`, whose
 image in each coordinate is the part of the corner interval in an open set `O i`. -/
 structure IsCornerAff (σ' σ : Fin n → Corner) (a b : Fin n → ℝ) (O : Fin n → Set ℝ) : Prop where
-  pos : ∀ i, 0 < b i
+  ne : ∀ i, b i ≠ 0
   isOpen : ∀ i, IsOpen (O i)
   maps : ∀ i t, t ∈ (σ' i).interval → b i * t + a i ∈ (σ i).interval
   mapsO : ∀ i t, t ∈ (σ' i).interval → b i * t + a i ∈ O i
@@ -521,7 +534,7 @@ def IsCornerAff.top (hA : IsCornerAff σ' σ a b O) :
 theorem IsCornerAff.isOpenEmbedding_top (hA : IsCornerAff σ' σ a b O) :
     IsOpenEmbedding hA.top := by
   let A : (Fin n → ℝ) ≃ₜ (Fin n → ℝ) :=
-    Homeomorph.piCongrRight fun i => affineHomeomorph (b i) (a i) (hA.pos i).ne'
+    Homeomorph.piCongrRight fun i => affineHomeomorph (b i) (a i) (hA.ne i)
   have hAv : ∀ v, A v = affV a b n le_rfl v := fun v => rfl
   refine IsOpenEmbedding.of_continuous_injective_isOpenMap ?_ ?_ ?_
   · refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
@@ -542,7 +555,7 @@ theorem IsCornerAff.isOpenEmbedding_top (hA : IsCornerAff σ' σ a b O) :
         intro i
         have := hA.back i _ (w.2 i) (hO i)
         rw [← hvw] at this
-        simpa [A, affineHomeomorph, (hA.pos _).ne', Corner.restr] using this
+        simpa [A, affineHomeomorph, hA.ne _, Corner.restr] using this
       refine ⟨⟨v, hvc⟩, hv, Subtype.ext ?_⟩
       rw [← hvw]
       rfl
@@ -559,6 +572,185 @@ def aff (hA : IsCornerAff σ' σ a b O) : FramedCornerEmb Z σ' where
 lemma aff_φ_last (hA : IsCornerAff σ' σ a b O) (v : cornerCube (Corner.restr σ' (Fin.last n))) :
     (U.aff hA).φ (Fin.last n) v = U.φ (Fin.last n) (hA.top v) := rfl
 
+
+
+lemma affV_snoc (j : ℕ) (hj : j < n) (v : Fin j → ℝ) (t : ℝ) :
+    affV a b (j + 1) hj (Fin.snoc v t) = Fin.snoc (affV a b j hj.le v) (b ⟨j, hj⟩ * t + a ⟨j, hj⟩) := by
+  funext i
+  refine Fin.lastCases ?_ (fun l => ?_) i
+  · simp only [affV, Fin.snoc_last]; rfl
+  · simp only [affV, Fin.snoc_castSucc]; rfl
+
+/-- The fibre maps of `U.aff hA` are those of `U` along the affine map. -/
+lemma fib_aff (hA : IsCornerAff σ' σ a b O) (j : ℕ) (hj : j < n)
+    (x : cornerCube (Corner.restr σ' ⟨j, by omega⟩)) {t : ℝ} (ht : t ∈ (σ' ⟨j, hj⟩).interval) :
+    (U.aff hA).fib j hj x t =
+      U.fib j hj ⟨affV a b j hj.le x.1, hA.affV_mem j hj.le x.2⟩ (b ⟨j, hj⟩ * t + a ⟨j, hj⟩) := by
+  rw [(U.aff hA).fib_of_mem j hj x ht, U.fib_of_mem j hj _ (hA.maps _ t ht)]
+  change (U.φ ⟨j + 1, _⟩ ⟨affV a b (j + 1) hj (Fin.snoc x.1 t), _⟩).1 (Fin.last j) = _
+  simp only [affV_snoc]
+  rfl
+
+/-! ### Radial corner charts -/
+
+section Radial
+
+variable {I : Type*} {f : Z (Fin.last n) → I}
+
+/-- **Radial corner charts**: framed corner embeddings `U` of `𝕀^σ` with `n = k + m` along which
+`f` is constant on the open rays of the cone coordinates, and the cone point section carries no
+label of a point off it (the corner analogue of `IsRadialChart`). -/
+def IsCornerRadialChart (f : Z (Fin.last n) → I) {k m : ℕ} (h : k + m = n)
+    (U : FramedCornerEmb Z σ) : Prop :=
+  (∀ (p q : cornerCube (Corner.restr σ (Fin.last n))) (t : ℝ), 0 < t →
+      cc h q.1 = t • cc h p.1 → f (U.φ _ q) = f (U.φ _ p)) ∧
+    ∀ p q : cornerCube (Corner.restr σ (Fin.last n)), cc h q.1 = 0 → cc h p.1 ≠ 0 →
+      f (U.φ _ p) ≠ f (U.φ _ q)
+
+/-- **Compact framed conical charts are radial**: constancy on strata gives constancy on rays, and
+conservativity, tested at the cone point section, which lies in the closure of every ray, keeps the
+cone point section apart. -/
+theorem isCornerRadialChart_of_cone {k m : ℕ} (h : k + m = n)
+    (hσ : ∀ j : Fin n, k ≤ j.val → σ j = .mid) {J : Type*}
+    {g : (Fin m → ℝ) → Option J} (hg : IsConeStrat g)
+    (hs : ∀ p q, cornerConeLabel (σ := σ) k m h g p = cornerConeLabel k m h g q →
+      f (U.φ _ p) = f (U.φ _ q))
+    (hcons : ∀ p q, p ∈ closure {r | cornerConeLabel (σ := σ) k m h g r =
+      cornerConeLabel k m h g q} →
+      f (U.φ _ p) = f (U.φ _ q) → cornerConeLabel k m h g p = cornerConeLabel k m h g q) :
+    IsCornerRadialChart f h U := by
+  have hcl : ∀ p : cornerCube (Corner.restr σ (Fin.last n)),
+      cornerConeLabel k m h g p = g (cc h p.1) := fun _ => rfl
+  refine ⟨fun p q t ht e => hs q p (by rw [hcl, hcl, e, hg.smul _ _ ht]), fun p q hq hp hf => ?_⟩
+  -- the points `(q', l • p'')`, `l = 1 / (j + 1)`, tend to `q` inside the stratum of `p`
+  let r : ℕ → cornerCube (Corner.restr σ (Fin.last n)) := fun j =>
+    ⟨fun i => if k ≤ i.1 then (1 / ((j : ℝ) + 1)) * p.1 i else q.1 i, fun i => by
+    by_cases hi : k ≤ i.1
+    · simp only [hi, ↓reduceIte]
+      have hmid : σ ⟨i.1, by simp only [Fin.val_last] at i; omega⟩ = .mid :=
+        hσ _ (by simpa using hi)
+      have hpi := p.2 i
+      change p.1 i ∈ (σ _).interval at hpi
+      change _ ∈ (σ _).interval
+      rw [hmid] at hpi ⊢
+      have h₁ : 0 < 1 / ((j : ℝ) + 1) := by positivity
+      have h₂ : 1 / ((j : ℝ) + 1) ≤ 1 := by
+        rw [div_le_one (by positivity)]
+        linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+      change p.1 i ∈ Ioo (-1 : ℝ) 1 at hpi
+      change _ ∈ Ioo (-1 : ℝ) 1
+      rw [mem_Ioo, ← abs_lt] at hpi ⊢
+      rw [abs_mul, abs_of_pos h₁]
+      nlinarith [abs_nonneg (p.1 i)]
+    · simp only [hi, ↓reduceIte]
+      exact q.2 i⟩
+  have hrc : ∀ j, cc h (r j).1 = (1 / ((j : ℝ) + 1)) • cc h p.1 := fun j => funext fun i => by
+    simp only [cc, r, show k ≤ k + i.1 by omega, ↓reduceIte, Pi.smul_apply, smul_eq_mul]
+  have hmem : q ∈ closure {r | cornerConeLabel (σ := σ) k m h g r = cornerConeLabel k m h g p} := by
+    refine mem_closure_of_tendsto (f := r) (b := atTop) ?_
+      (Eventually.of_forall fun j => ?_)
+    · rw [tendsto_subtype_rng]
+      refine tendsto_pi_nhds.2 fun i => ?_
+      by_cases hi : k ≤ i.1
+      · have hqi : q.1 i = 0 := by
+          have := congrFun hq ⟨i.1 - k, by simp only [Fin.val_last] at i; omega⟩
+          simp only [cc, Pi.zero_apply] at this
+          rw [← this]
+          exact congrArg q.1 (Fin.ext (Nat.add_sub_cancel' hi).symm)
+        simp only [r, hi, ↓reduceIte, hqi]
+        simpa using tendsto_one_div_add_atTop_nhds_zero_nat.mul_const (p.1 i)
+      · simp only [r, hi, ↓reduceIte]
+        exact tendsto_const_nhds
+    · change g (cc h (r j).1) = g (cc h p.1)
+      rw [hrc, hg.smul _ _ (by positivity)]
+  have e := hcons q p hmem hf.symm
+  rw [hcl, hcl, hq, hg.zero] at e
+  exact hg.ne_zero _ hp e.symm
+
+/-- **Radial charts stay radial along coordinatewise affine maps of corners that are linear on the
+cone coordinates.** -/
+theorem IsCornerRadialChart.aff {k m : ℕ} {h : k + m = n} (hU : IsCornerRadialChart f h U)
+    (hA : IsCornerAff σ' σ a b O) (ha : ∀ j : Fin n, k ≤ j.val → a j = 0) :
+    IsCornerRadialChart f h (U.aff hA) := by
+  have hcc : ∀ v : cornerCube (Corner.restr σ' (Fin.last n)),
+      cc h (hA.top v).1 = fun i : Fin m => b ⟨k + i.1, by omega⟩ * cc h v.1 i := fun v => by
+    funext i
+    change b _ * v.1 _ + a _ = _
+    rw [show (Fin.castLE (le_refl n) ⟨k + i, _⟩ : Fin n) = ⟨k + i, by omega⟩ from rfl,
+      ha _ (by simp), add_zero]
+    rfl
+  refine ⟨fun p q t ht e => hU.1 (hA.top p) (hA.top q) t ht ?_, fun p q hq hp =>
+    hU.2 (hA.top p) (hA.top q) ?_ ?_⟩
+  · rw [hcc, hcc, e]
+    funext i
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+  · rw [hcc, hq]
+    funext i
+    simp
+  · intro h0
+    apply hp
+    funext i
+    have := congrFun h0 i
+    rw [hcc] at this
+    simp only [Pi.zero_apply, mul_eq_zero] at this
+    exact this.resolve_left (hA.ne _)
+
+end Radial
+
+/-! ### Increasing framed corner embeddings -/
+
+/-- **Increasing framed corner embeddings**: every fibre map is strictly increasing on its corner
+interval. -/
+def IsIncr : Prop :=
+  ∀ (j : ℕ) (hj : j < n) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)),
+    StrictMonoOn (U.fib j hj x) (σ ⟨j, hj⟩).interval
+
+open Classical in
+/-- **Every framed corner embedding becomes increasing after a reflection of some coordinates**,
+which swaps the corner types `lo ↔ hi` of the reflected coordinates (`fib_orient`). -/
+theorem exists_isIncr_reflect :
+    ∃ (σ' : Fin n → Corner) (s : Fin n → ℝ) (hA : IsCornerAff σ' σ 0 s (fun _ => univ)),
+      (∀ i, s i = 1 ∨ s i = -1) ∧ (∀ i, σ' i = if s i = 1 then σ i else (σ i).flip) ∧
+      (U.aff hA).IsIncr := by
+  let P : Fin n → Prop := fun i =>
+    ∀ x : cornerCube (Corner.restr σ ⟨i.1, by omega⟩), StrictMonoOn (U.fib i.1 i.2 x) (σ i).interval
+  let s : Fin n → ℝ := fun i => if P i then 1 else -1
+  let σ' : Fin n → Corner := fun i => if P i then σ i else (σ i).flip
+  have hs : ∀ i, s i = 1 ∨ s i = -1 := fun i => by
+    by_cases hi : P i
+    · exact Or.inl (by simp only [s, hi, ↓reduceIte])
+    · exact Or.inr (by simp only [s, hi, ↓reduceIte])
+  have hσs : ∀ i, σ' i = if s i = 1 then σ i else (σ i).flip := fun i => by
+    by_cases hi : P i
+    · simp only [σ', s, hi, ↓reduceIte]
+    · simp only [σ', s, hi, ↓reduceIte, show (-1 : ℝ) ≠ 1 by norm_num]
+  have hmaps : ∀ i t, t ∈ (σ' i).interval → s i * t + (0 : Fin n → ℝ) i ∈ (σ i).interval := by
+    intro i t ht
+    by_cases hi : P i
+    · simp only [σ', s, hi, ↓reduceIte, one_mul, Pi.zero_apply, add_zero] at ht ⊢
+      exact ht
+    · simp only [σ', s, hi, ↓reduceIte, Pi.zero_apply, add_zero, neg_one_mul] at ht ⊢
+      exact (Corner.mem_flip_interval _ _).1 ht
+  have hA : IsCornerAff σ' σ 0 s (fun _ => univ) := by
+    refine ⟨fun i => ?_, fun _ => isOpen_univ, hmaps, fun _ _ _ => mem_univ _, fun i t ht _ => ?_⟩
+    · rcases hs i with h | h <;> rw [h] <;> norm_num
+    · by_cases hi : P i
+      · simp only [σ', s, hi, ↓reduceIte, Pi.zero_apply, sub_zero, div_one]
+        exact ht
+      · simp only [σ', s, hi, ↓reduceIte, Pi.zero_apply, sub_zero, div_neg, div_one]
+        exact (Corner.mem_flip_interval _ _).2 (by rwa [neg_neg])
+  refine ⟨σ', s, hA, hs, hσs, fun j hj x t ht t' ht' htt => ?_⟩
+  rw [U.fib_aff hA j hj x ht, U.fib_aff hA j hj x ht']
+  have hm := hmaps ⟨j, hj⟩ t ht
+  have hm' := hmaps ⟨j, hj⟩ t' ht'
+  by_cases hi : P ⟨j, hj⟩
+  · simp only [s, hi, ↓reduceIte, one_mul, Pi.zero_apply, add_zero] at hm hm' ⊢
+    exact hi _ hm hm' htt
+  · simp only [s, hi, ↓reduceIte, neg_one_mul, Pi.zero_apply, add_zero] at hm hm' ⊢
+    have hanti := ((U.fib_orient j hj).resolve_left hi)
+      ⟨affV 0 s j hj.le x.1, hA.affV_mem j hj.le x.2⟩
+    exact hanti hm' hm (neg_lt_neg htt)
 
 /-! ### Shrinking a chart around its point to a corner point -/
 
@@ -631,8 +823,8 @@ theorem _root_.FCT.Mesh.NMesh.CompactFramedConicalAt.cornerFramedConicalAt {z : 
   have hA : IsCornerAff σ' σ a b O := by
     refine ⟨fun i => ?_, fun i => ?_, fun i t ht => ?_, fun i t ht => ?_, fun i t ht hO => ?_⟩
     · by_cases hi : C i
-      · simp only [b, hi, ↓reduceIte]; exact hr i hi
-      · simp only [b, hi, ↓reduceIte]; exact one_pos
+      · simp only [b, hi, ↓reduceIte]; exact (hr i hi).ne'
+      · simp only [b, hi, ↓reduceIte]; exact one_ne_zero
     · by_cases hi : C i
       · simp only [O, hi, ↓reduceIte]; exact isOpen_Ioo
       · simp only [O, hi, ↓reduceIte]; exact isOpen_univ
@@ -693,6 +885,55 @@ theorem _root_.FCT.Mesh.NMesh.CompactFramedConicalAt.cornerFramedConicalAt {z : 
       change (if C j then 0 else p.1 j) ∉ _
       simp only [hC, ↓reduceIte]
       exact fun hm => hC ⟨hj, hm⟩
+  · rw [aff_φ_last, hAp, hpz]
+
+
+/-- **Increasing radial corner charts at corner points** (MD arXiv:2208.13758, Rmk. 2.1.9,
+compact case, first step): a compact framed conical point has an increasing radial corner chart
+through it, at a corner point with vanishing cone coordinates.  Shrink to a corner point
+(`CompactFramedConicalAt.cornerFramedConicalAt`), pass to the radial form
+(`isCornerRadialChart_of_cone`) and reflect (`exists_isIncr_reflect`). -/
+theorem _root_.FCT.Mesh.NMesh.CompactFramedConicalAt.exists_incrRadialChart {z : Z (Fin.last n)}
+    (hz : CompactFramedConicalAt Z f z) :
+    ∃ (k m : ℕ) (h : k + m = n) (σ : Fin n → Corner) (U : FramedCornerEmb Z σ),
+      (∀ j : Fin n, k ≤ j.val → σ j = .mid) ∧ IsCornerRadialChart f h U ∧ U.IsIncr ∧
+      ∃ p : cornerCube (Corner.restr σ (Fin.last n)), cc h p.1 = 0 ∧
+        (∀ j : Fin n, σ j ≠ .mid → p.1 j ∉ Ioo (-1 : ℝ) 1) ∧ U.φ _ p = z := by
+  obtain ⟨k, m, h, σ, J, g, U, hσ, hg, hs, hcons, p, hp0, hpc, hpz⟩ :=
+    hz.cornerFramedConicalAt
+  have hU := U.isCornerRadialChart_of_cone h hσ hg hs hcons
+  obtain ⟨σ', s, hA, hsg, hσs, hI⟩ := U.exists_isIncr_reflect
+  have hss : ∀ i, s i * s i = 1 := fun i => by rcases hsg i with e | e <;> rw [e] <;> norm_num
+  have hp' : (fun i => s i * p.1 i) ∈ cornerCube (Corner.restr σ' (Fin.last n)) := fun i => by
+    change s _ * p.1 i ∈ (σ' _).interval
+    rw [hσs]
+    have hpi : p.1 i ∈ (σ _).interval := p.2 i
+    have e₀ : s ⟨i.1, by simp only [Fin.val_last] at i; omega⟩ = s i := rfl
+    rcases hsg i with e | e
+    · simp only [e₀, e, ↓reduceIte, one_mul]; exact hpi
+    · simp only [e₀, e, show (-1 : ℝ) ≠ 1 by norm_num, ↓reduceIte, neg_one_mul]
+      exact (Corner.mem_flip_interval _ _).2 (by rwa [neg_neg])
+  have hAp : hA.top ⟨_, hp'⟩ = p := by
+    apply Subtype.ext
+    funext i
+    change s i * (s i * p.1 i) + 0 = p.1 i
+    rw [← mul_assoc, hss, one_mul, add_zero]
+  refine ⟨k, m, h, σ', U.aff hA, fun j hj => ?_, IsCornerRadialChart.aff U hU hA (fun _ _ => rfl), hI, ⟨_, hp'⟩, ?_,
+    fun j hj => ?_, ?_⟩
+  · rw [hσs]
+    split_ifs
+    · exact hσ j hj
+    · rw [hσ j hj]; rfl
+  · funext i
+    change s _ * p.1 _ = 0
+    rw [hp0 _ (by simp), mul_zero]
+  · have hj' : σ j ≠ .mid := fun e => hj (by rw [hσs, e]; split_ifs <;> rfl)
+    have := hpc j hj'
+    change s j * p.1 j ∉ _
+    rcases hsg j with e | e
+    · rwa [e, one_mul]
+    · rw [e, neg_one_mul]
+      exact fun hm => this ⟨by linarith [hm.2], by linarith [hm.1]⟩
   · rw [aff_φ_last, hAp, hpz]
 
 end Shrink
