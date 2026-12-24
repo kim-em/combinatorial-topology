@@ -182,7 +182,7 @@ results and their exact scope:
   completed braces (`STower.exists_isEPCOver_completion_localBraceOver`), and compact conicality
   transfers back along it (`LSTower.exists_isCompactCombConicalAt_completion_of_lift`).
 * **MD Obs. 2.2.24 (2): completions of open combinatorial manifold diagrams are compact**
-  (`CompletionConical`): over a point, the completion is compact combinatorially conical at every
+  (`CompletionConical`): over any base, the completion is compact combinatorially conical at every
   cell whose retraction is combinatorially conical
   (`LSTower.IsCombConicalAt.isCompactCombConicalAt_completion`), so the closed normal form of an
   open combinatorial manifold diagram is a compact one
@@ -190,7 +190,9 @@ results and their exact scope:
   its realization is compact framed conical everywhere.  Examples: the closed cap and cup with the
   apex as its own stratum and the closed torus movie refined by its transversal strata
   (`Torus.isCompactCombMDiag_closedNF_planar_cap_split`, `…_cup_split`, `…_movie_tstr`,
-  `Torus.compactFramedConicalAt_real_closed_movie_tstr`).
+  `Torus.compactFramedConicalAt_real_closed_movie_tstr`).  Completed open cubes over a non-point
+  base are compact combinatorially conical everywhere iff no base point shares its label with a
+  point below it (`LSTower.isCompactCombConicalAt_completion_unitL_iff`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
