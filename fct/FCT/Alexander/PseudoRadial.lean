@@ -336,6 +336,39 @@ theorem map_mem {x : ι → ℝ} (hx : polyGauge ℓ x = 1) :
   exact Finset.sum_congr rfl fun v hv => by
     rw [mul_assoc, inv_mul_cancel₀ (pos_of_mem hm hs hv).ne', mul_one]
 
+/-- Conversely, a point of the sphere `polyGauge ℓ = 1` whose image lies in a linearity cone of
+`polyGauge m` lies in that cone: the cone meets the cone over each simplex in a face. -/
+theorem mem_gaugeRegion_of_map_mem {x : ι → ℝ} (hx : polyGauge ℓ x = 1) {k : K}
+    (h : P.map x ∈ gaugeRegion m k) : x ∈ gaugeRegion m k := by
+  classical
+  obtain ⟨s, hs, hxs, -⟩ := P.cover x hx
+  obtain ⟨k', hk'⟩ := P.region s hs
+  rw [P.map_eq hm hs hxs] at h
+  obtain ⟨w, hw0, hw1, rfl⟩ := Finset.mem_convexHull'.1 hxs
+  rw [P.lin_sum hm hs] at h
+  set a : (ι → ℝ) → ℝ := fun v => w v * (polyGauge m v)⁻¹
+  have ha : ∀ v ∈ s, 0 ≤ a v := fun v hv =>
+    mul_nonneg (hw0 v hv) (inv_nonneg.2 (pos_of_mem hm hs hv).le)
+  -- the form `m k - m k'` is nonpositive on the simplex and nonnegative at the image
+  have hle : ∀ v ∈ s, a v * (m k v - m k' v) ≤ 0 := fun v hv =>
+    mul_nonpos_of_nonneg_of_nonpos (ha v hv) (sub_nonpos.2 ((hk' v hv).2 k))
+  have hsum : 0 ≤ ∑ v ∈ s, a v * (m k v - m k' v) := by
+    have := h.2 k'
+    simp only [map_sum, map_smul, smul_eq_mul] at this
+    simp only [mul_sub, Finset.sum_sub_distrib]
+    linarith
+  have hzero := (Finset.sum_eq_zero_iff_of_nonpos hle).1 (le_antisymm (Finset.sum_nonpos hle) hsum)
+  have hsupp : ∀ v ∈ s.filter (fun v => w v ≠ 0), v ∈ gaugeRegion m k := fun v hv => by
+    rw [Finset.mem_filter] at hv
+    have hav : a v ≠ 0 := mul_ne_zero hv.2 (inv_ne_zero (pos_of_mem hm hs hv.1).ne')
+    have heq : m k v = m k' v := by
+      have := hzero v hv.1
+      rw [mul_eq_zero] at this
+      exact sub_eq_zero.1 (this.resolve_left hav)
+    exact ⟨heq ▸ (hk' v hv.1).1, fun i => heq ▸ (hk' v hv.1).2 i⟩
+  rw [← Finset.sum_filter_of_ne (p := fun v => w v ≠ 0) fun v _ hv h0 => hv (by rw [h0, zero_smul])]
+  exact sum_smul_mem_gaugeRegion (fun v hv => hw0 v (Finset.mem_filter.1 hv).1) hsupp
+
 /-- Radial projection back onto the simplex: the image of a point of a simplex, scaled by the
 inverse of its `ℓ`-gauge, lies in the same simplex. -/
 theorem smul_lin_mem {s : Finset (ι → ℝ)} (hs : s ∈ P.faces) {x : ι → ℝ}
@@ -560,13 +593,14 @@ theorem frontier_setOf_forall_le_one [Fintype ι] (hb : Bornology.IsBounded {x :
 
 /-- **Pseudo-radial projection.** The frontiers of two bounded polyhedra
 `{x | ∀ j, ℓ j x ≤ 1}` and `{x | ∀ k, m k x ≤ 1}` in `ℝ^ι` are bi-PL homeomorphic, by a map
-keeping every linearity cone `gaugeRegion m k` of the gauge of the second. -/
+carrying the part of the first frontier in each linearity cone `gaugeRegion m k` of the gauge of
+the second exactly into that cone. -/
 theorem exists_plHomeo_frontier_setOf_forall_le_one [Fintype ι]
     (hC : Bornology.IsBounded {x : ι → ℝ | ∀ j, ℓ j x ≤ 1})
     (hD : Bornology.IsBounded {x : ι → ℝ | ∀ k, m k x ≤ 1}) :
     ∃ φ : PLHomeo (frontier {x : ι → ℝ | ∀ j, ℓ j x ≤ 1}) (frontier {x : ι → ℝ | ∀ k, m k x ≤ 1}),
-      ∀ (x : frontier {x : ι → ℝ | ∀ j, ℓ j x ≤ 1}) k, (x : ι → ℝ) ∈ gaugeRegion m k →
-        (φ.homeo x : ι → ℝ) ∈ gaugeRegion m k := by
+      ∀ (x : frontier {x : ι → ℝ | ∀ j, ℓ j x ≤ 1}) k,
+        (φ.homeo x : ι → ℝ) ∈ gaugeRegion m k ↔ (x : ι → ℝ) ∈ gaugeRegion m k := by
   have hl := fun x (hx : x ≠ 0) => polyGauge_pos_of_isBounded hC hx
   have hm := fun x (hx : x ≠ 0) => polyGauge_pos_of_isBounded hD hx
   obtain ⟨P⟩ := exists_radialTriangulation hC hm
@@ -576,7 +610,8 @@ theorem exists_plHomeo_frontier_setOf_forall_le_one [Fintype ι]
     (P.isPiecewiseAffineOn_map hm).isPLOn (P.isPiecewiseAffineOn_invFunOn_map hm hl).isPLOn
     (fun x hx => (P.map_mem hm hx).1) (fun y hy => Function.invFunOn_mem (himg.ge hy))
     (fun x hx => (P.injOn_map hm).leftInvOn_invFunOn hx)
-    (fun y hy => Function.invFunOn_eq (himg.ge hy)), fun x k hk => (P.map_mem hm x.2).2 k hk⟩
+    (fun y hy => Function.invFunOn_eq (himg.ge hy)), fun x k =>
+      ⟨P.mem_gaugeRegion_of_map_mem hm x.2, (P.map_mem hm x.2).2 k⟩⟩
 
 end PseudoRadial
 
@@ -596,13 +631,14 @@ theorem isConvexPolyhedron_closedDisk (n : ℕ) : TauCeti.IsConvexPolyhedron (cl
   simp
 
 /-- **Polytope frontiers are PL spheres.** The frontier of a bounded polyhedron
-`{x | ∀ j, ℓ j x ≤ 1}` in `ℝⁿ` is bi-PL homeomorphic to the boundary of the cube, by a map sending
-each point lying in the cone over a face of the cube into that face. -/
+`{x | ∀ j, ℓ j x ≤ 1}` in `ℝⁿ` is bi-PL homeomorphic to the boundary of the cube, by a map carrying
+the part of the frontier in the cone over each face of the cube exactly onto that face. -/
 theorem exists_plHomeo_frontier_diskBoundary
     (hb : Bornology.IsBounded {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1}) :
     ∃ φ : PLHomeo (frontier {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1}) (diskBoundary n),
-      ∀ (x : frontier {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1}) k, (x : Fin n → ℝ) ∈ gaugeRegion (cubeForm n) k →
-        (φ.homeo x : Fin n → ℝ) ∈ gaugeRegion (cubeForm n) k := by
+      ∀ (x : frontier {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1}) k,
+        (φ.homeo x : Fin n → ℝ) ∈ gaugeRegion (cubeForm n) k ↔
+          (x : Fin n → ℝ) ∈ gaugeRegion (cubeForm n) k := by
   have hD : Bornology.IsBounded {x : Fin n → ℝ | ∀ k, cubeForm n k x ≤ 1} := by
     rw [← closedDisk_eq_setOf]
     exact isBounded_closedBall
@@ -616,6 +652,43 @@ theorem isPLBallFilling_setOf_forall_le_one
     IsPLBallFilling n (frontier {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1}) {x | ∀ j, ℓ j x ≤ 1} :=
   (isPLConvexBody_setOf_forall_le_one ℓ hb).isPLBallFilling
     (exists_plHomeo_frontier_diskBoundary hb).choose
+
+/-- The face `k` of the cube: its part of the boundary in the cone `gaugeRegion (cubeForm n) k`
+(for `k = (i, b)`, the face `xᵢ = 1` if `b`, `xᵢ = -1` otherwise). -/
+noncomputable def cubeFace (n : ℕ) (k : Fin n × Bool) : Set (Fin n → ℝ) :=
+  diskBoundary n ∩ gaugeRegion (cubeForm n) k
+
+/-- **Filling charts with marked faces.** A bounded polyhedron `C = {x | ∀ j, ℓ j x ≤ 1}` has a
+bi-PL chart onto the cube carrying `frontier C` exactly onto the cube boundary and, for every face
+`k` of the cube, the part of `frontier C` in the cone over that face exactly onto the face. -/
+theorem exists_plHomeo_closedDisk_cubeFace
+    (hb : Bornology.IsBounded {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1}) :
+    ∃ Φ : PLHomeo {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1} (closedDisk n),
+      (∀ x, (Φ.homeo x : Fin n → ℝ) ∈ diskBoundary n ↔
+        (x : Fin n → ℝ) ∈ frontier {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1}) ∧
+      ∀ x k, (Φ.homeo x : Fin n → ℝ) ∈ cubeFace n k ↔
+        (x : Fin n → ℝ) ∈ frontier {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1} ∩ gaugeRegion (cubeForm n) k := by
+  have hC := isPLConvexBody_setOf_forall_le_one ℓ hb
+  have key : ∃ ψ : PLHomeo (frontier {x : Fin n → ℝ | ∀ j, ℓ j x ≤ 1}) (frontier (closedDisk n)),
+      ∀ x k, (ψ.homeo x : Fin n → ℝ) ∈ gaugeRegion (cubeForm n) k ↔
+        (x : Fin n → ℝ) ∈ gaugeRegion (cubeForm n) k := by
+    rw [frontier_closedDisk]
+    exact exists_plHomeo_frontier_diskBoundary hb
+  obtain ⟨φ, hφ⟩ := key
+  obtain ⟨Φ, hΦ, hΦφ, -⟩ := hC.exists_plHomeo (isPLConvexBody_closedDisk n) φ
+  refine ⟨Φ, fun x => by rw [← frontier_closedDisk]; exact hΦ x, fun x k => ?_⟩
+  rw [cubeFace, mem_inter_iff, mem_inter_iff, ← frontier_closedDisk]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have hx := (hΦ x).1 h1
+    refine ⟨hx, ?_⟩
+    have := (hφ ⟨x, hx⟩ k).1
+    rw [← hΦφ ⟨x, hx⟩] at this
+    exact this h2
+  · rintro ⟨hx, h2⟩
+    refine ⟨(hΦ x).2 hx, ?_⟩
+    have := (hφ ⟨x, hx⟩ k).2 h2
+    rwa [← hΦφ ⟨x, hx⟩] at this
 
 end Cube
 

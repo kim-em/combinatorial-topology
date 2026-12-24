@@ -24,6 +24,10 @@ balls glued along a marked disk.
   tetrahedral sphere (`tetra_exists_plHomeo`), so the tetrahedron fills its frontier with no
   hypothesis (`tetra_isPLBallFilling'`), and the tetrahedral sphere satisfies the conclusion of
   `BallFilling 3`.
+* **A triangle with a marked edge** (base case of step 5). The triangle `triangle` with vertices
+  `(-1, -1)`, `(1, -1)`, `(0, 1)` has a filling chart carrying its bottom edge exactly onto the
+  bottom face of the square (`triangle_marked_chart`), from the marked-face form of the
+  simplex/cube comparison.
 * **Gluing along the marked square** (steps 3–4). The cubes are prisms over the square
   `closedDisk 2` and the seam is the level `0` (`lowerCube_eq_prism`, `upperCube_eq_prism`,
   `seam_eq_prism`). For every bi-PL self-homeomorphism `h` of the square, the twisted chart
@@ -378,5 +382,85 @@ theorem exists_glued_chart (h : PLHomeo (closedDisk 2) (closedDisk 2)) :
     (isPolyhedralSet_prism_Icc _ _) (isPolyhedralSet_prism_Icc _ _) (fun x h₁ h₂ => ?_)
     (fun y h₁ h₂ => hSU (hLU y h₁ h₂)), fun x hx => PLHomeo.glue_apply_left _ _ hx⟩
   exact (χ₁.adjust_apply_of_mem χ₂ x h₁ h₂ (hLU x h₁ h₂)).symm
+
+/-! ### A triangle with a marked edge -/
+
+/-- The coordinate forms of the plane. -/
+def pr2 (i : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj i
+
+/-- The three edge forms of the triangle. -/
+def triForm : Fin 3 → (Fin 2 → ℝ) →L[ℝ] ℝ := ![-pr2 1, 2 • pr2 0 + pr2 1, -(2 • pr2 0) + pr2 1]
+
+/-- The triangle with vertices `(-1, -1)`, `(1, -1)`, `(0, 1)`. -/
+def triangle : Set (Fin 2 → ℝ) := {x | ∀ j, triForm j x ≤ 1}
+
+/-- Its bottom edge. -/
+def bottomEdge : Set (Fin 2 → ℝ) := {x | x 1 = -1 ∧ |x 0| ≤ 1}
+
+theorem triForm_apply (x : Fin 2 → ℝ) :
+    triForm 0 x = -x 1 ∧ triForm 1 x = 2 * x 0 + x 1 ∧ triForm 2 x = -(2 * x 0) + x 1 := by
+  refine ⟨?_, ?_, ?_⟩ <;> simp [triForm, pr2]
+
+theorem polyGauge_triForm_le_iff (x : Fin 2 → ℝ) (r : ℝ) :
+    polyGauge triForm x ≤ r ↔ 0 ≤ r ∧ -x 1 ≤ r ∧ 2 * x 0 + x 1 ≤ r ∧ -(2 * x 0) + x 1 ≤ r := by
+  obtain ⟨h0, h1, h2⟩ := triForm_apply x
+  rw [polyGauge_le_iff, Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_one]
+  simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two, h0, h1, h2]
+
+theorem triangle_subset_closedDisk : triangle ⊆ closedDisk 2 := by
+  intro x hx
+  have h := fun j => hx j
+  obtain ⟨h0, h1, h2⟩ := triForm_apply x
+  have a := h 0; have b := h 1; have c := h 2
+  rw [h0] at a; rw [h1] at b; rw [h2] at c
+  rw [mem_closedDisk_two, abs_le, abs_le]
+  exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+
+theorem isBounded_triangle : Bornology.IsBounded triangle :=
+  isBounded_closedBall.subset triangle_subset_closedDisk
+
+/-- The part of the frontier of the triangle in the cone over the bottom face of the square is
+the bottom edge. -/
+theorem frontier_triangle_inter_gaugeRegion :
+    frontier triangle ∩ gaugeRegion (cubeForm 2) (1, false) = bottomEdge := by
+  ext x
+  rw [triangle, frontier_setOf_forall_le_one isBounded_triangle, mem_inter_iff, mem_ofPred_eq]
+  have hreg : x ∈ gaugeRegion (cubeForm 2) (1, false) ↔ 0 ≤ -x 1 ∧ |x 0| ≤ -x 1 ∧ |x 1| ≤ -x 1 := by
+    simp only [gaugeRegion, mem_ofPred_eq, Prod.forall, Fin.forall_fin_two, Bool.forall_bool,
+      cubeForm_apply, Bool.false_eq_true, ↓reduceIte]
+    constructor
+    · rintro ⟨h, ⟨a, b⟩, c, d⟩
+      exact ⟨h, abs_le.2 ⟨by linarith, b⟩, abs_le.2 ⟨by linarith, d⟩⟩
+    · rintro ⟨h, a, b⟩
+      rw [abs_le] at a b
+      exact ⟨h, ⟨by linarith, a.2⟩, by linarith, b.2⟩
+  rw [hreg]
+  have hge := le_polyGauge triForm x 0
+  obtain ⟨h0, -, -⟩ := triForm_apply x
+  rw [h0] at hge
+  constructor
+  · rintro ⟨h1, h2, h3, -⟩
+    rw [abs_le] at h3
+    have : polyGauge triForm x ≤ -x 1 := by
+      rw [polyGauge_triForm_le_iff]
+      refine ⟨h2, le_rfl, ?_, ?_⟩ <;> linarith [h3.1, h3.2]
+    exact ⟨by linarith, by rw [abs_le]; constructor <;> linarith [h3.1, h3.2]⟩
+  · rintro ⟨h1, h2⟩
+    have hle : polyGauge triForm x ≤ 1 := by
+      rw [polyGauge_triForm_le_iff, h1]
+      rw [abs_le] at h2
+      exact ⟨zero_le_one, by norm_num, by linarith, by linarith⟩
+    refine ⟨le_antisymm hle (by rw [h1] at hge; linarith), by rw [h1]; norm_num, by
+      rw [h1]; norm_num; exact h2, by rw [h1]; norm_num⟩
+
+/-- **The triangle with its marked bottom edge.** A filling chart of the triangle carries the bottom
+edge exactly onto the bottom face of the square. -/
+theorem triangle_marked_chart :
+    ∃ Φ : PLHomeo triangle (closedDisk 2),
+      (∀ x, (Φ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔ (x : Fin 2 → ℝ) ∈ frontier triangle) ∧
+      ∀ x, (Φ.homeo x : Fin 2 → ℝ) ∈ cubeFace 2 (1, false) ↔ (x : Fin 2 → ℝ) ∈ bottomEdge := by
+  obtain ⟨Φ, h1, h2⟩ := exists_plHomeo_closedDisk_cubeFace isBounded_triangle
+  refine ⟨Φ, h1, fun x => ?_⟩
+  exact (h2 x (1, false)).trans (Set.ext_iff.1 frontier_triangle_inter_gaugeRegion x)
 
 end FCT.Geometry.AlexanderTests
