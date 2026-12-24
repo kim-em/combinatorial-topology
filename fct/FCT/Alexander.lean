@@ -9,6 +9,7 @@ public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
 public import FCT.Alexander.Gluing
+public import FCT.Alexander.Innermost
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Meisters
 public import FCT.Alexander.Pasting
@@ -21,6 +22,7 @@ public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
 public import FCT.Alexander.SimplePolygon
 public import FCT.Alexander.Slice
+public import FCT.Alexander.SphereCut
 public import FCT.Alexander.SphereDisk
 public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.StarMove
