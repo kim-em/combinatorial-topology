@@ -14,10 +14,25 @@ MD arXiv:2208.13758, Rmk. 2.1.9 in the compact case (Defn. 2.1.11), the first st
 * Regularity of framed corner embeddings `U : 𝕀^σ → Z`, for arbitrary supports `Z`: every stage
   map is continuous (`FramedCornerEmb.continuous_val`) and injective
   (`FramedCornerEmb.injective_val`).  Local injectivity descends from the top stage
-  (`FramedCornerEmb.locallyInj_of_succ`: near a point the fibre maps all pass through one value),
+  (`FramedCornerEmb.locInj_of_succ`: near a point the fibre maps all pass through one value),
   and injectivity then ascends (the fibre maps are locally injective maps of intervals).  So every
   fibre map is strictly monotone on its corner interval, and on each level all fibre maps have the
   same orientation (`FramedCornerEmb.fib_orient`).
+* Into supports of closed meshes (`NMesh.ClosedSupp`, whose projections are open maps) every stage
+  map is open (`FramedCornerEmb.isOpenMap_φ`), so an embedding; open corner points go to interior
+  points of fibres and closed corner ends to fibre ends (`fib_mem_Ioo`, `fib_neg_one`, `fib_one`).
+  The chart restricts to a homeomorphism onto the preimage of a support (`preHomeo`), whose fibre
+  bounds are continuous when the ends of that support lie in the image (`fibBdd_pre`).
+* Shrinking charts: affine reparametrisations of corner cubes (`IsCornerAff`,
+  `FramedCornerEmb.aff`) move a compact framed conical chart to one at a corner point
+  (`CompactFramedConicalAt.cornerFramedConicalAt`), which can be made radial
+  (`isCornerRadialChart_of_cone`) and increasing on every level
+  (`CompactFramedConicalAt.exists_incrRadialChart`).
+* Pushing meshes keeps singular limits (`exists_pushTower'`), and lower embeddings can be built from
+  stage setoids without openness of the projections (`exists_lowerEmb_of_stageSetoid'`).
+* The reduction: MD Thm. 2.3.8 holds for closed normalized meshes given `RadialCornerTame`, that
+  increasing radial corner charts at corner points are compact tame
+  (`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_radialCornerTame`).
 -/
 
 @[expose] public section
@@ -1624,6 +1639,48 @@ theorem exists_lowerEmb_of_stageSetoid' {M N : NMesh n} (hΦM : M.HasEntrBundles
   · rw [hφ, Homeomorph.apply_symm_apply]
 
 end LowerEmb
+
+
+/-! ### The remaining step, as one hypothesis -/
+
+section Reduction
+
+variable {n : ℕ} {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type*} {f : Z (Fin.last n) → I}
+
+/-- **Increasing radial corner charts at corner points are tame**: the descent of such a chart to
+refining meshes (MD arXiv:2208.13758, Rmk. 2.1.9, compact case, after the regularity, shrinking,
+radial and reflection steps of `CompactFramedConicalAt.exists_incrRadialChart`). -/
+def RadialCornerTame (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) {I : Type*}
+    (f : Z (Fin.last n) → I) : Prop :=
+  ∀ (z : Z (Fin.last n)) (k m : ℕ) (h : k + m = n) (σ : Fin n → Corner)
+    (U : FramedCornerEmb Z σ), (∀ j : Fin n, k ≤ j.val → σ j = .mid) →
+    FramedCornerEmb.IsCornerRadialChart f h U → U.IsIncr →
+    ∀ p : cornerCube (Corner.restr σ (Fin.last n)), cc h p.1 = 0 →
+      (∀ j : Fin n, σ j ≠ .mid → p.1 j ∉ Ioo (-1 : ℝ) 1) → U.φ _ p = z →
+      CompactTameFramedConicalAt Z f z
+
+/-- **Compact framed conical points are compact tame framed conical**, given that increasing radial
+corner charts at corner points are tame (`RadialCornerTame`). -/
+theorem compactTameFramedConicalAt_of_radialCornerTame (hT : RadialCornerTame Z f)
+    {z : Z (Fin.last n)} (hz : CompactFramedConicalAt Z f z) : CompactTameFramedConicalAt Z f z := by
+  obtain ⟨k, m, h, σ, U, hσ, hU, hI, p, hp0, hpc, hpz⟩ := hz.exists_incrRadialChart
+  exact hT z k m h σ U hσ hU hI p hp0 hpc hpz
+
+variable [Fact (IsEntrAntisymm f)]
+
+/-- **MD Thm. 2.3.8, given that increasing radial corner charts are tame** (MD arXiv:2208.13758,
+Thm. 2.3.8): for a normalized stratified truss `N` of `f` with respect to closed meshes,
+`N.IsCompactCombMDiag ↔ ∀ z, CompactFramedConicalAt Z f z`, assuming `RadialCornerTame Z f`. This
+refines the hypothesis of `isCompactCombMDiag_iff_of_compactTame` to radial, increasing charts at
+corner points. -/
+theorem IsClosedNormalizedOf.isCompactCombMDiag_iff_of_radialCornerTame
+    {N : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos f)}
+    (h : IsClosedNormalizedOf Z f N) (hT : RadialCornerTame Z f) :
+    N.IsCompactCombMDiag ↔ ∀ z, CompactFramedConicalAt Z f z :=
+  h.isCompactCombMDiag_iff_of_compactTame fun _ hz =>
+    compactTameFramedConicalAt_of_radialCornerTame hT hz
+
+end Reduction
 
 end NMesh
 
