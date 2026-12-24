@@ -59,6 +59,7 @@ public import FCT.ManifoldDiagram.CombCell
 public import FCT.ManifoldDiagram.CombCellDual
 public import FCT.ManifoldDiagram.TangleSphere
 public import FCT.ManifoldDiagram.TangleFlat
+public import FCT.ManifoldDiagram.TangleFlatLow
 public import FCT.ManifoldDiagram.TorusTangleTruss
 public import FCT.ManifoldDiagram.ClosedRealize
 public import FCT.ManifoldDiagram.ClosedCube
@@ -178,6 +179,13 @@ results and their exact scope:
   flatness (**`LSTower.IsTangleTruss.isTangle`**, **`isTangle_iff_isTangleTruss`**); the
   hypothesis can be checked on the model cones (`standardLinkPairAt_iff_cone`,
   `isTangle_of_standardCones`).
+* **The standard PL pair hypothesis in link codimension at most one** (`TangleFlatLow`): lower
+  links of old cells of completions are standard PL spheres
+  (`STower.standardSpherePair_Iio_completion_incl`), and two points of a PL sphere form a standard
+  `(r, 1)` pair (`FCT.Geometry.StandardSpherePair.pair`), so `StandardLinkPairAt` holds whenever
+  `m - k ≤ 1` (`LSTower.standardLinkPairAt_of_le_one`).  Unconditionally, for `m ≤ 1`, Wei tangles
+  are exactly MD tangle trusses (**`LSTower.isTangle_iff_isTangleTruss_of_le_one`**); for surfaces
+  the hypothesis is needed only at the critical cells (`IsTangleTruss.isTangle_of_critical`).
 * Combinatorial conicality: `isCombConicalAt_iff` (cone criterion) and `isCubeCone_iff` (splitting
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of

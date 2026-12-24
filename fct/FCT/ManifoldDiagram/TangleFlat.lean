@@ -45,6 +45,9 @@ Results:
   implication with the hypothesis on the cones.
 * `Torus.hasStandardLinkPairs_movie`: the hypothesis is not vacuous; the torus movie, an MD
   `2`-tangle `3`-truss, satisfies it (it is a Wei tangle).
+
+`TangleFlatLow` proves the hypothesis whenever `m - k ≤ 1`, so that for `m ≤ 1` it can be
+dropped (`LSTower.isTangle_iff_isTangleTruss_of_le_one`).
 -/
 
 @[expose] public section
