@@ -84,6 +84,10 @@ public import FCT.Alexander.WalledEntry
 public import FCT.Alexander.WalledEntryTests
 public import FCT.Alexander.DiskExcision
 public import FCT.Alexander.DiskExcisionTests
+public import FCT.Alexander.Crosscut
+public import FCT.Alexander.CrosscutTests
+public import FCT.Alexander.WalledLevel
+public import FCT.Alexander.WalledLevelTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -586,6 +590,22 @@ So far:
   `e ⁻¹' ball (e p) ρ` of a chart with first coordinate `ℓ` at a rim point
   (`PLHomeo.eventually_disk_sdiff_box`, via `levelChart`). Tests in
   `FCT.Alexander.DiskExcisionTests`.
+* `FCT.Alexander.Crosscut`: **a planar disk cut by disjoint crosscuts** (entry step of the walled
+  design: the mixed caps). The theta lemma (`IsPLBallFilling.union_eq_and_inter_eq_of_crosscut`,
+  via Janiszewski's theorem `isPreconnected_compl_union`); splitting along one crosscut
+  (`IsCrosscut`, `IsPLBallFilling.exists_split_of_crosscut`); the regions of finitely many
+  disjoint crosscuts are PL disks with disjoint interiors covering the disk
+  (`IsPLBallFilling.exists_regions_of_crosscuts`), and the same for a cap in a level of `ℝ³`, with
+  rims meeting only in rims (`PLHomeo.exists_level_regions_of_crosscuts`). Faces of sphere
+  complexes have at most three vertices (`card_le_three_of_plHomeo_space`,
+  `exists_isGenericFlatBoxChart_of_plHomeo`). Tests in `FCT.Alexander.CrosscutTests`.
+* `FCT.Alexander.WalledLevel`: **walled level data at the faces of the flat box**. Planar squares
+  (`isPLBallFilling_closedBall_two`) and the faces of the box as planar disks of their levels
+  (`PLHomeo.boxFace`, `chartRim_boxFace`); the cone meets the faces only in the link
+  (`cone_inter_level_subset`), so the excised sphere meets the levels `ℓ p ± ρ` in the slice of
+  `S` and the trace of the wall (`excised_inter_level`) and the slice circles are walled level
+  data there (`isWalledLevelData_excised_level`); level data combine
+  (`IsWalledLevelData.union`). Tests in `FCT.Alexander.WalledLevelTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
