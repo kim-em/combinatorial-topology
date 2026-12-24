@@ -311,6 +311,107 @@ theorem mem_flatFib_iff_of_isClosedTower : {n : ℕ} → {B : Type u} → [Topol
 
 end MeshTower
 
+
+/-! ### Singular limits of pullbacks and pushforwards -/
+
+namespace MeshFamily
+
+universe u₁ v₁
+
+variable {B : Type u₁} [TopologicalSpace B] {S : Type v₁} {σ : B → S}
+
+/-- **Singular limits push forward** along fibre maps that are jointly continuous on the total
+space. -/
+theorem HasSingularLimits.pushFam {F : MeshFamily σ} (hF : F.HasSingularLimits)
+    {φ : B → ℝ → ℝ} (hφ : F.BddFibPush φ) : (F.pushFam φ hφ).HasSingularLimits := by
+  intro r i hi b hb
+  obtain ⟨j, hj, ht⟩ := hF r i hi b hb
+  refine ⟨j, hj, ?_⟩
+  change Tendsto (fun b' => φ b' (F.cut r i b')) _ (𝓝 (φ b (F.cut (σ b) j b)))
+  have hmem : ∀ b' ∈ σ ⁻¹' {r}, (b', F.cut r i b') ∈ F.total := fun b' hb' => by
+    simp only [mem_preimage, mem_singleton_iff] at hb'
+    subst hb'
+    exact F.cut_mem b' hi
+  have hT : Tendsto (fun b' => (b', F.cut r i b')) (𝓝[σ ⁻¹' {r}] b)
+      (𝓝 ((b, F.cut (σ b) j b) : B × ℝ)) :=
+    (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).prodMk_nhds ht
+  have hb₀ : (b, F.cut (σ b) j b) ∈ F.total := F.cut_mem b hj
+  have hc : ContinuousOn (fun p : B × ℝ => φ p.1 p.2) F.total := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact hφ.cont
+  have hT' : Tendsto (fun b' => (b', F.cut r i b')) (𝓝[σ ⁻¹' {r}] b)
+      (𝓝[F.total] ((b, F.cut (σ b) j b) : B × ℝ)) :=
+    tendsto_nhdsWithin_iff.2 ⟨hT, eventually_nhdsWithin_of_forall hmem⟩
+  exact ((hc _ hb₀).tendsto).comp hT'
+
+end MeshFamily
+
+
+namespace MeshTower
+
+universe u v
+
+/-- **Pushforwards of bundle towers with singular limits have singular limits.** -/
+theorem hasSingularLimits_pushTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    {S : Type v} → {σ : B → S} → (M : MeshTower n σ) → (hM : M.IsBundleTower) →
+    M.HasSingularLimits → (ψ : ∀ k, B × (Fin k → ℝ) → ℝ → ℝ) → (hψ : M.IsBddFramed ψ) →
+    (pushTower M hM ψ hψ).HasSingularLimits
+  | 0, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, ⟨_, T⟩, hM, hL, _, hψ =>
+    ⟨hL.1.pushFam hψ.1, (isBundleTower_comap (isBundleTower_pushTower T hM.2 _ hψ.2)
+      (hasSingularLimits_pushTower T hM.2 hL.2 _ hψ.2) _ _ id _).2⟩
+
+end MeshTower
+
+namespace NMesh
+
+open MeshTower
+
+variable {n : ℕ} {Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+
+/-- **Pushforward of `n`-meshes along framed homeomorphisms, keeping singular limits** (the
+version of `exists_pushTower` recording singular limits). -/
+theorem exists_pushTower' {M : NMesh n} (hM : M.IsBundleTower)
+    (hMZ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M.Mem k ((), v) ↔ v ∈ Z k)
+    (E : FramedHomeo Z W) (hW : FibBdd W) :
+    ∃ N : NMesh n, N.IsBundleTower ∧ (M.IsOpenTower → N.IsOpenTower) ∧
+      (M.HasSingularLimits → N.HasSingularLimits) ∧
+      (∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N.Mem k ((), v) ↔ v ∈ W k) ∧
+      ∀ k : Fin (n + 1),
+        N.stageSetoid k (W k) = Setoid.congrEquiv (E.e k).toEquiv (M.stageSetoid k (Z k)) := by
+  have hZ := projClosed_of_mem hMZ
+  have hψ := isBddFramed_of_isFlatBdd M E.ψ (isFramed_of_isFlatFramed M E.ψ (isFlatFramed_ψ hMZ E))
+    (isFlatBdd_ψ hMZ E hW)
+  have hfr : ∀ (k : Fin (n + 1)) (v : Z k), frameMap E.ψ k ((), v.1) = ((), (E.e k v).1) :=
+    fun k v ↦ FramedHomeo.frameMap_ψ hZ k (Nat.lt_succ_iff.1 k.2) v.1 v.2
+  set N := pushTower M hM E.ψ hψ
+  have hNW : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N.Mem k ((), v) ↔ v ∈ W k := by
+    intro k w
+    constructor
+    · intro h
+      obtain ⟨⟨_, v⟩, hv, he⟩ := exists_of_mem_pushTower M hM E.ψ hψ k _ h
+      have hv' := (hMZ k v).1 hv
+      rw [hfr k ⟨v, hv'⟩] at he
+      obtain rfl : (E.e k ⟨v, hv'⟩).1 = w := congrArg Prod.snd he
+      exact (E.e k ⟨v, hv'⟩).2
+    · intro hw
+      set v := (E.e k).symm ⟨w, hw⟩
+      have := mem_pushTower_of_mem M hM E.ψ hψ k ((), v.1) ((hMZ k v.1).2 v.2)
+      rwa [hfr k v, Homeomorph.apply_symm_apply] at this
+  refine ⟨N, isBundleTower_pushTower M hM E.ψ hψ, fun hO ↦ isOpenTower_pushTower M hM hO E.ψ hψ,
+    fun hL ↦ hasSingularLimits_pushTower M hM hL E.ψ hψ, hNW, fun k ↦ Setoid.ext fun a c ↦ ?_⟩
+  change NMesh.stageSetoid N k (W k) a c ↔
+    M.stageSetoid k (Z k) ((E.e k).symm a) ((E.e k).symm c)
+  rw [stageSetoid_iff (fun v hv ↦ (hNW k v).2 hv), stageSetoid_iff (fun v hv ↦ (hMZ k v).2 hv)]
+  have ha := hfr k ((E.e k).symm a)
+  have hc := hfr k ((E.e k).symm c)
+  rw [Homeomorph.apply_symm_apply] at ha hc
+  rw [← ha, ← hc]
+  exact rel_pushTower M hM E.ψ hψ k _ _ ((hMZ k _).2 ((E.e k).symm a).2)
+    ((hMZ k _).2 ((E.e k).symm c).2)
+
+end NMesh
+
 namespace NMesh
 
 variable {n : ℕ}
