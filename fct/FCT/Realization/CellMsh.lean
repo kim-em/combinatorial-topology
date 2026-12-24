@@ -53,8 +53,9 @@ maps of cell meshes whose top components are the realized poset maps.
   levelwise injectivity); **`isLevelInj_cellMshMap`** and **`cellInclLevelInj`** (realized cell
   inclusions are levelwise injective).
 * **`isFramedSubdivInj_of_isCoarsening`**: the "if" direction for `IsFramedSubdivInj`. The "only
-  if" direction is the named statement `FramedSubdivInjCoarsening`, not proved here; its
-  topological core is `FCT.Realization.FibreGlue`.
+  if" direction is the statement `FramedSubdivInjCoarsening`, proved as
+  `framedSubdivInjCoarsening` in `FCT.Realization.TowerGlue` (with the iff
+  `isFramedSubdivInj_iff`).
 
 **Narrowings.** Complexes are combinatorially flat (F1's `FlFrCellComplex`). DD Lemma 4.133
 (framed subdivisions are flat) is avoided by assuming this of `Y`, which DD needs anyway in order
@@ -582,18 +583,10 @@ theorem isFramedSubdivInj_of_isCoarsening {Y X : FlFrCellComplex.{0} n}
   rfl
 
 /-- **Framed subdivisions are mesh coarsenings** (the "only if" direction of DD Cor 4.134, with
-levelwise injective cellwise maps), as a named statement, not proved here.
-
-The plan: the level-`k` map is `g_k` with `g_k ∘ π_k = π'_k ∘ F̃`, where `F̃` is `F` on the top
-total spaces and `π_k`, `π'_k` are the projections to level `k`. On the closed cell of `y`, `F̃`
-is the top component of the cellwise map, whose level maps commute with the projections, and
-realized cell inclusions are levelwise injective (`cellInclLevelInj`); so `π'_k ∘ F̃` is constant
-along `π_k` on each closed cell, and `g_k` is injective on the level-`k` image of each closed
-cell. With preconnected fibres of the projections of closed meshes, `g_k` is well defined
-(`eq_of_isPreconnected_fibre`) and a homeomorphism (`exists_homeomorph_of_isPreconnected_fibre`).
-Still missing: preconnected fibres of projections of closed meshes, fibrewise monotonicity of
-`g_k` (each fibre is covered by finitely many closed subintervals on which `g_k` is a cellwise
-level map), and the labels of `g_k`. -/
+levelwise injective cellwise maps), as a statement. It holds for all `Y`, `X`:
+`framedSubdivInjCoarsening` in `FCT.Realization.TowerGlue`. The level-`k` map is `g_k` with
+`g_k ∘ π_k = π'_k ∘ F̃`, where `F̃` is `F` on the top total spaces and `π_k`, `π'_k` are the
+projections to level `k`; the closed cells are the pieces on which it is known. -/
 def FramedSubdivInjCoarsening (Y X : FlFrCellComplex.{0} n) : Prop :=
   ∀ F : CrsMap (OrdReal.leastVertex : OrdReal Y.obj.X → Y.obj.X)
       (OrdReal.leastVertex : OrdReal X.obj.X → X.obj.X), IsFramedSubdivInj Y X F →
