@@ -74,6 +74,9 @@ structure InternalEditCtx where
   /-- The presentation, for the homotopy moves (their typing gate needs it); without it only
   `attach` and `finish` are offered. -/
   P? : Option CheckedPres := none
+  /-- The source text up to the end of the block, as elaborated: the view is refused
+  (`select/stale`) once the document's text there differs. -/
+  stamp : SourceStamp := default
 
 /-- Edit contexts, by view token (bounded like the view store). -/
 initialize editStore : IO.Ref (Array (Nat × InternalEditCtx)) ← IO.mkRef #[]
@@ -120,10 +123,11 @@ def evalInternalMarker : Tactic := fun stx => do
   let gens := gensOf st.P
   let data : ViewData := { title := s!"current cell ({tmpl.getId})", sig := st.P.sig, gens,
                            diag := ⟨st.n + 1, cur⟩, cones := st.P.cones }
+  let some stop := stx[4].getTailPos? | return
   let token ← storeView data
   storeEdit token { marker, insertAt := lastRange.end, indent := firstRange.start.character,
                     n := st.n, goalTgt := st.t, closeText?, closed := st.closed,
-                    P? := some st.P }
+                    P? := some st.P, stamp := .ofText fm.source stop }
   let props : EditViewProps := { view := token, title := data.title, dim := st.n + 1, closed := st.closed }
   Widget.savePanelWidgetInfo DiagramView.javascriptHash (pure (toJson props)) stx[0]
 
@@ -239,22 +243,29 @@ structure IEditParams where
   index : Nat
   deriving ToJson, FromJson
 
-/-- The view and edit context of a token. -/
+/-- The view and edit context of a token, provided the document still holds the text the block
+was elaborated from (`select/stale` otherwise: the InfoView shows the new view once the block is
+elaborated again). -/
 def editOf (token : Nat) : RequestM (ViewData × InternalEditCtx) := do
   let some v ← lookupView token
-    | reject "this view is no longer stored on the server: re-elaborate the block"
-  let some c ← lookupEdit token | reject "this view is not an internal editor (`diagram? internal`)"
+    | reject "select/stale" "this view is no longer stored on the server: re-elaborate the block"
+  let some c ← lookupEdit token
+    | reject "select/stale" "this view is not an internal editor (`diagram? internal`)"
+  unless c.stamp.matches (← RequestM.readDoc).meta.text.source do
+    reject "select/stale" "the text up to the end of the block changed since this view was \
+      elaborated: wait for the new view; nothing was edited"
   return (v, c)
 
 @[server_rpc_method]
-def rpcInternalSuggest (p : ISuggestParams) : RequestM (RequestTask ISuggestResponse) :=
+def rpcInternalSuggest (p : Payload ISuggestParams) : RequestM (RequestTask ISuggestResponse) :=
   RequestM.asTask do
-    checkProtocol p.protocol
+    let p ← p.get "rpcInternalSuggest"
     let doc ← RequestM.readDoc
     let (v, c) ← editOf p.view
     if c.closed then
       return { docVersion := doc.meta.version, candidates := #[], note? := some "the block is finished" }
-    if p.occ.size != v.diag.1 then reject s!"an occurrence has {v.diag.1} coordinates"
+    if p.occ.size != v.diag.1 then
+      reject "select/out-of-range" s!"an occurrence has {v.diag.1} coordinates"
     let cs := candidatesAt v c p.occ.toList
     let note? := if cs.isEmpty then
         some "attach at a point of the source (bottom) or target (top) slice of the current cell"
@@ -275,21 +286,25 @@ def planInternalEdit (uri : String) (version : Nat) (text : FileMap) (c : Intern
   return { textDocument := { uri, version? := some version }, edits }
 
 @[server_rpc_method]
-def rpcInternalEdit (p : IEditParams) : RequestM (RequestTask Lsp.TextDocumentEdit) :=
+def rpcInternalEdit (p : Payload IEditParams) : RequestM (RequestTask Lsp.TextDocumentEdit) :=
   RequestM.asTask do
-    checkProtocol p.protocol
+    let p ← p.get "rpcInternalEdit"
     let doc ← RequestM.readDoc
     if doc.meta.version != p.docVersion then
-      reject s!"stale document: the request was made for version {p.docVersion}, \
-        the document is at version {doc.meta.version}"
+      reject "edit/stale-version" s!"stale document: the request was made for version \
+        {p.docVersion}, the document is at version {doc.meta.version}; nothing was edited"
     let (v, c) ← editOf p.view
-    if c.closed then reject "the block is finished"
-    if p.occ.size != v.diag.1 then reject s!"an occurrence has {v.diag.1} coordinates"
+    if c.closed then reject "unsupported/step" "the block is finished"
+    if p.occ.size != v.diag.1 then
+      reject "select/out-of-range" s!"an occurrence has {v.diag.1} coordinates"
     let cs := candidatesAt v c p.occ.toList
-    let some cand := cs[p.index]? | reject s!"no move number {p.index} at this occurrence"
-    unless cand.ok do reject s!"`{cand.line}` does not check: {cand.error?.getD ""}"
+    let some cand := cs[p.index]?
+      | reject "select/out-of-range" s!"no move number {p.index} at this occurrence"
+    unless cand.ok do
+      reject (classifyError cand.kind (cand.error?.getD "")).code
+        s!"`{cand.line}` does not check: {cand.error?.getD ""}"
     match planInternalEdit doc.meta.uri doc.meta.version doc.meta.text c cand with
     | .ok e => return e
-    | .error e => reject e
+    | .error e => reject "edit/out-of-range" e
 
 end Diagram.Widget

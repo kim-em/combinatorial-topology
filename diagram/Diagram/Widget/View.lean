@@ -83,14 +83,16 @@ structure SliceParams where
   deriving ToJson, FromJson
 
 @[server_rpc_method]
-def rpcSlice (p : SliceParams) : RequestM (RequestTask NScene) := RequestM.asTask do
-  checkProtocol p.protocol
+def rpcSlice (p : Payload SliceParams) : RequestM (RequestTask NScene) := RequestM.asTask do
+  let p ← p.get "rpcSlice"
   let maxDim := p.maxDim?.getD 3
-  if maxDim > 3 then reject s!"maxDim {maxDim}: slices of dimension above 3 have no geometry"
+  if maxDim > 3 then
+    reject "unsupported/dimension" s!"maxDim {maxDim}: slices of dimension above 3 have no geometry"
   let some v ← lookupView p.view
-    | reject "this view is no longer stored on the server: re-elaborate the `#diagram_view` command"
+    | reject "select/stale"
+        "this view is no longer stored on the server: re-elaborate the `#diagram_view` command"
   if p.path.size > v.diag.1 then
-    reject s!"a path of length {p.path.size} in a {v.diag.1}-diagram"
+    reject "select/out-of-range" s!"a path of length {p.path.size} in a {v.diag.1}-diagram"
   return nsceneAt v.sig v.title v.gens v.diag p.path.toList maxDim
 
 /-- The viewer panel (same bundle as `DiagramPanel`, a distinct module and hash; the bundle

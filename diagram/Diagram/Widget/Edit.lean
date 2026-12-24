@@ -101,7 +101,7 @@ namespace Diagram.Widget
 open Lean Meta Elab Tactic
 
 /-- Version of the edit protocol (`EditAction`, `Selection`, requests and responses). -/
-def protocolVersion : Nat := 2
+def protocolVersion : Nat := 3
 
 /-- A one-step edit, from a closed vocabulary (see the module docstring). -/
 structure EditAction where
@@ -215,7 +215,8 @@ def EditAction.toTactic (a : EditAction) (mode : String) (rules : Array String) 
     return s!"diagram_rw {a.side} [{← rule}] at {a.i} {a.j}"
   | "whisker" | "reassociate" =>
     throw s!"`{a.kind}` is a step of a conventional block only (the marker inside a block)"
-  | k => throw s!"unknown action kind '{k}'"
+  | k => throw s!"diagram [decode/version]: unknown action kind '{k}': not in the vocabulary of \
+      protocol {protocolVersion}"
 
 /-- A rule text as a rule of the block grammar: an identifier as is, anything else in
 parentheses. -/

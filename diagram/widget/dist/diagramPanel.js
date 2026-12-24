@@ -7,7 +7,7 @@ import { EditorContext as EditorContext2, useRpcSession as useRpcSession2 } from
 // src/scene.ts
 var SCENE_SCHEMA = "diagram.scene";
 var SCENE_VERSION = 2;
-var PROTOCOL_VERSION = 2;
+var PROTOCOL_VERSION = 3;
 function validateSub(d, name) {
   if (d.error && d.layers.length === 0) return void 0;
   const n = d.layers.length;
@@ -1353,6 +1353,13 @@ function errMsg2(e) {
   if (e && typeof e === "object" && "message" in e) return String(e.message);
   return String(e);
 }
+function refusalCode(m) {
+  return /(?:diagram|action) \[([A-Za-z0-9/-]+)\]/.exec(m)?.[1];
+}
+function isStale(m) {
+  const c = refusalCode(m);
+  return c === "select/stale" || c === "edit/stale-version";
+}
 var modeOf = (e) => e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "replace";
 function DiagramSvg({ d, name, zoom, highlight, strandSel, canonOf, h, scalarOf, testSide }) {
   const L = layoutSide(d);
@@ -1811,10 +1818,16 @@ function DiagramEditor(props) {
   const [view, setView] = React3.useState({ structural: false, zoom: 1 });
   const [focus, setFocus] = React3.useState();
   const [slice, setSlice] = React3.useState();
+  const [reload, setReload] = React3.useState(0);
   const sceneRef = React3.useRef();
   React3.useEffect(() => {
     let cancelled = false;
-    rs.call(NS + "rpcScene", { protocol: PROTOCOL_VERSION, goals: props.goals, marker: props.marker }).then((s) => {
+    rs.call(NS + "rpcScene", {
+      protocol: PROTOCOL_VERSION,
+      goals: props.goals,
+      marker: props.marker,
+      ...props.block ? { block: true } : {}
+    }).then((s) => {
       if (cancelled) return;
       const bad = validateScene(s);
       const old = sceneRef.current;
@@ -1831,15 +1844,22 @@ function DiagramEditor(props) {
         sceneRef.current = s;
       }
     }).catch((e) => {
-      if (!cancelled) {
-        setError(errMsg2(e));
-        setScene(void 0);
-      }
+      if (cancelled) return;
+      const m = errMsg2(e);
+      setError(isStale(m) ? `${m} (waiting for the new goals; nothing was edited)` : m);
+      setScene(void 0);
+      sceneRef.current = void 0;
     });
     return () => {
       cancelled = true;
     };
-  }, [rs, props.goals, props.marker]);
+  }, [rs, props.goals, props.marker, reload]);
+  const refused = (prefix, m) => {
+    if (isStale(m)) {
+      setStatus(`${prefix}: ${m} (the view is being refreshed; nothing was edited)`);
+      setReload((n) => n + 1);
+    } else setStatus(`${prefix}: ${m}`);
+  };
   React3.useEffect(() => {
     setUnlicensed(void 0);
     if (!sel || !scene) {
@@ -1851,39 +1871,37 @@ function DiagramEditor(props) {
     const g = scene.goals[sel.goal];
     setCands(void 0);
     setRejected([]);
+    if (!g) {
+      setSel(void 0);
+      return;
+    }
     rs.call(NS + "rpcSuggest", {
       protocol: PROTOCOL_VERSION,
-      goals: props.goals,
-      marker: props.marker,
+      snapshot: scene.snapshot,
       goalIndex: sel.goal,
-      fingerprint: g.fingerprint,
-      selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire },
-      ...props.block ? { block: true } : {}
+      selection: { side: sel.side, layers: sel.layers, scalar: sel.scalar, boundary: sel.boundary, wire: sel.wire }
     }).then((r) => {
       if (cancelled) return;
       setCands(r.candidates);
       setRejected(r.rejected ?? []);
       if (r.error) setStatus(r.error);
     }).catch((e) => {
-      if (!cancelled) setStatus(errMsg2(e));
+      if (!cancelled) refused("no moves", errMsg2(e));
     });
     return () => {
       cancelled = true;
     };
   }, [sel, scene]);
-  const apply = async (a, goalIndex, block = false) => {
+  const apply = async (a, goalIndex) => {
     if (!scene) return;
     setBusy(true);
     try {
       const pe = await rs.call(NS + "rpcPrepareEdit", {
         protocol: PROTOCOL_VERSION,
+        snapshot: scene.snapshot,
         docVersion: scene.docVersion,
-        goals: props.goals,
-        marker: props.marker,
         goalIndex,
-        fingerprint: scene.goals[goalIndex].fingerprint,
-        action: a,
-        ...block ? { block: true } : {}
+        action: a
       });
       await ec.api.applyEdit({ documentChanges: [pe.edit] });
       setLastEdit(pe);
@@ -1891,7 +1909,7 @@ function DiagramEditor(props) {
       await ec.revealLocation({ uri: pe.edit.textDocument.uri, range: pe.newSelection });
     } catch (e) {
       const m = errMsg2(e);
-      setStatus(`refused: ${m}`);
+      refused("refused", m);
       const k = m.indexOf("diagram [rule/unlicensed]");
       if (k >= 0) setUnlicensed(m.slice(k));
     } finally {
@@ -1927,7 +1945,7 @@ function DiagramEditor(props) {
   const goals = scene ? scene.goals.filter((g) => focus === void 0 || g.index === focus) : [];
   const shown = props.block ? (cands ?? []).filter((c) => c.block !== void 0) : cands ?? [];
   const lineOnly = props.block ? (cands ?? []).length - shown.length : 0;
-  return /* @__PURE__ */ jsxs3("details", { open: true, className: "diagram-panel", "data-testid": "diagram-panel", children: [
+  return /* @__PURE__ */ jsxs3("details", { open: true, className: "diagram-panel", "data-testid": "diagram-panel", "data-snapshot": scene?.snapshot ?? "", children: [
     /* @__PURE__ */ jsx3("summary", { className: "mv2 pointer", children: "Diagram editor" }),
     /* @__PURE__ */ jsxs3("div", { className: "ml1", children: [
       error && /* @__PURE__ */ jsx3("div", { className: "diagram-error", style: { color: "var(--vscode-errorForeground, #c00)" }, children: error }),
@@ -2008,7 +2026,7 @@ function DiagramEditor(props) {
               rule: 0,
               symm: false,
               wire: cupCapAt.wire
-            }, cupCapAt.goal, props.block),
+            }, cupCapAt.goal),
             children: "cup/cap"
           }
         ),
@@ -2052,7 +2070,7 @@ function DiagramEditor(props) {
             "data-tactic": c.result.tactic,
             "data-kind": c.action.kind,
             title: `checked as: ${c.result.tactic}`,
-            onClick: () => apply(c.action, sel.goal, true),
+            onClick: () => apply(c.action, sel.goal),
             children: "Insert step"
           }
         ) : /* @__PURE__ */ jsx3(
@@ -2177,15 +2195,23 @@ function ProofReader(props) {
   const [repl, setRepl] = React3.useState();
   const ec = React3.useContext(EditorContext2);
   const pos = props.pos;
+  const [reload, setReload] = React3.useState(0);
   const replace = (section, fromStep) => {
+    if (!pv) return;
     const key = `${section}.${fromStep}`;
     setRepl({ key });
     rs.call(NS + "rpcReplaceBlock", {
       protocol: PROTOCOL_VERSION,
-      position: { line: pos.line, character: pos.character },
+      snapshot: pv.snapshot,
       section,
       fromStep
-    }).then((r) => setRepl({ key, r }), (e) => setRepl({ key, error: errMsg2(e) }));
+    }).then((r) => setRepl({ key, r }), (e) => {
+      const m = errMsg2(e);
+      if (isStale(m)) {
+        setRepl({ key, error: `${m} (the view is being refreshed; nothing was edited)` });
+        setReload((n) => n + 1);
+      } else setRepl({ key, error: m });
+    });
   };
   const applyRepl = async () => {
     if (!repl?.r?.edit) return;
@@ -2217,7 +2243,7 @@ function ProofReader(props) {
     return () => {
       cancelled = true;
     };
-  }, [rs, pos.uri, pos.line, pos.character]);
+  }, [rs, pos.uri, pos.line, pos.character, reload]);
   const replView = (key) => repl && repl.key === key && /* @__PURE__ */ jsxs3("div", { "data-testid": "replacement", style: { border: "1px solid rgba(128,128,128,0.35)", borderRadius: 4, padding: 4, margin: "4px 0" }, children: [
     !repl.r && !repl.error && /* @__PURE__ */ jsx3("div", { children: "Searching for diagram moves…" }),
     repl.error && /* @__PURE__ */ jsx3("div", { children: repl.error }),
@@ -2314,5 +2340,7 @@ function DiagramPanel(props) {
   return /* @__PURE__ */ jsx3(ProofReader, { ...props });
 }
 export {
-  DiagramPanel as default
+  DiagramPanel as default,
+  isStale,
+  refusalCode
 };

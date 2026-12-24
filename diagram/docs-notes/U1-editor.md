@@ -116,7 +116,7 @@ Check everything in U0 §5, and in addition:
   `simp` steps show only their endpoints, with no per-lemma trace.
 - **The `calc` relation** of a step whose proof is a plain term relies on the term's
   `expectedType?`.
-- **No snapshot tokens**, as in U0. Requests are stateless, apart from the check cache of §7.
+- ~~No snapshot tokens.~~ Done in protocol 3 (§9).
 
 ## 7. U2: bicategory parity, structure, strand picking, block replacement, cost
 
@@ -278,3 +278,57 @@ Still open:
   is not a template law. The R1 fixture lists it in its marker.
 - The cup/cap entry inserts the first pairing. The others are separate candidates, not a chooser.
 - No rotation or pivotal move is offered: that needs a pivotal template in the `fct` package.
+
+## 9. Snapshot tokens and stale views (protocol 3)
+
+PLAN §9.1 (`open` returns a server-owned snapshot token), §11.2 "Editor integrity" and §11.3
+("refuse stale edits, request a new view and preserve the original document").
+`Diagram/Widget/Snapshot.lean` has the store, the checks and the coded refusals; the codes and
+messages are listed in `docs/Syntax.md` ("Stale views and malformed requests").
+
+| RPC | Request (protocol 3) | Checks |
+|---|---|---|
+| `rpcScene` | goals, marker, `block?` | payload; marker range holds `diagram?`; the goals sent are the goals of the server's current elaboration at the marker (same metavariables and statements). Returns the scene and its `snapshot` token, which stores the URI, version, marker, `block` and the server's own goal contexts |
+| `rpcSuggest` | `snapshot`, `goalIndex`, `selection` | token known, of the editor, of this document and version; goal index in the view |
+| `rpcPrepareEdit` | `snapshot`, `docVersion`, `goalIndex`, `action` | as `rpcSuggest`, and the version; the step is checked again; a move on goal `k > 1` is written `on_goal k => tac` |
+| `rpcProofSteps` | `position` | payload, position inside the document. Returns the view and its `snapshot` (URI, version, cursor) |
+| `rpcReplaceBlock` | `snapshot` (of the reader), `section`, `fromStep` | token known, of the reader, of this document and version |
+| `rpcInternalSuggest`, `rpcInternalEdit` | as before | the view token's source stamp: the text up to the end of the block is the text it was elaborated from |
+| all | | a payload that does not decode is refused by the handler with `decode/version` (`Payload`), not by the RPC layer |
+
+Tokens are random bytes and a counter, so a restarted server never accepts an old one. The store
+keeps 64 tokens per file worker; a token of a newer version drops the goals of the tokens of older
+versions of the same document, which are then only refused. A token stays valid across RPC
+sessions (a reloaded InfoView) while the document does not change.
+
+The panel sends the token and a goal index only. On `select/stale` or `edit/stale-version` it says
+so in its status line and requests a new scene; when the InfoView's goals are themselves stale the
+scene is refused and the panel waits for the new goals. The reader does the same for *replace from
+here*.
+
+Tests:
+- `Tests/Widget/Snapshot.lean` (headless): coded messages, payload decoding (missing fields,
+  wrong types, old protocol), the token checks, store invalidation and bound, opaque distinct
+  tokens, source stamps, and the `on_goal 2 =>` line replayed on the two-goal fixture.
+- `protocol.mjs` part `integrity` (a copy of `fixtures/R3.lean`): two views with two tokens; a
+  token used from a new RPC session; a manual deletion of a step mid-script (old token refused for
+  moves and edits, the InfoView's old goals refused, the new view follows the edited script); an
+  edit after the proof (same goals, new token, old token refused); a stale marker range; 19
+  malformed payloads (missing fields, wrong types, negative or out-of-range goal index, old
+  protocol, an action outside the vocabulary, layers outside the side, a forged context
+  reference, a marker or position outside the document, an editor token at the reader), each
+  refused with its code, with the document and its diagnostics unchanged and the server still
+  answering.
+- `protocol.mjs` part `multi` (a copy of `fixtures/Multi.lean`): one token for two goals, goal 3
+  refused, a refused move on goal 2 edits nothing and keeps the token valid, a move on goal 2 is
+  inserted as `on_goal 2 => …` and leaves goal 1 unchanged.
+- `protocol.mjs` parts `r3`, `replace`, `view`, `iedit`: every refusal is now checked to be
+  coded; an old reader token, an unknown token, the internal view after an edit above its block.
+- `browser.mjs`: after the stale refusal in R3 the panel shows a new token without editing the
+  source; on `Multi.lean`, **Insert** on goal 2 writes the `on_goal 2` line, with no errors.
+
+Still open from the §11.2 *Editor integrity* row: cancellation feedback for superseded requests,
+a read-only file (the edit is applied by the editor, which refuses it, but the panel does not
+say so beforehand), duplicate names and long Unicode labels, reduced motion and the software
+fallback are not tested here.
+
