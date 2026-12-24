@@ -6,6 +6,7 @@ public import FCT.Alexander.StarMove
 public import FCT.Alexander.Prism
 public import FCT.Alexander.Ear
 public import FCT.Alexander.MarkedArc
+public import FCT.Alexander.PlanarDisk
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -58,7 +59,17 @@ balls glued along a marked disk.
   instances of `BallFilling 2`).
 * **A marked arc** (relative step 5). The square has a filling chart carrying the arc
   `squareLoop '' [0, 4]` (right and top sides) exactly onto the right side
-  (`square_marked_arc`).
+  (`square_marked_arc`); the top side `squareLoop '' [2, 4]`, an arc not starting at the base
+  point, is carried onto the right side by a chart from `PLHomeo.exists_isPLBallFilling_of_arc`
+  (`square_top_side_marked`).
+* **Two cubes glued along the marked square** (step 6). The cubes `[-2, 0] × [-1, 1]²` and
+  `[0, 2] × [-1, 1]²`, with charts onto the half cubes squeezing the first coordinate, and the
+  second chart twisted by an arbitrary bi-PL self-homeomorphism of the square, glue to a filling of
+  the union of their frontiers minus the open seam (`glued_cubes_isPLBallFilling`); with the
+  untwisted charts this recovers `frontier_box` through invariance of domain
+  (`frontier_lowerCube_union_upperCube`).
+* **A planar disk in `ℝ³`** (input to steps 6–8). The square boundary placed in the level
+  `x₀ = 5` bounds a disk in that level (`level_square_exists_disk`).
 -/
 
 public noncomputable section
@@ -679,5 +690,100 @@ theorem square_marked_arc :
     rw [← image_squareLoop]
     exact image_mono (Icc_subset_Icc le_rfl (by norm_num))
   exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨hsub h, h⟩⟩
+
+/-- **An arc away from the base point.** A filling chart of the square carries the top side
+`squareLoop '' [2, 4]` exactly onto the right side. -/
+theorem square_top_side_marked :
+    ∃ B, frontier B = diskBoundary 2 ∧ ∃ Φ : PLHomeo B (closedDisk 2),
+      (∀ x : B, (Φ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔ (x : Fin 2 → ℝ) ∈ diskBoundary 2) ∧
+      ∀ x : B, (Φ.homeo x : Fin 2 → ℝ) ∈ squareLoop '' Icc 0 2 ↔
+        (x : Fin 2 → ℝ) ∈ squareLoop '' Icc 2 4 := by
+  have hcont : ContinuousOn squareLoop (Icc 2 4) :=
+    isPiecewiseAffineOn_squareLoop.isPLOn.continuousOn.mono (Icc_subset_Icc (by norm_num)
+      (by norm_num))
+  refine (PLHomeo.refl (diskBoundary 2)).exists_isPLBallFilling_of_arc ?_
+    (isCompact_Icc.image_of_continuousOn hcont) (isPreconnected_Icc.image _ hcont) ?_ ?_
+  · rw [← image_squareLoop]
+    exact image_mono (Icc_subset_Icc (by norm_num) (by norm_num))
+  · refine ⟨squareLoop 2, mem_image_of_mem _ ⟨le_rfl, by norm_num⟩, squareLoop 4,
+      mem_image_of_mem _ ⟨by norm_num, le_rfl⟩, fun h => ?_⟩
+    have := injOn_squareLoop ⟨by norm_num, by norm_num⟩ ⟨by norm_num, by norm_num⟩ h
+    norm_num at this
+  · intro h
+    have h0 : squareLoop 0 ∈ diskBoundary 2 := mapsTo_squareLoop ⟨le_rfl, by norm_num⟩
+    rw [← h, squareLoop_mem_image_Icc_iff' ⟨le_rfl, by norm_num⟩ (by norm_num) (by norm_num)] at h0
+    norm_num at h0
+
+/-! ### Two cubes glued along the marked square -/
+
+/-- The chart of `[-2, 0] × [-1, 1]²` onto the lower half cube, squeezing the first coordinate. -/
+def lowerChart : PLHomeo (prism (Icc (-2) 0) (closedDisk 2)) (lowerHalf 2) :=
+  (PLHomeo.prismIcc (by norm_num : (0 : ℝ) < 1 / 2) 0 (-2) 0 (closedDisk 2)).trans
+    (PLHomeo.ofEq (by rw [lowerHalf]; norm_num))
+
+/-- The chart of `[0, 2] × [-1, 1]²` onto the upper half cube, squeezing the first coordinate and
+twisting the levels by `h`. -/
+def upperChart (h : PLHomeo (closedDisk 2) (closedDisk 2)) :
+    PLHomeo (prism (Icc 0 2) (closedDisk 2)) (upperHalf 2) :=
+  ((PLHomeo.prismIcc (by norm_num : (0 : ℝ) < 1 / 2) 0 0 2 (closedDisk 2)).trans
+    (PLHomeo.ofEq (by norm_num))).trans (h.prism (Icc 0 1))
+
+theorem lowerChart_mem_iff {Z : Set (Fin 2 → ℝ)} (x : prism (Icc (-2) 0) (closedDisk 2)) :
+    (lowerChart.homeo x : Fin 3 → ℝ) ∈ prism {0} Z ↔ (x : Fin 3 → ℝ) ∈ prism {0} Z := by
+  have e := firstAffine_mem_prism_singleton_iff (c := (1 / 2 : ℝ)) (d := 0) (t := 0) (Z := Z)
+    (by norm_num) (x : Fin 3 → ℝ)
+  rw [show (1 / 2 : ℝ) * 0 + 0 = 0 by norm_num] at e
+  exact e
+
+theorem upperChart_mem_iff (h : PLHomeo (closedDisk 2) (closedDisk 2))
+    (x : prism (Icc 0 2) (closedDisk 2)) :
+    ((upperChart h).homeo x : Fin 3 → ℝ) ∈ prism {0} (closedDisk 2) ↔
+      (x : Fin 3 → ℝ) ∈ prism {0} (closedDisk 2) := by
+  change ((h.prism (Icc 0 1)).homeo _ : Fin 3 → ℝ) ∈ prism {0} (closedDisk 2) ↔ _
+  rw [h.prism_mem_prism_iff (Icc 0 1) (fun y => iff_of_true (h.homeo y).2 y.2) {0}]
+  have e := firstAffine_mem_prism_singleton_iff (c := (1 / 2 : ℝ)) (d := 0) (t := 0)
+    (Z := closedDisk 2) (by norm_num) (x : Fin 3 → ℝ)
+  rw [show (1 / 2 : ℝ) * 0 + 0 = 0 by norm_num] at e
+  exact e
+
+theorem prism_inter_prism :
+    prism (Icc (-2) 0) (closedDisk 2) ∩ prism (Icc 0 2) (closedDisk 2) =
+      prism {0} (closedDisk 2) := by
+  ext x
+  simp only [mem_inter_iff, mem_prism, mem_Icc, mem_singleton_iff]
+  constructor
+  · rintro ⟨⟨⟨-, h1⟩, h⟩, ⟨h2, -⟩, -⟩
+    exact ⟨le_antisymm h1 h2, h⟩
+  · rintro ⟨h0, h⟩
+    rw [h0]
+    exact ⟨⟨⟨by norm_num, le_rfl⟩, h⟩, ⟨le_rfl, by norm_num⟩, h⟩
+
+/-- **Gluing two cubes along the marked square** (step 6). With any twist `h` of the second chart,
+the two cubes glue to a filling of the union of their frontiers with the open seam removed. -/
+theorem glued_cubes_isPLBallFilling (h : PLHomeo (closedDisk 2) (closedDisk 2)) :
+    IsPLBallFilling 3
+      ((frontier (prism (Icc (-2) 0) (closedDisk 2)) ∪ frontier (prism (Icc 0 2) (closedDisk 2))) \
+        (prism {0} (closedDisk 2) \ prism {0} (diskBoundary 2)))
+      (prism (Icc (-2) 0) (closedDisk 2) ∪ prism (Icc 0 2) (closedDisk 2)) :=
+  lowerChart.isPLBallFilling_union (upperChart h) lowerChart_mem_iff (upperChart_mem_iff h)
+    lowerChart_mem_iff prism_inter_prism
+
+/-- The frontier of the glued box, read off from the gluing theorem (compare `frontier_box`). -/
+theorem frontier_lowerCube_union_upperCube :
+    frontier (lowerCube ∪ upperCube) =
+      (frontier lowerCube ∪ frontier upperCube) \
+        (prism {0} (closedDisk 2) \ prism {0} (diskBoundary 2)) := by
+  rw [lowerCube_eq_prism, upperCube_eq_prism]
+  exact (glued_cubes_isPLBallFilling (PLHomeo.refl _)).frontier_eq
+
+/-! ### A planar disk in `ℝ³` -/
+
+/-- The square boundary placed in the level `x₀ = 5` of `ℝ³` bounds a disk in that level. -/
+theorem level_square_exists_disk :
+    ∃ P B, IsPLBallFilling 2 P B ∧ prism {5} (diskBoundary 2) = prism {5} P ∧
+      ∃ Ψ : PLHomeo (prism {5} B) (closedDisk 2),
+        ∀ x : prism {5} B, (Ψ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔
+          (x : Fin 3 → ℝ) ∈ prism {5} (diskBoundary 2) :=
+  (PLHomeo.levelPrism 5 (diskBoundary 2)).exists_isPLDisk_level ballFilling_two fun _ hx => hx.1
 
 end FCT.Geometry.AlexanderTests

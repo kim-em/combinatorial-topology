@@ -1,13 +1,16 @@
 module
 
 public import FCT.Alexander.Ambient
+public import FCT.Alexander.CircleArc
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
+public import FCT.Alexander.Gluing
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Meisters
 public import FCT.Alexander.Pasting
 public import FCT.Alexander.PLCircle
+public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
@@ -89,6 +92,22 @@ So far:
   every dimension (`IsPLBallFilling.exists_extend`); bi-PL self-maps of the square boundary moving
   one arc from the base point onto another (`squareArcMove`); PL disks with a marked boundary arc
   carried onto a side of the square (`PLHomeo.exists_isPLBallFilling_arc`).
+* `FCT.Alexander.CircleArc`: every arc of a PL circle (a compact preconnected subset with two
+  points, not the whole circle) is carried onto a side of the square by a filling chart
+  (`PLHomeo.exists_isPLBallFilling_of_arc`), through rotations of the square boundary
+  (`squareShift`: `squareArcMove` and the quarter turn `squareTurn`) and the description of
+  sub-arcs of the square boundary as parameter intervals (`exists_eq_image_squareLoop_Icc`).
+* `FCT.Alexander.Gluing`: charts determine frontiers (invariance of domain,
+  `PLHomeo.coe_apply_mem_frontier_iff`), so a filling of `S` is a chart carrying exactly `S` onto
+  the cube boundary (`isPLBallFilling_iff`); the marked-face form of chart extension
+  (`IsPLBallFilling.exists_extend_mem_iff`); the cube as two half cubes and the faces of the
+  pseudo-radial charts (`cubeFace_zero_true`); **gluing two PL balls along a marked disk**
+  (`PLHomeo.isPLBallFilling_union`, with charts onto the half cubes, and
+  `PLHomeo.isPLBallFilling_union_of_face`, with charts onto the cube carrying the disk onto the
+  top and bottom faces).
+* `FCT.Alexander.PlanarDisk`: PL spheres of a hyperplane of `ℝⁿ⁺¹` bound disks in the hyperplane,
+  given `BallFilling n` (`PLHomeo.exists_isPLDisk_level`, `PLHomeo.exists_isPLDisk_image_level`);
+  in `ℝ³`, with a marked arc carried onto a side (`PLHomeo.exists_isPLDisk_level_arc`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -96,8 +115,11 @@ So far:
   the frontier (`exists_adjusted_chart_frontier`); the tetrahedral and box spheres are PL-standard; an ear move in the square
   (`ear_move`); a dart with a reflex vertex, PL-standard by one ear step and a triangle
   (`dart_isPLStandard`); the square boundary as a simple polygon, images of the square boundary
-  under ambient automorphisms filled, and a marked arc of the square carried onto a side
-  (`square_marked_arc`).
+  under ambient automorphisms filled, marked arcs of the square carried onto a side
+  (`square_marked_arc`, `square_top_side_marked`); the two cubes glued along the seam with a
+  twisted chart (`glued_cubes_isPLBallFilling`), recovering the frontier of the box
+  (`frontier_lowerCube_union_upperCube`); a planar disk in a level of `ℝ³`
+  (`level_square_exists_disk`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
