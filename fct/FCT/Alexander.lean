@@ -97,6 +97,8 @@ public import FCT.Alexander.WalledSideMoveTests
 public import FCT.Alexander.CapMerge
 public import FCT.Alexander.WalledReroute
 public import FCT.Alexander.CapMergeTests
+public import FCT.Alexander.WalledMergeChain
+public import FCT.Alexander.WalledMergeChainTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -649,6 +651,14 @@ So far:
   and the rerouting step (`exists_isPLBallFilling_of_reroute`); from the regions of an innermost
   disk (`exists_isPLBallFilling_of_innermost_regions`). Tests for both files in
   `FCT.Alexander.CapMergeTests`.
+* `FCT.Alexander.WalledMergeChain`: **iterated cap merging and hole compressions**. Merge chains
+  (`IsMergeChain`) are merged until the caps are disjoint (`IsMergeChain.exists_pairwiseDisjoint`),
+  which gives the disk case of the inner base pieces
+  (`IsWalledPieceInput.exists_isPLBallFilling_of_closedSlab_of_mergeChain`, and with a complex
+  crossing the closed slab transversally, `IsWalledPieceInput.exists_isPLBallFilling_of_transverse`);
+  a cap meeting disjoint caps in one arc each gives a merge chain (`isMergeChain_insert`); a planar
+  disk meeting the caps only in its rim compresses a piece without curves
+  (`exists_walled_hole_step`). Tests in `FCT.Alexander.WalledMergeChainTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
