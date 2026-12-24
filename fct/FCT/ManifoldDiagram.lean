@@ -47,6 +47,7 @@ public import FCT.ManifoldDiagram.ClosedStarMesh
 public import FCT.ManifoldDiagram.CompactInvariance
 public import FCT.ManifoldDiagram.CompactConverse
 public import FCT.ManifoldDiagram.CornerNormal
+public import FCT.ManifoldDiagram.CornerModel
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -104,9 +105,15 @@ results and their exact scope:
   products in normal form (`CornerNormal`): `LSTower.IsEPNormal.cornerCons` (corner levels keep
   DD-normality), `isCornerCone_epnf_cornerShift`, and **`isCompactCombConicalAt_cornerShift`**:
   `𝕋^σ × U` is compact combinatorially conical at corner cells over cells where `U` is (Lemma
-  2.3.1 (1), compact case, in truss form).  Missing: the mesh-level corner model (the cone stratum
-  of `𝕀^σ × cone` as corner cells of its truss), that plain compact framed charts give refining
-  charts, and so the iff.
+  2.3.1 (1), compact case, in truss form).  The corner model on meshes (`CornerModel`):
+  **`NMesh.isCompactCombConicalAt_model`**: for a tame link, every bundle mesh refining
+  `𝕀^σ × cone(g)` on the corner cube is compact combinatorially conical at the corner cone points
+  (cone coordinates zero, half-open corner coordinates at the closed ends).  Hence
+  **`IsClosedNormalizedOf.isCompactCombMDiag_of_compactTame`** (compact tame framed conical
+  everywhere ⇒ compact combinatorial manifold diagram, `NMesh.CompactTameFramedConicalAt`) and
+  **`IsClosedNormalizedOf.isCompactCombMDiag_iff_of_compactTame`**: the iff of Thm. 2.3.8, given
+  that compact framed conical points are compact tame framed conical.  Missing: that hypothesis
+  (the corner form of Rmk. 2.1.9, the open case being `PlainTame`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
