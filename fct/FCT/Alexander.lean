@@ -1,19 +1,45 @@
 module
 
 public import FCT.Alexander.Ambient
+public import FCT.Alexander.CapChart
+public import FCT.Alexander.CapLift
+public import FCT.Alexander.Cancellation
+public import FCT.Alexander.CircleArc
+public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
+public import FCT.Alexander.Gluing
+public import FCT.Alexander.Innermost
+public import FCT.Alexander.LocalCone
+public import FCT.Alexander.LocalLink
+public import FCT.Alexander.LocalSide
 public import FCT.Alexander.MarkedArc
+public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
 public import FCT.Alexander.Pasting
+public import FCT.Alexander.PLArith
 public import FCT.Alexander.PLCircle
+public import FCT.Alexander.PlanarDisk
+public import FCT.Alexander.PlanarJordan
+public import FCT.Alexander.PolygonCircle
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
 public import FCT.Alexander.SimplePolygon
+public import FCT.Alexander.Slice
+public import FCT.Alexander.SliceStability
+public import FCT.Alexander.SphereCut
+public import FCT.Alexander.SphereDisk
+public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.StarMove
+public import FCT.Alexander.SurfaceEdge
 public import FCT.Alexander.Tests
+public import FCT.Alexander.Triangulation
+public import FCT.Alexander.PolygonExtend
+public import FCT.Alexander.Stack
+public import FCT.Alexander.StackTests
+public import FCT.Alexander.SlabStack
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -89,6 +115,102 @@ So far:
   every dimension (`IsPLBallFilling.exists_extend`); bi-PL self-maps of the square boundary moving
   one arc from the base point onto another (`squareArcMove`); PL disks with a marked boundary arc
   carried onto a side of the square (`PLHomeo.exists_isPLBallFilling_arc`).
+* `FCT.Alexander.CircleArc`: every arc of a PL circle (a compact preconnected subset with two
+  points, not the whole circle) is carried onto a side of the square by a filling chart
+  (`PLHomeo.exists_isPLBallFilling_of_arc`), through rotations of the square boundary
+  (`squareShift`: `squareArcMove` and the quarter turn `squareTurn`) and the description of
+  sub-arcs of the square boundary as parameter intervals (`exists_eq_image_squareLoop_Icc`).
+* `FCT.Alexander.Gluing`: charts determine frontiers (invariance of domain,
+  `PLHomeo.coe_apply_mem_frontier_iff`), so a filling of `S` is a chart carrying exactly `S` onto
+  the cube boundary (`isPLBallFilling_iff`); the marked-face form of chart extension
+  (`IsPLBallFilling.exists_extend_mem_iff`); the cube as two half cubes and the faces of the
+  pseudo-radial charts (`cubeFace_zero_true`); **gluing two PL balls along a marked disk**
+  (`PLHomeo.isPLBallFilling_union`, with charts onto the half cubes, and
+  `PLHomeo.isPLBallFilling_union_of_face`, with charts onto the cube carrying the disk onto the
+  top and bottom faces).
+* `FCT.Alexander.PlanarDisk`: PL spheres of a hyperplane of `ℝⁿ⁺¹` bound disks in the hyperplane,
+  given `BallFilling n` (`PLHomeo.exists_isPLDisk_level`, `PLHomeo.exists_isPLDisk_image_level`);
+  in `ℝ³`, with a marked arc carried onto a side (`PLHomeo.exists_isPLDisk_level_arc`).
+* `FCT.Alexander.PLArith`: PL arithmetic of ambient formulas (sums, scalings, `max`, `min`,
+  `abs`, coordinates, maps into `Fin n → ℝ` with PL coordinates).
+* `FCT.Alexander.PlanarJordan`: uniqueness of planar fillings from the Jordan curve theorem in
+  `ℂ`: a compact set (`IsPLBallFilling.eq_of_frontier_eq`) or the closure of a bounded open set
+  (`IsPLBallFilling.closure_eq_of_isOpen`) with frontier a PL circle `C` is the filling of `C`.
+* `FCT.Alexander.CapChart`: the **cap chart** (`capChart`), a bi-PL homeomorphism from the cube
+  boundary minus the open top face onto the square of radius `3`, fixing the bottom face and
+  sending the level `x₀ = t` of the side faces onto the square boundary of radius `t + 2`.
+* `FCT.Alexander.SphereDisk`: a disk in the cube boundary containing the open upper half, with
+  its rim in the lower half, is carried onto the top face by a bi-PL self-homeomorphism of the
+  cube boundary (`exists_plHomeo_diskBoundary_of_upper_subset`), through the cap chart, planar
+  Jordan uniqueness and chart extension.
+* `FCT.Alexander.CapLift`: piecewise-linear knot maps of `[-3, 3]` and their products
+  (`knotChart`), lifted through the cap chart to self-homeomorphisms of the cube boundary
+  (`PLHomeo.capLift`); the flip `x₀ ↦ -x₀` (`flipChart`).
+* `FCT.Alexander.StandardDisk`: **every PL disk in a PL 2-sphere is standard**
+  (`isStandardDisk`, `IsPLBallFilling.exists_chart_top`: a filling chart carrying the disk onto
+  the top face and its rim onto the top rim), so **two PL balls meeting in a common PL disk of
+  their frontiers glue to a PL ball** with no hypothesis on charts (`IsPLBallFilling.union`).
+* `FCT.Alexander.ConeNbhd`: **cone neighbourhoods**. The cone `p * L` from a point over a PL
+  disk of a hyperplane missing it is a PL ball with boundary `L ∪ p * ∂L`
+  (`isPLBallFilling_convexJoin`, `isPLBallFilling_convexJoin_of_level`), through the cone of the
+  chart onto the pyramid over the top face (`exists_plHomeo_convexJoin_pyramid`,
+  `isSolidPolytope_pyramid`, `frontier_pyramid`); hence a planar PL disk of a PL 2-sphere can be
+  coned off (`IsPLBallFilling.union_convexJoin`).
+* `FCT.Alexander.Triangulation`: compact polyhedral sets are triangulated
+  (`IsPolyhedralSet.exists_simplicialComplex`) and finite sets have generic linear heights
+  (`exists_injOn_of_finite`), so every PL sphere is a finite complex with a height injective on
+  its vertices (`PLHomeo.exists_triangulation_injOn`).
+* `FCT.Alexander.SurfaceEdge`: locally planar sets (`IsLocallyPlanar`: planar charts given by
+  ambient formulas), among them every set homeomorphic to the cube boundary of `ℝ³`
+  (`isLocallyPlanar_of_homeomorph_diskBoundary`, through the cap chart); by invariance of domain,
+  **every edge of a finite complex with locally planar space lies in exactly two triangles and in
+  no other face** (`IsLocallyPlanar.edge_faces`), and faces have at most three vertices
+  (`IsLocallyPlanar.card_le_three`).
+* `FCT.Alexander.Slice`: **slices at non-vertex levels**. A triangle meets a level in a segment
+  between crossing points or not at all (`slice_triangle_lonely`, `slice_face_triangle`); the
+  crossing points form a graph of degree two (`sliceGraph`, `sliceGraph_isCycles`) whose edges
+  meet only in common ends (`segment_inter_segment_subset`), so the slice of a locally planar
+  finite complex is a finite disjoint union of simple polygons
+  (`IsLocallyPlanar.exists_slice_polygons`, `exists_slice_polygons_of_homeomorph`). Planar simple
+  polygons of `ℝ³` are PL circles bounding planar PL disks
+  (`IsSimplePolygon.exists_isPLDisk_of_level`, via `exists_affineEquiv_level`).
+* `FCT.Alexander.Measure`: **the height measure of the induction**. Connected components of a set
+  (`componentsIn`), shared out by a disjoint closed union (`componentsIn_union`) and equal to the
+  sets of a finite disjoint family of closed preconnected sets (`componentsIn_biUnion`); the level
+  count `levelCount S ℓ r` (components of `S ∩ {ℓ = r}`, the slice polygons for a triangulated
+  sphere at a non-vertex level, `levelCount_eq_card_of_homeomorph`) and the measure
+  `levelMeasure S ℓ R`; the two spheres of a compression at `r₀ ∈ R` share out the measure at the
+  other levels, which is at least one less than the measure at `R`
+  (`exists_compression_measure`).
+* `FCT.Alexander.Cancellation`: **cancelling a ball attached along a boundary disk, given a
+  collar** (PL form of Hatcher's Lemma 1.3, the nested case of the recombination): if `M ∪ W` is a
+  PL ball, `W` a filling meeting `M` in a disk `Δ`, and `Q ⊆ M` a filled collar of `Δ` whose
+  frontier in `M` is a disk, then `M` is a PL ball (`exists_plHomeo_of_collar`,
+  `isPLBallFilling_frontier_of_collar`). The collar itself is not constructed.
+* `FCT.Alexander.LocalCone`: **polyhedral sets are locally conical**: near each of its points
+  `x`, a polyhedral set is stable under scaling from `x` inside a small cube
+  (`IsPolyhedralSet.eventually_cone`), hence equal there to the cone from `x` over its trace on
+  the cube boundary (`IsPolyhedralSet.exists_cone_nbhd`). First input of the local flatness of
+  polyhedral surfaces needed for collars.
+* `FCT.Alexander.PolygonCircle`: **simple polygons are PL circles**, in any `ℝᵐ`, planar or not
+  (`IsSimplePolygon.nonempty_plHomeo`), from the PL vertex loop (`vertexLoop`) and the chart of an
+  injective PL loop (`exists_plHomeo_of_loop`).
+* `FCT.Alexander.LocalLink`: **links of locally planar polyhedral surfaces are PL circles** (step
+  B of the collar plan): for small `δ`, `S ∩ sphere x δ` is a simple polygon
+  (`IsLocallyPlanar.eventually_link`, by the slice theorem for the lift `y ↦ (‖y - x‖, y)`, with
+  connectedness from a punctured planar disk), `S` is the cone over it in the cube, and it is a
+  PL circle (`IsLocallyPlanar.eventually_link_plHomeo`, `PLHomeo.eventually_link_plHomeo`).
+* `FCT.Alexander.LocalSide`: **the local side of a region at a boundary point** (step C): for
+  small `δ`, `M ∩ sphere x δ` is a PL disk with rim the link and `M ∩ closedBall x δ` is the cone
+  over it, a PL ball (`eventually_local_side`), filling the disk `D ∪ (S ∩ closedBall x δ)`
+  (`eventually_local_ball`). The global collar (step D) is not constructed.
+* `FCT.Alexander.SliceStability`: **slice stability and the measure decrease**. The components of
+  the slices of a finite union of closed convex sets whose meeting pieces meet every level are the
+  traces of the components of the union (`connectedComponentIn_biUnion_inter`,
+  `ncard_componentsIn_inter`); for a finite complex and a slab with no vertex height this gives a
+  constant slice count (`levelCount_eq_of_slab`). The side lemma (`exists_side`) and the decrease
+  for each new sphere of a compression, with the levels moved off any finite set of heights
+  (`exists_levels_decrease`, `exists_compression_decrease`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -96,8 +218,41 @@ So far:
   the frontier (`exists_adjusted_chart_frontier`); the tetrahedral and box spheres are PL-standard; an ear move in the square
   (`ear_move`); a dart with a reflex vertex, PL-standard by one ear step and a triangle
   (`dart_isPLStandard`); the square boundary as a simple polygon, images of the square boundary
-  under ambient automorphisms filled, and a marked arc of the square carried onto a side
-  (`square_marked_arc`).
+  under ambient automorphisms filled, marked arcs of the square carried onto a side
+  (`square_marked_arc`, `square_top_side_marked`); the two cubes glued along the seam with a
+  twisted chart (`glued_cubes_isPLBallFilling`), recovering the frontier of the box
+  (`frontier_lowerCube_union_upperCube`); a planar disk in a level of `ℝ³`
+  (`level_square_exists_disk`); the two cubes glued along the seam by `IsPLBallFilling.union`
+  (`cubes_union_isPLBallFilling`); the cone over the seam (`seam_cone_isPLBallFilling`) and the
+  lower cube with a pyramid roof (`house_isPLBallFilling`); the cube boundary triangulated with a
+  generic height; the tetrahedral sphere locally planar; edges of triangulations of the cube
+  boundary in exactly two triangles; slices of such triangulations as disjoint simple polygons
+  bounding planar disks; slice stability and the measure decrease of each compressed sphere; cancellation from a collar
+  for two stacked boxes.
+
+* `FCT.Alexander.PolygonExtend`: values prescribed at the vertices of a simple polygon extend to a
+  Lipschitz PL function on the whole space, affine along every edge
+  (`IsSimplePolygon.exists_isPLOn_extend`).
+* `FCT.Alexander.Stack`: **a vertex-free stack of polygons bounds a ball** (Hatcher's notes on
+  3-manifolds, Lemma 1.2, in PL form). Moving the vertices of a simple polygon affinely in the
+  height, keeping each moving edge in a plane and the level polygons simple, and capping both ends
+  with planar disks gives a sphere that bounds a PL ball (`exists_stack_filling`). Thin slabs use a
+  levelwise staircase map that is a PL automorphism (`exists_stack_filling_thin`, via
+  `PLAuto.ofContinuousBijective`); slabs are glued along level disks (`IsPLBallFilling.stack_union`).
+* `FCT.Alexander.StackTests`: the capped oblique frustum over any simple polygon bounds a PL ball.
+
+* `FCT.Alexander.SlabStack`: **vertex-free slabs of triangulated surfaces are stacks** (the bridge
+  from triangulations to the stack lemma). The crossing points of the edges of a finite complex
+  crossing a slab with no vertex height move affinely with the level, slice-graph adjacency does
+  not depend on the level (`sliceGraph_adj_iff`), and adjacent crossing edges share a vertex, so
+  consecutive crossing points move in a plane (`CrossAdj.exists_crossBase_sub`). For a locally
+  planar space the slab part is the disjoint union of the regions swept by finitely many cross
+  cycles, simple at every level (`exists_crossCycles`, `slab_eq_iUnion_crossSide`,
+  `disjoint_crossSide`), and these are its components (`connectedComponentIn_slab_eq_crossSide`).
+  In `ℝ³` with the first coordinate as height each component is a planar stack
+  (`exists_stack_of_slab`) and, capped by planar fillings of its end slices, bounds a PL ball
+  (`exists_isPLBallFilling_slab`). Tests (StackTests.lean): both statements for every triangulation
+  of the cube boundary.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
