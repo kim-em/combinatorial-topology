@@ -15,6 +15,7 @@ public import FCT.Alexander.Slice
 public import FCT.Alexander.Innermost
 public import FCT.Alexander.SliceStability
 public import FCT.Alexander.Cancellation
+public import FCT.Alexander.LocalCone
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1061,5 +1062,10 @@ example : IsPLBallFilling 3 (frontier (prism (Icc (-2) 0) (closedDisk 2)))
     have h0 : x 0 ≤ -1 := hx0.1.2
     have h1 : 0 ≤ x 0 := hx1.1.1
     linarith
+
+/-- The cube is the cone from its centre over its trace on every small cube boundary. -/
+example : ∃ δ > 0, ∀ δ' ∈ Set.Ioc 0 δ, closedDisk 3 ∩ Metric.closedBall 0 δ' =
+    insert 0 (convexJoin ℝ {0} (closedDisk 3 ∩ Metric.sphere 0 δ')) :=
+  isPolyhedralSet_closedDisk_three.exists_cone_nbhd (by simp [closedDisk])
 
 end FCT.Geometry.AlexanderTests

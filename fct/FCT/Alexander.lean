@@ -11,6 +11,7 @@ public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
 public import FCT.Alexander.Gluing
 public import FCT.Alexander.Innermost
+public import FCT.Alexander.LocalCone
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
@@ -179,6 +180,11 @@ So far:
   PL ball, `W` a filling meeting `M` in a disk `Δ`, and `Q ⊆ M` a filled collar of `Δ` whose
   frontier in `M` is a disk, then `M` is a PL ball (`exists_plHomeo_of_collar`,
   `isPLBallFilling_frontier_of_collar`). The collar itself is not constructed.
+* `FCT.Alexander.LocalCone`: **polyhedral sets are locally conical**: near each of its points
+  `x`, a polyhedral set is stable under scaling from `x` inside a small cube
+  (`IsPolyhedralSet.eventually_cone`), hence equal there to the cone from `x` over its trace on
+  the cube boundary (`IsPolyhedralSet.exists_cone_nbhd`). First input of the local flatness of
+  polyhedral surfaces needed for collars.
 * `FCT.Alexander.SliceStability`: **slice stability and the measure decrease**. The components of
   the slices of a finite union of closed convex sets whose meeting pieces meet every level are the
   traces of the components of the union (`connectedComponentIn_biUnion_inter`,
