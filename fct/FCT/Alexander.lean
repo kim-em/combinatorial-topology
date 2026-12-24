@@ -91,6 +91,8 @@ public import FCT.Alexander.RimPinch
 public import FCT.Alexander.RimPinchTests
 public import FCT.Alexander.BoxPinch
 public import FCT.Alexander.BoxPinchTests
+public import FCT.Alexander.BoxLoop
+public import FCT.Alexander.BoxLoopTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -637,6 +639,19 @@ So far:
   Rotating the indices (`IsStackPlanar.rotate`, `stackSphere_rotate`) puts a loop where the walled
   box of one loop applies (`exists_loopWallBox`, `exists_loopWalledStack_filling` in
   `FCT.Alexander.BoxWall`). Tests: `FCT.Alexander.BoxPinchTests`.
+* `FCT.Alexander.BoxLoop`: **the walled stacks of the loops of a pinched stack**. A loop of the
+  normal form, rotated to the front (`loopRotate_facts`), crosses the box on its top or bottom
+  side twice, since its edges at the pinch are steep (`steep_up_or_down`). Both edges up: the top
+  walled stack, closed along a segment of the top side (`topWallBase`, `IsStackPlanar.topWall`,
+  `IsLoopTopWallBox`, `exists_loopTopWallBox`, `exists_loopTopWalledStack_filling`). Entering
+  from below, or both edges down: the flip `y₁ ↦ -y₁` (`flipEquiv`, linear images of stacks
+  `stackSphere_map`, `exists_stackSphere_filling_map`) reduces to the left-arc and top cases
+  (`exists_loopFlipWalledStack_filling`, `exists_loopFlipTopWalledStack_filling`). At the bottom
+  of the slab, a loop filling missing the gap `(δ, 0)` lies on the side of the walled arc, and the
+  walled filling is the loop filling minus the open box, in all four cases
+  (`IsLoopWallBox.bottom`, `IsLoopTopWallBox.bottom`, `IsLoopWallBox.bottom_flip`,
+  `IsLoopTopWallBox.bottom_flip`; for the top case, the box boundary off a top segment is
+  preconnected, `isPreconnected_sphere_sdiff_segment`). Tests: `FCT.Alexander.BoxLoopTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
