@@ -23,6 +23,9 @@ of the box boundary. The result is again a stack, the **walled stack**, and it b
   (`outerPath_inter_box`); including the bottom, where the merged polygon is used. The box
   geometry at each height is recorded in `IsWallBox` (`exists_wallBox`).
 * **The walled stack bounds a ball** (`exists_walledStack_filling`, by `exists_stack_filling`).
+* **One loop of a stack pinched in several runs** (`IsLoopWallBox`, `exists_loopWallBox`,
+  `exists_loopWalledStack_filling`): the same, when only the two bottom vertices `k` and `n - 1`
+  next to the loop `0, …, k - 1` sit at the origin; the vertices `k + 1, …, n - 2` are arbitrary.
 
 Own proofs; the picture is that of Hatcher, *Notes on Basic 3-Manifold Topology*, proof of
 Theorem 1.1. Only Mathlib and `TauCeti` are imported (with siblings in `FCT.Alexander`).
@@ -640,12 +643,14 @@ theorem outerPath_inter_box {k : ℕ} (hk : 2 ≤ k) {v : ℕ → Fin 2 → ℝ}
         rw [h1] at this
         nlinarith
       rw [hs0, zero_smul, zero_add, show u = 1 by linarith, one_smul]
-/-- **The box cut at one height** (`exists_wallBox`): the walled polygon at height `t` is simple;
-its crossing points `x` (vertex `k`) and `x'` (vertex `k + 3`) lie on the open top and bottom
-sides of the box `[-δ, δ]²` and on the two cut edges of the level polygon; the outer path
-`x', v₀, …, v_{k-1}, x` meets the box only in `x` and `x'`; the run vertices `k, …, n - 1` lie in
-the box of radius `δ / 4`; and `v_{k-1}` lies above the box and `v₀` below it. -/
-structure IsWallBox (n k : ℕ) (P w : ℕ → Fin 2 → ℝ) (δ t : ℝ) : Prop where
+/-- **The box cut of one loop at one height** (`exists_loopWallBox`): `IsWallBox` without the
+bound on the run vertices. The walled polygon at height `t` is simple; its crossing points `x`
+(vertex `k`) and `x'` (vertex `k + 3`) lie on the open top and bottom sides of the box `[-δ, δ]²`
+and on the two cut edges of the level polygon; the outer path `x', v₀, …, v_{k-1}, x` meets the
+box only in `x` and `x'`; and `v_{k-1}` lies above the box and `v₀` below it. Only the vertices
+`k` and `n - 1` next to the loop need to start at the origin, so this applies to each loop of a
+stack pinched in several runs. -/
+structure IsLoopWallBox (n k : ℕ) (P w : ℕ → Fin 2 → ℝ) (δ t : ℝ) : Prop where
   simple : IsSimplePolygon (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) t)
   two_le : 2 ≤ k
   lt : k < n
@@ -662,31 +667,29 @@ structure IsWallBox (n k : ℕ) (P w : ℕ → Fin 2 → ℝ) (δ t : ℝ) : Pro
         [stackVertex (wallBase P k δ) (wallDir P w k n) t k])),
     y ∈ closedBall (0 : Fin 2 → ℝ) δ → y = stackVertex (wallBase P k δ) (wallDir P w k n) t k ∨
       y = stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3)
-  run : ∀ i, k ≤ i → i < n → ‖stackVertex P w t i‖ ≤ δ / 4
   above : δ < stackVertex P w t (k - 1) 1
   below : stackVertex P w t 0 1 < -δ
 
-/-- **The box cut of a thin slab.** Let a planar stack with polygons simple on `(0, b]` have its
-bottom vertices `k, …, n - 1` at the origin, the merged bottom polygon `P 0, …, P k` simple, the
+/-- **The box cut of one loop in a thin slab.** Let a planar stack with polygons simple on `(0, b]`
+have its bottom vertices `k` and `n - 1` at the origin, the loop polygon `P 0, …, P k` simple, the
 two bottom edges at the origin in the closed upper and lower cones (`4 |y₀| ≤ ±y₁`) and all
 velocities small (`4 ‖wᵢ‖ ≤ 1`). Then for all small `δ` the box `[-δ, δ]²` cuts every level
-polygon of `[0, δ]` as in `IsWallBox`; in particular the walled polygon (`stackPolygon_wall`) is
-simple at every height in `[0, δ]`, including the bottom. -/
-theorem exists_wallBox {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
+polygon of `[0, δ]` as in `IsLoopWallBox`; in particular the walled polygon of the loop
+(`stackPolygon_wall`) is simple at every height in `[0, δ]`, including the bottom. The other
+bottom vertices `k + 1, …, n - 2` are arbitrary. -/
+theorem exists_loopWallBox {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
     (hb : 0 < b) (hkn : k < n) (hpl : IsStackPlanar n P w)
     (hsimple : ∀ t ∈ Ioc 0 b, IsSimplePolygon (stackPolygon n P w t))
-    (hrun : ∀ i, k ≤ i → i < n → P i = 0)
+    (hPk : P k = 0) (hPn : P (n - 1) = 0)
     (hM : IsSimplePolygon (stackPolygon (k + 1) P w 0))
     (hd₁ : 4 * |P (k - 1) 0| ≤ P (k - 1) 1) (hd₂ : 4 * |P 0 0| ≤ -P 0 1)
     (hw : ∀ i < n, 4 * ‖w i‖ ≤ 1) :
-    ∃ δ₀ > 0, δ₀ < b ∧ ∀ δ, 0 < δ → δ ≤ δ₀ → ∀ t ∈ Icc 0 δ, IsWallBox n k P w δ t := by
+    ∃ δ₀ > 0, δ₀ < b ∧ ∀ δ, 0 < δ → δ ≤ δ₀ → ∀ t ∈ Icc 0 δ, IsLoopWallBox n k P w δ t := by
   classical
   have hk3 : 3 ≤ k + 1 := by simpa [stackPolygon] using hM.three_le_length
   have hinjM : ∀ i < k + 1, ∀ j < k + 1, P i = P j → i = j := fun i hi j hj h =>
     List.inj_on_of_nodup_map hM.nodup (List.mem_range.2 hi) (List.mem_range.2 hj)
       (by simpa [stackVertex] using h)
-  have hPk : P k = 0 := hrun k le_rfl hkn
-  have hPn : P (n - 1) = 0 := hrun (n - 1) (by omega) (by omega)
   have hd₁0 : P (k - 1) ≠ 0 := fun h =>
     absurd (hinjM (k - 1) (by omega) k (by omega) (h.trans hPk.symm)) (by omega)
   have hd₂0 : P 0 ≠ 0 := fun h =>
@@ -749,14 +752,16 @@ theorem exists_wallBox {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
     nlinarith [norm_nonneg (w i)]
   have htwj : ∀ i < n, ∀ j, |(t • w i) j| ≤ δ / 4 := fun i hi j =>
     (abs_apply_le_norm_two _ j).trans (htw i hi)
-  have hvrun : ∀ i, k ≤ i → i < n → v i = t • w i := fun i h1 h2 => by
-    simp [hv, stackVertex, hrun i h1 h2]
-  have hvk1 : |v k 1| ≤ δ / 4 := by rw [hvrun k le_rfl hkn]; exact htwj k hkn 1
-  have hvk0 : |v k 0| ≤ δ / 4 := by rw [hvrun k le_rfl hkn]; exact htwj k hkn 0
+  have hvrun : ∀ i, (i = k ∨ i = n - 1) → v i = t • w i := fun i hi => by
+    rcases hi with rfl | rfl
+    · simp [hv, stackVertex, hPk]
+    · simp [hv, stackVertex, hPn]
+  have hvk1 : |v k 1| ≤ δ / 4 := by rw [hvrun k (Or.inl rfl)]; exact htwj k hkn 1
+  have hvk0 : |v k 0| ≤ δ / 4 := by rw [hvrun k (Or.inl rfl)]; exact htwj k hkn 0
   have hvn1 : |v (n - 1) 1| ≤ δ / 4 := by
-    rw [hvrun (n - 1) (by omega) (by omega)]; exact htwj (n - 1) (by omega) 1
+    rw [hvrun (n - 1) (Or.inr rfl)]; exact htwj (n - 1) (by omega) 1
   have hvn0 : |v (n - 1) 0| ≤ δ / 4 := by
-    rw [hvrun (n - 1) (by omega) (by omega)]; exact htwj (n - 1) (by omega) 0
+    rw [hvrun (n - 1) (Or.inr rfl)]; exact htwj (n - 1) (by omega) 0
   have hvA : δ < v (k - 1) 1 := by
     have : v (k - 1) 1 = P (k - 1) 1 + (t • w (k - 1)) 1 := by simp [hv, stackVertex]
     have := abs_le.1 (htwj (k - 1) (by omega) 1)
@@ -889,14 +894,12 @@ theorem exists_wallBox {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
     have := hPi.wallReplace hC₀ hC₁ hxs hA.2.1 hxc hx's hx'c hB.2.2 hWnd hW hmeet
     rw [stackPolygon_wall, ← hv, hF]
     simpa using this
-  have hrunv : ∀ i, k ≤ i → i < n → ‖v i‖ ≤ δ / 4 := fun i h1 h2 => by
-    rw [hvrun i h1 h2]; exact htw i h2
-  refine ⟨?_, by omega, hkn, hx1, hx0, hx'1, hx'0, hA.1, hB.1, hOut, hrunv, hvA, hvB⟩
+  refine ⟨?_, by omega, hkn, hx1, hx0, hx'1, hx'0, hA.1, hB.1, hOut, hvA, hvB⟩
   rcases ht0.eq_or_lt with h0 | h0
   · -- the bottom: the merged polygon
     subst h0
-    have hvk : v k = 0 := by rw [hvrun k le_rfl hkn, zero_smul]
-    have hvn : v (n - 1) = v k := by rw [hvrun (n - 1) (by omega) (by omega), zero_smul, hvk]
+    have hvk : v k = 0 := by rw [hvrun k (Or.inl rfl), zero_smul]
+    have hvn : v (n - 1) = v k := by rw [hvrun (n - 1) (Or.inr rfl), zero_smul, hvk]
     have hPi : stackPolygon (k + 1) P w 0 = v 0 :: (G ++ v (k - 1) :: [v k]) := by
       rw [stackPolygon, List.range_succ, List.map_append, ← hv, hF]; simp
     rw [hPi] at hM
@@ -917,6 +920,55 @@ theorem exists_wallBox {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
       simp [show k + (n - k - 1) = n - 1 by omega]
     exact key C _ _ _ _ hPt hC₀ hC₁ hA.1 hA.2.2 hB.1 hB.2.1
 
+/-- **The box cut at one height** (`exists_wallBox`): the walled polygon at height `t` is simple;
+its crossing points `x` (vertex `k`) and `x'` (vertex `k + 3`) lie on the open top and bottom
+sides of the box `[-δ, δ]²` and on the two cut edges of the level polygon; the outer path
+`x', v₀, …, v_{k-1}, x` meets the box only in `x` and `x'`; the run vertices `k, …, n - 1` lie in
+the box of radius `δ / 4`; and `v_{k-1}` lies above the box and `v₀` below it. -/
+structure IsWallBox (n k : ℕ) (P w : ℕ → Fin 2 → ℝ) (δ t : ℝ) : Prop where
+  simple : IsSimplePolygon (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) t)
+  two_le : 2 ≤ k
+  lt : k < n
+  x_one : stackVertex (wallBase P k δ) (wallDir P w k n) t k 1 = δ
+  x_zero : |stackVertex (wallBase P k δ) (wallDir P w k n) t k 0| < δ
+  x'_one : stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3) 1 = -δ
+  x'_zero : |stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3) 0| < δ
+  mem_seg : stackVertex (wallBase P k δ) (wallDir P w k n) t k ∈
+    segment ℝ (stackVertex P w t (k - 1)) (stackVertex P w t k)
+  mem_seg' : stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3) ∈
+    segment ℝ (stackVertex P w t (n - 1)) (stackVertex P w t 0)
+  outer : ∀ y ∈ pathSet (stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3) ::
+      ((List.range k).map (stackVertex P w t) ++
+        [stackVertex (wallBase P k δ) (wallDir P w k n) t k])),
+    y ∈ closedBall (0 : Fin 2 → ℝ) δ → y = stackVertex (wallBase P k δ) (wallDir P w k n) t k ∨
+      y = stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3)
+  run : ∀ i, k ≤ i → i < n → ‖stackVertex P w t i‖ ≤ δ / 4
+  above : δ < stackVertex P w t (k - 1) 1
+  below : stackVertex P w t 0 1 < -δ
+
+/-- **The box cut of a thin slab.** Let a planar stack with polygons simple on `(0, b]` have its
+bottom vertices `k, …, n - 1` at the origin, the merged bottom polygon `P 0, …, P k` simple, the
+two bottom edges at the origin in the closed upper and lower cones (`4 |y₀| ≤ ±y₁`) and all
+velocities small (`4 ‖wᵢ‖ ≤ 1`). Then for all small `δ` the box `[-δ, δ]²` cuts every level
+polygon of `[0, δ]` as in `IsWallBox`; in particular the walled polygon (`stackPolygon_wall`) is
+simple at every height in `[0, δ]`, including the bottom. -/
+theorem exists_wallBox {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
+    (hb : 0 < b) (hkn : k < n) (hpl : IsStackPlanar n P w)
+    (hsimple : ∀ t ∈ Ioc 0 b, IsSimplePolygon (stackPolygon n P w t))
+    (hrun : ∀ i, k ≤ i → i < n → P i = 0)
+    (hM : IsSimplePolygon (stackPolygon (k + 1) P w 0))
+    (hd₁ : 4 * |P (k - 1) 0| ≤ P (k - 1) 1) (hd₂ : 4 * |P 0 0| ≤ -P 0 1)
+    (hw : ∀ i < n, 4 * ‖w i‖ ≤ 1) :
+    ∃ δ₀ > 0, δ₀ < b ∧ ∀ δ, 0 < δ → δ ≤ δ₀ → ∀ t ∈ Icc 0 δ, IsWallBox n k P w δ t := by
+  obtain ⟨δ₀, hδ₀, hδb, h⟩ := exists_loopWallBox hb hkn hpl hsimple (hrun k le_rfl hkn)
+    (hrun (n - 1) (by omega) (by omega)) hM hd₁ hd₂ hw
+  refine ⟨δ₀, hδ₀, hδb, fun δ hδ hδδ₀ t ht => ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := h δ hδ hδδ₀ t ht
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, fun i hki hin => ?_, h11, h12⟩
+  rw [stackVertex, hrun i hki hin, zero_add, norm_smul, Real.norm_eq_abs, abs_of_nonneg ht.1]
+  have := hw i hin
+  nlinarith [norm_nonneg (w i), ht.2]
+
 /-- **The walled polygons are simple at every height of a thin slab** (`exists_wallBox`). -/
 theorem exists_wall_isSimplePolygon {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
     (hb : 0 < b) (hkn : k < n) (hpl : IsStackPlanar n P w)
@@ -929,6 +981,47 @@ theorem exists_wall_isSimplePolygon {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b
       IsSimplePolygon (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) t) := by
   obtain ⟨δ₀, hδ₀, -, h⟩ := exists_wallBox hb hkn hpl hsimple hrun hM hd₁ hd₂ hw
   exact ⟨δ₀, hδ₀, fun δ hδ hδδ₀ t ht => (h δ hδ hδδ₀ t ht).simple⟩
+
+/-- **The walled stack of one loop bounds a ball.** Under the hypotheses of
+`exists_loopWallBox`, for all small `δ` the walled stack of the loop over `[0, δ]` is planar with
+simple polygons at every height, so its sphere, with any fillings of the bottom and top polygons,
+bounds a PL 3-ball (`exists_stack_filling`). -/
+theorem exists_loopWalledStack_filling {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
+    (hb : 0 < b) (hkn : k < n) (hpl : IsStackPlanar n P w)
+    (hsimple : ∀ t ∈ Ioc 0 b, IsSimplePolygon (stackPolygon n P w t))
+    (hPk : P k = 0) (hPn : P (n - 1) = 0)
+    (hM : IsSimplePolygon (stackPolygon (k + 1) P w 0))
+    (hd₁ : 4 * |P (k - 1) 0| ≤ P (k - 1) 1) (hd₂ : 4 * |P 0 0| ≤ -P 0 1)
+    (hw : ∀ i < n, 4 * ‖w i‖ ≤ 1) :
+    ∃ δ₀ > 0, ∀ δ, 0 < δ → δ ≤ δ₀ → ∀ Da Db : Set (Fin 2 → ℝ),
+      IsPLBallFilling 2
+        (polygonSet (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) 0)) Da →
+      IsPLBallFilling 2
+        (polygonSet (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) δ)) Db →
+      ∃ B, IsPLBallFilling 3
+        (stackSphere (k + 4) (wallBase P k δ) (wallDir P w k n) 0 δ Da Db) B := by
+  obtain ⟨δ₀, hδ₀, -, hbox⟩ := exists_loopWallBox hb hkn hpl hsimple hPk hPn hM hd₁ hd₂ hw
+  refine ⟨δ₀, hδ₀, fun δ hδ hδδ₀ Da Db hDa hDb => ?_⟩
+  have hk3 : 3 ≤ k + 1 := by simpa [stackPolygon] using hM.three_le_length
+  have hinjM : ∀ i < k + 1, ∀ j < k + 1, P i = P j → i = j := fun i hi j hj h =>
+    List.inj_on_of_nodup_map hM.nodup (List.mem_range.2 hi) (List.mem_range.2 hj)
+      (by simpa [stackVertex] using h)
+  have h₁ : P (k - 1) 1 ≠ 0 := fun h => by
+    have : P (k - 1) = 0 := by
+      ext j; fin_cases j
+      · simp only [Fin.zero_eta, Pi.zero_apply]
+        exact abs_eq_zero.1 (le_antisymm (by linarith) (abs_nonneg _))
+      · exact h
+    exact absurd (hinjM (k - 1) (by omega) k (by omega) (this.trans hPk.symm)) (by omega)
+  have h₂ : P 0 1 ≠ 0 := fun h => by
+    have : P 0 = 0 := by
+      ext j; fin_cases j
+      · simp only [Fin.zero_eta, Pi.zero_apply]
+        exact abs_eq_zero.1 (le_antisymm (by linarith) (abs_nonneg _))
+      · exact h
+    exact absurd (hinjM 0 (by omega) k (by omega) (this.trans hPk.symm)) (by omega)
+  exact exists_stack_filling hδ (fun t ht => (hbox δ hδ hδδ₀ t ht).simple)
+    (hpl.wall (by omega) hkn hPk hPn h₁ h₂ δ) hDa hDb
 
 /-- **The walled stack bounds a ball.** Under the hypotheses of `exists_wall_isSimplePolygon`, for
 all small `δ` the walled stack over `[0, δ]` is planar with simple polygons at every height, so its
@@ -947,30 +1040,9 @@ theorem exists_walledStack_filling {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b 
       IsPLBallFilling 2
         (polygonSet (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) δ)) Db →
       ∃ B, IsPLBallFilling 3
-        (stackSphere (k + 4) (wallBase P k δ) (wallDir P w k n) 0 δ Da Db) B := by
-  obtain ⟨δ₀, hδ₀, hsim⟩ := exists_wall_isSimplePolygon hb hkn hpl hsimple hrun hM hd₁ hd₂ hw
-  refine ⟨δ₀, hδ₀, fun δ hδ hδδ₀ Da Db hDa hDb => ?_⟩
-  have hk3 : 3 ≤ k + 1 := by simpa [stackPolygon] using hM.three_le_length
-  have hinjM : ∀ i < k + 1, ∀ j < k + 1, P i = P j → i = j := fun i hi j hj h =>
-    List.inj_on_of_nodup_map hM.nodup (List.mem_range.2 hi) (List.mem_range.2 hj)
-      (by simpa [stackVertex] using h)
-  have hPk : P k = 0 := hrun k le_rfl hkn
-  have h₁ : P (k - 1) 1 ≠ 0 := fun h => by
-    have : P (k - 1) = 0 := by
-      ext j; fin_cases j
-      · simp only [Fin.zero_eta, Pi.zero_apply]
-        exact abs_eq_zero.1 (le_antisymm (by linarith) (abs_nonneg _))
-      · exact h
-    exact absurd (hinjM (k - 1) (by omega) k (by omega) (this.trans hPk.symm)) (by omega)
-  have h₂ : P 0 1 ≠ 0 := fun h => by
-    have : P 0 = 0 := by
-      ext j; fin_cases j
-      · simp only [Fin.zero_eta, Pi.zero_apply]
-        exact abs_eq_zero.1 (le_antisymm (by linarith) (abs_nonneg _))
-      · exact h
-    exact absurd (hinjM 0 (by omega) k (by omega) (this.trans hPk.symm)) (by omega)
-  exact exists_stack_filling hδ (hsim δ hδ hδδ₀)
-    (hpl.wall (by omega) hkn hPk (hrun (n - 1) (by omega) (by omega)) h₁ h₂ δ) hDa hDb
+        (stackSphere (k + 4) (wallBase P k δ) (wallDir P w k n) 0 δ Da Db) B :=
+  exists_loopWalledStack_filling hb hkn hpl hsimple (hrun k le_rfl hkn)
+    (hrun (n - 1) (by omega) (by omega)) hM hd₁ hd₂ hw
 
 end WalledSimple
 
