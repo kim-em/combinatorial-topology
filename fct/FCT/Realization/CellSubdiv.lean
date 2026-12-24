@@ -33,13 +33,15 @@ Dorn–Douglas, *Framed combinatorial topology* (DD arXiv:2112.14700), Term 4.13
   injective cellwise maps (from `isFramedSubdivInj_iff`). With `MeshTower.Hom.Eqv.topMap_eq`,
   `MeshTower.Hom.Eqv.data_eq`, `CrsMap.ext_ordReal`.
 * `FrCellComplex.flSubcell`, `IsFramedSubdivInjGen` (framed subdivisions by complexes that are not
-  assumed flat), the named statement **`FramedSubdivFlat`** (DD Lemma 4.133, not proved here; the
-  case `n = 0` and the first step of DD's outline are in `FCT.Realization.SubdivFlat`) and
-  `framedSubdivInjCoarsening_of_framedSubdivFlat` (DD Cor 4.134 for arbitrary `Y`, given it).
+  assumed flat), the named statement **`FramedSubdivFlat`** (DD Lemma 4.133, proved as
+  `framedSubdivFlat` in `FCT.Realization.SubdivFramed`) and
+  `framedSubdivInjCoarsening_of_framedSubdivFlat` (DD Cor 4.134 for arbitrary `Y`, given it; see
+  `isFramedSubdivInjGen_iff_coarsening` in `FCT.Realization.SubdivFramed` for the unconditional
+  statement).
 
-**Narrowing.** DD Lemma 4.133 (framed subdivisions are flat) is not proved; the theorems above
-assume `Y` combinatorially flat, except `framedSubdivInjCoarsening_of_framedSubdivFlat`, which
-assumes `FramedSubdivFlat`.
+**Narrowing.** The theorems above assume `Y` combinatorially flat, except
+`framedSubdivInjCoarsening_of_framedSubdivFlat`, which assumes `FramedSubdivFlat`; by DD Lemma
+4.133 (`framedSubdivFlat`) both assumptions hold for framed subdivisions.
 -/
 
 @[expose] public section
@@ -341,9 +343,10 @@ theorem isFramedSubdivInjGen_iff (Y X : FlFrCellComplex.{0} n)
 
 /-- **Framed subdivisions are flat** (DD Lemma 4.133), as a statement: a framed regular cell
 complex `Y` that admits a framed subdivision (with levelwise injective cellwise maps) of an
-`n`-framed regular cell `X` is combinatorially flat. Not proved here: DD's outline builds the
-`n`-mesh structure on `CStr Y` level by level, refining the cell projections of `X` along `F`;
-see `framedSubdivInjCoarsening_of_framedSubdivFlat` for what it gives. -/
+`n`-framed regular cell `X` is combinatorially flat. Proved as `framedSubdivFlat`
+(FCT/Realization/SubdivFramed.lean), following DD's outline: the `n`-mesh structure on `CStr Y` is
+built level by level, refining the cell projections of `X` along `F`; see
+`framedSubdivInjCoarsening_of_framedSubdivFlat` for what it gives. -/
 def FramedSubdivFlat (n : ℕ) : Prop :=
   ∀ (Y : FrCellComplex.{0} n) (X : FlFrCellComplex.{0} n), X.obj.IsCell →
     ∀ F : CrsMap (OrdReal.leastVertex : OrdReal Y.X → Y.X)

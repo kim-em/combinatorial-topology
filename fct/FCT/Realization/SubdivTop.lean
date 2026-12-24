@@ -32,8 +32,9 @@ subdivisions are flat), stated as `FramedSubdivFlat` in `FCT.Realization.CellSub
   combinatorially flat framed regular cell into a combinatorially flat complex preserves and
   reflects simplices and keeps the labels of `1`-simplices (for the comparison of framings).
 
-**Not yet done.** The framings: that `subdivCplxIso` carries the framing of `Y` to that of the
-mesh complex, which then gives `FramedSubdivFlat` by `IsCombFlat.of_equiv`.
+The framings are compared in `FCT.Realization.SubdivFramed`: `subdivCplxIso` carries the framing
+of `Y` to that of the mesh complex, which gives `FramedSubdivFlat` (`framedSubdivFlat`) by
+`IsCombFlat.of_equiv`.
 -/
 
 @[expose] public section

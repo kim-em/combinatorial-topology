@@ -57,10 +57,11 @@ maps of cell meshes whose top components are the realized poset maps.
   `framedSubdivInjCoarsening` in `FCT.Realization.TowerGlue` (with the iff
   `isFramedSubdivInj_iff`).
 
-**Narrowings.** Complexes are combinatorially flat (F1's `FlFrCellComplex`). DD Lemma 4.133
-(framed subdivisions are flat) is avoided by assuming this of `Y`, which DD needs anyway in order
-to form `cellMsh Y`; it is the named statement `FramedSubdivFlat` (FCT/Realization/CellSubdiv.lean),
-not proved. DD's "framed map of meshes" is a map of mesh towers over the identity of the
+**Narrowings.** Complexes are combinatorially flat (F1's `FlFrCellComplex`). Here this is
+assumed of `Y`, which DD needs anyway in order to form `cellMsh Y`; DD Lemma 4.133 (framed
+subdivisions are flat, the named statement `FramedSubdivFlat` in FCT/Realization/CellSubdiv.lean)
+is proved as `framedSubdivFlat` in FCT/Realization/SubdivFramed.lean, and Cor 4.134 for arbitrary
+`Y` is `isFramedSubdivInjGen_iff_coarsening` there. DD's "framed map of meshes" is a map of mesh towers over the identity of the
 point (`NMesh.Hom`). DD states the corollary for a framed regular cell `X`; nothing here uses that.
 -/
 
