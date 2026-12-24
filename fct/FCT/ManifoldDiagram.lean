@@ -46,6 +46,7 @@ public import FCT.ManifoldDiagram.ClosedStarTower
 public import FCT.ManifoldDiagram.ClosedStarMesh
 public import FCT.ManifoldDiagram.CompactInvariance
 public import FCT.ManifoldDiagram.CompactConverse
+public import FCT.ManifoldDiagram.CornerNormal
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -99,8 +100,13 @@ results and their exact scope:
   (`NMesh.isCompactCombConicalAt_cellOf_iff`), so `N.IsCompactCombMDiag` can be read cellwise in
   any refining bundle mesh (`IsClosedNormalizedOf.isCompactCombMDiag_iff_cellOf`), and
   `IsClosedNormalizedOf.isCompactCombMDiag_of_charts` proves it from charts that descend to
-  refining meshes of a model compact combinatorially conical at the chart point.  Missing: that
-  plain compact framed charts give such charts, and the conicality of the corner model.
+  refining meshes of a model compact combinatorially conical at the chart point.  Corner
+  products in normal form (`CornerNormal`): `LSTower.IsEPNormal.cornerCons` (corner levels keep
+  DD-normality), `isCornerCone_epnf_cornerShift`, and **`isCompactCombConicalAt_cornerShift`**:
+  `𝕋^σ × U` is compact combinatorially conical at corner cells over cells where `U` is (Lemma
+  2.3.1 (1), compact case, in truss form).  Missing: the mesh-level corner model (the cone stratum
+  of `𝕀^σ × cone` as corner cells of its truss), that plain compact framed charts give refining
+  charts, and so the iff.
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
