@@ -6,7 +6,7 @@ public import FCT.Alexander.ConeExtension
 # PL ball fillings and the ball-filling form of Alexander's theorem
 
 Native statement of the target of PLAN §5.2 W3 (Wei, TT `SurfaceAlexanderInput.BallFilling`,
-statement only; `docs/ReferenceResults.md` rows GE22 and AX1–AX8).
+statement only; `docs/ReferenceResults.md` rows GE22 and AX1–AX9).
 
 * `IsPLBallFilling n S B`: `S` is the frontier of `B ⊆ ℝⁿ`, and a bi-PL homeomorphism of `B` onto
   the closed sup-norm cube `closedDisk n` carries exactly `S` onto the cube boundary

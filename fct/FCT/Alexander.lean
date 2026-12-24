@@ -1,5 +1,6 @@
 module
 
+public import FCT.Alexander.Ambient
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Filling
 public import FCT.Alexander.Pasting
@@ -18,6 +19,12 @@ consumers of the surface replacement theorem (W2.4) take it as a hypothesis.
 
 So far:
 
+* `FCT.Alexander.Ambient`: the ambient invariant of the induction. Ambient bi-PL automorphisms
+  (`PLAuto`) with support (`PLAuto.IsSupportedIn`), solid polytopes (`IsSolidPolytope`, filled
+  unconditionally), PL-standard sets (`IsPLStandard`: carried onto a solid polytope frontier by
+  an automorphism supported in any convex open neighbourhood), which have PL ball fillings, also
+  inside every convex open neighbourhood (`IsPLStandard.exists_isPLBallFilling_subset`); PL
+  spheres are compact polyhedral sets (`PLHomeo.isPolyhedralSet_of_diskBoundary`).
 * `FCT.Alexander.ConeExtension`: PL convex bodies (compact convex neighbourhoods of the origin
   with PL gauge, for instance bounded polyhedra and the cube) and the radial extension of bi-PL
   maps of their frontiers to bi-PL homeomorphisms of the bodies carrying frontier onto frontier.
@@ -27,7 +34,8 @@ So far:
 * `FCT.Alexander.Pasting`: polyhedral sets (finite unions of convex polyhedra), pasting of PL
   maps on two polyhedral sets (`IsPLOn.union`, `isPLOn_piecewise`), bi-PL homeomorphisms from
   ambient formulas (`PLHomeo.ofIsPLOn`) and gluing of two bi-PL homeomorphisms agreeing on the
-  overlap (`PLHomeo.glue`).
+  overlap (`PLHomeo.glue`); PL images of compact polyhedral sets are polyhedral
+  (`IsPolyhedralSet.image_of_isPLOn`).
 * `FCT.Alexander.PseudoRadial`: pseudo-radial projection between the frontiers of two bounded
   polyhedra (`exists_plHomeo_frontier_setOf_forall_le_one`), keeping the cones over the faces of
   the second; hence the simplex/cube comparison (`exists_plHomeo_frontier_diskBoundary`) and the
@@ -35,11 +43,14 @@ So far:
   marking the faces of the cube (`exists_plHomeo_closedDisk_cubeFace`).
 * `FCT.Alexander.Prism`: prisms `I × X`, the prism extension of a bi-PL homeomorphism of `X`
   (`PLHomeo.prism`, frontier-preserving), and the adjustment of one of two charts carrying a set
-  onto a level so that they agree there (`PLHomeo.levelDiscrepancy`, `PLHomeo.adjust`).
+  onto a level so that they agree there (`PLHomeo.levelDiscrepancy`, `PLHomeo.adjust`), keeping
+  the frontier when both charts carry the same set onto the boundary of the level
+  (`PLHomeo.adjust_mem_frontier_iff`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
-  cube adjusted and pasted with the identity chart of the other (`exists_glued_chart`).
+  cube adjusted and pasted with the identity chart of the other (`exists_glued_chart`), keeping
+  the frontier (`exists_adjusted_chart_frontier`); the tetrahedral and box spheres are PL-standard.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

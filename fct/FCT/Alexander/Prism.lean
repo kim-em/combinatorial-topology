@@ -26,7 +26,10 @@ B. J. Sanderson, *Introduction to Piecewise-Linear Topology*, Springer (1972), C
 Two charts `χ₁ : B₁ ≃ prism I₁ X` and `χ₂ : B₂ ≃ prism I₂ X` that both carry a set `D` exactly
 onto the level `prism {t} X` differ on `D` by a bi-PL self-homeomorphism `h` of `X`, the **level
 discrepancy** (`PLHomeo.levelDiscrepancy`); composing `χ₂` with the prism extension of `h⁻¹`
-makes it agree with `χ₁` on `D` (`PLHomeo.adjust_apply_of_mem`).
+makes it agree with `χ₁` on `D` (`PLHomeo.adjust_apply_of_mem`). If both charts also carry one set
+`E` exactly onto `prism {t} (frontier X)` (the boundary of the marked disk), the discrepancy keeps
+`frontier X` (`PLHomeo.levelDiscrepancy_mem_iff`) and the adjusted chart carries the frontier of
+the prism where `χ₂` does (`PLHomeo.adjust_mem_frontier_iff`).
 
 Only Mathlib and `TauCeti` are imported (with the sibling `FCT.Alexander.Pasting`).
 -/
@@ -367,6 +370,54 @@ theorem PLHomeo.adjust_apply_of_mem (χ₁ : PLHomeo B₁ (FCT.Geometry.prism I�
   rw [levelMap]
   congr 1
   exact mem_singleton_iff.1 ((hD₂ ⟨x, h₂⟩).2 hx).1
+
+/-- The level discrepancy keeps every subset `Z` of `X` whose level `prism {t} Z` both charts carry
+exactly onto the same set `E`. -/
+theorem PLHomeo.levelDiscrepancy_mem_iff (χ₁ : PLHomeo B₁ (FCT.Geometry.prism I₁ X))
+    (χ₂ : PLHomeo B₂ (FCT.Geometry.prism I₂ X)) {hD₁ hD₂} {hDB₁ : D ⊆ B₁} {hDB₂ : D ⊆ B₂}
+    {ht₁ : t ∈ I₁} {ht₂ : t ∈ I₂} {Z : Set (Fin n → ℝ)} {E : Set (ι → ℝ)}
+    (hE₁ : ∀ x : B₁, (χ₁.homeo x : Fin (n + 1) → ℝ) ∈ FCT.Geometry.prism {t} Z ↔ (x : ι → ℝ) ∈ E)
+    (hE₂ : ∀ x : B₂, (χ₂.homeo x : Fin (n + 1) → ℝ) ∈ FCT.Geometry.prism {t} Z ↔ (x : ι → ℝ) ∈ E)
+    (y : X) :
+    ((χ₁.levelDiscrepancy χ₂ hD₁ hD₂ hDB₁ hDB₂ ht₁ ht₂).homeo y : Fin n → ℝ) ∈ Z ↔
+      (y : Fin n → ℝ) ∈ Z := by
+  set x := χ₁.homeo.symm ⟨levelMap t y, levelMap_mem_prism ht₁ y.2⟩ with hx
+  have hxD : (x : ι → ℝ) ∈ D := χ₁.symm_levelMap_mem hD₁ ht₁ y.2
+  have hχ₁ : (χ₁.homeo ⟨x, x.2⟩ : Fin (n + 1) → ℝ) = levelMap t y := by
+    rw [Subtype.coe_eta, hx, Homeomorph.apply_symm_apply]
+  have hy : y = ⟨Fin.tail (χ₁.homeo ⟨x, x.2⟩ : Fin (n + 1) → ℝ), (χ₁.homeo ⟨x, x.2⟩).2.2⟩ :=
+    Subtype.ext (by
+      change (y : Fin n → ℝ) = Fin.tail (χ₁.homeo ⟨x, x.2⟩ : Fin (n + 1) → ℝ)
+      rw [hχ₁, levelMap, Fin.tail_cons])
+  have l₁ : (χ₁.homeo ⟨x, x.2⟩ : Fin (n + 1) → ℝ) 0 = t := by rw [hχ₁, levelMap, Fin.cons_zero]
+  have l₂ : (χ₂.homeo ⟨x, hDB₂ hxD⟩ : Fin (n + 1) → ℝ) 0 = t :=
+    mem_singleton_iff.1 ((hD₂ ⟨x, hDB₂ hxD⟩).2 hxD).1
+  have e := (hE₂ ⟨x, hDB₂ hxD⟩).trans (hE₁ ⟨x, x.2⟩).symm
+  rw [mem_prism, mem_prism, mem_singleton_iff, mem_singleton_iff, l₁, l₂] at e
+  conv_rhs => rw [hy]
+  rw [hy, χ₁.levelDiscrepancy_apply χ₂ x x.2 (hDB₂ hxD) hxD]
+  simpa using e
+
+/-- **The adjusted chart preserves the frontier.** If both charts carry a set `E` exactly onto the
+level `prism {t} (frontier X)` (the boundary of the marked disk), the adjusted chart carries the
+frontier of the prism exactly where `χ₂` does. -/
+theorem PLHomeo.adjust_mem_frontier_iff (χ₁ : PLHomeo B₁ (FCT.Geometry.prism I₁ X))
+    (χ₂ : PLHomeo B₂ (FCT.Geometry.prism I₂ X)) {hD₁ hD₂} {hDB₁ : D ⊆ B₁} {hDB₂ : D ⊆ B₂}
+    {ht₁ : t ∈ I₁} {ht₂ : t ∈ I₂} (hI₂ : IsClosed I₂) (hX : IsClosed X) {E : Set (ι → ℝ)}
+    (hE₁ : ∀ x : B₁, (χ₁.homeo x : Fin (n + 1) → ℝ) ∈ FCT.Geometry.prism {t} (frontier X) ↔
+      (x : ι → ℝ) ∈ E)
+    (hE₂ : ∀ x : B₂, (χ₂.homeo x : Fin (n + 1) → ℝ) ∈ FCT.Geometry.prism {t} (frontier X) ↔
+      (x : ι → ℝ) ∈ E)
+    (x : B₂) :
+    ((χ₁.adjust χ₂ hD₁ hD₂ hDB₁ hDB₂ ht₁ ht₂).homeo x : Fin (n + 1) → ℝ) ∈
+        frontier (FCT.Geometry.prism I₂ X) ↔
+      (χ₂.homeo x : Fin (n + 1) → ℝ) ∈ frontier (FCT.Geometry.prism I₂ X) := by
+  set h := χ₁.levelDiscrepancy χ₂ hD₁ hD₂ hDB₁ hDB₂ ht₁ ht₂
+  refine PLHomeo.prism_mem_frontier_iff h.symm hI₂ hX hX (fun y => ?_) (χ₂.homeo x)
+  have := χ₁.levelDiscrepancy_mem_iff χ₂ (hD₁ := hD₁) (hD₂ := hD₂) (hDB₁ := hDB₁) (hDB₂ := hDB₂)
+    (ht₁ := ht₁) (ht₂ := ht₂) hE₁ hE₂ (h.homeo.symm y)
+  rw [Homeomorph.apply_symm_apply] at this
+  exact this.symm
 
 end Agree
 
