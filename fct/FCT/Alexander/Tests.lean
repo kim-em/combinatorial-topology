@@ -7,6 +7,7 @@ public import FCT.Alexander.Prism
 public import FCT.Alexander.Ear
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.PlanarDisk
+public import FCT.Alexander.StandardDisk
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -70,6 +71,10 @@ balls glued along a marked disk.
   (`frontier_lowerCube_union_upperCube`).
 * **A planar disk in `ℝ³`** (input to steps 6–8). The square boundary placed in the level
   `x₀ = 5` bounds a disk in that level (`level_square_exists_disk`).
+* **Gluing along an arbitrary disk** (steps 6–7). The seam, with the chart from its level, is a
+  disk in both cube frontiers, so `IsPLBallFilling.union` glues the cubes with no chart hypotheses
+  (`cubes_union_isPLBallFilling`); the top face of the standard cube is standard
+  and the cap chart is the identity on the bottom face.
 -/
 
 public noncomputable section
@@ -785,5 +790,28 @@ theorem level_square_exists_disk :
         ∀ x : prism {5} B, (Ψ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔
           (x : Fin 3 → ℝ) ∈ prism {5} (diskBoundary 2) :=
   (PLHomeo.levelPrism 5 (diskBoundary 2)).exists_isPLDisk_level ballFilling_two fun _ hx => hx.1
+
+/-! ### Gluing along an arbitrary disk -/
+
+/-- The seam with the chart from its level. -/
+def seamChart : PLHomeo seam (closedDisk 2) :=
+  (PLHomeo.ofEq seam_eq_prism).trans (PLHomeo.levelPrism 0 (closedDisk 2))
+
+/-- **Gluing two cubes along the seam** (steps 6–7), with no hypothesis on the charts of the
+cubes: `IsPLBallFilling.union` only needs a chart of the seam. -/
+theorem cubes_union_isPLBallFilling :
+    IsPLBallFilling 3 ((frontier lowerCube ∪ frontier upperCube) \ (seam \ chartRim seamChart))
+      (lowerCube ∪ upperCube) :=
+  lowerCube_isPLBallFilling.union upperCube_isPLBallFilling seamChart
+    (fun _ hx => (seam_subset_frontier hx).1) (fun _ hx => (seam_subset_frontier hx).2)
+    lowerCube_inter_upperCube
+
+/-- The top face of the cube, with its level chart, is a standard disk. -/
+example : IsStandardDisk (prism {1} (closedDisk 2)) (PLHomeo.levelPrism 1 (closedDisk 2)) :=
+  isStandardDisk _ topFace_subset_diskBoundary
+
+/-- The cap chart is the identity on the tail of the bottom face. -/
+example : capMap ![-1, 1 / 2, 0] = ![1 / 2, 0] :=
+  (capMap_of_bottom rfl).trans (by ext i; fin_cases i <;> rfl)
 
 end FCT.Geometry.AlexanderTests
