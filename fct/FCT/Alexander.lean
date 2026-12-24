@@ -12,6 +12,8 @@ public import FCT.Alexander.Filling
 public import FCT.Alexander.Gluing
 public import FCT.Alexander.Innermost
 public import FCT.Alexander.LocalCone
+public import FCT.Alexander.LocalLink
+public import FCT.Alexander.LocalSide
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
@@ -20,6 +22,7 @@ public import FCT.Alexander.PLArith
 public import FCT.Alexander.PLCircle
 public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.PlanarJordan
+public import FCT.Alexander.PolygonCircle
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
@@ -185,6 +188,18 @@ So far:
   (`IsPolyhedralSet.eventually_cone`), hence equal there to the cone from `x` over its trace on
   the cube boundary (`IsPolyhedralSet.exists_cone_nbhd`). First input of the local flatness of
   polyhedral surfaces needed for collars.
+* `FCT.Alexander.PolygonCircle`: **simple polygons are PL circles**, in any `ℝᵐ`, planar or not
+  (`IsSimplePolygon.nonempty_plHomeo`), from the PL vertex loop (`vertexLoop`) and the chart of an
+  injective PL loop (`exists_plHomeo_of_loop`).
+* `FCT.Alexander.LocalLink`: **links of locally planar polyhedral surfaces are PL circles** (step
+  B of the collar plan): for small `δ`, `S ∩ sphere x δ` is a simple polygon
+  (`IsLocallyPlanar.eventually_link`, by the slice theorem for the lift `y ↦ (‖y - x‖, y)`, with
+  connectedness from a punctured planar disk), `S` is the cone over it in the cube, and it is a
+  PL circle (`IsLocallyPlanar.eventually_link_plHomeo`, `PLHomeo.eventually_link_plHomeo`).
+* `FCT.Alexander.LocalSide`: **the local side of a region at a boundary point** (step C): for
+  small `δ`, `M ∩ sphere x δ` is a PL disk with rim the link and `M ∩ closedBall x δ` is the cone
+  over it, a PL ball (`eventually_local_side`), filling the disk `D ∪ (S ∩ closedBall x δ)`
+  (`eventually_local_ball`). The global collar (step D) is not constructed.
 * `FCT.Alexander.SliceStability`: **slice stability and the measure decrease**. The components of
   the slices of a finite union of closed convex sets whose meeting pieces meet every level are the
   traces of the components of the union (`connectedComponentIn_biUnion_inter`,
