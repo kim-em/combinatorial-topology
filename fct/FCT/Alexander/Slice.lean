@@ -3,6 +3,10 @@ module
 public import FCT.Alexander.SurfaceEdge
 public import FCT.Alexander.SimplePolygon
 public import Mathlib.Combinatorics.SimpleGraph.Matching
+public import FCT.Alexander.PlanarDisk
+public import FCT.Alexander.Meisters
+public import FCT.Alexander.StandardDisk
+public import FCT.Alexander.PLCircle
 
 /-!
 # Slices of triangulated PL spheres at non-vertex levels
@@ -834,5 +838,121 @@ theorem exists_slice_polygons_of_homeomorph {K : Geometry.SimplicialComplex ℝ 
       ⋃ l ∈ L, polygonSet l = K.space ∩ {x | ℓ x = r} :=
   IsLocallyPlanar.exists_slice_polygons (by norm_num) hKf
     (isLocallyPlanar_of_homeomorph_diskBoundary h) hoff
+
+/-! ### Slice polygons bound planar disks -/
+
+section PlanarPolygon
+
+/-- Images of simple polygons under affine maps injective on them are simple polygons. -/
+theorem IsSimplePolygon.map_of_injOn {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F]
+    [Module ℝ F] {l : List E} (hl : IsSimplePolygon l) (f : E →ᵃ[ℝ] F)
+    (hf : InjOn f (polygonSet l)) : IsSimplePolygon (l.map f) where
+  three_le_length := by rw [List.length_map]; exact hl.three_le_length
+  nodup := hl.nodup.map_on fun x hx y hy h =>
+    hf (mem_polygonSet_of_mem hx) (mem_polygonSet_of_mem hy) h
+  segment_inter_subset := by
+    intro e he e' he' hee'
+    rw [cycleEdges_map, List.mem_map] at he he'
+    obtain ⟨⟨a, b⟩, hab, rfl⟩ := he
+    obtain ⟨⟨c, d⟩, hcd, rfl⟩ := he'
+    have hne : (a, b) ≠ (c, d) := fun h => hee' (by rw [h])
+    simp only [Prod.map_fst, Prod.map_snd]
+    rw [← image_segment, ← image_segment, ← hf.image_inter (segment_subset_polygonSet hab)
+      (segment_subset_polygonSet hcd)]
+    refine (image_mono (hl.segment_inter_subset _ hab _ hcd hne)).trans ?_
+    refine (image_inter_subset _ _ _).trans ?_
+    rw [image_pair, image_pair]
+
+theorem polygonSet_map {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+    (f : E →ᵃ[ℝ] F) : ∀ l : List E, polygonSet (l.map f) = f '' polygonSet l
+  | [] => by simp [polygonSet]
+  | p :: l => by
+    rw [List.map_cons, polygonSet, polygonSet, ← pathSet_map]
+    simp
+
+variable {n : ℕ}
+
+/-- **Hyperplanes are levels of a coordinate**: for a nonzero linear form `ℓ` on `ℝⁿ⁺¹` and any `r`,
+an affine automorphism `e` with `{ℓ = r} = e '' {x₀ = 0}`. -/
+theorem exists_affineEquiv_level (ℓ : (Fin (n + 1) → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) (r : ℝ) :
+    ∃ e : (Fin (n + 1) → ℝ) ≃ᴬ[ℝ] (Fin (n + 1) → ℝ), ∀ x, e.symm x 0 = 0 ↔ ℓ x = r := by
+  classical
+  obtain ⟨v, hv⟩ : ∃ v, ℓ v ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hℓ (ContinuousLinearMap.ext h)
+  set f : (Fin (n + 1) → ℝ) →ₗ[ℝ] ℝ := ℓ.toLinearMap
+  have hsurj : LinearMap.range f = ⊤ := LinearMap.range_eq_top.2 fun t =>
+    ⟨(t / ℓ v) • v, by simp [f, div_mul_cancel₀ _ hv]⟩
+  have hker : finrank ℝ (LinearMap.ker f) = n := by
+    have := LinearMap.finrank_range_add_finrank_ker f
+    rw [hsurj, finrank_top, Module.finrank_self, Module.finrank_fin_fun] at this
+    omega
+  set b := Module.finBasisOfFinrankEq ℝ (LinearMap.ker f) hker
+  set B := Basis.mkFinCons v b (fun c x hx hcx => by
+      have := congrArg ℓ hcx
+      rw [map_add, map_smul, show ℓ x = 0 from hx, add_zero, map_zero, smul_eq_mul] at this
+      exact (mul_eq_zero.1 this).resolve_right hv)
+    (fun z => ⟨-(ℓ z / ℓ v), by
+      show ℓ (z + -(ℓ z / ℓ v) • v) = 0
+      rw [map_add, map_smul, smul_eq_mul, neg_mul, div_mul_cancel₀ _ hv, add_neg_cancel]⟩)
+  -- the first coordinate in the basis `B` is `ℓ / ℓ v`
+  have hB : ∀ y, ℓ y = B.repr y 0 * ℓ v := fun y => by
+    conv_lhs => rw [← B.sum_repr y]
+    rw [map_sum, Fin.sum_univ_succ]
+    simp only [B, Basis.coe_mkFinCons, Fin.cons_zero, Fin.cons_succ, map_smul, smul_eq_mul]
+    have : ∀ i, ℓ (b i : Fin (n + 1) → ℝ) = 0 := fun i => (b i).2
+    simp [this]
+  set F := B.equivFun.toContinuousLinearEquiv
+  set p₀ : Fin (n + 1) → ℝ := (r / ℓ v) • v
+  refine ⟨((ContinuousAffineEquiv.constVAdd ℝ (Fin (n + 1) → ℝ) (-p₀)).trans
+    F.toContinuousAffineEquiv).symm, fun x => ?_⟩
+  rw [ContinuousAffineEquiv.symm_symm]
+  change B.equivFun (-p₀ +ᵥ x) 0 = 0 ↔ ℓ x = r
+  rw [Basis.equivFun_apply, vadd_eq_add]
+  have := hB (-p₀ + x)
+  rw [map_add, map_neg, show ℓ p₀ = r by simp [p₀, div_mul_cancel₀ _ hv]] at this
+  constructor
+  · intro h; rw [h, zero_mul] at this; linarith
+  · intro h
+    rw [h, neg_add_cancel] at this
+    exact (mul_eq_zero.1 this.symm).resolve_right hv
+
+/-- **Planar simple polygons in `ℝ³` are PL circles and bound planar PL disks.** A simple polygon
+lying in a plane `{ℓ = r}` is bi-PL homeomorphic to the square boundary, and bounds a disk in the
+plane with a bi-PL chart onto the closed square carrying exactly the polygon onto the boundary. -/
+theorem IsSimplePolygon.exists_isPLDisk_of_level {l : List (Fin 3 → ℝ)} (hl : IsSimplePolygon l)
+    {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) {r : ℝ} (hlev : polygonSet l ⊆ {x | ℓ x = r}) :
+    Nonempty (PLHomeo (polygonSet l) (diskBoundary 2)) ∧
+      ∃ D, polygonSet l ⊆ D ∧ D ⊆ {x | ℓ x = r} ∧ ∃ Ψ : PLHomeo D (closedDisk 2),
+        ∀ x : D, (Ψ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔ (x : Fin 3 → ℝ) ∈ polygonSet l := by
+  obtain ⟨e, he⟩ := exists_affineEquiv_level ℓ hℓ r
+  set γ := polygonSet l
+  have hγ : ∀ x ∈ γ, e.symm x 0 = 0 := fun x hx => (he x).2 (hlev hx)
+  have hγ' : ∀ y ∈ e.symm '' γ, y 0 = 0 := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact hγ x hx
+  -- the projected polygon in the plane
+  set A : (Fin 3 → ℝ) →ᵃ[ℝ] (Fin 2 → ℝ) :=
+    (LinearMap.funLeft ℝ ℝ (Fin.succ : Fin 2 → Fin 3)).toAffineMap.comp
+      (e.symm : (Fin 3 → ℝ) ≃ᵃ[ℝ] (Fin 3 → ℝ)).toAffineMap
+  have hA : ∀ x, A x = Fin.tail (e.symm x) := fun x => rfl
+  have hAinj : InjOn A γ := fun x hx y hy hxy => by
+    rw [hA, hA] at hxy
+    exact e.symm.injective (eq_of_tail_eq (hγ x hx) (hγ y hy) hxy)
+  have hP : polygonSet (l.map A) = Fin.tail '' (e.symm '' γ) := by
+    rw [polygonSet_map, image_image]
+    rfl
+  obtain ⟨B, hB⟩ := (hl.map_of_injOn A hAinj).exists_isPLBallFilling
+  obtain ⟨ψ⟩ := hB.nonempty_plHomeo_diskBoundary
+  have φ : PLHomeo γ (diskBoundary 2) :=
+    (PLHomeo.ofContinuousAffineEquiv e.symm γ).trans ((PLHomeo.ofEq
+      (eq_prism_singleton_image_tail hγ')).trans ((PLHomeo.levelPrism 0 _).trans
+        ((PLHomeo.ofEq hP.symm).trans ψ)))
+  refine ⟨⟨φ⟩, ?_⟩
+  obtain ⟨D, hγD, hD, Ψ, hΨ⟩ := φ.exists_isPLDisk_image_level ballFilling_two e hγ
+  exact ⟨D, hγD, fun x hx => (he x).1 (hD x hx), Ψ, hΨ⟩
+
+end PlanarPolygon
 
 end FCT.Geometry
