@@ -6,6 +6,7 @@ public import FCT.Alexander.CapLift
 public import FCT.Alexander.Cancellation
 public import FCT.Alexander.CircleArc
 public import FCT.Alexander.CollarPush
+public import FCT.Alexander.CompressionSide
 public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
@@ -252,6 +253,14 @@ So far:
   the external collar (`exists_plHomeo_of_localCollars`); then `exists_plHomeo_of_attached` and
   `isPLBallFilling_of_attached`: if `M ∪ W` is a PL ball and `W` is attached to the polyhedron `M`
   along a PL disk of its frontier, `M` is a PL ball filling its frontier.
+* `FCT.Alexander.CompressionSide`: **the side analysis of a compression** (step 10, inductive
+  step). For a PL sphere `S` cut along a planar disk `E` into `D₁ ∪ D₂` (`IsCompression`) and balls
+  `B₁`, `B₂` bounded by `D₁ ∪ E`, `D₂ ∪ E`: either the balls are nested or `B₁ ∩ B₂ = E`
+  (`IsCompression.cases`, by connectedness of open disks, ball interiors and `ℝ³ \ E`; no
+  Jordan–Brouwer theorem); `B₁ ∪ B₂` or `closure (B₁ \ B₂)` then fills `S`
+  (`isPLBallFilling_union`, `isPLBallFilling_nested` via the cancellation lemma), so `S` bounds a ball
+  whenever both compressed spheres do (`IsCompression.exists_isPLBallFilling`,
+  `exists_compression_step`, together with the measure decrease).
 * `FCT.Alexander.PolygonExtend`: values prescribed at the vertices of a simple polygon extend to a
   Lipschitz PL function on the whole space, affine along every edge
   (`IsSimplePolygon.exists_isPLOn_extend`).

@@ -19,6 +19,7 @@ public import FCT.Alexander.LocalCone
 public import FCT.Alexander.LocalSide
 public import FCT.Alexander.LocalCollar
 public import FCT.Alexander.DiskCancel
+public import FCT.Alexander.CompressionSide
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1159,5 +1160,51 @@ example {W Δ S₂ : Set (Fin 3 → ℝ)} (dΔ : PLHomeo Δ (closedDisk 2)) (hΔ
   rw [show closedDisk 3 = closedBall 0 1 from rfl, interior_closedBall _ one_ne_zero,
     closure_ball _ one_ne_zero]
   exact sphere_subset_closedBall (hΔS hx)
+
+/-! ### The side analysis of a compression (step 10) -/
+
+/-- The first coordinate, as a height. -/
+noncomputable def heightZeroCLM : (Fin 3 → ℝ) →L[ℝ] ℝ :=
+  ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0
+
+theorem heightZeroCLM_ne_zero : heightZeroCLM ≠ 0 := fun h => by
+  have := congrArg (fun f : (Fin 3 → ℝ) →L[ℝ] ℝ => f (Pi.single 0 1)) h
+  simp [heightZeroCLM] at this
+
+/-- The complement of the seam is connected. -/
+example : IsPreconnected seamᶜ :=
+  isPreconnected_compl_of_subset_level heightZeroCLM_ne_zero
+    (seamChart.isCompact (isCompact_closedDisk 2)) (r := 0) fun _ hx => hx.1
+
+/-- The interior of the lower cube is connected, and the cube is the closure of its interior. -/
+example : IsPreconnected (interior lowerCube) ∧ lowerCube ⊆ closure (interior lowerCube) :=
+  ⟨lowerCube_isPLBallFilling.isPreconnected_interior,
+    lowerCube_isPLBallFilling.subset_closure_interior⟩
+
+/-- **The compression step for every triangulation of the cube boundary**: at a non-vertex level
+meeting it, the cube boundary is compressed into two PL spheres of smaller measure, and it bounds a
+PL ball as soon as both of them do. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {r₀ : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r₀) (hne : (diskBoundary 3 ∩ {x | ℓ x = r₀}).Nonempty) :
+    ∃ E D₁ D₂ : Set (Fin 3 → ℝ),
+      Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+        Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) ∧
+          ((∃ B₁, IsPLBallFilling 3 (D₁ ∪ E) B₁) → (∃ B₂, IsPLBallFilling 3 (D₂ ∪ E) B₂) →
+            ∃ B, IsPLBallFilling 3 (diskBoundary 3) B) := by
+  obtain ⟨E, -, D₁, D₂, -, -, -, h₁, h₂, -, hstep⟩ :=
+    exists_compression_step hKf (PLHomeo.ofEq hK) hℓ (R := {r₀}) (fun r hr => by
+      rw [Finset.mem_singleton] at hr
+      exact hr ▸ hoff) (Finset.mem_singleton_self r₀) (hK ▸ hne)
+  rw [hK] at hstep
+  exact ⟨E, D₁, D₂, h₁, h₂, hstep⟩
+
+/-- The two cubes glued along the seam, read as the union case of the side analysis: the interior
+of the upper cube misses the lower cube. -/
+example : ∀ x ∈ interior upperCube, x ∉ lowerCube := fun x hx hxl => by
+  have h : x ∈ seam := by
+    rw [← lowerCube_inter_upperCube]
+    exact ⟨hxl, interior_subset hx⟩
+  exact upperCube_isPLBallFilling.notMem_interior (seam_subset_frontier h).2 hx
 
 end FCT.Geometry.AlexanderTests
