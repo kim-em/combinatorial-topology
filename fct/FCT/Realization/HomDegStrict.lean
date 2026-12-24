@@ -46,8 +46,10 @@ of the open square and `e` one of the three elements over the right end. Over a 
 weight `λ` towards the right end, the realization sends the three points `(1 - λ) a + λ e` of the
 realization of the total poset to one point, while their heights differ. For closed sources this is
 repaired by straightening (FCT/Realization/HomStraight.lean: `NMesh.exists_isStrictDegeneracy_etrs`
-and `meshStrictDegWeakEquivClosed`); for open and mixed sources the fibres here are only known to
-be contractible when nonempty.
+and `meshStrictDegWeakEquivClosed`), and for open and mixed sources by straightening over partial
+cellular models (FCT/Realization/HomStraightOpen.lean: `NMesh.exists_isStrictDegeneracy_etrs_open`,
+`NMesh.contractibleSpace_strictDegMshFib_open_full`, `meshStrictDegWeakEquivOpen`,
+`NMesh.contractibleSpace_strictDegMshFib_mixed_full` and `meshStrictDegWeakEquivMixed`).
 -/
 
 @[expose] public section
