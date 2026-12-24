@@ -36,6 +36,9 @@ public import FCT.ManifoldDiagram.PlainTame
 public import FCT.ManifoldDiagram.CompactComb
 public import FCT.ManifoldDiagram.CornerSplit
 public import FCT.ManifoldDiagram.MixedBand
+public import FCT.ManifoldDiagram.CornerPull
+public import FCT.ManifoldDiagram.CornerFramed
+public import FCT.ManifoldDiagram.CornerMesh
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -64,7 +67,13 @@ results and their exact scope:
   (`MeshFamily.mband`).  Splitting off corners (`CornerSplit`): `LSTower.cornerSplits_iff`,
   `S ≅ 𝕋^σ × U` iff `S` splits off `𝕋^σ` level by level, with point-regular open levels and
   half-open levels along which the tower above is constant (an explicit condition, not implied
-  by signatures).  The comparison theorem itself is not proved.
+  by signatures).  Corner model meshes (`CornerMesh`, `CornerFramed`, `CornerPull`): the
+  realization `𝕀^σ × M` of `𝕋^σ × ETrs M` for mixed meshes (`exists_isIso_etrsCornerMeshIter`),
+  the chart `exists_framedHomeo_of_coarsening_cornerShift` (no openness assumed), and
+  `compactFramedConicalAt_of_coarsening_cornerShift`: compact framed conicality from a coarsening
+  onto `𝕋^σ × U`, given a compact framed conical base model.  The comparison theorem itself is not
+  proved: star meshes of closed meshes (the input coarsening) and the instance of the base model
+  are missing.
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
