@@ -2,6 +2,7 @@ module
 
 public import FCT.ManifoldDiagram.CornerNormal
 public import FCT.ManifoldDiagram.ClosedStarMesh
+public import FCT.ManifoldDiagram.BoxStar
 
 /-!
 # The corner model `𝕀^σ × cone` is compact combinatorially conical
@@ -13,7 +14,7 @@ detected by dimension signatures and the cone point by its label.
 
 * `Tower.proj_pullTop_toSnoc`, `Tower.dimSig_pull_toSnoc`: pullbacks of towers, read bottom-up, lie
   over the base map and keep signatures.
-* `MeshTower.topFlat_fst`; `NMesh.dimSig_cellOf_famCons_zero`, `dimSig_cellOf_famCons_succ`,
+* `NMesh.dimSig_cellOf_famCons_zero`, `dimSig_cellOf_famCons_succ`,
   `topFlat_famCons_zero`: the signature of a cell of `F × M` is the parity of the height of its
   bottom coordinate, followed by the signature of the cell of its projection to `M`.
 * **`NMesh.dimSig_cellOf_cornerMeshIter`**: at the closed end of a half-open corner coordinate the
@@ -94,20 +95,6 @@ end FCT.Truss.Tower
 
 
 namespace FCT.Mesh
-
-namespace MeshTower
-
-universe u v
-
-/-- **The base point of a top point is the first part of its flattening.** -/
-theorem topFlat_fst : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
-    {σ : B → S} → (T : MeshTower n σ) → (p : T.TopSp) → (T.topFlat p).1.1 = T.baseMap p
-  | 0, _, _, _, _, _, _ => rfl
-  | _ + 1, _, _, _, _, ⟨F, T⟩, p => by
-    change ((T.topFlat p).1.1).1.1 = (T.baseMap p).1.1
-    rw [topFlat_fst T p]
-
-end MeshTower
 
 namespace NMesh
 
