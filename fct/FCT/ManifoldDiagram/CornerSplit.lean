@@ -416,7 +416,7 @@ lemma dim_halfBundle_of_isTop {B : PartOrd.{u}} {d : Fin 2} {z : halfTot.{u} d B
   · exact absurd ⟨HalfTruss.dim_ofDim 0, h'⟩ h
 
 /-- The constant half-open bundle is half-open. -/
-lemma isHalfOpen_halfBundle (d : Fin 2) : (halfBundle d B).IsHalfOpen d :=
+lemma isHalfOpen_halfBundle {B : PartOrd.{u}} (d : Fin 2) : (halfBundle d B).IsHalfOpen d :=
   isHalfOpen_of_coarsenings (Hom.id _) Hom.isCoarsening_id (Hom.id _) Hom.isCoarsening_id
 
 end Bundle
