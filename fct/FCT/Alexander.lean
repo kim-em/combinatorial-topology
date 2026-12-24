@@ -78,6 +78,8 @@ public import FCT.Alexander.CapCollar
 public import FCT.Alexander.CapCollarDisk
 public import FCT.Alexander.BoxCut
 public import FCT.Alexander.BoxCutTests
+public import FCT.Alexander.BoxWall
+public import FCT.Alexander.BoxWallTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -565,6 +567,12 @@ So far:
   of the level (`IsPLBallFilling.union_level`). The thin filling of a stack pinched at one point in
   several runs (`StackPinchThinFilling`) implies the one-run case
   (`stackRunThinFilling_of_stackPinchThinFilling`). Tests: `FCT.Alexander.BoxCutTests`.
+* `FCT.Alexander.BoxWall`: **the walled stack of a box cut**. Cutting a small box `[-δ, δ]²` out
+  of the levels of a planar stack pinched at the origin and closing each polygon up along the left
+  half of the box boundary gives a planar stack (`wallBase`, `wallDir`, `IsStackPlanar.wall`)
+  whose polygons are simple at every height of a thin slab, the bottom included
+  (`exists_wall_isSimplePolygon`, from the sub-path replacement `IsSimplePolygon.wallReplace`), so
+  it bounds a ball (`exists_walledStack_filling`). Tests: `FCT.Alexander.BoxWallTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
