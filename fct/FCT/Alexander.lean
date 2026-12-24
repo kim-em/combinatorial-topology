@@ -5,13 +5,20 @@ public import FCT.Alexander.CapChart
 public import FCT.Alexander.CapLift
 public import FCT.Alexander.Cancellation
 public import FCT.Alexander.CircleArc
+public import FCT.Alexander.CollarPush
+public import FCT.Alexander.CompressionSide
+public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
 public import FCT.Alexander.Gluing
+public import FCT.Alexander.HeightInduction
 public import FCT.Alexander.Innermost
 public import FCT.Alexander.LocalCone
+public import FCT.Alexander.LocalLink
+public import FCT.Alexander.LocalSide
+public import FCT.Alexander.LocalCollar
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
@@ -20,6 +27,7 @@ public import FCT.Alexander.PLArith
 public import FCT.Alexander.PLCircle
 public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.PlanarJordan
+public import FCT.Alexander.PolygonCircle
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
@@ -191,6 +199,18 @@ So far:
   (`IsPolyhedralSet.eventually_cone`), hence equal there to the cone from `x` over its trace on
   the cube boundary (`IsPolyhedralSet.exists_cone_nbhd`). First input of the local flatness of
   polyhedral surfaces needed for collars.
+* `FCT.Alexander.PolygonCircle`: **simple polygons are PL circles**, in any `ℝᵐ`, planar or not
+  (`IsSimplePolygon.nonempty_plHomeo`), from the PL vertex loop (`vertexLoop`) and the chart of an
+  injective PL loop (`exists_plHomeo_of_loop`).
+* `FCT.Alexander.LocalLink`: **links of locally planar polyhedral surfaces are PL circles** (step
+  B of the collar plan): for small `δ`, `S ∩ sphere x δ` is a simple polygon
+  (`IsLocallyPlanar.eventually_link`, by the slice theorem for the lift `y ↦ (‖y - x‖, y)`, with
+  connectedness from a punctured planar disk), `S` is the cone over it in the cube, and it is a
+  PL circle (`IsLocallyPlanar.eventually_link_plHomeo`, `PLHomeo.eventually_link_plHomeo`).
+* `FCT.Alexander.LocalSide`: **the local side of a region at a boundary point** (step C): for
+  small `δ`, `M ∩ sphere x δ` is a PL disk with rim the link and `M ∩ closedBall x δ` is the cone
+  over it, a PL ball (`eventually_local_side`), filling the disk `D ∪ (S ∩ closedBall x δ)`
+  (`eventually_local_ball`). The global collar (step D) is not constructed.
 * `FCT.Alexander.SliceStability`: **slice stability and the measure decrease**. The components of
   the slices of a finite union of closed convex sets whose meeting pieces meet every level are the
   traces of the components of the union (`connectedComponentIn_biUnion_inter`,
@@ -261,6 +281,39 @@ So far:
   (`deleteGraph`, `ncard_adj_inter_supp_eq_two`, `attachGraph`, `isCycles_attachGraph`,
   `exists_isSimplePolygon_of_isCycles`), not from a link order. Test (StackTests.lean): the
   level through a local maximum has no petals.
+* `FCT.Alexander.CollarPush`: **absorbing an external collar by fibrewise pushes** (collar plan,
+  step D, Connelly's push argument for Brown's collaring theorem). The fibrewise PL push between the
+  regions above two PL heights (`fiberPushHomeo`), local product collars (`LocalCollar`), one push step
+  supported in a local collar (`LocalCollar.push`), the external chart of the attached ball
+  (`exists_lensChart`), and cancellation from a local collar over the whole disk
+  (`LocalCollar.exists_plHomeo`). This replaces the collar ball of `FCT.Alexander.Cancellation`:
+  pushes in different local charts compose without any compatibility.
+* `FCT.Alexander.LocalCollar`: **pyramid charts and small-disk cancellation**. The closure of the
+  difference of polyhedral sets is polyhedral (`IsPolyhedralSet.closure_sdiff`); a bi-PL automorphism
+  of `ℝ³` carries a small local ball onto the solid pyramid and the surface onto its lateral
+  surface (`eventually_isPyramidChart`); it gives local collars over compact polyhedral pieces of the
+  disk inside the ball (`IsPyramidChart.nonempty_localCollar`), and so small disks cancel
+  (`eventually_cancel`).
+* `FCT.Alexander.DiskCancel`: **cancelling a ball attached along a disk** (PL form of Hatcher's
+  Lemma 1.3; collar plan, step D, complete). Finitely many pushes, one per ball of a finite cover of
+  the chart square of the disk by balls inside pyramid charts, with PL bumps lowering the height of
+  the external collar (`exists_plHomeo_of_localCollars`); then `exists_plHomeo_of_attached` and
+  `isPLBallFilling_of_attached`: if `M ∪ W` is a PL ball and `W` is attached to the polyhedron `M`
+  along a PL disk of its frontier, `M` is a PL ball filling its frontier.
+* `FCT.Alexander.CompressionSide`: **the side analysis of a compression** (step 10, inductive
+  step). For a PL sphere `S` cut along a planar disk `E` into `D₁ ∪ D₂` (`IsCompression`) and balls
+  `B₁`, `B₂` bounded by `D₁ ∪ E`, `D₂ ∪ E`: either the balls are nested or `B₁ ∩ B₂ = E`
+  (`IsCompression.cases`, by connectedness of open disks, ball interiors and `ℝ³ \ E`; no
+  Jordan–Brouwer theorem); `B₁ ∪ B₂` or `closure (B₁ \ B₂)` then fills `S`
+  (`isPLBallFilling_union`, `isPLBallFilling_nested` via the cancellation lemma), so `S` bounds a ball
+  whenever both compressed spheres do (`IsCompression.exists_isPLBallFilling`,
+  `exists_compression_step`, together with the measure decrease).
+* `FCT.Alexander.HeightInduction`: **the height induction, conditional on its base case** (step 10,
+  assembly). Strong induction on `levelMeasure` over PL spheres with perturbed levels, using
+  `exists_compression_step`, a new triangulation of each compressed piece and the `η`/`H`
+  perturbation clause; the pieces of measure zero are the named hypothesis `AlexanderBaseCase`
+  (Hatcher's Lemma 1.2 in this setting, not proved here), and
+  `ballFilling_three_of_baseCase : AlexanderBaseCase → BallFilling 3`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
