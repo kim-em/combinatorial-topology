@@ -26,6 +26,70 @@ noncomputable section
 
 open Set Topology Filter FCT.Truss Set.Notation
 
+
+/-- **Preimages of intervals under increasing maps of intervals**: if `f` is strictly increasing
+and continuous on an interval `I` and takes the values `inf A`, `sup A` at `s₀`, `s₁`, the
+preimage of the order connected set `A` has infimum `s₀` and supremum `s₁`. -/
+theorem preimage_interval_bounds {I A : Set ℝ} (hI : I.OrdConnected) {f : ℝ → ℝ}
+    (hf : StrictMonoOn f I) (hc : ContinuousOn f I) (hA : A.OrdConnected) (hAne : A.Nonempty)
+    (hAb : BddBelow A ∧ BddAbove A) {s₀ s₁ : ℝ} (h₀ : s₀ ∈ I) (h₁ : s₁ ∈ I)
+    (e₀ : f s₀ = sInf A) (e₁ : f s₁ = sSup A) :
+    {t | t ∈ I ∧ f t ∈ A} ⊆ Icc s₀ s₁ ∧ {t | t ∈ I ∧ f t ∈ A}.Nonempty ∧
+      sInf {t | t ∈ I ∧ f t ∈ A} = s₀ ∧ sSup {t | t ∈ I ∧ f t ∈ A} = s₁ := by
+  set P := {t | t ∈ I ∧ f t ∈ A}
+  have hsub : P ⊆ Icc s₀ s₁ := by
+    rintro t ⟨ht, hA'⟩
+    refine ⟨not_lt.1 fun hlt => ?_, not_lt.1 fun hlt => ?_⟩
+    · have := hf ht h₀ hlt
+      have := csInf_le hAb.1 hA'
+      linarith
+    · have := hf h₁ ht hlt
+      have := le_csSup hAb.2 hA'
+      linarith
+  have hle : s₀ ≤ s₁ := by
+    obtain ⟨c, hcA⟩ := hAne
+    by_contra hlt
+    have := hf h₁ h₀ (not_le.1 hlt)
+    have := csInf_le hAb.1 hcA
+    have := le_csSup hAb.2 hcA
+    linarith
+  have hIoo : Ioo s₀ s₁ ⊆ P := by
+    intro t ht
+    have htI : t ∈ I := hI.out h₀ h₁ (Ioo_subset_Icc_self ht)
+    refine ⟨htI, ?_⟩
+    have a₁ : sInf A < f t := e₀ ▸ hf h₀ htI ht.1
+    have a₂ : f t < sSup A := e₁ ▸ hf htI h₁ ht.2
+    obtain ⟨c₁, hc₁, hc₁t⟩ := exists_lt_of_csInf_lt hAne a₁
+    obtain ⟨c₂, hc₂, htc₂⟩ := exists_lt_of_lt_csSup hAne a₂
+    exact hA.out hc₁ hc₂ ⟨hc₁t.le, htc₂.le⟩
+  have hne : P.Nonempty := by
+    obtain ⟨c, hcA⟩ := hAne
+    have hcon : ContinuousOn f (Icc s₀ s₁) := hc.mono (hI.out h₀ h₁)
+    obtain ⟨t, ht, e⟩ := intermediate_value_Icc hle hcon
+      ⟨e₀ ▸ csInf_le hAb.1 hcA, e₁ ▸ le_csSup hAb.2 hcA⟩
+    exact ⟨t, hI.out h₀ h₁ ht, e ▸ hcA⟩
+  refine ⟨hsub, hne, ?_, ?_⟩
+  · refine csInf_eq_of_forall_ge_of_forall_gt_exists_lt hne (fun t ht => (hsub ht).1)
+      fun w hw => ?_
+    rcases hle.lt_or_eq with hlt | heq
+    · refine ⟨(s₀ + min w s₁) / 2, hIoo ⟨?_, ?_⟩, ?_⟩
+      · have := lt_min hw hlt; linarith
+      · have := min_le_right w s₁; have := lt_min hw hlt; linarith
+      · have := min_le_left w s₁; have := lt_min hw hlt; linarith
+    · obtain ⟨t, ht⟩ := hne
+      have := hsub ht
+      exact ⟨t, ht, by rw [← heq] at this; linarith [this.1, this.2]⟩
+  · refine csSup_eq_of_forall_le_of_forall_lt_exists_gt hne (fun t ht => (hsub ht).2)
+      fun w hw => ?_
+    rcases hle.lt_or_eq with hlt | heq
+    · refine ⟨(max w s₀ + s₁) / 2, hIoo ⟨?_, ?_⟩, ?_⟩
+      · have := le_max_right w s₀; have := max_lt hw hlt; linarith
+      · have := max_lt hw hlt; linarith
+      · have := le_max_left w s₀; have := max_lt hw hlt; linarith
+    · obtain ⟨t, ht⟩ := hne
+      have := hsub ht
+      exact ⟨t, ht, by rw [heq] at this; linarith [this.1, this.2]⟩
+
 /-! ### Corner intervals -/
 
 namespace FCT.Truss.Corner
@@ -1053,6 +1117,156 @@ lemma fib_one (hZ : ClosedSupp Z) (hI : U.IsIncr) (j : ℕ) (hj : j < n)
   · rw [heq] at hl
     linarith
 
+
+/-- **The stage maps of a framed corner embedding into closed supports are embeddings.** -/
+theorem isEmbedding_val (hZ : ClosedSupp Z) (j : ℕ) (hj : j ≤ n) : IsEmbedding (U.val j hj) :=
+  IsEmbedding.subtypeVal.comp (IsOpenEmbedding.of_continuous_injective_isOpenMap
+    (show Continuous (U.φ ⟨j, by omega⟩) from
+      (U.continuous_val' j hj).subtype_mk fun q => (U.φ ⟨j, by omega⟩ q).2)
+    (fun a b e => U.injective_val j hj (congrArg Subtype.val e))
+    (U.isOpenMap_φ hZ (n - j) j (by omega))).isEmbedding
+
+/-- Increasing framed corner embeddings preserve the order of the last coordinate along fibres. -/
+theorem IsIncr.val_last_lt {U : FramedCornerEmb Z σ} (hI : U.IsIncr) (j : ℕ) (hj : j < n)
+    (p p' : cornerCube (Corner.restr σ ⟨j + 1, by omega⟩)) (hpp : Fin.init p.1 = Fin.init p'.1)
+    (hlt : p.1 (Fin.last j) < p'.1 (Fin.last j)) :
+    U.val (j + 1) hj p (Fin.last j) < U.val (j + 1) hj p' (Fin.last j) := by
+  rw [U.val_last_eq_fib j hj p, U.val_last_eq_fib j hj p']
+  have hx : (⟨Fin.init p'.1, init_mem_cornerCube hj p'.2⟩ :
+      cornerCube (Corner.restr σ ⟨j, by omega⟩)) = ⟨Fin.init p.1, init_mem_cornerCube hj p.2⟩ :=
+    Subtype.ext hpp.symm
+  rw [hx]
+  exact hI j hj _ (p.2 (Fin.last j)) (p'.2 (Fin.last j)) hlt
+
+/-- The stagewise preimage of supports `W` under a framed corner embedding. -/
+def pre (W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) : ∀ k : Fin (n + 1), Set (Fin k → ℝ) :=
+  fun k => {v | ∃ hv : v ∈ cornerCube (Corner.restr σ k), (U.φ k ⟨v, hv⟩).1 ∈ W k}
+
+/-- **An increasing framed corner embedding into closed supports is a framed homeomorphism from
+the preimage of supports inside its image.** -/
+def preHomeo (hZ : ClosedSupp Z) (hI : U.IsIncr) (W : ∀ k : Fin (n + 1), Set (Fin k → ℝ))
+    (hW : ∀ k : Fin (n + 1), W k ⊆ range (U.val k (Nat.lt_succ_iff.1 k.2))) :
+    FramedHomeo (U.pre W) W where
+  e k :=
+    let H := (U.isEmbedding_val hZ k (Nat.lt_succ_iff.1 k.2)).homeomorphOfSubsetRange (hW k)
+    { toFun := fun v => H ⟨⟨v.1, v.2.1⟩, v.2.2⟩
+      invFun := fun w => ⟨(H.symm w).1.1, (H.symm w).1.2, (H.symm w).2⟩
+      left_inv := fun v => by
+        simp only [Homeomorph.symm_apply_apply]
+      right_inv := fun w => by
+        simp only [Subtype.coe_eta, Homeomorph.apply_symm_apply]
+      continuous_toFun := H.continuous.comp
+        (Continuous.subtype_mk (Continuous.subtype_mk continuous_subtypeVal _) _)
+      continuous_invFun := Continuous.subtype_mk
+        ((continuous_subtypeVal.comp continuous_subtypeVal).comp H.symm.continuous) _ }
+  framed k hk v hv := (U.val_init k hk ⟨v.1, v.2.1⟩).symm
+  mono k hk v v' hvv hlt := hI.val_last_lt k hk ⟨v.1, v.2.1⟩ ⟨v'.1, v'.2.1⟩ hvv hlt
+
+lemma preHomeo_apply (hZ : ClosedSupp Z) (hI : U.IsIncr) (W : ∀ k : Fin (n + 1), Set (Fin k → ℝ))
+    (hW : ∀ k : Fin (n + 1), W k ⊆ range (U.val k (Nat.lt_succ_iff.1 k.2))) (k : Fin (n + 1))
+    (v : U.pre W k) :
+    ((U.preHomeo hZ hI W hW).e k v).1 = U.val k (Nat.lt_succ_iff.1 k.2) ⟨v.1, v.2.1⟩ := rfl
+
+/-- Preimages of projection closed supports are projection closed. -/
+theorem projClosed_pre {W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+    (hW : FramedHomeo.ProjClosed W) : FramedHomeo.ProjClosed (U.pre W) := by
+  rintro k hk v ⟨hv, hvW⟩
+  refine ⟨init_mem_cornerCube hk hv, ?_⟩
+  change U.val k hk.le ⟨Fin.init v, init_mem_cornerCube hk hv⟩ ∈ _
+  rw [U.val_init k hk ⟨v, hv⟩]
+  exact hW k hk _ hvW
+
+
+/-- **Preimages of supports with bounded fibres inside the image have bounded fibres with
+continuous bounds** (the corner form of `FramedEmb.fibBdd_pre`): if the supports `W` have order
+connected nonempty fibres with continuous bounds, and the ends of their fibres lie in the image of
+an increasing framed corner embedding into closed supports, then the
+fibre bounds of the preimage are the preimages of the ends of the fibres of `W`. -/
+theorem fibBdd_pre (hZ : ClosedSupp Z) (hI : U.IsIncr) {W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+    (hWF : FibBdd W)
+    (hconn : ∀ (j : ℕ) (hj : j < n) (v : Fin j → ℝ), v ∈ W ⟨j, by omega⟩ →
+      (wfib W j hj v).OrdConnected ∧ (wfib W j hj v).Nonempty)
+    (hend : ∀ (j : ℕ) (hj : j < n) (v : Fin j → ℝ), v ∈ W ⟨j, by omega⟩ →
+      (Fin.snoc v (sInf (wfib W j hj v)) : Fin (j + 1) → ℝ) ∈ range (U.val (j + 1) hj) ∧
+        (Fin.snoc v (sSup (wfib W j hj v)) : Fin (j + 1) → ℝ) ∈ range (U.val (j + 1) hj)) :
+    FibBdd (U.pre W) := by
+  intro j hj
+  set R := U.pre W
+  set T := (U.isEmbedding_val hZ (j + 1) hj).toHomeomorph
+  let y : R ⟨j, by omega⟩ → Fin j → ℝ := fun v => U.val j hj.le ⟨v.1, v.2.1⟩
+  have hyc : Continuous y :=
+    (U.continuous_val' j hj.le).comp (Continuous.subtype_mk continuous_subtypeVal _)
+  have hyW : ∀ v, y v ∈ W ⟨j, by omega⟩ := fun v => v.2.2
+  have hTv : ∀ w, U.val (j + 1) hj (T.symm w) = w.1 := fun w => by
+    have := congrArg Subtype.val (T.apply_symm_apply w)
+    rwa [IsEmbedding.toHomeomorph_apply_coe] at this
+  let Pm : R ⟨j, by omega⟩ → cornerCube (Corner.restr σ ⟨j + 1, by omega⟩) :=
+    fun v => T.symm ⟨_, (hend j hj _ (hyW v)).1⟩
+  let Pp : R ⟨j, by omega⟩ → cornerCube (Corner.restr σ ⟨j + 1, by omega⟩) :=
+    fun v => T.symm ⟨_, (hend j hj _ (hyW v)).2⟩
+  have hinit : ∀ (v : R ⟨j, by omega⟩) (P : cornerCube (Corner.restr σ ⟨j + 1, by omega⟩)) (a : ℝ),
+      U.val (j + 1) hj P = Fin.snoc (y v) a → Fin.init P.1 = v.1 := by
+    intro v P a hP
+    have h := U.injective_val j hj.le (a₁ := ⟨Fin.init P.1, init_mem_cornerCube hj P.2⟩)
+      (a₂ := ⟨v.1, v.2.1⟩) (by rw [U.val_init j hj P, hP, Fin.init_snoc])
+    exact congrArg Subtype.val h
+  -- the fibre of the preimage, as a preimage under the fibre map
+  have hfib : ∀ v : R ⟨j, by omega⟩, wfib R j hj v.1 =
+      {t | t ∈ (σ ⟨j, hj⟩).interval ∧ U.fib j hj ⟨v.1, v.2.1⟩ t ∈ wfib W j hj (y v)} := by
+    intro v
+    ext t
+    constructor
+    · rintro ⟨ht, htW⟩
+      have htI : t ∈ (σ ⟨j, hj⟩).interval := by
+        have := ht (Fin.last j)
+        simp only [Fin.snoc_last] at this
+        exact this
+      refine ⟨htI, ?_⟩
+      change U.val (j + 1) hj ⟨_, ht⟩ ∈ _ at htW
+      rw [show (⟨Fin.snoc v.1 t, ht⟩ : cornerCube (Corner.restr σ ⟨j + 1, by omega⟩)) =
+        ⟨Fin.snoc v.1 t, snoc_mem_cornerCube hj v.2.1 htI⟩ from rfl,
+        U.val_snoc j hj ⟨v.1, v.2.1⟩ htI] at htW
+      exact htW
+    · rintro ⟨htI, htW⟩
+      refine ⟨snoc_mem_cornerCube hj v.2.1 htI, ?_⟩
+      change U.val (j + 1) hj ⟨_, snoc_mem_cornerCube hj v.2.1 htI⟩ ∈ _
+      rw [U.val_snoc j hj ⟨v.1, v.2.1⟩ htI]
+      exact htW
+  have hlast : ∀ (v : R ⟨j, by omega⟩) (P : cornerCube (Corner.restr σ ⟨j + 1, by omega⟩)) (a : ℝ),
+      U.val (j + 1) hj P = Fin.snoc (y v) a → U.fib j hj ⟨v.1, v.2.1⟩ (P.1 (Fin.last j)) = a := by
+    intro v P a hP
+    have hl := U.val_last_eq_fib j hj P
+    have hx : (⟨Fin.init P.1, init_mem_cornerCube hj P.2⟩ :
+        cornerCube (Corner.restr σ ⟨j, by omega⟩)) = ⟨v.1, v.2.1⟩ :=
+      Subtype.ext (hinit v P a hP)
+    rw [hx, hP, Fin.snoc_last] at hl
+    exact hl.symm
+  have key : ∀ v : R ⟨j, by omega⟩, wfib R j hj v.1 ⊆ Icc ((Pm v).1 (Fin.last j))
+      ((Pp v).1 (Fin.last j)) ∧ (wfib R j hj v.1).Nonempty ∧
+      sInf (wfib R j hj v.1) = (Pm v).1 (Fin.last j) ∧
+      sSup (wfib R j hj v.1) = (Pp v).1 (Fin.last j) := by
+    intro v
+    rw [hfib v]
+    obtain ⟨hc, hne⟩ := hconn j hj _ (hyW v)
+    exact preimage_interval_bounds (σ ⟨j, hj⟩).ordConnected_interval (hI j hj _)
+      (U.continuousOn_fib j hj _) hc hne ((hWF j hj).1 _ (hyW v)) ((Pm v).2 (Fin.last j))
+      ((Pp v).2 (Fin.last j)) (hlast v _ _ (hTv _)) (hlast v _ _ (hTv _))
+  have hcm : Continuous fun v : R ⟨j, by omega⟩ => (Pm v).1 (Fin.last j) := by
+    refine (continuous_apply _).comp (continuous_subtypeVal.comp (T.symm.continuous.comp
+      (Continuous.subtype_mk (Continuous.finSnoc (A := fun _ => ℝ) hyc ?_) _)))
+    exact (hWF j hj).2.1.comp_continuous hyc hyW
+  have hcp : Continuous fun v : R ⟨j, by omega⟩ => (Pp v).1 (Fin.last j) := by
+    refine (continuous_apply _).comp (continuous_subtypeVal.comp (T.symm.continuous.comp
+      (Continuous.subtype_mk (Continuous.finSnoc (A := fun _ => ℝ) hyc ?_) _)))
+    exact (hWF j hj).2.2.comp_continuous hyc hyW
+  refine ⟨fun v hv => ?_, ?_, ?_⟩
+  · have := (key ⟨v, hv⟩).1
+    exact ⟨⟨_, fun t ht => (this ht).1⟩, ⟨_, fun t ht => (this ht).2⟩⟩
+  · rw [continuousOn_iff_continuous_domRestrict]
+    exact hcm.congr fun v => (key v).2.2.1.symm
+  · rw [continuousOn_iff_continuous_domRestrict]
+    exact hcp.congr fun v => (key v).2.2.2.symm
+
 /-! ### Shrinking a chart around its point to a corner point -/
 
 section Shrink
@@ -1240,6 +1454,75 @@ theorem _root_.FCT.Mesh.NMesh.CompactFramedConicalAt.exists_incrRadialChart {z :
 end Shrink
 
 end FramedCornerEmb
+
+section LowerEmb
+
+variable {W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+
+open MeshTower in
+/-- **Pushing a mesh along a framed homeomorphism keeps its entrance path truss**, for any meshes
+with entrance path trusses (the version of `exists_lowerEmb_of_stageSetoid` without openness). -/
+theorem exists_lowerEmb_of_stageSetoid' {M N : NMesh n} (hΦM : M.HasEntrBundles)
+    (hΦN : N.HasEntrBundles) (hM : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M.Mem k ((), v) ↔ v ∈ Z k)
+    (hN : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), N.Mem k ((), v) ↔ v ∈ W k)
+    (E : FramedHomeo Z W)
+    (hs : ∀ k : Fin (n + 1),
+      N.stageSetoid k (W k) = Setoid.congrEquiv (E.e k).toEquiv (M.stageSetoid k (Z k))) :
+    ∃ φ : (ETrsGen N hΦN).top →o
+        (ETrsGen M hΦM).top,
+      (ETrsGen N hΦN).toSnoc.IsLowerEmbOver
+        (ETrsGen M hΦM).toSnoc OrderHom.id φ ∧
+      ∀ w : W (Fin.last n), φ (cellOf N _ ((N.zHomeo hN).symm w)) =
+        cellOf M _ ((M.zHomeo hM).symm ((E.e _).symm w)) := by
+  have hZ := projClosed_of_mem hM
+  have hrel := rel_of_stageSetoid_eq E hM hN hs
+  let Φ := E.stageMap hM hN fun k z z' h ↦ by
+    rw [hrel]; simpa only [Homeomorph.symm_apply_apply] using h
+  let Φ' := (E.symm hZ).stageMap hN hM fun k w w' h ↦ (hrel k w w').1 h
+  have he₁ := NMesh.isEPC_etrsGenMap hΦM hΦN _ (isCoarsening_homOfStage Φ)
+  have he₂ := NMesh.isEPC_etrsGenMap hΦN hΦM _ (isCoarsening_homOfStage Φ')
+  have hp : ∀ p, (homOfStage Φ).topMap.toFun p = (N.zHomeo hN).symm (E.e _ (M.zHomeo hM p)) :=
+    fun p ↦ by
+      apply (N.zHomeo hN).injective
+      rw [Homeomorph.apply_symm_apply]
+      change N.supHomeo hN (N.topFlat _) = _
+      rw [topFlat_topMap_homOfStage]
+      rfl
+  have hq : ∀ q, (homOfStage Φ').topMap.toFun q =
+      (M.zHomeo hM).symm ((E.e _).symm (N.zHomeo hN q)) := fun q ↦ by
+    apply (M.zHomeo hM).injective
+    rw [Homeomorph.apply_symm_apply]
+    change M.supHomeo hM (M.topFlat _) = _
+    rw [topFlat_topMap_homOfStage]
+    rfl
+  have hcell : ∀ {m : NMesh n} (hm : m.HasEntrBundles) (x : (ETrsGen m hm).top),
+      ∃ p, x = cellOf m hm p := fun hm x ↦
+    ⟨(topIso _ hm x).rep, by
+      unfold cellOf
+      rw [FPos.of_rep, OrderIso.symm_apply_apply]⟩
+  set φ := (ETrsGen.map hΦN hΦM (homOfStage Φ')).top
+  set ψ := (ETrsGen.map hΦM hΦN (homOfStage Φ)).top
+  have hφ : ∀ q, φ (cellOf N hΦN q) = cellOf M hΦM ((M.zHomeo hM).symm ((E.e _).symm
+      (N.zHomeo hN q))) := fun q ↦ by
+    rw [← hq]
+    exact map_top_cellOf hΦN hΦM _ q
+  have hψ : ∀ p, ψ (cellOf M hΦM p) = cellOf N hΦN ((N.zHomeo hN).symm (E.e _
+      (M.zHomeo hM p))) := fun p ↦ by
+    rw [← hp]
+    exact map_top_cellOf hΦM hΦN _ p
+  refine ⟨φ, STower.IsCoarsening.isLowerEmbOver
+    (Tower.Hom.isEPCoarsening_toSnoc _ he₂.1 he₂.2).isCoarsening
+    (Tower.Hom.isEPCoarsening_toSnoc _ he₁.1 he₁.2).isCoarsening (fun x ↦ ?_) (fun y ↦ ?_),
+    fun w ↦ ?_⟩
+  · obtain ⟨q, rfl⟩ := hcell hΦN x
+    refine (congrArg ψ (hφ q)).trans ((hψ _).trans ?_)
+    simp only [Homeomorph.apply_symm_apply, Homeomorph.symm_apply_apply]
+  · obtain ⟨p, rfl⟩ := hcell hΦM y
+    refine (congrArg φ (hψ p)).trans ((hφ _).trans ?_)
+    simp only [Homeomorph.apply_symm_apply, Homeomorph.symm_apply_apply]
+  · rw [hφ, Homeomorph.apply_symm_apply]
+
+end LowerEmb
 
 end NMesh
 
