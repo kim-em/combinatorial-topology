@@ -4,6 +4,7 @@ public import FCT.Alexander.Ambient
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.StarMove
 public import FCT.Alexander.Prism
+public import FCT.Alexander.Ear
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -45,6 +46,10 @@ balls glued along a marked disk.
 * **An ear move** (step 5). The star move of the square from its centre to the midpoint of the
   diagonal between `(-1, 0)` and `(0, 1)` is supported in the open square and carries the two radii
   to the two halves of the diagonal (`ear_move`).
+* **A polygon with a reflex vertex** (step 5). The dart with vertex cycle `(0, 1)`, `(-2, 0)`,
+  `(0, 2)`, `(2, 0)` (reflex at `(0, 1)`) has a clean ear at `(-2, 0)`; cutting it off leaves a
+  triangle, so the dart is PL-standard and filled unconditionally (`dart_isPLStandard`,
+  `dart_exists_isPLBallFilling`), by the ear induction's two moves.
 -/
 
 public noncomputable section
@@ -566,5 +571,69 @@ theorem ear_move :
     image_segment_starMove cubeForm_earM_lt polyGauge_earC⟩
   rw [mem_ball_zero_iff, ← polyGauge_cubeForm x]
   exact hx
+
+/-! ### A polygon with a reflex vertex -/
+
+/-- The reflex vertex `(0, 1)` of the dart. -/
+def dartP : Fin 2 → ℝ := ![0, 1]
+
+/-- The left vertex `(-2, 0)` of the dart (its ear). -/
+def dartL : Fin 2 → ℝ := ![-2, 0]
+
+/-- The top vertex `(0, 2)` of the dart. -/
+def dartT : Fin 2 → ℝ := ![0, 2]
+
+/-- The right vertex `(2, 0)` of the dart. -/
+def dartR : Fin 2 → ℝ := ![2, 0]
+
+/-- The vertex cycle of the dart. -/
+def dart : List (Fin 2 → ℝ) := [dartP, dartL, dartT, dartR]
+
+/-- **The dart is PL-standard**: cut off the clean ear at `(-2, 0)` (the triangle lies in
+`x₀ ≤ 0`, which the two other edges meet only in their endpoints `(0, 2)`, `(0, 1)`), leaving the
+triangle `(0, 1)`, `(0, 2)`, `(2, 0)`. -/
+theorem dart_isPLStandard : IsPLStandard 2 (polygonSet dart) := by
+  rw [dart, polygonSet_cons_cons_cons]
+  refine IsPLStandard.of_ear ?_ (isSegmentUnion_pathSet _) ?_ ?_
+  · rw [LinearIndependent.pair_iff]
+    intro s t h
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    simp [dartP, dartL, dartT] at h0 h1
+    constructor <;> linarith
+  · have hhull : convexHull ℝ {dartP, dartL, dartT} ⊆ {x : Fin 2 → ℝ | x 0 ≤ 0} := by
+      refine convexHull_min ?_ fun x hx y hy a b ha hb hab => ?_
+      · rintro x (rfl | rfl | rfl) <;> simp [dartP, dartL, dartT]
+      · simp only [mem_ofPred_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hx hy ⊢
+        nlinarith
+    rintro x ⟨hx, hxh⟩
+    have hx0 : x 0 ≤ 0 := hhull hxh
+    simp only [List.cons_append, List.nil_append, pathSet_cons_cons, pathSet_singleton] at hx
+    rcases hx with ⟨s, t, hs, ht, hst, rfl⟩ | ⟨s, t, hs, ht, hst, rfl⟩ | rfl
+    · simp [dartT, dartR] at hx0
+      have ht0 : t = 0 := by linarith
+      subst ht0
+      rw [add_zero] at hst
+      subst hst
+      simp
+    · simp [dartR, dartP] at hx0
+      have hs0 : s = 0 := by linarith
+      subst hs0
+      rw [zero_add] at hst
+      subst hst
+      simp
+    · simp
+  · rw [← polygonSet_cons_cons, polygonSet_triple]
+    refine isPLStandard_triangle ?_
+    rw [LinearIndependent.pair_iff]
+    intro s t h
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    simp [dartP, dartT, dartR] at h0 h1
+    constructor <;> linarith
+
+/-- The dart is filled. -/
+theorem dart_exists_isPLBallFilling : ∃ B, IsPLBallFilling 2 (polygonSet dart) B :=
+  dart_isPLStandard.exists_isPLBallFilling
 
 end FCT.Geometry.AlexanderTests
