@@ -39,6 +39,7 @@ public import FCT.ManifoldDiagram.MixedBand
 public import FCT.ManifoldDiagram.CornerPull
 public import FCT.ManifoldDiagram.CornerFramed
 public import FCT.ManifoldDiagram.CornerMesh
+public import FCT.ManifoldDiagram.CornerCone
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -71,9 +72,15 @@ results and their exact scope:
   realization `𝕀^σ × M` of `𝕋^σ × ETrs M` for mixed meshes (`exists_isIso_etrsCornerMeshIter`),
   the chart `exists_framedHomeo_of_coarsening_cornerShift` (no openness assumed), and
   `compactFramedConicalAt_of_coarsening_cornerShift`: compact framed conicality from a coarsening
-  onto `𝕋^σ × U`, given a compact framed conical base model.  The comparison theorem itself is not
-  proved: star meshes of closed meshes (the input coarsening) and the instance of the base model
-  are missing.
+  onto `𝕋^σ × U`, given a compact framed conical base model.  The cone model (`CornerCone`):
+  the base model is `coneMesh U` (`compactFramedConicalAt_of_coarsening_cornerShift_cone`), and
+  `𝕀^σ` models corner trusses (`compactFramedConicalAt_of_coarsening_cornerUnit`), so an
+  endpoint-preserving coarsening of the labelled truss of a mesh onto any corner cone makes it
+  compact framed conical over the top label (`compactFramedConicalAt_of_coarsening_isCornerCone`).
+  Corner star charts (`NMesh.HasCornerStarChart`) give compact framed conicality
+  (`compactFramedConicalAt_of_hasCornerStarChart`).  The comparison theorem itself is not proved:
+  producing corner star charts from compact combinatorial conicality (star meshes of closed
+  meshes) and the converse direction are missing.
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
