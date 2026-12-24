@@ -20,6 +20,7 @@ public import FCT.Alexander.LocalSide
 public import FCT.Alexander.LocalCollar
 public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.CompressionSide
+public import FCT.Alexander.HeightInduction
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1206,5 +1207,37 @@ example : ∀ x ∈ interior upperCube, x ∉ lowerCube := fun x hx hxl => by
     rw [← lowerCube_inter_upperCube]
     exact ⟨hxl, interior_subset hx⟩
   exact upperCube_isPLBallFilling.notMem_interior (seam_subset_frontier h).2 hx
+
+/-- **The height induction on the tetrahedral sphere**: given the base case, the frontier of the
+tetrahedron bounds a PL ball (through `ballFilling_three_of_baseCase`, not the convex case). -/
+example (hB : AlexanderBaseCase) : ∃ B, IsPLBallFilling 3 (frontier tetra) B :=
+  ballFilling_three_of_baseCase hB tetra_exists_plHomeo
+
+/-- The cube boundary, through the height induction. -/
+example (hB : AlexanderBaseCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_baseCase hB ⟨PLHomeo.refl _⟩
+
+/-- A slab missing finitely many levels: two levels outside the height range of the cube boundary. -/
+example : ∃ a b : ℝ, (∀ x ∈ diskBoundary 3, a < x 0 ∧ x 0 < b) ∧
+    ∀ r ∈ ({-2, 2} : Finset ℝ), r ∉ Ioo a b := by
+  have hR : ∀ r ∈ ({-2, 2} : Finset ℝ),
+      diskBoundary 3 ∩ {x | (ContinuousLinearMap.proj 0 : (Fin 3 → ℝ) →L[ℝ] ℝ) x = r} = ∅ := by
+    intro r hr
+    refine eq_empty_iff_forall_notMem.2 fun x ⟨hx, hxr⟩ => ?_
+    have h0 : |x 0| ≤ 1 := by
+      have := norm_le_pi_norm x 0
+      rw [diskBoundary, mem_sphere_zero_iff_norm] at hx
+      rw [Real.norm_eq_abs] at this
+      linarith
+    simp only [ContinuousLinearMap.proj_apply, mem_ofPred_eq] at hxr
+    rw [hxr] at h0
+    rcases Finset.mem_insert.1 hr with rfl | hr
+    · norm_num at h0
+    · rw [Finset.mem_singleton] at hr
+      subst hr
+      norm_num at h0
+  exact exists_slab_of_inter_level_eq_empty (isCompact_diskBoundary 3)
+    (PLHomeo.refl _).isPreconnected_of_diskBoundary_three
+    (PLHomeo.refl _).nonempty_of_diskBoundary_three hR
 
 end FCT.Geometry.AlexanderTests
