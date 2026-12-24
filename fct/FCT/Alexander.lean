@@ -94,6 +94,10 @@ public import FCT.Alexander.FaceCrosscut
 public import FCT.Alexander.FaceCrosscutTests
 public import FCT.Alexander.FaceTrace
 public import FCT.Alexander.FaceTraceTests
+public import FCT.Alexander.WalledFace
+public import FCT.Alexander.WalledFaceTests
+public import FCT.Alexander.Necklace
+public import FCT.Alexander.NecklaceTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -633,6 +637,18 @@ So far:
   (`exists_openSegment_of_mem_rim`, `finite_slice_inter_rim`), so the slice polygons give the
   crosscuts of the faces (`exists_face_crosscuts_of_slice`,
   `IsPetalThinInput.eventually_face_crosscuts`). Tests in `FCT.Alexander.FaceTraceTests`.
+* `FCT.Alexander.WalledFace`: **the mixed caps and the walled level data at the faces of the flat
+  box**. No slice polygon at `ℓ p ± ρ` lies over the open square (`exists_notMem_ball_of_slice`:
+  it would be open and closed in the connected link, which has a point at the level of `p`,
+  `exists_mem_link_level`, `IsVertexLevelData.mem_closure_level_of_petal`); the regions of a face
+  on the `D₁` side are the mixed caps (`exists_mixed_caps`), and with the slice circles they are
+  walled level data of the excised sphere at both faces
+  (`IsPetalThinInput.eventually_face_levelData`). Tests in `FCT.Alexander.WalledFaceTests`.
+* `FCT.Alexander.Necklace`: **tools for the necklaces at the level of the vertex**. Pieces of the
+  box boundary near a point of the cut lie on opposite sides (`subset_and_subset_or_of_mem_rim`),
+  cyclic chains of arcs are simple polygons (`isSimplePolygon_flatMap_range`), and a petal outside
+  a small box is a path between its two crossing points (`IsSimplePolygon.eventually_box_arc`).
+  Tests in `FCT.Alexander.NecklaceTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
