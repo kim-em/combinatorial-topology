@@ -10,6 +10,7 @@ public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.Triangulation
+public import FCT.Alexander.Measure
 public import FCT.Alexander.Slice
 public import FCT.Alexander.Innermost
 
@@ -933,5 +934,32 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
           Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) := by
   have := exists_compression hKf (PLHomeo.ofEq hK) hℓ hoff (hK ▸ hne)
   rwa [hK] at this
+
+/-- Two distinct points have two components (`ncard_componentsIn_union`). -/
+example {a b : Fin 3 → ℝ} (hab : a ≠ b) : (componentsIn ({a} ∪ {b} : Set (Fin 3 → ℝ))).ncard = 2 := by
+  have hd : Disjoint ({a} : Set (Fin 3 → ℝ)) {b} := Set.disjoint_singleton.2 hab
+  rw [ncard_componentsIn_union isClosed_singleton isClosed_singleton hd, componentsIn,
+    componentsIn, Set.image_singleton, Set.image_singleton, Set.ncard_singleton,
+    Set.ncard_singleton]
+  rw [componentsIn_union isClosed_singleton isClosed_singleton hd, componentsIn, componentsIn,
+    Set.image_singleton, Set.image_singleton]
+  exact (Set.finite_singleton _).union (Set.finite_singleton _)
+
+/-- Compression of a triangulated cube boundary lowers the height measure (step 10): the two new
+spheres share out the slice components at the other levels, and the compression level carries
+at least one. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {R : Finset ℝ}
+    (hoff : ∀ r ∈ R, ∀ v ∈ K.vertices, ℓ v ≠ r) {r₀ : ℝ} (hr₀ : r₀ ∈ R)
+    (hne : (diskBoundary 3 ∩ {x | ℓ x = r₀}).Nonempty) :
+    ∃ (E : Set (Fin 3 → ℝ)) (D₁ D₂ : Set (Fin 3 → ℝ)),
+      Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+        Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) ∧
+          levelMeasure (D₁ ∪ E) ℓ (R.erase r₀) + levelMeasure (D₂ ∪ E) ℓ (R.erase r₀) <
+            levelMeasure (diskBoundary 3) ℓ R := by
+  obtain ⟨E, -, D₁, D₂, -, -, -, -, h₁, h₂, hsum, hle⟩ :=
+    exists_compression_measure hKf (PLHomeo.ofEq hK) hℓ hoff hr₀ (hK ▸ hne)
+  rw [hK] at hsum hle
+  exact ⟨E, D₁, D₂, h₁, h₂, by omega⟩
 
 end FCT.Geometry.AlexanderTests
