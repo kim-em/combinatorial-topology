@@ -5,6 +5,7 @@ public import FCT.Alexander.CapChart
 public import FCT.Alexander.CapLift
 public import FCT.Alexander.Cancellation
 public import FCT.Alexander.CircleArc
+public import FCT.Alexander.CollarPush
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
@@ -14,6 +15,7 @@ public import FCT.Alexander.Innermost
 public import FCT.Alexander.LocalCone
 public import FCT.Alexander.LocalLink
 public import FCT.Alexander.LocalSide
+public import FCT.Alexander.LocalCollar
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
@@ -225,6 +227,21 @@ So far:
   boundary in exactly two triangles; slices of such triangulations as disjoint simple polygons
   bounding planar disks; slice stability and the measure decrease of each compressed sphere; cancellation from a collar
   for two stacked boxes.
+
+* `FCT.Alexander.CollarPush`: **absorbing an external collar by fibrewise pushes** (collar plan,
+  step D, Connelly's push argument for Brown's collaring theorem). The fibrewise PL push between the
+  regions above two PL heights (`pushHomeo`), local product collars (`LocalCollar`), one push step
+  supported in a local collar (`LocalCollar.push`), the external chart of the attached ball
+  (`exists_lensChart`), and cancellation from a local collar over the whole disk
+  (`LocalCollar.exists_plHomeo`). This replaces the collar ball of `FCT.Alexander.Cancellation`:
+  pushes in different local charts compose without any compatibility.
+* `FCT.Alexander.LocalCollar`: **pyramid charts and small-disk cancellation**. The closure of the
+  difference of polyhedral sets is polyhedral (`IsPolyhedralSet.closure_sdiff`); a bi-PL automorphism
+  of `ℝ³` carries a small local ball onto the solid pyramid and the surface onto its lateral
+  surface (`eventually_isPyramidChart`); it gives local collars over compact polyhedral pieces of the
+  disk inside the ball (`IsPyramidChart.nonempty_localCollar`), and so small disks cancel
+  (`eventually_cancel`). Large disks (pushes over a grid of boxes, by a Lebesgue number) are not
+  done.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
