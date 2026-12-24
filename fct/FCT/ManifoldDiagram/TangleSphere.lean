@@ -17,9 +17,11 @@ The marked part of a standard sphere pair is a sphere, so every Wei tangle over 
 combinatorially transversal, and a normal one is an MD tangle truss.  This is one direction of
 the comparison of MD tangle trusses with Wei tangles; it needs no hypothesis on PL pairs, since
 Wei's flatness already gives standard sphere pairs.  The converse (MD tangle truss ⇒ Wei tangle)
-is not formalised.
+is `TangleFlat`, under an explicit standard PL pair hypothesis.
 
 * `FCT.Geometry.norm_planeIncl`: the inclusion of the first `s` coordinates keeps the sup norm.
+* `LSTower.nfMarkedLink`, `nfMarkedLinkIso`: the marked cells of the normal form of the local
+  brace other than the apex, read in the completion.
 * **`FCT.Geometry.StandardSpherePair.isPosetSphere`**: if the span of a set `S` of vertices is the
   marked part of a standard `(r, s)` sphere pair, `S` is an `(s - 1)`-sphere (MD Term. 3.1.17).
 * **`LSTower.IsTangle.isCombTransv`**: a fibrewise-open Wei `m`-tangle over a finite point is
@@ -112,32 +114,32 @@ universe u
 
 variable {B : PartOrd.{u}} [Finite B] [Subsingleton B] {n : ℕ}
 
-/-- **The marked cells of the normalised neighbourhood other than the apex** form an
-`(m - k - 1)`-sphere at every marked cell of a fibrewise-open Wei tangle, `k` the total
-transverse dimension. -/
-theorem IsTangle.isPosetSphere_nf {A : LSTower B n Bool} (hO : A.tower.IsFibOpen) {m : ℕ}
-    (h : A.IsTangle m) {x : A.top} (hx : A.label.obj x = true) :
-    IsPosetSphere {y : (A.localBraceOver x _ rfl).nf.tgt.top //
-        (A.localBraceOver x _ rfl).nf.tgt.label.obj y = true ∧ y ≠ A.nfApex x}
-      (m - totalDim (A.tdimSig x)) := by
-  classical
+omit [Finite B] [Subsingleton B] in
+/-- **The marked link of a cell, read in the completion**: the cells `incl y` of the completion
+of the normal form `N` of the local brace of `x` with `y` marked and `incl y` below the image of
+the apex.  Its span is the marked part of the normalised link pair (`NormalisedLinkTest`). -/
+noncomputable def nfMarkedLink (A : LSTower B n Bool) (x : A.top) :
+    Set (A.localBraceOver x _ rfl).nf.tgt.tower.completion.top :=
+  (A.localBraceOver x _ rfl).nf.tgt.tower.completion.incl ''
+      marked (A.localBraceOver x _ rfl).nf.tgt.label ∩
+    Iio ((A.localBraceOver x _ rfl).nf.tgt.tower.completion.incl (A.nfApex x))
+
+omit [Finite B] [Subsingleton B] in
+/-- **The marked cells of the normal form other than the apex are the marked link in the
+completion**: `y ↦ incl y` is an order isomorphism onto `nfMarkedLink A x`, with inverse the
+retraction of the completion. -/
+noncomputable def nfMarkedLinkIso (A : LSTower B n Bool) (x : A.top) :
+    {y : (A.localBraceOver x _ rfl).nf.tgt.top //
+        (A.localBraceOver x _ rfl).nf.tgt.label.obj y = true ∧ y ≠ A.nfApex x} ≃o
+      A.nfMarkedLink x := by
   set N := (A.localBraceOver x _ rfl).nf.tgt
   set t := A.nfApex x
   set c := N.tower.completion
-  have := c.tower.finite_top
-  let _ : Fintype c.top := Fintype.ofFinite _
-  have hlink := A.normalisedLinkTest_of_isTangle hO h (x := x) hx
-  set S : Set c.top := c.incl '' marked N.label ∩ Iio (c.incl t)
-  have hkm : totalDim (A.tdimSig x) ≤ m := h.1.2.2 x hx
-  have hmn : m < n := h.1.1
-  have hS : IsPosetSphere S (m - totalDim (A.tdimSig x)) :=
-    StandardSpherePair.isPosetSphere (by omega)
-      (fun _ hz => hz.trans inter_subset_right) hlink
   have ht : IsTop t := (A.localBraceOver x _ rfl).nf.map.isTop_map (t := A.apex x) fun e => e.2
-  -- the marked cells below the apex, read in the completion
-  have hmem : ∀ y : N.top, N.label.obj y = true → y ≠ t → c.incl y ∈ S := fun y hy hyt =>
-    ⟨⟨y, hy, rfl⟩, lt_of_le_of_ne (c.incl.monotone (ht y)) fun e => hyt (c.incl_injective e)⟩
-  let e : {y : N.top // N.label.obj y = true ∧ y ≠ t} ≃o S :=
+  have hmem : ∀ y : N.top, N.label.obj y = true → y ≠ t → c.incl y ∈ A.nfMarkedLink x :=
+    fun y hy hyt =>
+      ⟨⟨y, hy, rfl⟩, lt_of_le_of_ne (c.incl.monotone (ht y)) fun e => hyt (c.incl_injective e)⟩
+  exact
     { toFun := fun y => ⟨c.incl y.1, hmem y.1 y.2.1 y.2.2⟩
       invFun := fun z => ⟨c.retr z.1, by
         obtain ⟨⟨y, hy, hyz⟩, hlt⟩ := z.2
@@ -152,7 +154,26 @@ theorem IsTangle.isPosetSphere_nf {A : LSTower B n Bool} (hO : A.tower.IsFibOpen
         change c.incl (c.retr z.1) = z.1
         rw [← hyz, c.retr_incl]
       map_rel_iff' := fun {y y'} => c.incl_le_iff }
-  exact hS.congr e.symm
+
+/-- **The marked cells of the normalised neighbourhood other than the apex** form an
+`(m - k - 1)`-sphere at every marked cell of a fibrewise-open Wei tangle, `k` the total
+transverse dimension. -/
+theorem IsTangle.isPosetSphere_nf {A : LSTower B n Bool} (hO : A.tower.IsFibOpen) {m : ℕ}
+    (h : A.IsTangle m) {x : A.top} (hx : A.label.obj x = true) :
+    IsPosetSphere {y : (A.localBraceOver x _ rfl).nf.tgt.top //
+        (A.localBraceOver x _ rfl).nf.tgt.label.obj y = true ∧ y ≠ A.nfApex x}
+      (m - totalDim (A.tdimSig x)) := by
+  classical
+  set c := (A.localBraceOver x _ rfl).nf.tgt.tower.completion
+  have := c.tower.finite_top
+  let _ : Fintype c.top := Fintype.ofFinite _
+  have hlink := A.normalisedLinkTest_of_isTangle hO h (x := x) hx
+  have hkm : totalDim (A.tdimSig x) ≤ m := h.1.2.2 x hx
+  have hmn : m < n := h.1.1
+  have hS : IsPosetSphere (A.nfMarkedLink x) (m - totalDim (A.tdimSig x)) :=
+    StandardSpherePair.isPosetSphere (by omega)
+      (fun _ hz => hz.trans inter_subset_right) hlink
+  exact hS.congr (A.nfMarkedLinkIso x).symm
 
 /-- **Wei tangles are combinatorially transversal** (MD Defn. 3.1.18 with Notn. 3.1.20): every
 marked cell of a fibrewise-open Wei `m`-tangle over a finite point is combinatorially `m`-dim
