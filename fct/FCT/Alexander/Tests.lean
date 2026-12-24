@@ -17,6 +17,8 @@ public import FCT.Alexander.SliceStability
 public import FCT.Alexander.Cancellation
 public import FCT.Alexander.LocalCone
 public import FCT.Alexander.LocalSide
+public import FCT.Alexander.LocalCollar
+public import FCT.Alexander.DiskCancel
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -94,6 +96,11 @@ balls glued along a marked disk.
   trace of the cube boundary on every small cube about the corner is a PL circle and the boundary is
   the cone over it; the cube meets the small cube in a PL ball bounded by two PL disks meeting in
   the link.
+* **Pyramid charts and small-disk cancellation** (collar plan, step D, single chart). At the corner
+  of the cube there are pyramid charts of all small radii, and every PL disk of the cube boundary
+  close enough to the corner along which a ball is attached can be cancelled.
+* **Disk cancellation** (collar plan, step D, complete). A ball attached to the cube along any PL
+  disk of its boundary can be cancelled.
 -/
 
 public noncomputable section
@@ -1108,5 +1115,49 @@ example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), ∃ (D : Set (Fin 3 →
 example (l : List (Fin 3 → ℝ)) (hl : IsSimplePolygon l) :
     Nonempty (PLHomeo (polygonSet l) (diskBoundary 2)) :=
   hl.nonempty_plHomeo
+
+/-! ### Pyramid charts and small-disk cancellation at a corner of the cube (collar plan, step D) -/
+
+theorem corner_mem_closure_interior :
+    (![1, 1, 1] : Fin 3 → ℝ) ∈ closure (interior (closedDisk 3)) := by
+  rw [show closedDisk 3 = closedBall 0 1 from rfl, interior_closedBall _ one_ne_zero,
+    closure_ball _ one_ne_zero]
+  exact sphere_subset_closedBall corner_mem_diskBoundary
+
+/-- The cube has pyramid charts of all small radii at a corner. -/
+example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+    ∃ σ, IsPyramidChart (closedDisk 3) (diskBoundary 3) ![1, 1, 1] δ σ :=
+  eventually_isPyramidChart isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    corner_mem_diskBoundary corner_mem_closure_interior
+
+/-- A ball attached to the cube along a PL disk of the boundary close enough to a corner can be
+cancelled. -/
+example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), ∀ {W Δ S₂ : Set (Fin 3 → ℝ)}
+    (_ : PLHomeo Δ (closedDisk 2)), Δ ⊆ diskBoundary 3 → Δ ⊆ ball ![1, 1, 1] δ →
+      Nonempty (PLHomeo (closedDisk 3 ∪ W) (closedDisk 3)) → IsPLBallFilling 3 S₂ W → Δ ⊆ S₂ →
+        closedDisk 3 ∩ W ⊆ Δ → Nonempty (PLHomeo (closedDisk 3) (closedDisk 3)) :=
+  eventually_cancel isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    corner_mem_diskBoundary corner_mem_closure_interior
+
+/-- The closure of the cube minus a face slab is polyhedral. -/
+example : IsPolyhedralSet (closure (closedDisk 3 \ FCT.Geometry.prism (Icc 0 1) (closedDisk 2))) :=
+  isPolyhedralSet_closedDisk_three.closure_sdiff (isPolyhedralSet_prism_Icc_closedDisk 0 1)
+
+
+/-! ### Cancelling a ball attached to the cube along any PL disk (collar plan, step D) -/
+
+/-- A ball attached to the cube along any PL disk of its boundary can be cancelled. -/
+example {W Δ S₂ : Set (Fin 3 → ℝ)} (dΔ : PLHomeo Δ (closedDisk 2)) (hΔS : Δ ⊆ diskBoundary 3)
+    (hB : Nonempty (PLHomeo (closedDisk 3 ∪ W) (closedDisk 3))) (hW : IsPLBallFilling 3 S₂ W)
+    (hΔ₂ : Δ ⊆ S₂) (hMW : closedDisk 3 ∩ W ⊆ Δ) :
+    IsPLBallFilling 3 (diskBoundary 3) (closedDisk 3) := by
+  refine isPLBallFilling_of_attached isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    dΔ hΔS (fun x hx => ?_) hB hW hΔ₂ hMW
+  rw [show closedDisk 3 = closedBall 0 1 from rfl, interior_closedBall _ one_ne_zero,
+    closure_ball _ one_ne_zero]
+  exact sphere_subset_closedBall (hΔS hx)
 
 end FCT.Geometry.AlexanderTests

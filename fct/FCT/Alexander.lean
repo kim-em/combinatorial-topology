@@ -5,6 +5,8 @@ public import FCT.Alexander.CapChart
 public import FCT.Alexander.CapLift
 public import FCT.Alexander.Cancellation
 public import FCT.Alexander.CircleArc
+public import FCT.Alexander.CollarPush
+public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
@@ -14,6 +16,7 @@ public import FCT.Alexander.Innermost
 public import FCT.Alexander.LocalCone
 public import FCT.Alexander.LocalLink
 public import FCT.Alexander.LocalSide
+public import FCT.Alexander.LocalCollar
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
@@ -230,6 +233,25 @@ So far:
   bounding planar disks; slice stability and the measure decrease of each compressed sphere; cancellation from a collar
   for two stacked boxes.
 
+* `FCT.Alexander.CollarPush`: **absorbing an external collar by fibrewise pushes** (collar plan,
+  step D, Connelly's push argument for Brown's collaring theorem). The fibrewise PL push between the
+  regions above two PL heights (`fiberPushHomeo`), local product collars (`LocalCollar`), one push step
+  supported in a local collar (`LocalCollar.push`), the external chart of the attached ball
+  (`exists_lensChart`), and cancellation from a local collar over the whole disk
+  (`LocalCollar.exists_plHomeo`). This replaces the collar ball of `FCT.Alexander.Cancellation`:
+  pushes in different local charts compose without any compatibility.
+* `FCT.Alexander.LocalCollar`: **pyramid charts and small-disk cancellation**. The closure of the
+  difference of polyhedral sets is polyhedral (`IsPolyhedralSet.closure_sdiff`); a bi-PL automorphism
+  of `ℝ³` carries a small local ball onto the solid pyramid and the surface onto its lateral
+  surface (`eventually_isPyramidChart`); it gives local collars over compact polyhedral pieces of the
+  disk inside the ball (`IsPyramidChart.nonempty_localCollar`), and so small disks cancel
+  (`eventually_cancel`).
+* `FCT.Alexander.DiskCancel`: **cancelling a ball attached along a disk** (PL form of Hatcher's
+  Lemma 1.3; collar plan, step D, complete). Finitely many pushes, one per ball of a finite cover of
+  the chart square of the disk by balls inside pyramid charts, with PL bumps lowering the height of
+  the external collar (`exists_plHomeo_of_localCollars`); then `exists_plHomeo_of_attached` and
+  `isPLBallFilling_of_attached`: if `M ∪ W` is a PL ball and `W` is attached to the polyhedron `M`
+  along a PL disk of its frontier, `M` is a PL ball filling its frontier.
 * `FCT.Alexander.PolygonExtend`: values prescribed at the vertices of a simple polygon extend to a
   Lipschitz PL function on the whole space, affine along every edge
   (`IsSimplePolygon.exists_isPLOn_extend`).
