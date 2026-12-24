@@ -656,4 +656,41 @@ theorem IsPetalThinInput.exists_side (hℓ : ℓ ≠ 0) (hI : IsPetalThinInput K
 
 end Side
 
+/-! ### The collar step on a given side -/
+
+section CollarSide
+
+variable {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+  {p : Fin 3 → ℝ} {δ : ℝ}
+
+/-- **The collar of a flat cap on the side where the sphere leaves it** (part (b) of the cone push,
+a named Prop). In a relaxed thin piece with level data, let `E` be a cap in the level of `p`, and
+`ℓ' ∈ {ℓ, -ℓ}` such that near every point `q ≠ p` of `E` the points of `S` off `E` lie strictly
+above the level for `ℓ'` (`IsPetalThinInput.exists_side`). Then for every `ε > 0` there are a PL
+disk `E' ⊇ E` of `S` in `{ℓ' p ≤ ℓ' < ℓ' p + ε}` meeting the level only in `E`, and a polyhedral
+set `F ⊇ S \ E'` meeting `E` in at most `p`. -/
+def PetalCapCollarSideAt (K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ))
+    (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (p : Fin 3 → ℝ) (δ : ℝ) : Prop :=
+  ∀ H a b c d S 𝓔 (L P : Finset (List (Fin 3 → ℝ))), IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔 →
+    IsVertexLevelData S (levelCaps 𝓔 ℓ p) ℓ p L P →
+    ∀ E ∈ 𝓔, E ⊆ {x | ℓ x = ℓ p} → ∀ ℓ' : (Fin 3 → ℝ) →L[ℝ] ℝ, (ℓ' = ℓ ∨ ℓ' = -ℓ) →
+      (∀ q ∈ E, q ≠ p → ∀ᶠ x in 𝓝 q, x ∈ S → x ∉ E → ℓ' p < ℓ' x) → ∀ ε > 0,
+        ∃ E' F : Set (Fin 3 → ℝ), Nonempty (PLHomeo E' (closedDisk 2)) ∧ E ⊆ E' ∧ E' ⊆ S ∧
+          E' ∩ {x | ℓ' x = ℓ' p} ⊆ E ∧ E' ⊆ {x | ℓ' p ≤ ℓ' x ∧ ℓ' x < ℓ' p + ε} ∧
+          IsPolyhedralSet F ∧ S \ E' ⊆ F ∧ E ∩ F ⊆ {p}
+
+/-- The collar step on the side of the cap gives the collar step. -/
+theorem petalCapCollarAt_of_collarSideAt (hℓ : ℓ ≠ 0) (h : PetalCapCollarSideAt K₀ ℓ p δ) :
+    PetalCapCollarAt K₀ ℓ p δ := by
+  intro H a b c d S 𝓔 L P hI hD E hE hEl ε hε
+  obtain ⟨ℓ', hℓ', hside⟩ := hI.exists_side hℓ hD hE hEl
+  exact ⟨ℓ', hℓ', h H a b c d S 𝓔 L P hI hD E hE hEl ℓ' hℓ' hside ε hε⟩
+
+/-- **The push step from the collar step on the side of the cap.** -/
+theorem petalCapPushAt_of_collarSideAt (hℓ : ℓ ≠ 0) (h : PetalCapCollarSideAt K₀ ℓ p δ) :
+    PetalCapPushAt K₀ ℓ p δ :=
+  petalCapPushAt_of_collarAt hℓ (petalCapCollarAt_of_collarSideAt hℓ h)
+
+end CollarSide
+
 end FCT.Geometry
