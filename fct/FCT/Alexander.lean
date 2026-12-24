@@ -89,6 +89,8 @@ public import FCT.Alexander.BoxRunFill
 public import FCT.Alexander.BoxRunFillTests
 public import FCT.Alexander.RimPinch
 public import FCT.Alexander.RimPinchTests
+public import FCT.Alexander.BoxPinch
+public import FCT.Alexander.BoxPinchTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -623,6 +625,16 @@ So far:
   theorem from `StackPinchThinFilling` and the blocked saddle pieces
   (`ballFilling_three_of_stackPinch_blocked`, `ballFilling_three_of_stackPinch_flatMove_nested`).
   Tests: `FCT.Alexander.RimPinchTests`.
+* `FCT.Alexander.BoxPinch`: **the several-run box cut: gluing and the normal form**. Frontiers
+  of fillings are connected (`IsPLBallFilling.isPreconnected_frontier`); balls with disjoint
+  frontiers, each with a point outside the other ball, are disjoint
+  (`IsPLBallFilling.disjoint_of_disjoint_frontier`); several disjoint balls below a level glue onto
+  one ball above it (`IsPLBallFilling.biUnion_level`). Fillings of loops through a point meeting
+  only there leave a short gap segment at the point (`exists_gap_of_fillings`,
+  `exists_gap_segment`), and `StackPinchThinFilling` reduces to its normal form with steep edges
+  at the pinch and a gap along the positive `y₀`-axis (`StackPinchThinFillingNormal`,
+  `stackPinchThinFilling_of_normal`, `rimTouchFillingZero_of_stackPinchThinFillingNormal`).
+  Tests: `FCT.Alexander.BoxPinchTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
