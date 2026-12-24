@@ -1,6 +1,10 @@
 module
 
-public import FCT.Alexander.Filling
+public import FCT.Alexander.Ambient
+public import FCT.Alexander.PseudoRadial
+public import FCT.Alexander.StarMove
+public import FCT.Alexander.Prism
+public import FCT.Alexander.Ear
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -19,6 +23,33 @@ balls glued along a marked disk.
   removed (`frontier_box`): this is the boundary bookkeeping of the planar disk gluing step. The
   box, image of the cube under a linear stretch, is filled unconditionally by coordinate transport
   (`box_isPLBallFilling`), as are both cubes.
+* **Unconditional tetrahedron** (step 2). The simplex/cube comparison gives a chart of the
+  tetrahedral sphere (`tetra_exists_plHomeo`), so the tetrahedron fills its frontier with no
+  hypothesis (`tetra_isPLBallFilling'`), and the tetrahedral sphere satisfies the conclusion of
+  `BallFilling 3`.
+* **A triangle with a marked edge** (base case of step 5). The triangle `triangle` with vertices
+  `(-1, -1)`, `(1, -1)`, `(0, 1)` has a filling chart carrying its bottom edge exactly onto the
+  bottom face of the square (`triangle_marked_chart`), from the marked-face form of the
+  simplex/cube comparison.
+* **Gluing along the marked square** (steps 3–4). The cubes are prisms over the square
+  `closedDisk 2` and the seam is the level `0` (`lowerCube_eq_prism`, `upperCube_eq_prism`,
+  `seam_eq_prism`). For every bi-PL self-homeomorphism `h` of the square, the twisted chart
+  `h.prism` of the upper cube is adjusted along the seam to agree with the identity chart of the
+  lower cube, and the two charts paste to a bi-PL self-homeomorphism of the box which is the
+  identity on the lower cube (`exists_glued_chart`); when `h` preserves the boundary of the square,
+  the adjusted chart still carries the frontier of the upper cube onto itself
+  (`exists_adjusted_chart_frontier`).
+* **Ambient standardness.** The tetrahedron and the box are solid polytopes, so their frontiers
+  are PL-standard (`tetra_isPLStandard`, `box_isPLStandard`); the tetrahedral sphere is filled
+  inside the ball of radius `4` (`tetra_exists_filling_subset_ball`) and is a compact polyhedral
+  set (`isPolyhedralSet_frontier_tetra`).
+* **An ear move** (step 5). The star move of the square from its centre to the midpoint of the
+  diagonal between `(-1, 0)` and `(0, 1)` is supported in the open square and carries the two radii
+  to the two halves of the diagonal (`ear_move`).
+* **A polygon with a reflex vertex** (step 5). The dart with vertex cycle `(0, 1)`, `(-2, 0)`,
+  `(0, 2)`, `(2, 0)` (reflex at `(0, 1)`) has a clean ear at `(-2, 0)`; cutting it off leaves a
+  triangle, so the dart is PL-standard and filled unconditionally (`dart_isPLStandard`,
+  `dart_exists_isPLBallFilling`), by the ear induction's two moves.
 -/
 
 public noncomputable section
@@ -293,5 +324,316 @@ theorem lowerCube_isPLBallFilling : IsPLBallFilling 3 (frontier lowerCube) lower
 
 theorem upperCube_isPLBallFilling : IsPLBallFilling 3 (frontier upperCube) upperCube :=
   shift_isPLBallFilling 1
+
+/-! ### The tetrahedron, unconditionally -/
+
+theorem tetra_exists_plHomeo : Nonempty (PLHomeo (frontier tetra) (diskBoundary 3)) :=
+  ⟨(exists_plHomeo_frontier_diskBoundary (isBounded_closedBall.subset tetra_subset_closedBall)).choose⟩
+
+/-- The tetrahedron fills its frontier, with no chart hypothesis. -/
+theorem tetra_isPLBallFilling' : IsPLBallFilling 3 (frontier tetra) tetra :=
+  isPLBallFilling_setOf_forall_le_one (isBounded_closedBall.subset tetra_subset_closedBall)
+
+/-- The tetrahedral sphere satisfies the hypothesis and the conclusion of `BallFilling 3`. -/
+theorem tetra_ballFilling :
+    Nonempty (PLHomeo (frontier tetra) (diskBoundary 3)) ∧ ∃ B, IsPLBallFilling 3 (frontier tetra) B :=
+  ⟨tetra_exists_plHomeo, tetra, tetra_isPLBallFilling'⟩
+
+/-! ### The cubes as prisms over the square -/
+
+theorem mem_closedDisk_two (y : Fin 2 → ℝ) : y ∈ closedDisk 2 ↔ |y 0| ≤ 1 ∧ |y 1| ≤ 1 := by
+  simp [closedDisk, pi_norm_le_iff_of_nonneg, Fin.forall_fin_two, Real.norm_eq_abs]
+
+theorem mem_prism_closedDisk_two (I : Set ℝ) (x : Fin 3 → ℝ) :
+    x ∈ prism I (closedDisk 2) ↔ x 0 ∈ I ∧ |x 1| ≤ 1 ∧ |x 2| ≤ 1 := by
+  rw [mem_prism, mem_closedDisk_two]
+  rfl
+
+theorem upperCube_eq_prism : upperCube = prism (Icc 0 2) (closedDisk 2) := by
+  ext x
+  rw [upperCube, mem_shift_closedDisk, mem_prism_closedDisk_two, abs_le, mem_Icc]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, hb⟩; exact ⟨⟨by linarith, by linarith⟩, hb⟩
+  · rintro ⟨⟨h1, h2⟩, hb⟩; exact ⟨⟨by linarith, by linarith⟩, hb⟩
+
+theorem lowerCube_eq_prism : lowerCube = prism (Icc (-2) 0) (closedDisk 2) := by
+  ext x
+  rw [lowerCube, mem_shift_closedDisk, mem_prism_closedDisk_two, sub_neg_eq_add, abs_le, mem_Icc]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, hb⟩; exact ⟨⟨by linarith, by linarith⟩, hb⟩
+  · rintro ⟨⟨h1, h2⟩, hb⟩; exact ⟨⟨by linarith, by linarith⟩, hb⟩
+
+theorem seam_eq_prism : seam = prism {0} (closedDisk 2) := by
+  ext x
+  rw [mem_prism_closedDisk_two, mem_singleton_iff]
+  rfl
+
+theorem isPolyhedralSet_prism_Icc (a b : ℝ) : IsPolyhedralSet (prism (Icc a b) (closedDisk 2)) :=
+  ((isConvexPolyhedron_Icc a b).prism (isConvexPolyhedron_closedDisk 2)).isPolyhedralSet
+
+/-! ### Gluing a twisted chart along the seam -/
+
+/-- **Two charts glued along the marked square.** For every bi-PL self-homeomorphism `h` of the
+square, the twisted chart `h.prism` of the upper cube, adjusted on the seam (step 4), pastes with
+the identity chart of the lower cube (step 3) to a bi-PL self-homeomorphism of the box that is the
+identity on the lower cube. -/
+theorem exists_glued_chart (h : PLHomeo (closedDisk 2) (closedDisk 2)) :
+    ∃ Φ : PLHomeo (prism (Icc (-2) 0) (closedDisk 2) ∪ prism (Icc 0 2) (closedDisk 2))
+        (prism (Icc (-2) 0) (closedDisk 2) ∪ prism (Icc 0 2) (closedDisk 2)),
+      ∀ x (hx : x ∈ prism (Icc (-2) 0) (closedDisk 2)), (Φ.homeo ⟨x, Or.inl hx⟩ : Fin 3 → ℝ) = x := by
+  set L := prism (Icc (-2 : ℝ) 0) (closedDisk 2)
+  set U := prism (Icc (0 : ℝ) 2) (closedDisk 2)
+  set S := prism ({0} : Set ℝ) (closedDisk 2)
+  have hSL : S ⊆ L := fun x hx => ⟨by rw [mem_singleton_iff.1 hx.1]; norm_num, hx.2⟩
+  have hSU : S ⊆ U := fun x hx => ⟨by rw [mem_singleton_iff.1 hx.1]; norm_num, hx.2⟩
+  have hLU : ∀ x, x ∈ L → x ∈ U → x ∈ S := fun x hL hU =>
+    ⟨mem_singleton_iff.2 (le_antisymm hL.1.2 hU.1.1), hL.2⟩
+  let χ₁ : PLHomeo L L := PLHomeo.refl L
+  let χ₂ : PLHomeo U U := h.prism (Icc 0 2)
+  have hD₁ : ∀ x : L, (χ₁.homeo x : Fin 3 → ℝ) ∈ S ↔ (x : Fin 3 → ℝ) ∈ S := fun _ => Iff.rfl
+  have hD₂ : ∀ x : U, (χ₂.homeo x : Fin 3 → ℝ) ∈ S ↔ (x : Fin 3 → ℝ) ∈ S :=
+    h.prism_mem_prism_iff (Icc 0 2) (fun y => iff_of_true (h.homeo y).2 y.2) {0}
+  let χ₂' := χ₁.adjust χ₂ hD₁ hD₂ hSL hSU (by norm_num) (by norm_num)
+  refine ⟨χ₁.glue χ₂' (isPolyhedralSet_prism_Icc _ _) (isPolyhedralSet_prism_Icc _ _)
+    (isPolyhedralSet_prism_Icc _ _) (isPolyhedralSet_prism_Icc _ _) (fun x h₁ h₂ => ?_)
+    (fun y h₁ h₂ => hSU (hLU y h₁ h₂)), fun x hx => PLHomeo.glue_apply_left _ _ hx⟩
+  exact (χ₁.adjust_apply_of_mem χ₂ x h₁ h₂ (hLU x h₁ h₂)).symm
+
+/-- **The adjusted chart keeps the boundary.** For a bi-PL self-homeomorphism `h` of the square
+preserving its boundary, the twisted chart `h.prism` of the upper cube, adjusted on the seam to
+agree with the identity chart of the lower cube, still carries the frontier of the upper cube
+exactly onto itself. -/
+theorem exists_adjusted_chart_frontier (h : PLHomeo (closedDisk 2) (closedDisk 2))
+    (hfr : ∀ y, (h.homeo y : Fin 2 → ℝ) ∈ frontier (closedDisk 2) ↔
+      (y : Fin 2 → ℝ) ∈ frontier (closedDisk 2)) :
+    ∃ χ : PLHomeo (prism (Icc 0 2) (closedDisk 2)) (prism (Icc 0 2) (closedDisk 2)),
+      (∀ x (hx : x ∈ prism (Icc 0 2) (closedDisk 2)), x 0 = 0 → (χ.homeo ⟨x, hx⟩ : Fin 3 → ℝ) = x) ∧
+      ∀ x, (χ.homeo x : Fin 3 → ℝ) ∈ frontier (prism (Icc 0 2) (closedDisk 2)) ↔
+        (x : Fin 3 → ℝ) ∈ frontier (prism (Icc 0 2) (closedDisk 2)) := by
+  set L := prism (Icc (-2 : ℝ) 0) (closedDisk 2)
+  set U := prism (Icc (0 : ℝ) 2) (closedDisk 2)
+  set S := prism ({0} : Set ℝ) (closedDisk 2)
+  have hSL : S ⊆ L := fun x hx => ⟨by rw [mem_singleton_iff.1 hx.1]; norm_num, hx.2⟩
+  have hSU : S ⊆ U := fun x hx => ⟨by rw [mem_singleton_iff.1 hx.1]; norm_num, hx.2⟩
+  let χ₁ : PLHomeo L L := PLHomeo.refl L
+  let χ₂ : PLHomeo U U := h.prism (Icc 0 2)
+  have hD₁ : ∀ x : L, (χ₁.homeo x : Fin 3 → ℝ) ∈ S ↔ (x : Fin 3 → ℝ) ∈ S := fun _ => Iff.rfl
+  have hD₂ : ∀ x : U, (χ₂.homeo x : Fin 3 → ℝ) ∈ S ↔ (x : Fin 3 → ℝ) ∈ S :=
+    h.prism_mem_prism_iff (Icc 0 2) (fun y => iff_of_true (h.homeo y).2 y.2) {0}
+  have hcl : IsClosed (closedDisk 2) := isClosed_closedBall
+  refine ⟨χ₁.adjust χ₂ hD₁ hD₂ hSL hSU (by norm_num) (by norm_num), fun x hx h0 => ?_,
+    fun x => ?_⟩
+  · have hxS : x ∈ S := ⟨mem_singleton_iff.2 h0, hx.2⟩
+    exact χ₁.adjust_apply_of_mem χ₂ x (hSL hxS) hx hxS
+  · rw [χ₁.adjust_mem_frontier_iff χ₂ isClosed_Icc hcl (E := prism {0} (frontier (closedDisk 2)))
+      (fun _ => Iff.rfl) (h.prism_mem_prism_iff (Icc 0 2) hfr {0}) x]
+    exact h.prism_mem_frontier_iff isClosed_Icc hcl hcl hfr x
+
+/-! ### Ambient standardness -/
+
+theorem isSolidPolytope_tetra : IsSolidPolytope tetra :=
+  isSolidPolytope_setOf_forall_le_one (isBounded_closedBall.subset tetra_subset_closedBall)
+
+/-- The tetrahedral sphere is PL-standard. -/
+theorem tetra_isPLStandard : IsPLStandard 3 (frontier tetra) :=
+  isSolidPolytope_tetra.isPLStandard_frontier
+
+/-- The box sphere is PL-standard: the box is an affine image of the cube. -/
+theorem box_isPLStandard : IsPLStandard 3 (frontier box) :=
+  ((isSolidPolytope_closedDisk 3).image stretch).isPLStandard_frontier
+
+/-- The tetrahedral sphere is filled inside the ball of radius `4`. -/
+theorem tetra_exists_filling_subset_ball :
+    ∃ B ⊆ ball (0 : Fin 3 → ℝ) 4, IsPLBallFilling 3 (frontier tetra) B :=
+  tetra_isPLStandard.exists_isPLBallFilling_subset isOpen_ball (convex_ball 0 4)
+    ((isPLConvexBody_tetra.frontier_subset.trans tetra_subset_closedBall).trans
+      (closedBall_subset_ball (by norm_num)))
+
+/-- The tetrahedral sphere is a compact polyhedral set, from its chart onto the cube boundary. -/
+theorem isPolyhedralSet_frontier_tetra :
+    IsPolyhedralSet (frontier tetra) ∧ IsCompact (frontier tetra) :=
+  tetra_exists_plHomeo.some.isPolyhedralSet_of_diskBoundary
+
+/-! ### A triangle with a marked edge -/
+
+/-- The coordinate forms of the plane. -/
+def pr2 (i : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj i
+
+/-- The three edge forms of the triangle. -/
+def triForm : Fin 3 → (Fin 2 → ℝ) →L[ℝ] ℝ := ![-pr2 1, 2 • pr2 0 + pr2 1, -(2 • pr2 0) + pr2 1]
+
+/-- The triangle with vertices `(-1, -1)`, `(1, -1)`, `(0, 1)`. -/
+def triangle : Set (Fin 2 → ℝ) := {x | ∀ j, triForm j x ≤ 1}
+
+/-- Its bottom edge. -/
+def bottomEdge : Set (Fin 2 → ℝ) := {x | x 1 = -1 ∧ |x 0| ≤ 1}
+
+theorem triForm_apply (x : Fin 2 → ℝ) :
+    triForm 0 x = -x 1 ∧ triForm 1 x = 2 * x 0 + x 1 ∧ triForm 2 x = -(2 * x 0) + x 1 := by
+  refine ⟨?_, ?_, ?_⟩ <;> simp [triForm, pr2]
+
+theorem polyGauge_triForm_le_iff (x : Fin 2 → ℝ) (r : ℝ) :
+    polyGauge triForm x ≤ r ↔ 0 ≤ r ∧ -x 1 ≤ r ∧ 2 * x 0 + x 1 ≤ r ∧ -(2 * x 0) + x 1 ≤ r := by
+  obtain ⟨h0, h1, h2⟩ := triForm_apply x
+  rw [polyGauge_le_iff, Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_one]
+  simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two, h0, h1, h2]
+
+theorem triangle_subset_closedDisk : triangle ⊆ closedDisk 2 := by
+  intro x hx
+  have h := fun j => hx j
+  obtain ⟨h0, h1, h2⟩ := triForm_apply x
+  have a := h 0; have b := h 1; have c := h 2
+  rw [h0] at a; rw [h1] at b; rw [h2] at c
+  rw [mem_closedDisk_two, abs_le, abs_le]
+  exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+
+theorem isBounded_triangle : Bornology.IsBounded triangle :=
+  isBounded_closedBall.subset triangle_subset_closedDisk
+
+/-- The part of the frontier of the triangle in the cone over the bottom face of the square is
+the bottom edge. -/
+theorem frontier_triangle_inter_gaugeRegion :
+    frontier triangle ∩ gaugeRegion (cubeForm 2) (1, false) = bottomEdge := by
+  ext x
+  rw [triangle, frontier_setOf_forall_le_one isBounded_triangle, mem_inter_iff, mem_ofPred_eq]
+  have hreg : x ∈ gaugeRegion (cubeForm 2) (1, false) ↔ 0 ≤ -x 1 ∧ |x 0| ≤ -x 1 ∧ |x 1| ≤ -x 1 := by
+    simp only [gaugeRegion, mem_ofPred_eq, Prod.forall, Fin.forall_fin_two, Bool.forall_bool,
+      cubeForm_apply, Bool.false_eq_true, ↓reduceIte]
+    constructor
+    · rintro ⟨h, ⟨a, b⟩, c, d⟩
+      exact ⟨h, abs_le.2 ⟨by linarith, b⟩, abs_le.2 ⟨by linarith, d⟩⟩
+    · rintro ⟨h, a, b⟩
+      rw [abs_le] at a b
+      exact ⟨h, ⟨by linarith, a.2⟩, by linarith, b.2⟩
+  rw [hreg]
+  have hge := le_polyGauge triForm x 0
+  obtain ⟨h0, -, -⟩ := triForm_apply x
+  rw [h0] at hge
+  constructor
+  · rintro ⟨h1, h2, h3, -⟩
+    rw [abs_le] at h3
+    have : polyGauge triForm x ≤ -x 1 := by
+      rw [polyGauge_triForm_le_iff]
+      refine ⟨h2, le_rfl, ?_, ?_⟩ <;> linarith [h3.1, h3.2]
+    exact ⟨by linarith, by rw [abs_le]; constructor <;> linarith [h3.1, h3.2]⟩
+  · rintro ⟨h1, h2⟩
+    have hle : polyGauge triForm x ≤ 1 := by
+      rw [polyGauge_triForm_le_iff, h1]
+      rw [abs_le] at h2
+      exact ⟨zero_le_one, by norm_num, by linarith, by linarith⟩
+    refine ⟨le_antisymm hle (by rw [h1] at hge; linarith), by rw [h1]; norm_num, by
+      rw [h1]; norm_num; exact h2, by rw [h1]; norm_num⟩
+
+/-- **The triangle with its marked bottom edge.** A filling chart of the triangle carries the bottom
+edge exactly onto the bottom face of the square. -/
+theorem triangle_marked_chart :
+    ∃ Φ : PLHomeo triangle (closedDisk 2),
+      (∀ x, (Φ.homeo x : Fin 2 → ℝ) ∈ diskBoundary 2 ↔ (x : Fin 2 → ℝ) ∈ frontier triangle) ∧
+      ∀ x, (Φ.homeo x : Fin 2 → ℝ) ∈ cubeFace 2 (1, false) ↔ (x : Fin 2 → ℝ) ∈ bottomEdge := by
+  obtain ⟨Φ, h1, h2⟩ := exists_plHomeo_closedDisk_cubeFace isBounded_triangle
+  refine ⟨Φ, h1, fun x => ?_⟩
+  exact (h2 x (1, false)).trans (Set.ext_iff.1 frontier_triangle_inter_gaugeRegion x)
+
+/-! ### An ear move in the square -/
+
+/-- Two frontier points of the square and the midpoint of the diagonal between them. -/
+def earA : Fin 2 → ℝ := ![-1, 0]
+
+def earC : Fin 2 → ℝ := ![0, 1]
+
+def earM : Fin 2 → ℝ := ![-1 / 2, 1 / 2]
+
+theorem earM_eq_midpoint : earM = (1 / 2 : ℝ) • (earA + earC) := by
+  ext i; fin_cases i <;> norm_num [earM, earA, earC]
+
+theorem cubeForm_earM_lt (k : Fin 2 × Bool) : cubeForm 2 k earM < 1 := by
+  obtain ⟨i, b⟩ := k
+  fin_cases i <;> cases b <;> simp [cubeForm_apply, earM] <;> norm_num
+
+theorem polyGauge_earA : polyGauge (cubeForm 2) earA = 1 :=
+  le_antisymm ((polyGauge_le_iff _ _ _).2 ⟨zero_le_one, by
+    rintro ⟨i, b⟩; fin_cases i <;> cases b <;> simp [cubeForm_apply, earA]⟩)
+    (by simpa [cubeForm_apply, earA] using le_polyGauge (cubeForm 2) earA (0, false))
+
+theorem polyGauge_earC : polyGauge (cubeForm 2) earC = 1 :=
+  le_antisymm ((polyGauge_le_iff _ _ _).2 ⟨zero_le_one, by
+    rintro ⟨i, b⟩; fin_cases i <;> cases b <;> simp [cubeForm_apply, earC]⟩)
+    (by simpa [cubeForm_apply, earC] using le_polyGauge (cubeForm 2) earC (1, true))
+
+/-- **An ear move.** The star move of the square from its centre to the midpoint `earM` of the
+diagonal `[earA, earC]` is supported in the open square and carries the two radii `[0, earA]`,
+`[0, earC]` onto the two halves `[earM, earA]`, `[earM, earC]` of the diagonal. -/
+theorem ear_move :
+    ∃ g : PLAuto (Fin 2 → ℝ), g.IsSupportedIn (ball 0 1) ∧
+      g '' segment ℝ 0 earA = segment ℝ earM earA ∧ g '' segment ℝ 0 earC = segment ℝ earM earC := by
+  refine ⟨starMove cubeForm_earM_lt, (starMove_isSupportedIn cubeForm_earM_lt).mono fun x hx => ?_,
+    image_segment_starMove cubeForm_earM_lt polyGauge_earA,
+    image_segment_starMove cubeForm_earM_lt polyGauge_earC⟩
+  rw [mem_ball_zero_iff, ← polyGauge_cubeForm x]
+  exact hx
+
+/-! ### A polygon with a reflex vertex -/
+
+/-- The reflex vertex `(0, 1)` of the dart. -/
+def dartP : Fin 2 → ℝ := ![0, 1]
+
+/-- The left vertex `(-2, 0)` of the dart (its ear). -/
+def dartL : Fin 2 → ℝ := ![-2, 0]
+
+/-- The top vertex `(0, 2)` of the dart. -/
+def dartT : Fin 2 → ℝ := ![0, 2]
+
+/-- The right vertex `(2, 0)` of the dart. -/
+def dartR : Fin 2 → ℝ := ![2, 0]
+
+/-- The vertex cycle of the dart. -/
+def dart : List (Fin 2 → ℝ) := [dartP, dartL, dartT, dartR]
+
+/-- **The dart is PL-standard**: cut off the clean ear at `(-2, 0)` (the triangle lies in
+`x₀ ≤ 0`, which the two other edges meet only in their endpoints `(0, 2)`, `(0, 1)`), leaving the
+triangle `(0, 1)`, `(0, 2)`, `(2, 0)`. -/
+theorem dart_isPLStandard : IsPLStandard 2 (polygonSet dart) := by
+  rw [dart, polygonSet_cons_cons_cons]
+  refine IsPLStandard.of_ear ?_ (isSegmentUnion_pathSet _) ?_ ?_
+  · rw [LinearIndependent.pair_iff]
+    intro s t h
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    simp [dartP, dartL, dartT] at h0 h1
+    constructor <;> linarith
+  · have hhull : convexHull ℝ {dartP, dartL, dartT} ⊆ {x : Fin 2 → ℝ | x 0 ≤ 0} := by
+      refine convexHull_min ?_ fun x hx y hy a b ha hb hab => ?_
+      · rintro x (rfl | rfl | rfl) <;> simp [dartP, dartL, dartT]
+      · simp only [mem_ofPred_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hx hy ⊢
+        nlinarith
+    rintro x ⟨hx, hxh⟩
+    have hx0 : x 0 ≤ 0 := hhull hxh
+    simp only [List.cons_append, List.nil_append, pathSet_cons_cons, pathSet_singleton] at hx
+    rcases hx with ⟨s, t, hs, ht, hst, rfl⟩ | ⟨s, t, hs, ht, hst, rfl⟩ | rfl
+    · simp [dartT, dartR] at hx0
+      have ht0 : t = 0 := by linarith
+      subst ht0
+      rw [add_zero] at hst
+      subst hst
+      simp
+    · simp [dartR, dartP] at hx0
+      have hs0 : s = 0 := by linarith
+      subst hs0
+      rw [zero_add] at hst
+      subst hst
+      simp
+    · simp
+  · rw [← polygonSet_cons_cons, polygonSet_triple]
+    refine isPLStandard_triangle ?_
+    rw [LinearIndependent.pair_iff]
+    intro s t h
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    simp [dartP, dartT, dartR] at h0 h1
+    constructor <;> linarith
+
+/-- The dart is filled. -/
+theorem dart_exists_isPLBallFilling : ∃ B, IsPLBallFilling 2 (polygonSet dart) B :=
+  dart_isPLStandard.exists_isPLBallFilling
 
 end FCT.Geometry.AlexanderTests

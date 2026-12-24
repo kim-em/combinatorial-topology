@@ -1,7 +1,14 @@
 module
 
+public import FCT.Alexander.Ambient
 public import FCT.Alexander.ConeExtension
+public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
+public import FCT.Alexander.Pasting
+public import FCT.Alexander.Prism
+public import FCT.Alexander.PseudoRadial
+public import FCT.Alexander.Segment
+public import FCT.Alexander.StarMove
 public import FCT.Alexander.Tests
 
 /-!
@@ -15,14 +22,53 @@ consumers of the surface replacement theorem (W2.4) take it as a hypothesis.
 
 So far:
 
+* `FCT.Alexander.Ambient`: the ambient invariant of the induction. Ambient bi-PL automorphisms
+  (`PLAuto`) with support (`PLAuto.IsSupportedIn`), solid polytopes (`IsSolidPolytope`, filled
+  unconditionally), PL-standard sets (`IsPLStandard`: carried onto a solid polytope frontier by
+  an automorphism supported in any convex open neighbourhood), which have PL ball fillings, also
+  inside every convex open neighbourhood (`IsPLStandard.exists_isPLBallFilling_subset`); PL
+  spheres are compact polyhedral sets (`PLHomeo.isPolyhedralSet_of_diskBoundary`).
 * `FCT.Alexander.ConeExtension`: PL convex bodies (compact convex neighbourhoods of the origin
   with PL gauge, for instance bounded polyhedra and the cube) and the radial extension of bi-PL
   maps of their frontiers to bi-PL homeomorphisms of the bodies carrying frontier onto frontier.
 * `FCT.Alexander.Filling`: the native statement (`IsPLBallFilling`, `BallFilling`), the convex
   case (`IsPLConvexBody.isPLBallFilling`) and coordinate transport by affine automorphisms
   (`IsPLBallFilling.image`).
-* `FCT.Alexander.Tests`: a tetrahedron, and two cubes glued along a square with the frontier of
-  the glued box computed (`frontier_box`).
+* `FCT.Alexander.Pasting`: polyhedral sets (finite unions of convex polyhedra), pasting of PL
+  maps on two polyhedral sets (`IsPLOn.union`, `isPLOn_piecewise`), bi-PL homeomorphisms from
+  ambient formulas (`PLHomeo.ofIsPLOn`) and gluing of two bi-PL homeomorphisms agreeing on the
+  overlap (`PLHomeo.glue`); PL images of compact polyhedral sets are polyhedral
+  (`IsPolyhedralSet.image_of_isPLOn`).
+* `FCT.Alexander.PseudoRadial`: pseudo-radial projection between the frontiers of two bounded
+  polyhedra (`exists_plHomeo_frontier_setOf_forall_le_one`), keeping the cones over the faces of
+  the second; hence the simplex/cube comparison (`exists_plHomeo_frontier_diskBoundary`) and the
+  unconditional filling of bounded polyhedra (`isPLBallFilling_setOf_forall_le_one`), with charts
+  marking the faces of the cube (`exists_plHomeo_closedDisk_cubeFace`).
+* `FCT.Alexander.Prism`: prisms `I × X`, the prism extension of a bi-PL homeomorphism of `X`
+  (`PLHomeo.prism`, frontier-preserving), and the adjustment of one of two charts carrying a set
+  onto a level so that they agree there (`PLHomeo.levelDiscrepancy`, `PLHomeo.adjust`), keeping
+  the frontier when both charts carry the same set onto the boundary of the level
+  (`PLHomeo.adjust_mem_frontier_iff`).
+* `FCT.Alexander.StarMove`: the star move of a polytope from its centre to an interior point
+  (`starMove`, `starMoveAt`), an ambient bi-PL automorphism supported in the open polytope that
+  straightens the radii to a frontier point (`image_segment_starMove`): the ear move of the planar
+  step.
+* `FCT.Alexander.Segment`: splitting a segment at a point, `[x, y] ∪ [y, z] = [x, z]`
+  (`segment_union_segment_of_mem`, Mathlib-only).
+* `FCT.Alexander.Ear`: the ear step of the planar step in ambient form. Polygons
+  (`pathSet`, `polygonSet`, finite unions of segments), the small quadrilateral around an ear
+  inside any convex neighbourhood missing the other edges, the ear step
+  (`IsPLStandard.of_ear`: `K ∪ [a, c]` PL-standard ⇒ `K ∪ [a, b] ∪ [b, c]` PL-standard when the
+  triangle `abc` meets `K` only in `a`, `c`), PL-standard triangles (`isPLStandard_triangle`)
+  and the ear induction (`HasCleanEars.isPLStandard`), with the existence of ears (Meisters) as
+  the hypothesis.
+* `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
+  and two cubes glued along a
+  square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
+  cube adjusted and pasted with the identity chart of the other (`exists_glued_chart`), keeping
+  the frontier (`exists_adjusted_chart_frontier`); the tetrahedral and box spheres are PL-standard; an ear move in the square
+  (`ear_move`); a dart with a reflex vertex, PL-standard by one ear step and a triangle
+  (`dart_isPLStandard`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
