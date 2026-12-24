@@ -83,7 +83,7 @@ end Edges
 variable {m : ℕ}
 
 /-- The sup-norm ball of radius `R` is a convex polyhedron. -/
-theorem isConvexPolyhedron_closedBall {R : ℝ} (hR : 0 ≤ R) :
+theorem isConvexPolyhedron_closedBall_zero {R : ℝ} (hR : 0 ≤ R) :
     TauCeti.IsConvexPolyhedron (Metric.closedBall (0 : Fin m → ℝ) R) := by
   convert TauCeti.isConvexPolyhedron_setOf_forall (fun k =>
     (cubeForm m k).toContinuousAffineMap - ContinuousAffineMap.const ℝ (Fin m → ℝ) R) using 1
@@ -149,7 +149,7 @@ theorem IsSimplePolygon.exists_isPLOn_extend {l : List (Fin m → ℝ)} (h : IsS
   set Q := Metric.closedBall (0 : Fin m → ℝ) R with hQ
   have hQc : IsCompact Q := isCompact_closedBall 0 R
   obtain ⟨K₀, hK₀f, hK₀Q⟩ := IsPolyhedralSet.exists_simplicialComplex
-    (isConvexPolyhedron_closedBall hR0.le).isPolyhedralSet hQc
+    (isConvexPolyhedron_closedBall_zero hR0.le).isPolyhedralSet hQc
   -- subdivide along the edges
   let J := {e // e ∈ cycleEdges l}
   have : Finite J := (cycleEdges l).finite_toSet.to_subtype
