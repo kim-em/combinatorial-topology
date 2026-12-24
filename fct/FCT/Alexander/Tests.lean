@@ -30,6 +30,7 @@ public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimCap
+public import FCT.Alexander.RimDisk
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1550,5 +1551,29 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     (hyl : y 0 = p 0) (hyp : y ≠ p) : petalCount K.space ∅ heightZero p ≠ 0 :=
   petalCount_ne_zero_of_inter_eq hKf hKS hpK (ℓ := heightZero) hoff isOpen_univ (mem_univ p)
     (fun _ hx => hx.1) (fun _ hx => hx.1) (empty_disjoint _) hσ hpσ hy hyl hyp
+
+
+/-! ### Session 24b: the bottom of a rim stack lies in the level cap -/
+
+/-- The rim-cap case from the rim-disk case. -/
+example (h : RimDiskFillingZero) : RimCapFillingZero := rimCapFillingZero_of_rimDiskFilling h
+
+/-- The cube boundary from the rim-disk reduction on the relaxed line. -/
+example (h : AlexanderSaddleRimDiskReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRimDiskReduction h ⟨PLHomeo.refl _⟩
+
+/-- **A horizontal disk of the cube boundary is not flat in a segment**: the open piece of the
+plane `{x₀ = 1}` near the centre of the top face is not a segment. -/
+example (x y : Fin 3 → ℝ) :
+    ¬ ball (![1, 0, 0] : Fin 3 → ℝ) (1 / 2) ∩ {w | w 0 = 1} ⊆ segment ℝ x y :=
+  not_ball_inter_level_subset_segment (by norm_num) (by simp)
+
+/-- **Lower pages**: a convex set inside the cube boundary lies in a closed subset of it that is
+locally planar, or misses it, when the two agree near the set (here, the whole sphere). -/
+example {L : Set (Fin 3 → ℝ)} (hL : IsPreconnected L) (hLS : L ⊆ diskBoundary 3) :
+    L ⊆ diskBoundary 3 ∨ Disjoint L (diskBoundary 3) :=
+  subset_or_disjoint_of_isPreconnected isLocallyPlanar_diskBoundary_three
+    isLocallyPlanar_diskBoundary_three isClosed_sphere isOpen_univ (fun _ hx => hx.1) hL hLS
+    (subset_univ _)
 
 end FCT.Geometry.AlexanderTests

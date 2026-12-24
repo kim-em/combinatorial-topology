@@ -62,6 +62,7 @@ public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimCap
+public import FCT.Alexander.RimDisk
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -441,6 +442,16 @@ So far:
   follows from the rim-cap case (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`),
   and Alexander's theorem from it on the relaxed line (`AlexanderSaddleRimCapReduction`,
   `ballFilling_three_of_saddleRimCapReduction`).
+* `FCT.Alexander.RimDisk`: **the bottom of a rim stack lies in the level cap**. The lower page of
+  each triangle of the stack (its part in a thin slab below the level of `p`) lies in `S` or
+  misses it (invariance of domain). A full page next to `p` would make an open segment of the
+  bottom polygon a petal, since a planar disk of `S` cannot lie in the line where `S` meets the
+  level near a point of the page (`false_of_subset_segment`); so walking along the cycle every
+  page is missed and every segment lies in the cap through `p`
+  (`IsRimStack.stackLevel_subset_levelCap`). So the rim-cap case follows from the rim-disk case
+  (`RimDiskFillingZero`, `rimCapFillingZero_of_rimDiskFilling`), and Alexander's theorem from it
+  on the relaxed line (`AlexanderSaddleRimDiskReduction`,
+  `ballFilling_three_of_saddleRimDiskReduction`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
