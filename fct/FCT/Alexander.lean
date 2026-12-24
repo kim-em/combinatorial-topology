@@ -102,6 +102,12 @@ public import FCT.Alexander.NecklaceChain
 public import FCT.Alexander.NecklaceChainTests
 public import FCT.Alexander.NecklaceLevel
 public import FCT.Alexander.NecklaceLevelTests
+public import FCT.Alexander.NecklaceSide
+public import FCT.Alexander.NecklaceSideTests
+public import FCT.Alexander.NecklaceCrossing
+public import FCT.Alexander.NecklaceCrossingTests
+public import FCT.Alexander.NecklaceSlice
+public import FCT.Alexander.NecklaceSliceTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -669,6 +675,26 @@ So far:
   transverse crossing of the cut (`subset_and_subset_or_of_crossing`); and the box boundary near
   a point of the middle square off the corners is a wall plane (`exists_wall_nbhd`). Tests in
   `FCT.Alexander.NecklaceLevelTests`.
+* `FCT.Alexander.NecklaceSide`: **the collar side of a cap arc**. For a cut of the box boundary
+  along `T` and a compact preconnected `α` near which `T` lies on one side of the level, one disk
+  holds the collar of `α` on the other side and every gap segment at a point of `α`
+  (`exists_collar_side`); for a flat cap at the level of `p` the side is that of
+  `IsPetalThinInput.exists_side`, so the gaps at the two ends of a cap arc lie in the same disk
+  (`IsPetalThinInput.exists_collar_side`, `IsPetalThinInput.segment_subset_of_collar`). Tests in
+  `FCT.Alexander.NecklaceSideTests`.
+* `FCT.Alexander.NecklaceCrossing`: **the sphere at a petal crossing**. Near a point `q ≠ p` of a
+  relaxed thin piece at the level of `p`, off the caps and close to `p`, the complex is one
+  triangle through `p` and the piece is a plane meeting the level only on the line `pq`
+  (`IsPetalThinInput.exists_plane_nbhd`); with the wall plane this gives the cut hypotheses of the
+  half-disk argument (`IsPetalThinInput.exists_crossing_cut`) and opposite sides at the crossing
+  (`IsPetalThinInput.subset_and_subset_or_of_petal_crossing`). Tests in
+  `FCT.Alexander.NecklaceCrossingTests`.
+* `FCT.Alexander.NecklaceSlice`: **the slice of the excised sphere at the vertex level**. The
+  circles of the level data miss small boxes (`IsVertexLevelData.eventually_disjoint_box`), the
+  sphere meets the middle square in the trace of the caps and finitely many petal crossings
+  (`IsVertexLevelData.eventually_trace`), and for a generic flat box chart a petal crossing has
+  the two arcs of the middle square at it in opposite disks
+  (`IsPetalThinInput.subset_and_subset_or_of_petal`). Tests in `FCT.Alexander.NecklaceSliceTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
