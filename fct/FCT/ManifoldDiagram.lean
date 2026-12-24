@@ -58,6 +58,7 @@ public import FCT.ManifoldDiagram.PosetDual
 public import FCT.ManifoldDiagram.CombCell
 public import FCT.ManifoldDiagram.CombCellDual
 public import FCT.ManifoldDiagram.TangleSphere
+public import FCT.ManifoldDiagram.TangleFlat
 public import FCT.ManifoldDiagram.TorusTangleTruss
 public import FCT.ManifoldDiagram.ClosedRealize
 public import FCT.ManifoldDiagram.ClosedCube
@@ -170,6 +171,13 @@ results and their exact scope:
   is an MD tangle truss (`LSTower.IsTangle.isTangleTruss`, `IsTangle.isTangleTruss_nf`).  The
   torus movie is normal and a `2`-tangle `3`-truss (`Torus.isNormal_movie`,
   **`Torus.isTangleTruss_movie`**, `TorusTangleTruss`), as are the four critical cones.
+* **MD tangle trusses with standard link pairs are Wei tangles** (`TangleFlat`): the sphere
+  condition of MD transversality, read back to the completion (`IsCombTransvAt.isPosetSphere_nf`),
+  plus the explicit standard PL pair hypothesis `LSTower.HasStandardLinkPairs` (a `Prop`, not
+  proved: "poset sphere ⇒ standard sphere pair", `FCT.Geometry.SpherePairStandard`) gives Wei's
+  flatness (**`LSTower.IsTangleTruss.isTangle`**, **`isTangle_iff_isTangleTruss`**); the
+  hypothesis can be checked on the model cones (`standardLinkPairAt_iff_cone`,
+  `isTangle_of_standardCones`).
 * Combinatorial conicality: `isCombConicalAt_iff` (cone criterion) and `isCubeCone_iff` (splitting
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
