@@ -90,6 +90,25 @@ public import FCT.Alexander.CapCollar
 public import FCT.Alexander.CapCollarDisk
 public import FCT.Alexander.BoxCut
 public import FCT.Alexander.BoxCutTests
+public import FCT.Alexander.BoxWall
+public import FCT.Alexander.BoxWallTests
+public import FCT.Alexander.BoxRun
+public import FCT.Alexander.BoxRunTests
+public import FCT.Alexander.BoxSide
+public import FCT.Alexander.BoxSideTests
+public import FCT.Alexander.BoxTrace
+public import FCT.Alexander.BoxRunFill
+public import FCT.Alexander.BoxRunFillTests
+public import FCT.Alexander.RimPinch
+public import FCT.Alexander.RimPinchTests
+public import FCT.Alexander.BoxPinch
+public import FCT.Alexander.BoxPinchTests
+public import FCT.Alexander.BoxLoop
+public import FCT.Alexander.BoxLoopTests
+public import FCT.Alexander.BoxGap
+public import FCT.Alexander.BoxGapTests
+public import FCT.Alexander.BoxTop
+public import FCT.Alexander.BoxTopTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -639,6 +658,102 @@ So far:
   of the level (`IsPLBallFilling.union_level`). The thin filling of a stack pinched at one point in
   several runs (`StackPinchThinFilling`) implies the one-run case
   (`stackRunThinFilling_of_stackPinchThinFilling`). Tests: `FCT.Alexander.BoxCutTests`.
+* `FCT.Alexander.BoxWall`: **the walled stack of a box cut**. Cutting a small box `[-δ, δ]²` out
+  of the levels of a planar stack pinched at the origin and closing each polygon up along the left
+  half of the box boundary gives a planar stack (`wallBase`, `wallDir`, `IsStackPlanar.wall`)
+  whose polygons are simple at every height of a thin slab, the bottom included
+  (`exists_wall_isSimplePolygon`, from the sub-path replacement `IsSimplePolygon.wallReplace`), so
+  it bounds a ball (`exists_walledStack_filling`). Tests: `FCT.Alexander.BoxWallTests`.
+* `FCT.Alexander.BoxRun`: **box cut of a stack with one run: cone neighbourhoods and the normal
+  form**. The faces of a planar stack are trapezoids or pairs of triangles, convex hulls of their
+  corners (`stackFace_eq_convexHull`, `isPolyhedralSet_stackFace`), so capped planar stacks are
+  polyhedral (`isPolyhedralSet_stackSphere`) and conical near each of their points
+  (`exists_stackSphere_cone`): the cone hypothesis of the box excision at the pinch holds without
+  straightening. A linear automorphism of the plane, a translation and a rescaling of time put a
+  run into the normal form of the walled stack (`StackRunThinFillingNormal`,
+  `stackRunThinFilling_of_normal`). A vertical segment off all level polygons meets both caps of a
+  capped stack or neither (`IsPLBallFilling.mem_iff_mem_of_stackSphere`). Tests:
+  `FCT.Alexander.BoxRunTests`.
+* `FCT.Alexander.BoxSide`: **the sides of a box cut**. A planar filling cut by a box boundary at
+  two points lies on one side of the cut (`IsPLBallFilling.sides_of_sphere`, `IsBoxCut.sides`), and
+  then the fillings of the walled polygons are the filling minus the open box or plus the closed box
+  (`IsBoxCut.sdiff_eq`, `IsBoxCut.union_eq`). The walled stack of a run in normal form is a box cut
+  at every height (`IsWallBox`, `IsWallBox.isBoxCut`, `IsWallBox.isBoxCut_merged`), on the same
+  side at both ends of the slab (`exists_wallBox_sides`). The lid of a box excision is a disk with
+  rim the trace when the excised set bounds a ball (`IsPLBallFilling.exists_chart_lid`). Tests:
+  `FCT.Alexander.BoxSideTests`.
+* `FCT.Alexander.BoxTrace`: **the trace of a run on the box boundary**. A list whose affine image
+  is a simple polygon is one (`IsSimplePolygon.of_map`); simple paths join to simple polygons
+  (`IsSimplePath`, `IsSimplePolygon.of_join`). The trace of the walled stack of a run on the
+  boundary of the cube `[0, δ] × [-δ, δ]²` is a simple polygon (`traceList`,
+  `IsWallBox.isSimplePolygon_traceList`, `mem_polygonSet_traceList`).
+* `FCT.Alexander.BoxRunFill`: **the thin filling of a stack with one run**. The excised capped
+  stack of a run is the walled stack glued to the upper stack (`IsRunBox`,
+  `IsRunBox.sdiff_union_eq`), the lid is a disk with rim the trace, and the box excision gives the
+  left case (`exists_filling_of_boxLeft`); the right case is its reflection (`reflectEquiv`). Hence
+  `StackRunThinFillingNormal`, `StackRunThinFilling`, `RimDiskFillingZero` and
+  `RimCapFillingZero` hold (`stackRunThinFillingNormal`, `stackRunThinFilling`,
+  `rimDiskFillingZero`, `rimCapFillingZero`), and Alexander's theorem reduces to the saddle pieces
+  alone (`ballFilling_three_of_saddleTouchFree_blocked`,
+  `ballFilling_three_of_rimTouch_blocked`). Tests: `FCT.Alexander.BoxRunFillTests`.
+* `FCT.Alexander.RimPinch`: **the touching rim case from the pinched thin filling**. The bottom
+  polygon of a rim stack lies on the relaxed caps (`IsRimStack.stackLevel_subset_sUnion_of_petal`);
+  its edges off `p` form separated intervals (`exists_runs`) whose merged loops are simple
+  (`IsRimStack.isSimplePolygon_loop`) and run along distinct caps (`IsRimStack.exists_cap_loop`,
+  `IsRimStack.false_of_loops_cap`). Hence `RimTouchFillingZero` follows from
+  `StackPinchThinFilling` (`rimTouchFillingZero_of_stackPinchThinFilling`), and Alexander's
+  theorem from `StackPinchThinFilling` and the blocked saddle pieces
+  (`ballFilling_three_of_stackPinch_blocked`, `ballFilling_three_of_stackPinch_flatMove_nested`).
+  Tests: `FCT.Alexander.RimPinchTests`.
+* `FCT.Alexander.BoxPinch`: **the several-run box cut: gluing and the normal form**. Frontiers
+  of fillings are connected (`IsPLBallFilling.isPreconnected_frontier`); balls with disjoint
+  frontiers, each with a point outside the other ball, are disjoint
+  (`IsPLBallFilling.disjoint_of_disjoint_frontier`); several disjoint balls below a level glue onto
+  one ball above it (`IsPLBallFilling.biUnion_level`). Fillings of loops through a point meeting
+  only there leave a short gap segment at the point (`exists_gap_of_fillings`,
+  `exists_gap_segment`), and `StackPinchThinFilling` reduces to its normal form with steep edges
+  at the pinch and a gap along the positive `y₀`-axis (`StackPinchThinFillingNormal`,
+  `stackPinchThinFilling_of_normal`, `rimTouchFillingZero_of_stackPinchThinFillingNormal`).
+  Rotating the indices (`IsStackPlanar.rotate`, `stackSphere_rotate`) puts a loop where the walled
+  box of one loop applies (`exists_loopWallBox`, `exists_loopWalledStack_filling` in
+  `FCT.Alexander.BoxWall`). Tests: `FCT.Alexander.BoxPinchTests`.
+* `FCT.Alexander.BoxLoop`: **the walled stacks of the loops of a pinched stack**. A loop of the
+  normal form, rotated to the front (`loopRotate_facts`), crosses the box on its top or bottom
+  side twice, since its edges at the pinch are steep (`steep_up_or_down`). Both edges up: the top
+  walled stack, closed along a segment of the top side (`topWallBase`, `IsStackPlanar.topWall`,
+  `IsLoopTopWallBox`, `exists_loopTopWallBox`, `exists_loopTopWalledStack_filling`). Entering
+  from below, or both edges down: the flip `y₁ ↦ -y₁` (`flipEquiv`, linear images of stacks
+  `stackSphere_map`, `exists_stackSphere_filling_map`) reduces to the left-arc and top cases
+  (`exists_loopFlipWalledStack_filling`, `exists_loopFlipTopWalledStack_filling`). At the bottom
+  of the slab, a loop filling missing the gap `(δ, 0)` lies on the side of the walled arc, and the
+  walled filling is the loop filling minus the open box, in all four cases
+  (`IsLoopWallBox.bottom`, `IsLoopTopWallBox.bottom`, `IsLoopWallBox.bottom_flip`,
+  `IsLoopTopWallBox.bottom_flip`; for the top case, the box boundary off a top segment is
+  preconnected, `isPreconnected_sphere_sdiff_segment`). Tests: `FCT.Alexander.BoxLoopTests`.
+* `FCT.Alexander.BoxGap`: **gap arcs, the loop walls in the coordinates of the stack, and the
+  crossing order**. The perimeter coordinate `boxAngle` of the box boundary, counterclockwise from
+  the gap `(δ, 0)`, is injective (`boxAngle_injOn`) and reversed by the flip
+  (`boxAngle_flipEquiv`); the four walls are gap arcs of their crossing points (`gapArc`,
+  `boxArc_eq_gapArc`, `segment_eq_gapArc`, `image_flipEquiv_gapArc`). Every loop of the normal form
+  has a wall (`IsLoopWall`, `exists_isLoopWall`, `exists_isLoopWall_all`). The crossing points of
+  different loops never meet (`crossings_ne`), so the gap arcs (`disjoint_gapArc`), outer paths
+  (`disjoint_loopOuter`) and walled polygons (`disjoint_polygonSet_loopWall`) of different loops
+  are disjoint at every height; the top cap of a wall meets the closed box in its gap arc
+  (`IsLoopWall.top_inter_closedBall`), and the walled balls of different loops are disjoint
+  (`disjoint_walledBall`). Tests: `FCT.Alexander.BoxGapTests`.
+* `FCT.Alexander.BoxTop`: **the top of the box**. Gap arcs are continuous images of intervals
+  (`isPreconnected_gapArc`); complements of planar fillings and of the box are preconnected
+  (`IsPLBallFilling.isPreconnected_compl`, `isPreconnected_compl_closedBall`), and Janiszewski's
+  theorem in `ℝ²` (`isPreconnected_compl_union`, `isPreconnected_compl_union_biUnion`) shows that
+  the box with the top caps attached does not separate the plane
+  (`isPreconnected_compl_box_union_top`). Off the open box the level polygon at the top is the
+  union of the outer paths (`polygonSet_subset_loopOuter`); the open top caps miss it
+  (`interior_top_notMem_polygonSet`); so every top cap lies in the filling `Dδ` of the level
+  polygon and `Dδ \ ball 0 δ` is their union (`top_subset_and_sdiff_ball_eq`).
+  The walled balls glue onto the ball over `[δ, b]`, and the glued sphere is the capped stack minus
+  the open cube closed up by the lid (`sdiff_union_eq_pinch`), so that set bounds a ball
+  (`exists_filling_sdiff_union_pinch`).
+  Tests: `FCT.Alexander.BoxTopTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
