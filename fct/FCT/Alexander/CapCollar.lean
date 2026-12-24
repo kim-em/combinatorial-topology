@@ -147,19 +147,6 @@ theorem PLHomeo.isPreconnected_sdiff_singleton {E : Set (Fin 3 → ℝ)}
       Subtype.preconnectedSpace (convex_closedBall (0 : Fin 2 → ℝ) 1).isPreconnected
     exact isPreconnected_range hG
 
-/-- **A PL disk is preconnected.** -/
-theorem PLHomeo.isPreconnected {E : Set (Fin 3 → ℝ)} (Ψ : PLHomeo E (closedDisk 2)) :
-    IsPreconnected E := by
-  have hG : Continuous fun w : closedDisk 2 => (Ψ.homeo.symm w : Fin 3 → ℝ) :=
-    continuous_subtypeVal.comp Ψ.homeo.symm.continuous
-  have himg : range (fun w : closedDisk 2 => (Ψ.homeo.symm w : Fin 3 → ℝ)) = E := by
-    ext x
-    refine ⟨fun ⟨w, hw⟩ => hw ▸ (Ψ.homeo.symm w).2, fun hx => ⟨Ψ.homeo ⟨x, hx⟩, by simp⟩⟩
-  rw [← himg]
-  have : PreconnectedSpace (closedDisk 2) :=
-    Subtype.preconnectedSpace (convex_closedBall (0 : Fin 2 → ℝ) 1).isPreconnected
-  exact isPreconnected_range hG
-
 /-- A PL disk has a point other than any given point. -/
 theorem PLHomeo.exists_mem_ne {E : Set (Fin 3 → ℝ)} (Ψ : PLHomeo E (closedDisk 2))
     (p : Fin 3 → ℝ) : ∃ e ∈ E, e ≠ p := by
@@ -228,7 +215,7 @@ theorem exists_disk_of_cuttingCircle_aux {S E W C D₁ D₂ : Set (Fin 3 → ℝ
     · have : E \ C = E := sdiff_eq_left.2 (Set.disjoint_left.2 fun x hx hxC =>
         hpC (mem_singleton_iff.1 (hEC ⟨hx, hxC⟩) ▸ hxC))
       rw [this]
-      exact Ψ.isPreconnected
+      exact Ψ.isPreconnected_of_closedDisk
   have hED₁ : E ⊆ D₁ := by
     rcases isPreconnected_iff_subset_of_disjoint_closed.1 hEC' D₁ D₂ hcl₁ hcl₂
         (fun x hx => by rw [hU]; exact hWS (hEW hx.1))
