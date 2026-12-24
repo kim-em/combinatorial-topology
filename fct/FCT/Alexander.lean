@@ -87,6 +87,8 @@ public import FCT.Alexander.BoxSideTests
 public import FCT.Alexander.BoxTrace
 public import FCT.Alexander.BoxRunFill
 public import FCT.Alexander.BoxRunFillTests
+public import FCT.Alexander.RimPinch
+public import FCT.Alexander.RimPinchTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -612,6 +614,15 @@ So far:
   `rimDiskFillingZero`, `rimCapFillingZero`), and Alexander's theorem reduces to the saddle pieces
   alone (`ballFilling_three_of_saddleTouchFree_blocked`,
   `ballFilling_three_of_rimTouch_blocked`). Tests: `FCT.Alexander.BoxRunFillTests`.
+* `FCT.Alexander.RimPinch`: **the touching rim case from the pinched thin filling**. The bottom
+  polygon of a rim stack lies on the relaxed caps (`IsRimStack.stackLevel_subset_sUnion_of_petal`);
+  its edges off `p` form separated intervals (`exists_runs`) whose merged loops are simple
+  (`IsRimStack.isSimplePolygon_loop`) and run along distinct caps (`IsRimStack.exists_cap_loop`,
+  `IsRimStack.false_of_loops_cap`). Hence `RimTouchFillingZero` follows from
+  `StackPinchThinFilling` (`rimTouchFillingZero_of_stackPinchThinFilling`), and Alexander's
+  theorem from `StackPinchThinFilling` and the blocked saddle pieces
+  (`ballFilling_three_of_stackPinch_blocked`, `ballFilling_three_of_stackPinch_flatMove_nested`).
+  Tests: `FCT.Alexander.RimPinchTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
