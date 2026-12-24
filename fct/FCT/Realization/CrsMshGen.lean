@@ -682,26 +682,31 @@ section CrsStageMap
 
 variable {B E B' E' C C' : Type w} [PartialOrder B] [PartialOrder E] [PartialOrder B']
   [PartialOrder E'] [PartialOrder C] [PartialOrder C'] {p : Bundle B E} {p' : Bundle B' E'}
-  {α : B →o B'} (c : p.HomOver p' α) (hc : ∀ x, (c.fib x).IsEPC) {r : C →o B} {r' : C' →o B'}
-  {β : C →o C'} (hβ : ∀ z, r' (β z) = α (r z))
+  {α : B →o B'} (c : p.HomOver p' α) (hc : ∀ x, (c.fib x).IsEndSurj) {r : C →o B}
+  {r' : C' →o B'} {β : C →o C'} (hβ : ∀ z, r' (β z) = α (r z))
 
 /-- **The completed coarsening of completed stages** (DD arXiv Obs 4.124, one stage): the
 completion of the pullback of a fibrewise endpoint-preserving coarsening `c` along a map `β` of
 completed bases compatible with the retractions. -/
 def HomOver.crsStageMap : (p.stage r).HomOver (p'.stage r') β :=
-  (c.pull r r' β hβ).cpl (HomOver.pull_fib_isEPC c hc r r' β hβ)
+  (c.pull r r' β hβ).cpl (HomOver.pull_fib_isEndSurj c hc r r' β hβ)
 
-theorem HomOver.isCoarsening_crsStageMap : (c.crsStageMap hc hβ).IsCoarsening :=
-  HomOver.cpl_isCoarsening _ _
+theorem HomOver.crsStageMap_fib_isEndSurj (x : C) : ((c.crsStageMap hc hβ).fib x).IsEndSurj :=
+  HomOver.cpl_fib_isEndSurj _ _ x
 
-theorem HomOver.crsStageMap_fib_isEPC (x : C) : ((c.crsStageMap hc hβ).fib x).IsEPC :=
-  HomOver.cpl_fib_isEPC _ _ x
+theorem HomOver.isCoarsening_crsStageMap (hc : ∀ x, (c.fib x).IsEPC) :
+    (c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβ).IsCoarsening :=
+  HomOver.cpl_isCoarsening _ (HomOver.pull_fib_isEPC c hc r r' β hβ)
+
+theorem HomOver.crsStageMap_fib_isEPC (hc : ∀ x, (c.fib x).IsEPC) (x : C) :
+    ((c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβ).fib x).IsEPC :=
+  HomOver.cpl_fib_isEPC _ (HomOver.pull_fib_isEPC c hc r r' β hβ) x
 
 /-- Old elements go along `c`. -/
 lemma HomOver.crsStageMap_stageIncl {i : B →o C} {i' : B' →o C'} (hri : ∀ x, r (i x) = x)
     (hri' : ∀ x, r' (i' x) = x) (hβi : ∀ x, β (i x) = i' (α x)) (f : E) :
     (c.crsStageMap hc hβ).toFun (p.stageIncl r i hri f) = p'.stageIncl r' i' hri' (c.toFun f) := by
-  change (c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ)
+  change (c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEndSurj c hc r r' β hβ)
     ((p.pullback r).cplIncl _) = _
   rw [HomOver.cplFun_cplIncl]
   change (p'.pullback r').cplIncl _ = (p'.pullback r').cplIncl _
@@ -715,7 +720,7 @@ lemma HomOver.crsStageMap_stageIncl {i : B →o C} {i' : B' →o C'} (hri : ∀ 
 lemma HomOver.stageRetr_crsStageMap (z : (p.pullback r).CplTot) :
     p'.stageRetr r' ((c.crsStageMap hc hβ).toFun z) = c.toFun (p.stageRetr r z) := by
   change ((p'.pullback r').cplRetr
-    ((c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ) z)).1.2 = _
+    ((c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEndSurj c hc r r' β hβ) z)).1.2 = _
   rw [HomOver.cplRetr_cplFun]
   rfl
 
@@ -728,11 +733,12 @@ lemma HomOver.mem_range_of_crsStageMap {i : B →o C} {i' : B' →o C'} (hri : �
   rw [mem_range_stageIncl_iff] at h ⊢
   obtain ⟨g', hg', hgi⟩ := h
   have hz : z ∈ range (p.pullback r).cplIncl := by
-    rw [← HomOver.cplFun_preimage_range (c.pull r r' β hβ) (HomOver.pull_fib_isEPC c hc r r' β hβ)]
+    rw [← HomOver.cplFun_preimage_range (c.pull r r' β hβ)
+      (HomOver.pull_fib_isEndSurj c hc r r' β hβ)]
     exact ⟨g', hg'.symm⟩
   obtain ⟨g, rfl⟩ := hz
   refine ⟨g, rfl, hnew _ ?_⟩
-  change (c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEPC c hc r r' β hβ)
+  change (c.pull r r' β hβ).cplFun (HomOver.pull_fib_isEndSurj c hc r r' β hβ)
     ((p.pullback r).cplIncl g) = _ at hg'
   rw [HomOver.cplFun_cplIncl] at hg'
   have := cplIncl_injective hg'
@@ -785,10 +791,12 @@ omit [Fintype C] [DecidableEq C] [Fintype C'] [DecidableEq C'] in
 include hβi hnew in
 /-- The completed coarsening keeps old and new elements apart. -/
 lemma hold_crsStageMap (e : (p.pullback r).CplTot) (_ : (p.stage r).proj e ∈ range i) :
-    (c.crsStageMap hc hβr).toFun e ∈ range (p'.stageIncl r' i' hri') ↔
+    (c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβr).toFun e ∈ range (p'.stageIncl r' i' hri') ↔
       e ∈ range (p.stageIncl r i hri) :=
-  ⟨c.mem_range_of_crsStageMap hc hβr hri hri' hnew, by
-    rintro ⟨f, rfl⟩; rw [c.crsStageMap_stageIncl hc hβr hri hri' hβi]; exact ⟨_, rfl⟩⟩
+  ⟨c.mem_range_of_crsStageMap (fun x ↦ (hc x).isEndSurj) hβr hri hri' hnew, by
+    rintro ⟨f, rfl⟩
+    rw [c.crsStageMap_stageIncl (fun x ↦ (hc x).isEndSurj) hβr hri hri' hβi]
+    exact ⟨_, rfl⟩⟩
 
 variable [Fintype (p.pullback r).CplTot] [Fintype (p'.pullback r').CplTot]
 
@@ -797,14 +805,16 @@ include hβi hnew hM hA' in
 homeomorphism of the closed realizations over the partial bases realizing the completed
 coarsening, restricted to the old elements. -/
 def stageCrs : CrsMap (stageMesh p r hri M).tot (stageMesh p' r' hri' M').tot :=
-  crsStageP (c := c.crsStageMap hc hβr) (c.isCoarsening_crsStageMap hc hβr)
+  crsStageP (c := c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβr)
+    (c.isCoarsening_crsStageMap hβr hc)
     (fun y ↦ p.stage_fibre_isClosed y) (fun y ↦ p'.stage_fibre_isClosed y) hM hA'
     (isOldPart_stage p hri) (isOldPart_stage p' hri') (hold_crsStageMap hc hri hri' hβr hβi hnew)
 
 include hβi hnew hM hA' in
 /-- The one-stage mesh coarsening of general stages as a map of 1-mesh families over `f`. -/
 def stageCrsHom : MeshFamily.Hom (stageMesh p r hri M) (stageMesh p' r' hri' M') f.toStratMap :=
-  crsStagePHom (c := c.crsStageMap hc hβr) (c.isCoarsening_crsStageMap hc hβr)
+  crsStagePHom (c := c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβr)
+    (c.isCoarsening_crsStageMap hβr hc)
     (fun y ↦ p.stage_fibre_isClosed y) (fun y ↦ p'.stage_fibre_isClosed y) hM hA'
     (isOldPart_stage p hri) (isOldPart_stage p' hri') (hold_crsStageMap hc hri hri' hβr hβi hnew)
 
@@ -816,8 +826,10 @@ lemma stageCrsHom_toStratMap :
 models of the realized stages, over the completed coarsening. -/
 theorem stageCrs_compat :
     (stageModel p r hri M).CrsCompat (stageModel p' r' hri' M')
-      (stageCrs hc hri hri' hβr hβi hnew hM hA') (c.crsStageMap hc hβr).toFun :=
-  have h := crsStageP_compat (c := c.crsStageMap hc hβr) (c.isCoarsening_crsStageMap hc hβr)
+      (stageCrs hc hri hri' hβr hβi hnew hM hA')
+      (c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβr).toFun :=
+  have h := crsStageP_compat (c := c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβr)
+    (c.isCoarsening_crsStageMap hβr hc)
     (fun y ↦ p.stage_fibre_isClosed y) (fun y ↦ p'.stage_fibre_isClosed y) hM hA'
     (isOldPart_stage p hri) (isOldPart_stage p' hri') (hold_crsStageMap hc hri hri' hβr hβi hnew)
   ⟨h.leastVertex_apply, fun a ha ↦ h.lab_ι a ⟨ha, range_stageIncl_subset p hri ha⟩⟩
@@ -858,8 +870,9 @@ def CrsMshGenAux : {n : ℕ} → {B B' : PartOrd.{w}} → {T : Truss.Tower n B} 
     have hA : IsLowerSet (range i') := hA' (Nat.succ_ne_zero n)
     ⟨stageCrsHom hc hri hri' hβr hβi hnew hM hA,
       CrsMshGenAux h hh he hrt (stageRetr_stageIncl p hri) (stageRetr_stageIncl p' hri')
-        (c.stageRetr_crsStageMap hc hβr) (c.crsStageMap_stageIncl hc hβr hri hri' hβi)
-        (fun _ ↦ c.mem_range_of_crsStageMap hc hβr hri hri' hnew)
+        (c.stageRetr_crsStageMap (fun x ↦ (hc x).isEndSurj) hβr)
+        (c.crsStageMap_stageIncl (fun x ↦ (hc x).isEndSurj) hβr hri hri' hβi)
+        (fun _ ↦ c.mem_range_of_crsStageMap (fun x ↦ (hc x).isEndSurj) hβr hri hri' hnew)
         (fun hn ↦ isLowerSet_range_stageIncl_of_regEndsMono (p := p') hri' hA (hrp hn))
         (stageCrs_compat hc hri hri' hβr hβi hnew hM hA)⟩
 
@@ -892,9 +905,9 @@ theorem isCoarsening_CrsMshGenAux : {n : ℕ} → {B B' : PartOrd.{w}} → {T : 
     have hA : IsLowerSet (range i') := hA' (Nat.succ_ne_zero n)
     ⟨⟨(stageCrs hc hri hri' hβr hβi hnew hM hA).toHomeomorph, fun _ ↦ rfl⟩,
       isCoarsening_CrsMshGenAux h hh he hrt (stageRetr_stageIncl p hri)
-        (stageRetr_stageIncl p' hri') (c.stageRetr_crsStageMap hc hβr)
-        (c.crsStageMap_stageIncl hc hβr hri hri' hβi)
-        (fun _ ↦ c.mem_range_of_crsStageMap hc hβr hri hri' hnew)
+        (stageRetr_stageIncl p' hri') (c.stageRetr_crsStageMap (fun x ↦ (hc x).isEndSurj) hβr)
+        (c.crsStageMap_stageIncl (fun x ↦ (hc x).isEndSurj) hβr hri hri' hβi)
+        (fun _ ↦ c.mem_range_of_crsStageMap (fun x ↦ (hc x).isEndSurj) hβr hri hri' hnew)
         (fun hn ↦ isLowerSet_range_stageIncl_of_regEndsMono (p := p') hri' hA (hrp hn))
         (stageCrs_compat hc hri hri' hβr hβi hnew hM hA)⟩
 
@@ -932,27 +945,28 @@ theorem isNatSq_etrsCrsMshGenAux : {n : ℕ} → {B B' : PartOrd.{w}} → {T : T
     have hc : ∀ x, (c.fib x).IsEPC := fun x ↦ ⟨hcr x, hep x⟩
     have hA : IsLowerSet (range i') := hA' (Nat.succ_ne_zero n)
     refine ⟨fun e ↦ ?_, isNatSq_etrsCrsMshGenAux h hh he hrt (stageRetr_stageIncl p hri)
-      (stageRetr_stageIncl p' hri') (c.stageRetr_crsStageMap hc hβr)
-      (c.crsStageMap_stageIncl hc hβr hri hri' hβi)
-      (fun _ ↦ c.mem_range_of_crsStageMap hc hβr hri hri' hnew)
+      (stageRetr_stageIncl p' hri') (c.stageRetr_crsStageMap (fun x ↦ (hc x).isEndSurj) hβr)
+      (c.crsStageMap_stageIncl (fun x ↦ (hc x).isEndSurj) hβr hri hri' hβi)
+      (fun _ ↦ c.mem_range_of_crsStageMap (fun x ↦ (hc x).isEndSurj) hβr hri hri' hnew)
       (fun hn ↦ isLowerSet_range_stageIncl_of_regEndsMono (p := p') hri' hA (hrp hn))
       (stageCrs_compat hc hri hri' hβr hβi hnew hM hA) hΦ hΦ'⟩
     set k := stageCrsHom hc hri hri' hβr hβi hnew hM hA
     have hk := stageCrs_compat hc hri hri' hβr hβi hnew hM hA
     change p'.stageRetr r' ((stageModel p' r' hri' M').cell (k.toStratMap.fpos e)) =
       c.toFun (p.stageRetr r ((stageModel p r hri M).cell e))
-    have hmem : (c.crsStageMap hc hβr).toFun ((stageModel p r hri M).cell e) ∈
+    have hmem : (c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβr).toFun
+        ((stageModel p r hri M).cell e) ∈
         range (p'.stageIncl r' i' hri') := by
       obtain ⟨g, hg⟩ := ((stageModel p r hri M).cell e).2
-      rw [← hg, c.crsStageMap_stageIncl hc hβr hri hri' hβi]
+      rw [← hg, c.crsStageMap_stageIncl (fun x ↦ (hc x).isEndSurj) hβr hri hri' hβi]
       exact ⟨_, rfl⟩
     have hcell : ((stageModel p' r' hri' M').cell (k.toStratMap.fpos e) : _) =
-        (c.crsStageMap hc hβr).toFun ((stageModel p r hri M).cell e) := by
+        (c.crsStageMap (fun x ↦ (hc x).isEndSurj) hβr).toFun ((stageModel p r hri M).cell e) := by
       refine (stageModel p' r' hri' M').cell_eq hmem ?_
       change _ = k.lab e.1
       conv_rhs => rw [← (stageModel p r hri M).ι_cell e]
       exact (hk.lab_ι _ ((stageModel p r hri M).cell e).2).symm
-    rw [hcell, c.stageRetr_crsStageMap hc hβr]
+    rw [hcell, c.stageRetr_crsStageMap (fun x ↦ (hc x).isEndSurj) hβr]
 
 /-- The point model is compatible with the identity. -/
 lemma PCellModel.crsCompat_pointModel :
