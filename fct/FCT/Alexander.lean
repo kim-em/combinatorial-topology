@@ -88,6 +88,12 @@ public import FCT.Alexander.Crosscut
 public import FCT.Alexander.CrosscutTests
 public import FCT.Alexander.WalledLevel
 public import FCT.Alexander.WalledLevelTests
+public import FCT.Alexander.WalledSlice
+public import FCT.Alexander.WalledSliceTests
+public import FCT.Alexander.FaceCrosscut
+public import FCT.Alexander.FaceCrosscutTests
+public import FCT.Alexander.FaceTrace
+public import FCT.Alexander.FaceTraceTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -606,6 +612,27 @@ So far:
   `S` and the trace of the wall (`excised_inter_level`) and the slice circles are walled level
   data there (`isWalledLevelData_excised_level`); level data combine
   (`IsWalledLevelData.union`). Tests in `FCT.Alexander.WalledLevelTests`.
+* `FCT.Alexander.WalledSlice`: **slice circles of a relaxed thin piece off the level of its
+  vertex**. The slice theorem in local form at a level without vertices
+  (`exists_slice_polygons_of_inter_eq_of_off`); a relaxed thin piece agrees with a subcomplex of
+  `K₀` on a slab avoiding `ℓ p` (`IsPetalThinInput.exists_inter_eq_space`), so its slices there are
+  disjoint simple polygons (`IsPetalThinInput.exists_slice_polygons`) and PL circles in the form
+  of the walled level data (`IsPetalThinInput.exists_slice_circles`). Tests in
+  `FCT.Alexander.WalledSliceTests`.
+* `FCT.Alexander.FaceCrosscut`: **crosscuts of a square from a polygon crossing its boundary**.
+  Edges inside or outside, entries and exits at the vertices on the boundary
+  (`IsSimplePolygon.rim_vertex_cases`), runs (`IsSimplePolygon.exists_run`,
+  `IsSimplePolygon.isCrosscut_run`, `IsSimplePolygon.disjoint_run`, `IsSimplePolygon.exists_entry`),
+  the crosscuts of a closed square (`IsSimplePolygon.exists_crosscuts_closedBall`) and of a face of
+  the flat box (`exists_face_crosscuts`, through the lift `chartLift`). Tests in
+  `FCT.Alexander.FaceCrosscutTests`.
+* `FCT.Alexander.FaceTrace`: **the trace of a vertex star on the faces of a flat box**. Small
+  boxes miss the simplices not containing `p` (`eventually_notMem_closedBall_of_notMem`), steep
+  edges cross the face levels over the open square (`norm_chartTail_sub_lt`), a crossing point on
+  the boundary square lies inside a slice segment from inside to outside
+  (`exists_openSegment_of_mem_rim`, `finite_slice_inter_rim`), so the slice polygons give the
+  crosscuts of the faces (`exists_face_crosscuts_of_slice`,
+  `IsPetalThinInput.eventually_face_crosscuts`). Tests in `FCT.Alexander.FaceTraceTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
