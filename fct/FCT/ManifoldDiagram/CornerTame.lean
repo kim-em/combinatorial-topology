@@ -198,6 +198,135 @@ theorem strictMonoOn_or_strictAntiOn_of_injOn {I : Set ℝ} (hI : I.OrdConnected
       (hsub (right_mem_Icc.2 hxy.le)) hxy
 
 
+
+/-! ### Supports of closed meshes -/
+
+namespace MeshTower
+
+universe u v
+
+/-- **The fibres of the stages of a closed tower are the closed intervals between `loAt` and
+`hiAt`.** -/
+theorem mem_flatFib_iff_of_isClosedTower : {n : ℕ} → {B : Type u} → [TopologicalSpace B] →
+    {S : Type v} → {σ : B → S} → (M : MeshTower n σ) → M.IsClosedTower → (k : ℕ) → k < n →
+    (x : B × (Fin k → ℝ)) → M.Mem k x → ∀ a : ℝ,
+      a ∈ M.flatFib k x ↔ M.loAt k x ≤ a ∧ a ≤ M.hiAt k x
+  | 0, _, _, _, _, _, _, _, h, _, _, _ => absurd h (Nat.not_lt_zero _)
+  | _ + 1, _, _, _, σ, ⟨F, T⟩, hC, 0, _, x, _, a => by
+    rw [flatFib_cons_zero]
+    have hc := hC.1.2 x.1
+    change (F.lo x.1 < a ∨ (F.loClosed (σ x.1) ∧ a = F.lo x.1)) ∧
+      (a < F.hi x.1 ∨ (F.hiClosed (σ x.1) ∧ a = F.hi x.1)) ↔ F.lo x.1 ≤ a ∧ a ≤ F.hi x.1
+    constructor
+    · rintro ⟨h₁, h₂⟩
+      constructor
+      · rcases h₁ with h₁ | ⟨-, h₁⟩
+        · exact h₁.le
+        · exact h₁.ge
+      · rcases h₂ with h₂ | ⟨-, h₂⟩
+        · exact h₂.le
+        · exact h₂.le
+    · rintro ⟨h₁, h₂⟩
+      exact ⟨h₁.lt_or_eq.imp id fun e => ⟨hc.1, e.symm⟩, h₂.lt_or_eq.imp id fun e => ⟨hc.2, e⟩⟩
+  | _ + 1, _, _, _, σ, ⟨F, T⟩, hC, k + 1, hk, x, hx, a => by
+    obtain ⟨b, y, w, rfl⟩ := exists_cons x
+    obtain ⟨h, hT⟩ := (mem_cons F T k b y w).1 hx
+    rw [show ((b, Fin.cons y w) : _ × (Fin (k + 1) → ℝ)) =
+      ((⟨(b, y), h⟩ : F.total).1.1, Fin.cons (⟨(b, y), h⟩ : F.total).1.2 w) from rfl,
+      flatFib_cons_succ]
+    have e₁ : loAt (n := _ + 1) (σ := _) ⟨F, T⟩ (k + 1) (b, Fin.cons y w) =
+        T.loAt k (⟨(b, y), h⟩, w) := by
+      simp only [loAt, Fin.cons_zero, Fin.tail_cons, h, ↓reduceDIte]
+    have e₂ : hiAt (n := _ + 1) (σ := _) ⟨F, T⟩ (k + 1) (b, Fin.cons y w) =
+        T.hiAt k (⟨(b, y), h⟩, w) := by
+      simp only [hiAt, Fin.cons_zero, Fin.tail_cons, h, ↓reduceDIte]
+    change _ ↔ loAt (n := _ + 1) (σ := _) ⟨F, T⟩ (k + 1) (b, Fin.cons y w) ≤ a ∧
+      a ≤ hiAt (n := _ + 1) (σ := _) ⟨F, T⟩ (k + 1) (b, Fin.cons y w)
+    rw [e₁, e₂]
+    exact mem_flatFib_iff_of_isClosedTower T hC.2 k (by omega) _ hT a
+
+end MeshTower
+
+namespace NMesh
+
+variable {n : ℕ}
+
+/-- **Closed supports**: stagewise supports, projection closed, whose fibres are the closed
+intervals between continuous bounds (the supports of closed meshes, `closedSupp_of_mem`). -/
+structure ClosedSupp (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) where
+  /-- The lower bounds of the fibres. -/
+  lo : ∀ j : ℕ, (Fin j → ℝ) → ℝ
+  /-- The upper bounds of the fibres. -/
+  hi : ∀ j : ℕ, (Fin j → ℝ) → ℝ
+  proj : FramedHomeo.ProjClosed Z
+  continuousOn_lo : ∀ (j : ℕ) (hj : j < n), ContinuousOn (lo j) (Z ⟨j, by omega⟩)
+  continuousOn_hi : ∀ (j : ℕ) (hj : j < n), ContinuousOn (hi j) (Z ⟨j, by omega⟩)
+  le : ∀ (j : ℕ) (hj : j < n) (v : Fin j → ℝ), v ∈ Z ⟨j, by omega⟩ → lo j v ≤ hi j v
+  mem_snoc : ∀ (j : ℕ) (hj : j < n) (v : Fin j → ℝ), v ∈ Z ⟨j, by omega⟩ → ∀ a : ℝ,
+    (Fin.snoc v a : Fin (j + 1) → ℝ) ∈ Z ⟨j + 1, by omega⟩ ↔ lo j v ≤ a ∧ a ≤ hi j v
+
+/-- **The supports of closed meshes are closed supports.** -/
+def closedSupp_of_mem {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {M : NMesh n}
+    (hC : M.IsClosedTower) (hMZ : ∀ (k : Fin (n + 1)) (v : Fin k → ℝ), M.Mem k ((), v) ↔ v ∈ Z k) :
+    ClosedSupp Z where
+  lo j v := M.loAt j ((), v)
+  hi j v := M.hiAt j ((), v)
+  proj := projClosed_of_mem hMZ
+  continuousOn_lo j hj := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    have hι : Continuous fun v : Z ⟨j, by omega⟩ =>
+        (⟨((), v.1), (hMZ _ v.1).2 v.2⟩ : {x : PUnit.{1} × (Fin j → ℝ) // M.Mem j x}) :=
+      (continuous_const.prodMk continuous_subtypeVal).subtype_mk _
+    exact (MeshTower.continuous_loAt M hC.isBundleTower j).1.comp hι
+  continuousOn_hi j hj := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    have hι : Continuous fun v : Z ⟨j, by omega⟩ =>
+        (⟨((), v.1), (hMZ _ v.1).2 v.2⟩ : {x : PUnit.{1} × (Fin j → ℝ) // M.Mem j x}) :=
+      (continuous_const.prodMk continuous_subtypeVal).subtype_mk _
+    exact (MeshTower.continuous_loAt M hC.isBundleTower j).2.comp hι
+  le j hj v hv := by
+    obtain ⟨a, ha⟩ := (M.mem_iff_exists_snoc hj () v).1 ((hMZ ⟨j, by omega⟩ v).2 hv)
+    have := (MeshTower.mem_flatFib_iff_of_isClosedTower M hC j hj ((), v)
+      ((hMZ ⟨j, by omega⟩ v).2 hv) a).1 ha
+    exact this.1.trans this.2
+  mem_snoc j hj v hv a := by
+    rw [← hMZ ⟨j + 1, by omega⟩]
+    exact MeshTower.mem_flatFib_iff_of_isClosedTower M hC j hj ((), v)
+      ((hMZ ⟨j, by omega⟩ v).2 hv) a
+
+variable {Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
+
+/-- **Projections of closed supports are open maps**: clamp the fibre coordinate to the fibre. -/
+theorem ClosedSupp.isOpenMap_init (hZ : ClosedSupp Z) (j : ℕ) (hj : j < n) :
+    IsOpenMap (fun v : Z ⟨j + 1, by omega⟩ =>
+      (⟨Fin.init v.1, hZ.proj j hj v.1 v.2⟩ : Z ⟨j, by omega⟩)) := by
+  intro O hO
+  obtain ⟨O', hO', rfl⟩ := isOpen_induced_iff.1 hO
+  rw [isOpen_iff_mem_nhds]
+  rintro _ ⟨v, hv, rfl⟩
+  set u : Z ⟨j, by omega⟩ := ⟨Fin.init v.1, hZ.proj j hj v.1 v.2⟩
+  set t := v.1 (Fin.last j)
+  have hvt : v.1 = Fin.snoc u.1 t := (Fin.snoc_init_self v.1).symm
+  have hmem := (hZ.mem_snoc j hj u.1 u.2 t).1 (by rw [← hvt]; exact v.2)
+  let c : Z ⟨j, by omega⟩ → Fin (j + 1) → ℝ := fun u' =>
+    Fin.snoc u'.1 (max (hZ.lo j u'.1) (min t (hZ.hi j u'.1)))
+  have hc : Continuous c := Continuous.finSnoc (A := fun _ => ℝ) continuous_subtypeVal
+    ((((hZ.continuousOn_lo j hj).domRestrict).max (continuous_const.min
+      (hZ.continuousOn_hi j hj).domRestrict)))
+  have hcZ : ∀ u', c u' ∈ Z ⟨j + 1, by omega⟩ := fun u' =>
+    (hZ.mem_snoc j hj u'.1 u'.2 _).2 ⟨le_max_left _ _, max_le (hZ.le j hj u'.1 u'.2)
+      (min_le_right _ _)⟩
+  have hcu : c u = v.1 := by
+    rw [hvt]
+    change (Fin.snoc u.1 (max (hZ.lo j u.1) (min t (hZ.hi j u.1))) : Fin (j + 1) → ℝ) = _
+    rw [min_eq_left hmem.2, max_eq_right hmem.1]
+  filter_upwards [(hO'.preimage hc).mem_nhds (show c u ∈ O' by rw [hcu]; exact hv)] with u' hu'
+  refine ⟨⟨c u', hcZ u'⟩, hu', Subtype.ext ?_⟩
+  change Fin.init (Fin.snoc u'.1 _ : Fin (j + 1) → ℝ) = u'.1
+  rw [Fin.init_snoc]
+
+end NMesh
+
 namespace NMesh
 
 variable {n : ℕ}
@@ -500,6 +629,7 @@ theorem fib_orient (j : ℕ) (hj : j < n) :
     exact lt_asymm (hpos x ha) (hs trivial)
 
 
+
 /-! ### Coordinatewise affine reparametrizations -/
 
 /-- The coordinatewise affine map `v ↦ b • v + a` on the first `j` coordinates. -/
@@ -751,6 +881,177 @@ theorem exists_isIncr_reflect :
     have hanti := ((U.fib_orient j hj).resolve_left hi)
       ⟨affV 0 s j hj.le x.1, hA.affV_mem j hj.le x.2⟩
     exact hanti hm' hm (neg_lt_neg htt)
+
+/-! ### Framed corner embeddings into closed supports -/
+
+/-- **The stage maps of a framed corner embedding into closed supports are open maps**:
+openness descends along the projections of the supports, which are open
+(`ClosedSupp.isOpenMap_init`). -/
+theorem isOpenMap_φ (hZ : ClosedSupp Z) :
+    ∀ (d j : ℕ) (hj : j + d = n), IsOpenMap (U.φ ⟨j, by omega⟩)
+  | 0, j, hj => by
+    subst hj
+    exact U.isOpenEmbedding.isOpenMap
+  | d + 1, j, hj => by
+    have ih := isOpenMap_φ hZ d (j + 1) (by omega)
+    intro S hS
+    let π : cornerCube (Corner.restr σ ⟨j + 1, by omega⟩) →
+        cornerCube (Corner.restr σ ⟨j, by omega⟩) :=
+      fun p => ⟨Fin.init p.1, init_mem_cornerCube (by omega) p.2⟩
+    have hπ : Continuous π := Continuous.subtype_mk (Continuous.finInit continuous_subtypeVal) _
+    have e : U.φ ⟨j, by omega⟩ '' S = (fun v : Z ⟨j + 1, by omega⟩ =>
+        (⟨Fin.init v.1, hZ.proj j (by omega) v.1 v.2⟩ : Z ⟨j, by omega⟩)) ''
+          (U.φ ⟨j + 1, by omega⟩ '' (π ⁻¹' S)) := by
+      ext w
+      constructor
+      · rintro ⟨q, hq, rfl⟩
+        refine ⟨_, ⟨cornerUp j (by omega) q, ?_, rfl⟩, Subtype.ext ?_⟩
+        · have e : π (cornerUp j (by omega) q) = q :=
+            Subtype.ext (Fin.init_snoc (α := fun _ => ℝ) (0 : ℝ) q.1)
+          change π (cornerUp j _ q) ∈ S
+          rw [e]
+          exact hq
+        · exact (U.val_eq_init_up j (by omega) q).symm
+      · rintro ⟨_, ⟨p, hp, rfl⟩, rfl⟩
+        exact ⟨π p, hp, Subtype.ext (U.framed j (by omega) p).symm⟩
+    rw [e]
+    exact hZ.isOpenMap_init j (by omega) _ (ih _ (hS.preimage hπ))
+
+/-- **Fibre maps land in the fibres of the supports.** -/
+lemma fib_mem_Icc (hZ : ClosedSupp Z) (j : ℕ) (hj : j < n)
+    (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) {t : ℝ} (ht : t ∈ (σ ⟨j, hj⟩).interval) :
+    hZ.lo j (U.val j hj.le x) ≤ U.fib j hj x t ∧ U.fib j hj x t ≤ hZ.hi j (U.val j hj.le x) := by
+  have h := (U.φ ⟨j + 1, by omega⟩ ⟨Fin.snoc x.1 t, snoc_mem_cornerCube hj x.2 ht⟩).2
+  change U.val (j + 1) hj _ ∈ _ at h
+  rw [U.val_snoc j hj x ht] at h
+  exact (hZ.mem_snoc j hj _ (U.φ ⟨j, by omega⟩ x).2 _).1 h
+
+/-- **Fibre maps send interior parameters to interior points of the fibres of the supports.** -/
+lemma fib_mem_Ioo (hZ : ClosedSupp Z) (j : ℕ) (hj : j < n)
+    (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) {t : ℝ} (ht : t ∈ Ioo (-1 : ℝ) 1) :
+    hZ.lo j (U.val j hj.le x) < U.fib j hj x t ∧ U.fib j hj x t < hZ.hi j (U.val j hj.le x) := by
+  obtain ⟨t₁, t₂, h₁, h₂, ht₁, ht₂⟩ : ∃ t₁ t₂ : ℝ, t₁ ∈ Ioo (-1 : ℝ) 1 ∧ t₂ ∈ Ioo (-1 : ℝ) 1 ∧
+      t₁ < t ∧ t < t₂ :=
+    ⟨(t - 1) / 2, (t + 1) / 2, ⟨by linarith [ht.1], by linarith [ht.2]⟩,
+      ⟨by linarith [ht.1], by linarith [ht.2]⟩, by linarith [ht.1], by linarith [ht.2]⟩
+  have hI := (σ ⟨j, hj⟩).Ioo_subset_interval
+  have e₁ := U.fib_mem_Icc hZ j hj x (hI h₁)
+  have e₂ := U.fib_mem_Icc hZ j hj x (hI h₂)
+  rcases U.fib_orient j hj with hm | ha
+  · have a₁ := hm x (hI h₁) (hI ht) ht₁
+    have a₂ := hm x (hI ht) (hI h₂) ht₂
+    exact ⟨by linarith [e₁.1], by linarith [e₂.2]⟩
+  · have a₁ := ha x (hI h₁) (hI ht) ht₁
+    have a₂ := ha x (hI ht) (hI h₂) ht₂
+    exact ⟨by linarith [e₂.1], by linarith [e₁.2]⟩
+
+/-- **Increasing framed corner embeddings into closed supports send closed lower ends to lower
+ends**: at a coordinate of type `lo`, the fibre map sends `-1` to the lower bound of the fibre of
+the supports (1-dimensional invariance of domain: otherwise points of the fibre just below the
+image of `-1` are in the open image, but only over the same base point, by injectivity). -/
+lemma fib_neg_one (hZ : ClosedSupp Z) (hI : U.IsIncr) (j : ℕ) (hj : j < n)
+    (hlo : σ ⟨j, hj⟩ = .lo) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) :
+    U.fib j hj x (-1) = hZ.lo j (U.val j hj.le x) := by
+  have hm : (-1 : ℝ) ∈ (σ ⟨j, hj⟩).interval := by rw [hlo]; exact ⟨le_rfl, by norm_num⟩
+  set y := U.val j hj.le x
+  set a := U.fib j hj x (-1)
+  have ha := U.fib_mem_Icc hZ j hj x hm
+  refine le_antisymm (not_lt.1 fun hlt => ?_) ha.1
+  have hO := U.isOpenMap_φ hZ (n - (j + 1)) (j + 1) (by omega) univ isOpen_univ
+  obtain ⟨O', hO', hOe⟩ := isOpen_induced_iff.1 hO
+  have hya : (Fin.snoc y a : Fin (j + 1) → ℝ) ∈ O' := by
+    have : U.φ _ ⟨Fin.snoc x.1 (-1), snoc_mem_cornerCube hj x.2 hm⟩ ∈
+        Subtype.val ⁻¹' O' := hOe ▸ mem_image_of_mem _ (mem_univ _)
+    change U.val (j + 1) hj _ ∈ O' at this
+    rwa [U.val_snoc j hj x hm] at this
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hO' _ hya
+  set a' := max (hZ.lo j y) (a - r / 2)
+  have ha'a : a' < a := max_lt hlt (by linarith)
+  have hZ' : (Fin.snoc y a' : Fin (j + 1) → ℝ) ∈ Z ⟨j + 1, by omega⟩ :=
+    (hZ.mem_snoc j hj y (U.φ ⟨j, by omega⟩ x).2 a').2 ⟨le_max_left _ _, ha'a.le.trans ha.2⟩
+  have hball' : (Fin.snoc y a' : Fin (j + 1) → ℝ) ∈ O' := by
+    refine hball ?_
+    rw [Metric.mem_ball, dist_pi_lt_iff hr]
+    intro i
+    refine Fin.lastCases ?_ (fun l => ?_) i
+    · simp only [Fin.snoc_last, Real.dist_eq]
+      rw [abs_lt]
+      have : a - r / 2 ≤ a' := le_max_right _ _
+      constructor <;> linarith
+    · simp only [Fin.snoc_castSucc, dist_self]
+      exact hr
+  have hin : (⟨_, hZ'⟩ : Z _) ∈ U.φ ⟨j + 1, Nat.succ_lt_succ hj⟩ '' univ := by
+    rw [← hOe]; exact hball'
+  obtain ⟨q, -, hq⟩ := hin
+  have hq' : U.val (j + 1) hj q = Fin.snoc y a' := congrArg Subtype.val hq
+  have hx : (⟨Fin.init q.1, init_mem_cornerCube hj q.2⟩ :
+      cornerCube (Corner.restr σ ⟨j, by omega⟩)) = x := by
+    apply U.injective_val j hj.le
+    rw [U.val_init j hj q, hq', Fin.init_snoc]
+  have hl := U.val_last_eq_fib j hj q
+  rw [hq', hx, Fin.snoc_last] at hl
+  have hql : q.1 (Fin.last j) ∈ (σ ⟨j, hj⟩).interval := q.2 (Fin.last j)
+  have hge : -1 ≤ q.1 (Fin.last j) := by
+    have := (σ ⟨j, hj⟩).interval_subset_Icc hql
+    exact this.1
+  rcases hge.lt_or_eq with hlt' | heq
+  · have := hI j hj x hm hql hlt'
+    rw [← hl] at this
+    linarith
+  · rw [← heq] at hl
+    linarith
+
+/-- **Increasing framed corner embeddings into closed supports send closed upper ends to upper
+ends.** -/
+lemma fib_one (hZ : ClosedSupp Z) (hI : U.IsIncr) (j : ℕ) (hj : j < n)
+    (hhi : σ ⟨j, hj⟩ = .hi) (x : cornerCube (Corner.restr σ ⟨j, by omega⟩)) :
+    U.fib j hj x 1 = hZ.hi j (U.val j hj.le x) := by
+  have hm : (1 : ℝ) ∈ (σ ⟨j, hj⟩).interval := by rw [hhi]; exact ⟨by norm_num, le_rfl⟩
+  set y := U.val j hj.le x
+  set a := U.fib j hj x 1
+  have ha := U.fib_mem_Icc hZ j hj x hm
+  refine le_antisymm ha.2 (not_lt.1 fun hlt => ?_)
+  have hO := U.isOpenMap_φ hZ (n - (j + 1)) (j + 1) (by omega) univ isOpen_univ
+  obtain ⟨O', hO', hOe⟩ := isOpen_induced_iff.1 hO
+  have hya : (Fin.snoc y a : Fin (j + 1) → ℝ) ∈ O' := by
+    have : U.φ _ ⟨Fin.snoc x.1 1, snoc_mem_cornerCube hj x.2 hm⟩ ∈
+        Subtype.val ⁻¹' O' := hOe ▸ mem_image_of_mem _ (mem_univ _)
+    change U.val (j + 1) hj _ ∈ O' at this
+    rwa [U.val_snoc j hj x hm] at this
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hO' _ hya
+  set a' := min (hZ.hi j y) (a + r / 2)
+  have ha'a : a < a' := lt_min hlt (by linarith)
+  have hZ' : (Fin.snoc y a' : Fin (j + 1) → ℝ) ∈ Z ⟨j + 1, by omega⟩ :=
+    (hZ.mem_snoc j hj y (U.φ ⟨j, by omega⟩ x).2 a').2 ⟨ha.1.trans ha'a.le, min_le_left _ _⟩
+  have hball' : (Fin.snoc y a' : Fin (j + 1) → ℝ) ∈ O' := by
+    refine hball ?_
+    rw [Metric.mem_ball, dist_pi_lt_iff hr]
+    intro i
+    refine Fin.lastCases ?_ (fun l => ?_) i
+    · simp only [Fin.snoc_last, Real.dist_eq]
+      rw [abs_lt]
+      have : a' ≤ a + r / 2 := min_le_right _ _
+      constructor <;> linarith
+    · simp only [Fin.snoc_castSucc, dist_self]
+      exact hr
+  have hin : (⟨_, hZ'⟩ : Z _) ∈ U.φ ⟨j + 1, Nat.succ_lt_succ hj⟩ '' univ := by
+    rw [← hOe]; exact hball'
+  obtain ⟨q, -, hq⟩ := hin
+  have hq' : U.val (j + 1) hj q = Fin.snoc y a' := congrArg Subtype.val hq
+  have hx : (⟨Fin.init q.1, init_mem_cornerCube hj q.2⟩ :
+      cornerCube (Corner.restr σ ⟨j, by omega⟩)) = x := by
+    apply U.injective_val j hj.le
+    rw [U.val_init j hj q, hq', Fin.init_snoc]
+  have hl := U.val_last_eq_fib j hj q
+  rw [hq', hx, Fin.snoc_last] at hl
+  have hql : q.1 (Fin.last j) ∈ (σ ⟨j, hj⟩).interval := q.2 (Fin.last j)
+  have hle : q.1 (Fin.last j) ≤ 1 := ((σ ⟨j, hj⟩).interval_subset_Icc hql).2
+  rcases hle.lt_or_eq with hlt' | heq
+  · have := hI j hj x hql hm hlt'
+    rw [← hl] at this
+    linarith
+  · rw [heq] at hl
+    linarith
 
 /-! ### Shrinking a chart around its point to a corner point -/
 
