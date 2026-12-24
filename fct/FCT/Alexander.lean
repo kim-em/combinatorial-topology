@@ -92,6 +92,8 @@ public import FCT.Alexander.WalledRimStack
 public import FCT.Alexander.WalledFlatMove
 public import FCT.Alexander.WalledTube
 public import FCT.Alexander.WalledTubeTests
+public import FCT.Alexander.WalledSideMove
+public import FCT.Alexander.WalledSideMoveTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -624,6 +626,14 @@ So far:
   (`exists_isPLBallFilling_of_closedSlab`: vertices allowed at the end levels off the caps, the
   complex locally planar in the open slab). Tests for the three files in
   `FCT.Alexander.WalledTubeTests`.
+* `FCT.Alexander.WalledSideMove`: **one-sided caps of walled pieces are isolated**
+  (`subset_of_side_of_level`, `IsWalledCapFamily.disjoint_of_side`,
+  `IsWalledLevelData.subset_of_side`): a cap left on one side touches no other cap and no curve of
+  its level, and curves inside it can be dropped (`IsWalledLevelData.filter_disjoint`). The walled
+  flat move without isolation hypotheses (`exists_walled_flatMove_of_side`), and walled base pieces
+  between two levels of `R` with disjoint caps
+  (`IsWalledPieceInput.exists_isPLBallFilling_of_closedSlab`).
+  Tests in `FCT.Alexander.WalledSideMoveTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
