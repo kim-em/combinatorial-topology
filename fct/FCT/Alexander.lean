@@ -93,6 +93,8 @@ public import FCT.Alexander.BoxPinch
 public import FCT.Alexander.BoxPinchTests
 public import FCT.Alexander.BoxLoop
 public import FCT.Alexander.BoxLoopTests
+public import FCT.Alexander.BoxGap
+public import FCT.Alexander.BoxGapTests
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -652,6 +654,17 @@ So far:
   (`IsLoopWallBox.bottom`, `IsLoopTopWallBox.bottom`, `IsLoopWallBox.bottom_flip`,
   `IsLoopTopWallBox.bottom_flip`; for the top case, the box boundary off a top segment is
   preconnected, `isPreconnected_sphere_sdiff_segment`). Tests: `FCT.Alexander.BoxLoopTests`.
+* `FCT.Alexander.BoxGap`: **gap arcs, the loop walls in the coordinates of the stack, and the
+  crossing order**. The perimeter coordinate `boxAngle` of the box boundary, counterclockwise from
+  the gap `(δ, 0)`, is injective (`boxAngle_injOn`) and reversed by the flip
+  (`boxAngle_flipEquiv`); the four walls are gap arcs of their crossing points (`gapArc`,
+  `boxArc_eq_gapArc`, `segment_eq_gapArc`, `image_flipEquiv_gapArc`). Every loop of the normal form
+  has a wall (`IsLoopWall`, `exists_isLoopWall`, `exists_isLoopWall_all`). The crossing points of
+  different loops never meet (`crossings_ne`), so the gap arcs (`disjoint_gapArc`), outer paths
+  (`disjoint_loopOuter`) and walled polygons (`disjoint_polygonSet_loopWall`) of different loops
+  are disjoint at every height; the top cap of a wall meets the closed box in its gap arc
+  (`IsLoopWall.top_inter_closedBall`), and the walled balls of different loops are disjoint
+  (`disjoint_walledBall`). Tests: `FCT.Alexander.BoxGapTests`.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
