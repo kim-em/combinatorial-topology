@@ -13,7 +13,11 @@ import * as React from 'react'
 import { useClientNotificationEffect } from '@leanprover/infoview'
 
 /** One request in flight. `kind` groups requests that the same events cancel. */
-export interface Ticket { id: number; kind: string; what: string; cancelled?: string }
+export interface Ticket {
+  id: number; kind: string; what: string; cancelled?: string
+  /** where the editor's cursor was when the request was made */
+  at?: { uri: string; line: number; character: number }
+}
 
 export class Inflight {
   private seq = 0
@@ -22,8 +26,8 @@ export class Inflight {
   discarded = 0
   onDiscard?: () => void
 
-  begin(kind: string, what: string): Ticket {
-    const t: Ticket = { id: ++this.seq, kind, what }
+  begin(kind: string, what: string, at?: Ticket['at']): Ticket {
+    const t: Ticket = { id: ++this.seq, kind, what, at }
     this.live.set(t.id, t)
     return t
   }

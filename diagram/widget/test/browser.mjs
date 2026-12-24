@@ -83,7 +83,17 @@ class Editor {
   }
   async install() {
     const p = this.page
-    await p.exposeFunction('__request', async (uri, method, params) => this.lean.request(method, params))
+    await p.exposeFunction('__request', async (uri, method, params) => {
+      const r = this.lean.request(method, params)
+      // a test can hold the answers of edit requests, as a slow server would: the request then
+      // stays in flight until `release()`, whatever the speed of the machine
+      if (this.held && method === '$/lean/rpc/call' && /\.rpcPrepare(Edit|Undo)$/.test(params?.method ?? '')) {
+        const gate = this.held
+        try { await r } catch {}
+        await gate
+      }
+      return r
+    })
     await p.exposeFunction('__notify', async (uri, method, params) => this.lean.notify(method, params))
     await p.exposeFunction('__subscribe', async m => { this.serverSubs.add(m) })
     await p.exposeFunction('__subscribeClient', async m => { this.clientSubs.add(m) })
@@ -691,12 +701,26 @@ async function main() {
     await node('lhs', 5).waitFor({ timeout: 180000 })
     const exch = 'button[data-tactic="diagram_exchange lhs at 3"]'
     const attr = async a => Number(await panel.getAttribute(`data-${a}`))
-    /** Click Insert, then (in the same task, so the request is in flight) supersede it by `kind`,
-     * and time, in the page, the trigger to the DOM showing `limit/cancelled` and to the next frame. */
-    const supersede = (kind, extra) => page.evaluate(([sel, kind, extra]) => new Promise((resolve, reject) => {
+    /** Click Insert and wait until the panel shows the request in flight (its answer is held by
+     * the harness, so it cannot arrive first), then supersede it by `kind`; time, in the page, the
+     * trigger to the DOM showing `limit/cancelled` and to the next frame. */
+    const supersede = async (kind, extra) => {
+      let release
+      ed.held = new Promise(r => { release = r })
+      try { return await supersedeHeld(kind, extra) } finally { ed.held = undefined; release() }
+    }
+    const supersedeHeld = (kind, extra) => page.evaluate(([sel, kind, extra]) => new Promise(async (resolve, reject) => {
       const panel = document.querySelector('[data-testid=diagram-panel]')
       const n0 = Number(panel.dataset.cancelled)
-      document.querySelector(`[data-testid=diagram-panel] ${sel}`).click()
+      const btn = panel.querySelector(sel)
+      const state = () => JSON.stringify({ busy: panel.dataset.busy, cancelled: panel.dataset.cancelled,
+        discarded: panel.dataset.discarded, readOnly: panel.dataset.readOnly, button: !!panel.querySelector(sel),
+        disabled: panel.querySelector(sel)?.disabled, status: panel.querySelector('[data-testid=status]')?.textContent,
+        note: panel.querySelector('[data-testid=cancelled]')?.textContent, panels: document.querySelectorAll('[data-testid=diagram-panel]').length })
+      if (!btn || btn.disabled) return reject(new Error(`no enabled Insert button: ${state()}`))
+      btn.click()
+      for (const t1 = performance.now(); panel.dataset.busy !== 'true'; await new Promise(r => setTimeout(r, 5)))
+        if (performance.now() - t1 > 5000) return reject(new Error(`the insertion is not in flight: ${state()}`))
       let t0
       const done = () => {
         const st = panel.querySelector('[data-testid=cancelled]')?.textContent ?? ''
@@ -707,7 +731,7 @@ async function main() {
       }
       const obs = new MutationObserver(() => { if (done()) obs.disconnect() })
       obs.observe(panel, { subtree: true, childList: true, characterData: true, attributes: true })
-      setTimeout(() => { obs.disconnect(); reject(new Error('no cancellation feedback within 5 s')) }, 5000)
+      setTimeout(() => { obs.disconnect(); reject(new Error(`no cancellation feedback within 5 s: ${state()}`)) }, 5000)
       t0 = performance.now()
       if (kind === 'click')
         panel.querySelector('svg[data-side=lhs] g.diagram-node[data-layer="1"]')

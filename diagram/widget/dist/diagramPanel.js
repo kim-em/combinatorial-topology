@@ -731,8 +731,8 @@ var Inflight = class {
   /** Answers that arrived after their request was cancelled (and were dropped). */
   discarded = 0;
   onDiscard;
-  begin(kind, what) {
-    const t = { id: ++this.seq, kind, what };
+  begin(kind, what, at) {
+    const t = { id: ++this.seq, kind, what, at };
     this.live.set(t.id, t);
     return t;
   }
@@ -2037,14 +2037,14 @@ function DiagramEditor(props) {
       setStatus("");
     }
   });
-  const pos = React4.useRef(props.pos);
-  pos.current = props.pos;
+  const cursorNow = () => {
+    const c = ec.events.changedCursorLocation.current;
+    return c ? { uri: c.uri, ...c.range.start } : { uri, line: props.pos.line, character: props.pos.character };
+  };
   useEvent(ec.events.changedCursorLocation, (loc) => {
     if (inf.size === 0) return;
-    const p = pos.current;
-    if (!loc || loc.uri !== uri || loc.range.start.line !== p.line || loc.range.start.character !== p.character)
-      cancel("the cursor moved", (t) => t.kind === "edit");
-  }, [inf, cancel, uri]);
+    cancel("the cursor moved", (t) => t.kind === "edit" && (!loc || !t.at || loc.uri !== t.at.uri || loc.range.start.line !== t.at.line || loc.range.start.character !== t.at.character));
+  }, [inf, cancel]);
   const readOnly = scene?.readOnly;
   const sceneRef = React4.useRef();
   React4.useEffect(() => {
@@ -2123,7 +2123,7 @@ function DiagramEditor(props) {
   }, [sel, scene]);
   const runEdit = async (what, call, commit, onRefused) => {
     if (!cancel("another click", (t2) => t2.kind === "edit")) setCancelNote(void 0);
-    const t = inf.begin("edit", what);
+    const t = inf.begin("edit", what, cursorNow());
     setBusy(true);
     setStatus(`${what}… (a click elsewhere, a move of the cursor or an edit cancels it)`);
     let r;

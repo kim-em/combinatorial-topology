@@ -434,15 +434,17 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
     setCancelNote(msg)
     if (ts.some(t => t.kind === 'edit')) { setBusy(false); setStatus('') }
   })
-  const pos = React.useRef(props.pos)
-  pos.current = props.pos
+  /** Where the editor's cursor is now (the panel's `pos` follows it only after a render). */
+  const cursorNow = () => {
+    const c = ec.events.changedCursorLocation.current
+    return c ? { uri: c.uri, ...c.range.start } : { uri, line: props.pos.line, character: props.pos.character }
+  }
   useEvent(ec.events.changedCursorLocation, loc => {
     if (inf.size === 0) return
-    const p = pos.current
-    // the cursor moved away from where the request was made (not a re-sent location)
-    if (!loc || loc.uri !== uri || loc.range.start.line !== p.line || loc.range.start.character !== p.character)
-      cancel('the cursor moved', t => t.kind === 'edit')
-  }, [inf, cancel, uri])
+    // the cursor moved away from where each edit request was made (not a re-sent location)
+    cancel('the cursor moved', t => t.kind === 'edit' && (!loc || !t.at || loc.uri !== t.at.uri ||
+      loc.range.start.line !== t.at.line || loc.range.start.character !== t.at.character))
+  }, [inf, cancel])
   const readOnly = scene?.readOnly
 
   // (Re)load the scene whenever the goals or the marker change, or the view went stale.  The
@@ -512,7 +514,7 @@ function DiagramEditor(props: Props & { marker: LspRange }) {
   const runEdit = async <T,>(what: string, call: () => Promise<T>, commit: (r: T) => Promise<void>,
       onRefused: (m: string) => void) => {
     if (!cancel('another click', t => t.kind === 'edit')) setCancelNote(undefined)
-    const t = inf.begin('edit', what)
+    const t = inf.begin('edit', what, cursorNow())
     setBusy(true)
     setStatus(`${what}… (a click elsewhere, a move of the cursor or an edit cancels it)`)
     let r: T

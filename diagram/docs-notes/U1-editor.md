@@ -357,21 +357,26 @@ edit that has been handed to the editor is committed: its own `didChange` cancel
 RPC cannot cancel a call from the client, so the server still computes the answer. Besides,
 `rpcSuggest`, `rpcPrepareEdit`, `rpcReplaceBlock` and `rpcInternalEdit` refuse with
 `limit/cancelled` an answer computed while the document changed (`checkNotEdited`, from the
-request's `cancelTk.wasCancelledByEdit`); the panel then requests a new view.
+request's `cancelTk.wasCancelledByEdit`); the panel then requests a new view. A cursor move cancels
+an insertion only if the cursor leaves the position the insertion was requested from (the
+ticket's `at`, read from the editor's cursor when the request is made, not from the panel's
+`pos`, which the InfoView updates later).
 
 **Measured feedback latency** (`browser.mjs`, section "Cancellation of superseded requests"; real
 InfoView 0.11 in headless Chromium against `lake serve`, on the shared 192-core development host,
-written to `widget/test/out/cancel-latency.json`). Each run clicks **Insert** and, while the
-request is in flight, supersedes it. The time runs from the triggering event in the page (the
+written to `widget/test/out/cancel-latency.json`). Each run clicks **Insert**, waits until the
+panel shows the request in flight (`data-busy`), and then supersedes it. The harness holds the
+answer of the insertion until the cancellation has been shown, so the request is still in flight
+however fast the server is; the timing is unaffected. The time runs from the triggering event in the page (the
 click, or the InfoView's `changedCursorLocation` / `sentClientNotification` call) to the DOM
 showing `limit/cancelled` ("DOM"), and to the next animation frame after that ("painted"). The
 editor's own IPC to the InfoView is not included.
 
 | Trigger | Runs | DOM p50 / p95 | Painted p50 / p95 / max |
 |---|---|---|---|
-| click on another layer | 10 | 1.2 / 1.3 ms | 4.1 / 8.3 / 8.3 ms |
-| cursor moved inside the marker | 30 | 2.2 / 3.7 ms | 7.2 / 14.8 / 17.2 ms |
-| edit of the document | 5 | 2.3 / 3.6 ms | 8.9 / 17.7 / 17.7 ms |
+| click on another layer | 10 | 1.3 / 1.9 ms | 15.5 / 19.0 / 19.0 ms |
+| cursor moved inside the marker | 30 | 1.3 / 2.3 ms | 3.4 / 16.1 / 17.5 ms |
+| edit of the document | 5 | 1.2 / 1.4 ms | 13.4 / 16.3 / 16.3 ms |
 
 The harness fails if any p95 (painted) reaches 200 ms. In every run the late answer arrives and
 is dropped (`data-discarded`), with no edit and the source unchanged. A run where the cursor
