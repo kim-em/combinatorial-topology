@@ -56,6 +56,9 @@ public import FCT.ManifoldDiagram.RealExamples
 public import FCT.ManifoldDiagram.DegeneracyNormal
 public import FCT.ManifoldDiagram.PosetDual
 public import FCT.ManifoldDiagram.CombCell
+public import FCT.ManifoldDiagram.CombCellDual
+public import FCT.ManifoldDiagram.TangleSphere
+public import FCT.ManifoldDiagram.TorusTangleTruss
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -150,6 +153,12 @@ results and their exact scope:
   the combinatorial statement; the comparison with tame tangles (MD Thm. 3.1.25) is not formalised.
   Positive examples with a nonempty link sphere: `Torus.isTangleTruss_planar_cap`,
   `Torus.isTangleTruss_planar_cup` (`CapTangle`).
+* **Wei tangles are MD tangle trusses** (`TangleSphere`): the marked part of a standard sphere
+  pair is a poset sphere (`FCT.Geometry.StandardSpherePair.isPosetSphere`), so Wei's normalised
+  link test gives MD's transversality, and a normal fibrewise-open Wei tangle over a finite point
+  is an MD tangle truss (`LSTower.IsTangle.isTangleTruss`, `IsTangle.isTangleTruss_nf`).  The
+  torus movie is normal and a `2`-tangle `3`-truss (`Torus.isNormal_movie`,
+  **`Torus.isTangleTruss_movie`**, `TorusTangleTruss`), as are the four critical cones.
 * Combinatorial conicality: `isCombConicalAt_iff` (cone criterion) and `isCubeCone_iff` (splitting
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
@@ -168,4 +177,7 @@ results and their exact scope:
   **`LSTower.isCombCellDiag_iff_isCombMDiag_dualP`**: `A` is a combinatorial cell diagram iff `A†`
   is a combinatorial manifold diagram, with "normalized" and `NF` on the cell side read with
   degeneracies (`IsDNormal`, `dnf`), as the counterexample `not_nf_dual_rsrConst` requires.
+  The converse form `LSTower.isCombMDiag_iff_isCombCellDiag_dualP` and concrete cell diagrams (the
+  duals of the cap and the cup, `Torus.isCombCellDiag_dualP_splitAt_planar_cap`) are in
+  `CombCellDual`.
 -/
