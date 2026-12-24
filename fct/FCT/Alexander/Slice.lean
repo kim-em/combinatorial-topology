@@ -1,0 +1,613 @@
+module
+
+public import FCT.Alexander.SurfaceEdge
+public import FCT.Alexander.SimplePolygon
+public import Mathlib.Combinatorics.SimpleGraph.Matching
+
+/-!
+# Slices of triangulated PL spheres at non-vertex levels
+
+The rest of step 9 of the native Alexander theorem (PLAN §5.2 W3). Let `K` be a finite geometric
+simplicial complex in `ℝᵐ` whose space is locally planar (for instance a PL sphere,
+`FCT.Alexander.SurfaceEdge`), `ℓ` a linear height and `r` a level containing no vertex of `K`.
+Then **the slice `|K| ∩ {ℓ = r}` is a finite disjoint union of simple polygons**
+(`IsLocallyPlanar.exists_slice_polygons`, and `exists_slice_polygons_of_homeomorph` for spaces
+homeomorphic to the cube boundary of `ℝ³`).
+
+The proof is the classical one:
+
+* **a triangle meets the level in a segment or not at all** (`slice_triangle_lonely`): when one
+  vertex `v` is alone on its side of the level, the slice of the triangle `v w₁ w₂` is the segment
+  between the crossing points `crossPoint ℓ r v wᵢ` of the two edges at `v`;
+* the crossing points on the edges of `K` are the vertices of a finite graph (`sliceGraph`), two
+  of them adjacent when they lie on a common triangle. Each triangle crossing the level contributes
+  exactly one edge (`exists_slice_triangle`), and since every edge of `K` lies in exactly two
+  triangles (`IsLocallyPlanar.edge_faces`), **every vertex of the graph has degree two**
+  (`sliceGraph_isCycles`);
+* the segments of two different graph edges lie in different triangles, so they meet at most in a
+  common endpoint (`segment_inter_segment_subset`);
+* a finite graph of degree two is a disjoint union of cycles (Mathlib
+  `SimpleGraph.IsCycles.exists_cycle_toSubgraph_verts_eq_connectedComponentSupp`), and the vertex
+  list of each cycle is a simple polygon whose union of edges is the part of the slice over the
+  component.
+
+Only Mathlib and `TauCeti` are imported (with siblings in `FCT.Alexander`).
+-/
+
+@[expose] public section
+
+open Set Metric Filter Topology Module
+
+namespace FCT.Geometry
+
+variable {m : ℕ}
+
+/-! ### Crossing points -/
+
+section Crossing
+
+variable (ℓ : (Fin m → ℝ) →L[ℝ] ℝ) (r : ℝ)
+
+/-- The point of the line through `u`, `v` at level `ℓ = r`. -/
+noncomputable def crossPoint (u v : Fin m → ℝ) : Fin m → ℝ :=
+  AffineMap.lineMap u v ((r - ℓ u) / (ℓ v - ℓ u))
+
+variable {ℓ r}
+
+theorem crossPoint_eq (u v : Fin m → ℝ) :
+    crossPoint ℓ r u v = u + ((r - ℓ u) / (ℓ v - ℓ u)) • (v - u) := by
+  rw [crossPoint, AffineMap.lineMap_apply_module']
+  abel
+
+theorem apply_crossPoint {u v : Fin m → ℝ} (h : ℓ u ≠ ℓ v) : ℓ (crossPoint ℓ r u v) = r := by
+  rw [crossPoint_eq, map_add, map_smul, map_sub, smul_eq_mul,
+    div_mul_cancel₀ _ (sub_ne_zero.2 h.symm)]
+  ring
+
+/-- On opposite sides of the level, the crossing point lies on the segment. -/
+theorem crossPoint_mem_segment {u v : Fin m → ℝ} (h : (ℓ u - r) * (ℓ v - r) < 0) :
+    crossPoint ℓ r u v ∈ segment ℝ u v := by
+  have hne : ℓ v - ℓ u ≠ 0 := by
+    intro h0
+    have : ℓ v = ℓ u := by linarith
+    rw [this] at h
+    nlinarith
+  rw [segment_eq_image_lineMap]
+  refine ⟨(r - ℓ u) / (ℓ v - ℓ u), ⟨?_, ?_⟩, rfl⟩
+  · rcases lt_or_gt_of_ne hne with hlt | hlt
+    · exact div_nonneg_of_nonpos (by nlinarith) hlt.le
+    · exact div_nonneg (by nlinarith) hlt.le
+  · rcases lt_or_gt_of_ne hne with hlt | hlt
+    · rw [div_le_one_of_neg hlt]; nlinarith
+    · rw [div_le_one hlt]; nlinarith
+
+/-- A point of a segment at the level is the crossing point. -/
+theorem eq_crossPoint_of_mem_segment {u v y : Fin m → ℝ} (hy : y ∈ segment ℝ u v)
+    (hyr : ℓ y = r) (huv : ℓ u ≠ ℓ v) : y = crossPoint ℓ r u v := by
+  rw [segment_eq_image_lineMap] at hy
+  obtain ⟨t, -, rfl⟩ := hy
+  have hne : ℓ v - ℓ u ≠ 0 := sub_ne_zero.2 huv.symm
+  have ht : t = (r - ℓ u) / (ℓ v - ℓ u) := by
+    rw [AffineMap.lineMap_apply_module', map_add, map_smul, map_sub, smul_eq_mul] at hyr
+    field_simp
+    linarith
+  rw [crossPoint, ht]
+
+/-- A segment whose first end is off the level meets the level in at most one point. -/
+theorem subsingleton_segment_inter_level {u v : Fin m → ℝ} (hu : ℓ u ≠ r) :
+    (segment ℝ u v ∩ {y | ℓ y = r}).Subsingleton := by
+  rintro y ⟨hy, hyr⟩ z ⟨hz, hzr⟩
+  by_cases huv : ℓ u = ℓ v
+  · -- the height is constant on the segment
+    exfalso
+    rw [segment_eq_image_lineMap] at hy
+    obtain ⟨t, -, rfl⟩ := hy
+    have hyr' : ℓ (AffineMap.lineMap u v t) = r := hyr
+    rw [AffineMap.lineMap_apply_module', map_add, map_smul, map_sub, smul_eq_mul, huv] at hyr'
+    exact hu (by rw [huv]; linarith)
+  · rw [eq_crossPoint_of_mem_segment hy hyr huv, eq_crossPoint_of_mem_segment hz hzr huv]
+
+/-- A segment with both ends strictly on one side of the level misses it. -/
+theorem segment_inter_level_eq_empty {u v : Fin m → ℝ} (h : 0 < (ℓ u - r) * (ℓ v - r)) :
+    segment ℝ u v ∩ {y | ℓ y = r} = ∅ := by
+  ext y
+  simp only [mem_inter_iff, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
+  intro hy hyr
+  rcases lt_or_gt_of_ne (show ℓ u - r ≠ 0 from fun h0 => by simp [h0] at h) with hu | hu
+  · have hv : ℓ v - r < 0 := by nlinarith
+    have := (convex_halfSpace_lt ℓ.isLinear r).segment_subset (show ℓ u < r by linarith)
+      (show ℓ v < r by linarith) hy
+    exact (ne_of_lt this) hyr
+  · have hv : 0 < ℓ v - r := by nlinarith
+    have := (convex_halfSpace_gt ℓ.isLinear r).segment_subset (show r < ℓ u by linarith)
+      (show r < ℓ v by linarith) hy
+    exact (ne_of_gt this) hyr
+
+end Crossing
+
+/-! ### Triangles at a level -/
+
+section TriangleSlice
+
+variable {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {r : ℝ}
+
+/-- Points of a triangle, as an affine combination with nonnegative coefficients. -/
+theorem exists_of_mem_convexHull_triangle {a b c y : Fin m → ℝ}
+    (hy : y ∈ convexHull ℝ ({a, b, c} : Set (Fin m → ℝ))) :
+    ∃ β γ : ℝ, 0 ≤ β ∧ 0 ≤ γ ∧ β + γ ≤ 1 ∧ y = a + β • (b - a) + γ • (c - a) := by
+  refine (convexHull_min (t := {y | ∃ β γ : ℝ, 0 ≤ β ∧ 0 ≤ γ ∧ β + γ ≤ 1 ∧
+    y = a + β • (b - a) + γ • (c - a)}) ?_ ?_) hy
+  · rintro y (rfl | rfl | rfl)
+    · exact ⟨0, 0, le_rfl, le_rfl, by norm_num, by simp⟩
+    · exact ⟨1, 0, zero_le_one, le_rfl, by norm_num, by simp⟩
+    · exact ⟨0, 1, le_rfl, zero_le_one, by norm_num, by simp⟩
+  · rintro y ⟨β, γ, hβ, hγ, hβγ, rfl⟩ z ⟨β', γ', hβ', hγ', hβγ', rfl⟩ s t hs ht hst
+    refine ⟨s * β + t * β', s * γ + t * γ', by positivity, by positivity, by nlinarith, ?_⟩
+    rw [show t = 1 - s by linarith]
+    module
+
+/-- **The slice of a triangle with a lonely vertex.** If `v` is strictly on one side of the
+level and `w₁`, `w₂` strictly on the other, the triangle meets the level in the segment between the
+crossing points of the edges at `v`. -/
+theorem slice_triangle_lonely {v w₁ w₂ : Fin m → ℝ} (h₁ : (ℓ v - r) * (ℓ w₁ - r) < 0)
+    (h₂ : (ℓ v - r) * (ℓ w₂ - r) < 0) :
+    convexHull ℝ ({v, w₁, w₂} : Set (Fin m → ℝ)) ∩ {y | ℓ y = r} =
+      segment ℝ (crossPoint ℓ r v w₁) (crossPoint ℓ r v w₂) := by
+  have hv : ℓ v - r ≠ 0 := fun h0 => by simp [h0] at h₁
+  have hd₁ : ℓ w₁ - ℓ v ≠ 0 := fun h0 => by
+    have : ℓ w₁ = ℓ v := by linarith
+    rw [this] at h₁; nlinarith
+  have hd₂ : ℓ w₂ - ℓ v ≠ 0 := fun h0 => by
+    have : ℓ w₂ = ℓ v := by linarith
+    rw [this] at h₂; nlinarith
+  set s₁ := (r - ℓ v) / (ℓ w₁ - ℓ v)
+  set s₂ := (r - ℓ v) / (ℓ w₂ - ℓ v)
+  have hs₁ : s₁ ≠ 0 := div_ne_zero (fun h0 => hv (by linarith)) hd₁
+  have hs₂ : s₂ ≠ 0 := div_ne_zero (fun h0 => hv (by linarith)) hd₂
+  have hs₁pos : 0 < s₁ := by
+    rcases lt_or_gt_of_ne hv with h | h
+    · exact div_pos (by linarith) (by nlinarith)
+    · exact div_pos_of_neg_of_neg (by linarith) (by nlinarith)
+  have hs₂pos : 0 < s₂ := by
+    rcases lt_or_gt_of_ne hv with h | h
+    · exact div_pos (by linarith) (by nlinarith)
+    · exact div_pos_of_neg_of_neg (by linarith) (by nlinarith)
+  have hp₁ : crossPoint ℓ r v w₁ = v + s₁ • (w₁ - v) := crossPoint_eq v w₁
+  have hp₂ : crossPoint ℓ r v w₂ = v + s₂ • (w₂ - v) := crossPoint_eq v w₂
+  apply Subset.antisymm
+  · rintro y ⟨hy, hyr⟩
+    obtain ⟨β, γ, hβ, hγ, -, rfl⟩ := exists_of_mem_convexHull_triangle hy
+    simp only [mem_ofPred_eq, map_add, map_smul, map_sub, smul_eq_mul] at hyr
+    -- the level condition in terms of the crossing parameters
+    have hsum : β / s₁ + γ / s₂ = 1 := by
+      have hrv : r - ℓ v ≠ 0 := fun h0 => hv (by linarith)
+      have e₁ : ℓ w₁ - ℓ v = (r - ℓ v) / s₁ := (div_div_cancel₀ hrv).symm
+      have e₂ : ℓ w₂ - ℓ v = (r - ℓ v) / s₂ := (div_div_cancel₀ hrv).symm
+      have : β * ((r - ℓ v) / s₁) + γ * ((r - ℓ v) / s₂) = r - ℓ v := by
+        rw [← e₁, ← e₂]; linarith
+      field_simp at this ⊢
+      linarith
+    refine ⟨β / s₁, γ / s₂, div_nonneg hβ hs₁pos.le, div_nonneg hγ hs₂pos.le, hsum, ?_⟩
+    rw [hp₁, hp₂, smul_add, smul_add, smul_smul, smul_smul, div_mul_cancel₀ _ hs₁,
+      div_mul_cancel₀ _ hs₂, add_add_add_comm, ← add_smul, hsum, one_smul, add_assoc]
+  · refine (convex_convexHull ℝ _).inter (convex_hyperplane ℓ.isLinear r) |>.segment_subset ?_ ?_
+    · refine ⟨segment_subset_convexHull (by simp) (by simp) (crossPoint_mem_segment h₁), ?_⟩
+      exact apply_crossPoint fun h => by rw [h] at h₁; nlinarith
+    · refine ⟨segment_subset_convexHull (by simp) (by simp) (crossPoint_mem_segment h₂), ?_⟩
+      exact apply_crossPoint fun h => by rw [h] at h₂; nlinarith
+
+/-- A triangle with all vertices strictly on one side misses the level. -/
+theorem slice_triangle_eq_empty {a b c : Fin m → ℝ} (hab : 0 < (ℓ a - r) * (ℓ b - r))
+    (hac : 0 < (ℓ a - r) * (ℓ c - r)) :
+    convexHull ℝ ({a, b, c} : Set (Fin m → ℝ)) ∩ {y | ℓ y = r} = ∅ := by
+  ext y
+  simp only [mem_inter_iff, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
+  intro hy hyr
+  rcases lt_or_gt_of_ne (show ℓ a - r ≠ 0 from fun h0 => by simp [h0] at hab) with ha | ha
+  · have hb : ℓ b - r < 0 := by nlinarith
+    have hc : ℓ c - r < 0 := by nlinarith
+    have := convexHull_min (t := {y | ℓ y < r}) (by
+      rintro z (rfl | rfl | rfl) <;> simp only [mem_ofPred_eq] <;> linarith)
+      (convex_halfSpace_lt ℓ.isLinear r) hy
+    exact (ne_of_lt this) hyr
+  · have hb : 0 < ℓ b - r := by nlinarith
+    have hc : 0 < ℓ c - r := by nlinarith
+    have := convexHull_min (t := {y | r < ℓ y}) (by
+      rintro z (rfl | rfl | rfl) <;> simp only [mem_ofPred_eq] <;> linarith)
+      (convex_halfSpace_gt ℓ.isLinear r) hy
+    exact (ne_of_gt this) hyr
+
+end TriangleSlice
+
+/-! ### The slice of a complex -/
+
+section ComplexSlice
+
+variable {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)} {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {r : ℝ}
+
+variable (K ℓ r) in
+/-- The crossing points of the level with the edges of `K`. -/
+def slicePoints : Set (Fin m → ℝ) :=
+  {y | ℓ y = r ∧ ∃ e ∈ K.faces, e.card = 2 ∧ y ∈ convexHull ℝ (e : Set (Fin m → ℝ))}
+
+theorem apply_of_mem_vertices (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) {s : Finset (Fin m → ℝ)}
+    (hs : s ∈ K.faces) {v : Fin m → ℝ} (hv : v ∈ s) : ℓ v ≠ r :=
+  hoff v (K.down_closed hs (Finset.singleton_subset_iff.2 hv) (by simp))
+
+/-- A crossing point lies in the open edge. -/
+theorem mem_intrinsicInterior_of_mem_edge (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+    {e : Finset (Fin m → ℝ)} (he : e ∈ K.faces) (he2 : e.card = 2) {y : Fin m → ℝ}
+    (hy : y ∈ convexHull ℝ (e : Set (Fin m → ℝ))) (hyr : ℓ y = r) :
+    y ∈ intrinsicInterior ℝ (convexHull ℝ (e : Set (Fin m → ℝ))) := by
+  obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.1 he2
+  have hu := apply_of_mem_vertices hoff he (Finset.mem_insert_self u {v})
+  have hv := apply_of_mem_vertices hoff he (by simp : v ∈ ({u, v} : Finset (Fin m → ℝ)))
+  rw [Finset.coe_pair, convexHull_pair] at hy ⊢
+  rw [TauCeti.intrinsicInterior_segment huv]
+  exact mem_openSegment_of_ne_left_right (fun h => hu (h ▸ hyr)) (fun h => hv (h ▸ hyr)) hy
+
+/-- A crossing point in a face lies on an edge of that face. -/
+theorem exists_edge_subset_of_mem_slicePoints (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+    {y : Fin m → ℝ} (hy : y ∈ slicePoints K ℓ r) {t : Finset (Fin m → ℝ)} (ht : t ∈ K.faces)
+    (hyt : y ∈ convexHull ℝ (t : Set (Fin m → ℝ))) :
+    ∃ e ∈ K.faces, e.card = 2 ∧ e ⊆ t ∧ y ∈ convexHull ℝ (e : Set (Fin m → ℝ)) := by
+  obtain ⟨hyr, e, he, he2, hye⟩ := hy
+  exact ⟨e, he, he2, Geometry.SimplicialComplex.subset_of_mem_intrinsicInterior_of_mem_convexHull he
+    ht (mem_intrinsicInterior_of_mem_edge hoff he he2 hye hyr) hyt, hye⟩
+
+/-- The slice of a triangle of `K` with a lonely vertex `v`, in terms of crossing points. -/
+theorem slice_face_lonely (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) {t : Finset (Fin m → ℝ)}
+    (ht : t ∈ K.faces) {v w₁ w₂ : Fin m → ℝ} (htv : (t : Set (Fin m → ℝ)) = {v, w₁, w₂})
+    (hvw₁ : v ≠ w₁) (hvw₂ : v ≠ w₂) (hw₁₂ : w₁ ≠ w₂) (h₁ : (ℓ v - r) * (ℓ w₁ - r) < 0)
+    (h₂ : (ℓ v - r) * (ℓ w₂ - r) < 0) :
+    crossPoint ℓ r v w₁ ≠ crossPoint ℓ r v w₂ ∧
+      slicePoints K ℓ r ∩ convexHull ℝ (t : Set (Fin m → ℝ)) =
+        {crossPoint ℓ r v w₁, crossPoint ℓ r v w₂} ∧
+      convexHull ℝ (t : Set (Fin m → ℝ)) ∩ {y | ℓ y = r} =
+        segment ℝ (crossPoint ℓ r v w₁) (crossPoint ℓ r v w₂) := by
+  classical
+  have hmem : ∀ u, u ∈ t ↔ u = v ∨ u = w₁ ∨ u = w₂ := fun u => by
+    rw [← Finset.mem_coe, htv]; simp
+  have hvt : v ∈ t := (hmem v).2 (Or.inl rfl)
+  have hw₁t : w₁ ∈ t := (hmem w₁).2 (Or.inr (Or.inl rfl))
+  have hw₂t : w₂ ∈ t := (hmem w₂).2 (Or.inr (Or.inr rfl))
+  have hv := apply_of_mem_vertices hoff ht hvt
+  -- the two edges at `v`
+  have he₁ : ({v, w₁} : Finset (Fin m → ℝ)) ∈ K.faces :=
+    K.down_closed ht (Finset.insert_subset hvt (Finset.singleton_subset_iff.2 hw₁t)) (by simp)
+  have he₂ : ({v, w₂} : Finset (Fin m → ℝ)) ∈ K.faces :=
+    K.down_closed ht (Finset.insert_subset hvt (Finset.singleton_subset_iff.2 hw₂t)) (by simp)
+  have hℓ₁ : ℓ v ≠ ℓ w₁ := fun h => by rw [h] at h₁; nlinarith
+  have hℓ₂ : ℓ v ≠ ℓ w₂ := fun h => by rw [h] at h₂; nlinarith
+  have hp₁ := crossPoint_mem_segment h₁
+  have hp₂ := crossPoint_mem_segment h₂
+  have hp₁r := apply_crossPoint (r := r) hℓ₁
+  have hp₂r := apply_crossPoint (r := r) hℓ₂
+  have hw₁w₂ : 0 < (ℓ w₁ - r) * (ℓ w₂ - r) := by
+    have hv0 : ℓ v - r ≠ 0 := sub_ne_zero.2 hv
+    have := mul_pos_of_neg_of_neg h₁ h₂
+    have hsq : 0 < (ℓ v - r) ^ 2 := by positivity
+    nlinarith
+  refine ⟨fun h => ?_, ?_, ?_⟩
+  · -- the two edges meet only in `v`
+    have hinter := K.convexHull_inter_convexHull he₁ he₂
+    have hp : crossPoint ℓ r v w₁ ∈ convexHull ℝ
+        (((({v, w₁} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) ∩ (({v, w₂} : Finset (Fin m → ℝ)))) := by
+      rw [← hinter]
+      refine ⟨by rw [Finset.coe_pair, convexHull_pair]; exact hp₁, ?_⟩
+      rw [Finset.coe_pair, convexHull_pair, h]; exact hp₂
+    have hvv : ((({v, w₁} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) ∩
+        (({v, w₂} : Finset (Fin m → ℝ))) ⊆ {v} := by
+      rintro u ⟨hu₁, hu₂⟩
+      simp only [Finset.coe_insert, Finset.coe_singleton, mem_insert_iff, mem_singleton_iff]
+        at hu₁ hu₂ ⊢
+      rcases hu₁ with h1 | h1
+      · exact h1
+      · rcases hu₂ with h2 | h2
+        · exact h2
+        · exact absurd (h1.symm.trans h2) hw₁₂
+    have := convexHull_mono (𝕜 := ℝ) hvv hp
+    rw [convexHull_singleton, mem_singleton_iff] at this
+    exact hv (this ▸ hp₁r)
+  · ext y
+    constructor
+    · rintro ⟨hyP, hyt⟩
+      obtain ⟨e, he, he2, het, hye⟩ := exists_edge_subset_of_mem_slicePoints hoff hyP ht hyt
+      obtain ⟨u, u', huu', rfl⟩ := Finset.card_eq_two.1 he2
+      have hu := (hmem u).1 (het (by simp))
+      have hu' := (hmem u').1 (het (by simp))
+      rw [Finset.coe_pair, convexHull_pair] at hye
+      have hyr := hyP.1
+      simp only [mem_insert_iff, mem_singleton_iff]
+      have hw₂₁ : 0 < (ℓ w₂ - r) * (ℓ w₁ - r) := by rw [mul_comm]; exact hw₁w₂
+      rcases hu with h | h | h <;> rcases hu' with h' | h' | h' <;> rw [h, h'] at hye
+      · exact absurd (h.trans h'.symm) huu'
+      · exact Or.inl (eq_crossPoint_of_mem_segment hye hyr hℓ₁)
+      · exact Or.inr (eq_crossPoint_of_mem_segment hye hyr hℓ₂)
+      · exact Or.inl (eq_crossPoint_of_mem_segment (segment_symm ℝ w₁ v ▸ hye) hyr hℓ₁)
+      · exact absurd (h.trans h'.symm) huu'
+      · exact absurd (show y ∈ (∅ : Set (Fin m → ℝ)) from
+          segment_inter_level_eq_empty hw₁w₂ ▸ ⟨hye, hyr⟩) (Set.notMem_empty y)
+      · exact Or.inr (eq_crossPoint_of_mem_segment (segment_symm ℝ w₂ v ▸ hye) hyr hℓ₂)
+      · exact absurd (show y ∈ (∅ : Set (Fin m → ℝ)) from
+          segment_inter_level_eq_empty hw₂₁ ▸ ⟨hye, hyr⟩) (Set.notMem_empty y)
+      · exact absurd (h.trans h'.symm) huu'
+    · rintro (rfl | rfl)
+      · refine ⟨⟨hp₁r, _, he₁, Finset.card_pair hvw₁, ?_⟩, ?_⟩
+        · rw [Finset.coe_pair, convexHull_pair]; exact hp₁
+        · rw [htv]; exact segment_subset_convexHull (by simp) (by simp) hp₁
+      · refine ⟨⟨hp₂r, _, he₂, Finset.card_pair hvw₂, ?_⟩, ?_⟩
+        · rw [Finset.coe_pair, convexHull_pair]; exact hp₂
+        · rw [htv]; exact segment_subset_convexHull (by simp) (by simp) hp₂
+  · rw [htv]; exact slice_triangle_lonely h₁ h₂
+
+/-- **The slice of a triangle of `K`**: empty, or a segment between two distinct crossing points,
+which are all the crossing points of the triangle. -/
+theorem slice_face_triangle (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) {t : Finset (Fin m → ℝ)}
+    (ht : t ∈ K.faces) (ht3 : t.card = 3) :
+    convexHull ℝ (t : Set (Fin m → ℝ)) ∩ {y | ℓ y = r} = ∅ ∨
+      ∃ p q, p ≠ q ∧ slicePoints K ℓ r ∩ convexHull ℝ (t : Set (Fin m → ℝ)) = {p, q} ∧
+        convexHull ℝ (t : Set (Fin m → ℝ)) ∩ {y | ℓ y = r} = segment ℝ p q := by
+  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.1 ht3
+  have ha := apply_of_mem_vertices hoff ht (by simp : a ∈ ({a, b, c} : Finset (Fin m → ℝ)))
+  have hb := apply_of_mem_vertices hoff ht (by simp : b ∈ ({a, b, c} : Finset (Fin m → ℝ)))
+  have hc := apply_of_mem_vertices hoff ht (by simp : c ∈ ({a, b, c} : Finset (Fin m → ℝ)))
+  have hA : ℓ a - r ≠ 0 := sub_ne_zero.2 ha
+  have hB : ℓ b - r ≠ 0 := sub_ne_zero.2 hb
+  have hC : ℓ c - r ≠ 0 := sub_ne_zero.2 hc
+  have hcoe : ((({a, b, c} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) = {a, b, c} := by simp
+  rcases lt_or_gt_of_ne (mul_ne_zero hA hB) with hAB | hAB <;>
+    rcases lt_or_gt_of_ne (mul_ne_zero hA hC) with hAC | hAC
+  · -- `a` is lonely
+    obtain ⟨hpq, h1, h2⟩ := slice_face_lonely hoff ht hcoe hab hac hbc hAB hAC
+    exact Or.inr ⟨_, _, hpq, h1, h2⟩
+  · -- `b` is lonely
+    have hBC : (ℓ b - r) * (ℓ c - r) < 0 := by
+      have := mul_neg_of_neg_of_pos hAB hAC
+      have hsq : 0 < (ℓ a - r) ^ 2 := by positivity
+      nlinarith
+    obtain ⟨hpq, h1, h2⟩ := slice_face_lonely hoff ht (v := b) (w₁ := a) (w₂ := c)
+      (by rw [hcoe]; ext x; simp only [mem_insert_iff, mem_singleton_iff]; tauto) hab.symm hbc hac
+      (by linarith [mul_comm (ℓ a - r) (ℓ b - r)]) hBC
+    exact Or.inr ⟨_, _, hpq, h1, h2⟩
+  · -- `c` is lonely
+    have hCB : (ℓ c - r) * (ℓ b - r) < 0 := by
+      have := mul_neg_of_pos_of_neg hAB hAC
+      have hsq : 0 < (ℓ a - r) ^ 2 := by positivity
+      nlinarith
+    obtain ⟨hpq, h1, h2⟩ := slice_face_lonely hoff ht (v := c) (w₁ := a) (w₂ := b)
+      (by rw [hcoe]; ext x; simp only [mem_insert_iff, mem_singleton_iff]; tauto) hac.symm hbc.symm
+      hab (by linarith [mul_comm (ℓ a - r) (ℓ c - r)]) hCB
+    exact Or.inr ⟨_, _, hpq, h1, h2⟩
+  · left
+    rw [hcoe]
+    exact slice_triangle_eq_empty hAB hAC
+
+end ComplexSlice
+
+/-! ### The slice graph -/
+
+section SliceGraph
+
+variable {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)} {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {r : ℝ}
+
+variable (K ℓ r) in
+/-- The graph of the slice: crossing points of the level with the edges of `K`, adjacent when they
+are distinct and lie on a common triangle. -/
+def sliceGraph : SimpleGraph (slicePoints K ℓ r) where
+  Adj y z := (y : Fin m → ℝ) ≠ z ∧ ∃ t ∈ K.faces, t.card = 3 ∧
+    (y : Fin m → ℝ) ∈ convexHull ℝ (t : Set (Fin m → ℝ)) ∧
+      (z : Fin m → ℝ) ∈ convexHull ℝ (t : Set (Fin m → ℝ))
+  symm := ⟨fun _ _ ⟨h, t, ht, h3, hy, hz⟩ => ⟨h.symm, t, ht, h3, hz, hy⟩⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
+/-- In a set with two elements, every element has a partner. -/
+theorem exists_pair_eq_of_mem {α : Type*} {S : Set α} {p q y : α} (hpq : p ≠ q) (hS : S = {p, q})
+    (hy : y ∈ S) : ∃ y', y' ≠ y ∧ S = {y, y'} := by
+  rw [hS] at hy ⊢
+  rcases hy with rfl | rfl
+  · exact ⟨q, hpq.symm, rfl⟩
+  · exact ⟨p, hpq, Set.pair_comm _ _⟩
+
+/-- An edge of the slice graph comes from a triangle whose crossing points are exactly its two
+ends and whose slice is the segment between them. -/
+theorem sliceGraph_adj_spec (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) {y z : slicePoints K ℓ r}
+    (h : (sliceGraph K ℓ r).Adj y z) :
+    ∃ t ∈ K.faces, t.card = 3 ∧
+      slicePoints K ℓ r ∩ convexHull ℝ (t : Set (Fin m → ℝ)) = {(y : Fin m → ℝ), (z : Fin m → ℝ)} ∧
+      convexHull ℝ (t : Set (Fin m → ℝ)) ∩ {x | ℓ x = r} = segment ℝ (y : Fin m → ℝ) z := by
+  obtain ⟨hne, t, ht, h3, hyt, hzt⟩ := h
+  refine ⟨t, ht, h3, ?_⟩
+  rcases slice_face_triangle hoff ht h3 with hempty | ⟨p, q, hpq, hP, hseg⟩
+  · exact absurd (show (y : Fin m → ℝ) ∈ (∅ : Set (Fin m → ℝ)) from
+      hempty ▸ ⟨hyt, y.2.1⟩) (Set.notMem_empty _)
+  · have hy : (y : Fin m → ℝ) ∈ ({p, q} : Set (Fin m → ℝ)) := hP ▸ ⟨y.2, hyt⟩
+    have hz : (z : Fin m → ℝ) ∈ ({p, q} : Set (Fin m → ℝ)) := hP ▸ ⟨z.2, hzt⟩
+    have hyz : ({(y : Fin m → ℝ), (z : Fin m → ℝ)} : Set (Fin m → ℝ)) = {p, q} := by
+      rcases hy with hy | hy <;> rcases hz with hz | hz
+      · exact absurd (hy.trans hz.symm) hne
+      · rw [hy, hz]
+      · rw [hy, hz, Set.pair_comm]
+      · exact absurd (hy.trans hz.symm) hne
+    refine ⟨hP.trans hyz.symm, hseg.trans ?_⟩
+    rcases Set.pair_eq_pair_iff.1 hyz with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · rw [h1, h2]
+    · rw [h1, h2, segment_symm]
+
+/-- The crossing points are finitely many. -/
+theorem finite_slicePoints (hKf : K.faces.Finite) (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) :
+    (slicePoints K ℓ r).Finite := by
+  classical
+  set I : Set (Finset (Fin m → ℝ)) := {e | e ∈ K.faces ∧ e.card = 2}
+  have hI : ∀ e, e ∈ I ↔ e ∈ K.faces ∧ e.card = 2 := fun _ => Iff.rfl
+  refine Set.Finite.subset (s := ⋃ e ∈ I, convexHull ℝ (e : Set (Fin m → ℝ)) ∩ {x | ℓ x = r})
+    ((hKf.subset fun e he => ((hI e).1 he).1).biUnion fun e he => ?_) ?_
+  · obtain ⟨he, he2⟩ := (hI e).1 he
+    obtain ⟨u, v, -, rfl⟩ := Finset.card_eq_two.1 he2
+    rw [Finset.coe_pair, convexHull_pair]
+    exact (subsingleton_segment_inter_level
+      (apply_of_mem_vertices hoff he (Finset.mem_insert_self u {v}))).finite
+  · rintro y ⟨hyr, e, he, he2, hye⟩
+    exact mem_biUnion ((hI e).2 ⟨he, he2⟩) ⟨hye, hyr⟩
+
+variable (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+  (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+include hm hKf hS hoff
+
+/-- **Every crossing point has exactly two neighbours** in the slice graph, one in each of the two
+triangles on its edge. -/
+theorem sliceGraph_neighborSet (y : slicePoints K ℓ r) :
+    ∃ y₁ y₂ : slicePoints K ℓ r, y₁ ≠ y₂ ∧ (sliceGraph K ℓ r).neighborSet y = {y₁, y₂} := by
+  classical
+  obtain ⟨hyr, e, he, he2, hye⟩ := y.2
+  obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.1 he2
+  have hyint := mem_intrinsicInterior_of_mem_edge hoff he he2 hye hyr
+  obtain ⟨c, d, hca, hcb, hda, hdb, hcd, hc, hd, hall⟩ := hS.edge_faces hm hKf hab he
+  -- the partner of `y` in each triangle
+  have hpartner : ∀ w : Fin m → ℝ, w ≠ a → w ≠ b → ({a, b, w} : Finset (Fin m → ℝ)) ∈ K.faces →
+      ∃ y' : Fin m → ℝ, y' ≠ y ∧ slicePoints K ℓ r ∩
+        convexHull ℝ ((({a, b, w} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) = {(y : Fin m → ℝ), y'} := by
+    intro w hwa hwb hw
+    have h3 : ({a, b, w} : Finset (Fin m → ℝ)).card = 3 :=
+      Finset.card_eq_three.2 ⟨a, b, w, hab, hwa.symm, hwb.symm, rfl⟩
+    have hyt : (y : Fin m → ℝ) ∈ convexHull ℝ ((({a, b, w} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) :=
+      convexHull_mono (Finset.coe_subset.2 (by intro u; simp; tauto)) hye
+    rcases slice_face_triangle hoff hw h3 with hempty | ⟨p, q, hpq, hP, -⟩
+    · exact absurd (show (y : Fin m → ℝ) ∈ (∅ : Set (Fin m → ℝ)) from
+        hempty ▸ ⟨hyt, hyr⟩) (Set.notMem_empty _)
+    · exact exists_pair_eq_of_mem hpq hP ⟨y.2, hyt⟩
+  obtain ⟨y₁, hy₁, hP₁⟩ := hpartner c hca hcb hc
+  obtain ⟨y₂, hy₂, hP₂⟩ := hpartner d hda hdb hd
+  have hm₁ : y₁ ∈ slicePoints K ℓ r ∩
+      convexHull ℝ ((({a, b, c} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) := by
+    rw [hP₁]; exact Or.inr rfl
+  have hm₂ : y₂ ∈ slicePoints K ℓ r ∩
+      convexHull ℝ ((({a, b, d} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) := by
+    rw [hP₂]; exact Or.inr rfl
+  obtain ⟨hy₁P, hy₁t⟩ := hm₁
+  obtain ⟨hy₂P, hy₂t⟩ := hm₂
+  refine ⟨⟨y₁, hy₁P⟩, ⟨y₂, hy₂P⟩, fun h => ?_, ?_⟩
+  · -- the two triangles meet only in the edge, which has only one crossing point
+    have h12 : y₁ = y₂ := congrArg Subtype.val h
+    have hint := K.convexHull_inter_convexHull hc hd
+    have hy₁e : y₁ ∈ convexHull ℝ ((({a, b} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) := by
+      have : y₁ ∈ convexHull ℝ (((({a, b, c} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ)) ∩
+          (({a, b, d} : Finset (Fin m → ℝ)))) := hint ▸ ⟨hy₁t, h12 ▸ hy₂t⟩
+      refine convexHull_mono ?_ this
+      rintro u ⟨hu₁, hu₂⟩
+      simp only [Finset.coe_insert, Finset.coe_singleton, mem_insert_iff, mem_singleton_iff]
+        at hu₁ hu₂ ⊢
+      rcases hu₁ with h | h | h
+      · exact Or.inl h
+      · exact Or.inr h
+      · rcases hu₂ with h' | h' | h'
+        · exact Or.inl h'
+        · exact Or.inr h'
+        · exact absurd (h.symm.trans h') hcd
+    rw [Finset.coe_pair, convexHull_pair] at hye hy₁e
+    exact hy₁ (subsingleton_segment_inter_level
+      (apply_of_mem_vertices hoff he (Finset.mem_insert_self a {b})) ⟨hy₁e, hy₁P.1⟩ ⟨hye, hyr⟩)
+  · ext z
+    simp only [SimpleGraph.mem_neighborSet, mem_insert_iff, mem_singleton_iff]
+    constructor
+    · rintro ⟨hne, t, ht, ht3, hyt, hzt⟩
+      have het := Geometry.SimplicialComplex.subset_of_mem_intrinsicInterior_of_mem_convexHull he ht
+        hyint hyt
+      rcases hall t ht het with rfl | rfl | rfl
+      · exact absurd ht3 (by rw [Finset.card_pair hab]; norm_num)
+      · left
+        have : (z : Fin m → ℝ) ∈ ({(y : Fin m → ℝ), y₁} : Set (Fin m → ℝ)) := hP₁ ▸ ⟨z.2, hzt⟩
+        rcases this with h | h
+        · exact absurd h.symm hne
+        · exact Subtype.ext h
+      · right
+        have : (z : Fin m → ℝ) ∈ ({(y : Fin m → ℝ), y₂} : Set (Fin m → ℝ)) := hP₂ ▸ ⟨z.2, hzt⟩
+        rcases this with h | h
+        · exact absurd h.symm hne
+        · exact Subtype.ext h
+    · rintro (rfl | rfl)
+      · exact ⟨hy₁.symm, _, hc, Finset.card_eq_three.2 ⟨a, b, c, hab, hca.symm, hcb.symm, rfl⟩,
+          convexHull_mono (Finset.coe_subset.2 (by intro u; simp; tauto)) hye, hy₁t⟩
+      · exact ⟨hy₂.symm, _, hd, Finset.card_eq_three.2 ⟨a, b, d, hab, hda.symm, hdb.symm, rfl⟩,
+          convexHull_mono (Finset.coe_subset.2 (by intro u; simp; tauto)) hye, hy₂t⟩
+
+/-- **The slice graph is a union of cycles**: every vertex has degree two. -/
+theorem sliceGraph_isCycles : (sliceGraph K ℓ r).IsCycles := by
+  intro y _
+  obtain ⟨y₁, y₂, hne, h⟩ := sliceGraph_neighborSet hm hKf hS hoff y
+  rw [h, Set.ncard_pair hne]
+
+/-- The slice is the union of the segments of the edges of the slice graph. -/
+theorem slice_eq_iUnion_segment :
+    K.space ∩ {x | ℓ x = r} = ⋃ (y : slicePoints K ℓ r) (z : slicePoints K ℓ r)
+      (_ : (sliceGraph K ℓ r).Adj y z), segment ℝ (y : Fin m → ℝ) z := by
+  classical
+  apply Subset.antisymm
+  · rintro x ⟨hx, hxr⟩
+    obtain ⟨s, hs, hxs⟩ := Geometry.SimplicialComplex.mem_space_iff.1 hx
+    -- a triangle through `x`
+    obtain ⟨t, ht, ht3, hxt⟩ : ∃ t ∈ K.faces, t.card = 3 ∧
+        x ∈ convexHull ℝ (t : Set (Fin m → ℝ)) := by
+      have hle := hS.card_le_three hm hKf hs
+      have hpos := (K.nonempty_of_mem_faces hs).card_pos
+      interval_cases h : s.card
+      · obtain ⟨v, rfl⟩ := Finset.card_eq_one.1 h
+        rw [Finset.coe_singleton, convexHull_singleton, mem_singleton_iff] at hxs
+        exact absurd (hxs ▸ hxr) (apply_of_mem_vertices hoff hs (Finset.mem_singleton_self v))
+      · obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.1 h
+        obtain ⟨c, -, hca, hcb, -, -, -, hc, -, -⟩ := hS.edge_faces hm hKf hab hs
+        exact ⟨_, hc, Finset.card_eq_three.2 ⟨a, b, c, hab, hca.symm, hcb.symm, rfl⟩,
+          convexHull_mono (Finset.coe_subset.2 (by intro u; simp; tauto)) hxs⟩
+      · exact ⟨s, hs, h, hxs⟩
+    rcases slice_face_triangle hoff ht ht3 with hempty | ⟨p, q, hpq, hP, hseg⟩
+    · exact absurd (show x ∈ (∅ : Set (Fin m → ℝ)) from hempty ▸ ⟨hxt, hxr⟩)
+        (Set.notMem_empty _)
+    · have hp : p ∈ slicePoints K ℓ r ∩ convexHull ℝ (t : Set (Fin m → ℝ)) := hP ▸ Or.inl rfl
+      have hq : q ∈ slicePoints K ℓ r ∩ convexHull ℝ (t : Set (Fin m → ℝ)) := hP ▸ Or.inr rfl
+      refine mem_iUnion₂.2 ⟨⟨p, hp.1⟩, ⟨q, hq.1⟩, mem_iUnion.2 ⟨⟨hpq, t, ht, ht3, hp.2, hq.2⟩, ?_⟩⟩
+      exact hseg ▸ ⟨hxt, hxr⟩
+  · refine iUnion₂_subset fun y z => iUnion_subset fun h => ?_
+    obtain ⟨t, ht, -, -, hseg⟩ := sliceGraph_adj_spec hoff h
+    rw [← hseg]
+    exact fun x hx => ⟨Geometry.SimplicialComplex.convexHull_subset_space ht hx.1, hx.2⟩
+
+omit hm hKf hS in
+/-- **Segments of different edges of the slice graph meet at most in common ends.** -/
+theorem segment_inter_segment_subset {y z y' z' : slicePoints K ℓ r}
+    (h : (sliceGraph K ℓ r).Adj y z) (h' : (sliceGraph K ℓ r).Adj y' z')
+    (hne : ({(y : Fin m → ℝ), (z : Fin m → ℝ)} : Set (Fin m → ℝ)) ≠ {(y' : Fin m → ℝ), (z' : Fin m → ℝ)}) :
+    segment ℝ (y : Fin m → ℝ) z ∩ segment ℝ (y' : Fin m → ℝ) z' ⊆
+      ({(y : Fin m → ℝ), (z : Fin m → ℝ)} : Set (Fin m → ℝ)) ∩ {(y' : Fin m → ℝ), (z' : Fin m → ℝ)} := by
+  classical
+  obtain ⟨t, ht, ht3, hP, hseg⟩ := sliceGraph_adj_spec hoff h
+  obtain ⟨t', ht', ht3', hP', hseg'⟩ := sliceGraph_adj_spec hoff h'
+  rintro x ⟨hx, hx'⟩
+  rw [← hseg] at hx
+  rw [← hseg'] at hx'
+  have htt' : t ≠ t' := by
+    rintro rfl
+    exact hne (hP.symm.trans hP')
+  have hint := K.convexHull_inter_convexHull ht ht'
+  have hxu : x ∈ convexHull ℝ ((t ∩ t' : Finset (Fin m → ℝ)) : Set (Fin m → ℝ)) := by
+    rw [Finset.coe_inter, ← hint]; exact ⟨hx.1, hx'.1⟩
+  have hne' : (t ∩ t').Nonempty := by
+    by_contra hemp
+    rw [Finset.not_nonempty_iff_eq_empty.1 hemp, Finset.coe_empty, convexHull_empty] at hxu
+    exact hxu
+  have hu : t ∩ t' ∈ K.faces := K.down_closed ht Finset.inter_subset_left hne'
+  have hcard : (t ∩ t').card < 3 := by
+    by_contra hge
+    have : t ∩ t' = t := Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by omega)
+    have htt : t ⊆ t' := this ▸ Finset.inter_subset_right
+    exact htt' (Finset.eq_of_subset_of_card_le htt (by omega))
+  have hpos := hne'.card_pos
+  interval_cases hc : (t ∩ t').card
+  · obtain ⟨v, hv⟩ := Finset.card_eq_one.1 hc
+    rw [hv, Finset.coe_singleton, convexHull_singleton, mem_singleton_iff] at hxu
+    exact absurd (hxu ▸ hx.2) (apply_of_mem_vertices hoff hu (hv ▸ Finset.mem_singleton_self v))
+  · have hxP : x ∈ slicePoints K ℓ r := ⟨hx.2, _, hu, hc, hxu⟩
+    exact ⟨hP ▸ ⟨hxP, hx.1⟩, hP' ▸ ⟨hxP, hx'.1⟩⟩
+
+end SliceGraph
+
+end FCT.Geometry
