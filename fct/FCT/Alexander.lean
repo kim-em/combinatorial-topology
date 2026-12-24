@@ -99,6 +99,10 @@ public import FCT.Alexander.WalledReroute
 public import FCT.Alexander.CapMergeTests
 public import FCT.Alexander.WalledMergeChain
 public import FCT.Alexander.WalledMergeChainTests
+public import FCT.Alexander.WalledLocalize
+public import FCT.Alexander.WalledHole
+public import FCT.Alexander.WalledBlocked
+public import FCT.Alexander.WalledHoleTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -659,6 +663,28 @@ So far:
   a cap meeting disjoint caps in one arc each gives a merge chain (`isMergeChain_insert`); a planar
   disk meeting the caps only in its rim compresses a piece without curves
   (`exists_walled_hole_step`). Tests in `FCT.Alexander.WalledMergeChainTests`.
+* `FCT.Alexander.WalledLocalize`: **localizing walled pieces without curves**. The sphere form of
+  Janiszewski's theorem (`PLHomeo.isPreconnected_sdiff_sUnion`: a PL 2-sphere minus finitely many
+  pairwise disjoint PL disks is preconnected; the complement of one disk is a disk,
+  `PLHomeo.exists_complement_disk`, whose chart carries the others into the open square,
+  `isPreconnected_ball_sdiff`), so a walled piece without curves lies on one side of each level of
+  `R` at which it stays connected off its caps
+  (`IsWalledLevelData.subset_or_subset_of_isPreconnected`,
+  `IsWalledLevelData.subset_or_subset_of_pairwiseDisjoint`) and, if this holds at every level,
+  between two consecutive levels of `R` or beyond all of them (`IsWalledLevelData.localize`).
+* `FCT.Alexander.WalledHole`: **the hole measure**. A compact polyhedral set minus a polyhedral
+  set is a finite union of open simplices (`exists_hasPreconnectedCover_sdiff`); in a hole
+  compression such a cover of the piece minus its caps at the levels of `R` splits into covers of
+  the two pieces by fewer sets (`exists_walled_hole_step_cover`; a PL sphere lies in no finite
+  union of levels, `PLHomeo.not_subset_biUnion_level`). The inner induction for pieces without
+  curves (`exists_isPLBallFilling_of_walled_noCurves`) from hole disks (`WalledHoleDisks`) and
+  the localized base pieces (`WalledSlabBaseAt`).
+* `FCT.Alexander.WalledBlocked`: **the inner induction of the blocked walled pieces**. Strong
+  induction on the caps at the levels of `R` among pieces with as many curves, with region data
+  of innermost curves, flat moves, merges (`ncard_levelsCaps_mergeCaps_lt`) or lexicographic
+  reductions as steps (`WalledCurveStepAt`): `walledBlockedAt_of_steps`,
+  `exists_isPLBallFilling_of_walled_steps`. Tests for the three files in
+  `FCT.Alexander.WalledHoleTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
