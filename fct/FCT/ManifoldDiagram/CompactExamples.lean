@@ -27,6 +27,9 @@ MD (arXiv:2208.13758) Thm. 2.3.8
   - **`exists_not_compactFramedConicalAt_real_closed_birth`**,
     **`exists_not_compactFramedConicalAt_real_closed_movie`**: likewise for the birth of the torus
     and the normal form of the torus movie.
+
+Positive closed normal forms from completions (`LSTower.isCompactCombMDiag_closedNF`, the completion
+of `𝕋 × A` as `𝕋̄ × Ā`) are in `CompletionCons`.
 -/
 
 @[expose] public section
