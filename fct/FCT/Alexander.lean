@@ -4,8 +4,10 @@ public import FCT.Alexander.Ambient
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
+public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.Meisters
 public import FCT.Alexander.Pasting
+public import FCT.Alexander.PLCircle
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
@@ -77,13 +79,25 @@ So far:
   (`IsSimplePolygon.exists_isSidePair`) and bounds a PL ball filling
   (`IsSimplePolygon.exists_isPLBallFilling`), and simple polygons have clean ears
   (`hasCleanEars_isSimplePolygon`).
+* `FCT.Alexander.PLCircle`: a subset of `ℝ²` bi-PL homeomorphic to the square boundary is a
+  simple polygon (`PLHomeo.exists_isSimplePolygon`: breakpoints of a piecewise affine map of an
+  interval, `IsPiecewiseAffineOn.exists_breakpoints`; piecewise affine loops trace simple polygons,
+  `exists_isSimplePolygon_of_loop`; the square loop `squareLoop`), hence PL circles are
+  PL-standard (`PLHomeo.isPLStandard`) and **the planar PL Schoenflies theorem** `BallFilling 2`
+  holds (`ballFilling_two`).
+* `FCT.Alexander.MarkedArc`: every boundary chart of a filling extends to a filling chart, in
+  every dimension (`IsPLBallFilling.exists_extend`); bi-PL self-maps of the square boundary moving
+  one arc from the base point onto another (`squareArcMove`); PL disks with a marked boundary arc
+  carried onto a side of the square (`PLHomeo.exists_isPLBallFilling_arc`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
   cube adjusted and pasted with the identity chart of the other (`exists_glued_chart`), keeping
   the frontier (`exists_adjusted_chart_frontier`); the tetrahedral and box spheres are PL-standard; an ear move in the square
   (`ear_move`); a dart with a reflex vertex, PL-standard by one ear step and a triangle
-  (`dart_isPLStandard`).
+  (`dart_isPLStandard`); the square boundary as a simple polygon, images of the square boundary
+  under ambient automorphisms filled, and a marked arc of the square carried onto a side
+  (`square_marked_arc`).
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
