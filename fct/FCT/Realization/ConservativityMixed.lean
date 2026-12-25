@@ -17,7 +17,9 @@ stage below the top to form a lower set, which is equivalent to monotone regular
 of cut pairs, and the continuity of the inverse bundle isomorphism by local compactness.  Here the
 second is replaced by properness of the projection (`MeshFamily.kappaWHomeo`,
 FCT/Realization/BundleIsoWeak.lean), and the first is the hypothesis `WeakInterp`.  Nothing else
-in the inductions uses the lower set condition.
+in the inductions uses the lower set condition.  `WeakInterp` is proved (`Interp.weakInterp`,
+FCT/Realization/InterpTietze.lean); the unconditional consequences are in
+FCT/Coarsening/ClassifyGap.lean.
 
 * **`exists_iso_CMshGenAux_of_weakInterp`**: `exists_iso_CMshGenAux` with neither
   `U.RegEndsMono` nor the lower set condition.

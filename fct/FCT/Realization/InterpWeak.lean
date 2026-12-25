@@ -22,16 +22,18 @@ and the realized stage need not be locally compact.
   target fibre).
 * **`CutPair.isInterp`**: over a lower set, the radial interpolation `CutPair.G` is one
   (`WCutPair.hasInterp_of_isLowerSet`).
-* **`Interp.WeakInterp`**: the named Prop that *every* weak cut pair with strict target cuts has an
-  interpolation.  It is not assumed anywhere.  It is the analytic step missing for conservativity
-  of mixed meshes (FCT/Realization/ConservativityMixed.lean).
+* **`Interp.WeakInterp`**: the Prop that *every* weak cut pair with strict target cuts has an
+  interpolation.  It is the analytic step for conservativity of mixed meshes
+  (FCT/Realization/ConservativityMixed.lean), and it is proved, by Tietze extension, as
+  `Interp.weakInterp` in FCT/Realization/InterpTietze.lean.
 
 Why the radial interpolation does not apply: over a cell `z' ∈ A` the radial projection
 `radProj' z' x` of a point of the base can leave the base (land on a cell outside `A`) while
 converging to a point of the base, so the recursion reads the fibre map at points where none is
 defined.  Over a lower set this cannot happen near the base.
 
-**A route to `WeakInterp`** (not formalized).  Build `G` over the dual cells of `z ∈ A` by
+**A route to `WeakInterp`** (an earlier plan; the proof in FCT/Realization/InterpTietze.lean
+works directly in the fibre coordinate instead, without the reparametrization `Φ_x`).  Build `G` over the dual cells of `z ∈ A` by
 recursion from the vertices down.  Over `S_z = spanned (Ici z) ∩ cellsOf A` let
 `Φ_x : [0, n_z - 1] → ℝ` be the piecewise linear map with `Φ_x j = f z j x`.  The link part
 `spanned (Ioi z) ∩ S_z` is closed in `S_z`, and on it `H_y = G y ∘ Φ_y` is already defined,
@@ -226,8 +228,8 @@ end WCutPair
 
 /-- **The interpolation step for bases that need not be open** (DD arXiv:2112.14700, Constr 4.92
 over a non-locally compact base): every weak cut pair over a finite poset, with strict target cuts,
-has an interpolation.  A named Prop, not assumed; it holds over lower sets
-(`WCutPair.hasInterp_of_isLowerSet`). -/
+has an interpolation.  It holds over lower sets (`WCutPair.hasInterp_of_isLowerSet`), and in
+general (`Interp.weakInterp`, FCT/Realization/InterpTietze.lean). -/
 def WeakInterp : Prop :=
   ∀ (P : Type w) [PartialOrder P] [Fintype P] [DecidableEq P] (D : WCutPair P), D.GStrict →
     D.HasInterp
