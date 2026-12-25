@@ -136,6 +136,8 @@ public import FCT.Alexander.WalledHoleMergeTests
 public import FCT.Alexander.WalledCapSide
 public import FCT.Alexander.WalledChainLevels
 public import FCT.Alexander.WalledCapSideTests
+public import FCT.Alexander.WalledSheet
+public import FCT.Alexander.WalledSheetTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -837,6 +839,16 @@ So far:
 * `FCT.Alexander.WalledChainLevels`: **merge chains level by level** (`IsMergeChain.union`,
   `isMergeChain_of_levels`, `isMergeChain_of_levels_insert`), for the inner base pieces. Tests for
   both files in `FCT.Alexander.WalledCapSideTests`.
+* `FCT.Alexander.WalledSheet`: **the sheet wall of the walled induction**. The box and the wall
+  enter a walled piece only through its cover (`IsWalledPieceInput.of_cover`); with the box `univ`
+  and the wall `((S ∩ K₀.space) \ e⁻¹' ball (e p) ρ) ∪ D₁` every piece lies in the excised sphere
+  off its caps (`IsWalledPieceInput.sheetWall`, `IsWalledPieceInput.subset_space_union_of_univ`),
+  so the complexes of the flat moves and base pieces need not depend on the piece. The entry with
+  it (`PetalWalledBlockedInAt`, `petalNestFlatBoxAt_of_petalWalledBlockedInAt`,
+  `AlexanderSaddleWalledInReduction`, `ballFilling_three_of_saddleWalledInReduction`) and from the
+  case analyses (`PetalWalledStepsInAt`, `petalWalledBlockedInAt_of_steps`); traces of the star
+  stay in one vertical face of a box (`IsGenericFlatBoxChart.exists_face_of_isPreconnected`).
+  Tests in `FCT.Alexander.WalledSheetTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
