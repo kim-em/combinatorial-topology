@@ -88,6 +88,34 @@ public import FCT.Alexander.Crosscut
 public import FCT.Alexander.CrosscutTests
 public import FCT.Alexander.WalledLevel
 public import FCT.Alexander.WalledLevelTests
+public import FCT.Alexander.WalledSlice
+public import FCT.Alexander.WalledSliceTests
+public import FCT.Alexander.FaceCrosscut
+public import FCT.Alexander.FaceCrosscutTests
+public import FCT.Alexander.FaceTrace
+public import FCT.Alexander.FaceTraceTests
+public import FCT.Alexander.WalledFace
+public import FCT.Alexander.WalledFaceTests
+public import FCT.Alexander.Necklace
+public import FCT.Alexander.NecklaceTests
+public import FCT.Alexander.NecklaceChain
+public import FCT.Alexander.NecklaceChainTests
+public import FCT.Alexander.NecklaceLevel
+public import FCT.Alexander.NecklaceLevelTests
+public import FCT.Alexander.NecklaceSide
+public import FCT.Alexander.NecklaceSideTests
+public import FCT.Alexander.NecklaceCrossing
+public import FCT.Alexander.NecklaceCrossingTests
+public import FCT.Alexander.NecklaceSlice
+public import FCT.Alexander.NecklaceSliceTests
+public import FCT.Alexander.NecklaceEnds
+public import FCT.Alexander.NecklaceEndsTests
+public import FCT.Alexander.NecklaceTurn
+public import FCT.Alexander.NecklaceTurnTests
+public import FCT.Alexander.NecklacePairing
+public import FCT.Alexander.NecklacePairingTests
+public import FCT.Alexander.WalledEntryPiece
+public import FCT.Alexander.WalledEntryPieceTests
 public import FCT.Alexander.WalledRimStack
 public import FCT.Alexander.WalledFlatMove
 public import FCT.Alexander.WalledTube
@@ -108,6 +136,11 @@ public import FCT.Alexander.WalledHoleMergeTests
 public import FCT.Alexander.WalledCapSide
 public import FCT.Alexander.WalledChainLevels
 public import FCT.Alexander.WalledCapSideTests
+public import FCT.Alexander.WalledSheet
+public import FCT.Alexander.WalledSheetTests
+public import FCT.Alexander.WalledHoleRim
+public import FCT.Alexander.WalledSlabBase
+public import FCT.Alexander.WalledSlabBaseTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -626,6 +659,100 @@ So far:
   `S` and the trace of the wall (`excised_inter_level`) and the slice circles are walled level
   data there (`isWalledLevelData_excised_level`); level data combine
   (`IsWalledLevelData.union`). Tests in `FCT.Alexander.WalledLevelTests`.
+* `FCT.Alexander.WalledSlice`: **slice circles of a relaxed thin piece off the level of its
+  vertex**. The slice theorem in local form at a level without vertices
+  (`exists_slice_polygons_of_inter_eq_of_off`); a relaxed thin piece agrees with a subcomplex of
+  `K₀` on a slab avoiding `ℓ p` (`IsPetalThinInput.exists_inter_eq_space`), so its slices there are
+  disjoint simple polygons (`IsPetalThinInput.exists_slice_polygons`) and PL circles in the form
+  of the walled level data (`IsPetalThinInput.exists_slice_circles`). Tests in
+  `FCT.Alexander.WalledSliceTests`.
+* `FCT.Alexander.FaceCrosscut`: **crosscuts of a square from a polygon crossing its boundary**.
+  Edges inside or outside, entries and exits at the vertices on the boundary
+  (`IsSimplePolygon.rim_vertex_cases`), runs (`IsSimplePolygon.exists_run`,
+  `IsSimplePolygon.isCrosscut_run`, `IsSimplePolygon.disjoint_run`, `IsSimplePolygon.exists_entry`),
+  the crosscuts of a closed square (`IsSimplePolygon.exists_crosscuts_closedBall`) and of a face of
+  the flat box (`exists_face_crosscuts`, through the lift `chartLift`). Tests in
+  `FCT.Alexander.FaceCrosscutTests`.
+* `FCT.Alexander.FaceTrace`: **the trace of a vertex star on the faces of a flat box**. Small
+  boxes miss the simplices not containing `p` (`eventually_notMem_closedBall_of_notMem`), steep
+  edges cross the face levels over the open square (`norm_chartTail_sub_lt`), a crossing point on
+  the boundary square lies inside a slice segment from inside to outside
+  (`exists_openSegment_of_mem_rim`, `finite_slice_inter_rim`), so the slice polygons give the
+  crosscuts of the faces (`exists_face_crosscuts_of_slice`,
+  `IsPetalThinInput.eventually_face_crosscuts`). Tests in `FCT.Alexander.FaceTraceTests`.
+* `FCT.Alexander.WalledFace`: **the mixed caps and the walled level data at the faces of the flat
+  box**. No slice polygon at `ℓ p ± ρ` lies over the open square (`exists_notMem_ball_of_slice`:
+  it would be open and closed in the connected link, which has a point at the level of `p`,
+  `exists_mem_link_level`, `IsVertexLevelData.mem_closure_level_of_petal`); the regions of a face
+  on the `D₁` side are the mixed caps (`exists_mixed_caps`), and with the slice circles they are
+  walled level data of the excised sphere at both faces
+  (`IsPetalThinInput.eventually_face_levelData`). Tests in `FCT.Alexander.WalledFaceTests`.
+* `FCT.Alexander.Necklace`: **tools for the necklaces at the level of the vertex**. Pieces of the
+  box boundary near a point of the cut lie on opposite sides (`subset_and_subset_or_of_mem_rim`),
+  cyclic chains of arcs are simple polygons (`isSimplePolygon_flatMap_range`), and a petal outside
+  a small box is a path between its two crossing points (`IsSimplePolygon.eventually_box_arc`).
+  Tests in `FCT.Alexander.NecklaceTests`.
+* `FCT.Alexander.NecklaceChain`: **arc systems are disjoint simple polygons**. Simple paths
+  reverse and join at a common end (`IsSimplePath.reverse`, `IsSimplePath.join`); a finite set of
+  simple paths meeting only in common ends, every end shared by exactly two of them, is a union of
+  pairwise disjoint simple polygons (`exists_simplePolygons_of_arcs`); in particular the wall edges
+  of a simple polygon and pairwise disjoint crossing arcs between its vertices, with one wall edge
+  at each crossing end and none or two at the other vertices (`exists_simplePolygons_of_edges`,
+  the pairing of the necklaces). Tests in `FCT.Alexander.NecklaceChainTests`.
+* `FCT.Alexander.NecklaceLevel`: **level data at the vertex level**. Caps meeting the curves only
+  in rims, e.g. caps at levels off `R`, can be added to walled level data
+  (`IsWalledLevelData.mono_caps`, `IsWalledLevelData.union_caps_of_level`); with a petal through
+  `p`, the vertex lies on the rim of every cap of its level through it
+  (`IsVertexLevelData.mem_chartRim_of_petal`); the middle square of the flat box is a simple
+  polygon with prescribed vertices (`exists_middle_square`); the half-disk argument at a
+  transverse crossing of the cut (`subset_and_subset_or_of_crossing`); and the box boundary near
+  a point of the middle square off the corners is a wall plane (`exists_wall_nbhd`). Tests in
+  `FCT.Alexander.NecklaceLevelTests`.
+* `FCT.Alexander.NecklaceSide`: **the collar side of a cap arc**. For a cut of the box boundary
+  along `T` and a compact preconnected `α` near which `T` lies on one side of the level, one disk
+  holds the collar of `α` on the other side and every gap segment at a point of `α`
+  (`exists_collar_side`); for a flat cap at the level of `p` the side is that of
+  `IsPetalThinInput.exists_side`, so the gaps at the two ends of a cap arc lie in the same disk
+  (`IsPetalThinInput.exists_collar_side`, `IsPetalThinInput.segment_subset_of_collar`). Tests in
+  `FCT.Alexander.NecklaceSideTests`.
+* `FCT.Alexander.NecklaceCrossing`: **the sphere at a petal crossing**. Near a point `q ≠ p` of a
+  relaxed thin piece at the level of `p`, off the caps and close to `p`, the complex is one
+  triangle through `p` and the piece is a plane meeting the level only on the line `pq`
+  (`IsPetalThinInput.exists_plane_nbhd`); with the wall plane this gives the cut hypotheses of the
+  half-disk argument (`IsPetalThinInput.exists_crossing_cut`) and opposite sides at the crossing
+  (`IsPetalThinInput.subset_and_subset_or_of_petal_crossing`). Tests in
+  `FCT.Alexander.NecklaceCrossingTests`.
+* `FCT.Alexander.NecklaceSlice`: **the slice of the excised sphere at the vertex level**. The
+  circles of the level data miss small boxes (`IsVertexLevelData.eventually_disjoint_box`), the
+  sphere meets the middle square in the trace of the caps and finitely many petal crossings
+  (`IsVertexLevelData.eventually_trace`), and for a generic flat box chart a petal crossing has
+  the two arcs of the middle square at it in opposite disks
+  (`IsPetalThinInput.subset_and_subset_or_of_petal`). Tests in `FCT.Alexander.NecklaceSliceTests`.
+* `FCT.Alexander.NecklaceEnds`: **the ends of the cap traces on the middle square**. A finite
+  union of segments meets the boundary of a small box in finitely many points
+  (`IsSegmentUnion.eventually_finite_inter_sphere`), the rim of a planar PL disk in a level is one
+  (`PLHomeo.isSegmentUnion_chartRim`), and a preconnected set on which a set is locally all or
+  nothing lies in it or misses it (`IsPreconnected.subset_or_disjoint_of_locally`), which applies
+  to the caps of the level off their rims (`exists_open_levelCaps_of_notMem_chartRim`). Tests in
+  `FCT.Alexander.NecklaceEndsTests`.
+* `FCT.Alexander.NecklaceTurn`: **polygons along the middle square go straight off the corners**
+  (`IsSimplePolygon.mem_openSegment_of_wall`: a vertex off the corners lies strictly between its
+  two neighbours), and dropping a vertex of a simple polygon leaves a simple path
+  (`IsSimplePolygon.isSimplePath_of_cons`). Tests in `FCT.Alexander.NecklaceTurnTests`.
+* `FCT.Alexander.NecklacePairing`: **the necklaces**. For a generic flat box chart, every small
+  box and every cut of its boundary along the link, the excised sphere has walled level data at the
+  level of the vertex, with the caps of the level minus the box and curves the circles of the level
+  data and the necklaces (`IsPetalThinInput.eventually_vertex_levelData`): petal arcs outside the
+  box and the edges of the middle square in `D₁` (gap edges in `D₁`, cap edges with their collar in
+  `D₁`), paired by `exists_simplePolygons_of_edges`. Tests in `FCT.Alexander.NecklacePairingTests`.
+* `FCT.Alexander.WalledEntryPiece`: **the entry step of the walled induction**. For every small
+  box of a generic flat box chart, the excised sphere is a walled piece with wall `D₁` and levels
+  `{ℓ p - ρ, ℓ p, ℓ p + ρ}`, with walled level data there
+  (`IsPetalThinInput.eventually_walledPiece`); so the flat-box nested petals follow from the blocked
+  walled pieces (`PetalWalledBlockedAt`, `petalNestFlatBoxAt_of_petalWalledBlockedAt`), and
+  Alexander's theorem from the walled saddle reduction (`AlexanderSaddleWalledReduction`,
+  `ballFilling_three_of_saddleWalledReduction`).
+  Tests in `FCT.Alexander.WalledEntryPieceTests`.
 * `FCT.Alexander.WalledRimStack`: **rim stacks and flat compressions for complexes that are
   surfaces only near the level** (step 3b of the walled design). The tube argument with a local
   inclusion, the edge condition from local planarity at a level
@@ -715,6 +842,35 @@ So far:
 * `FCT.Alexander.WalledChainLevels`: **merge chains level by level** (`IsMergeChain.union`,
   `isMergeChain_of_levels`, `isMergeChain_of_levels_insert`), for the inner base pieces. Tests for
   both files in `FCT.Alexander.WalledCapSideTests`.
+* `FCT.Alexander.WalledSheet`: **the sheet wall of the walled induction**. The box and the wall
+  enter a walled piece only through its cover (`IsWalledPieceInput.of_cover`); with the box `univ`
+  and the wall `((S ∩ K₀.space) \ e⁻¹' ball (e p) ρ) ∪ D₁` every piece lies in the excised sphere
+  off its caps (`IsWalledPieceInput.sheetWall`, `IsWalledPieceInput.subset_space_union_of_univ`),
+  so the complexes of the flat moves and base pieces need not depend on the piece. The entry with
+  it (`PetalWalledBlockedInAt`, `petalNestFlatBoxAt_of_petalWalledBlockedInAt`,
+  `AlexanderSaddleWalledInReduction`, `ballFilling_three_of_saddleWalledInReduction`) and from the
+  case analyses (`PetalWalledStepsInAt`, `petalWalledBlockedInAt_of_steps`); traces of the star
+  stay in one vertical face of a box (`IsGenericFlatBoxChart.exists_face_of_isPreconnected`).
+  Tests in `FCT.Alexander.WalledSheetTests`.
+* `FCT.Alexander.WalledHoleRim`: **holes meeting the piece in their rims, and the planar cases**.
+  A planar disk meeting a walled piece only in its rim meets the caps only in rims
+  (`IsWalledCapFamily.hole_of_inter_subset`, from `exists_mem_ball_sdiff_chartRim`), so hole step
+  data reduce to `D ∩ X ⊆ rim D` (`walledHoleStepData_of_inter_subset`); a region of an innermost
+  disk that is not a cap and misses the curve is such a hole (`inter_subset_chartRim_of_region`).
+  The complexes of the flat moves (`WalledIsolatedCapComplexAt`) are separated from the planar
+  cases (`WalledInnermostPlanarAt`, `WalledNoCurvePlanarAt`), which give the case analyses
+  (`WalledInnermostPlanarAt.walledInnermostStepAt`, `WalledNoCurvePlanarAt.walledNoCurveCaseAt`,
+  `walledBlockedAt_of_planar`).
+* `FCT.Alexander.WalledSlabBase`: **the localized base pieces with box `univ`**. Outer pieces need
+  no outer induction hypothesis: with merged caps, `K₀` is the complex of the closed-slab theorem
+  on `[r₀, c]` for an empty height `c` off the vertex heights
+  (`IsWalledPieceInput.insert_level`, `IsWalledPieceInput.exists_isPLBallFilling_of_above`,
+  `IsWalledPieceInput.exists_isPLBallFilling_of_below`); inner pieces from a piece-independent slab
+  complex (`WalledSlabComplexAt`, `IsWalledPieceInput.exists_isPLBallFilling_of_inner`);
+  `WalledSlabBaseAt` from merge chains at each height and the slab complexes
+  (`walledSlabBaseAt_of_mergeChain`, `walledSlabBaseAt_sheetWall`); the planar steps with the sheet
+  wall (`PetalWalledPlanarStepsInAt`, `PetalWalledPlanarStepsInAt.petalWalledStepsInAt`). Tests for
+  both files in `FCT.Alexander.WalledSlabBaseTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
