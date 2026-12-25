@@ -141,6 +141,8 @@ public import FCT.Alexander.WalledSheetTests
 public import FCT.Alexander.WalledHoleRim
 public import FCT.Alexander.WalledSlabBase
 public import FCT.Alexander.WalledSlabBaseTests
+public import FCT.Alexander.WalledSheetFace
+public import FCT.Alexander.WalledSheetFaceTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -871,6 +873,19 @@ So far:
   (`walledSlabBaseAt_of_mergeChain`, `walledSlabBaseAt_sheetWall`); the planar steps with the sheet
   wall (`PetalWalledPlanarStepsInAt`, `PetalWalledPlanarStepsInAt.petalWalledStepsInAt`). Tests for
   both files in `FCT.Alexander.WalledSlabBaseTests`.
+* `FCT.Alexander.WalledSheetFace`: **the sheet wall off the face levels**. The cut disk at the
+  face levels `ℓ p ± ρ` lies in the mixed caps of the entry piece
+  (`IsPetalThinInput.eventually_face_levelData_cover`,
+  `IsPetalThinInput.eventually_walledPiece_faceCaps`), so the wall shrinks to
+  `((S ∩ K₀.space) \ e⁻¹' ball (e p) ρ) ∪ (D₁ \ ℓ⁻¹' {ℓ p - ρ, ℓ p + ρ})`, which at the face
+  levels lies in `K₀.space` (`IsWalledPieceInput.sheetWallOff`, `sheetWallOff_inter_face_subset`,
+  `IsWalledPieceInput.inter_face_subset_space_union`). The entry with it
+  (`PetalWalledBlockedOffAt`, `petalNestFlatBoxAt_of_petalWalledBlockedOffAt`,
+  `AlexanderSaddleWalledOffReduction`, `ballFilling_three_of_saddleWalledOffReduction`), the steps
+  (`PetalWalledStepsOffAt`, `PetalWalledPlanarStepsOffAt`), and the step Props for a wall give
+  those for every smaller wall (`IsWalledPieceInput.mono_wall`,
+  `PetalWalledPlanarStepsInAt.petalWalledPlanarStepsOffAt`). Tests in
+  `FCT.Alexander.WalledSheetFaceTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
