@@ -56,6 +56,18 @@ public import FCT.Realization.HomCrsDegFaith
 public import FCT.Realization.MeshSubdiv
 public import FCT.Realization.HomCrsDegFull
 public import FCT.Realization.DegMshGen
+public import FCT.Realization.LCTotals
+public import FCT.Realization.HomCrsMixed
+public import FCT.Realization.HomDegStrict
+public import FCT.Realization.HomStraight
+public import FCT.Realization.HomStraightOpen
+public import FCT.Realization.HomRigidMixed
+public import FCT.Realization.HomRigidCex
+public import FCT.Realization.SubdivStrat
+public import FCT.Realization.InterpWeak
+public import FCT.Realization.BundleIsoWeak
+public import FCT.Realization.ConservativityMixed
+public import FCT.Realization.InterpTietze
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/
