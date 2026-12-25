@@ -32,6 +32,10 @@ public import FCT.Alexander.CapPush
 
 public import FCT.Alexander.RimStack
 
+public import FCT.Alexander.RimStack
+public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimCap
+
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
 
@@ -1590,5 +1594,41 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 �
   obtain ⟨E', S', C, hC, -⟩ :=
     exists_isConeCapPush_of_petalCapPushAt hpush hI hD hE hEl hε hεa hεb hεc hεd
   exact ⟨S', hC.filling_iff, hC.inter_level⟩
+
+/-- **The cube boundary from the relaxed reduction at the saddle vertices** (session 21a on top of
+21b): the level-cap step is not needed. -/
+example (h : AlexanderSaddleRelaxReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRelaxReduction h ⟨PLHomeo.refl _⟩
+
+/-! ### Session 23b: rim stacks end on a level cap -/
+
+/-- The rim-stack case from the rim-cap case. -/
+example (h : RimCapFillingZero) : RimStackFillingZero := rimStackFillingZero_of_rimCapFilling h
+
+/-- The cube boundary from the rim-cap reduction on the relaxed line. -/
+example (h : AlexanderSaddleRimCapReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRimCapReduction h ⟨PLHomeo.refl _⟩
+
+/-- **Finitely many petals** at a vertex of any triangulated surface, for a sphere lying near the
+vertex in the surface (no cap through the vertex). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} (hpK : p ∈ K.vertices)
+    (hoff : ∀ v ∈ K.vertices, v ≠ p → v 0 ≠ p 0) {S : Set (Fin 3 → ℝ)}
+    (φ : PLHomeo S (diskBoundary 3)) (hSK : S ⊆ K.space) :
+    {C ∈ componentsIn (vertexLevelRest S ∅ heightZero p) | p ∈ closure C}.Finite :=
+  finite_petals_of_inter_subset hKf hKS hpK (ℓ := heightZero) hoff
+    (isLocallyPlanar_of_homeomorph_diskBoundary φ.homeo)
+    φ.isPolyhedralSet_of_diskBoundary.2.isClosed isPolyhedralSet_empty (empty_subset _)
+    isOpen_univ (mem_univ p) (fun _ hx => Or.inl (hSK hx.1)) (fun _ hx => hx.1)
+
+/-- **The surface itself has a petal at a saddle-type vertex**: a vertex with a face through it
+meeting its level elsewhere. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} (hpK : p ∈ K.vertices)
+    (hoff : ∀ v ∈ K.vertices, v ≠ p → v 0 ≠ p 0) {σ : Finset (Fin 3 → ℝ)} (hσ : σ ∈ K.faces)
+    (hpσ : p ∈ σ) {y : Fin 3 → ℝ} (hy : y ∈ convexHull ℝ (σ : Set (Fin 3 → ℝ)))
+    (hyl : y 0 = p 0) (hyp : y ≠ p) : petalCount K.space ∅ heightZero p ≠ 0 :=
+  petalCount_ne_zero_of_inter_eq hKf hKS hpK (ℓ := heightZero) hoff isOpen_univ (mem_univ p)
+    (fun _ hx => hx.1) (fun _ hx => hx.1) (empty_disjoint _) hσ hpσ hy hyl hyp
 
 end FCT.Geometry.AlexanderTests

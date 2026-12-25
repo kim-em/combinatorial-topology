@@ -61,6 +61,7 @@ public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimCap
 public import FCT.Alexander.CapPush
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
@@ -441,6 +442,16 @@ So far:
   the core holds at every vertex given the rim-stack case (`RimStackFillingZero`,
   `exists_thinPieceCoreAt_of_rimStackFilling`, `AlexanderSaddleRimReduction`,
   `ballFilling_three_of_saddleRimReduction`).
+* `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
+  level, only finitely many components of the slice of `S` accumulate at `p`
+  (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
+  no petal at all (`petals_eq_empty_of_levelCap`), and a spoke of `K` in `S` off the caps is a
+  petal (`petalCount_ne_zero_of_inter_eq`). For a rim stack with an edge not at `p`, this puts `p`
+  on the rim of a cap at its level (`IsRimStack.exists_levelCap`); a rim stack with all edges at
+  `p` is a capped cone (`IsRimStack.exists_isPLBallFilling_of_forall`). So the rim-stack case
+  follows from the rim-cap case (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`),
+  and Alexander's theorem from it on the relaxed line (`AlexanderSaddleRimCapReduction`,
+  `ballFilling_three_of_saddleRimCapReduction`).
 * `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
   model). At a level containing exactly one vertex `p` of a finite complex with locally planar
   space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
