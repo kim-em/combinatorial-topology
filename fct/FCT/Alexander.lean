@@ -103,6 +103,8 @@ public import FCT.Alexander.WalledLocalize
 public import FCT.Alexander.WalledHole
 public import FCT.Alexander.WalledBlocked
 public import FCT.Alexander.WalledHoleTests
+public import FCT.Alexander.WalledHoleMerge
+public import FCT.Alexander.WalledHoleMergeTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -685,6 +687,18 @@ So far:
   reductions as steps (`WalledCurveStepAt`): `walledBlockedAt_of_steps`,
   `exists_isPLBallFilling_of_walled_steps`. Tests for the three files in
   `FCT.Alexander.WalledHoleTests`.
+* `FCT.Alexander.WalledHoleMerge`: **hole compressions followed by merges**. `WalledHoleDisks` is
+  false in general (a cup with a pillar: the top of the pillar sits in the hole of the top
+  annulus), so the hole step comes with two caps in merge contact with the hole disk
+  (`IsMergeContact`, `WalledHoleMergeData`): compressing along the hole disk, with curves present,
+  and merging it with those caps drops the caps at the levels of `R` on both sides
+  (`exists_walled_holeMerge_step`, `WalledHoleMergeData.walledLexReduction`). This narrows the
+  fourth step of `WalledCurveStepAt` (`WalledCurveHoleStepAt`) and replaces `WalledHoleDisks` by
+  the entry's steps for pieces without curves (`WalledNoCurveStepAt`: flat move, merge or hole
+  merge data at a disconnecting level), with an induction on the caps at the levels of `R`
+  (`exists_isPLBallFilling_of_walled_noCurve_steps`, `walledBlockedAt_of_holeMerge_steps`,
+  `exists_isPLBallFilling_of_walled_holeMerge_steps`). Tests in
+  `FCT.Alexander.WalledHoleMergeTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
