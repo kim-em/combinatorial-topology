@@ -61,6 +61,7 @@ public import FCT.Realization.HomCrsMixed
 public import FCT.Realization.HomDegStrict
 public import FCT.Realization.HomStraight
 public import FCT.Realization.HomStraightOpen
+public import FCT.Realization.HomRigidMixed
 public import FCT.Realization.InterpWeak
 public import FCT.Realization.BundleIsoWeak
 public import FCT.Realization.ConservativityMixed
