@@ -145,6 +145,10 @@ public import FCT.Alexander.WalledSheetFace
 public import FCT.Alexander.WalledSheetFaceTests
 public import FCT.Alexander.WalledSlabFlat
 public import FCT.Alexander.WalledSlabFlatTests
+public import FCT.Alexander.WalledOffLevel
+public import FCT.Alexander.WalledTrackedInduction
+public import FCT.Alexander.WalledTrackedEntry
+public import FCT.Alexander.WalledTrackedTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -902,6 +906,27 @@ So far:
   `PetalWalledTransverseStepsOffAt`, `petalNestFlatBoxAt_of_transverseSteps`,
   `AlexanderSaddleWalledLevelReduction`, `AlexanderSaddleWalledTransverseReduction` and their
   `ballFilling_three_of_…`). Tests in `FCT.Alexander.WalledSlabFlatTests`.
+* `FCT.Alexander.WalledOffLevel`: **caps off the levels stay pairwise disjoint**. The invariant
+  `IsWalledOffLevelDisjoint` (two caps at a common height off `R` are disjoint) passes to
+  subfamilies, new caps at the levels and merges at the levels; the caps at a height off `R` then
+  form a merge chain (`isMergeChain_of_offLevel`); the flat moves and the hole merges keep it
+  (`exists_walled_flatMove_offLevel`, `exists_walled_flatMove_of_side_offLevel`,
+  `exists_walled_holeMerge_step_offLevel`, `exists_walled_holeMerge_step_of_meet_offLevel`).
+* `FCT.Alexander.WalledTrackedInduction`: **the walled induction keeping the invariant**.
+  Reductions, rerouting and the outer induction for tracked pieces (`WalledTrackedLexReduction`,
+  `exists_isPLBallFilling_of_innermost_regions_offLevel`, `WalledTrackedBlockedAt`,
+  `exists_isPLBallFilling_of_walledTracked`), the steps and planar cases asked only for such
+  pieces (`walledTrackedBlockedAt_of_innermost_steps`, `walledTrackedBlockedAt_of_planar`); the
+  case choice at a level whose caps form a merge chain
+  (`IsWalledPieceInput.exists_isolated_or_merge_of_isMergeChain`, `WalledNoCurveHoleTrackedAt`);
+  the base pieces need merge chains only at the levels (`walledSlabBaseTrackedAt_of_mergeChain`,
+  `walledSlabBaseTrackedAt_sheetWall`).
+* `FCT.Alexander.WalledTrackedEntry`: **the entry piece is tracked**
+  (`IsPetalThinInput.eventually_walledPiece_offLevel`: its caps are pairwise disjoint except mixed
+  caps of one face, meeting at `ℓ p ± ρ`), so the planar steps are needed only for tracked pieces
+  (`PetalWalledPlanarStepsTrackedAt`, `petalNestFlatBoxAt_of_petalWalledPlanarStepsTrackedAt`,
+  `AlexanderSaddleWalledTrackedReduction`, `ballFilling_three_of_saddleWalledTrackedReduction`).
+  Tests for the three files in `FCT.Alexander.WalledTrackedTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
