@@ -133,6 +133,9 @@ public import FCT.Alexander.WalledBlocked
 public import FCT.Alexander.WalledHoleTests
 public import FCT.Alexander.WalledHoleMerge
 public import FCT.Alexander.WalledHoleMergeTests
+public import FCT.Alexander.WalledCapSide
+public import FCT.Alexander.WalledChainLevels
+public import FCT.Alexander.WalledCapSideTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -821,6 +824,19 @@ So far:
   (`exists_isPLBallFilling_of_walled_noCurve_steps`, `walledBlockedAt_of_holeMerge_steps`,
   `exists_isPLBallFilling_of_walled_holeMerge_steps`). Tests in
   `FCT.Alexander.WalledHoleMergeTests`.
+* `FCT.Alexander.WalledCapSide`: **isolated caps are one-sided**
+  (`exists_side_of_inter_level_subset`, `IsWalledLevelData.exists_side_of_isolated`: a thin collar
+  of the rim of the complementary disk misses the level), so flat move data of an isolated cap need
+  only the entry's complex `K` (`walledFlatMoveData_of_isolated`). Caps meeting off a hole lie on
+  one side of the hole compression, which drops the contact of the hole with the second cap
+  (`exists_walled_holeMerge_step_of_meet`, `WalledHoleMeetData`); with point contacts the sides can
+  differ, so both forms are kept (`WalledHoleStepData`). The case analysis at an innermost disk
+  (`WalledInnermostCaseData.steps`, `WalledInnermostStepAt`, `WalledNoCurveCaseAt`) gives the steps,
+  and the inner induction runs with general reductions for pieces without curves
+  (`walledBlockedAt_of_lex_steps`, `walledBlockedAt_of_innermost_steps`).
+* `FCT.Alexander.WalledChainLevels`: **merge chains level by level** (`IsMergeChain.union`,
+  `isMergeChain_of_levels`, `isMergeChain_of_levels_insert`), for the inner base pieces. Tests for
+  both files in `FCT.Alexander.WalledCapSideTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
