@@ -108,6 +108,14 @@ public import FCT.Alexander.NecklaceCrossing
 public import FCT.Alexander.NecklaceCrossingTests
 public import FCT.Alexander.NecklaceSlice
 public import FCT.Alexander.NecklaceSliceTests
+public import FCT.Alexander.NecklaceEnds
+public import FCT.Alexander.NecklaceEndsTests
+public import FCT.Alexander.NecklaceTurn
+public import FCT.Alexander.NecklaceTurnTests
+public import FCT.Alexander.NecklacePairing
+public import FCT.Alexander.NecklacePairingTests
+public import FCT.Alexander.WalledEntryPiece
+public import FCT.Alexander.WalledEntryPieceTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -695,6 +703,31 @@ So far:
   (`IsVertexLevelData.eventually_trace`), and for a generic flat box chart a petal crossing has
   the two arcs of the middle square at it in opposite disks
   (`IsPetalThinInput.subset_and_subset_or_of_petal`). Tests in `FCT.Alexander.NecklaceSliceTests`.
+* `FCT.Alexander.NecklaceEnds`: **the ends of the cap traces on the middle square**. A finite
+  union of segments meets the boundary of a small box in finitely many points
+  (`IsSegmentUnion.eventually_finite_inter_sphere`), the rim of a planar PL disk in a level is one
+  (`PLHomeo.isSegmentUnion_chartRim`), and a preconnected set on which a set is locally all or
+  nothing lies in it or misses it (`IsPreconnected.subset_or_disjoint_of_locally`), which applies
+  to the caps of the level off their rims (`exists_open_levelCaps_of_notMem_chartRim`). Tests in
+  `FCT.Alexander.NecklaceEndsTests`.
+* `FCT.Alexander.NecklaceTurn`: **polygons along the middle square go straight off the corners**
+  (`IsSimplePolygon.mem_openSegment_of_wall`: a vertex off the corners lies strictly between its
+  two neighbours), and dropping a vertex of a simple polygon leaves a simple path
+  (`IsSimplePolygon.isSimplePath_of_cons`). Tests in `FCT.Alexander.NecklaceTurnTests`.
+* `FCT.Alexander.NecklacePairing`: **the necklaces**. For a generic flat box chart, every small
+  box and every cut of its boundary along the link, the excised sphere has walled level data at the
+  level of the vertex, with the caps of the level minus the box and curves the circles of the level
+  data and the necklaces (`IsPetalThinInput.eventually_vertex_levelData`): petal arcs outside the
+  box and the edges of the middle square in `D₁` (gap edges in `D₁`, cap edges with their collar in
+  `D₁`), paired by `exists_simplePolygons_of_edges`. Tests in `FCT.Alexander.NecklacePairingTests`.
+* `FCT.Alexander.WalledEntryPiece`: **the entry step of the walled induction**. For every small
+  box of a generic flat box chart, the excised sphere is a walled piece with wall `D₁` and levels
+  `{ℓ p - ρ, ℓ p, ℓ p + ρ}`, with walled level data there
+  (`IsPetalThinInput.eventually_walledPiece`); so the flat-box nested petals follow from the blocked
+  walled pieces (`PetalWalledBlockedAt`, `petalNestFlatBoxAt_of_petalWalledBlockedAt`), and
+  Alexander's theorem from the walled saddle reduction (`AlexanderSaddleWalledReduction`,
+  `ballFilling_three_of_saddleWalledReduction`).
+  Tests in `FCT.Alexander.WalledEntryPieceTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
