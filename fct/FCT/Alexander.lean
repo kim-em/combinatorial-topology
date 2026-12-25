@@ -13,6 +13,7 @@ public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
 public import FCT.Alexander.Gluing
+public import FCT.Alexander.HeightInduction
 public import FCT.Alexander.Innermost
 public import FCT.Alexander.LocalCone
 public import FCT.Alexander.LocalLink
@@ -262,6 +263,12 @@ So far:
   (`isPLBallFilling_union`, `isPLBallFilling_nested` via the cancellation lemma), so `S` bounds a ball
   whenever both compressed spheres do (`IsCompression.exists_isPLBallFilling`,
   `exists_compression_step`, together with the measure decrease).
+* `FCT.Alexander.HeightInduction`: **the height induction, conditional on its base case** (step 10,
+  assembly). Strong induction on `levelMeasure` over PL spheres with perturbed levels, using
+  `exists_compression_step`, a new triangulation of each compressed piece and the `η`/`H`
+  perturbation clause; the pieces of measure zero are the named hypothesis `AlexanderBaseCase`
+  (Hatcher's Lemma 1.2 in this setting, not proved here), and
+  `ballFilling_three_of_baseCase : AlexanderBaseCase → BallFilling 3`.
 * `FCT.Alexander.PolygonExtend`: values prescribed at the vertices of a simple polygon extend to a
   Lipschitz PL function on the whole space, affine along every edge
   (`IsSimplePolygon.exists_isPLOn_extend`).
