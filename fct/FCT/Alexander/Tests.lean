@@ -8,6 +8,23 @@ public import FCT.Alexander.Ear
 public import FCT.Alexander.MarkedArc
 public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.StandardDisk
+public import FCT.Alexander.ConeNbhd
+public import FCT.Alexander.Triangulation
+public import FCT.Alexander.Measure
+public import FCT.Alexander.Slice
+public import FCT.Alexander.Innermost
+public import FCT.Alexander.SliceStability
+public import FCT.Alexander.Cancellation
+public import FCT.Alexander.LocalCone
+public import FCT.Alexander.LocalSide
+public import FCT.Alexander.LocalCollar
+public import FCT.Alexander.DiskCancel
+public import FCT.Alexander.CompressionSide
+public import FCT.Alexander.HeightInduction
+public import FCT.Alexander.CapInduction
+public import FCT.Alexander.ExtremalPiece
+public import FCT.Alexander.Supply
+public import FCT.Alexander.PetalCount
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -75,6 +92,21 @@ balls glued along a marked disk.
   disk in both cube frontiers, so `IsPLBallFilling.union` glues the cubes with no chart hypotheses
   (`cubes_union_isPLBallFilling`); the top face of the standard cube is standard
   and the cap chart is the identity on the bottom face.
+* **A cone neighbourhood** (step 8). The cone from `(1, 0, 0)` over the seam is a PL ball with
+  boundary the seam and the cone over its rim (`seam_cone_isPLBallFilling`); coning off the seam
+  of the lower cube gives a "house", the lower cube with a pyramid roof
+  (`house_isPLBallFilling`).
+* **A triangulated sphere** (step 9, first part). The cube boundary is the space of a finite
+  complex with a linear height injective on its vertices.
+* **Links and local sides** (collar plan, steps B and C). At the corner `(1, 1, 1)` of the cube, the
+  trace of the cube boundary on every small cube about the corner is a PL circle and the boundary is
+  the cone over it; the cube meets the small cube in a PL ball bounded by two PL disks meeting in
+  the link.
+* **Pyramid charts and small-disk cancellation** (collar plan, step D, single chart). At the corner
+  of the cube there are pyramid charts of all small radii, and every PL disk of the cube boundary
+  close enough to the corner along which a ball is attached can be cancelled.
+* **Disk cancellation** (collar plan, step D, complete). A ball attached to the cube along any PL
+  disk of its boundary can be cancelled.
 -/
 
 public noncomputable section
@@ -813,5 +845,573 @@ example : IsStandardDisk (prism {1} (closedDisk 2)) (PLHomeo.levelPrism 1 (close
 /-- The cap chart is the identity on the tail of the bottom face. -/
 example : capMap ![-1, 1 / 2, 0] = ![1 / 2, 0] :=
   (capMap_of_bottom rfl).trans (by ext i; fin_cases i <;> rfl)
+
+/-! ### A cone neighbourhood -/
+
+/-- The apex `(1, 0, 0)` above the seam. -/
+def roofApex : Fin 3 → ℝ := Pi.single 0 1
+
+theorem roofApex_zero : roofApex 0 = 1 := by simp [roofApex]
+
+/-- **The cone over the seam is a PL ball** (step 8), with boundary the seam and the cone over its
+rim. -/
+theorem seam_cone_isPLBallFilling :
+    IsPLBallFilling 3 (seam ∪ convexJoin ℝ {roofApex} (chartRim seamChart))
+      (convexJoin ℝ {roofApex} seam) :=
+  isPLBallFilling_convexJoin_of_level (n := 2)
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (r := 0)
+    (fun _ (hx : _ ∈ seam) => hx.1) (by simp [roofApex_zero]) seamChart
+
+theorem lowerCube_inter_seam_cone : lowerCube ∩ convexJoin ℝ {roofApex} seam = seam := by
+  have hseam : seam ⊆ lowerCube := fun x hx =>
+    (lowerCube_inter_upperCube.symm ▸ hx : x ∈ lowerCube ∩ upperCube).1
+  refine Subset.antisymm (fun y ⟨hyB, hyC⟩ => ?_) fun x hx =>
+    ⟨hseam hx, subset_convexJoin_right (singleton_nonempty _) hx⟩
+  obtain ⟨x, hx, s, hs, rfl⟩ := mem_convexJoin_singleton_iff.1 hyC
+  rw [lowerCube_eq_prism] at hyB
+  have h0 : ((1 - s) • roofApex + s • x) 0 = 1 - s := by
+    simp [roofApex_zero, hx.1]
+  have hs1 : s = 1 := le_antisymm hs.2 (by linarith [h0 ▸ hyB.1.2])
+  rw [hs1]
+  simpa using hx
+
+/-- **A house**: coning off the seam of the lower cube from `(1, 0, 0)` gives a PL ball, the lower
+cube with a pyramid roof, whose boundary is the frontier of the cube with the open seam replaced
+by the cone over the rim of the seam (steps 6–8). -/
+theorem house_isPLBallFilling :
+    IsPLBallFilling 3 ((frontier lowerCube \ (seam \ chartRim seamChart)) ∪
+      convexJoin ℝ {roofApex} (chartRim seamChart)) (lowerCube ∪ convexJoin ℝ {roofApex} seam) :=
+  lowerCube_isPLBallFilling.union_convexJoin
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (r := 0)
+    (fun _ (hx : _ ∈ seam) => hx.1) (by simp [roofApex_zero]) seamChart
+    (fun _ hx => (seam_subset_frontier hx).1) lowerCube_inter_seam_cone
+
+/-- The cube boundary is triangulated, with a generic height (step 9, first part). -/
+example : ∃ K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ), K.faces.Finite ∧
+    K.space = diskBoundary 3 ∧ ∃ ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ, InjOn ℓ K.vertices :=
+  (PLHomeo.refl (diskBoundary 3)).exists_triangulation_injOn
+
+/-- The tetrahedral sphere is locally planar (step 9). -/
+example : IsLocallyPlanar (frontier tetra) :=
+  isLocallyPlanar_of_homeomorph_diskBoundary tetra_exists_plHomeo.some.homeo
+
+/-- Every triangulation of the cube boundary is a surface: each edge lies in exactly two
+triangles (step 9). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) {a b : Fin 3 → ℝ} (hab : a ≠ b)
+    (he : ({a, b} : Finset (Fin 3 → ℝ)) ∈ K.faces) :
+    ∃ c d : Fin 3 → ℝ, c ≠ a ∧ c ≠ b ∧ d ≠ a ∧ d ≠ b ∧ c ≠ d ∧
+      ({a, b, c} : Finset (Fin 3 → ℝ)) ∈ K.faces ∧ ({a, b, d} : Finset (Fin 3 → ℝ)) ∈ K.faces ∧
+      ∀ s ∈ K.faces, ({a, b} : Finset (Fin 3 → ℝ)) ⊆ s →
+        s = {a, b} ∨ s = {a, b, c} ∨ s = {a, b, d} :=
+  (hK ▸ isLocallyPlanar_diskBoundary_three).edge_faces (by norm_num) hKf hab he
+
+/-- Slices of a triangulated cube boundary at non-vertex levels are disjoint simple polygons, each
+bounding a planar PL disk (step 9). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {r : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) :
+    ∃ L : Finset (List (Fin 3 → ℝ)), (∀ l ∈ L, IsSimplePolygon l ∧
+        ∃ D, polygonSet l ⊆ D ∧ D ⊆ {x | ℓ x = r} ∧ Nonempty (PLHomeo D (closedDisk 2))) ∧
+      (L : Set (List (Fin 3 → ℝ))).PairwiseDisjoint polygonSet ∧
+      ⋃ l ∈ L, polygonSet l = diskBoundary 3 ∩ {x | ℓ x = r} := by
+  obtain ⟨L, hL, hdisj, hU⟩ :=
+    exists_slice_polygons_of_homeomorph hKf (Homeomorph.setCongr hK) ℓ hoff
+  refine ⟨L, fun l hl => ⟨hL l hl, ?_⟩, hdisj, hK ▸ hU⟩
+  have hlev : polygonSet l ⊆ {x | ℓ x = r} := fun x hx =>
+    (hU ▸ mem_biUnion hl hx : x ∈ K.space ∩ {x | ℓ x = r}).2
+  obtain ⟨-, D, hlD, hD, Ψ, -⟩ := (hL l hl).exists_isPLDisk_of_level hℓ hlev
+  exact ⟨D, hlD, hD, ⟨Ψ⟩⟩
+
+/-- The equator of the cube boundary cuts it into two PL disks (cutting lemma). -/
+example : HasDiskCut (diskBoundary 3) (prism {0} (diskBoundary 2)) := by
+  have hsub : prism {0} (diskBoundary 2) ⊆ diskBoundary 3 := fun x hx => by
+    rw [diskBoundary, mem_sphere_zero_iff_norm, norm_eq_max_abs_tail,
+      mem_singleton_iff.1 hx.1, abs_zero, mem_sphere_zero_iff_norm.1 hx.2]
+    norm_num
+  have hq : (Fin.cons 1 0 : Fin 3 → ℝ) ∈ diskBoundary 3 := by
+    rw [diskBoundary, mem_sphere_zero_iff_norm, norm_eq_max_abs_tail]
+    simp
+  exact (PLHomeo.refl _).hasDiskCut (PLHomeo.levelPrism 0 (diskBoundary 2)) hsub hq
+    fun h => by simpa using h.1
+
+/-- The top face and its complement, two PL disks with a common rim, form a PL sphere (gluing
+lemma). -/
+example : Nonempty (PLHomeo (prism {1} (closedDisk 2) ∪ capDomain) (diskBoundary 3)) := by
+  have hrim : chartRim (PLHomeo.levelPrism 1 (closedDisk 2)) = prism {1} (diskBoundary 2) := by
+    ext x
+    exact ⟨fun ⟨h, hr⟩ => ⟨h.1, hr⟩, fun h => ⟨⟨h.1, sphere_subset_closedBall h.2⟩, h.2⟩⟩
+  exact exists_plHomeo_union _ (capChart.trans PLHomeo.scaleThree.symm)
+    (hrim.trans chartRim_capChart.symm) (prism_one_closedDisk_inter_capDomain.trans hrim.symm)
+
+/-- Compression of a triangulated cube boundary along an innermost slice disk at a non-vertex
+level (steps 9–10). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {r : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) (hne : (diskBoundary 3 ∩ {x | ℓ x = r}).Nonempty) :
+    ∃ (E : Set (Fin 3 → ℝ)) (Ψ : PLHomeo E (closedDisk 2)) (D₁ D₂ : Set (Fin 3 → ℝ)),
+      E ⊆ {x | ℓ x = r} ∧ E ∩ diskBoundary 3 = chartRim Ψ ∧ D₁ ∪ D₂ = diskBoundary 3 ∧
+        D₁ ∩ D₂ = chartRim Ψ ∧ Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+          Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) := by
+  have := exists_compression hKf (PLHomeo.ofEq hK) hℓ hoff (hK ▸ hne)
+  rwa [hK] at this
+
+/-- Two distinct points have two components (`ncard_componentsIn_union`). -/
+example {a b : Fin 3 → ℝ} (hab : a ≠ b) : (componentsIn ({a} ∪ {b} : Set (Fin 3 → ℝ))).ncard = 2 := by
+  have hd : Disjoint ({a} : Set (Fin 3 → ℝ)) {b} := Set.disjoint_singleton.2 hab
+  rw [ncard_componentsIn_union isClosed_singleton isClosed_singleton hd, componentsIn,
+    componentsIn, Set.image_singleton, Set.image_singleton, Set.ncard_singleton,
+    Set.ncard_singleton]
+  rw [componentsIn_union isClosed_singleton isClosed_singleton hd, componentsIn, componentsIn,
+    Set.image_singleton, Set.image_singleton]
+  exact (Set.finite_singleton _).union (Set.finite_singleton _)
+
+/-- Compression of a triangulated cube boundary lowers the height measure (step 10): the two new
+spheres share out the slice components at the other levels, and the compression level carries
+at least one. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {R : Finset ℝ}
+    (hoff : ∀ r ∈ R, ∀ v ∈ K.vertices, ℓ v ≠ r) {r₀ : ℝ} (hr₀ : r₀ ∈ R)
+    (hne : (diskBoundary 3 ∩ {x | ℓ x = r₀}).Nonempty) :
+    ∃ (E : Set (Fin 3 → ℝ)) (D₁ D₂ : Set (Fin 3 → ℝ)),
+      Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+        Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) ∧
+          levelMeasure (D₁ ∪ E) ℓ (R.erase r₀) + levelMeasure (D₂ ∪ E) ℓ (R.erase r₀) <
+            levelMeasure (diskBoundary 3) ℓ R := by
+  obtain ⟨E, -, D₁, D₂, -, -, -, -, h₁, h₂, hsum, hle⟩ :=
+    exists_compression_measure hKf (PLHomeo.ofEq hK) hℓ hoff hr₀ (hK ▸ hne)
+  rw [hK] at hsum hle
+  exact ⟨E, D₁, D₂, h₁, h₂, by omega⟩
+
+/-- Slice stability for a triangulated cube boundary: the number of slice components is constant
+over a closed slab containing no vertex height. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {a b : ℝ}
+    (hv : ∀ v ∈ K.vertices, ℓ v ∉ Set.Icc a b) {t t' : ℝ} (ht : t ∈ Set.Icc a b)
+    (ht' : t' ∈ Set.Icc a b) :
+    levelCount (diskBoundary 3) ℓ t = levelCount (diskBoundary 3) ℓ t' := by
+  rw [← hK]
+  exact levelCount_eq_of_slab hKf hv Set.Subset.rfl
+    (fun x _ _ => (connectedComponentIn_subset _ _).trans Set.inter_subset_left) ht ht'
+
+/-- Compression of a triangulated cube boundary lowers the measure of **each** new sphere, after
+moving the levels by less than `1` off any prescribed finite set of heights (step 10). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {R : Finset ℝ}
+    (hoff : ∀ r ∈ R, ∀ v ∈ K.vertices, ℓ v ≠ r) {r₀ : ℝ} (hr₀ : r₀ ∈ R)
+    (hne : (diskBoundary 3 ∩ {x | ℓ x = r₀}).Nonempty) (H : Finset ℝ) :
+    ∃ E D₁ D₂ : Set (Fin 3 → ℝ),
+      Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+        Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) ∧
+          (∃ f : ℝ → ℝ, (∀ r ∈ R, |f r - r| < 1 ∧ f r ∉ H) ∧
+            levelMeasure (D₁ ∪ E) ℓ (R.image f) < levelMeasure (diskBoundary 3) ℓ R) ∧
+          ∃ f : ℝ → ℝ, (∀ r ∈ R, |f r - r| < 1 ∧ f r ∉ H) ∧
+            levelMeasure (D₂ ∪ E) ℓ (R.image f) < levelMeasure (diskBoundary 3) ℓ R := by
+  obtain ⟨E, -, D₁, D₂, -, -, -, -, -, -, -, -, h₁, h₂, hdec⟩ :=
+    exists_compression_decrease hKf (PLHomeo.ofEq hK) hℓ hoff hr₀ (hK ▸ hne)
+  obtain ⟨⟨f₁, hf₁, hm₁⟩, f₂, hf₂, hm₂⟩ := hdec 1 one_pos H
+  rw [hK] at hm₁ hm₂
+  exact ⟨E, D₁, D₂, h₁, h₂, ⟨f₁, hf₁, hm₁⟩, f₂, hf₂, hm₂⟩
+
+/-! ### Cancellation from a collar -/
+
+theorem prism_Icc_union_prism_Icc {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c) :
+    prism (Icc a b) (closedDisk 2) ∪ prism (Icc b c) (closedDisk 2) =
+      prism (Icc a c) (closedDisk 2) := by
+  rw [← Set.Icc_union_Icc_eq_Icc hab hbc]
+  ext x
+  simp only [mem_union, mem_prism]
+  tauto
+
+theorem prism_Icc_inter_prism_Icc {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c) :
+    prism (Icc a b) (closedDisk 2) ∩ prism (Icc b c) (closedDisk 2) =
+      prism {b} (closedDisk 2) := by
+  rw [← Set.Icc_inter_Icc_eq_singleton hab hbc]
+  ext x
+  simp only [mem_inter_iff, mem_prism]
+  tauto
+
+/-- Any prism `[a, b] × closedDisk 2` with `a < b` is bi-PL homeomorphic to the cube. -/
+def prismChart {a b : ℝ} (hab : a < b) :
+    PLHomeo (prism (Icc a b) (closedDisk 2)) (closedDisk 3) := by
+  have hc : 0 < 2 / (b - a) := div_pos two_pos (sub_pos.2 hab)
+  have e : prism (Icc (2 / (b - a) * a + -((a + b) / (b - a)))
+      (2 / (b - a) * b + -((a + b) / (b - a)))) (closedDisk 2) = closedDisk 3 := by
+    have hba : b - a ≠ 0 := (sub_pos.2 hab).ne'
+    rw [closedDisk_succ_eq_prism (n := 2)]
+    congr 2 <;> field_simp <;> ring
+  exact (PLHomeo.prismIcc hc _ a b (closedDisk 2)).trans (PLHomeo.ofEq e)
+
+theorem prism_Icc_isPLBallFilling {a b : ℝ} (hab : a < b) :
+    IsPLBallFilling 3 (frontier (prism (Icc a b) (closedDisk 2))) (prism (Icc a b) (closedDisk 2)) :=
+  (prismChart hab).isPLBallFilling_frontier
+
+theorem level_subset_frontier_prism_Icc {a b t : ℝ} (hab : a ≤ b) (ht : t = a ∨ t = b) :
+    prism {t} (closedDisk 2) ⊆ frontier (prism (Icc a b) (closedDisk 2)) := fun x hx => by
+  have hx0 : x 0 = t := hx.1
+  refine (mem_frontier_prism_Icc hab).2 ⟨⟨?_, hx.2⟩, Or.inr (hx0 ▸ ht)⟩
+  rcases ht with rfl | rfl
+  · exact ⟨hx0.ge, hx0.le.trans hab⟩
+  · exact ⟨hab.trans hx0.ge, hx0.le⟩
+
+/-- **Cancellation from a collar** (Hatcher's Lemma 1.3, given the collar): the box
+`[-2, 0] × closedDisk 2`, with the ball `[0, 1] × closedDisk 2` attached along the face `{0} × D`
+and the collar `[-1, 0] × closedDisk 2` of that face, is a PL ball. -/
+example : IsPLBallFilling 3 (frontier (prism (Icc (-2) 0) (closedDisk 2)))
+    (prism (Icc (-2) 0) (closedDisk 2)) := by
+  have hR : prism (Icc (-2 : ℝ) (-1)) (closedDisk 2) ∪ prism (Icc (-1) 0) (closedDisk 2) =
+      prism (Icc (-2) 0) (closedDisk 2) := prism_Icc_union_prism_Icc (by norm_num) (by norm_num)
+  have hMW : prism (Icc (-2 : ℝ) 0) (closedDisk 2) ∪ prism (Icc 0 1) (closedDisk 2) =
+      prism (Icc (-2) 1) (closedDisk 2) := prism_Icc_union_prism_Icc (by norm_num) (by norm_num)
+  refine isPLBallFilling_frontier_of_collar (R := prism (Icc (-2) (-1)) (closedDisk 2))
+    ⟨(PLHomeo.ofEq hMW).trans (prismChart (by norm_num))⟩ (prism_Icc_isPLBallFilling one_pos)
+    (prism_Icc_isPLBallFilling (by norm_num : (-1 : ℝ) < 0)) (PLHomeo.levelPrism 0 (closedDisk 2))
+    (PLHomeo.levelPrism (-1) (closedDisk 2)) (level_subset_frontier_prism_Icc zero_le_one
+      (Or.inl rfl)) (level_subset_frontier_prism_Icc (by norm_num) (Or.inr rfl))
+    (level_subset_frontier_prism_Icc (by norm_num) (Or.inl rfl)) ?_
+    (prism_Icc_inter_prism_Icc (by norm_num) zero_le_one) hR
+    (prism_Icc_inter_prism_Icc (by norm_num) (by norm_num)) ?_
+    (isPolyhedralSet_prism_Icc_closedDisk (-2) (-1))
+  · rintro x ⟨hx0, hx1⟩
+    have h0 : x 0 = 0 := hx0.1
+    have h1 : x 0 = -1 := hx1.1
+    linarith
+  · rintro x ⟨hx0, hx1⟩
+    have h0 : x 0 ≤ -1 := hx0.1.2
+    have h1 : 0 ≤ x 0 := hx1.1.1
+    linarith
+
+/-- The cube is the cone from its centre over its trace on every small cube boundary. -/
+example : ∃ δ > 0, ∀ δ' ∈ Set.Ioc 0 δ, closedDisk 3 ∩ Metric.closedBall 0 δ' =
+    insert 0 (convexJoin ℝ {0} (closedDisk 3 ∩ Metric.sphere 0 δ')) :=
+  isPolyhedralSet_closedDisk_three.exists_cone_nbhd (by simp [closedDisk])
+
+/-! ### Links and local sides at a corner of the cube (collar plan, steps B and C) -/
+
+theorem corner_mem_diskBoundary : (![1, 1, 1] : Fin 3 → ℝ) ∈ diskBoundary 3 := by
+  rw [mem_diskBoundary_three]
+  norm_num
+
+/-- The trace of the cube boundary on every small cube about a corner is a PL circle, and the
+cube boundary is the cone over it there. -/
+example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+    diskBoundary 3 ∩ closedBall ![1, 1, 1] δ =
+        insert ![1, 1, 1] (convexJoin ℝ {![1, 1, 1]} (diskBoundary 3 ∩ sphere ![1, 1, 1] δ)) ∧
+      Nonempty (PLHomeo (diskBoundary 3 ∩ sphere ![1, 1, 1] δ) (diskBoundary 2)) :=
+  (PLHomeo.refl _).eventually_link_plHomeo corner_mem_diskBoundary
+
+/-- Near a corner, the cube meets a small cube about the corner in a PL ball, bounded by two PL
+disks: its trace on the small cube boundary and the trace of the cube boundary, meeting in the
+link. -/
+example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), ∃ (D : Set (Fin 3 → ℝ))
+    (d : PLHomeo D (closedDisk 2)) (e : PLHomeo (diskBoundary 3 ∩ closedBall ![1, 1, 1] δ) (closedDisk 2)),
+    closedDisk 3 ∩ sphere ![1, 1, 1] δ = D ∧ chartRim d = diskBoundary 3 ∩ sphere ![1, 1, 1] δ ∧
+    chartRim e = diskBoundary 3 ∩ sphere ![1, 1, 1] δ ∧
+    D ∩ (diskBoundary 3 ∩ closedBall ![1, 1, 1] δ) = diskBoundary 3 ∩ sphere ![1, 1, 1] δ ∧
+    IsPLBallFilling 3 (D ∪ (diskBoundary 3 ∩ closedBall ![1, 1, 1] δ))
+      (closedDisk 3 ∩ closedBall ![1, 1, 1] δ) := by
+  refine eventually_local_ball isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    corner_mem_diskBoundary ?_
+  rw [show closedDisk 3 = closedBall 0 1 from rfl, interior_closedBall _ one_ne_zero,
+    closure_ball _ one_ne_zero]
+  exact sphere_subset_closedBall corner_mem_diskBoundary
+
+/-- Every simple polygon in `ℝ³`, planar or not, is a PL circle. -/
+example (l : List (Fin 3 → ℝ)) (hl : IsSimplePolygon l) :
+    Nonempty (PLHomeo (polygonSet l) (diskBoundary 2)) :=
+  hl.nonempty_plHomeo
+
+/-! ### Pyramid charts and small-disk cancellation at a corner of the cube (collar plan, step D) -/
+
+theorem corner_mem_closure_interior :
+    (![1, 1, 1] : Fin 3 → ℝ) ∈ closure (interior (closedDisk 3)) := by
+  rw [show closedDisk 3 = closedBall 0 1 from rfl, interior_closedBall _ one_ne_zero,
+    closure_ball _ one_ne_zero]
+  exact sphere_subset_closedBall corner_mem_diskBoundary
+
+/-- The cube has pyramid charts of all small radii at a corner. -/
+example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+    ∃ σ, IsPyramidChart (closedDisk 3) (diskBoundary 3) ![1, 1, 1] δ σ :=
+  eventually_isPyramidChart isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    corner_mem_diskBoundary corner_mem_closure_interior
+
+/-- A ball attached to the cube along a PL disk of the boundary close enough to a corner can be
+cancelled. -/
+example : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), ∀ {W Δ S₂ : Set (Fin 3 → ℝ)}
+    (_ : PLHomeo Δ (closedDisk 2)), Δ ⊆ diskBoundary 3 → Δ ⊆ ball ![1, 1, 1] δ →
+      Nonempty (PLHomeo (closedDisk 3 ∪ W) (closedDisk 3)) → IsPLBallFilling 3 S₂ W → Δ ⊆ S₂ →
+        closedDisk 3 ∩ W ⊆ Δ → Nonempty (PLHomeo (closedDisk 3) (closedDisk 3)) :=
+  eventually_cancel isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    corner_mem_diskBoundary corner_mem_closure_interior
+
+/-- The closure of the cube minus a face slab is polyhedral. -/
+example : IsPolyhedralSet (closure (closedDisk 3 \ FCT.Geometry.prism (Icc 0 1) (closedDisk 2))) :=
+  isPolyhedralSet_closedDisk_three.closure_sdiff (isPolyhedralSet_prism_Icc_closedDisk 0 1)
+
+
+/-! ### Cancelling a ball attached to the cube along any PL disk (collar plan, step D) -/
+
+/-- A ball attached to the cube along any PL disk of its boundary can be cancelled. -/
+example {W Δ S₂ : Set (Fin 3 → ℝ)} (dΔ : PLHomeo Δ (closedDisk 2)) (hΔS : Δ ⊆ diskBoundary 3)
+    (hB : Nonempty (PLHomeo (closedDisk 3 ∪ W) (closedDisk 3))) (hW : IsPLBallFilling 3 S₂ W)
+    (hΔ₂ : Δ ⊆ S₂) (hMW : closedDisk 3 ∩ W ⊆ Δ) :
+    IsPLBallFilling 3 (diskBoundary 3) (closedDisk 3) := by
+  refine isPLBallFilling_of_attached isPolyhedralSet_closedDisk_three (frontier_closedDisk 3)
+    isLocallyPlanar_diskBoundary_three (isPolyhedralSet_diskBoundary 3) (isCompact_diskBoundary 3)
+    dΔ hΔS (fun x hx => ?_) hB hW hΔ₂ hMW
+  rw [show closedDisk 3 = closedBall 0 1 from rfl, interior_closedBall _ one_ne_zero,
+    closure_ball _ one_ne_zero]
+  exact sphere_subset_closedBall (hΔS hx)
+
+/-! ### The side analysis of a compression (step 10) -/
+
+/-- The first coordinate, as a height. -/
+noncomputable def heightZeroCLM : (Fin 3 → ℝ) →L[ℝ] ℝ :=
+  ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0
+
+theorem heightZeroCLM_ne_zero : heightZeroCLM ≠ 0 := fun h => by
+  have := congrArg (fun f : (Fin 3 → ℝ) →L[ℝ] ℝ => f (Pi.single 0 1)) h
+  simp [heightZeroCLM] at this
+
+/-- The complement of the seam is connected. -/
+example : IsPreconnected seamᶜ :=
+  isPreconnected_compl_of_subset_level heightZeroCLM_ne_zero
+    (seamChart.isCompact (isCompact_closedDisk 2)) (r := 0) fun _ hx => hx.1
+
+/-- The interior of the lower cube is connected, and the cube is the closure of its interior. -/
+example : IsPreconnected (interior lowerCube) ∧ lowerCube ⊆ closure (interior lowerCube) :=
+  ⟨lowerCube_isPLBallFilling.isPreconnected_interior,
+    lowerCube_isPLBallFilling.subset_closure_interior⟩
+
+/-- **The compression step for every triangulation of the cube boundary**: at a non-vertex level
+meeting it, the cube boundary is compressed into two PL spheres of smaller measure, and it bounds a
+PL ball as soon as both of them do. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hK : K.space = diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) {r₀ : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r₀) (hne : (diskBoundary 3 ∩ {x | ℓ x = r₀}).Nonempty) :
+    ∃ E D₁ D₂ : Set (Fin 3 → ℝ),
+      Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+        Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) ∧
+          ((∃ B₁, IsPLBallFilling 3 (D₁ ∪ E) B₁) → (∃ B₂, IsPLBallFilling 3 (D₂ ∪ E) B₂) →
+            ∃ B, IsPLBallFilling 3 (diskBoundary 3) B) := by
+  obtain ⟨E, -, D₁, D₂, -, -, -, h₁, h₂, -, hstep⟩ :=
+    exists_compression_step hKf (PLHomeo.ofEq hK) hℓ (R := {r₀}) (fun r hr => by
+      rw [Finset.mem_singleton] at hr
+      exact hr ▸ hoff) (Finset.mem_singleton_self r₀) (hK ▸ hne)
+  rw [hK] at hstep
+  exact ⟨E, D₁, D₂, h₁, h₂, hstep⟩
+
+/-- The two cubes glued along the seam, read as the union case of the side analysis: the interior
+of the upper cube misses the lower cube. -/
+example : ∀ x ∈ interior upperCube, x ∉ lowerCube := fun x hx hxl => by
+  have h : x ∈ seam := by
+    rw [← lowerCube_inter_upperCube]
+    exact ⟨hxl, interior_subset hx⟩
+  exact upperCube_isPLBallFilling.notMem_interior (seam_subset_frontier h).2 hx
+
+/-- **The height induction on the tetrahedral sphere**: given the base case, the frontier of the
+tetrahedron bounds a PL ball (through `ballFilling_three_of_baseCase`, not the convex case). -/
+example (hB : AlexanderBaseCase) : ∃ B, IsPLBallFilling 3 (frontier tetra) B :=
+  ballFilling_three_of_baseCase hB tetra_exists_plHomeo
+
+/-- The cube boundary, through the height induction. -/
+example (hB : AlexanderBaseCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_baseCase hB ⟨PLHomeo.refl _⟩
+
+/-- A slab missing finitely many levels: two levels outside the height range of the cube boundary. -/
+example : ∃ a b : ℝ, (∀ x ∈ diskBoundary 3, a < x 0 ∧ x 0 < b) ∧
+    ∀ r ∈ ({-2, 2} : Finset ℝ), r ∉ Ioo a b := by
+  have hR : ∀ r ∈ ({-2, 2} : Finset ℝ),
+      diskBoundary 3 ∩ {x | (ContinuousLinearMap.proj 0 : (Fin 3 → ℝ) →L[ℝ] ℝ) x = r} = ∅ := by
+    intro r hr
+    refine eq_empty_iff_forall_notMem.2 fun x ⟨hx, hxr⟩ => ?_
+    have h0 : |x 0| ≤ 1 := by
+      have := norm_le_pi_norm x 0
+      rw [diskBoundary, mem_sphere_zero_iff_norm] at hx
+      rw [Real.norm_eq_abs] at this
+      linarith
+    simp only [ContinuousLinearMap.proj_apply, mem_ofPred_eq] at hxr
+    rw [hxr] at h0
+    rcases Finset.mem_insert.1 hr with rfl | hr
+    · norm_num at h0
+    · rw [Finset.mem_singleton] at hr
+      subst hr
+      norm_num at h0
+  exact exists_slab_of_inter_level_eq_empty (isCompact_diskBoundary 3)
+    (PLHomeo.refl _).isPreconnected_of_diskBoundary_three
+    (PLHomeo.refl _).nonempty_of_diskBoundary_three hR
+
+/-! ### Session 18b: cap families, the vertex-free base case, the one-vertex reduction -/
+
+/-- The cube boundary is not planar. -/
+example (h : ℝ) : ¬ diskBoundary 3 ⊆ {x : Fin 3 → ℝ | x 0 = h} :=
+  not_subset_level isLocallyPlanar_diskBoundary_three (isCompact_diskBoundary 3)
+    (diskBoundary_nonempty 3) h
+
+/-- A closed copy of the cube boundary inside the cube boundary is all of it. -/
+example {S : Set (Fin 3 → ℝ)} (φ : PLHomeo S (diskBoundary 3)) (hS : S ⊆ diskBoundary 3) :
+    S = diskBoundary 3 :=
+  (isLocallyPlanar_of_homeomorph_diskBoundary φ.homeo).eq_of_subset
+    isLocallyPlanar_diskBoundary_three hS φ.isPolyhedralSet_of_diskBoundary.2.isClosed
+    (PLHomeo.refl _).isPreconnected_of_diskBoundary_three φ.nonempty_of_diskBoundary_three
+
+/-- **The vertex-free case on the cube boundary.** If a triangulated PL sphere `K₀` with no vertex
+height in `(-2, 2)` contains the open lateral part of the cube boundary, then the cube boundary,
+read as that lateral part capped by its top and bottom faces (a cap family at the heights `±1`),
+bounds a PL ball by `exists_isPLBallFilling_of_vertexFree`. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.faces.Finite)
+    (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3)))
+    (hv : ∀ v ∈ K₀.vertices, v 0 ∉ Ioo (-2) 2)
+    (hlat : diskBoundary 3 ∩ {x | |x 0| < 1} ⊆ K₀.space) :
+    ∃ B, IsPLBallFilling 3 (diskBoundary 3) B := by
+  classical
+  have hℓ : heightZero ≠ 0 := fun h => by
+    have := congrArg (fun f : (Fin 3 → ℝ) →L[ℝ] ℝ => f (Pi.single 0 1)) h
+    simp [heightZero_apply] at this
+  have hface : ∀ s : ℝ, |s| = 1 → FCT.Geometry.prism {s} (closedDisk 2) ⊆ diskBoundary 3 := by
+    intro s hs x hx
+    have h0 : x 0 = s := hx.1
+    have ht : ‖Fin.tail x‖ ≤ 1 := mem_closedBall_zero_iff.1 hx.2
+    rw [diskBoundary, mem_sphere_zero_iff_norm]
+    refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => ?_) ?_
+    · refine Fin.cases ?_ (fun j => ?_) i
+      · rw [Real.norm_eq_abs, h0, hs]
+      · exact (norm_le_pi_norm (Fin.tail x) j).trans ht
+    · have := norm_le_pi_norm x 0
+      rw [Real.norm_eq_abs, h0, hs] at this
+      exact this
+  refine exists_isPLBallFilling_of_vertexFree (H := {-1, 1})
+    (𝓔 := {FCT.Geometry.prism {-1} (closedDisk 2), FCT.Geometry.prism {1} (closedDisk 2)})
+    hK₀f hK₀ hℓ hv ⟨PLHomeo.refl _⟩ (fun x hx => ?_) ⟨toFinite _, ?_, ?_, ?_, ?_⟩ ?_
+  · have := norm_le_pi_norm x 0
+    rw [mem_sphere_zero_iff_norm.1 hx, Real.norm_eq_abs] at this
+    rw [mem_ofPred_eq, heightZero_apply]
+    constructor <;> linarith [abs_le.1 this]
+  · rintro E (rfl | rfl)
+    · exact hface (-1) (by norm_num)
+    · exact hface 1 (by norm_num)
+  · rintro E (rfl | rfl)
+    · exact ⟨-1, by simp, fun x hx => hx.1⟩
+    · exact ⟨1, by simp, fun x hx => hx.1⟩
+  · rintro E (rfl | rfl) <;> exact ⟨PLHomeo.levelPrism _ _⟩
+  · refine (pairwiseDisjoint_singleton _ _).insert fun E hE _ => ?_
+    rw [mem_singleton_iff.1 hE]
+    refine Set.disjoint_left.2 fun x hx hx' => ?_
+    have h1 : x 0 = -1 := hx.1
+    have h2 : x 0 = 1 := hx'.1
+    linarith
+  · intro x hx
+    by_cases hx0 : |x 0| < 1
+    · exact Or.inl (hlat ⟨hx, hx0⟩)
+    · right
+      have hle : |x 0| ≤ 1 := by
+        have := norm_le_pi_norm x 0
+        rwa [mem_sphere_zero_iff_norm.1 hx, Real.norm_eq_abs] at this
+      have ht : ‖Fin.tail x‖ ≤ 1 := by
+        refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun j => ?_
+        have := norm_le_pi_norm x j.succ
+        rwa [mem_sphere_zero_iff_norm.1 hx] at this
+      rcases abs_eq (zero_le_one' ℝ) |>.1 (le_antisymm hle (not_lt.1 hx0)) with h | h
+      · exact mem_sUnion.2 ⟨_, Or.inr rfl, ⟨h, mem_closedBall_zero_iff.2 ht⟩⟩
+      · exact mem_sUnion.2 ⟨_, Or.inl rfl, ⟨h, mem_closedBall_zero_iff.2 ht⟩⟩
+
+/-- **The cube boundary from the one-vertex base case**, through the height induction with cap
+families. -/
+example (h : AlexanderOneVertexCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_oneVertexCase h ⟨PLHomeo.refl _⟩
+
+/-- The base case of HeightInduction.lean follows from the one-vertex base case. -/
+example (h : AlexanderOneVertexCase) : AlexanderBaseCase :=
+  alexanderBaseCase_of_oneVertexCase h
+
+/-! ### Session 19b: the thin-piece reduction and the chamber form -/
+
+/-- **The cube boundary from the thin-piece case**, through the two-level compression induction,
+the one-vertex case and the height induction with cap families. -/
+example (h : AlexanderThinPieceCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_thinPieceCase h ⟨PLHomeo.refl _⟩
+
+/-- The one-vertex case follows from the thin-piece case. -/
+example (h : AlexanderThinPieceCase) : AlexanderOneVertexCase :=
+  alexanderOneVertexCase_of_thinPieceCase h
+
+/-- The chamber of the closed cube is its interior, and its closure is the cube (unconditional). -/
+example : closure (interior (closedDisk 3)) = closedDisk 3 ∧
+    interior (closedDisk 3) ∪ (closedDisk 3)ᶜ = (diskBoundary 3)ᶜ :=
+  ⟨(isPLBallFilling_closedDisk 3).chamber.2.2.2.2.2.2.2,
+    (isPLBallFilling_closedDisk 3).chamber.2.2.2.2.2.1⟩
+
+/-- **The chamber form for the cube boundary, conditional on the thin-piece case.** -/
+example (h : AlexanderThinPieceCase) : ∃ U V : Set (Fin 3 → ℝ), IsOpen U ∧ IsOpen V ∧
+    IsConnected U ∧ Bornology.IsBounded U ∧ Disjoint U V ∧ U ∪ V = (diskBoundary 3)ᶜ ∧
+    closure U = U ∪ diskBoundary 3 ∧ IsPLBallFilling 3 (diskBoundary 3) (closure U) :=
+  plSchoenfliesChamber_of_thinPieceCase h ⟨PLHomeo.refl _⟩
+
+/-! ### Session 20a: the petal count and the petal induction -/
+
+/-- **The petal count does not depend on the triangulation**: at a vertex `p` alone at its level,
+the petal count of a triangulated PL sphere is the number of petals of the S1 slice, and twice it is
+the number of crossing points of the opposite edges of the triangles at `p`. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (R : PLHomeo K.space (diskBoundary 3)) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {p : Fin 3 → ℝ}
+    (hpK : p ∈ K.vertices) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ ℓ p) :
+    2 * petalCount K.space ∅ ℓ p = {y | y ∈ slicePoints K ℓ (ℓ p) ∧ y ≠ p ∧ ∃ t ∈ K.faces,
+      t.card = 3 ∧ p ∈ t ∧ y ∈ convexHull ℝ (t : Set (Fin 3 → ℝ))}.ncard := by
+  obtain ⟨L, P, hL, hP, hLd, hLP, hPP, hU, hcount⟩ :=
+    exists_vertex_slice_polygons_of_homeomorph hKf R.homeo ℓ hpK hoff
+  rw [petalCount_eq_card hL hP hLd hLP hPP hU, hcount]
+
+/-- A sphere missing the vertex has no petals there. -/
+example (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (A : Set (Fin 3 → ℝ)) : petalCount (diskBoundary 3) A ℓ 0 = 0 :=
+  petalCount_eq_zero_of_notMem (isCompact_diskBoundary 3).isClosed A ℓ (by simp [diskBoundary])
+
+/-- **The cube boundary from the petal reduction**, through the petal induction and the thin-piece
+reduction. -/
+example (h : AlexanderPetalReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_petalReduction h ⟨PLHomeo.refl _⟩
+
+/-- The thin-piece case follows from the petal reduction. -/
+example (h : AlexanderPetalReduction) : AlexanderThinPieceCase :=
+  alexanderThinPieceCase_of_petalReduction h
+
+/-! ### Session 20b: the thin piece at local extrema -/
+
+/-- **The thin piece at the top vertex bounds a ball, unconditionally**: a vertex of highest height
+of a triangulated PL sphere is a local maximum. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.faces.Finite)
+    (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3))) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ} (hp : p ∈ K₀.vertices)
+    (htop : ∀ v ∈ K₀.vertices, ℓ v ≤ ℓ p) : ∃ δ > 0, AlexanderThinPieceAt K₀ ℓ p δ :=
+  alexanderThinPieceAt_of_localMax hK₀f hK₀ hℓ hp fun σ hσ _ v hv hvp => by
+    have hvK : v ∈ K₀.vertices := K₀.down_closed hσ (Finset.singleton_subset_iff.2 hv) (by simp)
+    exact lt_of_le_of_ne (htop v hvK) fun he => hvp (hinj hvK hp he)
+
+/-- The thin piece at the bottom vertex bounds a ball, unconditionally. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.faces.Finite)
+    (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3))) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ} (hp : p ∈ K₀.vertices)
+    (hbot : ∀ v ∈ K₀.vertices, ℓ p ≤ ℓ v) : ∃ δ > 0, AlexanderThinPieceAt K₀ ℓ p δ :=
+  alexanderThinPieceAt_of_localMin hK₀f hK₀ hℓ hp fun σ hσ _ v hv hvp => by
+    have hvK : v ∈ K₀.vertices := K₀.down_closed hσ (Finset.singleton_subset_iff.2 hv) (by simp)
+    exact lt_of_le_of_ne (hbot v hvK) fun he => hvp (hinj hp hvK he).symm
+
+/-- **The cube boundary from the saddle-piece case.** -/
+example (h : AlexanderSaddlePieceCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddlePieceCase h ⟨PLHomeo.refl _⟩
+
+/-- The thin-piece case follows from the saddle-piece case. -/
+example (h : AlexanderSaddlePieceCase) : AlexanderThinPieceCase :=
+  alexanderThinPieceCase_of_saddlePieceCase h
+
+/-- The vertex-free stack bridge of SlabStack.lean through the edge condition. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hS : IsLocallyPlanar K.space) {a b : ℝ} (hv : ∀ v ∈ K.vertices, v 0 ∉ Icc a b) (hab : a ≤ b)
+    {x : Fin 3 → ℝ} (hx : x ∈ K.space) (hxab : x 0 ∈ Icc a b) :
+    ∃ n p w, IsStackPlanar n p w ∧ (∀ t ∈ Icc a b, IsSimplePolygon (stackPolygon n p w t)) ∧
+      connectedComponentIn (K.space ∩ {y | y 0 ∈ Icc a b}) x = stackSide n p w a b :=
+  exists_stack_of_slab_of_edge hKf (fun _ _ => hS.isSurfaceEdgeAt (by norm_num) hKf) hv hab hx hxab
 
 end FCT.Geometry.AlexanderTests
