@@ -62,6 +62,10 @@ public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimCap
+public import FCT.Alexander.CapPush
+public import FCT.Alexander.CapBase
+public import FCT.Alexander.CapInduction
+public import FCT.Alexander.VertexSlice
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -423,6 +427,13 @@ So far:
   the core (`ThinPieceCoreAt`: pieces meeting the level of `p` inside the component of `p` and the
   caps; `exists_thinPiecePetalFreeAt_of_core`, `AlexanderSaddleCoreReduction`,
   `ballFilling_three_of_saddleCoreReduction`).
+* `FCT.Alexander.CapPush`: **pushing a flat cap off the vertex level**. The ambient bi-PL push
+  `levelPush` moves points along a direction `v` with `ℓ v = 1` by a tent profile of PL height `φ`
+  and thickness `g`; with push data (`IsCapPushData`: a collar `E'` of the cap `E`, `φ > 0` on
+  `E \ {p}`) the pushed sphere is `(S \ E') ∪ E⁺` with a cone cap `E⁺` meeting the level only in
+  `E ∩ {p}`, and it bounds a ball iff `S` does (`IsCapPushData.exists_isPLBallFilling_iff`,
+  `IsCapPushData.isConeCapPush`). The named Prop `PetalCapPushAt` supplies push data for the flat
+  caps at the level of `p`; `exists_isConeCapPush_of_petalCapPushAt`.
 * `FCT.Alexander.RimStack`: **the tube argument inside the component of the vertex**. Above `p`,
   the component of a point in a slab over `p` is a cross cycle that stays one down to the level of
   `p` (`IsCrossCycle.of_apply_lt`). From a point of `S` above `p` off the cap heights, `S` bounds a
@@ -441,6 +452,16 @@ So far:
   follows from the rim-cap case (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`),
   and Alexander's theorem from it on the relaxed line (`AlexanderSaddleRimCapReduction`,
   `ballFilling_three_of_saddleRimCapReduction`).
+* `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
+  model). At a level containing exactly one vertex `p` of a finite complex with locally planar
+  space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
+  polygons through `p` any two of which meet exactly in `p`
+  (`IsLocallyPlanar.exists_vertex_slice_polygons`, `exists_vertex_slice_polygons_of_homeomorph`);
+  twice the number of petals is the number of slice points other than `p` on triangles at `p`.
+  The petals are found by graph theory on the slice graph with `p` deleted
+  (`deleteGraph`, `ncard_adj_inter_supp_eq_two`, `attachGraph`, `isCycles_attachGraph`,
+  `exists_isSimplePolygon_of_isCycles`), not from a link order. Test (StackTests.lean): the
+  level through a local maximum has no petals.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
