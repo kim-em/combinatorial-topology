@@ -143,6 +143,8 @@ public import FCT.Alexander.WalledSlabBase
 public import FCT.Alexander.WalledSlabBaseTests
 public import FCT.Alexander.WalledSheetFace
 public import FCT.Alexander.WalledSheetFaceTests
+public import FCT.Alexander.WalledSlabFlat
+public import FCT.Alexander.WalledSlabFlatTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -886,6 +888,20 @@ So far:
   those for every smaller wall (`IsWalledPieceInput.mono_wall`,
   `PetalWalledPlanarStepsInAt.petalWalledPlanarStepsOffAt`). Tests in
   `FCT.Alexander.WalledSheetFaceTests`.
+* `FCT.Alexander.WalledSlabFlat`: **flat moves with complexes near the level only**. Rim stacks,
+  flat compressions and the walled flat move with the cover and the local planarity asked only on
+  the side of the level where the piece leaves the cap (`exists_rimStack_of_slab`,
+  `exists_flatCompression_of_slab`, `exists_walled_flatMove_of_slab`). Piece-independent one-sided
+  complexes near the levels (`WalledLevelComplexAt`) then serve every isolated cap of every piece
+  with box `univ` (`IsWalledLevelData.walledLexReduction_of_levelComplex`), giving the steps and
+  `WalledBlockedAt` without a complex covering whole pieces (`walledBlockedAt_of_levelComplex`);
+  transverse complexes of a locally planar set containing the wall give the one-sided and the slab
+  complexes (`WalledLevelTransverseAt`, `WalledSlabTransverseAt`,
+  `walledLevelComplexAt_of_transverse`, `walledSlabComplexAt_of_transverse`). The entry with them
+  (`PetalWalledLevelStepsOffAt`, `petalWalledBlockedOffAt_of_levelSteps`,
+  `PetalWalledTransverseStepsOffAt`, `petalNestFlatBoxAt_of_transverseSteps`,
+  `AlexanderSaddleWalledLevelReduction`, `AlexanderSaddleWalledTransverseReduction` and their
+  `ballFilling_three_of_…`). Tests in `FCT.Alexander.WalledSlabFlatTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
