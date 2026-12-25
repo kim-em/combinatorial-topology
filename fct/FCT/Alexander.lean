@@ -41,6 +41,11 @@ public import FCT.Alexander.StarMove
 public import FCT.Alexander.SurfaceEdge
 public import FCT.Alexander.Tests
 public import FCT.Alexander.Triangulation
+public import FCT.Alexander.PolygonExtend
+public import FCT.Alexander.Stack
+public import FCT.Alexander.StackTests
+public import FCT.Alexander.SlabStack
+public import FCT.Alexander.VertexCone
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -264,6 +269,40 @@ So far:
   perturbation clause; the pieces of measure zero are the named hypothesis `AlexanderBaseCase`
   (Hatcher's Lemma 1.2 in this setting, not proved here), and
   `ballFilling_three_of_baseCase : AlexanderBaseCase → BallFilling 3`.
+* `FCT.Alexander.PolygonExtend`: values prescribed at the vertices of a simple polygon extend to a
+  Lipschitz PL function on the whole space, affine along every edge
+  (`IsSimplePolygon.exists_isPLOn_extend`).
+* `FCT.Alexander.Stack`: **a vertex-free stack of polygons bounds a ball** (Hatcher's notes on
+  3-manifolds, Lemma 1.2, in PL form). Moving the vertices of a simple polygon affinely in the
+  height, keeping each moving edge in a plane and the level polygons simple, and capping both ends
+  with planar disks gives a sphere that bounds a PL ball (`exists_stack_filling`). Thin slabs use a
+  levelwise staircase map that is a PL automorphism (`exists_stack_filling_thin`, via
+  `PLAuto.ofContinuousBijective`); slabs are glued along level disks (`IsPLBallFilling.stack_union`).
+* `FCT.Alexander.StackTests`: the capped oblique frustum over any simple polygon bounds a PL ball.
+
+* `FCT.Alexander.SlabStack`: **vertex-free slabs of triangulated surfaces are stacks** (the bridge
+  from triangulations to the stack lemma). The crossing points of the edges of a finite complex
+  crossing a slab with no vertex height move affinely with the level, slice-graph adjacency does
+  not depend on the level (`sliceGraph_adj_iff`), and adjacent crossing edges share a vertex, so
+  consecutive crossing points move in a plane (`CrossAdj.exists_crossBase_sub`). For a locally
+  planar space the slab part is the disjoint union of the regions swept by finitely many cross
+  cycles, simple at every level (`exists_crossCycles`, `slab_eq_iUnion_crossSide`,
+  `disjoint_crossSide`), and these are its components (`connectedComponentIn_slab_eq_crossSide`).
+  In `ℝ³` with the first coordinate as height each component is a planar stack
+  (`exists_stack_of_slab`) and, capped by planar fillings of its end slices, bounds a PL ball
+  (`exists_isPLBallFilling_slab`). Tests (StackTests.lean): both statements for every triangulation
+  of the cube boundary.
+
+* `FCT.Alexander.VertexCone`: **local extrema of the height are cones** (the extremum vertex model).
+  If every neighbour of a vertex `p` lies below the level `c < ℓ p` and no vertex height lies in
+  `[c, ℓ p)` apart from `p`, the component of `K.space ∩ {c ≤ ℓ ≤ d}` containing `p` (for any
+  `d ≥ ℓ p`) is the part of the star of `p` above `c` (`connectedComponentIn_slab_eq_starAbove`),
+  the cone from `p` over its slice (`starAbove_eq_convexJoin`). For a locally planar space the slice
+  is preconnected (`isPreconnected_starSlice`, by radial projection from `p` in a planar chart) and
+  hence one simple polygon (`exists_isSimplePolygon_starSlice`); in `ℝ³` the cap, closed by a planar
+  filling of that polygon, bounds the cone ball (`exists_isPLBallFilling_cone_of_max`,
+  `exists_isPLBallFilling_cone_of_max'`, `exists_isPLBallFilling_cone_of_min`). Test
+  (StackTests.lean): the top cap of a triangulated PL sphere is a cone.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.

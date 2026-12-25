@@ -215,16 +215,15 @@ def realFPosIso (hS : N.IsStrat) : FPos (realStrat N) ≃o P :=
     right_inv := fun _ ↦ rfl
     map_rel_iff' := ⟨fun h ↦ entr_of_le hS h, fun h ↦ le_of_entr h⟩ }
 
-/-- **Every normalized stratified truss is a normalized stratified truss of a flat framed
-stratification** (DD arXiv:2112.14700, Thm 5.4, surjectivity): a DD-normalized stratified truss
-`N` labelled in `P` is, after relabelling along an isomorphism `FPos f ≃o P`, a normalized
-stratified truss of the stratification `f` of the support of its classifying mesh by the labels of
-the cells.  If `N` is open, the refining mesh is open. -/
-theorem exists_isNormalizedOf_of_isEPNormal (o : Prop) (hS : N.IsStrat) (hN : N.IsEPNormal)
+/-- **A normalized stratified truss is the normalized stratified truss of its realization**
+(DD arXiv:2112.14700, Thm 5.4, surjectivity, with the stratification named): a DD-normalized
+stratified truss `N` labelled in `P` is, after relabelling along `realFPosIso hS : FPos f ≃o P`,
+a normalized stratified truss of the stratification `f = realStrat N` of the support `realSupp N`
+of its classifying mesh by the labels of the cells.  If `N` is open, the refining mesh is open. -/
+theorem isNormalizedOf_realStrat (o : Prop) (hS : N.IsStrat) (hN : N.IsEPNormal)
     (ho : o → N.tower.toTower.IsOpen) :
-    ∃ (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (f : Z (Fin.last n) → P)
-      (_ : Fact (IsEntrAntisymm f)) (θ : FPos f ≃o P),
-      IsNormalizedOf o Z f (N.mapLabel θ.symm.monotone.functor) := by
+    IsNormalizedOf o (realSupp N) (realStrat N)
+      (N.mapLabel (realFPosIso hS).symm.monotone.functor) := by
   set θ := realFPosIso hS
   have e₀ : ∀ {α β : FPos pointStrat.{0, 0} ≃o PartOrd.of (FPos pointStrat.{0, 0})}, α = β :=
     DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _
@@ -251,10 +250,22 @@ theorem exists_isNormalizedOf_of_isEPNormal (o : Prop) (hS : N.IsStrat) (hN : N.
         exact congrArg (fun a ↦ N.label.obj (realTopIso N a))
           ((topIso _ (hasEntrBundles_realMsh N)).symm_apply_apply e).symm)
         fun _ _ _ ↦ Subsingleton.elim _ _⟩
-  exact ⟨realSupp N, realStrat N, inferInstance, θ, LSTower.isStrat_mapLabel θ.symm hS,
+  exact ⟨LSTower.isStrat_mapLabel θ.symm hS,
     LSTower.isEPNormal_mapLabel θ.symm hN, realMsh N, hasEntrBundles_realMsh N, hR,
     isBundleTower_CMshGenAux _ _ _ _ _,
     fun h ↦ isOpenTower_CMshGenAux _ (ho h) _ _ _ _, c, hEP'⟩
+
+/-- **Every normalized stratified truss is a normalized stratified truss of a flat framed
+stratification** (DD arXiv:2112.14700, Thm 5.4, surjectivity): a DD-normalized stratified truss
+`N` labelled in `P` is, after relabelling along an isomorphism `FPos f ≃o P`, a normalized
+stratified truss of the stratification `f` of the support of its classifying mesh by the labels of
+the cells.  If `N` is open, the refining mesh is open. -/
+theorem exists_isNormalizedOf_of_isEPNormal (o : Prop) (hS : N.IsStrat) (hN : N.IsEPNormal)
+    (ho : o → N.tower.toTower.IsOpen) :
+    ∃ (Z : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (f : Z (Fin.last n) → P)
+      (_ : Fact (IsEntrAntisymm f)) (θ : FPos f ≃o P),
+      IsNormalizedOf o Z f (N.mapLabel θ.symm.monotone.functor) :=
+  ⟨realSupp N, realStrat N, inferInstance, realFPosIso hS, isNormalizedOf_realStrat o hS hN ho⟩
 
 end NMesh
 
