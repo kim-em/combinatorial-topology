@@ -27,9 +27,17 @@ public import FCT.Alexander.Supply
 public import FCT.Alexander.PetalCount
 public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
+public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.CapPush
+
+public import FCT.Alexander.RimStack
+
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimCap
+
+public import FCT.Alexander.RimStack
+public import FCT.Alexander.CapSide
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1491,6 +1499,11 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.f
     (hc : ThinPieceCoreAt K₀ ℓ p δ) : ∃ δ > 0, ThinPiecePetalFreeAt K₀ ℓ p δ :=
   exists_thinPiecePetalFreeAt_of_core hK₀f hK₀ hℓ hinj hp ⟨δ, hδ, hc⟩
 
+/-- **The cube boundary from the relaxed reduction at the saddle vertices** (session 21a on top of
+21b): the level-cap step is not needed. -/
+example (h : AlexanderSaddleRelaxReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRelaxReduction h ⟨PLHomeo.refl _⟩
+
 /-! ### Session 22b: the tube argument inside the component of the vertex -/
 
 /-- The core of the thin piece at any vertex follows from the rim-stack case. -/
@@ -1514,6 +1527,76 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     (∃ B, IsPLBallFilling 3 S B) ∨ ∃ n E β, IsRimStack K p b S ∅ n E β :=
   exists_isPLBallFilling_or_isRimStack_zero hKf hKS hpI hv φ hSab (IsCapFamily.empty _ ∅ S)
     (fun _ hy => Or.inl (hcov hy)) hxS (Finset.notMem_empty _) hpx
+
+/-! ### Session 22a: pushing a level cap off its level -/
+
+/-- The fibre profile of the push is inverted by the drop profile, for all parameters. -/
+example (c u t : ℝ) : (t + capLiftAmt c u t) - capDropAmt c u (t + capLiftAmt c u t) = t := by
+  rw [capDropAmt_add_capLiftAmt]; ring
+
+/-- **The cone push of a half-space.** Pushing the closed upper half-space `{0 ≤ x₀}` off its
+boundary plane with the height `min (1/2) ‖y‖` (a cone from the origin) and thickness `1` gives a
+set meeting the plane only in the origin. -/
+example : ∃ (v : Fin 3 → ℝ) (hv : ContinuousLinearMap.proj (R := ℝ) 0 v = 1)
+    (hg : TauCeti.IsPLOn (fun _ : Fin 3 → ℝ => (1 : ℝ)) univ)
+    (hφ : TauCeti.IsPLOn (fun y : Fin 3 → ℝ => min (1 / 2) ‖y‖) univ),
+    levelPush hv 0 hg hφ '' {x | 0 ≤ x 0} ∩ {x | ContinuousLinearMap.proj (R := ℝ) 0 x = 0} =
+      {0} := by
+  set ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0
+  have hv : ℓ (Pi.single 0 1) = 1 := by simp [ℓ]
+  have hg : TauCeti.IsPLOn (fun _ : Fin 3 → ℝ => (1 : ℝ)) univ := isPLOn_const 1 univ
+  have hφ : TauCeti.IsPLOn (fun y : Fin 3 → ℝ => min (1 / 2) ‖y‖) univ :=
+    (isPLOn_const _ univ).min (isPLOn_norm_fin univ)
+  refine ⟨Pi.single 0 1, hv, hg, hφ, ?_⟩
+  have hproj : ∀ x : Fin 3 → ℝ, ℓ x = 0 → pushProj ℓ (Pi.single 0 1) x = x := fun x hx => by
+    rw [pushProj, hx, zero_smul, sub_zero]
+  have hd : IsCapPushData ℓ (Pi.single 0 1) 0 1 (fun _ => 1) (fun y => min (1 / 2) ‖y‖)
+      {x | 0 ≤ x 0} {x | x 0 = 0} {x | 0 ≤ x 0 ∧ x 0 < 1} 0 :=
+    { subset_collar := fun x hx =>
+        ⟨(show x 0 = 0 from hx).ge, by rw [show x 0 = 0 from hx]; norm_num⟩
+      collar_subset := fun x hx => hx.1
+      level := fun x hx => hx
+      collar_level := fun x hx => hx.2
+      collar_ge := fun x hx => hx.1
+      collar_lt := fun x hx => by change x 0 < 0 + 1; linarith [hx.2]
+      le_eps := fun _ => le_rfl
+      pos := fun x hx hx0 => by
+        rw [hproj x hx]
+        exact lt_min (by norm_num) (norm_pos_iff.2 hx0)
+      at_vertex := by rw [hproj 0 (map_zero ℓ), norm_zero, min_eq_right (by norm_num)]
+      half := fun x _ => by
+        have := min_le_left (1 / 2 : ℝ) ‖pushProj ℓ (Pi.single 0 1) x‖
+        linarith
+      fix := fun x hx hxE => Or.inr (by
+        have hx1 : 1 ≤ x 0 := by
+          by_contra h'
+          exact hxE ⟨hx, by linarith⟩
+        rw [show ℓ x - 0 = x 0 by simp [ℓ], abs_of_nonneg (by linarith)]
+        exact hx1) }
+  rw [hd.image_inter_level]
+  ext x
+  simp only [mem_union, mem_sdiff, mem_inter_iff, mem_ofPred_eq, mem_singleton_iff]
+  constructor
+  · rintro (⟨⟨_, h₁⟩, h₂⟩ | ⟨_, h₃⟩)
+    · exact absurd (show x 0 = 0 by simpa [ℓ] using h₁) h₂
+    · exact h₃
+  · rintro rfl
+    exact Or.inr ⟨by simp, rfl⟩
+
+/-- **The cone-cap push from the named local step**: a flat cap at the level of `p` is replaced
+by a cone cap, with the ball equivalence and the new slice. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+    {p : Fin 3 → ℝ} {δ : ℝ} (hpush : PetalCapPushAt K₀ ℓ p δ) {H : Finset ℝ} {a b c d : ℝ}
+    {S : Set (Fin 3 → ℝ)} {𝓔 : Set (Set (Fin 3 → ℝ))} {L P : Finset (List (Fin 3 → ℝ))}
+    (hI : IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔)
+    (hD : IsVertexLevelData S (levelCaps 𝓔 ℓ p) ℓ p L P) {E : Set (Fin 3 → ℝ)} (hE : E ∈ 𝓔)
+    (hEl : E ⊆ {x | ℓ x = ℓ p}) {ε : ℝ} (hε : 0 < ε) (hεa : a ≤ ℓ p - ε) (hεb : ℓ p + ε ≤ b)
+    (hεc : c < ℓ p - ε) (hεd : ℓ p + ε < d) :
+    ∃ S', ((∃ B, IsPLBallFilling 3 S B) ↔ ∃ B, IsPLBallFilling 3 S' B) ∧
+      S' ∩ {x | ℓ x = ℓ p} = ((S ∩ {x | ℓ x = ℓ p}) \ E) ∪ (E ∩ {p}) := by
+  obtain ⟨E', S', C, hC, -⟩ :=
+    exists_isConeCapPush_of_petalCapPushAt hpush hI hD hE hEl hε hεa hεb hεc hεd
+  exact ⟨S', hC.filling_iff, hC.inter_level⟩
 
 /-- **The cube boundary from the relaxed reduction at the saddle vertices** (session 21a on top of
 21b): the level-cap step is not needed. -/
@@ -1550,5 +1633,84 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     (hyl : y 0 = p 0) (hyp : y ≠ p) : petalCount K.space ∅ heightZero p ≠ 0 :=
   petalCount_ne_zero_of_inter_eq hKf hKS hpK (ℓ := heightZero) hoff isOpen_univ (mem_univ p)
     (fun _ hx => hx.1) (fun _ hx => hx.1) (empty_disjoint _) hσ hpσ hy hyl hyp
+
+/-! ### Session 22b: the tube argument inside the component of the vertex -/
+
+/-- The core of the thin piece at any vertex follows from the rim-stack case. -/
+example (h : RimStackFillingZero) {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)}
+    (hK₀f : K₀.faces.Finite) (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3)))
+    {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ}
+    (hp : p ∈ K₀.vertices) : ∃ δ > 0, ThinPieceCoreAt K₀ ℓ p δ :=
+  exists_thinPieceCoreAt_of_rimStackFilling h hK₀f hK₀ hℓ hinj hp
+
+/-- The cube boundary bounds a ball, from the rim reduction. -/
+example (h : AlexanderSaddleRimReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRimReduction h ⟨PLHomeo.refl _⟩
+
+/-- **The tube argument above a vertex** for any triangulated surface: a sphere with a point
+above the vertex off the cap heights bounds a ball or contains a rim stack. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} {a b : ℝ} (hpI : p 0 ∈ Icc a b)
+    (hv : ∀ v ∈ K.vertices, v ≠ p → v 0 ∉ Icc a b) {S : Set (Fin 3 → ℝ)}
+    (φ : PLHomeo S (diskBoundary 3)) (hSab : ∀ x ∈ S, a < x 0 ∧ x 0 < b) {x : Fin 3 → ℝ}
+    (hxS : x ∈ S) (hpx : p 0 < x 0) (hcov : S ⊆ K.space) :
+    (∃ B, IsPLBallFilling 3 S B) ∨ ∃ n E β, IsRimStack K p b S ∅ n E β :=
+  exists_isPLBallFilling_or_isRimStack_zero hKf hKS hpI hv φ hSab (IsCapFamily.empty _ ∅ S)
+    (fun _ hy => Or.inl (hcov hy)) hxS (Finset.notMem_empty _) hpx
+
+/-! ### Session 23a: the thickness, the height and the side of the cone push -/
+
+/-- The square boundary minus a point is preconnected (a circle minus a compact preconnected
+set). -/
+example (w : Fin 2 → ℝ) : IsPreconnected (diskBoundary 2 \ {w}) := by
+  have h := isPreconnected_sdiff_of_homeomorph (Homeomorph.refl (diskBoundary 2))
+    (inter_subset_left (s := diskBoundary 2) (t := {w}))
+    ((Set.finite_singleton w).subset inter_subset_right).isCompact
+    (Set.Subsingleton.isPreconnected (subsingleton_singleton.anti inter_subset_right))
+  rwa [Set.sdiff_self_inter] at h
+
+/-- **The functions of the cone push for a flat square cap** with nothing else around: the height
+is positive on the cap off the apex. -/
+example : ∃ g φ : (Fin 3 → ℝ) → ℝ, TauCeti.IsPLOn g univ ∧ TauCeti.IsPLOn φ univ ∧
+    (∀ y, g y ≤ 1) ∧ ∀ x ∈ {x : Fin 3 → ℝ | x 0 = 0 ∧ ‖x‖ ≤ 1}, x ≠ 0 →
+      0 < φ (pushProj (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0)
+        (Pi.single 0 1) x) := by
+  set E : Set (Fin 3 → ℝ) := {x | x 0 = 0 ∧ ‖x‖ ≤ 1}
+  have hcl : IsClosed E := by
+    have := (isClosed_eq (continuous_apply (0 : Fin 3)) (continuous_const (y := (0 : ℝ)))).inter
+      (isClosed_le (continuous_norm (E := Fin 3 → ℝ)) (continuous_const (y := (1 : ℝ))))
+    exact this
+  have hEc : IsCompact E := (isCompact_closedBall (0 : Fin 3 → ℝ) 1).of_isClosed_subset hcl
+    fun x hx => mem_closedBall_zero_iff.2 hx.2
+  have hcone : IsLocalCone E 0 1 := fun w _ t ht htw hw => by
+    rw [zero_add] at hw ⊢
+    refine ⟨?_, htw⟩
+    change t * w 0 = 0
+    rw [hw.1, mul_zero]
+  obtain ⟨g, φ, hg, hφ, hgε, hpos, -⟩ := exists_capPush_functions
+    (ℓ := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0) (v := Pi.single 0 1)
+    (p := 0) (F := ∅) hEc isClosed_empty (fun x hx => by
+      change x 0 = (0 : Fin 3 → ℝ) 0
+      exact hx.1) (by simp) one_pos hcone
+    (fun _ _ _ _ _ h => absurd h (notMem_empty _)) one_pos
+  exact ⟨g, φ, hg, hφ, hgε, hpos⟩
+
+/-- **The sphere leaves a flat cap at the level of the vertex on one side**, the same along the
+cap. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p : Fin 3 → ℝ} {δ : ℝ} {H : Finset ℝ} {a b c d : ℝ} {S : Set (Fin 3 → ℝ)}
+    {𝓔 : Set (Set (Fin 3 → ℝ))} {L P : Finset (List (Fin 3 → ℝ))}
+    (hI : IsPetalThinInput K₀ ℓ p δ H a b c d S 𝓔)
+    (hD : IsVertexLevelData S (levelCaps 𝓔 ℓ p) ℓ p L P) {E : Set (Fin 3 → ℝ)} (hE : E ∈ 𝓔)
+    (hEl : E ⊆ {x | ℓ x = ℓ p}) :
+    ∃ ℓ' : (Fin 3 → ℝ) →L[ℝ] ℝ, (ℓ' = ℓ ∨ ℓ' = -ℓ) ∧
+      ∀ q ∈ E, q ≠ p → ∀ᶠ x in nhds q, x ∈ S → x ∉ E → ℓ' p < ℓ' x :=
+  hI.exists_side hℓ hD hE hEl
+
+/-- **The push step from the collar step on the side of the cap**, and from the collar step. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p : Fin 3 → ℝ} {δ : ℝ} (h : PetalCapCollarSideAt K₀ ℓ p δ) :
+    PetalCapCollarAt K₀ ℓ p δ ∧ PetalCapPushAt K₀ ℓ p δ :=
+  ⟨petalCapCollarAt_of_collarSideAt hℓ h, petalCapPushAt_of_collarSideAt hℓ h⟩
 
 end FCT.Geometry.AlexanderTests

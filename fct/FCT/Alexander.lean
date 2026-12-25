@@ -64,6 +64,13 @@ public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimCap
 public import FCT.Alexander.PetalTouch
 public import FCT.Alexander.PetalTouchTests
+public import FCT.Alexander.CapPush
+public import FCT.Alexander.RimStack
+public import FCT.Alexander.CapPushFun
+public import FCT.Alexander.CapSide
+public import FCT.Alexander.CapBase
+public import FCT.Alexander.CapInduction
+public import FCT.Alexander.VertexSlice
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -425,6 +432,13 @@ So far:
   the core (`ThinPieceCoreAt`: pieces meeting the level of `p` inside the component of `p` and the
   caps; `exists_thinPiecePetalFreeAt_of_core`, `AlexanderSaddleCoreReduction`,
   `ballFilling_three_of_saddleCoreReduction`).
+* `FCT.Alexander.CapPush`: **pushing a flat cap off the vertex level**. The ambient bi-PL push
+  `levelPush` moves points along a direction `v` with `ℓ v = 1` by a tent profile of PL height `φ`
+  and thickness `g`; with push data (`IsCapPushData`: a collar `E'` of the cap `E`, `φ > 0` on
+  `E \ {p}`) the pushed sphere is `(S \ E') ∪ E⁺` with a cone cap `E⁺` meeting the level only in
+  `E ∩ {p}`, and it bounds a ball iff `S` does (`IsCapPushData.exists_isPLBallFilling_iff`,
+  `IsCapPushData.isConeCapPush`). The named Prop `PetalCapPushAt` supplies push data for the flat
+  caps at the level of `p`; `exists_isConeCapPush_of_petalCapPushAt`.
 * `FCT.Alexander.RimStack`: **the tube argument inside the component of the vertex**. Above `p`,
   the component of a point in a slab over `p` is a cross cycle that stays one down to the level of
   `p` (`IsCrossCycle.of_apply_lt`). From a point of `S` above `p` off the cap heights, `S` bounds a
@@ -433,6 +447,19 @@ So far:
   the core holds at every vertex given the rim-stack case (`RimStackFillingZero`,
   `exists_thinPieceCoreAt_of_rimStackFilling`, `AlexanderSaddleRimReduction`,
   `ballFilling_three_of_saddleRimReduction`).
+* `FCT.Alexander.CapPushFun`: **the thickness and the height of the cone push**. For a compact
+  set `E` in the level of `p` and a closed set `F` meeting it in at most `p`, both local cones at
+  `p`, PL functions `g` (a cone near `p`) and `φ` (sector bumps near `p`, ball bumps away from
+  it) with the push conditions on `E` and on `F` (`exists_capPush_functions`). So `PetalCapPushAt`
+  follows from a statement about the collar alone (`PetalCapCollarAt`,
+  `petalCapPushAt_of_collarAt`).
+* `FCT.Alexander.CapSide`: **the side on which the sphere leaves a flat cap**. Near each point
+  `q ≠ p` of a flat cap at the level of `p`, the sphere meets the level only in the cap
+  (`IsPetalThinInput.eventually_cap`) and leaves it on one side (`IsPetalThinInput.eventually_side`:
+  the link of the sphere is a circle, the link of the cap a preconnected part of it,
+  `isPreconnected_inter_sphere_of_plHomeo`, `isPreconnected_sdiff_of_homeomorph`); the side is the
+  same along the cap (`IsPetalThinInput.exists_side`). The push step then reduces to the collar on
+  that side (`PetalCapCollarSideAt`, `petalCapPushAt_of_collarSideAt`).
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
@@ -456,6 +483,16 @@ So far:
   and Alexander's theorem from the rim-cap case, the touching rim case and the blocked pieces
   (`AlexanderSaddleRimTouchReduction`, `ballFilling_three_of_saddleRimTouchReduction`). Tests:
   `FCT.Alexander.PetalTouchTests`.
+* `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
+  model). At a level containing exactly one vertex `p` of a finite complex with locally planar
+  space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
+  polygons through `p` any two of which meet exactly in `p`
+  (`IsLocallyPlanar.exists_vertex_slice_polygons`, `exists_vertex_slice_polygons_of_homeomorph`);
+  twice the number of petals is the number of slice points other than `p` on triangles at `p`.
+  The petals are found by graph theory on the slice graph with `p` deleted
+  (`deleteGraph`, `ncard_adj_inter_supp_eq_two`, `attachGraph`, `isCycles_attachGraph`,
+  `exists_isSimplePolygon_of_isCycles`), not from a link order. Test (StackTests.lean): the
+  level through a local maximum has no petals.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
