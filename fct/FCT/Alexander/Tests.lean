@@ -25,6 +25,7 @@ public import FCT.Alexander.CapInduction
 public import FCT.Alexander.ExtremalPiece
 public import FCT.Alexander.Supply
 public import FCT.Alexander.PetalCount
+public import FCT.Alexander.SaddlePiece
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1413,5 +1414,42 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
     ∃ n p w, IsStackPlanar n p w ∧ (∀ t ∈ Icc a b, IsSimplePolygon (stackPolygon n p w t)) ∧
       connectedComponentIn (K.space ∩ {y | y 0 ∈ Icc a b}) x = stackSide n p w a b :=
   exists_stack_of_slab_of_edge hKf (fun _ _ => hS.isSurfaceEdgeAt (by norm_num) hKf) hv hab hx hxab
+
+/-! ### Session 21b: the merged lines, the saddle bridge and the components off the vertex -/
+
+/-- **The cube boundary from the petal reduction at the saddle vertices.** -/
+example (h : AlexanderSaddlePetalReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddlePetalReduction h ⟨PLHomeo.refl _⟩
+
+/-- **The cube boundary from the core reduction at the saddle vertices.** -/
+example (h : AlexanderSaddleCoreReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleCoreReduction h ⟨PLHomeo.refl _⟩
+
+/-- The saddle bridge: the two Props of the petal induction at the saddles give the saddle case. -/
+example (h : AlexanderSaddlePetalReduction) : AlexanderSaddlePieceCase :=
+  alexanderSaddlePieceCase_of_saddlePetalReduction h
+
+/-- Nothing is removed by the faces off the empty set. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} : (offComplex K ∅).faces = K.faces := by
+  ext s
+  simp [mem_offComplex_faces]
+
+/-- **The components of a slab through a vertex, off the component of the vertex, are stacks**,
+for any triangulated surface. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} {a b : ℝ} (hpK : p ∈ K.space)
+    (hpI : p 0 ∈ Icc a b) (hv : ∀ v ∈ K.vertices, v ≠ p → v 0 ∉ Icc a b) {x : Fin 3 → ℝ}
+    (hx : x ∈ K.space) (hxI : x 0 ∈ Icc a b) (hxN : x ∉ vertexComponent K heightZero p a b) :
+    ∃ n q w, IsStackPlanar n q w ∧ (∀ t ∈ Icc a b, IsSimplePolygon (stackPolygon n q w t)) ∧
+      connectedComponentIn (K.space ∩ {y | y 0 ∈ Icc a b}) x = stackSide n q w a b :=
+  exists_stack_of_slab_offComplex hKf (fun _ _ => hS.isSurfaceEdgeAt (by norm_num) hKf) hpK hpI hv
+    hx hxI hxN
+
+/-- The petal-free thin pieces at any vertex follow from the core. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.faces.Finite)
+    (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3))) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ} (hp : p ∈ K₀.vertices) {δ : ℝ} (hδ : 0 < δ)
+    (hc : ThinPieceCoreAt K₀ ℓ p δ) : ∃ δ > 0, ThinPiecePetalFreeAt K₀ ℓ p δ :=
+  exists_thinPiecePetalFreeAt_of_core hK₀f hK₀ hℓ hinj hp ⟨δ, hδ, hc⟩
 
 end FCT.Geometry.AlexanderTests

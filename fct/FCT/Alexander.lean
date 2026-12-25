@@ -56,6 +56,7 @@ public import FCT.Alexander.ThinPiece
 public import FCT.Alexander.Supply
 public import FCT.Alexander.ExtremalPiece
 public import FCT.Alexander.PetalCount
+public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -391,6 +392,16 @@ So far:
   induction reduces `AlexanderThinPieceAt` to the petal-free thin pieces and one step for thin
   pieces with a cap at the level of `p` (`alexanderThinPieceAt_of_petalFree_of_levelCapStep`,
   `AlexanderPetalReduction`, `ballFilling_three_of_petalReduction`).
+* `FCT.Alexander.SaddlePiece`: **the saddle bridge and the components off the vertex**. Both Props
+  of the petal induction are monotone in the radius, so Alexander's theorem follows from them at the
+  saddle vertices (`AlexanderSaddlePetalReduction`, `ballFilling_three_of_saddlePetalReduction`).
+  In a slab where `p` is the only vertex, the faces missing the component of `p`
+  (`vertexComponent`, `offComplex`) satisfy the edge condition, so the other components are stacks
+  (`exists_stack_of_slab_offComplex`), and a thin piece reaching off the component of `p` bounds a
+  ball (`exists_isPLBallFilling_of_notMem_vertexComponent`). What is left of the petal-free case is
+  the core (`ThinPieceCoreAt`: pieces meeting the level of `p` inside the component of `p` and the
+  caps; `exists_thinPiecePetalFreeAt_of_core`, `AlexanderSaddleCoreReduction`,
+  `ballFilling_three_of_saddleCoreReduction`).
 * `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
   model). At a level containing exactly one vertex `p` of a finite complex with locally planar
   space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
