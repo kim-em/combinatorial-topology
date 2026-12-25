@@ -69,6 +69,7 @@ public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapPushFun
 public import FCT.Alexander.CapSide
+public import FCT.Alexander.CapCollar
 public import FCT.Alexander.ConeCapRelax
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
@@ -462,6 +463,18 @@ So far:
   `isPreconnected_inter_sphere_of_plHomeo`, `isPreconnected_sdiff_of_homeomorph`); the side is the
   same along the cap (`IsPetalThinInput.exists_side`). The push step then reduces to the collar on
   that side (`PetalCapCollarSideAt`, `petalCapPushAt_of_collarSideAt`).
+* `FCT.Alexander.CapCollar`: **the collar of a flat cap from a cutting circle**. A PL circle `C` of
+  the sphere cutting off a closed region `W ⊇ E` (thin, on the side of the cap, meeting the level
+  only in `E`, a neighbourhood of `E` off `C`) gives the collar as the side of `C` containing `E`
+  (`exists_disk_of_cuttingCircle`, by the planar Schoenflies theorem on the sphere). The region is
+  built from a triangulation of the sphere with `p` as a vertex
+  (`IsPolyhedralSet.exists_simplicialComplex_vertex`): the cap and the parts below the level
+  `ℓ' p + η` of the simplices meeting `E \ {p}` (`capCollarRegion`, with all the properties but
+  one). So `PetalCapPushAt` follows from the named Prop `PetalCapFrontierCircleAt` (the frontier of
+  that region in the sphere is a PL circle for small `η`), through `PetalCapCircleSideAt`
+  (`petalCapPushAt_of_frontierCircleAt`). The generic form `CapCollarCircleAt` (any sphere with
+  the local properties used, avoiding finitely many cone caps) gives the collar with cone caps too
+  (`exists_capCollar_of_capCollarCircleAt`).
 * `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
   cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
   (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
