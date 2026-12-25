@@ -29,6 +29,14 @@ public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.CapPush
+
+public import FCT.Alexander.RimStack
+
+public import FCT.Alexander.RimStack
+public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimCap
+public import FCT.Alexander.RimDisk
+
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapSide
 public import FCT.Alexander.ConeCapRelax
@@ -1498,6 +1506,30 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.f
 example (h : AlexanderSaddleRelaxReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
   ballFilling_three_of_saddleRelaxReduction h ⟨PLHomeo.refl _⟩
 
+/-! ### Session 22b: the tube argument inside the component of the vertex -/
+
+/-- The core of the thin piece at any vertex follows from the rim-stack case. -/
+example (h : RimStackFillingZero) {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)}
+    (hK₀f : K₀.faces.Finite) (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3)))
+    {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) (hinj : InjOn ℓ K₀.vertices) {p : Fin 3 → ℝ}
+    (hp : p ∈ K₀.vertices) : ∃ δ > 0, ThinPieceCoreAt K₀ ℓ p δ :=
+  exists_thinPieceCoreAt_of_rimStackFilling h hK₀f hK₀ hℓ hinj hp
+
+/-- The cube boundary bounds a ball, from the rim reduction. -/
+example (h : AlexanderSaddleRimReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRimReduction h ⟨PLHomeo.refl _⟩
+
+/-- **The tube argument above a vertex** for any triangulated surface: a sphere with a point
+above the vertex off the cap heights bounds a ball or contains a rim stack. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} {a b : ℝ} (hpI : p 0 ∈ Icc a b)
+    (hv : ∀ v ∈ K.vertices, v ≠ p → v 0 ∉ Icc a b) {S : Set (Fin 3 → ℝ)}
+    (φ : PLHomeo S (diskBoundary 3)) (hSab : ∀ x ∈ S, a < x 0 ∧ x 0 < b) {x : Fin 3 → ℝ}
+    (hxS : x ∈ S) (hpx : p 0 < x 0) (hcov : S ⊆ K.space) :
+    (∃ B, IsPLBallFilling 3 S B) ∨ ∃ n E β, IsRimStack K p b S ∅ n E β :=
+  exists_isPLBallFilling_or_isRimStack_zero hKf hKS hpI hv φ hSab (IsCapFamily.empty _ ∅ S)
+    (fun _ hy => Or.inl (hcov hy)) hxS (Finset.notMem_empty _) hpx
+
 /-! ### Session 22a: pushing a level cap off its level -/
 
 /-- The fibre profile of the push is inverted by the drop profile, for all parameters. -/
@@ -1567,6 +1599,42 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 �
   obtain ⟨E', S', C, hC, -⟩ :=
     exists_isConeCapPush_of_petalCapPushAt hpush hI hD hE hEl hε hεa hεb hεc hεd
   exact ⟨S', hC.filling_iff, hC.inter_level⟩
+
+/-- **The cube boundary from the relaxed reduction at the saddle vertices** (session 21a on top of
+21b): the level-cap step is not needed. -/
+example (h : AlexanderSaddleRelaxReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRelaxReduction h ⟨PLHomeo.refl _⟩
+
+/-! ### Session 23b: rim stacks end on a level cap -/
+
+/-- The rim-stack case from the rim-cap case. -/
+example (h : RimCapFillingZero) : RimStackFillingZero := rimStackFillingZero_of_rimCapFilling h
+
+/-- The cube boundary from the rim-cap reduction on the relaxed line. -/
+example (h : AlexanderSaddleRimCapReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRimCapReduction h ⟨PLHomeo.refl _⟩
+
+/-- **Finitely many petals** at a vertex of any triangulated surface, for a sphere lying near the
+vertex in the surface (no cap through the vertex). -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} (hpK : p ∈ K.vertices)
+    (hoff : ∀ v ∈ K.vertices, v ≠ p → v 0 ≠ p 0) {S : Set (Fin 3 → ℝ)}
+    (φ : PLHomeo S (diskBoundary 3)) (hSK : S ⊆ K.space) :
+    {C ∈ componentsIn (vertexLevelRest S ∅ heightZero p) | p ∈ closure C}.Finite :=
+  finite_petals_of_inter_subset hKf hKS hpK (ℓ := heightZero) hoff
+    (isLocallyPlanar_of_homeomorph_diskBoundary φ.homeo)
+    φ.isPolyhedralSet_of_diskBoundary.2.isClosed isPolyhedralSet_empty (empty_subset _)
+    isOpen_univ (mem_univ p) (fun _ hx => Or.inl (hSK hx.1)) (fun _ hx => hx.1)
+
+/-- **The surface itself has a petal at a saddle-type vertex**: a vertex with a face through it
+meeting its level elsewhere. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (hKS : IsLocallyPlanar K.space) {p : Fin 3 → ℝ} (hpK : p ∈ K.vertices)
+    (hoff : ∀ v ∈ K.vertices, v ≠ p → v 0 ≠ p 0) {σ : Finset (Fin 3 → ℝ)} (hσ : σ ∈ K.faces)
+    (hpσ : p ∈ σ) {y : Fin 3 → ℝ} (hy : y ∈ convexHull ℝ (σ : Set (Fin 3 → ℝ)))
+    (hyl : y 0 = p 0) (hyp : y ≠ p) : petalCount K.space ∅ heightZero p ≠ 0 :=
+  petalCount_ne_zero_of_inter_eq hKf hKS hpK (ℓ := heightZero) hoff isOpen_univ (mem_univ p)
+    (fun _ hx => hx.1) (fun _ hx => hx.1) (empty_disjoint _) hσ hpσ hy hyl hyp
 
 /-! ### Session 22b: the tube argument inside the component of the vertex -/
 
@@ -1646,6 +1714,30 @@ example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 �
     {p : Fin 3 → ℝ} {δ : ℝ} (h : PetalCapCollarSideAt K₀ ℓ p δ) :
     PetalCapCollarAt K₀ ℓ p δ ∧ PetalCapPushAt K₀ ℓ p δ :=
   ⟨petalCapCollarAt_of_collarSideAt hℓ h, petalCapPushAt_of_collarSideAt hℓ h⟩
+
+
+/-! ### Session 24b: the bottom of a rim stack lies in the level cap -/
+
+/-- The rim-cap case from the rim-disk case. -/
+example (h : RimDiskFillingZero) : RimCapFillingZero := rimCapFillingZero_of_rimDiskFilling h
+
+/-- The cube boundary from the rim-disk reduction on the relaxed line. -/
+example (h : AlexanderSaddleRimDiskReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_saddleRimDiskReduction h ⟨PLHomeo.refl _⟩
+
+/-- **A horizontal disk of the cube boundary is not flat in a segment**: the open piece of the
+plane `{x₀ = 1}` near the centre of the top face is not a segment. -/
+example (x y : Fin 3 → ℝ) :
+    ¬ ball (![1, 0, 0] : Fin 3 → ℝ) (1 / 2) ∩ {w | w 0 = 1} ⊆ segment ℝ x y :=
+  not_ball_inter_level_subset_segment (by norm_num) (by simp)
+
+/-- **Lower pages**: a convex set inside the cube boundary lies in a closed subset of it that is
+locally planar, or misses it, when the two agree near the set (here, the whole sphere). -/
+example {L : Set (Fin 3 → ℝ)} (hL : IsPreconnected L) (hLS : L ⊆ diskBoundary 3) :
+    L ⊆ diskBoundary 3 ∨ Disjoint L (diskBoundary 3) :=
+  subset_or_disjoint_of_isPreconnected isLocallyPlanar_diskBoundary_three
+    isLocallyPlanar_diskBoundary_three isClosed_sphere isOpen_univ (fun _ hx => hx.1) hL hLS
+    (subset_univ _)
 
 /-! ### Session 24d: cone caps in the relaxed petal induction -/
 

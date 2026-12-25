@@ -59,12 +59,20 @@ public import FCT.Alexander.PetalCount
 public import FCT.Alexander.PetalRelax
 public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
+public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimCap
+public import FCT.Alexander.RimDisk
+public import FCT.Alexander.PetalTouch
+public import FCT.Alexander.PetalTouchTests
 public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapPushFun
 public import FCT.Alexander.CapSide
 public import FCT.Alexander.ConeCapRelax
+public import FCT.Alexander.CapBase
+public import FCT.Alexander.CapInduction
+public import FCT.Alexander.VertexSlice
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -464,6 +472,49 @@ So far:
   follows from `ThinPieceCoreAt`, `ConeCapPetalFreeAt` and `ConeCapPushAt` at the saddle vertices
   (`AlexanderSaddleConeReduction`, `ballFilling_three_of_saddleConeReduction`), without
   `PetalThinTouchFreeAt` or `PetalThinBlockedAt`.
+* `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
+  level, only finitely many components of the slice of `S` accumulate at `p`
+  (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
+  no petal at all (`petals_eq_empty_of_levelCap`), and a spoke of `K` in `S` off the caps is a
+  petal (`petalCount_ne_zero_of_inter_eq`). For a rim stack with an edge not at `p`, this puts `p`
+  on the rim of a cap at its level (`IsRimStack.exists_levelCap`); a rim stack with all edges at
+  `p` is a capped cone (`IsRimStack.exists_isPLBallFilling_of_forall`). So the rim-stack case
+  follows from the rim-cap case (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`),
+  and Alexander's theorem from it on the relaxed line (`AlexanderSaddleRimCapReduction`,
+  `ballFilling_three_of_saddleRimCapReduction`).
+* `FCT.Alexander.RimDisk`: **the bottom of a rim stack lies in the level cap**. The lower page of
+  each triangle of the stack (its part in a thin slab below the level of `p`) lies in `S` or
+  misses it (invariance of domain). A full page next to `p` would make an open segment of the
+  bottom polygon a petal, since a planar disk of `S` cannot lie in the line where `S` meets the
+  level near a point of the page (`false_of_subset_segment`); so walking along the cycle every
+  page is missed and every segment lies in the cap through `p`
+  (`IsRimStack.stackLevel_subset_levelCap`). So the rim-cap case follows from the rim-disk case
+  (`RimDiskFillingZero`, `rimCapFillingZero_of_rimDiskFilling`), and Alexander's theorem from it
+  on the relaxed line (`AlexanderSaddleRimDiskReduction`,
+  `ballFilling_three_of_saddleRimDiskReduction`).
+* `FCT.Alexander.PetalTouch`: **petal-free relaxed pieces whose caps touch at the vertex**. The
+  tube argument only needs the caps as a closed set at the cap heights
+  (`IsLevelFamily.exists_good_above_of_isClosed`), and an end polygon of a capped stack missing `p`
+  lies in a single relaxed cap (`exists_isPLBallFilling_of_cappedStack_of_petal`). So the pieces
+  reaching off the component of `p` bound balls
+  (`exists_isPLBallFilling_of_notMem_vertexComponent_petal`), the tube dichotomy holds for relaxed
+  caps (`exists_isPLBallFilling_or_isRimStack_petal_zero`), and a vanishing petal count means no
+  petal at all (`petals_eq_empty_of_petalCap`). The touching pieces (`PetalThinTouchFreeAt`)
+  follow from the touching rim case (`RimTouchFillingZero`: a rim stack and two caps meeting
+  exactly in `p`, which lies on the rim of both; `exists_petalThinTouchFreeAt_of_rimTouchFilling`),
+  and Alexander's theorem from the rim-cap case, the touching rim case and the blocked pieces
+  (`AlexanderSaddleRimTouchReduction`, `ballFilling_three_of_saddleRimTouchReduction`). Tests:
+  `FCT.Alexander.PetalTouchTests`.
+* `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
+  model). At a level containing exactly one vertex `p` of a finite complex with locally planar
+  space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
+  polygons through `p` any two of which meet exactly in `p`
+  (`IsLocallyPlanar.exists_vertex_slice_polygons`, `exists_vertex_slice_polygons_of_homeomorph`);
+  twice the number of petals is the number of slice points other than `p` on triangles at `p`.
+  The petals are found by graph theory on the slice graph with `p` deleted
+  (`deleteGraph`, `ncard_adj_inter_supp_eq_two`, `attachGraph`, `isCycles_attachGraph`,
+  `exists_isSimplePolygon_of_isCycles`), not from a link order. Test (StackTests.lean): the
+  level through a local maximum has no petals.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
