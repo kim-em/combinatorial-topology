@@ -138,6 +138,9 @@ public import FCT.Alexander.WalledChainLevels
 public import FCT.Alexander.WalledCapSideTests
 public import FCT.Alexander.WalledSheet
 public import FCT.Alexander.WalledSheetTests
+public import FCT.Alexander.WalledHoleRim
+public import FCT.Alexander.WalledSlabBase
+public import FCT.Alexander.WalledSlabBaseTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -849,6 +852,25 @@ So far:
   case analyses (`PetalWalledStepsInAt`, `petalWalledBlockedInAt_of_steps`); traces of the star
   stay in one vertical face of a box (`IsGenericFlatBoxChart.exists_face_of_isPreconnected`).
   Tests in `FCT.Alexander.WalledSheetTests`.
+* `FCT.Alexander.WalledHoleRim`: **holes meeting the piece in their rims, and the planar cases**.
+  A planar disk meeting a walled piece only in its rim meets the caps only in rims
+  (`IsWalledCapFamily.hole_of_inter_subset`, from `exists_mem_ball_sdiff_chartRim`), so hole step
+  data reduce to `D ∩ X ⊆ rim D` (`walledHoleStepData_of_inter_subset`); a region of an innermost
+  disk that is not a cap and misses the curve is such a hole (`inter_subset_chartRim_of_region`).
+  The complexes of the flat moves (`WalledIsolatedCapComplexAt`) are separated from the planar
+  cases (`WalledInnermostPlanarAt`, `WalledNoCurvePlanarAt`), which give the case analyses
+  (`WalledInnermostPlanarAt.walledInnermostStepAt`, `WalledNoCurvePlanarAt.walledNoCurveCaseAt`,
+  `walledBlockedAt_of_planar`).
+* `FCT.Alexander.WalledSlabBase`: **the localized base pieces with box `univ`**. Outer pieces need
+  no outer induction hypothesis: with merged caps, `K₀` is the complex of the closed-slab theorem
+  on `[r₀, c]` for an empty height `c` off the vertex heights
+  (`IsWalledPieceInput.insert_level`, `IsWalledPieceInput.exists_isPLBallFilling_of_above`,
+  `IsWalledPieceInput.exists_isPLBallFilling_of_below`); inner pieces from a piece-independent slab
+  complex (`WalledSlabComplexAt`, `IsWalledPieceInput.exists_isPLBallFilling_of_inner`);
+  `WalledSlabBaseAt` from merge chains at each height and the slab complexes
+  (`walledSlabBaseAt_of_mergeChain`, `walledSlabBaseAt_sheetWall`); the planar steps with the sheet
+  wall (`PetalWalledPlanarStepsInAt`, `PetalWalledPlanarStepsInAt.petalWalledStepsInAt`). Tests for
+  both files in `FCT.Alexander.WalledSlabBaseTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
