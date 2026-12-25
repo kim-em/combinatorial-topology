@@ -249,17 +249,20 @@ lemma height_transport (p : W × X) {y : ℝ} (hy : y ∈ F'.supp (β p)) :
   refine (height_eq_of_cmp' hk.symm (fun i hi ↦ ?_) (fun i hi ↦ ?_)).symm
   · rw [← transportFam_f hF' M hβ hη hβg hηg p hi,
       ← transportFam_g hF' M hβ hη hβg hηg p (by rw [hk]; exact hi)]
-    exact D.lt_iff_lt_G trivial rfl hy' (by rw [transportFam_n]; exact hi)
+    exact D.lt_iff_lt_G (Interp.CutFam.slice_gStrict _ _) trivial rfl hy'
+      (by rw [transportFam_n]; exact hi)
   · rw [← transportFam_f hF' M hβ hη hβg hηg p hi,
       ← transportFam_g hF' M hβ hη hβg hηg p (by rw [hk]; exact hi)]
-    exact D.eq_iff_eq_G trivial rfl hy' (by rw [transportFam_n]; exact hi)
+    exact D.eq_iff_eq_G (Interp.CutFam.slice_gStrict _ _) trivial rfl hy'
+      (by rw [transportFam_n]; exact hi)
 
 /-- **The transport is strictly monotone on fibres.** -/
 lemma transport_strictMono (p : W × X) {y y' : ℝ} (hy : y ∈ F'.supp (β p))
     (hy' : y' ∈ F'.supp (β p)) (hlt : y < y') :
     transport hF' M hβ hη hβg hηg p y < transport hF' M hβ hη hβg hηg p y' := by
   rw [supp_eq_transportFam hF' M hβ hη hβg hηg] at hy hy'
-  exact Interp.CutPair.strictMonoOn_G _ trivial rfl hy hy' hlt
+  exact Interp.CutPair.strictMonoOn_G _ ((transportFam hF' M hβ hη hβg hηg).slice_gStrict p.1)
+    trivial rfl hy hy' hlt
 
 /-- **The transport is the identity where the two families agree** (DD Obs 4.93). -/
 lemma transport_eq_self {w : W} (hw : ∀ x, β (w, x) = η (w, x)) (x : X) {y : ℝ}
