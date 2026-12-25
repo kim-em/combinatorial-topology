@@ -3,30 +3,77 @@ module
 public import FCT.Alexander.Ambient
 public import FCT.Alexander.CapChart
 public import FCT.Alexander.CapLift
+public import FCT.Alexander.Cancellation
 public import FCT.Alexander.CircleArc
+public import FCT.Alexander.CollarPush
+public import FCT.Alexander.CompressionSide
+public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.ConeNbhd
 public import FCT.Alexander.ConeExtension
 public import FCT.Alexander.Ear
 public import FCT.Alexander.Filling
 public import FCT.Alexander.Gluing
+public import FCT.Alexander.HeightInduction
+public import FCT.Alexander.Innermost
+public import FCT.Alexander.LocalCone
+public import FCT.Alexander.LocalLink
+public import FCT.Alexander.LocalSide
+public import FCT.Alexander.LocalCollar
 public import FCT.Alexander.MarkedArc
+public import FCT.Alexander.Measure
 public import FCT.Alexander.Meisters
 public import FCT.Alexander.Pasting
 public import FCT.Alexander.PLArith
 public import FCT.Alexander.PLCircle
 public import FCT.Alexander.PlanarDisk
 public import FCT.Alexander.PlanarJordan
+public import FCT.Alexander.PolygonCircle
 public import FCT.Alexander.Prism
 public import FCT.Alexander.PseudoRadial
 public import FCT.Alexander.Segment
 public import FCT.Alexander.SimplePolygon
 public import FCT.Alexander.Slice
+public import FCT.Alexander.SliceStability
+public import FCT.Alexander.SphereCut
 public import FCT.Alexander.SphereDisk
 public import FCT.Alexander.StandardDisk
 public import FCT.Alexander.StarMove
 public import FCT.Alexander.SurfaceEdge
 public import FCT.Alexander.Tests
 public import FCT.Alexander.Triangulation
+public import FCT.Alexander.PolygonExtend
+public import FCT.Alexander.Stack
+public import FCT.Alexander.StackTests
+public import FCT.Alexander.SlabStack
+public import FCT.Alexander.VertexCone
+public import FCT.Alexander.VertexSlice
+public import FCT.Alexander.LocalEdge
+public import FCT.Alexander.VertexSliceLocal
+public import FCT.Alexander.PetalCompression
+public import FCT.Alexander.CapBase
+public import FCT.Alexander.CapInduction
+public import FCT.Alexander.ThinPiece
+public import FCT.Alexander.Supply
+public import FCT.Alexander.ExtremalPiece
+public import FCT.Alexander.PetalCount
+public import FCT.Alexander.PetalRelax
+public import FCT.Alexander.ThinOffLevel
+public import FCT.Alexander.SaddlePiece
+public import FCT.Alexander.RimStack
+public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimCap
+public import FCT.Alexander.RimDisk
+public import FCT.Alexander.PetalTouch
+public import FCT.Alexander.PetalTouchTests
+public import FCT.Alexander.CapPush
+public import FCT.Alexander.RimStack
+public import FCT.Alexander.CapPushFun
+public import FCT.Alexander.CapSide
+public import FCT.Alexander.CapCollar
+public import FCT.Alexander.ConeCapRelax
+public import FCT.Alexander.CapBase
+public import FCT.Alexander.CapInduction
+public import FCT.Alexander.VertexSlice
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -161,6 +208,43 @@ So far:
   (`IsLocallyPlanar.exists_slice_polygons`, `exists_slice_polygons_of_homeomorph`). Planar simple
   polygons of `ℝ³` are PL circles bounding planar PL disks
   (`IsSimplePolygon.exists_isPLDisk_of_level`, via `exists_affineEquiv_level`).
+* `FCT.Alexander.Measure`: **the height measure of the induction**. Connected components of a set
+  (`componentsIn`), shared out by a disjoint closed union (`componentsIn_union`) and equal to the
+  sets of a finite disjoint family of closed preconnected sets (`componentsIn_biUnion`); the level
+  count `levelCount S ℓ r` (components of `S ∩ {ℓ = r}`, the slice polygons for a triangulated
+  sphere at a non-vertex level, `levelCount_eq_card_of_homeomorph`) and the measure
+  `levelMeasure S ℓ R`; the two spheres of a compression at `r₀ ∈ R` share out the measure at the
+  other levels, which is at least one less than the measure at `R`
+  (`exists_compression_measure`).
+* `FCT.Alexander.Cancellation`: **cancelling a ball attached along a boundary disk, given a
+  collar** (PL form of Hatcher's Lemma 1.3, the nested case of the recombination): if `M ∪ W` is a
+  PL ball, `W` a filling meeting `M` in a disk `Δ`, and `Q ⊆ M` a filled collar of `Δ` whose
+  frontier in `M` is a disk, then `M` is a PL ball (`exists_plHomeo_of_collar`,
+  `isPLBallFilling_frontier_of_collar`). The collar itself is not constructed.
+* `FCT.Alexander.LocalCone`: **polyhedral sets are locally conical**: near each of its points
+  `x`, a polyhedral set is stable under scaling from `x` inside a small cube
+  (`IsPolyhedralSet.eventually_cone`), hence equal there to the cone from `x` over its trace on
+  the cube boundary (`IsPolyhedralSet.exists_cone_nbhd`). First input of the local flatness of
+  polyhedral surfaces needed for collars.
+* `FCT.Alexander.PolygonCircle`: **simple polygons are PL circles**, in any `ℝᵐ`, planar or not
+  (`IsSimplePolygon.nonempty_plHomeo`), from the PL vertex loop (`vertexLoop`) and the chart of an
+  injective PL loop (`exists_plHomeo_of_loop`).
+* `FCT.Alexander.LocalLink`: **links of locally planar polyhedral surfaces are PL circles** (step
+  B of the collar plan): for small `δ`, `S ∩ sphere x δ` is a simple polygon
+  (`IsLocallyPlanar.eventually_link`, by the slice theorem for the lift `y ↦ (‖y - x‖, y)`, with
+  connectedness from a punctured planar disk), `S` is the cone over it in the cube, and it is a
+  PL circle (`IsLocallyPlanar.eventually_link_plHomeo`, `PLHomeo.eventually_link_plHomeo`).
+* `FCT.Alexander.LocalSide`: **the local side of a region at a boundary point** (step C): for
+  small `δ`, `M ∩ sphere x δ` is a PL disk with rim the link and `M ∩ closedBall x δ` is the cone
+  over it, a PL ball (`eventually_local_side`), filling the disk `D ∪ (S ∩ closedBall x δ)`
+  (`eventually_local_ball`). The global collar (step D) is not constructed.
+* `FCT.Alexander.SliceStability`: **slice stability and the measure decrease**. The components of
+  the slices of a finite union of closed convex sets whose meeting pieces meet every level are the
+  traces of the components of the union (`connectedComponentIn_biUnion_inter`,
+  `ncard_componentsIn_inter`); for a finite complex and a slab with no vertex height this gives a
+  constant slice count (`levelCount_eq_of_slab`). The side lemma (`exists_side`) and the decrease
+  for each new sphere of a compression, with the levels moved off any finite set of heights
+  (`exists_levels_decrease`, `exists_compression_decrease`).
 * `FCT.Alexander.Tests`: a tetrahedron (filled unconditionally), a triangle with a marked edge,
   and two cubes glued along a
   square, with the frontier of the glued box computed (`frontier_box`) and a twisted chart of one
@@ -177,7 +261,273 @@ So far:
   lower cube with a pyramid roof (`house_isPLBallFilling`); the cube boundary triangulated with a
   generic height; the tetrahedral sphere locally planar; edges of triangulations of the cube
   boundary in exactly two triangles; slices of such triangulations as disjoint simple polygons
-  bounding planar disks.
+  bounding planar disks; slice stability and the measure decrease of each compressed sphere; cancellation from a collar
+  for two stacked boxes.
+
+* `FCT.Alexander.PolygonExtend`: values prescribed at the vertices of a simple polygon extend to a
+  Lipschitz PL function on the whole space, affine along every edge
+  (`IsSimplePolygon.exists_isPLOn_extend`).
+* `FCT.Alexander.Stack`: **a vertex-free stack of polygons bounds a ball** (Hatcher's notes on
+  3-manifolds, Lemma 1.2, in PL form). Moving the vertices of a simple polygon affinely in the
+  height, keeping each moving edge in a plane and the level polygons simple, and capping both ends
+  with planar disks gives a sphere that bounds a PL ball (`exists_stack_filling`). Thin slabs use a
+  levelwise staircase map that is a PL automorphism (`exists_stack_filling_thin`, via
+  `PLAuto.ofContinuousBijective`); slabs are glued along level disks (`IsPLBallFilling.stack_union`).
+* `FCT.Alexander.StackTests`: the capped oblique frustum over any simple polygon bounds a PL ball.
+
+* `FCT.Alexander.SlabStack`: **vertex-free slabs of triangulated surfaces are stacks** (the bridge
+  from triangulations to the stack lemma). The crossing points of the edges of a finite complex
+  crossing a slab with no vertex height move affinely with the level, slice-graph adjacency does
+  not depend on the level (`sliceGraph_adj_iff`), and adjacent crossing edges share a vertex, so
+  consecutive crossing points move in a plane (`CrossAdj.exists_crossBase_sub`). For a locally
+  planar space the slab part is the disjoint union of the regions swept by finitely many cross
+  cycles, simple at every level (`exists_crossCycles`, `slab_eq_iUnion_crossSide`,
+  `disjoint_crossSide`), and these are its components (`connectedComponentIn_slab_eq_crossSide`).
+  In `ℝ³` with the first coordinate as height each component is a planar stack
+  (`exists_stack_of_slab`) and, capped by planar fillings of its end slices, bounds a PL ball
+  (`exists_isPLBallFilling_slab`). Local planarity enters only through the edge condition at the
+  levels of the slab (`IsSurfaceEdgeAt`: every crossing edge lies in exactly two triangles), so the
+  statements also hold for complexes that are surfaces only near the slab (`_of_edge` versions,
+  e.g. `exists_stack_of_slab_of_edge`; likewise `exists_slice_polygons_of_edge` in Slice.lean).
+  Tests (StackTests.lean): both statements for every triangulation of the cube boundary.
+
+* `FCT.Alexander.VertexCone`: **local extrema of the height are cones** (the extremum vertex model).
+  If every neighbour of a vertex `p` lies below the level `c < ℓ p` and no vertex height lies in
+  `[c, ℓ p)` apart from `p`, the component of `K.space ∩ {c ≤ ℓ ≤ d}` containing `p` (for any
+  `d ≥ ℓ p`) is the part of the star of `p` above `c` (`connectedComponentIn_slab_eq_starAbove`),
+  the cone from `p` over its slice (`starAbove_eq_convexJoin`). For a locally planar space the slice
+  is preconnected (`isPreconnected_starSlice`, by radial projection from `p` in a planar chart) and
+  hence one simple polygon (`exists_isSimplePolygon_starSlice`); in `ℝ³` the cap, closed by a planar
+  filling of that polygon, bounds the cone ball (`exists_isPLBallFilling_cone_of_max`,
+  `exists_isPLBallFilling_cone_of_max'`, `exists_isPLBallFilling_cone_of_min`). Test
+  (StackTests.lean): the top cap of a triangulated PL sphere is a cone.
+* `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
+  model). At a level containing exactly one vertex `p` of a finite complex with locally planar
+  space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
+  polygons through `p` any two of which meet exactly in `p`
+  (`IsLocallyPlanar.exists_vertex_slice_polygons`, `exists_vertex_slice_polygons_of_homeomorph`);
+  twice the number of petals is the number of slice points other than `p` on triangles at `p`.
+  The petals are found by graph theory on the slice graph with `p` deleted
+  (`deleteGraph`, `ncard_adj_inter_supp_eq_two`, `attachGraph`, `isCycles_attachGraph`,
+  `exists_isSimplePolygon_of_isCycles`), not from a link order. Test (StackTests.lean): the
+  level through a local maximum has no petals.
+* `FCT.Alexander.CollarPush`: **absorbing an external collar by fibrewise pushes** (collar plan,
+  step D, Connelly's push argument for Brown's collaring theorem). The fibrewise PL push between the
+  regions above two PL heights (`fiberPushHomeo`), local product collars (`LocalCollar`), one push step
+  supported in a local collar (`LocalCollar.push`), the external chart of the attached ball
+  (`exists_lensChart`), and cancellation from a local collar over the whole disk
+  (`LocalCollar.exists_plHomeo`). This replaces the collar ball of `FCT.Alexander.Cancellation`:
+  pushes in different local charts compose without any compatibility.
+* `FCT.Alexander.LocalCollar`: **pyramid charts and small-disk cancellation**. The closure of the
+  difference of polyhedral sets is polyhedral (`IsPolyhedralSet.closure_sdiff`); a bi-PL automorphism
+  of `ℝ³` carries a small local ball onto the solid pyramid and the surface onto its lateral
+  surface (`eventually_isPyramidChart`); it gives local collars over compact polyhedral pieces of the
+  disk inside the ball (`IsPyramidChart.nonempty_localCollar`), and so small disks cancel
+  (`eventually_cancel`).
+* `FCT.Alexander.DiskCancel`: **cancelling a ball attached along a disk** (PL form of Hatcher's
+  Lemma 1.3; collar plan, step D, complete). Finitely many pushes, one per ball of a finite cover of
+  the chart square of the disk by balls inside pyramid charts, with PL bumps lowering the height of
+  the external collar (`exists_plHomeo_of_localCollars`); then `exists_plHomeo_of_attached` and
+  `isPLBallFilling_of_attached`: if `M ∪ W` is a PL ball and `W` is attached to the polyhedron `M`
+  along a PL disk of its frontier, `M` is a PL ball filling its frontier.
+* `FCT.Alexander.CompressionSide`: **the side analysis of a compression** (step 10, inductive
+  step). For a PL sphere `S` cut along a planar disk `E` into `D₁ ∪ D₂` (`IsCompression`) and balls
+  `B₁`, `B₂` bounded by `D₁ ∪ E`, `D₂ ∪ E`: either the balls are nested or `B₁ ∩ B₂ = E`
+  (`IsCompression.cases`, by connectedness of open disks, ball interiors and `ℝ³ \ E`; no
+  Jordan–Brouwer theorem); `B₁ ∪ B₂` or `closure (B₁ \ B₂)` then fills `S`
+  (`isPLBallFilling_union`, `isPLBallFilling_nested` via the cancellation lemma), so `S` bounds a ball
+  whenever both compressed spheres do (`IsCompression.exists_isPLBallFilling`,
+  `exists_compression_step`, together with the measure decrease).
+* `FCT.Alexander.HeightInduction`: **the height induction, conditional on its base case** (step 10,
+  assembly). Strong induction on `levelMeasure` over PL spheres with perturbed levels, using
+  `exists_compression_step`, a new triangulation of each compressed piece and the `η`/`H`
+  perturbation clause; the pieces of measure zero are the named hypothesis `AlexanderBaseCase`
+  (Hatcher's Lemma 1.2 in this setting, not proved here), and
+  `ballFilling_three_of_baseCase : AlexanderBaseCase → BallFilling 3`.
+
+* `FCT.Alexander.LocalEdge`: **local planarity at a point** (`IsLocallyPlanarAt`; it depends only
+  on the germ, `IsLocallyPlanarAt.congr`), invariance of domain between two planar charts
+  (`IsLocallyPlanarAt.exists_open_inter_subset`), and the edge lemma at any point of the open edge
+  (`IsLocallyPlanarAt.edge_faces`), so local planarity is needed only near the points used.
+  `FCT.Alexander.VertexSlice` now needs planar charts only at the points of the level other than
+  the vertex (`exists_vertex_slice_polygons_of_isLocallyPlanarAt`).
+* `FCT.Alexander.VertexSliceLocal`: **the slice through one vertex when the sphere agrees with the
+  complex only near the level** (step S1 in the form the base case consumes). Local form
+  (`exists_vertex_slice_polygons_of_inter_eq`); the complex carried by a slab (`starComplex`,
+  `starComplex_space_inter_eq`); and the form with the hypotheses of `AlexanderBaseCase`
+  (`exists_vertex_slice_polygons_of_subset_space`, `exists_vertex_slice_polygons_of_baseCase`).
+* `FCT.Alexander.PetalCompression`: **petal compressions** (step S2, first part). Innermost circles
+  that may touch at one point (`exists_innermost_touching`, `exists_innermost_level_touching`,
+  `exists_innermost_vertex_slice_disk`), and the compression of a PL sphere along an innermost disk
+  at the vertex level whenever there is a petal, with recombination by union or cancellation
+  (`exists_petal_compression`); the vertex slice with the hypotheses of `AlexanderOneVertexCase`
+  (`exists_vertex_slice_polygons_of_capFamily`). Tests (StackTests.lean): the base-case form for every triangulated
+  PL sphere, and the compression at a vertex with a mixed triangle.
+* `FCT.Alexander.CapBase`: **the vertex-free base case with caps**. Invariance of domain for
+  locally planar sets (`IsLocallyPlanar.exists_isOpen_inter_subset`, `IsLocallyPlanar.eq_of_subset`;
+  a PL sphere is not planar, `not_subset_level`); cap families (`IsCapFamily`: finitely many disjoint
+  planar PL disks of a sphere at finitely many heights); planar fillings inside planar disks
+  (`IsPLBallFilling.subset_of_subset_chart`). A PL sphere in a slab with no vertex height of the
+  triangulated sphere `K₀`, contained in `K₀.space` and the caps of a cap family, is one long tube of
+  a vertex-free slab of `K₀` capped by two of the caps, so it bounds a PL ball
+  (`exists_isPLBallFilling_of_vertexFree`), whatever the cap clusters.
+* `FCT.Alexander.CapInduction`: **the height induction with cap families and the reduction to one
+  vertex**. The induction of `FCT.Alexander.HeightInduction` carries a cap family covering each piece
+  off `K₀.space` (`IsCapFamily.compress`), so its base case is `AlexanderCapBaseCase`; with the
+  vertex-free case this reduces to `AlexanderOneVertexCase` (exactly one vertex height in the slab):
+  `ballFilling_three_of_oneVertexCase` and `alexanderBaseCase_of_oneVertexCase`.
+* `FCT.Alexander.ThinPiece`: **the one-vertex case reduced to a thin piece around the vertex**.
+  Inside the one-vertex case the compression induction runs again at two levels `c₀ < ℓ p < d₀`
+  close to `ℓ p` (`exists_isPLBallFilling_of_measure_thin`); pieces below or above them are
+  vertex-free (AX48), and the pieces between them are the hypothesis `AlexanderThinPieceCase`
+  (`AlexanderThinPieceAt K₀ ℓ p δ` for some radius `δ > 0` depending only on `K₀`, `ℓ`, `p`):
+  `alexanderOneVertexCase_of_thinPieceCase`, `ballFilling_three_of_thinPieceCase`.
+* `FCT.Alexander.Supply`: **the downstream (step 11) form**. The chamber of a filling
+  (`IsPLBallFilling.chamber`), the native PL Schoenflies chamber form `PLSchoenfliesChamber` (TT
+  `PLSchoenflies3`) from `BallFilling 3`, and both statements conditional on exactly
+  `AlexanderThinPieceCase` (`ballFilling_three_of_thinPieceCase`,
+  `plSchoenfliesChamber_of_thinPieceCase`).
+* `FCT.Alexander.ExtremalPiece`: **the thin piece at a local extremum**. The tube argument of the
+  vertex-free case runs for any level family (`IsLevelFamily`: the level polygons of a stack, or the
+  slices of the star of a vertex); the components of a slab through a local maximum `p` that miss
+  the star of `p` are stacks (`exists_stack_of_slab_awayComplex`, via the subcomplex `awayComplex`
+  of the faces missing `p` and the edge condition), and a sphere through the star is the cone capped
+  at one end. So the one-vertex case holds at local extrema (`exists_isPLBallFilling_of_localMax`,
+  `exists_isPLBallFilling_of_localMin`), and `AlexanderThinPieceCase` reduces to the saddle vertices
+  (`AlexanderSaddlePieceCase`, `alexanderThinPieceCase_of_saddlePieceCase`,
+  `ballFilling_three_of_saddlePieceCase`).
+* `FCT.Alexander.PetalCount`: **the petal count and the petal induction** (step S2, second part).
+  Counts at the level of the vertex `p` without a triangulation: the components of the slice off
+  `p` and off the caps at that level (`levelPieceCount`), and those accumulating at `p`
+  (`petalCount`); for the S1 slice data they are `L.card + P.card` and `P.card`
+  (`levelPieceCount_eq_card`, `petalCount_eq_card`). Under a petal compression the piece counts of
+  the two new spheres add up to one less (`exists_petal_compression_count`). In the thin piece
+  (`IsThinPieceInput`) this gives the petal step (`exists_thinPiece_petal_step`), and strong
+  induction reduces `AlexanderThinPieceAt` to the petal-free thin pieces and one step for thin
+  pieces with a cap at the level of `p` (`alexanderThinPieceAt_of_petalFree_of_levelCapStep`,
+  `AlexanderPetalReduction`, `ballFilling_three_of_petalReduction`).
+* `FCT.Alexander.PetalRelax`: **relaxed caps and free compressions at the vertex level** (step S2,
+  third part). Relaxed cap families (`IsPetalCapFamily`: caps at the height `ℓ p` may meet in `p`)
+  and relaxed thin pieces (`IsPetalThinInput`, `AlexanderPetalThinAt`, which implies
+  `AlexanderThinPieceAt`). The S1 slice is carried as level data (`IsVertexLevelData`) and passes
+  to both pieces of any compression along a planar disk of a circle meeting the sphere only in its
+  rim (`exists_petalThin_free_step`). Strong induction on `thinPieceCount` reduces the thin pieces
+  without caps at the level of `p` (`AlexanderThinOffLevelAt`) to the petal-free relaxed pieces
+  (`PetalThinFreeAt`) and the blocked ones (`PetalThinBlockedAt`, every circle's disk meets the
+  sphere in more than its rim; they have a cap at the level of `p`):
+  `exists_isPLBallFilling_of_petalThin`, `alexanderThinOffLevelAt_of_petalThin`.
+* `FCT.Alexander.ThinOffLevel`: the reduction of the one-vertex case run with
+  `AlexanderThinOffLevelAt` (`alexanderOneVertexCase_of_thinOffLevelCase`), and the target
+  `AlexanderPetalBlockedReduction` with `ballFilling_three_of_petalBlockedReduction`; it no longer
+  needs the level-cap step `ThinPieceLevelCapStepAt` of `FCT.Alexander.PetalCount`.
+* `FCT.Alexander.SaddleRelax`: the relaxed petal induction at the saddle vertices. With the
+  extrema of `FCT.Alexander.ExtremalPiece` and the core of `FCT.Alexander.SaddlePiece`, Alexander's
+  theorem follows from `AlexanderSaddleRelaxReduction` (core, petal-free relaxed pieces with
+  touching caps, blocked relaxed pieces, at saddles only):
+  `ballFilling_three_of_saddleRelaxReduction`.
+* `FCT.Alexander.SaddlePiece`: **the saddle bridge and the components off the vertex**. Both Props
+  of the petal induction are monotone in the radius, so Alexander's theorem follows from them at the
+  saddle vertices (`AlexanderSaddlePetalReduction`, `ballFilling_three_of_saddlePetalReduction`).
+  In a slab where `p` is the only vertex, the faces missing the component of `p`
+  (`vertexComponent`, `offComplex`) satisfy the edge condition, so the other components are stacks
+  (`exists_stack_of_slab_offComplex`), and a thin piece reaching off the component of `p` bounds a
+  ball (`exists_isPLBallFilling_of_notMem_vertexComponent`). What is left of the petal-free case is
+  the core (`ThinPieceCoreAt`: pieces meeting the level of `p` inside the component of `p` and the
+  caps; `exists_thinPiecePetalFreeAt_of_core`, `AlexanderSaddleCoreReduction`,
+  `ballFilling_three_of_saddleCoreReduction`).
+* `FCT.Alexander.CapPush`: **pushing a flat cap off the vertex level**. The ambient bi-PL push
+  `levelPush` moves points along a direction `v` with `ℓ v = 1` by a tent profile of PL height `φ`
+  and thickness `g`; with push data (`IsCapPushData`: a collar `E'` of the cap `E`, `φ > 0` on
+  `E \ {p}`) the pushed sphere is `(S \ E') ∪ E⁺` with a cone cap `E⁺` meeting the level only in
+  `E ∩ {p}`, and it bounds a ball iff `S` does (`IsCapPushData.exists_isPLBallFilling_iff`,
+  `IsCapPushData.isConeCapPush`). The named Prop `PetalCapPushAt` supplies push data for the flat
+  caps at the level of `p`; `exists_isConeCapPush_of_petalCapPushAt`.
+* `FCT.Alexander.RimStack`: **the tube argument inside the component of the vertex**. Above `p`,
+  the component of a point in a slab over `p` is a cross cycle that stays one down to the level of
+  `p` (`IsCrossCycle.of_apply_lt`). From a point of `S` above `p` off the cap heights, `S` bounds a
+  ball or contains a rim stack at `p` (`IsRimStack`, `exists_isPLBallFilling_or_isRimStack_zero`):
+  a stack down to the level of `p`, capped at the top, whose bottom polygon runs through `p`. So
+  the core holds at every vertex given the rim-stack case (`RimStackFillingZero`,
+  `exists_thinPieceCoreAt_of_rimStackFilling`, `AlexanderSaddleRimReduction`,
+  `ballFilling_three_of_saddleRimReduction`).
+* `FCT.Alexander.CapPushFun`: **the thickness and the height of the cone push**. For a compact
+  set `E` in the level of `p` and a closed set `F` meeting it in at most `p`, both local cones at
+  `p`, PL functions `g` (a cone near `p`) and `φ` (sector bumps near `p`, ball bumps away from
+  it) with the push conditions on `E` and on `F` (`exists_capPush_functions`). So `PetalCapPushAt`
+  follows from a statement about the collar alone (`PetalCapCollarAt`,
+  `petalCapPushAt_of_collarAt`).
+* `FCT.Alexander.CapSide`: **the side on which the sphere leaves a flat cap**. Near each point
+  `q ≠ p` of a flat cap at the level of `p`, the sphere meets the level only in the cap
+  (`IsPetalThinInput.eventually_cap`) and leaves it on one side (`IsPetalThinInput.eventually_side`:
+  the link of the sphere is a circle, the link of the cap a preconnected part of it,
+  `isPreconnected_inter_sphere_of_plHomeo`, `isPreconnected_sdiff_of_homeomorph`); the side is the
+  same along the cap (`IsPetalThinInput.exists_side`). The push step then reduces to the collar on
+  that side (`PetalCapCollarSideAt`, `petalCapPushAt_of_collarSideAt`).
+* `FCT.Alexander.CapCollar`: **the collar of a flat cap from a cutting circle**. A PL circle `C` of
+  the sphere cutting off a closed region `W ⊇ E` (thin, on the side of the cap, meeting the level
+  only in `E`, a neighbourhood of `E` off `C`) gives the collar as the side of `C` containing `E`
+  (`exists_disk_of_cuttingCircle`, by the planar Schoenflies theorem on the sphere). The region is
+  built from a triangulation of the sphere with `p` as a vertex
+  (`IsPolyhedralSet.exists_simplicialComplex_vertex`): the cap and the parts below the level
+  `ℓ' p + η` of the simplices meeting `E \ {p}` (`capCollarRegion`, with all the properties but
+  one). So `PetalCapPushAt` follows from the named Prop `PetalCapFrontierCircleAt` (the frontier of
+  that region in the sphere is a PL circle for small `η`), through `PetalCapCircleSideAt`
+  (`petalCapPushAt_of_frontierCircleAt`). The generic form `CapCollarCircleAt` (any sphere with
+  the local properties used, avoiding finitely many cone caps) gives the collar with cone caps too
+  (`exists_capCollar_of_capCollarCircleAt`).
+* `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
+  cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
+  (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
+  (`exists_coneThin_free_step`). Every flat cap at the level of `p` is pushed off the level
+  (`ConeCapPushAt`, the form of `PetalCapPushAt` with cone caps present;
+  `IsConeThinInput.exists_push`), so there is no blocked case and caps never touch
+  (`exists_isPLBallFilling_of_coneThin`, `petalThinBlockedAt_of_coneThin`). Alexander's theorem
+  follows from `ThinPieceCoreAt`, `ConeCapPetalFreeAt` and `ConeCapPushAt` at the saddle vertices
+  (`AlexanderSaddleConeReduction`, `ballFilling_three_of_saddleConeReduction`), without
+  `PetalThinTouchFreeAt` or `PetalThinBlockedAt`.
+* `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
+  level, only finitely many components of the slice of `S` accumulate at `p`
+  (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
+  no petal at all (`petals_eq_empty_of_levelCap`), and a spoke of `K` in `S` off the caps is a
+  petal (`petalCount_ne_zero_of_inter_eq`). For a rim stack with an edge not at `p`, this puts `p`
+  on the rim of a cap at its level (`IsRimStack.exists_levelCap`); a rim stack with all edges at
+  `p` is a capped cone (`IsRimStack.exists_isPLBallFilling_of_forall`). So the rim-stack case
+  follows from the rim-cap case (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`),
+  and Alexander's theorem from it on the relaxed line (`AlexanderSaddleRimCapReduction`,
+  `ballFilling_three_of_saddleRimCapReduction`).
+* `FCT.Alexander.RimDisk`: **the bottom of a rim stack lies in the level cap**. The lower page of
+  each triangle of the stack (its part in a thin slab below the level of `p`) lies in `S` or
+  misses it (invariance of domain). A full page next to `p` would make an open segment of the
+  bottom polygon a petal, since a planar disk of `S` cannot lie in the line where `S` meets the
+  level near a point of the page (`false_of_subset_segment`); so walking along the cycle every
+  page is missed and every segment lies in the cap through `p`
+  (`IsRimStack.stackLevel_subset_levelCap`). So the rim-cap case follows from the rim-disk case
+  (`RimDiskFillingZero`, `rimCapFillingZero_of_rimDiskFilling`), and Alexander's theorem from it
+  on the relaxed line (`AlexanderSaddleRimDiskReduction`,
+  `ballFilling_three_of_saddleRimDiskReduction`).
+* `FCT.Alexander.PetalTouch`: **petal-free relaxed pieces whose caps touch at the vertex**. The
+  tube argument only needs the caps as a closed set at the cap heights
+  (`IsLevelFamily.exists_good_above_of_isClosed`), and an end polygon of a capped stack missing `p`
+  lies in a single relaxed cap (`exists_isPLBallFilling_of_cappedStack_of_petal`). So the pieces
+  reaching off the component of `p` bound balls
+  (`exists_isPLBallFilling_of_notMem_vertexComponent_petal`), the tube dichotomy holds for relaxed
+  caps (`exists_isPLBallFilling_or_isRimStack_petal_zero`), and a vanishing petal count means no
+  petal at all (`petals_eq_empty_of_petalCap`). The touching pieces (`PetalThinTouchFreeAt`)
+  follow from the touching rim case (`RimTouchFillingZero`: a rim stack and two caps meeting
+  exactly in `p`, which lies on the rim of both; `exists_petalThinTouchFreeAt_of_rimTouchFilling`),
+  and Alexander's theorem from the rim-cap case, the touching rim case and the blocked pieces
+  (`AlexanderSaddleRimTouchReduction`, `ballFilling_three_of_saddleRimTouchReduction`). Tests:
+  `FCT.Alexander.PetalTouchTests`.
+* `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
+  model). At a level containing exactly one vertex `p` of a finite complex with locally planar
+  space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
+  polygons through `p` any two of which meet exactly in `p`
+  (`IsLocallyPlanar.exists_vertex_slice_polygons`, `exists_vertex_slice_polygons_of_homeomorph`);
+  twice the number of petals is the number of slice points other than `p` on triangles at `p`.
+  The petals are found by graph theory on the slice graph with `p` deleted
+  (`deleteGraph`, `ncard_adj_inter_supp_eq_two`, `attachGraph`, `isCycles_attachGraph`,
+  `exists_isSimplePolygon_of_isCycles`), not from a link order. Test (StackTests.lean): the
+  level through a local maximum has no petals.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
