@@ -52,10 +52,10 @@ contractions of FCT/Realization/HomCrsDegFaith.lean these spaces are homotopy eq
   (FCT/Realization/LCTotals.lean, `MeshTower.hasLCTotals_of_allRegEndsMono`).
 * Mixed `n`-meshes: the hom spaces of all maps and of regular maps are not homotopy equivalent to
   discrete sets of truss maps, since `ETrs` on them is not locally constant (counterexamples in
-  FCT/Realization/HomRigidMixed.lean; it is only continuous into the specialization topology,
-  Prop 4.80). HomRigidMixed.lean packages the rigid classes instead: singular maps with regular
-  open ends, regular maps with singular closed ends, and balanced maps (mesh degeneracies of mixed
-  meshes are packaged in DegMshGen.lean). Weak
+  FCT/Realization/HomRigidMixed.lean, formalized in FCT/Realization/HomRigidCex.lean; it is only
+  continuous into the specialization topology, Prop 4.80). HomRigidMixed.lean packages the rigid
+  classes instead: singular maps with regular open ends, regular maps with singular closed ends,
+  and balanced maps (mesh degeneracies of mixed meshes are packaged in DegMshGen.lean). Weak
   faithfulness on mesh coarsenings of mixed meshes is in FCT/Realization/HomCrsMixed.lean: out of
   any mesh bundle tower, over a homeomorphism of bases, a map bijective on fibres is a
   homeomorphism (`MeshTower.Hom.isCoarsening_of_isFibBij_bundle`).

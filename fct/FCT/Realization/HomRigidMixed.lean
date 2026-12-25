@@ -24,6 +24,12 @@ all maps, this fails, whatever the local compactness of the stage totals:
 * **Singular maps of mixed 1-meshes.** On the same `[0, 1)`, the maps `y ↦ t * y`, `t ∈ [0, 1)`, are
   singular. At `t = 0` the open stratum `(0, 1)` goes to `{0}`, for `t > 0` it goes to `(0, 1)`.
 
+These three are formalized in `FCT/Realization/HomRigidCex.lean`:
+**`FCT.Mesh.Tests.RigidCex.not_isLocallyConstant_etrsSp_closedI`**,
+**`FCT.Mesh.Tests.RigidCex.not_isLocallyConstant_etrsReg_halfI`** and
+**`FCT.Mesh.Tests.RigidCex.not_isLocallyConstant_etrsSing_halfI`** (there the mixed paths run over
+`t ∈ [0, 1/2]`, and each compares the two ends of a path).
+
 All three are 1-meshes, which have locally compact totals (`NMesh.hasLCTotals_one`): the failure is
 not about `HasLCTotals`. It happens at the **frame ends** of the fibres, which the frame-neighbour
 argument of DD Lemma 2.223 cannot pin. The exact condition is therefore an endpoint condition:
