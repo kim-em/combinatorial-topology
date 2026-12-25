@@ -23,6 +23,7 @@ public import FCT.Alexander.CompressionSide
 public import FCT.Alexander.HeightInduction
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.Supply
+public import FCT.Alexander.PetalCount
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1347,6 +1348,33 @@ example (h : AlexanderThinPieceCase) : ∃ U V : Set (Fin 3 → ℝ), IsOpen U �
     IsConnected U ∧ Bornology.IsBounded U ∧ Disjoint U V ∧ U ∪ V = (diskBoundary 3)ᶜ ∧
     closure U = U ∪ diskBoundary 3 ∧ IsPLBallFilling 3 (diskBoundary 3) (closure U) :=
   plSchoenfliesChamber_of_thinPieceCase h ⟨PLHomeo.refl _⟩
+
+/-! ### Session 20a: the petal count and the petal induction -/
+
+/-- **The petal count does not depend on the triangulation**: at a vertex `p` alone at its level,
+the petal count of a triangulated PL sphere is the number of petals of the S1 slice, and twice it is
+the number of crossing points of the opposite edges of the triangles at `p`. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (R : PLHomeo K.space (diskBoundary 3)) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {p : Fin 3 → ℝ}
+    (hpK : p ∈ K.vertices) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ ℓ p) :
+    2 * petalCount K.space ∅ ℓ p = {y | y ∈ slicePoints K ℓ (ℓ p) ∧ y ≠ p ∧ ∃ t ∈ K.faces,
+      t.card = 3 ∧ p ∈ t ∧ y ∈ convexHull ℝ (t : Set (Fin 3 → ℝ))}.ncard := by
+  obtain ⟨L, P, hL, hP, hLd, hLP, hPP, hU, hcount⟩ :=
+    exists_vertex_slice_polygons_of_homeomorph hKf R.homeo ℓ hpK hoff
+  rw [petalCount_eq_card hL hP hLd hLP hPP hU, hcount]
+
+/-- A sphere missing the vertex has no petals there. -/
+example (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) (A : Set (Fin 3 → ℝ)) : petalCount (diskBoundary 3) A ℓ 0 = 0 :=
+  petalCount_eq_zero_of_notMem (isCompact_diskBoundary 3).isClosed A ℓ (by simp [diskBoundary])
+
+/-- **The cube boundary from the petal reduction**, through the petal induction and the thin-piece
+reduction. -/
+example (h : AlexanderPetalReduction) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_petalReduction h ⟨PLHomeo.refl _⟩
+
+/-- The thin-piece case follows from the petal reduction. -/
+example (h : AlexanderPetalReduction) : AlexanderThinPieceCase :=
+  alexanderThinPieceCase_of_petalReduction h
 
 end FCT.Geometry.AlexanderTests
 

@@ -54,6 +54,7 @@ public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.ThinPiece
 public import FCT.Alexander.Supply
+public import FCT.Alexander.PetalCount
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -367,6 +368,16 @@ So far:
   `PLSchoenflies3`) from `BallFilling 3`, and both statements conditional on exactly
   `AlexanderThinPieceCase` (`ballFilling_three_of_thinPieceCase`,
   `plSchoenfliesChamber_of_thinPieceCase`).
+* `FCT.Alexander.PetalCount`: **the petal count and the petal induction** (step S2, second part).
+  Counts at the level of the vertex `p` without a triangulation: the components of the slice off
+  `p` and off the caps at that level (`levelPieceCount`), and those accumulating at `p`
+  (`petalCount`); for the S1 slice data they are `L.card + P.card` and `P.card`
+  (`levelPieceCount_eq_card`, `petalCount_eq_card`). Under a petal compression the piece counts of
+  the two new spheres add up to one less (`exists_petal_compression_count`). In the thin piece
+  (`IsThinPieceInput`) this gives the petal step (`exists_thinPiece_petal_step`), and strong
+  induction reduces `AlexanderThinPieceAt` to the petal-free thin pieces and one step for thin
+  pieces with a cap at the level of `p` (`alexanderThinPieceAt_of_petalFree_of_levelCapStep`,
+  `AlexanderPetalReduction`, `ballFilling_three_of_petalReduction`).
 * `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
   model). At a level containing exactly one vertex `p` of a finite complex with locally planar
   space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
