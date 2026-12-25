@@ -3,6 +3,7 @@ module
 public import FCT.Coarsening.ClassifyMixed
 public import FCT.Coarsening.ClassifyRealize
 public import FCT.Mesh.MixedTests
+public import FCT.Realization.ConservativityMixed
 
 /-!
 # Thm 5.4 without monotone regular ends: the obstruction and a reduction
@@ -65,6 +66,15 @@ meshes with `n ≤ 3` to the two realization steps.
   **`NMesh.classify_iff_of_le_three_of_mixedRealization`**: Thm 5.4, both directions, all meshes,
   `n ≤ 3`, assuming `MixedRealization n`.  **`NMesh.classify_iff_of_le_two`**: both directions for
   all meshes with `n ≤ 2`, unconditionally.
+
+## The reduction to the interpolation step
+
+* **`NMesh.mixedRealization_of_weakInterp`**: `MixedRealization n` for every `n` from
+  `Interp.WeakInterp` (FCT/Realization/InterpWeak.lean), the interpolation of weak cut pairs over
+  bases that need not be open.  Via `etrsRealizes_of_weakInterp` and `crsRealizes_of_weakInterp`
+  (FCT/Realization/ConservativityMixed.lean); local compactness is no longer used.
+* **`NMesh.classify_iff_of_le_three_of_weakInterp`** (Thm 5.4 both ways, all meshes, `n ≤ 3`) and
+  **`NMesh.IsNormalizedOf.exists_framedHomeo_of_weakInterp`** (the converse, all `n`).
 -/
 
 @[expose] public section
@@ -383,6 +393,36 @@ theorem mixedRealization_of_le_two (hn : n ≤ 2) : MixedRealization n :=
   ⟨fun _ hΦ hB hL ↦ etrsRealizes_of_regEndsMono hB hL hΦ (Tower.regEndsMono_of_le_two _ hn),
     fun _ _ d hd he ↦ crsRealizes_of_regEndsMono d hd he (Tower.regEndsMono_of_le_two _ hn)⟩
 
+/-! ### The realization steps from the interpolation step -/
+
+/-- **Prop 4.83 for all meshes from the interpolation step** (DD arXiv:2112.14700): every `n`-mesh
+with singular limits realizes, given `Interp.WeakInterp` (`exists_iso_CMshGenAux_of_weakInterp`). -/
+theorem etrsRealizes_of_weakInterp (hW : Interp.WeakInterp.{0}) {M : NMesh n}
+    (hB : M.IsBundleTower) (hL : M.HasSingularLimits) (hΦ : M.HasEntrBundles) :
+    M.ETrsRealizes hΦ := by
+  obtain ⟨k, k', hk, hk', nk, -⟩ := exists_iso_CMshGenAux_of_weakInterp hW M hB hL hΦ
+    (ETrsGen M hΦ) ptI ptR ptR_ptI ptPCell (StratHomeo.refl pointStrat) (etrsSelfIso M hΦ)
+    (hasEntrBundles_CMshGenAux _ ptI ptR ptR_ptI ptPCell)
+  exact ⟨k, Hom.isCoarsening_of_eqv k k' hk hk', nk⟩
+
+/-- **Constr 4.125 for all endpoint-preserving coarsenings from the interpolation step** (DD
+arXiv:2112.14700), given `Interp.WeakInterp` (`CrsMshGenAuxW`). -/
+theorem crsRealizes_of_weakInterp (hW : Interp.WeakInterp.{0})
+    {T T' : Truss.Tower n (PartOrd.of (FPos pointStrat.{0, 0}))} (d : T.Hom T' OrderHom.id)
+    (hd : d.IsCoarsening) (he : d.IsEndPres) : CrsRealizes d :=
+  ⟨CrsMshGenAuxW hW d hd he ptR_ptI ptR_ptI (β := OrderHom.id) (fun _ ↦ rfl) (fun _ ↦ rfl)
+      (fun _ h ↦ h) ptPCell_crsCompat,
+    isCoarsening_CrsMshGenAuxW hW _ _ _ _ _ _ _ _ _,
+    isNatSq_etrsCrsMshGenAuxW hW d hd he ptR_ptI ptR_ptI (β := OrderHom.id) (fun _ ↦ rfl)
+      (fun _ ↦ rfl) (fun _ h ↦ h) ptPCell_crsCompat _ _⟩
+
+/-- **`MixedRealization` reduces to the interpolation step**: `Interp.WeakInterp` (interpolation of
+weak cut pairs over bases that need not be open) gives the realization steps in every dimension.
+Neither the monotone regular ends nor local compactness of the stages are needed for the rest. -/
+theorem mixedRealization_of_weakInterp (hW : Interp.WeakInterp.{0}) : MixedRealization n :=
+  ⟨fun _ hΦ hB hL ↦ etrsRealizes_of_weakInterp hW hB hL hΦ,
+    fun _ _ d hd he ↦ crsRealizes_of_weakInterp hW d hd he⟩
+
 variable {Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)} {I : Type*}
   {f : Z (Fin.last n) → I} [Fact (IsEntrAntisymm f)] {I' : Type*} {g : W (Fin.last n) → I'}
   [Fact (IsEntrAntisymm g)]
@@ -500,6 +540,31 @@ theorem classify_iff_of_le_three_of_mixedRealization (hn : n ≤ 3) (hP : MixedR
     obtain ⟨E, hE⟩ := IsNormalizedOf.exists_framedHomeo_of_mixedRealization hP hN₁ hN₂
       (fun M hB _ ↦ hasSingularLimits_of_le_three M hn hB) ψ I hI.isEP
     exact ⟨E, eq_iff_of_fpos E ψ hE⟩
+
+/-- **Thm 5.4 for all meshes with `n ≤ 3`, from the interpolation step** (DD arXiv:2112.14700,
+Thm 5.4, both directions, any end types, `n ≤ 3`): `classify_iff_of_le_three_of_mixedRealization`
+with `mixedRealization_of_weakInterp`.  The only remaining hypothesis is `Interp.WeakInterp`. -/
+theorem classify_iff_of_le_three_of_weakInterp (hn : n ≤ 3) (hW : Interp.WeakInterp.{0})
+    {N₁ : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos f)}
+    {N₂ : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos g)}
+    (hN₁ : IsNormalizedOf False Z f N₁) (hN₂ : IsNormalizedOf False W g N₂) :
+    (∃ E : FramedHomeo Z W, ∀ z z', f z = f z' ↔ g (E.e _ z) = g (E.e _ z')) ↔
+      ∃ (ψ : FPos f ≃o FPos g) (I : LSTower.Coarsening (N₁.mapLabel ψ.monotone.functor) N₂),
+        I.IsIso :=
+  classify_iff_of_le_three_of_mixedRealization hn (mixedRealization_of_weakInterp hW) hN₁ hN₂
+
+/-- **The converse of Thm 5.4 for all meshes and every `n`, from the interpolation step** (DD
+arXiv:2112.14700, Thm 5.4, from trusses to stratifications, any end types): with
+`Interp.WeakInterp` and singular limits of the refining meshes. -/
+theorem IsNormalizedOf.exists_framedHomeo_of_weakInterp (hW : Interp.WeakInterp.{0})
+    {o : Prop} {N₁ : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos f)}
+    {N₂ : LSTower (PartOrd.of (FPos pointStrat.{0, 0})) n (FPos g)}
+    (hN₁ : IsNormalizedOf o Z f N₁) (hN₂ : IsNormalizedOf o W g N₂)
+    (hL : ∀ M : NMesh n, M.IsBundleTower → (o → M.IsOpenTower) → M.HasSingularLimits)
+    (ψ : FPos f ≃o FPos g) (I : LSTower.Coarsening (N₁.mapLabel ψ.monotone.functor) N₂)
+    (hI : I.IsEP) : ∃ E : FramedHomeo Z W, ∀ z, FPos.of g (E.e _ z) = ψ (FPos.of f z) :=
+  IsNormalizedOf.exists_framedHomeo_of_mixedRealization (mixedRealization_of_weakInterp hW) hN₁
+    hN₂ hL ψ I hI
 
 /-- **Normalized stratified trusses classify flat framed stratifications in dimension at most
 two** (DD arXiv:2112.14700, Thm 5.4, both directions, any end types, `n ≤ 2`). -/
