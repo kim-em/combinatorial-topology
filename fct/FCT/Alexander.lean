@@ -141,6 +141,10 @@ public import FCT.Alexander.WalledSheetTests
 public import FCT.Alexander.WalledHoleRim
 public import FCT.Alexander.WalledSlabBase
 public import FCT.Alexander.WalledSlabBaseTests
+public import FCT.Alexander.WalledSheetFace
+public import FCT.Alexander.WalledSheetFaceTests
+public import FCT.Alexander.WalledSlabFlat
+public import FCT.Alexander.WalledSlabFlatTests
 public import FCT.Alexander.WalledOffLevel
 public import FCT.Alexander.WalledTrackedInduction
 public import FCT.Alexander.WalledTrackedEntry
@@ -875,26 +879,54 @@ So far:
   (`walledSlabBaseAt_of_mergeChain`, `walledSlabBaseAt_sheetWall`); the planar steps with the sheet
   wall (`PetalWalledPlanarStepsInAt`, `PetalWalledPlanarStepsInAt.petalWalledStepsInAt`). Tests for
   both files in `FCT.Alexander.WalledSlabBaseTests`.
+* `FCT.Alexander.WalledSheetFace`: **the sheet wall off the face levels**. The cut disk at the
+  face levels `ℓ p ± ρ` lies in the mixed caps of the entry piece
+  (`IsPetalThinInput.eventually_face_levelData_cover`,
+  `IsPetalThinInput.eventually_walledPiece_faceCaps`), so the wall shrinks to
+  `((S ∩ K₀.space) \ e⁻¹' ball (e p) ρ) ∪ (D₁ \ ℓ⁻¹' {ℓ p - ρ, ℓ p + ρ})`, which at the face
+  levels lies in `K₀.space` (`IsWalledPieceInput.sheetWallOff`, `sheetWallOff_inter_face_subset`,
+  `IsWalledPieceInput.inter_face_subset_space_union`). The entry with it
+  (`PetalWalledBlockedOffAt`, `petalNestFlatBoxAt_of_petalWalledBlockedOffAt`,
+  `AlexanderSaddleWalledOffReduction`, `ballFilling_three_of_saddleWalledOffReduction`), the steps
+  (`PetalWalledStepsOffAt`, `PetalWalledPlanarStepsOffAt`), and the step Props for a wall give
+  those for every smaller wall (`IsWalledPieceInput.mono_wall`,
+  `PetalWalledPlanarStepsInAt.petalWalledPlanarStepsOffAt`). Tests in
+  `FCT.Alexander.WalledSheetFaceTests`.
+* `FCT.Alexander.WalledSlabFlat`: **flat moves with complexes near the level only**. Rim stacks,
+  flat compressions and the walled flat move with the cover and the local planarity asked only on
+  the side of the level where the piece leaves the cap (`exists_rimStack_of_slab`,
+  `exists_flatCompression_of_slab`, `exists_walled_flatMove_of_slab`). Piece-independent one-sided
+  complexes near the levels (`WalledLevelComplexAt`) then serve every isolated cap of every piece
+  with box `univ` (`IsWalledLevelData.walledLexReduction_of_levelComplex`), giving the steps and
+  `WalledBlockedAt` without a complex covering whole pieces (`walledBlockedAt_of_levelComplex`);
+  transverse complexes of a locally planar set containing the wall give the one-sided and the slab
+  complexes (`WalledLevelTransverseAt`, `WalledSlabTransverseAt`,
+  `walledLevelComplexAt_of_transverse`, `walledSlabComplexAt_of_transverse`). The entry with them
+  (`PetalWalledLevelStepsOffAt`, `petalWalledBlockedOffAt_of_levelSteps`,
+  `PetalWalledTransverseStepsOffAt`, `petalNestFlatBoxAt_of_transverseSteps`,
+  `AlexanderSaddleWalledLevelReduction`, `AlexanderSaddleWalledTransverseReduction` and their
+  `ballFilling_three_of_…`). Tests in `FCT.Alexander.WalledSlabFlatTests`.
 * `FCT.Alexander.WalledOffLevel`: **caps off the levels stay pairwise disjoint**. The invariant
   `IsWalledOffLevelDisjoint` (two caps at a common height off `R` are disjoint) passes to
   subfamilies, new caps at the levels and merges at the levels; the caps at a height off `R` then
   form a merge chain (`isMergeChain_of_offLevel`); the flat moves and the hole merges keep it
   (`exists_walled_flatMove_offLevel`, `exists_walled_flatMove_of_side_offLevel`,
   `exists_walled_holeMerge_step_offLevel`, `exists_walled_holeMerge_step_of_meet_offLevel`).
-* `FCT.Alexander.WalledTrackedInduction`: **the walled induction keeping the invariant**. Reductions,
-  rerouting and the outer induction for pieces with the invariant (`WalledTrackedLexReduction`,
+* `FCT.Alexander.WalledTrackedInduction`: **the walled induction keeping the invariant**.
+  Reductions, rerouting and the outer induction for tracked pieces (`WalledTrackedLexReduction`,
   `exists_isPLBallFilling_of_innermost_regions_offLevel`, `WalledTrackedBlockedAt`,
-  `exists_isPLBallFilling_of_walledTracked`), the steps and planar cases asked only for such pieces
-  (`walledTrackedBlockedAt_of_innermost_steps`, `walledTrackedBlockedAt_of_planar`); the case choice at a
-  level whose caps form a merge chain (`IsWalledPieceInput.exists_isolated_or_merge_of_isMergeChain`,
-  `WalledNoCurveHoleTrackedAt`); the base pieces need merge chains only at the levels
-  (`walledSlabBaseTrackedAt_of_mergeChain`, `walledSlabBaseTrackedAt_sheetWall`).
-* `FCT.Alexander.WalledTrackedEntry`: **the entry piece has the invariant**
+  `exists_isPLBallFilling_of_walledTracked`), the steps and planar cases asked only for such
+  pieces (`walledTrackedBlockedAt_of_innermost_steps`, `walledTrackedBlockedAt_of_planar`); the
+  case choice at a level whose caps form a merge chain
+  (`IsWalledPieceInput.exists_isolated_or_merge_of_isMergeChain`, `WalledNoCurveHoleTrackedAt`);
+  the base pieces need merge chains only at the levels (`walledSlabBaseTrackedAt_of_mergeChain`,
+  `walledSlabBaseTrackedAt_sheetWall`).
+* `FCT.Alexander.WalledTrackedEntry`: **the entry piece is tracked**
   (`IsPetalThinInput.eventually_walledPiece_offLevel`: its caps are pairwise disjoint except mixed
-  caps of one face, meeting at `ℓ p ± ρ`), so the planar steps are needed only for pieces with it
+  caps of one face, meeting at `ℓ p ± ρ`), so the planar steps are needed only for tracked pieces
   (`PetalWalledPlanarStepsTrackedAt`, `petalNestFlatBoxAt_of_petalWalledPlanarStepsTrackedAt`,
-  `AlexanderSaddleWalledTrackedReduction`, `ballFilling_three_of_saddleWalledTrackedReduction`). Tests for
-  the three files in `FCT.Alexander.WalledTrackedTests`.
+  `AlexanderSaddleWalledTrackedReduction`, `ballFilling_three_of_saddleWalledTrackedReduction`).
+  Tests for the three files in `FCT.Alexander.WalledTrackedTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
