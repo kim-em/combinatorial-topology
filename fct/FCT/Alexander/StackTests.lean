@@ -4,6 +4,9 @@ public import FCT.Alexander.Stack
 public import FCT.Alexander.Slice
 public import FCT.Alexander.SlabStack
 public import FCT.Alexander.VertexCone
+public import FCT.Alexander.VertexSlice
+public import FCT.Alexander.VertexSliceLocal
+public import FCT.Alexander.PetalCompression
 
 /-!
 # Tests for the stack lemma
@@ -21,6 +24,15 @@ first coordinate as height), capped by planar fillings of its end slices, bounds
 Through `FCT.Alexander.VertexCone`, the top cap of every triangulated PL sphere is a cone: if only
 one vertex lies above a level, the part above the level, capped by a planar disk, bounds the cone
 over the disk.
+
+Through `FCT.Alexander.VertexSlice`, the level through a local maximum of a triangulated PL sphere
+has no petals: it is the vertex together with disjoint simple polygons missing it.
+
+Through `FCT.Alexander.VertexSliceLocal` and `FCT.Alexander.PetalCompression` (session 18a): the
+vertex slice in its base-case form applies to every triangulated PL sphere and any slab around a
+vertex level (with a subcomplex agreeing with the sphere on the slab), and a triangulated PL sphere
+with a mixed triangle at a vertex compresses along an innermost disk at the vertex level, and
+bounds a ball as soon as both pieces do.
 -/
 
 @[expose] public section
@@ -145,5 +157,125 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
   refine ⟨D, hD, ?_⟩
   rw [hcap]
   exact hB
+
+/-! ### The slice through a local maximum has no petals -/
+
+section VertexSliceTests
+
+/-- At a level through exactly one vertex `p`, all of whose neighbours lie below it, the slice of a
+triangulated PL sphere is `p` together with disjoint simple polygons missing `p`: the triangles
+at `p` meet the level only in `p`, so there are no petals. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (h : K.space ≃ₜ diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {p : Fin 3 → ℝ}
+    (hpK : p ∈ K.vertices) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ ℓ p)
+    (hmax : ∀ t ∈ K.faces, p ∈ t → ∀ v ∈ t, v ≠ p → ℓ v < ℓ p) :
+    ∃ L : Finset (List (Fin 3 → ℝ)), (∀ l ∈ L, IsSimplePolygon l ∧ p ∉ polygonSet l) ∧
+      (L : Set (List (Fin 3 → ℝ))).PairwiseDisjoint polygonSet ∧
+      insert p (⋃ l ∈ L, polygonSet l) = K.space ∩ {x | ℓ x = ℓ p} := by
+  classical
+  obtain ⟨L, P, hL, -, hLd, -, -, hU, hcount⟩ :=
+    exists_vertex_slice_polygons_of_homeomorph hKf h ℓ hpK hoff
+  -- no slice point other than `p` lies on a triangle at `p`
+  have hempty : {y | y ∈ slicePoints K ℓ (ℓ p) ∧ y ≠ p ∧ ∃ t ∈ K.faces, t.card = 3 ∧ p ∈ t ∧
+      y ∈ convexHull ℝ (t : Set (Fin 3 → ℝ))} = ∅ := by
+    ext y
+    simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
+    rintro hy hyp ⟨t, ht, ht3, hpt, hyt⟩
+    obtain ⟨u, w, hpu, hpw, htuw⟩ : ∃ u w, p ≠ u ∧ p ≠ w ∧ t = {p, u, w} := by
+      obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.1 ht3
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hpt
+      rcases hpt with rfl | rfl | rfl
+      · exact ⟨b, c, hab, hac, rfl⟩
+      · exact ⟨a, c, hab.symm, hbc, by ext; simp; tauto⟩
+      · exact ⟨a, b, hac.symm, hbc.symm, by ext; simp; tauto⟩
+    subst htuw
+    have hu := hmax _ ht hpt u (by simp) (Ne.symm hpu)
+    have hw := hmax _ ht hpt w (by simp) (Ne.symm hpw)
+    have hsub := slice_triangle_vertex_same_side (ℓ := ℓ) (r := ℓ p) (u := u) (w := w) rfl
+      (mul_pos_of_neg_of_neg (by linarith) (by linarith))
+    have hyt' : y ∈ convexHull ℝ ({p, u, w} : Set (Fin 3 → ℝ)) := by simpa using hyt
+    exact hyp (mem_singleton_iff.1 (hsub ⟨hyt', hy.1⟩))
+  rw [hempty, Set.ncard_empty, mul_eq_zero, Finset.card_eq_zero] at hcount
+  rcases hcount with h0 | rfl
+  · exact absurd h0 (by norm_num)
+  refine ⟨L, hL, hLd, ?_⟩
+  rw [← hU]
+  simp
+
+end VertexSliceTests
+
+section VertexSliceLocalTests
+
+/-- The base-case form of the vertex slice, for a triangulated PL sphere and any slab around the
+level of a vertex. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (R : PLHomeo K.space (diskBoundary 3)) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {p : Fin 3 → ℝ}
+    (hpK : p ∈ K.vertices) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ ℓ p) {c d : ℝ}
+    (hcp : c < ℓ p) (hpd : ℓ p < d) :
+    ∃ K' : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ), K'.faces ⊆ K.faces ∧
+      K.space ∩ {x | c < ℓ x ∧ ℓ x < d} = K'.space ∩ {x | c < ℓ x ∧ ℓ x < d} ∧
+      ∃ L P : Finset (List (Fin 3 → ℝ)), (∀ l ∈ P, IsSimplePolygon l ∧ p ∈ polygonSet l) ∧
+        insert p ((⋃ l ∈ L, polygonSet l) ∪ ⋃ l ∈ P, polygonSet l) =
+          K.space ∩ {x | ℓ x = ℓ p} := by
+  obtain ⟨K', hK', -, -, hslab, L, P, -, hP, -, -, -, hU, -⟩ :=
+    exists_vertex_slice_polygons_of_baseCase hKf ⟨R⟩ ℓ ∅ (by simp) ⟨R⟩ subset_union_left hpK
+      (K.subset_space hpK (Finset.mem_coe.2 (Finset.mem_singleton_self p))) hcp hpd hoff
+  exact ⟨K', hK', hslab, L, P, hP, hU⟩
+
+/-- **A mixed triangle at a vertex gives a petal compression.** If a triangle of a triangulated PL
+sphere at the vertex `p` has its other vertices on opposite sides of the level of `p`, the sphere
+compresses along an innermost disk of that level, and bounds a ball as soon as both compressed
+spheres do. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (R : PLHomeo K.space (diskBoundary 3)) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p u w : Fin 3 → ℝ} (hpK : p ∈ K.vertices) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ ℓ p)
+    (ht : ({p, u, w} : Finset (Fin 3 → ℝ)) ∈ K.faces) (hu : ℓ u < ℓ p) (hw : ℓ p < ℓ w) :
+    ∃ (E : Set (Fin 3 → ℝ)) (Ψ : PLHomeo E (closedDisk 2)) (D₁ D₂ : Set (Fin 3 → ℝ))
+      (d₁ : PLHomeo D₁ (closedDisk 2)) (d₂ : PLHomeo D₂ (closedDisk 2)),
+      IsCompression ℓ (ℓ p) K.space E D₁ D₂ Ψ d₁ d₂ ∧
+        ((∃ B₁, IsPLBallFilling 3 (D₁ ∪ E) B₁) → (∃ B₂, IsPLBallFilling 3 (D₂ ∪ E) B₂) →
+          ∃ B, IsPLBallFilling 3 K.space B) := by
+  classical
+  obtain ⟨L, P, hL, hP, hLd, hLP, hPP, hU, hcount⟩ :=
+    exists_vertex_slice_polygons_of_homeomorph hKf R.homeo ℓ hpK hoff
+  -- the crossing point of the opposite edge is a slice point on a triangle at `p`
+  have hpu : p ≠ u := fun h => by rw [h] at hu; exact lt_irrefl _ hu
+  have hpw : p ≠ w := fun h => by rw [h] at hw; exact lt_irrefl _ hw
+  have huw : u ≠ w := fun h => by rw [h] at hu; linarith
+  have he : ({u, w} : Finset (Fin 3 → ℝ)) ∈ K.faces := by
+    refine K.down_closed ht ?_ (by simp)
+    intro x
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    tauto
+  have hmix : (ℓ u - ℓ p) * (ℓ w - ℓ p) < 0 := mul_neg_of_neg_of_pos (by linarith) (by linarith)
+  set y := crossPoint ℓ (ℓ p) u w
+  have hyseg : y ∈ segment ℝ u w := crossPoint_mem_segment hmix
+  have hyr : ℓ y = ℓ p := apply_crossPoint (by linarith)
+  have hye : y ∈ convexHull ℝ ((({u, w} : Finset (Fin 3 → ℝ))) : Set (Fin 3 → ℝ)) := by
+    rw [Finset.coe_pair, convexHull_pair]; exact hyseg
+  have hyp : y ≠ p := fun h => notMem_convexHull_of_notMem hpK he (by simp [hpu, hpw]) (h ▸ hye)
+  have hyP : y ∈ slicePoints K ℓ (ℓ p) := ⟨hyr, _, he, Finset.card_pair huw, hye⟩
+  have hsub : ({u, w} : Finset (Fin 3 → ℝ)) ⊆ {p, u, w} := by
+    intro x
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    tauto
+  have hyt : y ∈ convexHull ℝ ((({p, u, w} : Finset (Fin 3 → ℝ))) : Set (Fin 3 → ℝ)) :=
+    convexHull_mono (Finset.coe_subset.2 hsub) hye
+  have hne : P.Nonempty := by
+    have hfin : {y | y ∈ slicePoints K ℓ (ℓ p) ∧ y ≠ p ∧ ∃ t ∈ K.faces, t.card = 3 ∧ p ∈ t ∧
+        y ∈ convexHull ℝ (t : Set (Fin 3 → ℝ))}.Finite :=
+      (finite_slicePoints_of_vertex hpK rfl hoff hKf).subset fun z hz => hz.1
+    rw [← Finset.ne_empty_iff_nonempty]
+    rintro rfl
+    rw [Finset.card_empty, mul_zero, eq_comm, Set.ncard_eq_zero hfin] at hcount
+    have : y ∈ (∅ : Set (Fin 3 → ℝ)) := hcount ▸ ⟨hyP, hyp, _, ht,
+      Finset.card_eq_three.2 ⟨p, u, w, hpu, hpw, huw, rfl⟩, by simp, hyt⟩
+    exact this
+  obtain ⟨E, Ψ, D₁, D₂, d₁, d₂, hc, -, -, -, hB⟩ := exists_petal_compression R hℓ rfl hL hP hLd
+    hLP hPP hU hne (K.subset_space ht (by simp : u ∈ (({p, u, w} : Finset (Fin 3 → ℝ)) : Set _)))
+    (ne_of_lt hu)
+  exact ⟨E, Ψ, D₁, D₂, d₁, d₂, hc, hB⟩
+
+end VertexSliceLocalTests
 
 end FCT.Geometry.AlexanderStackTests
