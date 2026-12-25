@@ -145,6 +145,10 @@ public import FCT.Alexander.WalledSheetFace
 public import FCT.Alexander.WalledSheetFaceTests
 public import FCT.Alexander.WalledSlabFlat
 public import FCT.Alexander.WalledSlabFlatTests
+public import FCT.Alexander.StripComplex
+public import FCT.Alexander.SheetSelect
+public import FCT.Alexander.WalledLevelCover
+public import FCT.Alexander.WalledLevelCoverTests
 public import FCT.Alexander.WalledOffLevel
 public import FCT.Alexander.WalledTrackedInduction
 public import FCT.Alexander.WalledTrackedEntry
@@ -908,6 +912,25 @@ So far:
   `PetalWalledTransverseStepsOffAt`, `petalNestFlatBoxAt_of_transverseSteps`,
   `AlexanderSaddleWalledLevelReduction`, `AlexanderSaddleWalledTransverseReduction` and their
   `ballFilling_three_of_…`). Tests in `FCT.Alexander.WalledSlabFlatTests`.
+* `FCT.Alexander.StripComplex`: **strip complexes**. Trapezoids crossing a slab with two corners on
+  each of its levels (`IsSlabStrip`), pairwise meeting in the hull of common corners without an
+  opposite pair, triangulated by their diagonals form one finite complex whose space is their
+  union and whose vertices are their corners (`exists_simplicialComplex_of_slabStrips`,
+  `exists_simplicialComplex_of_slabStrips_band`: no vertex in a band inside the slab).
+* `FCT.Alexander.SheetSelect`: **sheet selection**. A closed locally planar set lying, on an open
+  convex set, in a finite complex of dimension at most two is there the space of the complex of
+  the triangles whose open part it meets (`exists_simplicialComplex_space_inter_eq`; a locally
+  planar set lies near no point in a line, `IsLocallyPlanarAt.false_of_subset_line`).
+* `FCT.Alexander.WalledLevelCover`: **transverse complexes from covering ones** (`WalledLevelCoverAt`,
+  `WalledSlabCoverAt`, `walledLevelTransverseAt_of_cover`, `walledSlabTransverseAt_of_cover`,
+  `exists_cover_of_slabStrips`); the outer sides of the face levels are covered by `K₀`
+  (`IsPetalThinInput.levelCover_above_face`, `IsPetalThinInput.levelCover_below_face`), so the entry
+  needs covers of the four sides towards `ℓ p` only (`WalledLevelInnerCoverAt`,
+  `IsPetalThinInput.walledLevelTransverseAt_of_innerCover`, `PetalWalledCoverStepsOffAt`,
+  `PetalWalledCoverStepsOffAt.petalWalledTransverseStepsOffAt`,
+  `AlexanderSaddleWalledCoverReduction`, `ballFilling_three_of_saddleWalledCoverReduction`,
+  `walledSlabBaseAt_sheetWallOff_of_cover`). Tests for the three files in
+  `FCT.Alexander.WalledLevelCoverTests`.
 * `FCT.Alexander.WalledOffLevel`: **caps off the levels stay pairwise disjoint**. The invariant
   `IsWalledOffLevelDisjoint` (two caps at a common height off `R` are disjoint) passes to
   subfamilies, new caps at the levels and merges at the levels; the caps at a height off `R` then
