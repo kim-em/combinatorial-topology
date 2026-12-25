@@ -4,6 +4,7 @@ public import FCT.Alexander.Stack
 public import FCT.Alexander.Slice
 public import FCT.Alexander.SlabStack
 public import FCT.Alexander.VertexCone
+public import FCT.Alexander.VertexSlice
 
 /-!
 # Tests for the stack lemma
@@ -21,6 +22,9 @@ first coordinate as height), capped by planar fillings of its end slices, bounds
 Through `FCT.Alexander.VertexCone`, the top cap of every triangulated PL sphere is a cone: if only
 one vertex lies above a level, the part above the level, capped by a planar disk, bounds the cone
 over the disk.
+
+Through `FCT.Alexander.VertexSlice`, the level through a local maximum of a triangulated PL sphere
+has no petals: it is the vertex together with disjoint simple polygons missing it.
 -/
 
 @[expose] public section
@@ -145,5 +149,51 @@ example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Fini
   refine ⟨D, hD, ?_⟩
   rw [hcap]
   exact hB
+
+/-! ### The slice through a local maximum has no petals -/
+
+section VertexSliceTests
+
+/-- At a level through exactly one vertex `p`, all of whose neighbours lie below it, the slice of a
+triangulated PL sphere is `p` together with disjoint simple polygons missing `p`: the triangles
+at `p` meet the level only in `p`, so there are no petals. -/
+example {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (h : K.space ≃ₜ diskBoundary 3) (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) {p : Fin 3 → ℝ}
+    (hpK : p ∈ K.vertices) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ ℓ p)
+    (hmax : ∀ t ∈ K.faces, p ∈ t → ∀ v ∈ t, v ≠ p → ℓ v < ℓ p) :
+    ∃ L : Finset (List (Fin 3 → ℝ)), (∀ l ∈ L, IsSimplePolygon l ∧ p ∉ polygonSet l) ∧
+      (L : Set (List (Fin 3 → ℝ))).PairwiseDisjoint polygonSet ∧
+      insert p (⋃ l ∈ L, polygonSet l) = K.space ∩ {x | ℓ x = ℓ p} := by
+  classical
+  obtain ⟨L, P, hL, -, hLd, -, -, hU, hcount⟩ :=
+    exists_vertex_slice_polygons_of_homeomorph hKf h ℓ hpK hoff
+  -- no slice point other than `p` lies on a triangle at `p`
+  have hempty : {y | y ∈ slicePoints K ℓ (ℓ p) ∧ y ≠ p ∧ ∃ t ∈ K.faces, t.card = 3 ∧ p ∈ t ∧
+      y ∈ convexHull ℝ (t : Set (Fin 3 → ℝ))} = ∅ := by
+    ext y
+    simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
+    rintro hy hyp ⟨t, ht, ht3, hpt, hyt⟩
+    obtain ⟨u, w, hpu, hpw, htuw⟩ : ∃ u w, p ≠ u ∧ p ≠ w ∧ t = {p, u, w} := by
+      obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.1 ht3
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hpt
+      rcases hpt with rfl | rfl | rfl
+      · exact ⟨b, c, hab, hac, rfl⟩
+      · exact ⟨a, c, hab.symm, hbc, by ext; simp; tauto⟩
+      · exact ⟨a, b, hac.symm, hbc.symm, by ext; simp; tauto⟩
+    subst htuw
+    have hu := hmax _ ht hpt u (by simp) (Ne.symm hpu)
+    have hw := hmax _ ht hpt w (by simp) (Ne.symm hpw)
+    have hsub := slice_triangle_vertex_same_side (ℓ := ℓ) (r := ℓ p) (u := u) (w := w) rfl
+      (mul_pos_of_neg_of_neg (by linarith) (by linarith))
+    have hyt' : y ∈ convexHull ℝ ({p, u, w} : Set (Fin 3 → ℝ)) := by simpa using hyt
+    exact hyp (mem_singleton_iff.1 (hsub ⟨hyt', hy.1⟩))
+  rw [hempty, Set.ncard_empty, mul_eq_zero, Finset.card_eq_zero] at hcount
+  rcases hcount with h0 | rfl
+  · exact absurd h0 (by norm_num)
+  refine ⟨L, hL, hLd, ?_⟩
+  rw [← hU]
+  simp
+
+end VertexSliceTests
 
 end FCT.Geometry.AlexanderStackTests
