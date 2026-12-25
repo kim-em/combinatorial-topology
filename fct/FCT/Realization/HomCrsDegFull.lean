@@ -47,13 +47,18 @@ contractions of FCT/Realization/HomCrsDegFaith.lean these spaces are homotopy eq
 * The local compactness of the stage totals is an added hypothesis in the mixed case. It is what
   makes a continuous family of maps jointly continuous; open towers over locally compact bases have
   it, but mixed towers need not (FCT/Realization/NotLocallyCompact.lean: a mixed 2-mesh whose top
-  total space is not locally compact).
-* Mixed `n`-meshes: the hom spaces of all maps and of regular maps are not packaged as homotopy
-  equivalent to discrete sets, since `ETrs` on all maps is only continuous into the specialization
-  topology (Prop 4.80), and local constancy on regular or singular maps is proved for open or closed
-  sources only (mesh degeneracies of mixed meshes are packaged in DegMshGen.lean). Weak
-  faithfulness on mesh coarsenings of mixed meshes is not formalized: a map bijective on fibres is
-  shown to be a homeomorphism only out of closed (compact) or open towers.
+  total space is not locally compact). It holds when every stage of the source, the top
+  included, has monotone open ends, in particular for all 1-meshes
+  (FCT/Realization/LCTotals.lean, `MeshTower.hasLCTotals_of_allRegEndsMono`).
+* Mixed `n`-meshes: the hom spaces of all maps and of regular maps are not homotopy equivalent to
+  discrete sets of truss maps, since `ETrs` on them is not locally constant (counterexamples in
+  FCT/Realization/HomRigidMixed.lean; it is only continuous into the specialization topology,
+  Prop 4.80). HomRigidMixed.lean packages the rigid classes instead: singular maps with regular
+  open ends, regular maps with singular closed ends, and balanced maps (mesh degeneracies of mixed
+  meshes are packaged in DegMshGen.lean). Weak
+  faithfulness on mesh coarsenings of mixed meshes is in FCT/Realization/HomCrsMixed.lean: out of
+  any mesh bundle tower, over a homeomorphism of bases, a map bijective on fibres is a
+  homeomorphism (`MeshTower.Hom.isCoarsening_of_isFibBij_bundle`).
 * Fullness on degeneracies of open and mixed meshes is in FCT/Realization/DegMshGen.lean. Out of
   open fibres
   a map whose entrance path truss map is surjective on fibres need not be surjective on fibres
