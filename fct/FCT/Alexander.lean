@@ -88,26 +88,6 @@ public import FCT.Alexander.Crosscut
 public import FCT.Alexander.CrosscutTests
 public import FCT.Alexander.WalledLevel
 public import FCT.Alexander.WalledLevelTests
-public import FCT.Alexander.WalledRimStack
-public import FCT.Alexander.WalledFlatMove
-public import FCT.Alexander.WalledTube
-public import FCT.Alexander.WalledTubeTests
-public import FCT.Alexander.WalledSideMove
-public import FCT.Alexander.WalledSideMoveTests
-public import FCT.Alexander.CapMerge
-public import FCT.Alexander.WalledReroute
-public import FCT.Alexander.CapMergeTests
-public import FCT.Alexander.WalledMergeChain
-public import FCT.Alexander.WalledMergeChainTests
-public import FCT.Alexander.WalledLocalize
-public import FCT.Alexander.WalledHole
-public import FCT.Alexander.WalledBlocked
-public import FCT.Alexander.WalledHoleTests
-public import FCT.Alexander.WalledHoleMerge
-public import FCT.Alexander.WalledHoleMergeTests
-public import FCT.Alexander.WalledCapSide
-public import FCT.Alexander.WalledChainLevels
-public import FCT.Alexander.WalledCapSideTests
 public import FCT.Alexander.WalledSlice
 public import FCT.Alexander.WalledSliceTests
 public import FCT.Alexander.FaceCrosscut
@@ -136,6 +116,28 @@ public import FCT.Alexander.NecklacePairing
 public import FCT.Alexander.NecklacePairingTests
 public import FCT.Alexander.WalledEntryPiece
 public import FCT.Alexander.WalledEntryPieceTests
+public import FCT.Alexander.WalledRimStack
+public import FCT.Alexander.WalledFlatMove
+public import FCT.Alexander.WalledTube
+public import FCT.Alexander.WalledTubeTests
+public import FCT.Alexander.WalledSideMove
+public import FCT.Alexander.WalledSideMoveTests
+public import FCT.Alexander.CapMerge
+public import FCT.Alexander.WalledReroute
+public import FCT.Alexander.CapMergeTests
+public import FCT.Alexander.WalledMergeChain
+public import FCT.Alexander.WalledMergeChainTests
+public import FCT.Alexander.WalledLocalize
+public import FCT.Alexander.WalledHole
+public import FCT.Alexander.WalledBlocked
+public import FCT.Alexander.WalledHoleTests
+public import FCT.Alexander.WalledHoleMerge
+public import FCT.Alexander.WalledHoleMergeTests
+public import FCT.Alexander.WalledCapSide
+public import FCT.Alexander.WalledChainLevels
+public import FCT.Alexander.WalledCapSideTests
+public import FCT.Alexander.WalledSheet
+public import FCT.Alexander.WalledSheetTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -654,95 +656,6 @@ So far:
   `S` and the trace of the wall (`excised_inter_level`) and the slice circles are walled level
   data there (`isWalledLevelData_excised_level`); level data combine
   (`IsWalledLevelData.union`). Tests in `FCT.Alexander.WalledLevelTests`.
-* `FCT.Alexander.WalledRimStack`: **rim stacks and flat compressions for complexes that are
-  surfaces only near the level** (step 3b of the walled design). The tube argument with a local
-  inclusion, the edge condition from local planarity at a level
-  (`isSurfaceEdgeAt_of_isLocallyPlanarAt`), the faces missing a set (`awaySetComplex`,
-  `IsCrossCycle.awaySetComplex`); `exists_rimStack_of_local` and
-  `exists_flatCompression_of_local` (vertices near the level at the level and off the cap, local
-  planarity just above the level).
-* `FCT.Alexander.WalledFlatMove`: **the flat move of a walled piece** (`exists_walled_flatMove`:
-  an isolated one-sided cap at a level of `R` moves to a nearby height off `H`, with walled level
-  data, fewer caps at the levels of `R`, and the ball of the piece from that of the new piece).
-* `FCT.Alexander.WalledTube`: **the vertex-free base case with closed ends**
-  (`exists_isPLBallFilling_of_closedSlab`: vertices allowed at the end levels off the caps, the
-  complex locally planar in the open slab). Tests for the three files in
-  `FCT.Alexander.WalledTubeTests`.
-* `FCT.Alexander.WalledSideMove`: **one-sided caps of walled pieces are isolated**
-  (`subset_of_side_of_level`, `IsWalledCapFamily.disjoint_of_side`,
-  `IsWalledLevelData.subset_of_side`): a cap left on one side touches no other cap and no curve of
-  its level, and curves inside it can be dropped (`IsWalledLevelData.filter_disjoint`). The walled
-  flat move without isolation hypotheses (`exists_walled_flatMove_of_side`), and walled base pieces
-  between two levels of `R` with disjoint caps
-  (`IsWalledPieceInput.exists_isPLBallFilling_of_closedSlab`).
-  Tests in `FCT.Alexander.WalledSideMoveTests`.
-* `FCT.Alexander.CapMerge`: **merging two planar disks along a common rim arc**
-  (`IsPLBallFilling.union_of_arc`: the union fills the two rims with the open arc removed; in a
-  level of `ℝ³`, `exists_merge_of_level`). Another cap of the level misses the open arc
-  (`notMem_of_merge`), so two caps of a walled family meeting in an arc merge
-  (`IsCapMerge.isWalledCapFamily`, `IsCapMerge.isWalledLevelData`, `IsWalledPieceInput.merge`,
-  `ncard_mergeCaps_lt`).
-* `FCT.Alexander.WalledReroute`: **rerouting a curve around hanging caps**. The free step with its
-  pieces (`exists_walled_free_step_filter`), iterated free compressions along disjoint free disks
-  (`exists_isPLBallFilling_of_free_curves`), rerouting level data (`IsWalledLevelData.reroute`)
-  and the rerouting step (`exists_isPLBallFilling_of_reroute`); from the regions of an innermost
-  disk (`exists_isPLBallFilling_of_innermost_regions`). Tests for both files in
-  `FCT.Alexander.CapMergeTests`.
-* `FCT.Alexander.WalledMergeChain`: **iterated cap merging and hole compressions**. Merge chains
-  (`IsMergeChain`) are merged until the caps are disjoint (`IsMergeChain.exists_pairwiseDisjoint`),
-  which gives the disk case of the inner base pieces
-  (`IsWalledPieceInput.exists_isPLBallFilling_of_closedSlab_of_mergeChain`, and with a complex
-  crossing the closed slab transversally, `IsWalledPieceInput.exists_isPLBallFilling_of_transverse`);
-  a cap meeting disjoint caps in one arc each gives a merge chain (`isMergeChain_insert`); a planar
-  disk meeting the caps only in its rim compresses a piece without curves
-  (`exists_walled_hole_step`). Tests in `FCT.Alexander.WalledMergeChainTests`.
-* `FCT.Alexander.WalledLocalize`: **localizing walled pieces without curves**. The sphere form of
-  Janiszewski's theorem (`PLHomeo.isPreconnected_sdiff_sUnion`: a PL 2-sphere minus finitely many
-  pairwise disjoint PL disks is preconnected; the complement of one disk is a disk,
-  `PLHomeo.exists_complement_disk`, whose chart carries the others into the open square,
-  `isPreconnected_ball_sdiff`), so a walled piece without curves lies on one side of each level of
-  `R` at which it stays connected off its caps
-  (`IsWalledLevelData.subset_or_subset_of_isPreconnected`,
-  `IsWalledLevelData.subset_or_subset_of_pairwiseDisjoint`) and, if this holds at every level,
-  between two consecutive levels of `R` or beyond all of them (`IsWalledLevelData.localize`).
-* `FCT.Alexander.WalledHole`: **the hole measure**. A compact polyhedral set minus a polyhedral
-  set is a finite union of open simplices (`exists_hasPreconnectedCover_sdiff`); in a hole
-  compression such a cover of the piece minus its caps at the levels of `R` splits into covers of
-  the two pieces by fewer sets (`exists_walled_hole_step_cover`; a PL sphere lies in no finite
-  union of levels, `PLHomeo.not_subset_biUnion_level`). The inner induction for pieces without
-  curves (`exists_isPLBallFilling_of_walled_noCurves`) from hole disks (`WalledHoleDisks`) and
-  the localized base pieces (`WalledSlabBaseAt`).
-* `FCT.Alexander.WalledBlocked`: **the inner induction of the blocked walled pieces**. Strong
-  induction on the caps at the levels of `R` among pieces with as many curves, with region data
-  of innermost curves, flat moves, merges (`ncard_levelsCaps_mergeCaps_lt`) or lexicographic
-  reductions as steps (`WalledCurveStepAt`): `walledBlockedAt_of_steps`,
-  `exists_isPLBallFilling_of_walled_steps`. Tests for the three files in
-  `FCT.Alexander.WalledHoleTests`.
-* `FCT.Alexander.WalledHoleMerge`: **hole compressions followed by merges**. `WalledHoleDisks` is
-  false in general (a cup with a pillar: the top of the pillar sits in the hole of the top
-  annulus), so the hole step comes with two caps in merge contact with the hole disk
-  (`IsMergeContact`, `WalledHoleMergeData`): compressing along the hole disk, with curves present,
-  and merging it with those caps drops the caps at the levels of `R` on both sides
-  (`exists_walled_holeMerge_step`, `WalledHoleMergeData.walledLexReduction`). This narrows the
-  fourth step of `WalledCurveStepAt` (`WalledCurveHoleStepAt`) and replaces `WalledHoleDisks` by
-  the entry's steps for pieces without curves (`WalledNoCurveStepAt`: flat move, merge or hole
-  merge data at a disconnecting level), with an induction on the caps at the levels of `R`
-  (`exists_isPLBallFilling_of_walled_noCurve_steps`, `walledBlockedAt_of_holeMerge_steps`,
-  `exists_isPLBallFilling_of_walled_holeMerge_steps`). Tests in
-  `FCT.Alexander.WalledHoleMergeTests`.
-* `FCT.Alexander.WalledCapSide`: **isolated caps are one-sided**
-  (`exists_side_of_inter_level_subset`, `IsWalledLevelData.exists_side_of_isolated`: a thin collar
-  of the rim of the complementary disk misses the level), so flat move data of an isolated cap need
-  only the entry's complex `K` (`walledFlatMoveData_of_isolated`). Caps meeting off a hole lie on
-  one side of the hole compression, which drops the contact of the hole with the second cap
-  (`exists_walled_holeMerge_step_of_meet`, `WalledHoleMeetData`); with point contacts the sides can
-  differ, so both forms are kept (`WalledHoleStepData`). The case analysis at an innermost disk
-  (`WalledInnermostCaseData.steps`, `WalledInnermostStepAt`, `WalledNoCurveCaseAt`) gives the steps,
-  and the inner induction runs with general reductions for pieces without curves
-  (`walledBlockedAt_of_lex_steps`, `walledBlockedAt_of_innermost_steps`).
-* `FCT.Alexander.WalledChainLevels`: **merge chains level by level** (`IsMergeChain.union`,
-  `isMergeChain_of_levels`, `isMergeChain_of_levels_insert`), for the inner base pieces. Tests for
-  both files in `FCT.Alexander.WalledCapSideTests`.
 * `FCT.Alexander.WalledSlice`: **slice circles of a relaxed thin piece off the level of its
   vertex**. The slice theorem in local form at a level without vertices
   (`exists_slice_polygons_of_inter_eq_of_off`); a relaxed thin piece agrees with a subcomplex of
@@ -837,6 +750,105 @@ So far:
   Alexander's theorem from the walled saddle reduction (`AlexanderSaddleWalledReduction`,
   `ballFilling_three_of_saddleWalledReduction`).
   Tests in `FCT.Alexander.WalledEntryPieceTests`.
+* `FCT.Alexander.WalledRimStack`: **rim stacks and flat compressions for complexes that are
+  surfaces only near the level** (step 3b of the walled design). The tube argument with a local
+  inclusion, the edge condition from local planarity at a level
+  (`isSurfaceEdgeAt_of_isLocallyPlanarAt`), the faces missing a set (`awaySetComplex`,
+  `IsCrossCycle.awaySetComplex`); `exists_rimStack_of_local` and
+  `exists_flatCompression_of_local` (vertices near the level at the level and off the cap, local
+  planarity just above the level).
+* `FCT.Alexander.WalledFlatMove`: **the flat move of a walled piece** (`exists_walled_flatMove`:
+  an isolated one-sided cap at a level of `R` moves to a nearby height off `H`, with walled level
+  data, fewer caps at the levels of `R`, and the ball of the piece from that of the new piece).
+* `FCT.Alexander.WalledTube`: **the vertex-free base case with closed ends**
+  (`exists_isPLBallFilling_of_closedSlab`: vertices allowed at the end levels off the caps, the
+  complex locally planar in the open slab). Tests for the three files in
+  `FCT.Alexander.WalledTubeTests`.
+* `FCT.Alexander.WalledSideMove`: **one-sided caps of walled pieces are isolated**
+  (`subset_of_side_of_level`, `IsWalledCapFamily.disjoint_of_side`,
+  `IsWalledLevelData.subset_of_side`): a cap left on one side touches no other cap and no curve of
+  its level, and curves inside it can be dropped (`IsWalledLevelData.filter_disjoint`). The walled
+  flat move without isolation hypotheses (`exists_walled_flatMove_of_side`), and walled base pieces
+  between two levels of `R` with disjoint caps
+  (`IsWalledPieceInput.exists_isPLBallFilling_of_closedSlab`).
+  Tests in `FCT.Alexander.WalledSideMoveTests`.
+* `FCT.Alexander.CapMerge`: **merging two planar disks along a common rim arc**
+  (`IsPLBallFilling.union_of_arc`: the union fills the two rims with the open arc removed; in a
+  level of `ℝ³`, `exists_merge_of_level`). Another cap of the level misses the open arc
+  (`notMem_of_merge`), so two caps of a walled family meeting in an arc merge
+  (`IsCapMerge.isWalledCapFamily`, `IsCapMerge.isWalledLevelData`, `IsWalledPieceInput.merge`,
+  `ncard_mergeCaps_lt`).
+* `FCT.Alexander.WalledReroute`: **rerouting a curve around hanging caps**. The free step with its
+  pieces (`exists_walled_free_step_filter`), iterated free compressions along disjoint free disks
+  (`exists_isPLBallFilling_of_free_curves`), rerouting level data (`IsWalledLevelData.reroute`)
+  and the rerouting step (`exists_isPLBallFilling_of_reroute`); from the regions of an innermost
+  disk (`exists_isPLBallFilling_of_innermost_regions`). Tests for both files in
+  `FCT.Alexander.CapMergeTests`.
+* `FCT.Alexander.WalledMergeChain`: **iterated cap merging and hole compressions**. Merge chains
+  (`IsMergeChain`) are merged until the caps are disjoint (`IsMergeChain.exists_pairwiseDisjoint`),
+  which gives the disk case of the inner base pieces
+  (`IsWalledPieceInput.exists_isPLBallFilling_of_closedSlab_of_mergeChain`, and with a complex
+  crossing the closed slab transversally, `IsWalledPieceInput.exists_isPLBallFilling_of_transverse`);
+  a cap meeting disjoint caps in one arc each gives a merge chain (`isMergeChain_insert`); a planar
+  disk meeting the caps only in its rim compresses a piece without curves
+  (`exists_walled_hole_step`). Tests in `FCT.Alexander.WalledMergeChainTests`.
+* `FCT.Alexander.WalledLocalize`: **localizing walled pieces without curves**. The sphere form of
+  Janiszewski's theorem (`PLHomeo.isPreconnected_sdiff_sUnion`: a PL 2-sphere minus finitely many
+  pairwise disjoint PL disks is preconnected; the complement of one disk is a disk,
+  `PLHomeo.exists_complement_disk`, whose chart carries the others into the open square,
+  `isPreconnected_ball_sdiff`), so a walled piece without curves lies on one side of each level of
+  `R` at which it stays connected off its caps
+  (`IsWalledLevelData.subset_or_subset_of_isPreconnected`,
+  `IsWalledLevelData.subset_or_subset_of_pairwiseDisjoint`) and, if this holds at every level,
+  between two consecutive levels of `R` or beyond all of them (`IsWalledLevelData.localize`).
+* `FCT.Alexander.WalledHole`: **the hole measure**. A compact polyhedral set minus a polyhedral
+  set is a finite union of open simplices (`exists_hasPreconnectedCover_sdiff`); in a hole
+  compression such a cover of the piece minus its caps at the levels of `R` splits into covers of
+  the two pieces by fewer sets (`exists_walled_hole_step_cover`; a PL sphere lies in no finite
+  union of levels, `PLHomeo.not_subset_biUnion_level`). The inner induction for pieces without
+  curves (`exists_isPLBallFilling_of_walled_noCurves`) from hole disks (`WalledHoleDisks`) and
+  the localized base pieces (`WalledSlabBaseAt`).
+* `FCT.Alexander.WalledBlocked`: **the inner induction of the blocked walled pieces**. Strong
+  induction on the caps at the levels of `R` among pieces with as many curves, with region data
+  of innermost curves, flat moves, merges (`ncard_levelsCaps_mergeCaps_lt`) or lexicographic
+  reductions as steps (`WalledCurveStepAt`): `walledBlockedAt_of_steps`,
+  `exists_isPLBallFilling_of_walled_steps`. Tests for the three files in
+  `FCT.Alexander.WalledHoleTests`.
+* `FCT.Alexander.WalledHoleMerge`: **hole compressions followed by merges**. `WalledHoleDisks` is
+  false in general (a cup with a pillar: the top of the pillar sits in the hole of the top
+  annulus), so the hole step comes with two caps in merge contact with the hole disk
+  (`IsMergeContact`, `WalledHoleMergeData`): compressing along the hole disk, with curves present,
+  and merging it with those caps drops the caps at the levels of `R` on both sides
+  (`exists_walled_holeMerge_step`, `WalledHoleMergeData.walledLexReduction`). This narrows the
+  fourth step of `WalledCurveStepAt` (`WalledCurveHoleStepAt`) and replaces `WalledHoleDisks` by
+  the entry's steps for pieces without curves (`WalledNoCurveStepAt`: flat move, merge or hole
+  merge data at a disconnecting level), with an induction on the caps at the levels of `R`
+  (`exists_isPLBallFilling_of_walled_noCurve_steps`, `walledBlockedAt_of_holeMerge_steps`,
+  `exists_isPLBallFilling_of_walled_holeMerge_steps`). Tests in
+  `FCT.Alexander.WalledHoleMergeTests`.
+* `FCT.Alexander.WalledCapSide`: **isolated caps are one-sided**
+  (`exists_side_of_inter_level_subset`, `IsWalledLevelData.exists_side_of_isolated`: a thin collar
+  of the rim of the complementary disk misses the level), so flat move data of an isolated cap need
+  only the entry's complex `K` (`walledFlatMoveData_of_isolated`). Caps meeting off a hole lie on
+  one side of the hole compression, which drops the contact of the hole with the second cap
+  (`exists_walled_holeMerge_step_of_meet`, `WalledHoleMeetData`); with point contacts the sides can
+  differ, so both forms are kept (`WalledHoleStepData`). The case analysis at an innermost disk
+  (`WalledInnermostCaseData.steps`, `WalledInnermostStepAt`, `WalledNoCurveCaseAt`) gives the steps,
+  and the inner induction runs with general reductions for pieces without curves
+  (`walledBlockedAt_of_lex_steps`, `walledBlockedAt_of_innermost_steps`).
+* `FCT.Alexander.WalledChainLevels`: **merge chains level by level** (`IsMergeChain.union`,
+  `isMergeChain_of_levels`, `isMergeChain_of_levels_insert`), for the inner base pieces. Tests for
+  both files in `FCT.Alexander.WalledCapSideTests`.
+* `FCT.Alexander.WalledSheet`: **the sheet wall of the walled induction**. The box and the wall
+  enter a walled piece only through its cover (`IsWalledPieceInput.of_cover`); with the box `univ`
+  and the wall `((S ∩ K₀.space) \ e⁻¹' ball (e p) ρ) ∪ D₁` every piece lies in the excised sphere
+  off its caps (`IsWalledPieceInput.sheetWall`, `IsWalledPieceInput.subset_space_union_of_univ`),
+  so the complexes of the flat moves and base pieces need not depend on the piece. The entry with
+  it (`PetalWalledBlockedInAt`, `petalNestFlatBoxAt_of_petalWalledBlockedInAt`,
+  `AlexanderSaddleWalledInReduction`, `ballFilling_three_of_saddleWalledInReduction`) and from the
+  case analyses (`PetalWalledStepsInAt`, `petalWalledBlockedInAt_of_steps`); traces of the star
+  stay in one vertical face of a box (`IsGenericFlatBoxChart.exists_face_of_isPreconnected`).
+  Tests in `FCT.Alexander.WalledSheetTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
