@@ -21,6 +21,7 @@ public import FCT.Alexander.LocalCollar
 public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.CompressionSide
 public import FCT.Alexander.HeightInduction
+public import FCT.Alexander.CapInduction
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1240,4 +1241,88 @@ example : ∃ a b : ℝ, (∀ x ∈ diskBoundary 3, a < x 0 ∧ x 0 < b) ∧
     (PLHomeo.refl _).isPreconnected_of_diskBoundary_three
     (PLHomeo.refl _).nonempty_of_diskBoundary_three hR
 
+/-! ### Session 18b: cap families, the vertex-free base case, the one-vertex reduction -/
+
+/-- The cube boundary is not planar. -/
+example (h : ℝ) : ¬ diskBoundary 3 ⊆ {x : Fin 3 → ℝ | x 0 = h} :=
+  not_subset_level isLocallyPlanar_diskBoundary_three (isCompact_diskBoundary 3)
+    (diskBoundary_nonempty 3) h
+
+/-- A closed copy of the cube boundary inside the cube boundary is all of it. -/
+example {S : Set (Fin 3 → ℝ)} (φ : PLHomeo S (diskBoundary 3)) (hS : S ⊆ diskBoundary 3) :
+    S = diskBoundary 3 :=
+  (isLocallyPlanar_of_homeomorph_diskBoundary φ.homeo).eq_of_subset
+    isLocallyPlanar_diskBoundary_three hS φ.isPolyhedralSet_of_diskBoundary.2.isClosed
+    (PLHomeo.refl _).isPreconnected_of_diskBoundary_three φ.nonempty_of_diskBoundary_three
+
+/-- **The vertex-free case on the cube boundary.** If a triangulated PL sphere `K₀` with no vertex
+height in `(-2, 2)` contains the open lateral part of the cube boundary, then the cube boundary,
+read as that lateral part capped by its top and bottom faces (a cap family at the heights `±1`),
+bounds a PL ball by `exists_isPLBallFilling_of_vertexFree`. -/
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hK₀f : K₀.faces.Finite)
+    (hK₀ : Nonempty (PLHomeo K₀.space (diskBoundary 3)))
+    (hv : ∀ v ∈ K₀.vertices, v 0 ∉ Ioo (-2) 2)
+    (hlat : diskBoundary 3 ∩ {x | |x 0| < 1} ⊆ K₀.space) :
+    ∃ B, IsPLBallFilling 3 (diskBoundary 3) B := by
+  classical
+  have hℓ : heightZero ≠ 0 := fun h => by
+    have := congrArg (fun f : (Fin 3 → ℝ) →L[ℝ] ℝ => f (Pi.single 0 1)) h
+    simp [heightZero_apply] at this
+  have hface : ∀ s : ℝ, |s| = 1 → FCT.Geometry.prism {s} (closedDisk 2) ⊆ diskBoundary 3 := by
+    intro s hs x hx
+    have h0 : x 0 = s := hx.1
+    have ht : ‖Fin.tail x‖ ≤ 1 := mem_closedBall_zero_iff.1 hx.2
+    rw [diskBoundary, mem_sphere_zero_iff_norm]
+    refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => ?_) ?_
+    · refine Fin.cases ?_ (fun j => ?_) i
+      · rw [Real.norm_eq_abs, h0, hs]
+      · exact (norm_le_pi_norm (Fin.tail x) j).trans ht
+    · have := norm_le_pi_norm x 0
+      rw [Real.norm_eq_abs, h0, hs] at this
+      exact this
+  refine exists_isPLBallFilling_of_vertexFree (H := {-1, 1})
+    (𝓔 := {FCT.Geometry.prism {-1} (closedDisk 2), FCT.Geometry.prism {1} (closedDisk 2)})
+    hK₀f hK₀ hℓ hv ⟨PLHomeo.refl _⟩ (fun x hx => ?_) ⟨toFinite _, ?_, ?_, ?_, ?_⟩ ?_
+  · have := norm_le_pi_norm x 0
+    rw [mem_sphere_zero_iff_norm.1 hx, Real.norm_eq_abs] at this
+    rw [mem_ofPred_eq, heightZero_apply]
+    constructor <;> linarith [abs_le.1 this]
+  · rintro E (rfl | rfl)
+    · exact hface (-1) (by norm_num)
+    · exact hface 1 (by norm_num)
+  · rintro E (rfl | rfl)
+    · exact ⟨-1, by simp, fun x hx => hx.1⟩
+    · exact ⟨1, by simp, fun x hx => hx.1⟩
+  · rintro E (rfl | rfl) <;> exact ⟨PLHomeo.levelPrism _ _⟩
+  · refine (pairwiseDisjoint_singleton _ _).insert fun E hE _ => ?_
+    rw [mem_singleton_iff.1 hE]
+    refine Set.disjoint_left.2 fun x hx hx' => ?_
+    have h1 : x 0 = -1 := hx.1
+    have h2 : x 0 = 1 := hx'.1
+    linarith
+  · intro x hx
+    by_cases hx0 : |x 0| < 1
+    · exact Or.inl (hlat ⟨hx, hx0⟩)
+    · right
+      have hle : |x 0| ≤ 1 := by
+        have := norm_le_pi_norm x 0
+        rwa [mem_sphere_zero_iff_norm.1 hx, Real.norm_eq_abs] at this
+      have ht : ‖Fin.tail x‖ ≤ 1 := by
+        refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun j => ?_
+        have := norm_le_pi_norm x j.succ
+        rwa [mem_sphere_zero_iff_norm.1 hx] at this
+      rcases abs_eq (zero_le_one' ℝ) |>.1 (le_antisymm hle (not_lt.1 hx0)) with h | h
+      · exact mem_sUnion.2 ⟨_, Or.inr rfl, ⟨h, mem_closedBall_zero_iff.2 ht⟩⟩
+      · exact mem_sUnion.2 ⟨_, Or.inl rfl, ⟨h, mem_closedBall_zero_iff.2 ht⟩⟩
+
+/-- **The cube boundary from the one-vertex base case**, through the height induction with cap
+families. -/
+example (h : AlexanderOneVertexCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_oneVertexCase h ⟨PLHomeo.refl _⟩
+
+/-- The base case of HeightInduction.lean follows from the one-vertex base case. -/
+example (h : AlexanderOneVertexCase) : AlexanderBaseCase :=
+  alexanderBaseCase_of_oneVertexCase h
+
 end FCT.Geometry.AlexanderTests
+

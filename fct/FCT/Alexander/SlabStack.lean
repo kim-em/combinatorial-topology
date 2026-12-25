@@ -726,7 +726,7 @@ theorem heightZero_apply (x : Fin 3 → ℝ) : heightZero x = x 0 := rfl
 noncomputable def tailAffine₃ : (Fin 3 → ℝ) →ᵃ[ℝ] (Fin 2 → ℝ) :=
   (LinearMap.funLeft ℝ ℝ (Fin.succ : Fin 2 → Fin 3)).toAffineMap
 
-theorem tailAffine₃₃_apply (x : Fin 3 → ℝ) : tailAffine₃ x = Fin.tail x := rfl
+theorem tailAffine₃_apply (x : Fin 3 → ℝ) : tailAffine₃ x = Fin.tail x := rfl
 
 /-- The base points of the stack of a family of crossing edges. -/
 noncomputable def crossStackBase (E : ℕ → (Fin 3 → ℝ) × (Fin 3 → ℝ)) (i : ℕ) : Fin 2 → ℝ :=
