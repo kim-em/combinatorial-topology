@@ -68,6 +68,8 @@ public import FCT.ManifoldDiagram.ClosedCube
 public import FCT.ManifoldDiagram.CompactExamples
 public import FCT.ManifoldDiagram.CompletionCons
 public import FCT.ManifoldDiagram.CompletionBrace
+public import FCT.ManifoldDiagram.CompletionLift
+public import FCT.ManifoldDiagram.CompletionConical
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -175,6 +177,20 @@ results and their exact scope:
   to a labelled coarsening of local braces `Ā^{≤ z} → A^{≤ retr z}`
   (`LSTower.completionBraceRetr`), fibrewise injective at old levels and collapsing a half-open
   level at each new end (`Bundle.isHalfOpen_stage_restrict_lft`, `_rgt`).
+* **Lifting brace coarsenings to completions** (`CompletionLift`), the local step of MD
+  Obs. 2.2.24 (2): a coarsening of `A^{≤ retr z}` lifts to an end-preserving coarsening ladder of
+  completed braces (`STower.exists_isEPCOver_completion_localBraceOver`), and compact conicality
+  transfers back along it (`LSTower.exists_isCompactCombConicalAt_completion_of_lift`).
+* **MD Obs. 2.2.24 (2): completions of open combinatorial manifold diagrams are compact**
+  (`CompletionConical`): over a point, the completion is compact combinatorially conical at every
+  cell whose retraction is combinatorially conical
+  (`LSTower.IsCombConicalAt.isCompactCombConicalAt_completion`), so the closed normal form of an
+  open combinatorial manifold diagram is a compact one
+  (**`LSTower.IsCombMDiag.isCompactCombMDiag_closedNF`**, `isCompactCombMDiag_closedNF_iff`), and
+  its realization is compact framed conical everywhere.  Examples: the closed cap and cup with the
+  apex as its own stratum and the closed torus movie refined by its transversal strata
+  (`Torus.isCompactCombMDiag_closedNF_planar_cap_split`, `…_cup_split`, `…_movie_tstr`,
+  `Torus.compactFramedConicalAt_real_closed_movie_tstr`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
