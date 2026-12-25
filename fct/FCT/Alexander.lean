@@ -59,6 +59,7 @@ public import FCT.Alexander.PetalCount
 public import FCT.Alexander.PetalRelax
 public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
+public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
@@ -424,6 +425,14 @@ So far:
   the core (`ThinPieceCoreAt`: pieces meeting the level of `p` inside the component of `p` and the
   caps; `exists_thinPiecePetalFreeAt_of_core`, `AlexanderSaddleCoreReduction`,
   `ballFilling_three_of_saddleCoreReduction`).
+* `FCT.Alexander.RimStack`: **the tube argument inside the component of the vertex**. Above `p`,
+  the component of a point in a slab over `p` is a cross cycle that stays one down to the level of
+  `p` (`IsCrossCycle.of_apply_lt`). From a point of `S` above `p` off the cap heights, `S` bounds a
+  ball or contains a rim stack at `p` (`IsRimStack`, `exists_isPLBallFilling_or_isRimStack_zero`):
+  a stack down to the level of `p`, capped at the top, whose bottom polygon runs through `p`. So
+  the core holds at every vertex given the rim-stack case (`RimStackFillingZero`,
+  `exists_thinPieceCoreAt_of_rimStackFilling`, `AlexanderSaddleRimReduction`,
+  `ballFilling_three_of_saddleRimReduction`).
 * `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
   model). At a level containing exactly one vertex `p` of a finite complex with locally planar
   space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
