@@ -22,6 +22,7 @@ public import FCT.Alexander.DiskCancel
 public import FCT.Alexander.CompressionSide
 public import FCT.Alexander.HeightInduction
 public import FCT.Alexander.CapInduction
+public import FCT.Alexander.Supply
 
 /-!
 # Checks for the ball filling: a tetrahedron and two cubes glued along a square
@@ -1323,6 +1324,29 @@ example (h : AlexanderOneVertexCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3)
 /-- The base case of HeightInduction.lean follows from the one-vertex base case. -/
 example (h : AlexanderOneVertexCase) : AlexanderBaseCase :=
   alexanderBaseCase_of_oneVertexCase h
+
+/-! ### Session 19b: the thin-piece reduction and the chamber form -/
+
+/-- **The cube boundary from the thin-piece case**, through the two-level compression induction,
+the one-vertex case and the height induction with cap families. -/
+example (h : AlexanderThinPieceCase) : ∃ B, IsPLBallFilling 3 (diskBoundary 3) B :=
+  ballFilling_three_of_thinPieceCase h ⟨PLHomeo.refl _⟩
+
+/-- The one-vertex case follows from the thin-piece case. -/
+example (h : AlexanderThinPieceCase) : AlexanderOneVertexCase :=
+  alexanderOneVertexCase_of_thinPieceCase h
+
+/-- The chamber of the closed cube is its interior, and its closure is the cube (unconditional). -/
+example : closure (interior (closedDisk 3)) = closedDisk 3 ∧
+    interior (closedDisk 3) ∪ (closedDisk 3)ᶜ = (diskBoundary 3)ᶜ :=
+  ⟨(isPLBallFilling_closedDisk 3).chamber.2.2.2.2.2.2.2,
+    (isPLBallFilling_closedDisk 3).chamber.2.2.2.2.2.1⟩
+
+/-- **The chamber form for the cube boundary, conditional on the thin-piece case.** -/
+example (h : AlexanderThinPieceCase) : ∃ U V : Set (Fin 3 → ℝ), IsOpen U ∧ IsOpen V ∧
+    IsConnected U ∧ Bornology.IsBounded U ∧ Disjoint U V ∧ U ∪ V = (diskBoundary 3)ᶜ ∧
+    closure U = U ∪ diskBoundary 3 ∧ IsPLBallFilling 3 (diskBoundary 3) (closure U) :=
+  plSchoenfliesChamber_of_thinPieceCase h ⟨PLHomeo.refl _⟩
 
 end FCT.Geometry.AlexanderTests
 
