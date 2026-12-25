@@ -61,6 +61,7 @@ public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.CapPush
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -425,6 +426,13 @@ So far:
   the core (`ThinPieceCoreAt`: pieces meeting the level of `p` inside the component of `p` and the
   caps; `exists_thinPiecePetalFreeAt_of_core`, `AlexanderSaddleCoreReduction`,
   `ballFilling_three_of_saddleCoreReduction`).
+* `FCT.Alexander.CapPush`: **pushing a flat cap off the vertex level**. The ambient bi-PL push
+  `levelPush` moves points along a direction `v` with `ℓ v = 1` by a tent profile of PL height `φ`
+  and thickness `g`; with push data (`IsCapPushData`: a collar `E'` of the cap `E`, `φ > 0` on
+  `E \ {p}`) the pushed sphere is `(S \ E') ∪ E⁺` with a cone cap `E⁺` meeting the level only in
+  `E ∩ {p}`, and it bounds a ball iff `S` does (`IsCapPushData.exists_isPLBallFilling_iff`,
+  `IsCapPushData.isConeCapPush`). The named Prop `PetalCapPushAt` supplies push data for the flat
+  caps at the level of `p`; `exists_isConeCapPush_of_petalCapPushAt`.
 * `FCT.Alexander.RimStack`: **the tube argument inside the component of the vertex**. Above `p`,
   the component of a point in a slab over `p` is a cross cycle that stays one down to the level of
   `p` (`IsCrossCycle.of_apply_lt`). From a point of `S` above `p` off the cap heights, `S` bounds a
