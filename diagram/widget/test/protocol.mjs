@@ -1283,12 +1283,17 @@ async function readonly(lean) {
 }
 
 /** Requests overtaken by an edit of the document: the server drops their answers
- * (`limit/cancelled`) instead of answering for the previous version. */
+ * (`limit/cancelled`) instead of answering for the previous version.  A check takes a few
+ * milliseconds, so the document sets `diagram.test.holdUntilEdit`: the server holds each check
+ * until the edit has reached it, and the outcome does not depend on timing. */
 async function cancel(lean) {
   console.log('Requests cancelled by an edit')
   mkdirSync(join(here, 'out'), { recursive: true })
   const file = join(here, 'out', 'CancelR3.lean')
-  writeFileSync(file, readFileSync(join(here, 'fixtures', 'R3.lean'), 'utf8'))
+  const src = readFileSync(join(here, 'fixtures', 'R3.lean'), 'utf8')
+  const ns = 'namespace Diagram.Tests.Widget.ReplayR3\n'
+  assert.ok(src.includes(ns))
+  writeFileSync(file, src.replace(ns, ns + '\nset_option diagram.test.holdUntilEdit true\n'))
   const doc = new Doc(lean, file)
   await doc.open()
   /** Send `didChange` without waiting for the new elaboration. */
@@ -1306,9 +1311,7 @@ async function cancel(lean) {
       ? { protocol: P, snapshot: s.snapshot, goalIndex: 0, selection: { ...sel, layers: [1, 2, 3] } }
       : { protocol: P, snapshot: s.snapshot, docVersion: v, goalIndex: 0, action })
     edit(doc.text + `\n-- typed while ${what} ran\n`)
-    const e = await expectReject(req, `${what} overtaken by an edit`)
-    assert.ok(/^diagram \[(limit\/cancelled|edit\/stale-version)\]/.test(e.message), e.message)
-    log(`  (${method}: ${/limit\/cancelled/.test(e.message) ? 'dropped after the edit' : 'refused as stale before it ran'})`)
+    await expectReject(req, `${what} overtaken by an edit`, 'limit/cancelled')
     await lean.request('textDocument/waitForDiagnostics', { uri: doc.uri, version: doc.version })
   }
   assert.ok(!doc.text.includes('diagram_exchange lhs at 3'), 'nothing was edited')
