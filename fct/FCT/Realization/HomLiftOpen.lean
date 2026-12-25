@@ -423,11 +423,13 @@ lemma height_transportP (p : W × X) {y : ℝ} (hy : y ∈ F'.supp (β p)) :
   refine (height_eq_of_cmp' hk.symm (fun i hi ↦ ?_) (fun i hi ↦ ?_)).symm
   · unfold transportP
     rw [F'.lt_dnm_iff, ← transportFamP_g hF' hA M hβ hη hβg hηg p (by rw [hk]; exact hi),
-      ← (D.lt_iff_lt_G hc (mem_dualCell_φ M p.2) hy' (by rw [hn]; exact hi)),
+      ← (D.lt_iff_lt_G (Interp.CutFam.slice_gStrict _ _) hc (mem_dualCell_φ M p.2) hy'
+        (by rw [hn]; exact hi)),
       transportFamP_f hF' hA M hβ hη hβg hηg p hi, F'.nrm_lt_nrm]
   · unfold transportP
     rw [F'.eq_dnm_iff, ← transportFamP_g hF' hA M hβ hη hβg hηg p (by rw [hk]; exact hi),
-      ← (D.eq_iff_eq_G hc (mem_dualCell_φ M p.2) hy' (by rw [hn]; exact hi)),
+      ← (D.eq_iff_eq_G (Interp.CutFam.slice_gStrict _ _) hc (mem_dualCell_φ M p.2) hy'
+        (by rw [hn]; exact hi)),
       transportFamP_f hF' hA M hβ hη hβg hηg p hi, F'.nrm_inj]
 
 /-- **The transport is strictly monotone on fibres.** -/
@@ -436,7 +438,9 @@ lemma transportP_strictMono (p : W × X) {y y' : ℝ} (hy : y ∈ F'.supp (β p)
     transportP hF' hA M hβ hη hβg hηg p y < transportP hF' hA M hβ hη hβg hηg p y' := by
   unfold transportP
   rw [F'.dnm_lt_dnm]
-  exact Interp.CutPair.strictMonoOn_G _ (M.leastVertex_mem p.2) (mem_dualCell_φ M p.2)
+  exact Interp.CutPair.strictMonoOn_G _ ((transportFamP hF' hA M hβ hη hβg hηg).slice_gStrict p.1)
+    (M.leastVertex_mem p.2)
+    (mem_dualCell_φ M p.2)
     (nrm_mem_transportFamP hF' hA M hβ hη hβg hηg p hy)
     (nrm_mem_transportFamP hF' hA M hβ hη hβg hηg p hy') (F'.nrm_lt_nrm.2 hlt)
 
@@ -650,6 +654,20 @@ lemma Hom.fibStrictMono_transportO (hd : ∀ w, (d w).FibStrictMono) (w : W) :
   rw [← hpq] at hq
   exact MeshFamily.transportO_strictMono hB' hL' hA M hβ hη hβg hηg _ hp hq (hd w p q hpq h)
 
+/-- The transport of maps strictly increasing on the interval strata they do not collapse is
+such a map. -/
+lemma Hom.intvStrict_transportO (hd : ∀ w, (d w).IntvStrict) (w : W) :
+    (Hom.transportO hB' hL' hA M hβ hη hβg hηg hf hf' d w).IntvStrict := fun p q hpq ht hs h ↦ by
+  rw [Hom.tot_transportO] at hs
+  change MeshFamily.transportO hB' hL' hA M hβ hη hβg hηg (w, p.1.1) ((d w).toFun p).1.2 <
+    MeshFamily.transportO hB' hL' hA M hβ hη hβg hηg (w, q.1.1) ((d w).toFun q).1.2
+  rw [← hpq]
+  have hp := mem_supp_of_family hf d w p
+  have hq := mem_supp_of_family hf d w q
+  rw [← hpq] at hq
+  exact MeshFamily.transportO_strictMono hB' hL' hA M hβ hη hβg hηg _ hp hq
+    (hd w p q hpq ht hs h)
+
 /-- The transport of maps surjective on fibres is surjective on fibres. -/
 lemma Hom.fibSurj_transportO (hd : ∀ w, (d w).FibSurj) (w : W) :
     (Hom.transportO hB' hL' hA M hβ hη hβg hηg hf hf' d w).FibSurj := by
@@ -693,8 +711,9 @@ the two transports are combined fibrewise with the time as weight (`MeshFamily.H
 upper stages are lifted along the resulting homotopy of their base maps. 
 **Based form**: on the points `x` of a set `Q` where `h x` agrees with `h x₀` and `Φ` is
 constantly `β (x₀, -)`, the lift is constantly `h x₀` (both transports are the identity there, and
-mixing equal maps changes nothing). **Bijectivity, surjectivity**: if every `h x` is bijective
-(surjective) on fibres, so is every lift. -/
+mixing equal maps changes nothing). **Bijectivity, surjectivity, interval strata**: if every
+`h x` is bijective (surjective) on fibres, or strictly increasing on the interval strata it does not
+collapse, so is every lift. -/
 theorem exists_liftP_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     {T : MeshTower n σ} → {T' : MeshTower n σ'} → T.HasPCells.{u, v, w} → T'.IsBundleTower →
@@ -712,11 +731,12 @@ theorem exists_liftP_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
       (∀ x, (H (x, 0)).Agree (h x)) ∧ (∀ x, (H (x, 1)).Agree (h x₀)) ∧
       (∀ x, Q x → ∀ t, (H (x, t)).Agree (h x₀)) ∧
       ((∀ x, (h x).IsFibBij) → ∀ p, (H p).IsFibBij) ∧
-      ((∀ x, (h x).IsFibSurj) → ∀ p, (H p).IsFibSurj)
+      ((∀ x, (h x).IsFibSurj) → ∀ p, (H p).IsFibSurj) ∧
+      ((∀ x, (h x).IsIntvStrict) → ∀ p, (H p).IsIntvStrict)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
     _, _, _, _, _, _ =>
     ⟨fun _ ↦ PUnit.unit, trivial, fun _ ↦ trivial, fun _ ↦ trivial, fun _ ↦ trivial,
-      fun _ _ _ ↦ trivial, fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩
+      fun _ _ _ ↦ trivial, fun _ _ ↦ trivial, fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩
   | _ + 1, B, _, _, _, B', _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨⟨P, _, _, _, A, hA, ⟨M⟩⟩, hT⟩, ⟨hB', hBT'⟩,
     ⟨hL', hLT'⟩, X, _,
     x₀, f, β, hβ, hfβ, g, hβg, h, ⟨hc, hk⟩, hl, f', Φ, hΦ, hfΦ, hΦg, h0, h1, Q, hQh, hQΦ => by
@@ -781,7 +801,7 @@ theorem exists_liftP_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
       change ((c' (x, t)).mix (c'' (x, t)) (hlab (x, t)) t).toFun q = _
       rw [MeshFamily.Hom.mix_of_eq _ _ _ _ e₁, e₂]
     -- the upper stages, over the homotopy `c` of their base maps
-    obtain ⟨K, hK, hKl, hK0, hK1, hKQ, hKB, hKS⟩ := exists_liftP_rel hT hBT' hLT' x₀
+    obtain ⟨K, hK, hKl, hK0, hK1, hKQ, hKB, hKS, hKI⟩ := exists_liftP_rel hT hBT' hLT' x₀
       (f := fun x ↦ (Sigma.fst (h x)).toStratMap) (fun p ↦ (Sigma.fst (h p.1)).toFun p.2) hc
       (fun _ _ ↦ rfl) (g := (Sigma.fst (h x₀)).lab)
       (fun p ↦ by rw [hl1]; exact (Sigma.fst (h x₀)).comm p.2) (fun x ↦ Sigma.snd (h x)) hk
@@ -797,11 +817,16 @@ theorem exists_liftP_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
       (MeshFamily.Hom.fibStrictMono_transportO _ _ _ _ _ _ _ _ _ _ _ (fun w ↦ hb w.1) w).mix
         (MeshFamily.Hom.fibStrictMono_transportO _ _ _ _ _ _ _ _ _ _ _ (fun _ ↦ hb x₀) w)
         (hlab w) w.2
+    have hci : (∀ x, (Sigma.fst (h x)).IntvStrict) → ∀ w, (c w).IntvStrict := fun hb w ↦
+      (MeshFamily.Hom.intvStrict_transportO _ _ _ _ _ _ _ _ _ _ _ (fun w ↦ hb w.1) w).mix
+        (MeshFamily.Hom.intvStrict_transportO _ _ _ _ _ _ _ _ _ _ _ (fun _ ↦ hb x₀) w)
+        (hlab w) w.2
     exact ⟨fun p ↦ ⟨c p, K p⟩, ⟨hcc, hK⟩, fun p ↦ ⟨htot p, hKl p⟩, fun x ↦ ⟨hc0 x, hK0 x⟩,
       fun x ↦ ⟨hc1 x, hK1 x⟩, fun x hx t ↦ ⟨hQc x hx t, hKQ x hx t⟩,
       fun hb p ↦ ⟨hcm (fun x ↦ (hb x).1) p, hcs (fun x ↦ (hb x).2.1) p,
         hKB (fun x ↦ (hb x).2.2) p⟩,
-      fun hb p ↦ ⟨hcs (fun x ↦ (hb x).1) p, hKS (fun x ↦ (hb x).2) p⟩⟩
+      fun hb p ↦ ⟨hcs (fun x ↦ (hb x).1) p, hKS (fun x ↦ (hb x).2) p⟩,
+      fun hb p ↦ ⟨hci (fun x ↦ (hb x).1) p, hKI (fun x ↦ (hb x).2) p⟩⟩
 
 /-- `exists_liftP_rel` without the based part. -/
 theorem exists_liftP {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
