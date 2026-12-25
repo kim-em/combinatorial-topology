@@ -1,6 +1,7 @@
 module
 
 public import FCT.Alexander.Slice
+public import FCT.Alexander.LocalEdge
 public import TauCeti.Analysis.Convex.SimplicialComplex.Restrict
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
@@ -41,6 +42,11 @@ now the crossing points of the edges missing `p` together with `p` itself:
 The number of petals is half the number of neighbours of `p` in the slice graph, i.e. of the
 slice points other than `p` on triangles at `p`, one on the opposite edge of each mixed triangle
 (`IsLocallyPlanar.exists_vertex_slice_polygons` records `2 * #petals` as this count).
+
+Local planarity is used only at the slice points other than `p`, through the edge lemma at a point
+of the open edge (`IsLocallyPlanarAt.edge_faces`, `FCT.Alexander.LocalEdge`), so the theorem holds
+under that weaker hypothesis (`exists_vertex_slice_polygons_of_isLocallyPlanarAt`); this is what
+the local form `FCT.Alexander.VertexSliceLocal` uses.
 
 Only Mathlib and `TauCeti` are imported (with siblings in `FCT.Alexander`).
 -/
@@ -323,7 +329,62 @@ theorem mem_slicePoints_of_mem_triangle (hp : ℓ p = r) {t : Finset (Fin m → 
     rcases hx with rfl | rfl <;> assumption
   · exact subset_convexHull ℝ _ (by simp)
 
+/-- If all vertices of a face lie weakly above the level and `p` is the only one on it, the
+face meets the level at most in `p`. -/
+theorem eq_of_mem_convexHull_of_forall_le {s : Finset (Fin m → ℝ)} {x q : Fin m → ℝ}
+    (hle : ∀ v ∈ s, r ≤ ℓ v) (hq : ∀ v ∈ s, ℓ v = r → v = q)
+    (hxs : x ∈ convexHull ℝ (s : Set (Fin m → ℝ))) (hxr : ℓ x = r) : x = q := by
+  classical
+  obtain ⟨w, hw0, hw1, hwx⟩ := Finset.mem_convexHull'.1 hxs
+  have hℓx : ℓ x = ∑ v ∈ s, w v * ℓ v := by
+    rw [← hwx, map_sum]
+    simp [map_smul]
+  have hsum : ∑ v ∈ s, w v * (ℓ v - r) = 0 := by
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hw1, one_mul, ← hℓx, hxr,
+      sub_self]
+  have hzero := (Finset.sum_eq_zero_iff_of_nonneg
+    (fun v hv => mul_nonneg (hw0 v hv) (sub_nonneg.2 (hle v hv)))).1 hsum
+  have hw : ∀ v ∈ s, v ≠ q → w v = 0 := fun v hv hvq => by
+    rcases mul_eq_zero.1 (hzero v hv) with h | h
+    · exact h
+    · exact absurd (hq v hv (by linarith)) hvq
+  by_cases hqs : q ∈ s
+  · have h1 : ∑ v ∈ s, w v • v = w q • q :=
+      Finset.sum_eq_single q (fun v hv hvq => by rw [hw v hv hvq, zero_smul])
+        (fun h => absurd hqs h)
+    have h2 : ∑ v ∈ s, w v = w q :=
+      Finset.sum_eq_single q (fun v hv hvq => hw v hv hvq) (fun h => absurd hqs h)
+    rw [← hwx, h1, ← h2, hw1, one_smul]
+  · exfalso
+    have : ∑ v ∈ s, w v = 0 :=
+      Finset.sum_eq_zero fun v hv => hw v hv fun h => hqs (h ▸ hv)
+    rw [hw1] at this
+    exact one_ne_zero this
+
 variable (hpK : p ∈ K.vertices) (hp : ℓ p = r) (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ r)
+include hoff in
+/-- A face through a slice point other than `p` has a vertex strictly below and a vertex strictly
+above the level. -/
+theorem exists_lt_lt_of_mem_level {s : Finset (Fin m → ℝ)} (hs : s ∈ K.faces) {x : Fin m → ℝ}
+    (hxs : x ∈ convexHull ℝ (s : Set (Fin m → ℝ))) (hxr : ℓ x = r) (hxp : x ≠ p) :
+    ∃ a ∈ s, ∃ b ∈ s, ℓ a < r ∧ r < ℓ b := by
+  have hq : ∀ v ∈ s, ℓ v = r → v = p := fun v hv hvr => by
+    by_contra hvp
+    exact hoff v (K.down_closed hs (Finset.singleton_subset_iff.2 hv) (by simp)) hvp hvr
+  by_contra h
+  push Not at h
+  by_cases hlow : ∃ a ∈ s, ℓ a < r
+  · obtain ⟨a, ha, har⟩ := hlow
+    have hle : ∀ v ∈ s, -r ≤ (-ℓ) v := fun v hv => by
+      have := h a ha v hv har
+      show -r ≤ -(ℓ v)
+      linarith
+    exact hxp (eq_of_mem_convexHull_of_forall_le (ℓ := -ℓ) hle
+      (fun v hv hvr => hq v hv (by have : -(ℓ v) = -r := hvr; linarith)) hxs
+      (by show -(ℓ x) = -r; rw [hxr]))
+  · push Not at hlow
+    exact hxp (eq_of_mem_convexHull_of_forall_le hlow hq hxs hxr)
+
 include hpK hp hoff
 
 /-- An edge of the slice graph comes from a triangle whose slice points are exactly its two ends
@@ -414,8 +475,47 @@ theorem eq_or_eq_of_mem_segment_of_vertex {y z : slicePoints K ℓ r}
   · exact Or.inl h1.symm
   · exact Or.inr h1.symm
 
-variable (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+variable (hm : 1 < m) (hKf : K.faces.Finite)
+  (hS : ∀ x ∈ K.space, ℓ x = r → x ≠ p → IsLocallyPlanarAt K.space x)
 include hm hKf hS
+
+omit hp in
+/-- **Faces through a slice point other than `p` have at most three vertices**: such a face has
+vertices on both sides of the level, and the crossing point of the edge between them is a point of
+local planarity in the open edge (`IsLocallyPlanarAt.card_le_three_of_edge`). -/
+theorem card_le_three_of_mem_level {s : Finset (Fin m → ℝ)} (hs : s ∈ K.faces) {x : Fin m → ℝ}
+    (hxs : x ∈ convexHull ℝ (s : Set (Fin m → ℝ))) (hxr : ℓ x = r) (hxp : x ≠ p) :
+    s.card ≤ 3 := by
+  classical
+  obtain ⟨a, ha, b, hb, har, hrb⟩ := exists_lt_lt_of_mem_level hoff hs hxs hxr hxp
+  have hab : a ≠ b := fun h => by rw [h] at har; linarith
+  have hes : ({a, b} : Finset (Fin m → ℝ)) ⊆ s := by
+    intro y hy
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    rcases hy with rfl | rfl
+    · exact ha
+    · exact hb
+  have he := K.down_closed hs hes (by simp)
+  have hmix : (ℓ a - r) * (ℓ b - r) < 0 := mul_neg_of_neg_of_pos (by linarith) (by linarith)
+  have hyseg := crossPoint_mem_segment hmix
+  have hyr : ℓ (crossPoint ℓ r a b) = r := apply_crossPoint (by linarith)
+  have hyint : crossPoint ℓ r a b ∈ intrinsicInterior ℝ
+      (convexHull ℝ ((({a, b} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ))) := by
+    rw [Finset.coe_pair, convexHull_pair, TauCeti.intrinsicInterior_segment hab]
+    exact mem_openSegment_of_ne_left_right (fun h => by rw [← h] at hyr; linarith)
+      (fun h => by rw [← h] at hyr; linarith) hyseg
+  have hyK : crossPoint ℓ r a b ∈ K.space :=
+    Geometry.SimplicialComplex.convexHull_subset_space he (intrinsicInterior_subset hyint)
+  have hyp : crossPoint ℓ r a b ≠ p := by
+    intro h
+    have hpint := h ▸ hyint
+    have := Geometry.SimplicialComplex.subset_of_mem_intrinsicInterior_of_mem_convexHull he hpK
+      hpint (by simp)
+    have ha' : a ∈ ({p} : Finset (Fin m → ℝ)) := this (by simp)
+    have hb' : b ∈ ({p} : Finset (Fin m → ℝ)) := this (by simp)
+    rw [Finset.mem_singleton] at ha' hb'
+    exact hab (ha'.trans hb'.symm)
+  exact (hS _ hyK hyr hyp).card_le_three_of_edge hm hKf hab he hyint hs hes
 
 /-- **Every slice point other than `p` has exactly two neighbours** in the slice graph, one in each
 of the two triangles on its edge. -/
@@ -428,7 +528,9 @@ theorem sliceGraph_neighborSet_of_vertex (y : slicePoints K ℓ r) (hyp : (y : F
   obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.1 he2
   have hap : a ≠ p := fun h => heP (by simp) (mem_singleton_iff.2 h)
   have ha : ℓ a ≠ r := hoff a (K.down_closed he (by simp) (by simp)) hap
-  obtain ⟨c, d, hca, hcb, hda, hdb, hcd, hc, hd, hall⟩ := hS.edge_faces hm hKf hab he
+  obtain ⟨c, d, hca, hcb, hda, hdb, hcd, hc, hd, hall⟩ :=
+    (hS y (Geometry.SimplicialComplex.convexHull_subset_space he (intrinsicInterior_subset hyint))
+      hyr hyp).edge_faces hm hKf hab he hyint
   -- the partner of `y` in each triangle
   have hpartner : ∀ w : Fin m → ℝ, w ≠ a → w ≠ b → ({a, b, w} : Finset (Fin m → ℝ)) ∈ K.faces →
       ∃ y' : Fin m → ℝ, y' ≠ y ∧ slicePoints K ℓ r ∩
@@ -511,7 +613,7 @@ theorem slice_eq_insert_iUnion_segment :
     -- a triangle through `x`
     obtain ⟨t, ht, ht3, hxt⟩ : ∃ t ∈ K.faces, t.card = 3 ∧
         x ∈ convexHull ℝ (t : Set (Fin m → ℝ)) := by
-      have hle := hS.card_le_three hm hKf hs
+      have hle := card_le_three_of_mem_level hpK hoff hm hKf hS hs hxs hxr hxp
       have hpos := (K.nonempty_of_mem_faces hs).card_pos
       interval_cases h : s.card
       · obtain ⟨v, rfl⟩ := Finset.card_eq_one.1 h
@@ -519,7 +621,18 @@ theorem slice_eq_insert_iUnion_segment :
         subst hxs
         exact absurd hxr (hoff x hs hxp)
       · obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.1 h
-        obtain ⟨c, -, hca, hcb, -, -, -, hc, -, -⟩ := hS.edge_faces hm hKf hab hs
+        have hxint : x ∈ intrinsicInterior ℝ
+            (convexHull ℝ ((({a, b} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ))) := by
+          have hav : a ∈ K.vertices := K.down_closed hs (by simp) (by simp)
+          have hbv : b ∈ K.vertices := K.down_closed hs (by simp) (by simp)
+          have hxs' := hxs
+          rw [Finset.coe_pair, convexHull_pair] at hxs' ⊢
+          rw [TauCeti.intrinsicInterior_segment hab]
+          refine mem_openSegment_of_ne_left_right (fun h => ?_) (fun h => ?_) hxs'
+          · exact hoff a hav (by rw [h]; exact hxp) (by rw [h]; exact hxr)
+          · exact hoff b hbv (by rw [h]; exact hxp) (by rw [h]; exact hxr)
+        obtain ⟨c, -, hca, hcb, -, -, -, hc, -, -⟩ :=
+          (hS x hx hxr hxp).edge_faces hm hKf hab hs hxint
         exact ⟨_, hc, Finset.card_eq_three.2 ⟨a, b, c, hab, hca.symm, hcb.symm, rfl⟩,
           convexHull_mono (Finset.coe_subset.2 (by intro u; simp; tauto)) hxs⟩
       · exact ⟨s, hs, h, hxs⟩
@@ -773,7 +886,8 @@ section VertexSlicePolygons
 variable {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)} {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {r : ℝ}
   {p : Fin m → ℝ} (hpK : p ∈ K.vertices) (hp : ℓ p = r)
   (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ r)
-  (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+  (hm : 1 < m) (hKf : K.faces.Finite)
+  (hS : ∀ x ∈ K.space, ℓ x = r → x ≠ p → IsLocallyPlanarAt K.space x)
 include hpK hp hoff hm hKf hS
 
 /-- The slice graph with `p` deleted. -/
@@ -830,11 +944,11 @@ theorem exists_isSimplePolygon_deleteGraph (c : (Dp).ConnectedComponent)
   · rintro ⟨y, z, hyc, hyz, hx⟩
     exact ⟨y, z, hcH y hyc, ⟨hyz, Or.inl hyc⟩, hx⟩
 
-/-- **The slice of a locally planar finite complex at a level through exactly one vertex `p`**:
-`p` together with a finite disjoint family `L` of simple polygons missing `p` and a finite family
-`P` of *petals*, simple polygons through `p` missing the polygons of `L`, any two of which meet
-exactly in `p`. -/
-theorem IsLocallyPlanar.exists_vertex_slice_polygons :
+/-- **The slice of a finite complex at a level through exactly one vertex `p`**, when the space is
+locally planar at the points of the level other than `p`: `p` together with a finite disjoint
+family `L` of simple polygons missing `p` and a finite family `P` of *petals*, simple polygons
+through `p` missing the polygons of `L`, any two of which meet exactly in `p`. -/
+theorem exists_vertex_slice_polygons_of_isLocallyPlanarAt :
     ∃ L P : Finset (List (Fin m → ℝ)),
       (∀ l ∈ L, IsSimplePolygon l ∧ p ∉ polygonSet l) ∧
       (∀ l ∈ P, IsSimplePolygon l ∧ p ∈ polygonSet l) ∧
@@ -1068,6 +1182,26 @@ theorem IsLocallyPlanar.exists_vertex_slice_polygons :
     exact hcc' (Subtype.ext (hsupp _ _ u (Finset.mem_filter.1 hu).2 (Finset.mem_filter.1 hu').2))
 
 end VertexSlicePolygons
+
+/-- **The slice of a locally planar finite complex at a level through exactly one vertex `p`**:
+`p` together with a finite disjoint family `L` of simple polygons missing `p` and a finite family
+`P` of *petals*, simple polygons through `p` missing the polygons of `L`, any two of which meet
+exactly in `p`. -/
+theorem IsLocallyPlanar.exists_vertex_slice_polygons {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)}
+    {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {r : ℝ} {p : Fin m → ℝ} (hpK : p ∈ K.vertices) (hp : ℓ p = r)
+    (hoff : ∀ v ∈ K.vertices, v ≠ p → ℓ v ≠ r) (hm : 1 < m) (hKf : K.faces.Finite)
+    (hS : IsLocallyPlanar K.space) :
+    ∃ L P : Finset (List (Fin m → ℝ)),
+      (∀ l ∈ L, IsSimplePolygon l ∧ p ∉ polygonSet l) ∧
+      (∀ l ∈ P, IsSimplePolygon l ∧ p ∈ polygonSet l) ∧
+      (L : Set (List (Fin m → ℝ))).PairwiseDisjoint polygonSet ∧
+      (∀ l ∈ L, ∀ l' ∈ P, Disjoint (polygonSet l) (polygonSet l')) ∧
+      (∀ l ∈ P, ∀ l' ∈ P, l ≠ l' → polygonSet l ∩ polygonSet l' = {p}) ∧
+      insert p ((⋃ l ∈ L, polygonSet l) ∪ ⋃ l ∈ P, polygonSet l) = K.space ∩ {x | ℓ x = r} ∧
+      2 * P.card = {y | y ∈ slicePoints K ℓ r ∧ y ≠ p ∧ ∃ t ∈ K.faces, t.card = 3 ∧ p ∈ t ∧
+        y ∈ convexHull ℝ (t : Set (Fin m → ℝ))}.ncard :=
+  exists_vertex_slice_polygons_of_isLocallyPlanarAt hpK hp hoff hm hKf
+    fun _ hx _ _ => hS.isLocallyPlanarAt hx
 
 /-- **Slices of triangulated PL spheres through one vertex.** If a finite complex in `ℝ³` has
 space homeomorphic to the cube boundary, its slice at a level containing exactly one vertex `p`
