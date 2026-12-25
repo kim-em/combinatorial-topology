@@ -149,6 +149,8 @@ public import FCT.Alexander.WalledOffLevel
 public import FCT.Alexander.WalledTrackedInduction
 public import FCT.Alexander.WalledTrackedEntry
 public import FCT.Alexander.WalledTrackedTests
+public import FCT.Alexander.WalledTrackedTransverse
+public import FCT.Alexander.WalledTrackedTransverseTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -927,6 +929,20 @@ So far:
   (`PetalWalledPlanarStepsTrackedAt`, `petalNestFlatBoxAt_of_petalWalledPlanarStepsTrackedAt`,
   `AlexanderSaddleWalledTrackedReduction`, `ballFilling_three_of_saddleWalledTrackedReduction`).
   Tests for the three files in `FCT.Alexander.WalledTrackedTests`.
+* `FCT.Alexander.WalledTrackedTransverse`: **the tracked induction with one-sided and transverse
+  complexes**. The localized flat move keeps the invariant and exposes its new family
+  (`exists_walled_flatMove_of_slab_offLevel`); lexicographic steps for tracked pieces
+  (`WalledCurveStepTrackedAt`, `WalledNoCurveLexStepTrackedAt`,
+  `walledTrackedBlockedAt_of_lex_steps`), isolated caps with one-sided complexes
+  (`IsWalledLevelData.walledTrackedLexReduction_of_levelComplex`,
+  `walledTrackedBlockedAt_of_levelComplex`); merge chains at the levels
+  (`WalledLevelMergeChainTrackedAt`) and the base pieces from transverse slab complexes
+  (`walledSlabBaseTrackedAt_sheetWallOff_of_transverse`); the tracked entry piece with the face caps
+  (`IsPetalThinInput.eventually_walledPiece_faceCaps_offLevel`) and the entry
+  (`PetalWalledTransverseStepsTrackedAt`, `petalNestFlatBoxAt_of_transverseStepsTracked`,
+  `AlexanderSaddleWalledTransverseTrackedReduction`,
+  `ballFilling_three_of_saddleWalledTransverseTrackedReduction`). Tests in
+  `FCT.Alexander.WalledTrackedTransverseTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
