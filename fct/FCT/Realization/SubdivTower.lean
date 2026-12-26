@@ -31,8 +31,8 @@ pieces. This file assembles the refined stages into a tower, from the base up.
   levelwise injectively.
 
 **Not yet done.** The identification of the mesh complex of `subdivTower` with `Y` and its
-framing (the top space is that of `cellMsh X`, and its top strata are the images of the open
-cells of `Y`).
+framing. The top space and the top strata are identified with those of `Y` in
+`FCT.Realization.SubdivTop`.
 -/
 
 @[expose] public section
