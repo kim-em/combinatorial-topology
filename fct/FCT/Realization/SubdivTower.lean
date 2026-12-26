@@ -30,9 +30,9 @@ pieces. This file assembles the refined stages into a tower, from the base up.
   closed cells of `Y` is a closed `n`-mesh, and each cell mesh `cellMsh (Y^{≥ y})` maps into it
   levelwise injectively.
 
-**Not yet done.** The identification of the mesh complex of `subdivTower` with `Y` and its
-framing. The top space and the top strata are identified with those of `Y` in
-`FCT.Realization.SubdivTop`.
+The top space and the top strata are identified with those of `Y` in
+`FCT.Realization.SubdivTop`, and the framings in `FCT.Realization.SubdivFramed`, which proves DD
+Lemma 4.133 (`framedSubdivFlat`).
 -/
 
 @[expose] public section
