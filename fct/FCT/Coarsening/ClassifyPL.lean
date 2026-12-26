@@ -347,7 +347,12 @@ subdivision of the bases) are related by a piecewise linear framed homeomorphism
 `PLMeshTwo.Geom.exists_framedHomeo` (FCT/Coarsening/PLMeshTwo.lean), built from the prism
 interpolation of FCT/Coarsening/PLPrism.lean; for compact supports the Hauptvermutung follows from
 the named Prop `PLMeshTwo.LinearMeshBridgeTwo` (`flatFramedHauptvermutung_two_of_bridge`), which is
-proved in FCT/Coarsening/PLBridgeTwo.lean (`PLBridgeTwo.flatFramedHauptvermutung_two_compact`). -/
+proved in FCT/Coarsening/PLBridgeTwo.lean (`PLBridgeTwo.flatFramedHauptvermutung_two_compact`).
+For compact supports in every dimension, the Hauptvermutung (`FlatFramedHauptvermutungCompact n`)
+follows from the named Prop `PLTower.SectionBridge n`
+(`PLTower.flatFramedHauptvermutungCompact_of_sectionBridge`, FCT/Coarsening/PLTower.lean): section
+towers with tied coincidences are related by piecewise linear framed homeomorphisms in every
+dimension. -/
 def FlatFramedHauptvermutung (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
     (g : W (Fin.last n) → I),

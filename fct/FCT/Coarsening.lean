@@ -31,6 +31,8 @@ public import FCT.Coarsening.PLPrism
 public import FCT.Coarsening.PLMeshTwo
 public import FCT.Coarsening.PLStripTwo
 public import FCT.Coarsening.PLBridgeTwo
+public import FCT.Coarsening.PLRatio
+public import FCT.Coarsening.PLTower
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
 arXiv:2112.14700, §5.1). -/
