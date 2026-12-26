@@ -94,6 +94,8 @@ public import FCT.Alexander.BoxCut
 public import FCT.Alexander.BoxCutTests
 public import FCT.Alexander.BoxWall
 public import FCT.Alexander.BoxWallTests
+public import FCT.Alexander.BoxRun
+public import FCT.Alexander.BoxRunTests
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -612,6 +614,16 @@ So far:
   whose polygons are simple at every height of a thin slab, the bottom included
   (`exists_wall_isSimplePolygon`, from the sub-path replacement `IsSimplePolygon.wallReplace`), so
   it bounds a ball (`exists_walledStack_filling`). Tests: `FCT.Alexander.BoxWallTests`.
+* `FCT.Alexander.BoxRun`: **box cut of a stack with one run: cone neighbourhoods and the normal
+  form**. The faces of a planar stack are trapezoids or pairs of triangles, convex hulls of their
+  corners (`stackFace_eq_convexHull`, `isPolyhedralSet_stackFace`), so capped planar stacks are
+  polyhedral (`isPolyhedralSet_stackSphere`) and conical near each of their points
+  (`exists_stackSphere_cone`): the cone hypothesis of the box excision at the pinch holds without
+  straightening. A linear automorphism of the plane, a translation and a rescaling of time put a
+  run into the normal form of the walled stack (`StackRunThinFillingNormal`,
+  `stackRunThinFilling_of_normal`). A vertical segment off all level polygons meets both caps of a
+  capped stack or neither (`IsPLBallFilling.mem_iff_mem_of_stackSphere`). Tests:
+  `FCT.Alexander.BoxRunTests`.
 * `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
   cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
   (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
