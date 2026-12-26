@@ -458,19 +458,92 @@ theorem finite_slicePoints (hKf : K.faces.Finite) (hoff : ∀ v ∈ K.vertices, 
   · rintro y ⟨hyr, e, he, he2, hye⟩
     exact mem_biUnion ((hI e).2 ⟨he, he2⟩) ⟨hye, hyr⟩
 
-variable (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
-  (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
-include hm hKf hS hoff
+variable (K ℓ r) in
+/-- **The edge condition at a level**: every edge of `K` crossing the level `{ℓ = r}` lies in
+exactly two triangles of `K`, and in no other face but itself. This is the conclusion of the edge
+lemma `IsLocallyPlanar.edge_faces`, asked only for the edges that cross the level, so it also holds
+for a subcomplex that agrees with a locally planar complex near the level. -/
+def IsSurfaceEdgeAt : Prop :=
+  ∀ a b : Fin m → ℝ, a ≠ b → ({a, b} : Finset (Fin m → ℝ)) ∈ K.faces →
+    (ℓ a - r) * (ℓ b - r) < 0 →
+    ∃ c d : Fin m → ℝ, c ≠ a ∧ c ≠ b ∧ d ≠ a ∧ d ≠ b ∧ c ≠ d ∧
+      ({a, b, c} : Finset (Fin m → ℝ)) ∈ K.faces ∧ ({a, b, d} : Finset (Fin m → ℝ)) ∈ K.faces ∧
+      ∀ s ∈ K.faces, ({a, b} : Finset (Fin m → ℝ)) ⊆ s →
+        s = {a, b} ∨ s = {a, b, c} ∨ s = {a, b, d}
+
+/-- A locally planar finite complex satisfies the edge condition at every level. -/
+theorem IsLocallyPlanar.isSurfaceEdgeAt (hm : 1 < m) (hKf : K.faces.Finite)
+    (hS : IsLocallyPlanar K.space) : IsSurfaceEdgeAt K ℓ r :=
+  fun _ _ hab he _ => hS.edge_faces hm hKf hab he
+
+/-- A segment meeting a level that contains neither of its ends crosses the level. -/
+theorem mul_neg_of_mem_segment_level {u v y : Fin m → ℝ} (hy : y ∈ segment ℝ u v)
+    (hyr : ℓ y = r) (hu : ℓ u ≠ r) (hv : ℓ v ≠ r) : (ℓ u - r) * (ℓ v - r) < 0 := by
+  rcases lt_trichotomy ((ℓ u - r) * (ℓ v - r)) 0 with h | h | h
+  · exact h
+  · rcases mul_eq_zero.1 h with h | h
+    · exact absurd (sub_eq_zero.1 h) hu
+    · exact absurd (sub_eq_zero.1 h) hv
+  · have : y ∈ segment ℝ u v ∩ {y | ℓ y = r} := ⟨hy, hyr⟩
+    rw [segment_inter_level_eq_empty h] at this
+    exact this.elim
+
+/-- An edge of `K` through a point of a level without vertices crosses the level. -/
+theorem mul_neg_of_mem_edge (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) {a b y : Fin m → ℝ}
+    (he : ({a, b} : Finset (Fin m → ℝ)) ∈ K.faces)
+    (hy : y ∈ convexHull ℝ ((({a, b} : Finset (Fin m → ℝ))) : Set (Fin m → ℝ))) (hyr : ℓ y = r) :
+    (ℓ a - r) * (ℓ b - r) < 0 := by
+  rw [Finset.coe_pair, convexHull_pair] at hy
+  exact mul_neg_of_mem_segment_level hy hyr (apply_of_mem_vertices hoff he (by simp))
+    (apply_of_mem_vertices hoff he (by simp))
+
+/-- **Faces meeting a level have at most three vertices** under the edge condition at the level
+(when no vertex lies on it): such a face has an edge crossing the level. -/
+theorem IsSurfaceEdgeAt.card_le_three (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+    (hE : IsSurfaceEdgeAt K ℓ r) {s : Finset (Fin m → ℝ)} (hs : s ∈ K.faces) {x : Fin m → ℝ}
+    (hxs : x ∈ convexHull ℝ (s : Set (Fin m → ℝ))) (hxr : ℓ x = r) : s.card ≤ 3 := by
+  classical
+  obtain ⟨u, hu, hul⟩ : ∃ u ∈ s, ℓ u < r := by
+    by_contra! h
+    have : convexHull ℝ (s : Set (Fin m → ℝ)) ⊆ {y | r < ℓ y} :=
+      convexHull_min (fun v hv => lt_of_le_of_ne (h v hv) (apply_of_mem_vertices hoff hs hv).symm)
+        (convex_halfSpace_gt ℓ.isLinear r)
+    exact (this hxs).ne' hxr
+  obtain ⟨v, hv, hvl⟩ : ∃ v ∈ s, r < ℓ v := by
+    by_contra! h
+    have : convexHull ℝ (s : Set (Fin m → ℝ)) ⊆ {y | ℓ y < r} :=
+      convexHull_min (fun v hv => lt_of_le_of_ne (h v hv) (apply_of_mem_vertices hoff hs hv))
+        (convex_halfSpace_lt ℓ.isLinear r)
+    exact (this hxs).ne hxr
+  have huv : u ≠ v := fun h => by rw [h] at hul; linarith
+  have hes : ({u, v} : Finset (Fin m → ℝ)) ⊆ s := by
+    intro y hy
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    rcases hy with rfl | rfl
+    · exact hu
+    · exact hv
+  obtain ⟨c, d, -, -, -, -, -, -, -, hall⟩ := hE u v huv (K.down_closed hs hes (by simp))
+    (mul_neg_of_neg_of_pos (by linarith) (by linarith))
+  rcases hall s hs hes with rfl | rfl | rfl
+  · exact Finset.card_le_two.trans (by norm_num)
+  · exact Finset.card_le_three
+  · exact Finset.card_le_three
+
+section EdgeCondition
+
+variable (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) (hE : IsSurfaceEdgeAt K ℓ r)
+include hoff hE
 
 /-- **Every crossing point has exactly two neighbours** in the slice graph, one in each of the two
-triangles on its edge. -/
-theorem sliceGraph_neighborSet (y : slicePoints K ℓ r) :
+triangles on its edge, under the edge condition at the level. -/
+theorem sliceGraph_neighborSet_of_edge (y : slicePoints K ℓ r) :
     ∃ y₁ y₂ : slicePoints K ℓ r, y₁ ≠ y₂ ∧ (sliceGraph K ℓ r).neighborSet y = {y₁, y₂} := by
   classical
   obtain ⟨hyr, e, he, he2, hye⟩ := y.2
   obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.1 he2
   have hyint := mem_intrinsicInterior_of_mem_edge hoff he he2 hye hyr
-  obtain ⟨c, d, hca, hcb, hda, hdb, hcd, hc, hd, hall⟩ := hS.edge_faces hm hKf hab he
+  obtain ⟨c, d, hca, hcb, hda, hdb, hcd, hc, hd, hall⟩ :=
+    hE a b hab he (mul_neg_of_mem_edge hoff he hye hyr)
   -- the partner of `y` in each triangle
   have hpartner : ∀ w : Fin m → ℝ, w ≠ a → w ≠ b → ({a, b, w} : Finset (Fin m → ℝ)) ∈ K.faces →
       ∃ y' : Fin m → ℝ, y' ≠ y ∧ slicePoints K ℓ r ∩
@@ -539,14 +612,15 @@ theorem sliceGraph_neighborSet (y : slicePoints K ℓ r) :
       · exact ⟨hy₂.symm, _, hd, Finset.card_eq_three.2 ⟨a, b, d, hab, hda.symm, hdb.symm, rfl⟩,
           convexHull_mono (Finset.coe_subset.2 (by intro u; simp; tauto)) hye, hy₂t⟩
 
-/-- **The slice graph is a union of cycles**: every vertex has degree two. -/
-theorem sliceGraph_isCycles : (sliceGraph K ℓ r).IsCycles := by
+/-- **The slice graph is a union of cycles** under the edge condition at the level. -/
+theorem sliceGraph_isCycles_of_edge : (sliceGraph K ℓ r).IsCycles := by
   intro y _
-  obtain ⟨y₁, y₂, hne, h⟩ := sliceGraph_neighborSet hm hKf hS hoff y
+  obtain ⟨y₁, y₂, hne, h⟩ := sliceGraph_neighborSet_of_edge hoff hE y
   rw [h, Set.ncard_pair hne]
 
-/-- The slice is the union of the segments of the edges of the slice graph. -/
-theorem slice_eq_iUnion_segment :
+/-- The slice is the union of the segments of the edges of the slice graph, under the edge
+condition at the level. -/
+theorem slice_eq_iUnion_segment_of_edge :
     K.space ∩ {x | ℓ x = r} = ⋃ (y : slicePoints K ℓ r) (z : slicePoints K ℓ r)
       (_ : (sliceGraph K ℓ r).Adj y z), segment ℝ (y : Fin m → ℝ) z := by
   classical
@@ -556,14 +630,14 @@ theorem slice_eq_iUnion_segment :
     -- a triangle through `x`
     obtain ⟨t, ht, ht3, hxt⟩ : ∃ t ∈ K.faces, t.card = 3 ∧
         x ∈ convexHull ℝ (t : Set (Fin m → ℝ)) := by
-      have hle := hS.card_le_three hm hKf hs
+      have hle := hE.card_le_three hoff hs hxs hxr
       have hpos := (K.nonempty_of_mem_faces hs).card_pos
       interval_cases h : s.card
       · obtain ⟨v, rfl⟩ := Finset.card_eq_one.1 h
         rw [Finset.coe_singleton, convexHull_singleton, mem_singleton_iff] at hxs
         exact absurd (hxs ▸ hxr) (apply_of_mem_vertices hoff hs (Finset.mem_singleton_self v))
       · obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.1 h
-        obtain ⟨c, -, hca, hcb, -, -, -, hc, -, -⟩ := hS.edge_faces hm hKf hab hs
+        obtain ⟨c, -, hca, hcb, -, -, -, hc, -, -⟩ := hE a b hab hs (mul_neg_of_mem_edge hoff hs hxs hxr)
         exact ⟨_, hc, Finset.card_eq_three.2 ⟨a, b, c, hab, hca.symm, hcb.symm, rfl⟩,
           convexHull_mono (Finset.coe_subset.2 (by intro u; simp; tauto)) hxs⟩
       · exact ⟨s, hs, h, hxs⟩
@@ -579,10 +653,35 @@ theorem slice_eq_iUnion_segment :
     rw [← hseg]
     exact fun x hx => ⟨Geometry.SimplicialComplex.convexHull_subset_space ht hx.1, hx.2⟩
 
-omit hm hKf hS in
+end EdgeCondition
+
+section LocallyPlanar
+
+variable (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+  (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+include hm hKf hS hoff
+
+/-- **Every crossing point has exactly two neighbours** in the slice graph, one in each of the two
+triangles on its edge. -/
+theorem sliceGraph_neighborSet (y : slicePoints K ℓ r) :
+    ∃ y₁ y₂ : slicePoints K ℓ r, y₁ ≠ y₂ ∧ (sliceGraph K ℓ r).neighborSet y = {y₁, y₂} :=
+  sliceGraph_neighborSet_of_edge hoff (hS.isSurfaceEdgeAt hm hKf) y
+
+/-- **The slice graph is a union of cycles**: every vertex has degree two. -/
+theorem sliceGraph_isCycles : (sliceGraph K ℓ r).IsCycles :=
+  sliceGraph_isCycles_of_edge hoff (hS.isSurfaceEdgeAt hm hKf)
+
+/-- The slice is the union of the segments of the edges of the slice graph. -/
+theorem slice_eq_iUnion_segment :
+    K.space ∩ {x | ℓ x = r} = ⋃ (y : slicePoints K ℓ r) (z : slicePoints K ℓ r)
+      (_ : (sliceGraph K ℓ r).Adj y z), segment ℝ (y : Fin m → ℝ) z :=
+  slice_eq_iUnion_segment_of_edge hoff (hS.isSurfaceEdgeAt hm hKf)
+
+end LocallyPlanar
+
 /-- **Segments of different edges of the slice graph meet at most in common ends.** -/
-theorem segment_inter_segment_subset {y z y' z' : slicePoints K ℓ r}
-    (h : (sliceGraph K ℓ r).Adj y z) (h' : (sliceGraph K ℓ r).Adj y' z')
+theorem segment_inter_segment_subset (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+    {y z y' z' : slicePoints K ℓ r} (h : (sliceGraph K ℓ r).Adj y z) (h' : (sliceGraph K ℓ r).Adj y' z')
     (hne : ({(y : Fin m → ℝ), (z : Fin m → ℝ)} : Set (Fin m → ℝ)) ≠ {(y' : Fin m → ℝ), (z' : Fin m → ℝ)}) :
     segment ℝ (y : Fin m → ℝ) z ∩ segment ℝ (y' : Fin m → ℝ) z' ⊆
       ({(y : Fin m → ℝ), (z : Fin m → ℝ)} : Set (Fin m → ℝ)) ∩ {(y' : Fin m → ℝ), (z' : Fin m → ℝ)} := by
@@ -687,22 +786,21 @@ end Walks
 section SlicePolygons
 
 variable {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)} {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {r : ℝ}
-  (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
-  (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
-include hm hKf hS hoff
+  (hKf : K.faces.Finite) (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) (hE : IsSurfaceEdgeAt K ℓ r)
+include hKf hoff hE
 
 /-- **Each component of the slice graph is a simple polygon**, whose edges are the segments of the
 graph edges in the component. -/
-theorem exists_isSimplePolygon_component (c : (sliceGraph K ℓ r).ConnectedComponent) :
+theorem exists_isSimplePolygon_component_of_edge (c : (sliceGraph K ℓ r).ConnectedComponent) :
     ∃ l : List (Fin m → ℝ), IsSimplePolygon l ∧
       polygonSet l = ⋃ (y : slicePoints K ℓ r) (z : slicePoints K ℓ r) (_ : y ∈ c.supp)
         (_ : (sliceGraph K ℓ r).Adj y z), segment ℝ (y : Fin m → ℝ) z := by
   classical
   have : Finite (slicePoints K ℓ r) := (finite_slicePoints hKf hoff).to_subtype
   have : Fintype (slicePoints K ℓ r) := Fintype.ofFinite _
-  have hcyc := sliceGraph_isCycles hm hKf hS hoff
+  have hcyc := sliceGraph_isCycles_of_edge hoff hE
   obtain ⟨v, hv⟩ := c.exists_rep
-  obtain ⟨y₁, y₂, hne, hN⟩ := sliceGraph_neighborSet hm hKf hS hoff v
+  obtain ⟨y₁, y₂, hne, hN⟩ := sliceGraph_neighborSet_of_edge hoff hE v
   obtain ⟨w, hw, hverts⟩ := hcyc.exists_cycle_toSubgraph_verts_eq_connectedComponentSupp
     (c := (sliceGraph K ℓ r).connectedComponentMk v) (SimpleGraph.ConnectedComponent.connectedComponentMk_mem)
     (by rw [hN]; exact ⟨y₁, Or.inl rfl⟩)
@@ -756,16 +854,16 @@ theorem exists_isSimplePolygon_component (c : (sliceGraph K ℓ r).ConnectedComp
       · rwa [h1, h2]
       · rwa [h1, h2, segment_symm]
 
-/-- **Slices of a locally planar finite complex at a non-vertex level are finite disjoint unions of
-simple polygons.** -/
-theorem IsLocallyPlanar.exists_slice_polygons :
+/-- **Slices at a non-vertex level are finite disjoint unions of simple polygons** under the edge
+condition at the level. -/
+theorem exists_slice_polygons_of_edge :
     ∃ L : Finset (List (Fin m → ℝ)), (∀ l ∈ L, IsSimplePolygon l) ∧
       (L : Set (List (Fin m → ℝ))).PairwiseDisjoint polygonSet ∧
       ⋃ l ∈ L, polygonSet l = K.space ∩ {x | ℓ x = r} := by
   classical
   set G := sliceGraph K ℓ r
   have : Finite (slicePoints K ℓ r) := (finite_slicePoints hKf hoff).to_subtype
-  choose lc hlc hlcU using exists_isSimplePolygon_component hm hKf hS hoff
+  choose lc hlc hlcU using exists_isSimplePolygon_component_of_edge hKf hoff hE
   -- graph edges stay in one component
   have hcomp : ∀ {y z : slicePoints K ℓ r}, G.Adj y z →
       G.connectedComponentMk z = G.connectedComponentMk y := fun h =>
@@ -814,7 +912,7 @@ theorem IsLocallyPlanar.exists_slice_polygons :
     obtain ⟨c, rfl⟩ := (Set.Finite.mem_toFinset _).1 hl
     obtain ⟨c', rfl⟩ := (Set.Finite.mem_toFinset _).1 hl'
     exact hdisj c c' fun h => hll' (h ▸ rfl)
-  · rw [slice_eq_iUnion_segment hm hKf hS hoff]
+  · rw [slice_eq_iUnion_segment_of_edge hoff hE]
     ext x
     simp only [mem_iUnion, Set.Finite.mem_toFinset, exists_prop]
     constructor
@@ -830,6 +928,31 @@ theorem IsLocallyPlanar.exists_slice_polygons :
       exact ⟨y, z, rfl, hyz, hx⟩
 
 end SlicePolygons
+
+section SlicePolygonsPlanar
+
+variable {K : Geometry.SimplicialComplex ℝ (Fin m → ℝ)} {ℓ : (Fin m → ℝ) →L[ℝ] ℝ} {r : ℝ}
+  (hm : 1 < m) (hKf : K.faces.Finite) (hS : IsLocallyPlanar K.space)
+  (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+include hm hKf hS hoff
+
+/-- **Each component of the slice graph is a simple polygon**, whose edges are the segments of the
+graph edges in the component. -/
+theorem exists_isSimplePolygon_component (c : (sliceGraph K ℓ r).ConnectedComponent) :
+    ∃ l : List (Fin m → ℝ), IsSimplePolygon l ∧
+      polygonSet l = ⋃ (y : slicePoints K ℓ r) (z : slicePoints K ℓ r) (_ : y ∈ c.supp)
+        (_ : (sliceGraph K ℓ r).Adj y z), segment ℝ (y : Fin m → ℝ) z :=
+  exists_isSimplePolygon_component_of_edge hKf hoff (hS.isSurfaceEdgeAt hm hKf) c
+
+/-- **Slices of a locally planar finite complex at a non-vertex level are finite disjoint unions of
+simple polygons.** -/
+theorem IsLocallyPlanar.exists_slice_polygons :
+    ∃ L : Finset (List (Fin m → ℝ)), (∀ l ∈ L, IsSimplePolygon l) ∧
+      (L : Set (List (Fin m → ℝ))).PairwiseDisjoint polygonSet ∧
+      ⋃ l ∈ L, polygonSet l = K.space ∩ {x | ℓ x = r} :=
+  exists_slice_polygons_of_edge hKf hoff (hS.isSurfaceEdgeAt hm hKf)
+
+end SlicePolygonsPlanar
 
 /-- **Slices of triangulated PL spheres.** If a finite complex in `ℝ³` has space homeomorphic to
 the cube boundary, its slice at a level containing no vertex is a finite disjoint union of simple

@@ -16,7 +16,8 @@ In `ℝ³` the slice of a triangulated PL sphere `K.space` at a level `{ℓ = r}
 a disjoint union of planar polygons (`exists_slice_polygons_of_homeomorph`), each bounding a planar
 disk (`IsSimplePolygon.exists_isPLDisk_of_level`). An innermost one gives a planar disk `E` with
 `E ∩ K.space = ∂E` (`exists_innermost_slice_disk`), and the cutting lemma splits the sphere along
-it into two PL spheres (`exists_compression`): the compression step of the height induction of the
+it into two PL spheres (`exists_compression`; `exists_compression_disks` also records the two
+disk charts): the compression step of the height induction of the
 native Alexander theorem (PLAN §5.2 W3, step 10).
 
 Only Mathlib and `TauCeti` are imported (with siblings in `FCT.Alexander`).
@@ -189,17 +190,21 @@ theorem exists_innermost_slice_disk {K : Geometry.SimplicialComplex ℝ (Fin 3 �
   · rw [hΨ i] at hx
     exact (hlev i.1 i.2 hx).1
 
-/-- **Compression along an innermost slice disk.** Let `K` be a finite complex in `ℝ³` whose space
-is bi-PL homeomorphic to the cube boundary, and `{ℓ = r}` a level containing no vertex of `K` and
-meeting `K.space`. Then a planar PL disk `E` in the level meets `K.space` exactly in the rim `C` of
-its chart, and `K.space = D₁ ∪ D₂` with `D₁ ∩ D₂ = C` and `D₁ ∪ E`, `D₂ ∪ E` PL spheres. -/
-theorem exists_compression {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
-    (R : PLHomeo K.space (diskBoundary 3)) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) {r : ℝ}
-    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) (hne : (K.space ∩ {x | ℓ x = r}).Nonempty) :
-    ∃ (E : Set (Fin 3 → ℝ)) (Ψ : PLHomeo E (closedDisk 2)) (D₁ D₂ : Set (Fin 3 → ℝ)),
-      E ⊆ {x | ℓ x = r} ∧ E ∩ K.space = chartRim Ψ ∧ D₁ ∪ D₂ = K.space ∧
-        D₁ ∩ D₂ = chartRim Ψ ∧ Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
-          Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) := by
+/-- **Compression along an innermost slice disk, with the disk charts.** Let `K` be a finite
+complex in `ℝ³` whose space is bi-PL homeomorphic to the cube boundary, and `{ℓ = r}` a level
+containing no vertex of `K` and meeting `K.space`. Then a planar PL disk `E` in the level meets
+`K.space` exactly in the rim `C` of its chart, and `K.space = D₁ ∪ D₂` with `D₁ ∩ D₂ = C`, both PL
+disks with rim `C`, and `D₁ ∪ E`, `D₂ ∪ E` PL spheres. -/
+theorem exists_compression_disks {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)}
+    (hKf : K.faces.Finite) (R : PLHomeo K.space (diskBoundary 3)) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ}
+    (hℓ : ℓ ≠ 0) {r : ℝ} (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r)
+    (hne : (K.space ∩ {x | ℓ x = r}).Nonempty) :
+    ∃ (E : Set (Fin 3 → ℝ)) (Ψ : PLHomeo E (closedDisk 2)) (D₁ D₂ : Set (Fin 3 → ℝ))
+      (d₁ : PLHomeo D₁ (closedDisk 2)) (d₂ : PLHomeo D₂ (closedDisk 2)),
+      E ⊆ {x | ℓ x = r} ∧ E ∩ K.space = chartRim Ψ ∧ chartRim d₁ = chartRim Ψ ∧
+        chartRim d₂ = chartRim Ψ ∧ D₁ ∪ D₂ = K.space ∧ D₁ ∩ D₂ = chartRim Ψ ∧
+          Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+            Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) := by
   obtain ⟨E, Ψ, hE, hEK⟩ := exists_innermost_slice_disk hKf R.homeo hℓ hoff hne
   -- a vertex of `K` lies off the level
   obtain ⟨x, hxK, -⟩ := hne
@@ -212,7 +217,22 @@ theorem exists_compression {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} 
   have hvK : v ∈ K.space := K.subset_space ht hv
   have hvC : v ∉ chartRim Ψ := fun h' =>
     apply_of_mem_vertices hoff ht hv (hE (chartRim_subset Ψ h'))
-  obtain ⟨D₁, D₂, hU, hI, h₁, h₂⟩ := R.exists_split Ψ hEK hvK hvC
+  obtain ⟨D₁, D₂, d₁, d₂, hd₁, hd₂, hU, hI, h₁, h₂⟩ := R.exists_split Ψ hEK hvK hvC
+  exact ⟨E, Ψ, D₁, D₂, d₁, d₂, hE, hEK, hd₁, hd₂, hU, hI, h₁, h₂⟩
+
+/-- **Compression along an innermost slice disk.** Let `K` be a finite complex in `ℝ³` whose space
+is bi-PL homeomorphic to the cube boundary, and `{ℓ = r}` a level containing no vertex of `K` and
+meeting `K.space`. Then a planar PL disk `E` in the level meets `K.space` exactly in the rim `C` of
+its chart, and `K.space = D₁ ∪ D₂` with `D₁ ∩ D₂ = C` and `D₁ ∪ E`, `D₂ ∪ E` PL spheres. -/
+theorem exists_compression {K : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} (hKf : K.faces.Finite)
+    (R : PLHomeo K.space (diskBoundary 3)) {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) {r : ℝ}
+    (hoff : ∀ v ∈ K.vertices, ℓ v ≠ r) (hne : (K.space ∩ {x | ℓ x = r}).Nonempty) :
+    ∃ (E : Set (Fin 3 → ℝ)) (Ψ : PLHomeo E (closedDisk 2)) (D₁ D₂ : Set (Fin 3 → ℝ)),
+      E ⊆ {x | ℓ x = r} ∧ E ∩ K.space = chartRim Ψ ∧ D₁ ∪ D₂ = K.space ∧
+        D₁ ∩ D₂ = chartRim Ψ ∧ Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧
+          Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) := by
+  obtain ⟨E, Ψ, D₁, D₂, -, -, hE, hEK, -, -, hU, hI, h₁, h₂⟩ :=
+    exists_compression_disks hKf R hℓ hoff hne
   exact ⟨E, Ψ, D₁, D₂, hE, hEK, hU, hI, h₁, h₂⟩
 
 end FCT.Geometry
