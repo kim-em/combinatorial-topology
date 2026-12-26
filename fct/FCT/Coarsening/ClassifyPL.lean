@@ -341,7 +341,12 @@ What a proof needs, following DD's proof of Cor 5.6:
 For `n = 1` it is proved directly, without meshes, as `NMesh.flatFramedHauptvermutung_one`
 (FCT/Coarsening/HauptOne.lean).  The piecewise linearity of simplexwise linear maps between
 injective linear realizations, needed in steps 1 and 2, is
-`AbstractSimplicialComplex.exists_homeomorph_isPLOn` (FCT/Coarsening/PLTransfer.lean). -/
+`AbstractSimplicialComplex.exists_homeomorph_isPLOn` (FCT/Coarsening/PLTransfer.lean).  For
+`n = 2`, two linear meshes with the same combinatorics (cuts affine over the strips of a common
+subdivision of the bases) are related by a piecewise linear framed homeomorphism,
+`PLMeshTwo.Geom.exists_framedHomeo` (FCT/Coarsening/PLMeshTwo.lean), built from the prism
+interpolation of FCT/Coarsening/PLPrism.lean; for compact supports the Hauptvermutung follows from
+the named Prop `PLMeshTwo.LinearMeshBridgeTwo` (`flatFramedHauptvermutung_two_of_bridge`). -/
 def FlatFramedHauptvermutung (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
     (g : W (Fin.last n) → I),
