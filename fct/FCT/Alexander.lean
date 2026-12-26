@@ -59,6 +59,7 @@ public import FCT.Alexander.PetalCount
 public import FCT.Alexander.PetalRelax
 public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
+public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimCap
@@ -71,6 +72,9 @@ public import FCT.Alexander.CapPushFun
 public import FCT.Alexander.CapSide
 public import FCT.Alexander.CapCollar
 public import FCT.Alexander.ConeCapRelax
+public import FCT.Alexander.ConeCapScope
+public import FCT.Alexander.RimCap
+public import FCT.Alexander.RimDisk
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -485,6 +489,13 @@ So far:
   follows from `ThinPieceCoreAt`, `ConeCapPetalFreeAt` and `ConeCapPushAt` at the saddle vertices
   (`AlexanderSaddleConeReduction`, `ballFilling_three_of_saddleConeReduction`), without
   `PetalThinTouchFreeAt` or `PetalThinBlockedAt`.
+* `FCT.Alexander.ConeCapScope`: **the scope of `ConeCapPetalFreeAt`**. A PL sphere above the level
+  of `p`, covered by `|K₀|` and one arbitrary PL disk of itself, is a petal-free cone-thin input
+  (`isConeThinInput_of_disk`), so `ConeCapPetalFreeAt` implies its filling
+  (`ConeDiskFillingAt`, `coneDiskFillingAt_of_coneCapPetalFreeAt`,
+  `exists_coneDiskFillingAt_of_saddleConeReduction`). By a linear squash this is Alexander's
+  theorem for all PL spheres, so the cone caps need more structure before `ConeCapPetalFreeAt` is
+  a local statement.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
