@@ -20,7 +20,8 @@ of the box boundary. The result is again a stack, the **walled stack**, and it b
   `y₁ = -δ`; the crossing points slide along the sides. It is planar (`IsStackPlanar.wall`).
 * **Simplicity at every height of the slab** (`exists_wall_isSimplePolygon`), from the wall path
   (`wallPath_facts`) and the outer path meeting the box only in the crossing points
-  (`outerPath_inter_box`); including the bottom, where the merged polygon is used.
+  (`outerPath_inter_box`); including the bottom, where the merged polygon is used. The box
+  geometry at each height is recorded in `IsWallBox` (`exists_wallBox`).
 * **The walled stack bounds a ball** (`exists_walledStack_filling`, by `exists_stack_filling`).
 
 Own proofs; the picture is that of Hatcher, *Notes on Basic 3-Manifold Topology*, proof of
@@ -639,21 +640,46 @@ theorem outerPath_inter_box {k : ℕ} (hk : 2 ≤ k) {v : ℕ → Fin 2 → ℝ}
         rw [h1] at this
         nlinarith
       rw [hs0, zero_smul, zero_add, show u = 1 by linarith, one_smul]
-/-- **The walled polygons are simple at every height of a thin slab.** Let a planar stack with
-polygons simple on `(0, b]` have its bottom vertices `k, …, n - 1` at the origin, the merged
-bottom polygon `P 0, …, P k` simple, the two bottom edges at the origin in the open upper and
-lower cones (`4 |y₀| ≤ ±y₁`) and all velocities small (`4 ‖wᵢ‖ ≤ 1`). Then for all small `δ` the
-walled polygon of the box `[-δ, δ]²` (`stackPolygon_wall`) is simple at every height in `[0, δ]`,
-including the bottom. -/
-theorem exists_wall_isSimplePolygon {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
+/-- **The box cut at one height** (`exists_wallBox`): the walled polygon at height `t` is simple;
+its crossing points `x` (vertex `k`) and `x'` (vertex `k + 3`) lie on the open top and bottom
+sides of the box `[-δ, δ]²` and on the two cut edges of the level polygon; the outer path
+`x', v₀, …, v_{k-1}, x` meets the box only in `x` and `x'`; the run vertices `k, …, n - 1` lie in
+the box of radius `δ / 4`; and `v_{k-1}` lies above the box and `v₀` below it. -/
+structure IsWallBox (n k : ℕ) (P w : ℕ → Fin 2 → ℝ) (δ t : ℝ) : Prop where
+  simple : IsSimplePolygon (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) t)
+  two_le : 2 ≤ k
+  lt : k < n
+  x_one : stackVertex (wallBase P k δ) (wallDir P w k n) t k 1 = δ
+  x_zero : |stackVertex (wallBase P k δ) (wallDir P w k n) t k 0| < δ
+  x'_one : stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3) 1 = -δ
+  x'_zero : |stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3) 0| < δ
+  mem_seg : stackVertex (wallBase P k δ) (wallDir P w k n) t k ∈
+    segment ℝ (stackVertex P w t (k - 1)) (stackVertex P w t k)
+  mem_seg' : stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3) ∈
+    segment ℝ (stackVertex P w t (n - 1)) (stackVertex P w t 0)
+  outer : ∀ y ∈ pathSet (stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3) ::
+      ((List.range k).map (stackVertex P w t) ++
+        [stackVertex (wallBase P k δ) (wallDir P w k n) t k])),
+    y ∈ closedBall (0 : Fin 2 → ℝ) δ → y = stackVertex (wallBase P k δ) (wallDir P w k n) t k ∨
+      y = stackVertex (wallBase P k δ) (wallDir P w k n) t (k + 3)
+  run : ∀ i, k ≤ i → i < n → ‖stackVertex P w t i‖ ≤ δ / 4
+  above : δ < stackVertex P w t (k - 1) 1
+  below : stackVertex P w t 0 1 < -δ
+
+/-- **The box cut of a thin slab.** Let a planar stack with polygons simple on `(0, b]` have its
+bottom vertices `k, …, n - 1` at the origin, the merged bottom polygon `P 0, …, P k` simple, the
+two bottom edges at the origin in the closed upper and lower cones (`4 |y₀| ≤ ±y₁`) and all
+velocities small (`4 ‖wᵢ‖ ≤ 1`). Then for all small `δ` the box `[-δ, δ]²` cuts every level
+polygon of `[0, δ]` as in `IsWallBox`; in particular the walled polygon (`stackPolygon_wall`) is
+simple at every height in `[0, δ]`, including the bottom. -/
+theorem exists_wallBox {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
     (hb : 0 < b) (hkn : k < n) (hpl : IsStackPlanar n P w)
     (hsimple : ∀ t ∈ Ioc 0 b, IsSimplePolygon (stackPolygon n P w t))
     (hrun : ∀ i, k ≤ i → i < n → P i = 0)
     (hM : IsSimplePolygon (stackPolygon (k + 1) P w 0))
     (hd₁ : 4 * |P (k - 1) 0| ≤ P (k - 1) 1) (hd₂ : 4 * |P 0 0| ≤ -P 0 1)
     (hw : ∀ i < n, 4 * ‖w i‖ ≤ 1) :
-    ∃ δ₀ > 0, ∀ δ, 0 < δ → δ ≤ δ₀ → ∀ t ∈ Icc 0 δ,
-      IsSimplePolygon (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) t) := by
+    ∃ δ₀ > 0, δ₀ < b ∧ ∀ δ, 0 < δ → δ ≤ δ₀ → ∀ t ∈ Icc 0 δ, IsWallBox n k P w δ t := by
   classical
   have hk3 : 3 ≤ k + 1 := by simpa [stackPolygon] using hM.three_le_length
   have hinjM : ∀ i < k + 1, ∀ j < k + 1, P i = P j → i = j := fun i hi j hj h =>
@@ -704,7 +730,7 @@ theorem exists_wall_isSimplePolygon {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b
     exact ⟨ρ, hρ, fun y hy => not_lt.1 fun h => hball (mem_ball_zero_iff.2 h) hy⟩
   refine ⟨min (b / 2) (min (P (k - 1) 1 / 8) (min (-P 0 1 / 8) (ρ / 8))),
     lt_min (by linarith) (lt_min (by linarith) (lt_min (by linarith) (by linarith))),
-    fun δ hδ hδ₀ t ht => ?_⟩
+    (min_le_left _ _).trans_lt (by linarith), fun δ hδ hδ₀ t ht => ?_⟩
   have hδb : δ < b := by linarith [min_le_left (b / 2) (min (P (k - 1) 1 / 8) (min (-P 0 1 / 8) (ρ / 8)))]
   have hδ₀' := min_le_right (b / 2) (min (P (k - 1) 1 / 8) (min (-P 0 1 / 8) (ρ / 8)))
   have hδa₁ : 8 * δ ≤ P (k - 1) 1 := by linarith [min_le_left (P (k - 1) 1 / 8) (min (-P 0 1 / 8) (ρ / 8))]
@@ -863,6 +889,9 @@ theorem exists_wall_isSimplePolygon {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b
     have := hPi.wallReplace hC₀ hC₁ hxs hA.2.1 hxc hx's hx'c hB.2.2 hWnd hW hmeet
     rw [stackPolygon_wall, ← hv, hF]
     simpa using this
+  have hrunv : ∀ i, k ≤ i → i < n → ‖v i‖ ≤ δ / 4 := fun i h1 h2 => by
+    rw [hvrun i h1 h2]; exact htw i h2
+  refine ⟨?_, by omega, hkn, hx1, hx0, hx'1, hx'0, hA.1, hB.1, hOut, hrunv, hvA, hvB⟩
   rcases ht0.eq_or_lt with h0 | h0
   · -- the bottom: the merged polygon
     subst h0
@@ -887,6 +916,19 @@ theorem exists_wall_isSimplePolygon {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b
       rw [hC, show n - k = n - k - 1 + 1 by omega, List.range_succ]
       simp [show k + (n - k - 1) = n - 1 by omega]
     exact key C _ _ _ _ hPt hC₀ hC₁ hA.1 hA.2.2 hB.1 hB.2.1
+
+/-- **The walled polygons are simple at every height of a thin slab** (`exists_wallBox`). -/
+theorem exists_wall_isSimplePolygon {n k : ℕ} {P w : ℕ → Fin 2 → ℝ} {b : ℝ}
+    (hb : 0 < b) (hkn : k < n) (hpl : IsStackPlanar n P w)
+    (hsimple : ∀ t ∈ Ioc 0 b, IsSimplePolygon (stackPolygon n P w t))
+    (hrun : ∀ i, k ≤ i → i < n → P i = 0)
+    (hM : IsSimplePolygon (stackPolygon (k + 1) P w 0))
+    (hd₁ : 4 * |P (k - 1) 0| ≤ P (k - 1) 1) (hd₂ : 4 * |P 0 0| ≤ -P 0 1)
+    (hw : ∀ i < n, 4 * ‖w i‖ ≤ 1) :
+    ∃ δ₀ > 0, ∀ δ, 0 < δ → δ ≤ δ₀ → ∀ t ∈ Icc 0 δ,
+      IsSimplePolygon (stackPolygon (k + 4) (wallBase P k δ) (wallDir P w k n) t) := by
+  obtain ⟨δ₀, hδ₀, -, h⟩ := exists_wallBox hb hkn hpl hsimple hrun hM hd₁ hd₂ hw
+  exact ⟨δ₀, hδ₀, fun δ hδ hδδ₀ t ht => (h δ hδ hδδ₀ t ht).simple⟩
 
 /-- **The walled stack bounds a ball.** Under the hypotheses of `exists_wall_isSimplePolygon`, for
 all small `δ` the walled stack over `[0, δ]` is planar with simple polygons at every height, so its
