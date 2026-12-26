@@ -24,6 +24,10 @@ data is known.
   of `π` a T1 space, then `g` is injective as soon as it is injective on each of finitely many
   pieces covering the target of `π`. The preimage of a point under `g` is preconnected, hence a
   single point or infinite, and an infinite set meets some piece in two points.
+* `exists_ne_mem_of_isPreconnected`: a preconnected T1 set with two points, covered by finitely
+  many sets, has two points in one of them.
+* **`isPreconnected_preimage_of_isClosedMap`**: preimages of preconnected sets under closed
+  surjections with preconnected fibres are preconnected.
 * **`exists_homeomorph_of_isPreconnected_fibre`**: under the same hypotheses, with `M` compact,
   `N`, `N'` Hausdorff and `π'` surjective, `g` is a homeomorphism; it is continuous because `π`
   is a quotient map.
@@ -82,6 +86,44 @@ lemma infinite_of_isPreconnected_of_ne [TopologicalSpace X] [T1Space X] {S : Set
       · exact Or.inl h
       · exact Or.inr ⟨hx, h⟩) ⟨z, hz, rfl⟩ ⟨z', hz', hz', hne.symm⟩
   exact hw'.2 hw
+
+/-- **Two points of one piece**: a preconnected set with two distinct points in a T1 space,
+covered by finitely many sets, has two distinct points in one of them. -/
+lemma exists_ne_mem_of_isPreconnected [TopologicalSpace X] [T1Space X] {S : Set X}
+    (hS : IsPreconnected S) {z z' : X} (hz : z ∈ S) (hz' : z' ∈ S) (hne : z ≠ z') {ι : Type*}
+    [Finite ι] (A : ι → Set X) (hcov : ∀ w ∈ S, ∃ i, w ∈ A i) :
+    ∃ i, ∃ a ∈ A i ∩ S, ∃ b ∈ A i ∩ S, a ≠ b := by
+  have hSinf := infinite_of_isPreconnected_of_ne hS hz hz' hne
+  have hU : S = ⋃ i, A i ∩ S := by
+    ext w
+    simp only [mem_iUnion, mem_inter_iff]
+    exact ⟨fun hw => (hcov w hw).imp fun _ hi => ⟨hi, hw⟩, fun ⟨_, _, hw⟩ => hw⟩
+  obtain ⟨i, hi⟩ : ∃ i, (A i ∩ S).Infinite := by
+    by_contra hall
+    exact hSinf (hU ▸ finite_iUnion fun i => not_infinite.1 fun h => hall ⟨i, h⟩)
+  obtain ⟨a, ha, b, hb, hab⟩ := hi.nontrivial
+  exact ⟨i, a, ha, b, hb, hab⟩
+
+omit [TopologicalSpace N'] in
+/-- **Preimages of preconnected sets under closed surjections with preconnected fibres are
+preconnected.** -/
+theorem isPreconnected_preimage_of_isClosedMap {π : M → N} (hπ : IsClosedMap π)
+    (hπs : Function.Surjective π) (hfib : ∀ z, IsPreconnected (π ⁻¹' {z})) {S : Set N}
+    (hS : IsPreconnected S) : IsPreconnected (π ⁻¹' S) := by
+  rw [isPreconnected_closed_iff] at hS ⊢
+  rintro U V hU hV hsub ⟨p, hpS, hpU⟩ ⟨q, hqS, hqV⟩
+  obtain ⟨z, hzS, ⟨u, hu, rfl⟩, ⟨v, hv, hvz⟩⟩ := hS (π '' U) (π '' V) (hπ U hU) (hπ V hV)
+    (fun z hz => by
+      obtain ⟨r, rfl⟩ := hπs z
+      exact (hsub hz).imp (mem_image_of_mem π) (mem_image_of_mem π))
+    ⟨π p, hpS, p, hpU, rfl⟩ ⟨π q, hqS, q, hqV, rfl⟩
+  have hfS : π ⁻¹' {π u} ⊆ π ⁻¹' S := fun r hr => by
+    have : π r = π u := hr
+    rw [mem_preimage, this]
+    exact hzS
+  obtain ⟨w, hw, hwU, hwV⟩ := (isPreconnected_closed_iff.1 (hfib (π u))) U V hU hV
+    (hfS.trans hsub) ⟨u, rfl, hu⟩ ⟨v, hvz, hv⟩
+  exact ⟨w, hfS hw, hwU, hwV⟩
 
 omit [TopologicalSpace N'] in
 /-- **The glued map is injective** if it is injective on each of finitely many pieces covering
