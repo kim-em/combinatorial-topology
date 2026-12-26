@@ -33,7 +33,8 @@ Dorn–Douglas, *Framed combinatorial topology* (DD arXiv:2112.14700), Term 4.13
   injective cellwise maps (from `isFramedSubdivInj_iff`). With `MeshTower.Hom.Eqv.topMap_eq`,
   `MeshTower.Hom.Eqv.data_eq`, `CrsMap.ext_ordReal`.
 * `FrCellComplex.flSubcell`, `IsFramedSubdivInjGen` (framed subdivisions by complexes that are not
-  assumed flat), the named statement **`FramedSubdivFlat`** (DD Lemma 4.133, not proved here) and
+  assumed flat), the named statement **`FramedSubdivFlat`** (DD Lemma 4.133, not proved here; the
+  case `n = 0` and the first step of DD's outline are in `FCT.Realization.SubdivFlat`) and
   `framedSubdivInjCoarsening_of_framedSubdivFlat` (DD Cor 4.134 for arbitrary `Y`, given it).
 
 **Narrowing.** DD Lemma 4.133 (framed subdivisions are flat) is not proved; the theorems above

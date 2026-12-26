@@ -70,6 +70,7 @@ public import FCT.Realization.FibreGlue
 public import FCT.Realization.TowerProj
 public import FCT.Realization.TowerGlue
 public import FCT.Realization.CellSubdiv
+public import FCT.Realization.SubdivFlat
 public import FCT.Realization.InterpWeak
 public import FCT.Realization.BundleIsoWeak
 public import FCT.Realization.ConservativityMixed
