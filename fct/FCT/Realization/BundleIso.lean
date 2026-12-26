@@ -488,6 +488,18 @@ lemma ncut_comap (z : P) : F'.ncut (M.ι z) = F.ncut ((M.comap h).ι z) := by
   have := L.ncut ((M.comap h).pt z)
   rwa [h.comm, (M.comap h).label_pt, lab_comap_ι] at this
 
+include L in
+/-- The cuts of the second bundle are strictly increasing over each open dual cell. -/
+lemma cutPair_g_lt (z : P) {i j : ℕ} (hij : i < j) (hj : j < F.ncut ((M.comap h).ι z))
+    {v : OrdReal P} (hv : v ∈ dualCell z) :
+    F'.extendCut (M.ι z) i (M.φ.symm v) < F'.extendCut (M.ι z) j (M.φ.symm v) := by
+  have hτ : τ' (M.φ.symm v) = M.ι z := by rw [label_symm M v]; exact congrArg _ hv
+  have hj' : j < F'.ncut (M.ι z) := by rw [ncut_comap h L M]; exact hj
+  rw [extendCut_eq_cut_of_continuousOn (hij.trans hj') hτ,
+    extendCut_eq_cut_of_continuousOn hj' hτ]
+  have := F'.cut_lt (M.φ.symm v) hij (by rw [hτ]; exact hj')
+  rwa [hτ] at this
+
 /-- **The cut pair of two closed 1-mesh bundles with isomorphic entrance path 1-truss bundles**,
 over the cellular model of the base of the second. -/
 def cutPair [Finite P] : Interp.CutPair P where
@@ -512,13 +524,7 @@ def cutPair [Finite P] : Interp.CutPair P where
       extendCut_eq_cut_of_continuousOn hj hτ]
     have := F.cut_lt ((M.comap h).φ.symm v) hij (by rw [hτ]; exact hj)
     rwa [hτ] at this
-  g_lt z _ i j hij hj v hv := by
-    have hτ : τ' (M.φ.symm v) = M.ι z := by rw [label_symm M v]; exact congrArg _ hv
-    have hj' : j < F'.ncut (M.ι z) := by rw [ncut_comap h L M]; exact hj
-    rw [extendCut_eq_cut_of_continuousOn (hij.trans hj') hτ,
-      extendCut_eq_cut_of_continuousOn hj' hτ]
-    have := F'.cut_lt (M.φ.symm v) hij (by rw [hτ]; exact hj')
-    rwa [hτ] at this
+  g_mono z _ _ _ hij hj _ hv := (cutPair_g_lt h L M z hij hj hv).le
   land z _ j hj v hv := by
     have hv := hv.1
     have hx := mem_closure_symm (M.comap h) hv
@@ -563,6 +569,9 @@ def cutPair [Finite P] : Interp.CutPair P where
         extendCut_last_eq_hi hF' hy ((minH_maxH_of_closed hF'.2 (M.stratum z)).1),
         extendCut_last_eq_hi hF' hys
           ((minH_maxH_of_closed hF'.2 (M.stratum (OrdReal.leastVertex v))).1)]
+
+lemma cutPair_gStrict [Finite P] : (cutPair hF hF' h L M).GStrict :=
+  fun z _ _ _ hij hj _ hv ↦ cutPair_g_lt h L M z hij hj hv
 
 end CutPairOf
 
@@ -705,9 +714,11 @@ lemma height_kappa (q : F.total) :
   have hk := L.ncut x
   refine (height_eq_of_cmp' hk.symm (fun i hi ↦ ?_) (fun i hi ↦ ?_)).symm
   · rw [← cutPair_f hF hF' h L M x hi, ← cutPair_g hF hF' h L M x hi]
-    exact D.lt_iff_lt_G trivial rfl hy (by rw [cutPair_n]; exact hi)
+    exact D.lt_iff_lt_G (cutPair_gStrict hF hF' h L M) trivial rfl hy
+      (by rw [cutPair_n]; exact hi)
   · rw [← cutPair_f hF hF' h L M x hi, ← cutPair_g hF hF' h L M x hi]
-    exact D.eq_iff_eq_G trivial rfl hy (by rw [cutPair_n]; exact hi)
+    exact D.eq_iff_eq_G (cutPair_gStrict hF hF' h L M) trivial rfl hy
+      (by rw [cutPair_n]; exact hi)
 
 lemma kappa_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'.1.2) :
     (kappa hF hF' h L M q).1.2 < (kappa hF hF' h L M q').1.2 := by
@@ -716,7 +727,8 @@ lemma kappa_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'.
   rw [← hb] at hy'
   change (cutPair hF hF' h L M).G _ q.1.2 < (cutPair hF hF' h L M).G _ q'.1.2
   rw [← hb]
-  exact (cutPair hF hF' h L M).strictMonoOn_G trivial rfl hy hy' hlt
+  exact (cutPair hF hF' h L M).strictMonoOn_G (cutPair_gStrict hF hF' h L M) trivial rfl hy hy'
+    hlt
 
 lemma kappa_injective : Function.Injective (kappa hF hF' h L M) := by
   intro q q' he

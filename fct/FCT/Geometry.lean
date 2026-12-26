@@ -94,6 +94,7 @@ public import FCT.Geometry.IntegralMaps
 public import FCT.Geometry.FaceMaps
 public import FCT.Geometry.BlockSets
 public import FCT.Geometry.BlockGluing
+public import FCT.Geometry.SubCells
 
 /-!
 # Geometric FCT
@@ -223,5 +224,6 @@ the face maps of blocks and framed regular cells as framed embeddings, with rigi
 framed regular cells with face maps, and the fully faithful nerve of framed regular cell
 complexes (`FCT.Geometry.BlockSets`), and the gluing of a complex from a regular
 presheaf, with the equivalence of framed regular cell complexes and regular block sets,
-DD Thm 3.3 (`FCT.Geometry.BlockGluing`).
+DD Thm 3.3 (`FCT.Geometry.BlockGluing`), and the cell inclusions of closed subcells as
+maps of framed regular cell complexes (`FCT.Geometry.SubCells`).
 -/
