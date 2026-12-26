@@ -67,6 +67,10 @@ public import FCT.Realization.SubdivStrat
 public import FCT.Realization.CellMsh
 public import FCT.Realization.CellMshCex
 public import FCT.Realization.FibreGlue
+public import FCT.Realization.InterpWeak
+public import FCT.Realization.BundleIsoWeak
+public import FCT.Realization.ConservativityMixed
+public import FCT.Realization.InterpTietze
 
 /-! Realization: `n`-mesh towers, their entrance path trusses `ETrs`, and classifying meshes of
 trusses (Dorn–Douglas, *Framed combinatorial topology*, Chapter 4 §4.2, arXiv:2112.14700). -/
