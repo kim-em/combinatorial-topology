@@ -569,7 +569,9 @@ This is the combinatorial and topological part of DD arXiv:2112.14700, proof of 
 form used by `SecTower.exists_framedHomeo`.  Expected proof: a cylindrical triangulation of the
 source supplies a source tower `T` with `Ties T T` whose positions refine the cells of the coarsest
 refining mesh (`NMesh.exists_coarsest_nMesh`) and whose sections contain the points of its
-0-dimensional fibre cells; the target sections are built level by level.  At level `k` the target
+0-dimensional fibre cells (`PLCyl.exists_secTower_of_isPLStrat`, FCT/Coarsening/PLCyl.lean,
+gives a source tower with `Ties T T` whose positions determine the labels; the refinement of the
+coarsest refining mesh is not yet proved); the target sections are built level by level.  At level `k` the target
 sections over the image of a point `x` under the stage map `F k` already built are prescribed where
 the source section over `x` is such a point: the corresponding point of the transported coarsest
 mesh (`NMesh.exists_coarsest_nMesh_transport`), piecewise linear by a cylindrical triangulation of
