@@ -346,7 +346,8 @@ injective linear realizations, needed in steps 1 and 2, is
 subdivision of the bases) are related by a piecewise linear framed homeomorphism,
 `PLMeshTwo.Geom.exists_framedHomeo` (FCT/Coarsening/PLMeshTwo.lean), built from the prism
 interpolation of FCT/Coarsening/PLPrism.lean; for compact supports the Hauptvermutung follows from
-the named Prop `PLMeshTwo.LinearMeshBridgeTwo` (`flatFramedHauptvermutung_two_of_bridge`). -/
+the named Prop `PLMeshTwo.LinearMeshBridgeTwo` (`flatFramedHauptvermutung_two_of_bridge`), which is
+proved in FCT/Coarsening/PLBridgeTwo.lean (`PLBridgeTwo.flatFramedHauptvermutung_two_compact`). -/
 def FlatFramedHauptvermutung (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
     (g : W (Fin.last n) → I),

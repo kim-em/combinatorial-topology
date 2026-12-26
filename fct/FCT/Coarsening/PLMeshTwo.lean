@@ -33,7 +33,8 @@ preserves any labelling of the pieces (`Geom.exists_framedHomeo_strat`).
 **`PLMeshTwo.flatFramedHauptvermutung_two_of_bridge`**: the flat framed Hauptvermutung for compact
 supports in `ℝ²`, from the named Prop **`PLMeshTwo.LinearMeshBridgeTwo`** (piecewise linear
 stratifications of compact supports with refining meshes, framed stratified homeomorphic, are
-unions of corresponding pieces of two geometries of one combinatorics), which is not proved here.
+unions of corresponding pieces of two geometries of one combinatorics), which is proved in
+FCT/Coarsening/PLBridgeTwo.lean as `PLBridgeTwo.linearMeshBridgeTwo`.
 
 The map is the identity of combinatorics, realized simplexwise linearly.  On the base it is the
 piecewise affine map `p l ↦ p' l`.  Over the strip `l` it is the prism map of `FCT.Mesh.PLPrism`
@@ -923,8 +924,8 @@ end Geom
 /-! ### The remaining step for compact supports, as a named Prop -/
 
 open NMesh in
-/-- **Linear meshes with a common combinatorics, for compact supports** (named Prop, not proved
-here): two piecewise linear stratifications of compact supports in `ℝ²` with refining 2-meshes that
+/-- **Linear meshes with a common combinatorics, for compact supports** (named Prop, proved as
+`PLBridgeTwo.linearMeshBridgeTwo` in FCT/Coarsening/PLBridgeTwo.lean): two piecewise linear stratifications of compact supports in `ℝ²` with refining 2-meshes that
 are framed stratified homeomorphic are the unions of corresponding pieces of two geometries of one
 combinatorics, with the strata given by one labelling of the pieces.
 
@@ -941,7 +942,10 @@ target sections by convexity between consecutive essential ones.
 For supports that are not compact this fails: an open triangle and an open square are framed
 stratified homeomorphic, but no two finite linear meshes of them have the same combinatorics
 (the two cuts meet at a corner in one and not in the other), and there a piecewise linear framed
-homeomorphism needs infinitely many pieces accumulating at the corner. -/
+homeomorphism needs infinitely many pieces accumulating at the corner.
+
+The labelling of the pieces takes values in `Option I` (`none` off the supports), so that the
+statement also holds for an empty set of strata. -/
 def LinearMeshBridgeTwo : Prop :=
   ∀ (Z W : ∀ k : Fin 3, Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last 2) → I)
     (g : W (Fin.last 2) → I),
@@ -950,9 +954,10 @@ def LinearMeshBridgeTwo : Prop :=
     (∃ N : NMesh 2, N.IsBundleTower ∧ N.Refines W g) →
     IsCompact (Z ⟨1, by decide⟩) → IsCompact (Z (Fin.last 2)) →
     ∀ E : FramedHomeo Z W, (∀ z, g (E.e _ z) = f z) →
-      ∃ (C : Comb) (D D' : Geom C) (S₁ : Set Pos) (S : Set (Pos × Pos)) (lab : Pos × Pos → I),
+      ∃ (C : Comb) (D D' : Geom C) (S₁ : Set Pos) (S : Set (Pos × Pos))
+        (lab : Pos × Pos → Option I),
         0 < C.m ∧ Geom.Inner S₁ S ∧ Z = D.supp S₁ S ∧ W = D'.supp S₁ S ∧
-          (∀ z, f z = lab (D.cell z.1)) ∧ ∀ w, g w = lab (D'.cell w.1)
+          (∀ z, some (f z) = lab (D.cell z.1)) ∧ ∀ w, some (g w) = lab (D'.cell w.1)
 
 open NMesh in
 /-- **The flat framed Hauptvermutung for compact supports in dimension two, from the named Prop**
@@ -970,6 +975,6 @@ theorem flatFramedHauptvermutung_two_of_bridge (hB : LinearMeshBridgeTwo)
   obtain ⟨C, D, D', S₁, S, lab, hm, hS, rfl, rfl, hfl, hgl⟩ :=
     hB Z W I f g hf hg hM hN hc₁ hc₂ E hE
   obtain ⟨E', hE', hc⟩ := D.exists_framedHomeo_strat D' hm hS lab
-  exact ⟨E', hE', fun z ↦ by rw [hgl, hc, hfl]⟩
+  exact ⟨E', hE', fun z ↦ Option.some_injective _ (by rw [hgl, hc, hfl])⟩
 
 end FCT.Mesh.PLMeshTwo
