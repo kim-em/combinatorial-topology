@@ -304,6 +304,7 @@ def rpcSuggest (p : Payload SuggestParams) : RequestM (RequestTask SuggestRespon
     return { candidates := cands.map (fun (a, r, b) => { action := a, result := r, block? := b }),
              rejected }
   -- moves checked against the version the request was made for are not shown for a newer one
+  holdUntilEdit snap
   checkNotEdited "the check of the moves"
   return resp
 
@@ -336,6 +337,7 @@ def rpcPrepareEdit (p : Payload EditParams) : RequestM (RequestTask PlannedEdit)
     reject rj.code rj.message
   | .ok text =>
     -- the step was checked against the version the request was made for
+    holdUntilEdit snap
     checkNotEdited "the check of the step"
     match planTextEdit doc.meta.uri doc.meta.version doc.meta.text snap.range text
         (replace := !block && p.action.kind == "close" && p.goalIndex == 0) with
