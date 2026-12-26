@@ -35,9 +35,10 @@ step of that construction: the levelwise stratification by images of cells is we
 
 **Not yet done.** The remaining steps towards DD Lemma 4.133: each level of `cellMsh X`, stratified
 by this partition, is the base of a closed 1-mesh bundle refining the corresponding stage of
-`cellMsh X` (cuts: the images of the cuts of the cell meshes); the cellwise maps become maps of
-meshes into the refined tower; and the mesh complex of the refined tower is `Y` with its framing,
-so that `Y` is flat (`NMesh.meshCplx`).
+`cellMsh X` (cuts: the images of the cuts of the cell meshes; the refined stages as families of
+1-meshes are built in `FCT.Realization.SubdivRefine`); the cellwise maps become maps of meshes
+into the refined tower; and the mesh complex of the refined tower is `Y` with its framing, so that
+`Y` is flat (`NMesh.meshCplx`).
 -/
 
 @[expose] public section
