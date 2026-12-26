@@ -75,6 +75,7 @@ public import FCT.Realization.SubdivRefine
 public import FCT.Realization.SubdivTower
 public import FCT.Realization.SubdivTop
 public import FCT.Realization.SubdivFramed
+public import FCT.Realization.HomTop
 public import FCT.Realization.InterpWeak
 public import FCT.Realization.BundleIsoWeak
 public import FCT.Realization.ConservativityMixed
