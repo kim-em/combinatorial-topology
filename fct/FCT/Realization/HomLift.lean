@@ -26,7 +26,9 @@ continuously in `(w, x, y)`, and they are the identity where `β (w, -) = η (w,
   through closed mesh towers, in a based form that keeps the lift constant wherever the family and
   the homotopy already are. Out of closed towers, lifts of families of maps bijective on fibres
   (`MeshTower.Hom.IsFibBij`) are bijective on fibres (the transports are onto the target fibres,
-  `MeshFamily.exists_transport_eq`, and so are their fibrewise mixes).
+  `MeshFamily.exists_transport_eq`, and so are their fibrewise mixes). Lifts of families of maps
+  strictly increasing on the interval strata they do not collapse (`MeshTower.Hom.IsIntvStrict`)
+  are again such maps.
 -/
 
 @[expose] public section
@@ -247,17 +249,20 @@ lemma height_transport (p : W × X) {y : ℝ} (hy : y ∈ F'.supp (β p)) :
   refine (height_eq_of_cmp' hk.symm (fun i hi ↦ ?_) (fun i hi ↦ ?_)).symm
   · rw [← transportFam_f hF' M hβ hη hβg hηg p hi,
       ← transportFam_g hF' M hβ hη hβg hηg p (by rw [hk]; exact hi)]
-    exact D.lt_iff_lt_G trivial rfl hy' (by rw [transportFam_n]; exact hi)
+    exact D.lt_iff_lt_G (Interp.CutFam.slice_gStrict _ _) trivial rfl hy'
+      (by rw [transportFam_n]; exact hi)
   · rw [← transportFam_f hF' M hβ hη hβg hηg p hi,
       ← transportFam_g hF' M hβ hη hβg hηg p (by rw [hk]; exact hi)]
-    exact D.eq_iff_eq_G trivial rfl hy' (by rw [transportFam_n]; exact hi)
+    exact D.eq_iff_eq_G (Interp.CutFam.slice_gStrict _ _) trivial rfl hy'
+      (by rw [transportFam_n]; exact hi)
 
 /-- **The transport is strictly monotone on fibres.** -/
 lemma transport_strictMono (p : W × X) {y y' : ℝ} (hy : y ∈ F'.supp (β p))
     (hy' : y' ∈ F'.supp (β p)) (hlt : y < y') :
     transport hF' M hβ hη hβg hηg p y < transport hF' M hβ hη hβg hηg p y' := by
   rw [supp_eq_transportFam hF' M hβ hη hβg hηg] at hy hy'
-  exact Interp.CutPair.strictMonoOn_G _ trivial rfl hy hy' hlt
+  exact Interp.CutPair.strictMonoOn_G _ ((transportFam hF' M hβ hη hβg hηg).slice_gStrict p.1)
+    trivial rfl hy hy' hlt
 
 /-- **The transport is the identity where the two families agree** (DD Obs 4.93). -/
 lemma transport_eq_self {w : W} (hw : ∀ x, β (w, x) = η (w, x)) (x : X) {y : ℝ}
@@ -372,6 +377,19 @@ lemma Hom.fibStrictMono_transport (hd : ∀ w, (d w).FibStrictMono) (w : W) :
   rw [← hpq] at hq
   exact MeshFamily.transport_strictMono hF' M hβ hη hβg hηg _ hp hq (hd w p q hpq h)
 
+/-- The transport of maps strictly increasing on the interval strata they do not collapse is
+such a map. -/
+lemma Hom.intvStrict_transport (hd : ∀ w, (d w).IntvStrict) (w : W) :
+    (Hom.transport hF' M hβ hη hβg hηg hf hf' d w).IntvStrict := fun p q hpq ht hs h ↦ by
+  rw [Hom.tot_transport] at hs
+  change MeshFamily.transport hF' M hβ hη hβg hηg (w, p.1.1) ((d w).toFun p).1.2 <
+    MeshFamily.transport hF' M hβ hη hβg hηg (w, q.1.1) ((d w).toFun q).1.2
+  rw [← hpq]
+  have hp := mem_supp_of_family hf d w p
+  have hq := mem_supp_of_family hf d w q
+  rw [← hpq] at hq
+  exact MeshFamily.transport_strictMono hF' M hβ hη hβg hηg _ hp hq (hd w p q hpq ht hs h)
+
 /-- The transport of maps surjective on fibres is surjective on fibres. -/
 lemma Hom.fibSurj_transport (hd : ∀ w, (d w).FibSurj) (w : W) :
     (Hom.transport hF' M hβ hη hβg hηg hf hf' d w).FibSurj := by
@@ -461,6 +479,14 @@ def Hom.IsFibSurj : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S :
   | 0, _, _, _, _, _, _, _, _, _, _, _, _ => True
   | _ + 1, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, _, ⟨c, h⟩ => c.FibSurj ∧ Hom.IsFibSurj h
 
+/-- A map of mesh towers is **strictly increasing on the interval strata it does not collapse**
+if at every stage its map of 1-mesh families is (`MeshFamily.Hom.IntvStrict`). -/
+def Hom.IsIntvStrict : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
+    {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
+    {T : MeshTower n σ} → {T' : MeshTower n σ'} → {f : StratMap σ σ'} → T.Hom T' f → Prop
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _ => True
+  | _ + 1, _, _, _, _, _, _, _, _, ⟨_, _⟩, ⟨_, _⟩, _, ⟨c, h⟩ => c.IntvStrict ∧ Hom.IsIntvStrict h
+
 /-- **Lifting homotopies of base maps through closed mesh towers** (DD Prop 4.102, in families).
 Let `h x` be a continuous family of maps of mesh towers over base maps `β (x, -)`, all sending
 every point to the same stratum, and `Φ` a homotopy of families of base maps over the same map of
@@ -472,9 +498,9 @@ the two transports are combined fibrewise with the time as weight (`MeshFamily.H
 upper stages are lifted along the resulting homotopy of their base maps.
 **Based form**: on the points `x` of a set `Q` where `h x` agrees with `h x₀` and `Φ` is
 constantly `β (x₀, -)`, the lift is constantly `h x₀` (both transports are the identity there, and
-mixing equal maps changes nothing). **Bijectivity, surjectivity**: if every `h x` is bijective
-(surjective) on fibres, so is every lift (the transports are, and mixing keeps strict monotonicity
-and surjectivity on fibres). -/
+mixing equal maps changes nothing). **Bijectivity, surjectivity, interval strata**: if every
+`h x` is bijective (surjective) on fibres, or strictly increasing on the interval strata it does not
+collapse, so is every lift (the transports are, and mixing keeps these properties). -/
 theorem exists_lift_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] → {S : Type v} →
     {σ : B → S} → {B' : Type u} → [TopologicalSpace B'] → {S' : Type v} → {σ' : B' → S'} →
     {T : MeshTower n σ} → {T' : MeshTower n σ'} → T.HasCells.{u, v, w} → T'.IsClosedTower →
@@ -491,11 +517,12 @@ theorem exists_lift_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
       (∀ x, (H (x, 0)).Agree (h x)) ∧ (∀ x, (H (x, 1)).Agree (h x₀)) ∧
       (∀ x, Q x → ∀ t, (H (x, t)).Agree (h x₀)) ∧
       ((∀ x, (h x).IsFibBij) → ∀ p, (H p).IsFibBij) ∧
-      ((∀ x, (h x).IsFibSurj) → ∀ p, (H p).IsFibSurj)
+      ((∀ x, (h x).IsFibSurj) → ∀ p, (H p).IsFibSurj) ∧
+      ((∀ x, (h x).IsIntvStrict) → ∀ p, (H p).IsIntvStrict)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
     _, _, _, _, _ =>
     ⟨fun _ ↦ PUnit.unit, trivial, fun _ ↦ trivial, fun _ ↦ trivial, fun _ ↦ trivial,
-      fun _ _ _ ↦ trivial, fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩
+      fun _ _ _ ↦ trivial, fun _ _ ↦ trivial, fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩
   | _ + 1, B, _, _, _, B', _, _, _, ⟨F, T⟩, ⟨F', T'⟩, ⟨⟨P, _, _, _, ⟨M⟩⟩, hT⟩, ⟨hF', hT'⟩, X, _,
     x₀, f, β, hβ, hfβ, g, hβg, h, ⟨hc, hk⟩, hl, f', Φ, hΦ, hfΦ, hΦg, h0, h1, Q, hQh, hQΦ => by
     have : Nonempty (X × unitInterval) := ⟨(x₀, 0)⟩
@@ -559,7 +586,7 @@ theorem exists_lift_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
       change ((c' (x, t)).mix (c'' (x, t)) (hlab (x, t)) t).toFun q = _
       rw [MeshFamily.Hom.mix_of_eq _ _ _ _ e₁, e₂]
     -- the upper stages, over the homotopy `c` of their base maps
-    obtain ⟨K, hK, hKl, hK0, hK1, hKQ, hKB, hKS⟩ := exists_lift_rel hT hT' x₀
+    obtain ⟨K, hK, hKl, hK0, hK1, hKQ, hKB, hKS, hKI⟩ := exists_lift_rel hT hT' x₀
       (f := fun x ↦ (Sigma.fst (h x)).toStratMap) (fun p ↦ (Sigma.fst (h p.1)).toFun p.2) hc
       (fun _ _ ↦ rfl) (g := (Sigma.fst (h x₀)).lab)
       (fun p ↦ by rw [hl1]; exact (Sigma.fst (h x₀)).comm p.2) (fun x ↦ Sigma.snd (h x)) hk
@@ -574,11 +601,15 @@ theorem exists_lift_rel : {n : ℕ} → {B : Type u} → [TopologicalSpace B] �
     have hcm : (∀ x, (Sigma.fst (h x)).FibStrictMono) → ∀ w, (c w).FibStrictMono := fun hb w ↦
       (MeshFamily.Hom.fibStrictMono_transport _ _ _ _ _ _ _ _ _ (fun w ↦ hb w.1) w).mix
         (MeshFamily.Hom.fibStrictMono_transport _ _ _ _ _ _ _ _ _ (fun _ ↦ hb x₀) w) (hlab w) w.2
+    have hci : (∀ x, (Sigma.fst (h x)).IntvStrict) → ∀ w, (c w).IntvStrict := fun hb w ↦
+      (MeshFamily.Hom.intvStrict_transport _ _ _ _ _ _ _ _ _ (fun w ↦ hb w.1) w).mix
+        (MeshFamily.Hom.intvStrict_transport _ _ _ _ _ _ _ _ _ (fun _ ↦ hb x₀) w) (hlab w) w.2
     exact ⟨fun p ↦ ⟨c p, K p⟩, ⟨hcc, hK⟩, fun p ↦ ⟨htot p, hKl p⟩, fun x ↦ ⟨hc0 x, hK0 x⟩,
       fun x ↦ ⟨hc1 x, hK1 x⟩, fun x hx t ↦ ⟨hQc x hx t, hKQ x hx t⟩,
       fun hb p ↦ ⟨hcm (fun x ↦ (hb x).1) p, hcs (fun x ↦ (hb x).2.1) p,
         hKB (fun x ↦ (hb x).2.2) p⟩,
-      fun hb p ↦ ⟨hcs (fun x ↦ (hb x).1) p, hKS (fun x ↦ (hb x).2) p⟩⟩
+      fun hb p ↦ ⟨hcs (fun x ↦ (hb x).1) p, hKS (fun x ↦ (hb x).2) p⟩,
+      fun hb p ↦ ⟨hci (fun x ↦ (hb x).1) p, hKI (fun x ↦ (hb x).2) p⟩⟩
 
 /-- `exists_lift_rel` without the based part. -/
 theorem exists_lift {n : ℕ} {B : Type u} [TopologicalSpace B] {S : Type v} {σ : B → S}
