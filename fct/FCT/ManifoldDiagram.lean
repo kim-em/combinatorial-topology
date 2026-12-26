@@ -54,6 +54,22 @@ public import FCT.ManifoldDiagram.CornerChart
 public import FCT.ManifoldDiagram.CornerIff
 public import FCT.ManifoldDiagram.RealExamples
 public import FCT.ManifoldDiagram.DegeneracyNormal
+public import FCT.ManifoldDiagram.PosetDual
+public import FCT.ManifoldDiagram.CombCell
+public import FCT.ManifoldDiagram.CombCellDual
+public import FCT.ManifoldDiagram.TangleSphere
+public import FCT.ManifoldDiagram.TangleFlat
+public import FCT.ManifoldDiagram.TangleFlatLow
+public import FCT.ManifoldDiagram.TangleFlatCircle
+public import FCT.ManifoldDiagram.TangleFlatPosetCircle
+public import FCT.ManifoldDiagram.TorusTangleTruss
+public import FCT.ManifoldDiagram.ClosedRealize
+public import FCT.ManifoldDiagram.ClosedCube
+public import FCT.ManifoldDiagram.CompactExamples
+public import FCT.ManifoldDiagram.CompletionCons
+public import FCT.ManifoldDiagram.CompletionBrace
+public import FCT.ManifoldDiagram.CompletionLift
+public import FCT.ManifoldDiagram.CompletionConical
 
 /-!
 # Manifold diagrams and tame tangles (MD arXiv:2208.13758)
@@ -142,12 +158,79 @@ results and their exact scope:
   (`Torus.framedConicalAt_real_planar_cap_split`, `Torus.framedConicalAt_real_movie_tstr`), while
   their Boolean stratifications are not (`Torus.exists_not_framedConicalAt_real_planar_cap`,
   `Torus.exists_not_framedConicalAt_real_movie`).
+* **Realized closed examples** (`ClosedRealize`, `ClosedCube`, `CompactExamples`): MD Thm. 2.3.8
+  on realizations of fibrewise-closed trusses (`NMesh.compactFramedConicalAt_realStrat_iff`); the
+  realized closed cube is compact framed conical everywhere
+  (`Torus.compactFramedConicalAt_real_closedCube`, from
+  `LSTower.isCompactCombMDiag_ccs_closedCube`),
+  while the closed normal forms of the Boolean cap, cup, birth and torus movie are not
+  (`Torus.exists_not_compactFramedConicalAt_real_closed_planar_cap`, `…_cup`, `…_birth`,
+  `…_movie`, from `LSTower.not_isCompactCombMDiag_closedNF`).
+* **Completion and the bottom level** (`CompletionCons`): the completion of `p ⊳ T` is
+  `p̄ ⊳ r^* T̄` (`LSTower.exists_isIso_completion_cons`), so the completion of `𝕋 × A` is `𝕋̄ × Ā`
+  (`exists_isIso_completion_cons_unit`); coarsenings extend to completions
+  (`Coarsening.exists_completion`); completed cube cones are compact combinatorially conical when
+  their completed cones are (`IsCubeCone.isCompactCombConicalAt_completion`); closed normal forms
+  of such completions are compact combinatorial manifold diagrams
+  (`LSTower.isCompactCombMDiag_closedNF`).
+* **Local braces of completions** (`CompletionBrace`): the retraction of the completion restricts
+  to a labelled coarsening of local braces `Ā^{≤ z} → A^{≤ retr z}`
+  (`LSTower.completionBraceRetr`), fibrewise injective at old levels and collapsing a half-open
+  level at each new end (`Bundle.isHalfOpen_stage_restrict_lft`, `_rgt`).
+* **Lifting brace coarsenings to completions** (`CompletionLift`), the local step of MD
+  Obs. 2.2.24 (2): a coarsening of `A^{≤ retr z}` lifts to an end-preserving coarsening ladder of
+  completed braces (`STower.exists_isEPCOver_completion_localBraceOver`), and compact conicality
+  transfers back along it (`LSTower.exists_isCompactCombConicalAt_completion_of_lift`).
+* **MD Obs. 2.2.24 (2): completions of open combinatorial manifold diagrams are compact**
+  (`CompletionConical`): over any base, the completion is compact combinatorially conical at every
+  cell whose retraction is combinatorially conical
+  (`LSTower.IsCombConicalAt.isCompactCombConicalAt_completion`), so the closed normal form of an
+  open combinatorial manifold diagram is a compact one
+  (**`LSTower.IsCombMDiag.isCompactCombMDiag_closedNF`**, `isCompactCombMDiag_closedNF_iff`), and
+  its realization is compact framed conical everywhere.  Examples: the closed cap and cup with the
+  apex as its own stratum and the closed torus movie refined by its transversal strata
+  (`Torus.isCompactCombMDiag_closedNF_planar_cap_split`, `…_cup_split`, `…_movie_tstr`,
+  `Torus.compactFramedConicalAt_real_closed_movie_tstr`).  Completed open cubes over a non-point
+  base are compact combinatorially conical everywhere iff no base point shares its label with a
+  point below it (`LSTower.isCompactCombConicalAt_completion_unitL_iff`).
 * **MD Thm. 3.1.32, `IsTangleTruss.isCombMDiag_tstr`** (`TangleTruss`): over a point
   (`[Subsingleton B]`), the transversal stratification of an `m`-tangle `n`-truss (MD Defn. 3.1.22,
   `IsTangleTruss`) is a combinatorial manifold diagram (MD Defn. 2.2.10, `IsCombMDiag`).  This is
   the combinatorial statement; the comparison with tame tangles (MD Thm. 3.1.25) is not formalised.
   Positive examples with a nonempty link sphere: `Torus.isTangleTruss_planar_cap`,
   `Torus.isTangleTruss_planar_cup` (`CapTangle`).
+* **Wei tangles are MD tangle trusses** (`TangleSphere`): the marked part of a standard sphere
+  pair is a poset sphere (`FCT.Geometry.StandardSpherePair.isPosetSphere`), so Wei's normalised
+  link test gives MD's transversality, and a normal fibrewise-open Wei tangle over a finite point
+  is an MD tangle truss (`LSTower.IsTangle.isTangleTruss`, `IsTangle.isTangleTruss_nf`).  The
+  torus movie is normal and a `2`-tangle `3`-truss (`Torus.isNormal_movie`,
+  **`Torus.isTangleTruss_movie`**, `TorusTangleTruss`), as are the four critical cones.
+* **MD tangle trusses with standard link pairs are Wei tangles** (`TangleFlat`): the sphere
+  condition of MD transversality, read back to the completion (`IsCombTransvAt.isPosetSphere_nf`),
+  plus the explicit standard PL pair hypothesis `LSTower.HasStandardLinkPairs` (a `Prop`, not
+  proved: "poset sphere ⇒ standard sphere pair", `FCT.Geometry.SpherePairStandard`) gives Wei's
+  flatness (**`LSTower.IsTangleTruss.isTangle`**, **`isTangle_iff_isTangleTruss`**); the
+  hypothesis can be checked on the model cones (`standardLinkPairAt_iff_cone`,
+  `isTangle_of_standardCones`).
+* **The standard PL pair hypothesis in link codimension at most one** (`TangleFlatLow`): lower
+  links of old cells of completions are standard PL spheres
+  (`STower.standardSpherePair_Iio_completion_incl`), and two points of a PL sphere form a standard
+  `(r, 1)` pair (`FCT.Geometry.StandardSpherePair.pair`), so `StandardLinkPairAt` holds whenever
+  `m - k ≤ 1` (`LSTower.standardLinkPairAt_of_le_one`).  Unconditionally, for `m ≤ 1`, Wei tangles
+  are exactly MD tangle trusses (**`LSTower.isTangle_iff_isTangleTruss_of_le_one`**); for surfaces
+  the hypothesis is needed only at the critical cells (`IsTangleTruss.isTangle_of_critical`).
+* **A PL circle in a PL `2`-sphere is standard** (`TangleFlatCircle`): planar PL Schoenflies on
+  the cube boundary via pseudo-radial projection to a pyramid
+  (**`FCT.Geometry.StandardSpherePair.circle`**), so `StandardLinkPairAt` holds when `n - k = 3`,
+  `m - k = 2` once the marked link is a PL circle (`LSTower.standardLinkPairAt_of_circle`), and an
+  MD `2`-tangle `3`-truss is a Wei tangle modulo PL-ness of its critical poset circles
+  (`LSTower.IsTangleTruss.isTangle_of_plCircle`).
+* **Poset circles are standard PL circles** (`TangleFlatPosetCircle`): a finite poset `1`-sphere
+  spans a standard PL circle (**`FCT.Truss.IsPosetSphere.standardSpherePair_two`**, by
+  invariance of domain on the square boundary and the cycle-graph structure of its order
+  complex), so for `n = m + 1`, `m ≤ 2`, Wei tangles are exactly MD tangle trusses
+  (**`LSTower.isTangle_iff_isTangleTruss_of_codim_one`**), and the torus movie is a Wei tangle via
+  its truss structure (`Torus.isTangle_movie_of_isTangleTruss`).
 * Combinatorial conicality: `isCombConicalAt_iff` (cone criterion) and `isCubeCone_iff` (splitting
   off the maximal cube factor) in `Basic`.
 * **MD §2.4 (cell diagrams)** in `CellDiagram`: duals of stratified trusses, duality of
@@ -156,7 +239,17 @@ results and their exact scope:
   the dual **degeneracy normal form** `LSTower.dnf` (terminal outgoing labelled degeneracy:
   `exists_isTopD`, `existsUnique_isoD_of_isTopD`; `isDNormal_iff_isNormal_dual`) and proves the
   corrected statement `NF(A†) ≅ DNF(A)†` and `DNF(A†) ≅ NF(A)†` (`LSTower.nf_dual_iso_dnf`,
-  `LSTower.dnf_dual_iso_nf`).  Combinatorial cell diagrams and MD Obs. 2.4.12 are not formalised:
-  with coarsening normal forms on closed trusses the observation needs `NF` read as the
-  degeneracy normal form.
+  `LSTower.dnf_dual_iso_nf`).
+* **Combinatorial cell diagrams (MD Defn. 2.4.9, 2.4.10) and MD Obs. 2.4.12** in `PosetDual` and
+  `CombCell`: the poset-labelled dual `LSTower.dualP` (`isDNormal_iff_isNormal_dualP`,
+  `isStrat_dualP_iff`, component splitting `ccs_dualP`), the stratified truss closure
+  `LSTower.stratClosure` (MD Term. 2.4.6, its tower is `STower.faceBlock`), closed truss points and
+  closed shifts (`cunitL`, `cshift`), cube facets `IsCubeFacet`
+  (`isCubeFacet_iff_isCubeCone_dualP`), `IsCombFacetalAt`, `IsCombCellDiag`, and
+  **`LSTower.isCombCellDiag_iff_isCombMDiag_dualP`**: `A` is a combinatorial cell diagram iff `A†`
+  is a combinatorial manifold diagram, with "normalized" and `NF` on the cell side read with
+  degeneracies (`IsDNormal`, `dnf`), as the counterexample `not_nf_dual_rsrConst` requires.
+  The converse form `LSTower.isCombMDiag_iff_isCombCellDiag_dualP` and concrete cell diagrams (the
+  duals of the cap and the cup, `Torus.isCombCellDiag_dualP_splitAt_planar_cap`) are in
+  `CombCellDual`.
 -/
