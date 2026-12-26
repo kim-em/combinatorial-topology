@@ -34,8 +34,9 @@ mesh coarsenings of cell meshes, and Term 4.135 then defines the space of subdiv
 of mesh coarsenings. Here the space of subdivisions is taken to be the space of mesh coarsenings of
 closed `n`-meshes, with sources any closed `n`-mesh. Cor 4.134 itself, for cell meshes of
 combinatorially flat complexes and levelwise injective cellwise maps, is `isFramedSubdivInj_iff`
-(FCT/Realization/TowerGlue.lean); Cor 4.137 for cell meshes is `cellSubDivWeakEquiv`
-(FCT/Realization/CellSubdiv.lean). Truss coarsenings of closed
+(FCT/Realization/TowerGlue.lean); Cor 4.137 for cell meshes, with target the truss coarsenings
+`𝔗 Y → 𝔗 X`, is `cellSubDivTrussWeakEquiv` (FCT/Realization/CellSubdiv.lean). Truss coarsenings of
+closed
 trusses are automatically endpoint-preserving; the discrete set is stated with both conditions.
 -/
 
