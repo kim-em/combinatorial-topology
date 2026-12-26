@@ -148,6 +148,20 @@ lemma ncut_comapP {z : P} (hz : z ∈ A) : F'.ncut (N.ι z) = F.ncut ((N.comap h
   have := L.ncut ((N.comap h).pt hz)
   rwa [h.comm, (N.comap h).label_pt hz, PCellModel.lab_comap_ι N h hz] at this
 
+include L in
+/-- The global cuts are strictly increasing over each open dual cell of the base. -/
+lemma cutPairP_g_lt {z : P} (hz : z ∈ A) {i j : ℕ} (hij : i < j)
+    (hj : j < F.ncut ((N.comap h).ι z)) {v : OrdReal P} (hv : v ∈ dualCell z) :
+    gc.g z i v < gc.g z j v := by
+  obtain ⟨x, rfl⟩ := N.exists_eq_of_cellsOf ((show OrdReal.leastVertex v = z from hv) ▸ hz)
+  have hτ : τ' x = N.ι z := by rw [N.label]; exact congrArg _ hv
+  have hj' : j < F'.ncut (N.ι z) := by rw [ncut_comapP h L N hz]; exact hj
+  have hs : N.φ x ∈ spanned (Ici z) := Interp.CutPair.mem_spanned_of_dualCell hv
+  rw [← gc.eq z hz i (hij.trans hj') x hs, ← gc.eq z hz j hj' x hs,
+    extendCut_eq_cut_of_continuousOn (hij.trans hj') hτ, extendCut_eq_cut_of_continuousOn hj' hτ]
+  have := F'.cut_lt x hij (by rw [hτ]; exact hj')
+  rwa [hτ] at this
+
 /-- **The cut pair of two closed 1-mesh bundles over a partial regular cell base**: the cuts of the
 first read on the base, and global cuts of the second. -/
 def cutPairP [Finite P] : Interp.CutPair P where
@@ -170,15 +184,7 @@ def cutPairP [Finite P] : Interp.CutPair P where
       (hij.trans hj) hτ, extendCut_eq_cut_of_continuousOn hj hτ]
     have := F.cut_lt x hij (by rw [hτ]; exact hj)
     rwa [hτ] at this
-  g_lt z hz i j hij hj v hv := by
-    obtain ⟨x, rfl⟩ := N.exists_eq_of_cellsOf ((show OrdReal.leastVertex v = z from hv) ▸ hz)
-    have hτ : τ' x = N.ι z := by rw [N.label]; exact congrArg _ hv
-    have hj' : j < F'.ncut (N.ι z) := by rw [ncut_comapP h L N hz]; exact hj
-    have hs : N.φ x ∈ spanned (Ici z) := Interp.CutPair.mem_spanned_of_dualCell hv
-    rw [← gc.eq z hz i (hij.trans hj') x hs, ← gc.eq z hz j hj' x hs,
-      extendCut_eq_cut_of_continuousOn (hij.trans hj') hτ, extendCut_eq_cut_of_continuousOn hj' hτ]
-    have := F'.cut_lt x hij (by rw [hτ]; exact hj')
-    rwa [hτ] at this
+  g_mono z hz _ _ hij hj _ hv := (cutPairP_g_lt h L N gc hz hij hj hv).le
   land z hz j hj v hv := by
     obtain ⟨hv, hvA⟩ := hv
     obtain ⟨x, rfl⟩ := (N.comap h).exists_eq_of_cellsOf hvA
@@ -253,6 +259,9 @@ def cutPairP [Finite P] : Interp.CutPair P where
         ← gc.eq z hz _ (by omega) _ hv,
         ← gc.eq c hcA _ (by omega) _ (Interp.CutPair.mem_spanned_of_dualCell rfl),
         hF'.extendCut_last hy hpos', hF'.extendCut_last hys hposc']
+
+lemma cutPairP_gStrict [Finite P] : (cutPairP hF hF' h L hA N gc).GStrict :=
+  fun _ hz _ _ hij hj _ hv ↦ cutPairP_g_lt h L N gc hz hij hj hv
 
 end CutPairP
 
@@ -383,9 +392,11 @@ lemma height_kappaP (q : F.total) :
   have hc := (N.comap h).leastVertex_mem x
   refine (height_eq_of_cmp' hk.symm (fun i hi ↦ ?_) (fun i hi ↦ ?_)).symm
   · rw [← cutPairP_f hF hF' h L hA N gc x hi, ← cutPairP_g hF hF' h L hA N gc x hi]
-    exact D.lt_iff_lt_G hc rfl hy (by rw [cutPairP_n]; exact hi)
+    exact D.lt_iff_lt_G (cutPairP_gStrict hF hF' h L hA N gc) hc rfl hy
+      (by rw [cutPairP_n]; exact hi)
   · rw [← cutPairP_f hF hF' h L hA N gc x hi, ← cutPairP_g hF hF' h L hA N gc x hi]
-    exact D.eq_iff_eq_G hc rfl hy (by rw [cutPairP_n]; exact hi)
+    exact D.eq_iff_eq_G (cutPairP_gStrict hF hF' h L hA N gc) hc rfl hy
+      (by rw [cutPairP_n]; exact hi)
 
 lemma kappaP_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'.1.2) :
     (kappaP hF hF' h L hA N gc q).1.2 < (kappaP hF hF' h L hA N gc q').1.2 := by
@@ -394,8 +405,8 @@ lemma kappaP_strictMono {q q' : F.total} (hb : q.1.1 = q'.1.1) (hlt : q.1.2 < q'
   rw [← hb] at hy'
   change (cutPairP hF hF' h L hA N gc).G _ q.1.2 < (cutPairP hF hF' h L hA N gc).G _ q'.1.2
   rw [← hb]
-  exact (cutPairP hF hF' h L hA N gc).strictMonoOn_G ((N.comap h).leastVertex_mem _) rfl hy hy'
-    hlt
+  exact (cutPairP hF hF' h L hA N gc).strictMonoOn_G (cutPairP_gStrict hF hF' h L hA N gc)
+    ((N.comap h).leastVertex_mem _) rfl hy hy' hlt
 
 lemma kappaP_injective : Function.Injective (kappaP hF hF' h L hA N gc) := by
   intro q q' he
