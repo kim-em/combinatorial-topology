@@ -34,17 +34,27 @@ maps of cell meshes whose top components are the realized poset maps.
 * **`IsFramedSubdiv`** (DD Defn 4.131): a subdivision `F : CStr Y → CStr X` whose restriction to
   each closed cell `Y^{≥ y}` is the top component of a map of meshes
   `cellMsh (Y^{≥ y}) → cellMsh X`.
+* `CrsMap.ofOrderIso` (the realization of an order isomorphism as a subdivision) and
+  **`isFramedSubdiv_of_topMap`**: a map of cell meshes `cellMsh Y → cellMsh X` whose top component
+  is `F` on the models makes `F` a framed subdivision.
 * **`isFramedSubdiv_of_isCoarsening`**: the "if" direction of DD Cor 4.134. A mesh coarsening
   `cellMsh Y → cellMsh X` is, on the cellular models, a framed subdivision.
 * `FramedSubdivCoarsening Y X`: the literal "only if" direction of DD Cor 4.134. It fails in
-  general (a prose counterexample, not formalized): the identity of `|Δ P|` is a framed
-  subdivision of the vertical `2`-framed `1`-cell by the horizontal one, but no mesh coarsening
-  exists (see its docstring). The cellwise maps of meshes must not collapse levels.
+  general: the exchange of factors is a framed subdivision of the vertical `2`-framed `1`-cell by
+  the horizontal one, but no mesh coarsening exists
+  (`Tests.SubdivCex.not_framedSubdivCoarsening_cex`, `FCT.Realization.CellMshCex`). The cellwise
+  maps of meshes must not collapse levels.
 * `MeshTower.Hom.IsLevelInj` (with `IsCoarsening.isLevelInj`, `IsLevelInj.comp`) and
   **`IsFramedSubdivInj`**: framed subdivisions whose cellwise maps are levelwise injective.
-  **`isFramedSubdivInj_of_isCoarsening`**: the "if" direction for them, given the named statement
-  `CellInclLevelInj` (realized cell inclusions are levelwise injective). The "only if" direction
-  is the named statement `FramedSubdivInjCoarsening`, not proved here.
+* Levelwise injectivity of truss maps: `Bundle.HomOver.injective_base` (one step of F1's
+  `STower.IsSingMap.injective_base`), `Tower.Hom.IsLevelInj` and **`Tower.Hom.isLevelInj_of_top`**
+  (a singular map of closed truss towers out of a block, injective on the top, is injective on
+  every level); `OrdReal.map_injective` and **`CMshAux.isLevelInj_map`** (realization keeps
+  levelwise injectivity); **`isLevelInj_cellMshMap`** and **`cellInclLevelInj`** (realized cell
+  inclusions are levelwise injective).
+* **`isFramedSubdivInj_of_isCoarsening`**: the "if" direction for `IsFramedSubdivInj`. The "only
+  if" direction is the named statement `FramedSubdivInjCoarsening`, not proved here; its
+  topological core is `FCT.Realization.FibreGlue`.
 
 **Narrowings.** Complexes are combinatorially flat (F1's `FlFrCellComplex`). DD Lemma 4.133
 (framed subdivisions are flat) is avoided by assuming this of `Y`, which DD needs anyway in order
@@ -57,6 +67,68 @@ point (`NMesh.Hom`). DD states the corollary for a framed regular cell `X`; noth
 noncomputable section
 
 open Set Topology CategoryTheory FCT.Geometry FCT.Truss
+
+/-! ### Levelwise injectivity of singular maps of truss towers out of blocks -/
+
+namespace FCT.Truss
+
+universe u₀
+
+namespace Bundle.HomOver
+
+variable {E E' F F' : Type u₀} [PartialOrder E] [PartialOrder E'] [PartialOrder F]
+  [PartialOrder F'] {p : Bundle E F} {p' : Bundle E' F'} {a : E →o E'}
+
+/-- **A fibrewise singular map of bundles with closed fibres, injective on total posets with a
+least element, is injective on the base**, and the base has a least element. Over the projection
+of the least element there is a singular element, and above it one element over each base point;
+two base points with the same image would give two elements with the same image. This is the
+single step of F1's `STower.IsSingMap.injective_base`, stated for one bundle. -/
+theorem injective_base (c : HomOver p p' a) (hcs : ∀ x, (c.fib x).IsSingular)
+    (hc : ∀ y, (p.fibre y).IsClosed) (hc' : ∀ y, (p'.fibre y).IsClosed)
+    (hbot : ∃ x₀ : F, ∀ y, x₀ ≤ y) (hinj : Function.Injective c.toFun) :
+    Function.Injective a ∧ ∃ y₀ : E, ∀ y, y₀ ≤ y := by
+  obtain ⟨x₀, hx₀⟩ := hbot
+  have hsurj : ∀ y : E, ∃ e, p.proj e = y := fun y => ⟨_, ((p.fibre y).nonempty.some).2⟩
+  have hbot' : ∀ y, p.proj x₀ ≤ y := fun y => by
+    obtain ⟨e, rfl⟩ := hsurj y
+    exact p.proj.monotone (hx₀ e)
+  refine ⟨fun y₁ y₂ e => ?_, ⟨_, hbot'⟩⟩
+  obtain ⟨σ, hσ, hσd⟩ := Bundle.exists_dim_eq_zero hc (p.proj x₀)
+  obtain ⟨h₁, h₂⟩ := Bundle.up_spec hc hσd (hσ.symm ▸ hbot' y₁)
+  obtain ⟨h₃, h₄⟩ := Bundle.up_spec hc hσd (hσ.symm ▸ hbot' y₂)
+  have hfσ := c.dim_eq_zero hcs hσd
+  have hle : p'.proj (c.toFun σ) ≤ a y₁ := by
+    rw [c.proj_toFun]; exact a.monotone (hσ.symm ▸ hbot' y₁)
+  have := (Bundle.existsUnique_up hc' hfσ hle).unique
+    ⟨(c.proj_toFun _).trans (congrArg a h₁), c.toFun.monotone h₂⟩
+    ⟨(c.proj_toFun _).trans ((congrArg a h₃).trans e.symm), c.toFun.monotone h₄⟩
+  rw [← h₁, ← h₃, hinj this]
+
+end Bundle.HomOver
+
+/-- A map of truss towers is **levelwise injective** if its map of total posets is injective on
+every level. -/
+def Tower.Hom.IsLevelInj : {n : ℕ} → {B B' : PartOrd.{u₀}} → {T : Tower n B} →
+    {T' : Tower n B'} → {α : B →o B'} → T.Hom T' α → Prop
+  | 0, _, _, _, _, _, _ => True
+  | _ + 1, _, _, ⟨_, _, _⟩, ⟨_, _, _⟩, _, ⟨c, h⟩ =>
+    Function.Injective c.toFun ∧ Tower.Hom.IsLevelInj h
+
+/-- **A singular map of closed truss towers out of a block, injective on the top, is injective on
+every level** (F1's `STower.IsSingMap.injective_base`, iterated, for cons towers): it is
+injective on the base, the base has a least element, and every level map is injective. -/
+theorem Tower.Hom.isLevelInj_of_top : {n : ℕ} → {B B' : PartOrd.{u₀}} → {T : Tower n B} →
+    {T' : Tower n B'} → {α : B →o B'} → (h : T.Hom T' α) → h.IsSingular → T.IsClosed →
+    T'.IsClosed → (∃ x₀ : T.top, ∀ x, x₀ ≤ x) → Function.Injective h.top →
+    Function.Injective α ∧ (∃ b₀ : B, ∀ b, b₀ ≤ b) ∧ h.IsLevelInj
+  | 0, _, _, _, _, _, _, _, _, _, hbot, hinj => ⟨hinj, hbot, trivial⟩
+  | _ + 1, _, _, ⟨_, _, _⟩, ⟨_, _, _⟩, _, ⟨c, h⟩, ⟨hc, hs⟩, ⟨hp, ht⟩, ⟨hp', ht'⟩, hbot, hinj => by
+    obtain ⟨hcinj, hbot', hh⟩ := Tower.Hom.isLevelInj_of_top h hs ht ht' hbot hinj
+    obtain ⟨ha, hb⟩ := c.injective_base ((c.isSingular_iff_fib).1 hc) hp hp' hbot' hcinj
+    exact ⟨ha, hb, hcinj, hh⟩
+
+end FCT.Truss
 
 namespace FCT.Mesh
 
@@ -83,6 +155,14 @@ def homeoOfOrderIso (e : P ≃o Q) : OrdReal P ≃ₜ OrdReal Q where
 
 @[simp] lemma homeoOfOrderIso_apply (e : P ≃o Q) (x : OrdReal P) :
     homeoOfOrderIso e x = OrdReal.map e.toOrderEmbedding.toOrderHom x := rfl
+
+omit [DecidableEq P] in
+/-- **The realization of an injective monotone map is injective.** -/
+theorem map_injective {f : P →o Q} (hf : Function.Injective f) :
+    Function.Injective (OrdReal.map f) := fun x y h => by
+  have h' := congrArg Subtype.val h
+  rw [FCT.Geometry.OrdReal.map_val, FCT.Geometry.OrdReal.map_val] at h'
+  exact Subtype.ext (Finsupp.mapDomain_injective hf h')
 
 end OrdReal
 
@@ -338,6 +418,28 @@ def IsFramedSubdiv (Y X : FlFrCellComplex.{0} n)
   ∀ y : Y.obj.X, ∃ h : (cellMsh (Y.subcell y)).Hom (cellMsh X) (StratMap.id pointStrat),
     ∀ p, (cellModel X).φ (h.topMap.toFun p) = (F.cellRestr y).toFun ((cellModel (Y.subcell y)).φ p)
 
+/-- **A subdivision of classifying stratifications by a realized order isomorphism**: the
+realization `|e| : |Δ P| ≃ₜ |Δ Q|`, carrying the dual cell of `p` onto that of `e p`. -/
+def CrsMap.ofOrderIso {P Q : Type w} [PartialOrder P] [PartialOrder Q] [DecidableEq P]
+    [DecidableEq Q] (e : P ≃o Q) :
+    CrsMap (OrdReal.leastVertex : OrdReal P → P) (OrdReal.leastVertex : OrdReal Q → Q) where
+  toHomeomorph := OrdReal.homeoOfOrderIso e
+  lab := e
+  comm x := OrdReal.leastVertex_map _ x
+
+open Classical in
+/-- **A map of cell meshes whose top component is `F` on the models makes `F` a framed
+subdivision**: the restrictions of the map to the closed cells (`MeshTower.Hom.restrCell`) are the
+required cellwise maps. No condition on the map is needed beyond its top component. -/
+theorem isFramedSubdiv_of_topMap {Y X : FlFrCellComplex.{0} n}
+    (h : (cellMsh Y).Hom (cellMsh X) (StratMap.id pointStrat))
+    (F : CrsMap (OrdReal.leastVertex : OrdReal Y.obj.X → Y.obj.X)
+      (OrdReal.leastVertex : OrdReal X.obj.X → X.obj.X))
+    (hF : ∀ z, F.toHomeomorph z = (cellModel X).φ (h.topMap.toFun ((cellModel Y).φ.symm z))) :
+    IsFramedSubdiv Y X F := fun y => ⟨h.restrCell y, fun p => by
+  rw [cellModel_restrCell, ← hF]
+  rfl⟩
+
 /-- **Mesh coarsenings of cell meshes are framed subdivisions** (the "if" direction of DD
 Cor 4.134): a mesh coarsening `cellMsh Y → cellMsh X` is, conjugated by the cellular models, a
 framed subdivision `CStr Y → CStr X`. The restriction to each closed cell is the restriction of
@@ -349,23 +451,22 @@ theorem isFramedSubdiv_of_isCoarsening {Y X : FlFrCellComplex.{0} n}
       (∀ z, F.toHomeomorph z = (cellModel X).φ (h.topMap.toFun ((cellModel Y).φ.symm z))) ∧
         IsFramedSubdiv Y X F := by
   obtain ⟨F, hF⟩ := NMesh.exists_crsMap_ordReal_of_isCoarsening (cellModel Y) (cellModel X) h hc
-  refine ⟨F, hF, fun y => ⟨h.restrCell y, fun p => ?_⟩⟩
-  rw [cellModel_restrCell, ← hF]
-  rfl
+  exact ⟨F, hF, isFramedSubdiv_of_topMap h F hF⟩
 
 /-- **The literal converse of `isFramedSubdiv_of_isCoarsening`** (the "only if" direction of DD
 Cor 4.134 with `IsFramedSubdiv`): every framed subdivision `CStr Y → CStr X` is, on the cellular
 models, the top component of a mesh coarsening `cellMsh Y → cellMsh X`.
 
-**This fails in general**, so it is recorded only as a named statement. Take for `X` the
-`2`-framed vertical `1`-cell (the closed `2`-truss with a point as its first level and the closed
-`1`-truss `s < r > s` as its fibre) and for `Y` the `2`-framed horizontal `1`-cell (first level
-`s < r > s`, all fibres single points). Both have the cellular poset `{r < s₀, r < s₁}`, and the
-identity of `|Δ {r < s₀, r < s₁}|` is a subdivision `F`. Each cell inclusion is the top component of
-a map of cell meshes: on the cell `r`, the first level goes to the point, and the top component is
-`F`, which is fibrewise monotone because the fibres of `cellMsh Y` are points. So `F` is a framed
-subdivision. But a mesh coarsening would be a homeomorphism on the first level, from an interval
-onto a point. The cellwise maps must not collapse levels: see `IsFramedSubdivInj`. -/
+**This fails in general**, so it is recorded only as a named statement; see
+`Tests.SubdivCex.not_framedSubdivCoarsening_cex`. There `X` is the `2`-framed vertical `1`-cell
+(the closed `2`-truss with a point as its first level and the closed `1`-truss `s < r > s` as its
+fibre) and `Y` the `2`-framed horizontal `1`-cell (first level `s < r > s`, all fibres single
+points). Both have the cellular poset `{r < s₀, r < s₁}`, and the exchange of factors realizes
+to a subdivision `F`. It is the top component of the realization of a map of truss towers
+`Y → X` that sends the first level to the point (fibrewise monotone because the fibres of `Y` are
+points), so `F` is a framed subdivision. But a mesh coarsening would be injective on the first
+level, from an interval to a point. The cellwise maps must not collapse levels: see
+`IsFramedSubdivInj`. -/
 def FramedSubdivCoarsening (Y X : FlFrCellComplex.{0} n) : Prop :=
   ∀ F : CrsMap (OrdReal.leastVertex : OrdReal Y.obj.X → Y.obj.X)
       (OrdReal.leastVertex : OrdReal X.obj.X → X.obj.X), IsFramedSubdiv Y X F →
@@ -402,6 +503,27 @@ theorem MeshTower.Hom.IsLevelInj.comp : {n : ℕ} → {B : Type u} → [Topologi
     ⟨hc, hh⟩, ⟨hd, hk⟩ =>
     ⟨fun _ _ hz => hc (hd hz), MeshTower.Hom.IsLevelInj.comp hh hk⟩
 
+/-- **Realizations of levelwise injective maps of closed truss towers are levelwise injective**:
+each stage map is `|c|` read through the homeomorphisms of the realizations with `|Δ E|`. -/
+theorem CMshAux.isLevelInj_map : {n : ℕ} → {B B' : PartOrd.{w}} → [Fintype B] →
+    [DecidableEq B] → [Fintype B'] → [DecidableEq B'] → {T : Truss.Tower n B} →
+    {T' : Truss.Tower n B'} → (hT : T.IsClosed) → (hT' : T'.IsClosed) → {α : B →o B'} →
+    (c : T.Hom T' α) → {X : Type u} → [TopologicalSpace X] → {S : Type v} → {τ : X → S} →
+    {M : CellModel τ B} → {X' : Type u} → [TopologicalSpace X'] → {S' : Type v} →
+    {τ' : X' → S'} → {M' : CellModel τ' B'} → {f : StratMap τ τ'} → (hM : M.Compat M' f α) →
+    c.IsLevelInj → (CMshAux.map hT hT' c hM).IsLevelInj
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _ + 1, _, _, _, _, _, _, ⟨E, p, _⟩, ⟨E', p', _⟩, ⟨hc, ht⟩, ⟨hc', ht'⟩, _, ⟨c, h⟩, _, _, _,
+    _, M, _, _, _, _, M', _, hM, ⟨hcinj, hh⟩ => by
+    let := p.fintypeTotal
+    let : DecidableEq E := Classical.decEq _
+    let := p'.fintypeTotal
+    let : DecidableEq E' := Classical.decEq _
+    refine ⟨fun z z' hz => ?_,
+      CMshAux.isLevelInj_map ht ht' h (MeshFamily.compat_realStageHom c hM) hh⟩
+    exact (MeshFamily.realHomeo p hc M).injective
+      (OrdReal.map_injective hcinj (MeshFamily.realPt_injective hz))
+
 open Classical in
 /-- **Framed subdivisions with levelwise injective cellwise maps**: DD Defn 4.131 with each cell
 inclusion the top component of a levelwise injective map of cell meshes. This is the reading of
@@ -421,29 +543,57 @@ theorem IsFramedSubdivInj.isFramedSubdiv {Y X : FlFrCellComplex.{0} n}
       (OrdReal.leastVertex : OrdReal X.obj.X → X.obj.X)} (hF : IsFramedSubdivInj Y X F) :
     IsFramedSubdiv Y X F := fun y => (hF y).imp fun _ h => h.2
 
-/-- **Realized cell inclusions are levelwise injective**, as a named statement (not proved here:
-it needs F1's `STower.IsSingMap.injective_base` transported to towers over the point). -/
+/-- **Realized cell inclusions are levelwise injective**, as a statement; it holds for every
+complex (`cellInclLevelInj`). -/
 def CellInclLevelInj (Y : FlFrCellComplex.{0} n) : Prop :=
   ∀ y : Y.obj.X, (cellMshMap (Y.subcellIncl y)).IsLevelInj
 
+/-- **Realizations of injective maps out of framed regular cells are levelwise injective.** The
+presenting singular map of cell towers is injective on the top, and its source has a least
+element, so it is injective on every level (`Tower.Hom.isLevelInj_of_top`); realization keeps
+this (`CMshAux.isLevelInj_map`). -/
+theorem isLevelInj_cellMshMap {C D : FlFrCellComplex.{0} n} (f : C ⟶ D)
+    (hbot : ∃ x₀ : C.obj.X, ∀ x, x₀ ≤ x) (hf : Function.Injective f.hom.1) :
+    (cellMshMap f).IsLevelInj := by
+  obtain ⟨x₀, hx₀⟩ := hbot
+  obtain ⟨-, -, h⟩ := Tower.Hom.isLevelInj_of_top (cellTowerHom f) (isSingular_cellTowerHom f)
+    (isClosed_cellTower C) (isClosed_cellTower D)
+    ⟨(cellTopIso C).symm x₀, fun x => (OrderIso.symm_apply_le _).2 (hx₀ _)⟩
+    fun x x' hx => (cellTopIso C).injective (hf (by
+      rw [← cellTowerHom_top, ← cellTowerHom_top, hx]))
+  exact CMshAux.isLevelInj_map _ _ _ _ h
+
+/-- **Realized cell inclusions are levelwise injective.** -/
+theorem cellInclLevelInj (Y : FlFrCellComplex.{0} n) : CellInclLevelInj Y := fun y =>
+  isLevelInj_cellMshMap (Y.subcellIncl y) ⟨_, Y.obj.subcell_bot y⟩ Subtype.val_injective
+
 /-- **Mesh coarsenings of cell meshes are framed subdivisions with levelwise injective cellwise
-maps**, given that realized cell inclusions are levelwise injective. -/
+maps**: realized cell inclusions are levelwise injective (`cellInclLevelInj`). -/
 theorem isFramedSubdivInj_of_isCoarsening {Y X : FlFrCellComplex.{0} n}
-    (hY : CellInclLevelInj Y) (h : (cellMsh Y).Hom (cellMsh X) (StratMap.id pointStrat))
+    (h : (cellMsh Y).Hom (cellMsh X) (StratMap.id pointStrat))
     (hc : h.IsCoarsening) :
     ∃ F : CrsMap (OrdReal.leastVertex : OrdReal Y.obj.X → Y.obj.X)
         (OrdReal.leastVertex : OrdReal X.obj.X → X.obj.X),
       (∀ z, F.toHomeomorph z = (cellModel X).φ (h.topMap.toFun ((cellModel Y).φ.symm z))) ∧
         IsFramedSubdivInj Y X F := by
   obtain ⟨F, hF, hS⟩ := isFramedSubdiv_of_isCoarsening h hc
-  refine ⟨F, hF, fun y => ⟨h.restrCell y, (hY y).comp hc.isLevelInj, fun p => ?_⟩⟩
+  refine ⟨F, hF, fun y => ⟨h.restrCell y, (cellInclLevelInj Y y).comp hc.isLevelInj, fun p => ?_⟩⟩
   rw [cellModel_restrCell, ← hF]
   rfl
 
 /-- **Framed subdivisions are mesh coarsenings** (the "only if" direction of DD Cor 4.134, with
-levelwise injective cellwise maps), as a named statement, not proved here. The plan is to glue
-the lower components of the cellwise maps: they agree on overlaps of cells
-(`MeshTower.Hom.eqv_of_topMap_eq`), and fibres of the projections are connected. -/
+levelwise injective cellwise maps), as a named statement, not proved here.
+
+The plan: the level-`k` map is `g_k` with `g_k ∘ π_k = π'_k ∘ F̃`, where `F̃` is `F` on the top
+total spaces and `π_k`, `π'_k` are the projections to level `k`. On the closed cell of `y`, `F̃`
+is the top component of the cellwise map, whose level maps commute with the projections, and
+realized cell inclusions are levelwise injective (`cellInclLevelInj`); so `π'_k ∘ F̃` is constant
+along `π_k` on each closed cell, and `g_k` is injective on the level-`k` image of each closed
+cell. With preconnected fibres of the projections of closed meshes, `g_k` is well defined
+(`eq_of_isPreconnected_fibre`) and a homeomorphism (`exists_homeomorph_of_isPreconnected_fibre`).
+Still missing: preconnected fibres of projections of closed meshes, fibrewise monotonicity of
+`g_k` (each fibre is covered by finitely many closed subintervals on which `g_k` is a cellwise
+level map), and the labels of `g_k`. -/
 def FramedSubdivInjCoarsening (Y X : FlFrCellComplex.{0} n) : Prop :=
   ∀ F : CrsMap (OrdReal.leastVertex : OrdReal Y.obj.X → Y.obj.X)
       (OrdReal.leastVertex : OrdReal X.obj.X → X.obj.X), IsFramedSubdivInj Y X F →

@@ -65,6 +65,8 @@ public import FCT.Realization.HomRigidMixed
 public import FCT.Realization.HomRigidCex
 public import FCT.Realization.SubdivStrat
 public import FCT.Realization.CellMsh
+public import FCT.Realization.CellMshCex
+public import FCT.Realization.FibreGlue
 public import FCT.Realization.InterpWeak
 public import FCT.Realization.BundleIsoWeak
 public import FCT.Realization.ConservativityMixed
