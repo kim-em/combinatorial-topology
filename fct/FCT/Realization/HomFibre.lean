@@ -176,6 +176,37 @@ lemma Hom.FibStrictMono.mix {d c : Hom F F' f} (hd : d.FibStrictMono) (hc : c.Fi
     · rw [ht]; simpa using h₂
   linarith
 
+/-- A map of 1-mesh families is **strictly increasing on the interval strata it does not
+collapse**: two points of one stratum of a fibre whose image stratum is not singular have strictly
+ordered images. This is the interval-strata clause of DD Term 4.17 (see
+FCT/Realization/HomDegStrict.lean for the literal form). -/
+def Hom.IntvStrict (c : Hom F F' f) : Prop :=
+  ∀ p q : F.total, p.1.1 = q.1.1 → F.tot p = F.tot q → ¬ F'.IsSing (F'.tot (c.toFun p)) →
+    p.1.2 < q.1.2 → (c.toFun p).1.2 < (c.toFun q).1.2
+
+/-- Maps strictly increasing on fibres are strictly increasing on interval strata. -/
+lemma Hom.FibStrictMono.intvStrict {c : Hom F F' f} (hc : c.FibStrictMono) : c.IntvStrict :=
+  fun p q hpq _ _ h ↦ hc p q hpq h
+
+/-- Mixing maps strictly increasing on the interval strata they do not collapse gives such a
+map. -/
+lemma Hom.IntvStrict.mix {d c : Hom F F' f} (hd : d.IntvStrict) (hc : c.IntvStrict)
+    (hl : ∀ z, F'.tot (d.toFun z) = F'.tot (c.toFun z)) (t : unitInterval) :
+    (d.mix c hl t).IntvStrict := fun p q hpq ht hs h ↦ by
+  rw [Hom.tot_mix] at hs
+  change (1 - (t : ℝ)) * (d.toFun p).1.2 + t * (c.toFun p).1.2 <
+    (1 - (t : ℝ)) * (d.toFun q).1.2 + t * (c.toFun q).1.2
+  have h₁ := sub_pos.2 (hd p q hpq ht hs h)
+  have h₂ := sub_pos.2 (hc p q hpq ht (by rwa [← hl]) h)
+  have ht₀ : (0 : ℝ) ≤ t := t.2.1
+  have ht₁ : (t : ℝ) ≤ 1 := t.2.2
+  have key : 0 < (1 - (t : ℝ)) * ((d.toFun q).1.2 - (d.toFun p).1.2) +
+      t * ((c.toFun q).1.2 - (c.toFun p).1.2) := by
+    rcases lt_or_eq_of_le ht₁ with ht | ht
+    · exact add_pos_of_pos_of_nonneg (mul_pos (by linarith) h₁) (mul_nonneg ht₀ h₂.le)
+    · rw [ht]; simpa using h₂
+  linarith
+
 /-- A map surjective on fibres into a family with closed lower ends sends the lower end of each
 fibre to the lower end of the image fibre. -/
 lemma Hom.FibSurj.lo_eq {d : Hom F F' f} (hd : d.FibSurj)

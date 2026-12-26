@@ -32,8 +32,11 @@ Cor 4.137 and Cor 4.71, for closed `n`-meshes.
 stratifications of cell complexes and cell inclusions (Defn 4.131); Cor 4.134 identifies them with
 mesh coarsenings of cell meshes, and Term 4.135 then defines the space of subdivisions as the space
 of mesh coarsenings. Here the space of subdivisions is taken to be the space of mesh coarsenings of
-closed `n`-meshes, with sources any closed `n`-mesh; Cor 4.134 itself, which needs the
-classifying stratifications of cell complexes, is not formalized. Truss coarsenings of closed
+closed `n`-meshes, with sources any closed `n`-mesh. Cor 4.134 itself, for cell meshes of
+combinatorially flat complexes and levelwise injective cellwise maps, is `isFramedSubdivInj_iff`
+(FCT/Realization/TowerGlue.lean); Cor 4.137 for cell meshes, with target the truss coarsenings
+`𝔗 Y → 𝔗 X`, is `cellSubDivTrussWeakEquiv` (FCT/Realization/CellSubdiv.lean). Truss coarsenings of
+closed
 trusses are automatically endpoint-preserving; the discrete set is stated with both conditions.
 -/
 
