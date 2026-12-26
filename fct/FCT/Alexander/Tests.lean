@@ -42,6 +42,7 @@ public import FCT.Alexander.CapSide
 public import FCT.Alexander.ConeCapRelax
 
 public import FCT.Alexander.CapCollar
+public import FCT.Alexander.CapCollarDisk
 
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapSide
@@ -1903,5 +1904,33 @@ example {L : Set (Fin 3 → ℝ)} (hL : IsPreconnected L) (hLS : L ⊆ diskBound
   subset_or_disjoint_of_isPreconnected isLocallyPlanar_diskBoundary_three
     isLocallyPlanar_diskBoundary_three isClosed_sphere isOpen_univ (fun _ hx => hx.1) hL hLS
     (subset_univ _)
+
+/-! ### Session 25a: the collar of a flat cap, unconditionally -/
+
+/-- **The generic cutting circle holds**, so the push of a flat cap needs no hypothesis. -/
+example : CapCollarCircleAt := capCollarCircleAt
+
+example {K₀ : Geometry.SimplicialComplex ℝ (Fin 3 → ℝ)} {ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ} (hℓ : ℓ ≠ 0)
+    {p : Fin 3 → ℝ} {δ : ℝ} :
+    PetalCapCircleSideAt K₀ ℓ p δ ∧ PetalCapCollarSideAt K₀ ℓ p δ ∧ PetalCapPushAt K₀ ℓ p δ :=
+  ⟨petalCapCircleSideAt, petalCapCollarSideAt, petalCapPushAt hℓ⟩
+
+/-- **The complementary disk of the top face of the cube boundary.** -/
+example : ∃ (D : Set (Fin 3 → ℝ)) (d : PLHomeo D (closedDisk 2)),
+    chartRim d = chartRim (PLHomeo.levelPrism 1 (closedDisk 2)) ∧
+      FCT.Geometry.prism {1} (closedDisk 2) ∪ D = diskBoundary 3 ∧
+      FCT.Geometry.prism {1} (closedDisk 2) ∩ D =
+        chartRim (PLHomeo.levelPrism 1 (closedDisk 2)) :=
+  (PLHomeo.refl (diskBoundary 3)).exists_sphere_complement_disk _ topFace_subset_diskBoundary
+
+/-- **The wedge polygon around the corner** for the diagonal segment from the corner. -/
+example : ∃ D₀ : Set (Fin 2 → ℝ), Nonempty (PLHomeo (frontier D₀) (diskBoundary 2)) ∧
+    IsClosed D₀ ∧ D₀ ⊆ closedDisk 2 ∧ D₀ ∩ diskBoundary 2 ⊆ {![1, -1]} := by
+  obtain ⟨D₀, h₁, h₂, h₃, h₄, -⟩ := exists_squareWedge (Z := {![1, -1]}) isCompact_singleton
+    (singleton_subset_iff.2 (sphere_subset_closedBall squareCorner_mem_diskBoundary))
+    inter_subset_left one_pos (fun w _ t _ _ h => by
+      simp only [mem_singleton_iff, add_eq_left] at h ⊢
+      rw [h, smul_zero])
+  exact ⟨D₀, h₁, h₂, h₃, h₄⟩
 
 end FCT.Geometry.AlexanderTests

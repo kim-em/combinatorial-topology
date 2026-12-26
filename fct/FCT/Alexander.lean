@@ -73,6 +73,7 @@ public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapPushFun
 public import FCT.Alexander.CapSide
 public import FCT.Alexander.CapCollar
+public import FCT.Alexander.CapCollarDisk
 public import FCT.Alexander.ConeCapRelax
 public import FCT.Alexander.ConeCapScope
 public import FCT.Alexander.RimCap
@@ -481,6 +482,15 @@ So far:
   (`petalCapPushAt_of_frontierCircleAt`). The generic form `CapCollarCircleAt` (any sphere with
   the local properties used, avoiding finitely many cone caps) gives the collar with cone caps too
   (`exists_capCollar_of_capCollarCircleAt`).
+* `FCT.Alexander.CapCollarDisk`: **the collar of a flat cap, unconditionally**
+  (`capCollarCircleAt`, hence `petalCapCollarSideAt` and `petalCapPushAt`). The cutting circle is
+  read off in a chart of the complementary disk `D` of the cap (`E ∪ D = S`, `E ∩ D` the rim;
+  `PLHomeo.exists_sphere_complement_disk`) sending `p` to a corner of the square: the bad part of
+  `D` (far above the level, the closures of the points below it and of the points at it off the
+  rim, and the cone caps) is polyhedral and meets the rim at most in `p`, so it lies, apart from
+  the corner, inside a convex wedge polygon of the square touching the boundary only at the corner
+  (`exists_squareWedge`). The circle is the preimage of the frontier of the polygon. The
+  triangulation route (`PetalCapFrontierCircleAt`) is not needed.
 * `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
   cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
   (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
