@@ -64,6 +64,8 @@ public import FCT.Alexander.RimStack
 public import FCT.Alexander.SaddleRelax
 public import FCT.Alexander.RimCap
 public import FCT.Alexander.RimDisk
+public import FCT.Alexander.RimRun
+public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.PetalTouch
 public import FCT.Alexander.PetalTouchTests
 public import FCT.Alexander.CapPush
@@ -516,6 +518,16 @@ So far:
   (`RimDiskFillingZero`, `rimCapFillingZero_of_rimDiskFilling`), and Alexander's theorem from it
   on the relaxed line (`AlexanderSaddleRimDiskReduction`,
   `ballFilling_three_of_saddleRimDiskReduction`).
+* `FCT.Alexander.RimRun`: **one run of edges at the vertex**. Three disjoint arcs of a PL circle
+  cannot all accumulate at one point (`false_of_three_arcs_chartRim`), and two segments of the
+  bottom polygon of a rim stack meet only in common ends (`IsRimStack.mem_segment_inter`); so the
+  edges at `p` form one run (`IsRimStack.exit_unique`), which a rotation moves to the end, and the
+  bottom polygon with the run merged into `p` is simple (`IsRimStack.isSimplePolygon_merged`).
+  So the rim-disk case follows from a statement about planar stacks alone, the thin filling of a
+  stack with one run at the bottom (`StackRunThinFilling`,
+  `rimDiskFillingZero_of_stackRunThinFilling`), and Alexander's theorem from it on the relaxed
+  line (`AlexanderSaddleStackRunReduction`, `ballFilling_three_of_saddleStackRunReduction`).
+  Tests: `FCT.Alexander.RimRunTests`.
 * `FCT.Alexander.PetalTouch`: **petal-free relaxed pieces whose caps touch at the vertex**. The
   tube argument only needs the caps as a closed set at the cap heights
   (`IsLevelFamily.exists_good_above_of_isClosed`), and an end polygon of a capped stack missing `p`
