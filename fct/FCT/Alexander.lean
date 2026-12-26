@@ -84,6 +84,8 @@ public import FCT.Alexander.PetalNest
 public import FCT.Alexander.PetalNestTests
 public import FCT.Alexander.FlatMove
 public import FCT.Alexander.FlatMoveTests
+public import FCT.Alexander.PetalBox
+public import FCT.Alexander.PetalBoxTests
 public import FCT.Alexander.RimRun
 public import FCT.Alexander.RimRunTests
 public import FCT.Alexander.CapCollar
@@ -520,6 +522,18 @@ So far:
   the same level data and one flat level cap fewer (`exists_flatCompression`). So Alexander's
   theorem follows from the nested petals alone (`AlexanderSaddlePetalNestReduction`,
   `ballFilling_three_of_saddlePetalNestReduction`). Tests in `FCT.Alexander.FlatMoveTests`.
+* `FCT.Alexander.PetalBox`: **box excision at a point of a PL sphere, and the nested petals**.
+  For every small cube at a point `x` of a PL sphere `S`, `S` is the cone over its link inside the
+  cube and the link cuts the cube boundary into two PL disks (`PLHomeo.eventually_boxCut`); the
+  excised spheres `(S \ ball x δ) ∪ D` are PL spheres (`PLHomeo.nonempty_plHomeo_boxCut`). If
+  either excised sphere bounds a ball, so does `S` (`PLHomeo.exists_isPLBallFilling_of_boxCut`):
+  `boxExcision` when the ball misses the open cube, and otherwise the cancellation case, where
+  `closure (B \ closedBall x δ)` fills the other excised sphere (cancelling the cube attached along
+  the other disk, `isPLBallFilling_of_attached`). So `PetalNestedAt` reduces to its excised form at
+  `p` (`PetalNestBoxAt`, named Prop; `petalNestedAt_of_petalNestBoxAt`,
+  `petalNestBoxAt_of_ballFilling`), and Alexander's theorem follows from `RimDiskFillingZero`,
+  `RimTouchFillingZero` and `PetalNestBoxAt` (`AlexanderSaddlePetalBoxReduction`,
+  `ballFilling_three_of_saddlePetalBoxReduction`). Tests in `FCT.Alexander.PetalBoxTests`.
 * `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
   level, only finitely many components of the slice of `S` accumulate at `p`
   (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
