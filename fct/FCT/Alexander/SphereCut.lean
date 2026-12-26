@@ -507,12 +507,13 @@ theorem exists_plHomeo_union {D₁ D₂ : Set (Fin 3 → ℝ)} (d₁ : PLHomeo D
 
 /-- **Splitting a PL sphere along a spanning disk.** Let `S ⊆ ℝ³` be a PL sphere and `E` a PL disk
 meeting `S` exactly in the rim `C` of its chart, with some point of `S` off `C`. Then
-`S = D₁ ∪ D₂` with `D₁ ∩ D₂ = C`, and `D₁ ∪ E`, `D₂ ∪ E` are PL spheres. This is the compression
-step of the height induction. -/
+`S = D₁ ∪ D₂` with `D₁ ∩ D₂ = C`, both PL disks with rim `C`, and `D₁ ∪ E`, `D₂ ∪ E` are PL
+spheres. This is the compression step of the height induction. -/
 theorem PLHomeo.exists_split {S E : Set (Fin 3 → ℝ)} (R : PLHomeo S (diskBoundary 3))
     (e : PLHomeo E (closedDisk 2)) (hES : E ∩ S = chartRim e) {q : Fin 3 → ℝ} (hq : q ∈ S)
     (hqC : q ∉ chartRim e) :
-    ∃ D₁ D₂ : Set (Fin 3 → ℝ), D₁ ∪ D₂ = S ∧ D₁ ∩ D₂ = chartRim e ∧
+    ∃ (D₁ D₂ : Set (Fin 3 → ℝ)) (d₁ : PLHomeo D₁ (closedDisk 2)) (d₂ : PLHomeo D₂ (closedDisk 2)),
+      chartRim d₁ = chartRim e ∧ chartRim d₂ = chartRim e ∧ D₁ ∪ D₂ = S ∧ D₁ ∩ D₂ = chartRim e ∧
       Nonempty (PLHomeo (D₁ ∪ E) (diskBoundary 3)) ∧ Nonempty (PLHomeo (D₂ ∪ E) (diskBoundary 3)) := by
   have hCS : chartRim e ⊆ S := hES ▸ inter_subset_right
   obtain ⟨D₁, D₂, d₁, d₂, h₁, h₂, hU, hI⟩ := R.hasDiskCut e.rimChart hCS hq hqC
@@ -521,7 +522,7 @@ theorem PLHomeo.exists_split {S E : Set (Fin 3 → ℝ)} (R : PLHomeo S (diskBou
     rw [hd]
     refine Subset.antisymm (fun x ⟨hxD, hxE⟩ => hES ▸ ⟨hxE, hDS hxD⟩) fun x hx => ?_
     exact ⟨chartRim_subset d (hd ▸ hx), chartRim_subset e hx⟩
-  refine ⟨D₁, D₂, hU, hI, exists_plHomeo_union d₁ e h₁ (key D₁ d₁ (hU ▸ subset_union_left) h₁),
+  refine ⟨D₁, D₂, d₁, d₂, h₁, h₂, hU, hI, exists_plHomeo_union d₁ e h₁ (key D₁ d₁ (hU ▸ subset_union_left) h₁),
     exists_plHomeo_union d₂ e h₂ (key D₂ d₂ (hU ▸ subset_union_right) h₂)⟩
 
 end FCT.Geometry
