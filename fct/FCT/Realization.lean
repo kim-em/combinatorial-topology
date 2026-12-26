@@ -72,6 +72,7 @@ public import FCT.Realization.TowerGlue
 public import FCT.Realization.CellSubdiv
 public import FCT.Realization.SubdivFlat
 public import FCT.Realization.SubdivRefine
+public import FCT.Realization.SubdivTower
 public import FCT.Realization.InterpWeak
 public import FCT.Realization.BundleIsoWeak
 public import FCT.Realization.ConservativityMixed
