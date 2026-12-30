@@ -47,6 +47,7 @@ public import FCT.Coarsening.LocSecTower
 public import FCT.Coarsening.LocEscape
 public import FCT.Coarsening.LocNE
 public import FCT.Coarsening.LocFibPt
+public import FCT.Coarsening.LocPosRef
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
 arXiv:2112.14700, §5.1). -/
