@@ -113,6 +113,8 @@ public import FCT.Alexander.BoxLoop
 public import FCT.Alexander.BoxLoopTests
 public import FCT.Alexander.BoxGap
 public import FCT.Alexander.BoxGapTests
+public import FCT.Alexander.BoxTop
+public import FCT.Alexander.BoxTopTests
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -733,6 +735,19 @@ So far:
   are disjoint at every height; the top cap of a wall meets the closed box in its gap arc
   (`IsLoopWall.top_inter_closedBall`), and the walled balls of different loops are disjoint
   (`disjoint_walledBall`). Tests: `FCT.Alexander.BoxGapTests`.
+* `FCT.Alexander.BoxTop`: **the top of the box**. Gap arcs are continuous images of intervals
+  (`isPreconnected_gapArc`); complements of planar fillings and of the box are preconnected
+  (`IsPLBallFilling.isPreconnected_compl`, `isPreconnected_compl_closedBall`), and Janiszewski's
+  theorem in `ℝ²` (`isPreconnected_compl_union`, `isPreconnected_compl_union_biUnion`) shows that
+  the box with the top caps attached does not separate the plane
+  (`isPreconnected_compl_box_union_top`). Off the open box the level polygon at the top is the
+  union of the outer paths (`polygonSet_subset_loopOuter`); the open top caps miss it
+  (`interior_top_notMem_polygonSet`); so every top cap lies in the filling `Dδ` of the level
+  polygon and `Dδ \ ball 0 δ` is their union (`top_subset_and_sdiff_ball_eq`).
+  The walled balls glue onto the ball over `[δ, b]`, and the glued sphere is the capped stack minus
+  the open cube closed up by the lid (`sdiff_union_eq_pinch`), so that set bounds a ball
+  (`exists_filling_sdiff_union_pinch`).
+  Tests: `FCT.Alexander.BoxTopTests`.
 * `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
   cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
   (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
