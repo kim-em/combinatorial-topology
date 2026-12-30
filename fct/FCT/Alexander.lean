@@ -103,6 +103,12 @@ public import FCT.Alexander.BoxSideTests
 public import FCT.Alexander.BoxTrace
 public import FCT.Alexander.BoxRunFill
 public import FCT.Alexander.BoxRunFillTests
+public import FCT.Alexander.RimPinch
+public import FCT.Alexander.RimPinchTests
+public import FCT.Alexander.BoxPinch
+public import FCT.Alexander.BoxPinchTests
+public import FCT.Alexander.BoxLoop
+public import FCT.Alexander.BoxLoopTests
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -666,6 +672,40 @@ So far:
   `rimDiskFillingZero`, `rimCapFillingZero`), and Alexander's theorem reduces to the saddle pieces
   alone (`ballFilling_three_of_saddleTouchFree_blocked`,
   `ballFilling_three_of_rimTouch_blocked`). Tests: `FCT.Alexander.BoxRunFillTests`.
+* `FCT.Alexander.RimPinch`: **the touching rim case from the pinched thin filling**. The bottom
+  polygon of a rim stack lies on the relaxed caps (`IsRimStack.stackLevel_subset_sUnion_of_petal`);
+  its edges off `p` form separated intervals (`exists_runs`) whose merged loops are simple
+  (`IsRimStack.isSimplePolygon_loop`) and run along distinct caps (`IsRimStack.exists_cap_loop`,
+  `IsRimStack.false_of_loops_cap`). Hence `RimTouchFillingZero` follows from
+  `StackPinchThinFilling` (`rimTouchFillingZero_of_stackPinchThinFilling`), and Alexander's
+  theorem from `StackPinchThinFilling` and the blocked saddle pieces
+  (`ballFilling_three_of_stackPinch_blocked`, `ballFilling_three_of_stackPinch_flatMove_nested`).
+  Tests: `FCT.Alexander.RimPinchTests`.
+* `FCT.Alexander.BoxPinch`: **the several-run box cut: gluing and the normal form**. Frontiers
+  of fillings are connected (`IsPLBallFilling.isPreconnected_frontier`); balls with disjoint
+  frontiers, each with a point outside the other ball, are disjoint
+  (`IsPLBallFilling.disjoint_of_disjoint_frontier`); several disjoint balls below a level glue onto
+  one ball above it (`IsPLBallFilling.biUnion_level`). Fillings of loops through a point meeting
+  only there leave a short gap segment at the point (`exists_gap_of_fillings`,
+  `exists_gap_segment`), and `StackPinchThinFilling` reduces to its normal form with steep edges
+  at the pinch and a gap along the positive `y₀`-axis (`StackPinchThinFillingNormal`,
+  `stackPinchThinFilling_of_normal`, `rimTouchFillingZero_of_stackPinchThinFillingNormal`).
+  Rotating the indices (`IsStackPlanar.rotate`, `stackSphere_rotate`) puts a loop where the walled
+  box of one loop applies (`exists_loopWallBox`, `exists_loopWalledStack_filling` in
+  `FCT.Alexander.BoxWall`). Tests: `FCT.Alexander.BoxPinchTests`.
+* `FCT.Alexander.BoxLoop`: **the walled stacks of the loops of a pinched stack**. A loop of the
+  normal form, rotated to the front (`loopRotate_facts`), crosses the box on its top or bottom
+  side twice, since its edges at the pinch are steep (`steep_up_or_down`). Both edges up: the top
+  walled stack, closed along a segment of the top side (`topWallBase`, `IsStackPlanar.topWall`,
+  `IsLoopTopWallBox`, `exists_loopTopWallBox`, `exists_loopTopWalledStack_filling`). Entering
+  from below, or both edges down: the flip `y₁ ↦ -y₁` (`flipEquiv`, linear images of stacks
+  `stackSphere_map`, `exists_stackSphere_filling_map`) reduces to the left-arc and top cases
+  (`exists_loopFlipWalledStack_filling`, `exists_loopFlipTopWalledStack_filling`). At the bottom
+  of the slab, a loop filling missing the gap `(δ, 0)` lies on the side of the walled arc, and the
+  walled filling is the loop filling minus the open box, in all four cases
+  (`IsLoopWallBox.bottom`, `IsLoopTopWallBox.bottom`, `IsLoopWallBox.bottom_flip`,
+  `IsLoopTopWallBox.bottom_flip`; for the top case, the box boundary off a top segment is
+  preconnected, `isPreconnected_sphere_sdiff_segment`). Tests: `FCT.Alexander.BoxLoopTests`.
 * `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
   cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
   (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
