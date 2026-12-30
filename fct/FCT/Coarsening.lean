@@ -40,6 +40,8 @@ public import FCT.Coarsening.PLTower
 public import FCT.Coarsening.PLMatch
 public import FCT.Coarsening.PLHtpy
 public import FCT.Coarsening.HauptCounter
+public import FCT.Coarsening.HauptPad
+public import FCT.Coarsening.LocClosed
 
 /-! Mesh joins and coarsest refining meshes (Dorn–Douglas, *Framed combinatorial topology*,
 arXiv:2112.14700, §5.1). -/

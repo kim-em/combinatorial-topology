@@ -325,7 +325,7 @@ def FramedHomeo.IsPL {W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)}
 /-- **The flat framed Hauptvermutung** in dimension `n` (DD arXiv:2112.14700, Cor 5.6, without the
 homotopy): if two piecewise linear stratifications with refining `n`-meshes are framed stratified
 homeomorphic, then they are framed stratified homeomorphic by a piecewise linear framed
-homeomorphism.  A named Prop; it is refuted for `n = 3` (below).
+homeomorphism.  A named Prop; it is refuted for every `n ≥ 3` (below).
 
 What a proof needs, following DD's proof of Cor 5.6:
 1. linear refining meshes of piecewise linear stratifications (DD's intersection refinements and
@@ -354,7 +354,8 @@ follows from the named Prop `PLTower.SectionBridge n`
 towers with tied coincidences are related by piecewise linear framed homeomorphisms in every
 dimension.  `SectionBridge n` is proved for every `n` in FCT/Coarsening/PLMatch.lean, which gives
 `NMesh.flatFramedHauptvermutungCompact`.  For supports that are not locally closed the statement
-fails: `HauptCounter.not_flatFramedHauptvermutung_three` (FCT/Coarsening/HauptCounter.lean). -/
+fails: `HauptCounter.not_flatFramedHauptvermutung_three` (FCT/Coarsening/HauptCounter.lean), and
+in every dimension `n ≥ 3`, `NMesh.not_flatFramedHauptvermutung` (FCT/Coarsening/HauptPad.lean). -/
 def FlatFramedHauptvermutung (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
     (g : W (Fin.last n) → I),
