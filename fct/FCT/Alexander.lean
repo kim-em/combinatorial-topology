@@ -108,6 +108,10 @@ public import FCT.Alexander.WalledFace
 public import FCT.Alexander.WalledFaceTests
 public import FCT.Alexander.Necklace
 public import FCT.Alexander.NecklaceTests
+public import FCT.Alexander.NecklaceChain
+public import FCT.Alexander.NecklaceChainTests
+public import FCT.Alexander.NecklaceLevel
+public import FCT.Alexander.NecklaceLevelTests
 public import FCT.Alexander.WalledRimStack
 public import FCT.Alexander.WalledFlatMove
 public import FCT.Alexander.WalledTube
@@ -673,6 +677,22 @@ So far:
   cyclic chains of arcs are simple polygons (`isSimplePolygon_flatMap_range`), and a petal outside
   a small box is a path between its two crossing points (`IsSimplePolygon.eventually_box_arc`).
   Tests in `FCT.Alexander.NecklaceTests`.
+* `FCT.Alexander.NecklaceChain`: **arc systems are disjoint simple polygons**. Simple paths
+  reverse and join at a common end (`IsSimplePath.reverse`, `IsSimplePath.join`); a finite set of
+  simple paths meeting only in common ends, every end shared by exactly two of them, is a union of
+  pairwise disjoint simple polygons (`exists_simplePolygons_of_arcs`); in particular the wall edges
+  of a simple polygon and pairwise disjoint crossing arcs between its vertices, with one wall edge
+  at each crossing end and none or two at the other vertices (`exists_simplePolygons_of_edges`,
+  the pairing of the necklaces). Tests in `FCT.Alexander.NecklaceChainTests`.
+* `FCT.Alexander.NecklaceLevel`: **level data at the vertex level**. Caps meeting the curves only
+  in rims, e.g. caps at levels off `R`, can be added to walled level data
+  (`IsWalledLevelData.mono_caps`, `IsWalledLevelData.union_caps_of_level`); with a petal through
+  `p`, the vertex lies on the rim of every cap of its level through it
+  (`IsVertexLevelData.mem_chartRim_of_petal`); the middle square of the flat box is a simple
+  polygon with prescribed vertices (`exists_middle_square`); the half-disk argument at a
+  transverse crossing of the cut (`subset_and_subset_or_of_crossing`); and the box boundary near
+  a point of the middle square off the corners is a wall plane (`exists_wall_nbhd`). Tests in
+  `FCT.Alexander.NecklaceLevelTests`.
 * `FCT.Alexander.WalledRimStack`: **rim stacks and flat compressions for complexes that are
   surfaces only near the level** (step 3b of the walled design). The tube argument with a local
   inclusion, the edge condition from local planarity at a level
