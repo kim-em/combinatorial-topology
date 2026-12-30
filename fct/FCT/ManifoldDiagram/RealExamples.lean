@@ -38,8 +38,8 @@ become statements about framed conical neighbourhoods in `ℝ²` and `ℝ³`.
   - **`exists_not_framedConicalAt_real_birth`**, **`exists_not_framedConicalAt_real_movie`**: the
     Boolean component splittings of the birth of the torus and of the torus movie are not.
 
-The compact case (MD Thm. 2.3.8) has no concrete closed examples here: no closed truss besides the
-corner models is checked to be a compact combinatorial manifold diagram.
+The compact case (MD Thm. 2.3.8) is in `ClosedRealize` (realizations of closed trusses) and
+`CompactExamples` (the closed cube, and the closed normal forms of the cap, the cup and the torus).
 -/
 
 @[expose] public section
