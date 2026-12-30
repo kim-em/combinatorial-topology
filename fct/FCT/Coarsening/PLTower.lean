@@ -29,12 +29,14 @@ every level, how many sections lie strictly and weakly below its coordinate.
 * **`NMesh.FlatFramedHauptvermutungCompact n`**: the flat framed Hauptvermutung for compact
   supports.  It holds for `n = 1` (`flatFramedHauptvermutungCompact_one`, from
   FCT/Coarsening/HauptOne.lean) and `n = 2` (`flatFramedHauptvermutungCompact_two`, from
-  FCT/Coarsening/PLBridgeTwo.lean).
+  FCT/Coarsening/PLBridgeTwo.lean), and for every `n` (`NMesh.flatFramedHauptvermutungCompact`,
+  FCT/Coarsening/PLMatch.lean).
 * **`PLTower.SecTower.ties_of_pattern`**: the coincidences are tied once those of the source are
   determined by the positions and, at every level, the target sections over the image of a point
   under the stage map built so far coincide exactly where the source sections over the point do.
   This is the form in which target sections can be built level by level.
-* **`PLTower.SectionBridge n`** (named Prop, not proved for `n ≥ 3`): piecewise linear
+* **`PLTower.SectionBridge n`** (named Prop, proved for every `n` as `PLTower.sectionBridge`,
+  FCT/Coarsening/PLMatch.lean): piecewise linear
   stratifications of compact supports with refining meshes, related by a framed stratified
   homeomorphism, carry section towers with tied coincidences whose positions determine the labels.
   **`PLTower.flatFramedHauptvermutungCompact_of_sectionBridge`**: it implies the Hauptvermutung
@@ -507,7 +509,8 @@ theorem inv (hT : Ties T T') : ∀ k ≤ n, Inv T T' k := fun k hk ↦
 piecewise linear framed homeomorphism `Z ≅ W` preserving the positions of points. -/
 theorem exists_framedHomeo (hT : Ties T T') :
     ∃ E : NMesh.FramedHomeo Z W, E.IsPL ∧
-      ∀ k (z : Z k), pc T'.σ M k (E.e k z).1 = pc T.σ M k z.1 := by
+      (∀ k (z : Z k), pc T'.σ M k (E.e k z).1 = pc T.σ M k z.1) ∧
+        ∀ k (z : Z k), (E.e k z).1 = F T T' k z.1 := by
   have hI : ∀ k : Fin (n + 1), Inv T T' k := fun k ↦ inv hT k (by omega)
   let e : ∀ k : Fin (n + 1), Z k ≃ₜ W k := fun k ↦
     homeomorphOfInvOn (F T T' k) (G T T' k)
@@ -518,7 +521,7 @@ theorem exists_framedHomeo (hT : Ties T T') :
       (by rw [← St_eq (Z := Z) k]; exact (hI k).left)
       (by rw [← St_eq (Z := W) k]; exact (hI k).right)
   refine ⟨⟨e, fun k hk z hz ↦ ?_, fun k hk z z' hzz' hlt ↦ ?_⟩, fun k ↦ ⟨F T T' k, ?_, fun _ ↦ rfl⟩,
-    fun k z ↦ (hI k).pcF z.1 ((St_eq (Z := Z) k).symm ▸ z.2)⟩
+    fun k z ↦ (hI k).pcF z.1 ((St_eq (Z := Z) k).symm ▸ z.2), fun _ _ ↦ rfl⟩
   · show Fin.init (F T T' (k + 1) z.1) = F T T' k (Fin.init z.1)
     rw [F_succ, Fin.init_snoc]
   · show F T T' (k + 1) z.1 (Fin.last k) < F T T' (k + 1) z'.1 (Fin.last k)
@@ -560,26 +563,29 @@ end SecTower
 
 open NMesh
 
-/-- **The section bridge in dimension `n`** (named Prop, not proved here for `n ≥ 3`): piecewise
+/-- **The section bridge in dimension `n`** (named Prop, proved for every `n` as
+`PLTower.sectionBridge`, FCT/Coarsening/PLMatch.lean): piecewise
 linear stratifications of compact supports with refining `n`-meshes that are related by a framed
 stratified homeomorphism carry section towers, with the same numbers of sections and tied
 coincidences, whose positions determine the labels in the same way.
 
 This is the combinatorial and topological part of DD arXiv:2112.14700, proof of Cor 5.6, in the
-form used by `SecTower.exists_framedHomeo`.  Expected proof: a cylindrical triangulation of the
+form used by `SecTower.exists_framedHomeo`.  Proof outline: a cylindrical triangulation of the
 source supplies a source tower `T` with `Ties T T` whose positions refine the cells of the coarsest
 refining mesh (`NMesh.exists_coarsest_nMesh`) and whose sections contain the points of its
 0-dimensional fibre cells (`PLSecMesh.exists_secTower_coarsest`, FCT/Coarsening/PLSecMesh.lean,
 gives a source tower with `Ties T T` whose positions determine the labels and refine the strata of
 the coarsest refining mesh; its fibre points are section values, `PLSecMesh.exists_eq_of_isFibPt`,
-which ones depending only on the position, `PLSecMesh.isFibPt_iff_of_pc_eq`); the target
-sections are built level by level.  At level `k` the target sections over the image of a point
-`x` under the stage map `F k` already built are prescribed where the source section over `x` is
-such a point: the corresponding point of the transported coarsest
-mesh (`NMesh.exists_coarsest_nMesh_transport`), piecewise linear by a cylindrical triangulation of
-the target.  The other values are filled in, piecewise linearly and in the order of the source
-sections, by `PLPattern.exists_transfer` (FCT/Coarsening/PLPattern.lean), and the coincidences are
-then tied by `SecTower.ties_of_pattern`.  The essential sections are only defined over parts of the
+which ones depending only on the position, `PLSecMesh.isFibPt_iff_of_pc_eq`, and the loci where a
+section is such a point are finite unions of closed simplices, `PLFibPt.exists_fibSet_eq`,
+FCT/Coarsening/PLFibPt.lean); the target sections are built level by level.  At level `k` the
+target sections over the image of a point `x` under the stage map `F k` already built are
+prescribed where the source section over `x` is such a point: the corresponding point of the
+transported coarsest mesh (`NMesh.exists_coarsest_nMesh_transport`), piecewise linear by a
+cylindrical triangulation of the target.  The other values are filled in, piecewise linearly and
+in the order of the source sections, by `PLPattern.exists_transfer`
+(FCT/Coarsening/PLPattern.lean), and the coincidences are then tied by
+`SecTower.ties_of_pattern`.  The essential sections are only defined over parts of the
 base, which is why they are not extended by hand. -/
 def SectionBridge (n : ℕ) : Prop :=
   ∀ (Z W : ∀ k : Fin (n + 1), Set (Fin k → ℝ)) (I : Type) (f : Z (Fin.last n) → I)
@@ -637,7 +643,7 @@ theorem flatFramedHauptvermutungCompact_of_sectionBridge {n : ℕ} (h : SectionB
     FlatFramedHauptvermutungCompact n := by
   intro Z W I f g hf hg hM hN hc E hE
   obtain ⟨M, T, T', hT, hlab⟩ := h Z W I f g hf hg hM hN hc E hE
-  obtain ⟨E', hE', hpc⟩ := T.exists_framedHomeo hT
+  obtain ⟨E', hE', hpc, -⟩ := T.exists_framedHomeo hT
   exact ⟨E', hE', fun z ↦ (hlab z (E'.e _ z) (hpc _ z).symm).symm⟩
 
 end FCT.Mesh.PLTower
