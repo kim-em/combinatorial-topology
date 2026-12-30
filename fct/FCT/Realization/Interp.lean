@@ -10,10 +10,11 @@ combinatorial topology*, Constr 4.92 and Prop 4.86, arXiv:2112.14700).
 
 A **cut pair** `D : CutPair P` is two systems of cuts `f` and `g` over the dual cells of the cells
 of a lower set `A ⊆ P`, so over the open subspace `cellsOf A` of `|Δ P|` (the base): over the
-dual cell of `z ∈ A` there are `n z` strictly increasing cuts.  Both systems extend continuously
-to the closed dual cell `spanned (Ici z)` within the base, the cuts `g` are bounded there, and they
-land on cuts of the boundary cells in the base, **with the same index for `f` and for `g`**
-(`CutPair.land`).  This is what the entrance path trusses of two 1-mesh bundles over a cellular
+dual cell of `z ∈ A` there are `n z` cuts, strictly increasing for `f` and weakly increasing for
+`g` (the cuts of `g` may collide, as the images of cuts under a degeneracy do; `CutPair.GStrict`
+says they do not).  Both systems extend continuously to the closed dual cell `spanned (Ici z)`
+within the base, the cuts `g` are bounded there, and they land on cuts of the boundary cells in
+the base, **with the same index for `f` and for `g`** (`CutPair.land`).  This is what the entrance path trusses of two 1-mesh bundles over a cellular
 base see; for closed bundles over a compact base, `A` is everything.
 
 `CutPair.K z x` is a fibre map over a point `x` of the dual cell of `z` taking the `f`-cuts to the
@@ -34,7 +35,9 @@ cells of the base.  It is `x_z` when the base is everything, and `1`, so the map
 in the base.  Only `g` needs to be bounded near the cells off the base.
 
 * `CutPair.G x = K (leastVertex x) x`, **`CutPair.G_cut`** (cuts go to cuts),
-  **`CutPair.monotone_G`**, **`CutPair.strictMonoOn_G`**, `G_of_le`, `G_of_ge`, over the base.
+  **`CutPair.monotone_G`**, `G_of_le`, `G_of_ge`, over the base;
+  **`CutPair.strictMonoOn_G_piece`** (strictly increasing on each interval whose `g`-cuts do not
+  collide) and **`CutPair.strictMonoOn_G`** (strictly increasing on the fibre, when `GStrict`).
 * **`CutPair.continuousOn_Gp`**: the fibre maps are jointly continuous over the base
   (`continuous_Gp` when the base is everything).
 -/
@@ -94,7 +97,8 @@ structure CutPair (P : Type*) [PartialOrder P] where
   /-- The second system is bounded over each closed dual cell, within the base. -/
   bdd_g : ∀ z ∈ A, ∀ j, j < n z → ∃ B, ∀ x ∈ spanned (Ici z) ∩ cellsOf A, |g z j x| ≤ B
   f_lt : ∀ z ∈ A, ∀ {i j}, i < j → j < n z → ∀ x ∈ dualCell z, f z i x < f z j x
-  g_lt : ∀ z ∈ A, ∀ {i j}, i < j → j < n z → ∀ x ∈ dualCell z, g z i x < g z j x
+  /-- The second system is weakly increasing: its cuts may collide. -/
+  g_mono : ∀ z ∈ A, ∀ {i j}, i < j → j < n z → ∀ x ∈ dualCell z, g z i x ≤ g z j x
   /-- The cuts land on cuts of the boundary cells, with the same index for both systems. -/
   land : ∀ z ∈ A, ∀ j, j < n z → ∀ x ∈ spanned (Ici z) ∩ cellsOf A, ∃ m < n (leastVertex x),
     f z j x = f (leastVertex x) m x ∧ g z j x = g (leastVertex x) m x
@@ -130,8 +134,17 @@ lemma dualCell_subset {z : P} (hz : z ∈ D.A) : dualCell z ⊆ cellsOf D.A := f
 lemma f_lt_succ {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x : OrdReal P}
     (hx : x ∈ dualCell z) : D.f z j x < D.f z (j + 1) x := D.f_lt z hz (Nat.lt_succ_self j) hj x hx
 
-lemma g_lt_succ {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x : OrdReal P}
-    (hx : x ∈ dualCell z) : D.g z j x < D.g z (j + 1) x := D.g_lt z hz (Nat.lt_succ_self j) hj x hx
+/-- The second system is **strict**: its cuts do not collide. -/
+def GStrict : Prop :=
+  ∀ z ∈ D.A, ∀ {i j}, i < j → j < D.n z → ∀ x ∈ dualCell z, D.g z i x < D.g z j x
+
+lemma g_le_succ {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x : OrdReal P}
+    (hx : x ∈ dualCell z) : D.g z j x ≤ D.g z (j + 1) x :=
+  D.g_mono z hz (Nat.lt_succ_self j) hj x hx
+
+lemma g_lt_succ (hg : D.GStrict) {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z)
+    {x : OrdReal P} (hx : x ∈ dualCell z) : D.g z j x < D.g z (j + 1) x :=
+  hg z hz (Nat.lt_succ_self j) hj x hx
 
 lemma f_le_on {z : P} (hz : z ∈ D.A) {i j : ℕ} (hij : i ≤ j) (hj : j < D.n z) {x : OrdReal P}
     (hx : x ∈ dualCell z) : D.f z i x ≤ D.f z j x := by
@@ -142,7 +155,7 @@ lemma f_le_on {z : P} (hz : z ∈ D.A) {i j : ℕ} (hij : i ≤ j) (hj : j < D.n
 lemma g_le_on {z : P} (hz : z ∈ D.A) {i j : ℕ} (hij : i ≤ j) (hj : j < D.n z) {x : OrdReal P}
     (hx : x ∈ dualCell z) : D.g z i x ≤ D.g z j x := by
   rcases hij.lt_or_eq with h | rfl
-  · exact (D.g_lt z hz h hj x hx).le
+  · exact D.g_mono z hz h hj x hx
   · exact le_rfl
 
 /-- A strict inequality on the dual cell becomes weak on the closed dual cell. -/
@@ -486,7 +499,7 @@ lemma monotone_K {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell z
   refine (add_le_add_iff_left _).2 (Finset.sum_le_sum fun j hj ↦ ?_)
   have hj : j + 1 < D.n z := by have := Finset.mem_range.1 hj; omega
   exact mul_le_mul_of_nonneg_left ((D.lev_props hz hj hx hw).2.2.monotone
-    (D.monotone_sfun hz hj hx hy)) (sub_nonneg.2 (D.g_lt_succ hz hj hx).le)
+    (D.monotone_sfun hz hj hx hy)) (sub_nonneg.2 (D.g_le_succ hz hj hx))
 
 /-- **The inductive fibre properties hold over the base.** -/
 theorem fibOK {x : OrdReal P} (hxA : x ∈ cellsOf D.A) : D.FibOK x := by
@@ -535,29 +548,33 @@ lemma G_of_ge {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell z) {
   rw [Finset.sum_congr rfl this, Finset.sum_range_sub (fun j ↦ D.g z j x)]
   ring
 
-/-- **The fibre map is strictly monotone on the fibre.** -/
-theorem strictMonoOn_G {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell z) :
-    StrictMonoOn (D.G x) (Icc (D.f z 0 x) (D.f z (D.n z - 1) x)) := by
-  intro y hy y' hy' hlt
+omit [DecidableEq P] [Fintype P] in
+/-- **A point of the fibre strictly below the top cut lies in a piece**, below its upper cut. -/
+lemma exists_piece {z : P} (hz : z ∈ D.A) {x : OrdReal P} {y : ℝ} (hy₀ : D.f z 0 x ≤ y)
+    (hy : y < D.f z (D.n z - 1) x) :
+    ∃ j, j + 1 < D.n z ∧ D.f z j x ≤ y ∧ y < D.f z (j + 1) x := by
+  by_contra hne
+  push Not at hne
+  have : ∀ j, j < D.n z → D.f z j x ≤ y := by
+    intro j hj
+    induction j with
+    | zero => exact hy₀
+    | succ j ih => exact hne j hj (ih (by omega))
+  have := this (D.n z - 1) (by have := D.n_pos z hz; omega)
+  linarith
+
+/-- **The fibre map is strictly increasing from a point of a piece** whose second cuts do not
+collide. -/
+theorem G_lt_of_piece {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell z) {j : ℕ}
+    (hj : j + 1 < D.n z) (hgj : D.g z j x < D.g z (j + 1) x) {y y' : ℝ} (hj₁ : D.f z j x ≤ y)
+    (hj₂ : y < D.f z (j + 1) x) (hlt : y < y') : D.G x y < D.G x y' := by
   rw [G_eq D hx, K_eq, K_eq]
-  -- a piece where `y` is strictly below the top
-  obtain ⟨j, hj, hj₁, hj₂⟩ : ∃ j, j + 1 < D.n z ∧ D.f z j x ≤ y ∧ y < D.f z (j + 1) x := by
-    by_contra hne
-    push Not at hne
-    have : ∀ j, j < D.n z → D.f z j x ≤ y := by
-      intro j hj
-      induction j with
-      | zero => exact hy.1
-      | succ j ih => exact hne j hj (ih (by omega))
-    have := this (D.n z - 1) (by have := D.n_pos z hz; omega)
-    linarith [hy'.2]
   refine (add_lt_add_iff_left _).2 ?_
   refine Finset.sum_lt_sum (fun i hi ↦ ?_) ⟨j, Finset.mem_range.2 (by omega), ?_⟩
   · have hi : i + 1 < D.n z := by have := Finset.mem_range.1 hi; omega
     exact mul_le_mul_of_nonneg_left ((D.lev_props hz hi hx (D.hw_of z x)).2.2.monotone
-      (D.monotone_sfun hz hi hx hlt.le)) (sub_nonneg.2 (D.g_lt_succ hz hi hx).le)
-  · refine mul_lt_mul_of_pos_left ((D.lev_props hz hj hx (D.hw_of z x)).2.2 ?_)
-      (sub_pos.2 (D.g_lt_succ hz hj hx))
+      (D.monotone_sfun hz hi hx hlt.le)) (sub_nonneg.2 (D.g_le_succ hz hi hx))
+  · refine mul_lt_mul_of_pos_left ((D.lev_props hz hj hx (D.hw_of z x)).2.2 ?_) (sub_pos.2 hgj)
     have hΔ := sub_pos.2 (D.f_lt_succ hz hj hx)
     unfold sfun
     have h1 : (y - D.f z j x) / (D.f z (j + 1) x - D.f z j x) < 1 := by
@@ -570,6 +587,19 @@ theorem strictMonoOn_G {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dual
       div_lt_div_of_pos_right (by linarith) hΔ
     unfold clamp01
     exact lt_max_of_lt_right (lt_min h2 h1)
+
+/-- **The fibre map is strictly monotone on each piece whose second cuts do not collide.** -/
+theorem strictMonoOn_G_piece {z : P} (hz : z ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell z) {j : ℕ}
+    (hj : j + 1 < D.n z) (hgj : D.g z j x < D.g z (j + 1) x) :
+    StrictMonoOn (D.G x) (Icc (D.f z j x) (D.f z (j + 1) x)) :=
+  fun _ hy _ hy' hlt ↦ D.G_lt_of_piece hz hx hj hgj hy.1 (hlt.trans_le hy'.2) hlt
+
+/-- **The fibre map is strictly monotone on the fibre**, when the second cuts do not collide. -/
+theorem strictMonoOn_G (hg : D.GStrict) {z : P} (hz : z ∈ D.A) {x : OrdReal P}
+    (hx : x ∈ dualCell z) : StrictMonoOn (D.G x) (Icc (D.f z 0 x) (D.f z (D.n z - 1) x)) := by
+  intro y hy y' hy' hlt
+  obtain ⟨j, hj, hj₁, hj₂⟩ := D.exists_piece hz hy.1 (hlt.trans_le hy'.2)
+  exact D.G_lt_of_piece hz hx hj (D.g_lt_succ hg hz hj hx) hj₁ hj₂ hlt
 
 /-! ### Continuity -/
 
@@ -724,25 +754,37 @@ lemma abs_lev_sub_le {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {x 
   · simpa using hrhs
 
 omit [DecidableEq P] [Fintype P] in
-lemma f_eq_iff_g_eq {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {w : OrdReal P}
-    (hw : w ∈ spanned (Ici z)) (hwA : w ∈ cellsOf D.A) :
-    D.f z j w = D.f z (j + 1) w ↔ D.g z j w = D.g z (j + 1) w := by
+/-- Where the limits of two consecutive first cuts collide, so do the limits of the second cuts
+(same landing index). -/
+lemma g_eq_of_f_eq {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z) {w : OrdReal P}
+    (hw : w ∈ spanned (Ici z)) (hwA : w ∈ cellsOf D.A) (he : D.f z j w = D.f z (j + 1) w) :
+    D.g z j w = D.g z (j + 1) w := by
   obtain ⟨m, hm, hf, hg⟩ := D.land z hz j (by omega) w ⟨hw, hwA⟩
   obtain ⟨m', hm', hf', hg'⟩ := D.land z hz (j + 1) hj w ⟨hw, hwA⟩
-  rw [hf, hg, hf', hg']
-  have key : ∀ h : P → ℕ → OrdReal P → ℝ, (∀ {i k}, i < k → k < D.n (leastVertex w) →
-      h (leastVertex w) i w < h (leastVertex w) k w) →
-      (h (leastVertex w) m w = h (leastVertex w) m' w ↔ m = m') := by
-    intro h hlt
-    constructor
-    · intro he
-      rcases lt_trichotomy m m' with hl | rfl | hl
-      · exact absurd he (hlt hl hm').ne
-      · rfl
-      · exact absurd he (hlt hl hm).ne'
-    · rintro rfl; rfl
-  rw [key D.f (fun hik hk ↦ D.f_lt _ hwA hik hk w rfl),
-    key D.g (fun hik hk ↦ D.g_lt _ hwA hik hk w rfl)]
+  rw [hf, hf'] at he
+  rw [hg, hg']
+  have hlt : ∀ {i k}, i < k → k < D.n (leastVertex w) →
+      D.f (leastVertex w) i w < D.f (leastVertex w) k w := fun hik hk ↦ D.f_lt _ hwA hik hk w rfl
+  rcases lt_trichotomy m m' with hl | rfl | hl
+  · exact absurd he (hlt hl hm').ne
+  · rfl
+  · exact absurd he (hlt hl hm).ne'
+
+omit [DecidableEq P] [Fintype P] in
+lemma f_eq_iff_g_eq (hg : D.GStrict) {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.n z)
+    {w : OrdReal P} (hw : w ∈ spanned (Ici z)) (hwA : w ∈ cellsOf D.A) :
+    D.f z j w = D.f z (j + 1) w ↔ D.g z j w = D.g z (j + 1) w := by
+  refine ⟨D.g_eq_of_f_eq hz hj hw hwA, fun he ↦ ?_⟩
+  obtain ⟨m, hm, hf, hg₁⟩ := D.land z hz j (by omega) w ⟨hw, hwA⟩
+  obtain ⟨m', hm', hf', hg'⟩ := D.land z hz (j + 1) hj w ⟨hw, hwA⟩
+  rw [hg₁, hg'] at he
+  rw [hf, hf']
+  have hlt : ∀ {i k}, i < k → k < D.n (leastVertex w) →
+      D.g (leastVertex w) i w < D.g (leastVertex w) k w := fun hik hk ↦ hg _ hwA hik hk w rfl
+  rcases lt_trichotomy m m' with hl | rfl | hl
+  · exact absurd he (hlt hl hm').ne
+  · rfl
+  · exact absurd he (hlt hl hm).ne'
 
 omit [Fintype P] in
 lemma radProj'_of_mem_Ioi {z : P} {w : OrdReal P} (hw : w ∈ spanned (Ioi z)) :
@@ -984,10 +1026,13 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
   have h0 := coords_apply_eq_zero_of_mem_spanned_Ioi h
   by_cases hdeg : D.g z j q₀.1 = D.g z (j + 1) q₀.1
   · -- a collapsing interval: the term tends to `0`
-    have hfdeg := (D.f_eq_iff_g_eq hz hj hq₀ hA).2 hdeg
     have htgt : D.G q₀.1 (max (D.f z j q₀.1) (min q₀.2 (D.f z (j + 1) q₀.1))) -
         D.g z j q₀.1 = 0 := by
-      rw [← hfdeg, max_eq_left (min_le_right _ _), D.G_cut hz hq₀ hA (by omega), sub_self]
+      have h₁ := D.monotone_G hA (le_max_left (D.f z j q₀.1) (min q₀.2 (D.f z (j + 1) q₀.1)))
+      have h₂ := D.monotone_G hA (max_le hfle (min_le_right q₀.2 (D.f z (j + 1) q₀.1)))
+      rw [D.G_cut hz hq₀ hA (by omega)] at h₁
+      rw [D.G_cut hz hq₀ hA hj, ← hdeg] at h₂
+      linarith
     rw [htgt]
     have hΔ := D.continuousWithinAt_Δg hz hj hsub ⟨hq₀, hA⟩
     rw [ContinuousWithinAt, ← hdeg, sub_self] at hΔ
@@ -1002,7 +1047,7 @@ lemma tendsto_termF_boundary {z : P} (hz : z ∈ D.A) {j : ℕ} (hj : j + 1 < D.
     exact (mul_le_mul_of_nonneg_left this (norm_nonneg _)).trans (le_of_eq (mul_one _))
   · have hgpos : D.g z j q₀.1 < D.g z (j + 1) q₀.1 := lt_of_le_of_ne hgle hdeg
     have hfpos : D.f z j q₀.1 < D.f z (j + 1) q₀.1 :=
-      lt_of_le_of_ne hfle fun he ↦ hdeg ((D.f_eq_iff_g_eq hz hj hq₀ hA).1 he)
+      lt_of_le_of_ne hfle fun he ↦ hdeg (D.g_eq_of_f_eq hz hj hq₀ hA he)
     have hw₀ := radProj'_of_mem_Ioi h
     have h1 : coords q₀.1 z < 1 := by rw [h0]; exact zero_lt_one
     have hc0 : D.cw z q₀.1 = 0 := by rw [cw, h0, zero_div]
@@ -1159,17 +1204,19 @@ lemma f_mem_Icc {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c)
     D.f_le_on hc (by omega) (Nat.sub_lt (D.n_pos c hc) one_pos) hx⟩
 
 /-- Comparisons with cuts are kept. -/
-lemma lt_iff_lt_G {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c) {y : ℝ}
+lemma lt_iff_lt_G (hg : D.GStrict) {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c)
+    {y : ℝ}
     (hy : y ∈ Icc (D.f c 0 x) (D.f c (D.n c - 1) x)) {i : ℕ} (hi : i < D.n c) :
     D.f c i x < y ↔ D.g c i x < D.G x y := by
   rw [← D.G_cut hc (mem_spanned_of_dualCell hx) (D.dualCell_subset hc hx) hi]
-  exact ((D.strictMonoOn_G hc hx).lt_iff_lt (D.f_mem_Icc hc hx hi) hy).symm
+  exact ((D.strictMonoOn_G hg hc hx).lt_iff_lt (D.f_mem_Icc hc hx hi) hy).symm
 
-lemma eq_iff_eq_G {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c) {y : ℝ}
+lemma eq_iff_eq_G (hg : D.GStrict) {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c)
+    {y : ℝ}
     (hy : y ∈ Icc (D.f c 0 x) (D.f c (D.n c - 1) x)) {i : ℕ} (hi : i < D.n c) :
     D.f c i x = y ↔ D.g c i x = D.G x y := by
   rw [← D.G_cut hc (mem_spanned_of_dualCell hx) (D.dualCell_subset hc hx) hi]
-  exact ((D.strictMonoOn_G hc hx).injOn.eq_iff (D.f_mem_Icc hc hx hi) hy).symm
+  exact ((D.strictMonoOn_G hg hc hx).injOn.eq_iff (D.f_mem_Icc hc hx hi) hy).symm
 
 /-- **The fibre map is onto the target fibre.** -/
 lemma exists_G_eq {c : P} (hc : c ∈ D.A) {x : OrdReal P} (hx : x ∈ dualCell c) {y' : ℝ}
