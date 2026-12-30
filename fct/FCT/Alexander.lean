@@ -60,10 +60,20 @@ public import FCT.Alexander.PetalRelax
 public import FCT.Alexander.ThinOffLevel
 public import FCT.Alexander.SaddlePiece
 public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimStack
+public import FCT.Alexander.SaddleRelax
+public import FCT.Alexander.RimCap
+public import FCT.Alexander.RimDisk
+public import FCT.Alexander.RimRun
+public import FCT.Alexander.RimRunTests
+public import FCT.Alexander.PetalTouch
+public import FCT.Alexander.PetalTouchTests
 public import FCT.Alexander.CapPush
 public import FCT.Alexander.RimStack
 public import FCT.Alexander.CapPushFun
 public import FCT.Alexander.CapSide
+public import FCT.Alexander.CapCollar
+public import FCT.Alexander.CapCollarDisk
 public import FCT.Alexander.ConeCapRelax
 public import FCT.Alexander.ConeCapScope
 public import FCT.Alexander.RimCap
@@ -86,6 +96,26 @@ public import FCT.Alexander.CapCollar
 public import FCT.Alexander.CapCollarDisk
 public import FCT.Alexander.BoxCut
 public import FCT.Alexander.BoxCutTests
+public import FCT.Alexander.BoxWall
+public import FCT.Alexander.BoxWallTests
+public import FCT.Alexander.BoxRun
+public import FCT.Alexander.BoxRunTests
+public import FCT.Alexander.BoxSide
+public import FCT.Alexander.BoxSideTests
+public import FCT.Alexander.BoxTrace
+public import FCT.Alexander.BoxRunFill
+public import FCT.Alexander.BoxRunFillTests
+public import FCT.Alexander.RimPinch
+public import FCT.Alexander.RimPinchTests
+public import FCT.Alexander.BoxPinch
+public import FCT.Alexander.BoxPinchTests
+public import FCT.Alexander.BoxLoop
+public import FCT.Alexander.BoxLoopTests
+public import FCT.Alexander.BoxGap
+public import FCT.Alexander.BoxGapTests
+public import FCT.Alexander.CapBase
+public import FCT.Alexander.CapInduction
+public import FCT.Alexander.VertexSlice
 
 /-!
 # Alexander's theorem: PL ball fillings (PLAN §5.2 W3)
@@ -620,6 +650,168 @@ So far:
   of the level (`IsPLBallFilling.union_level`). The thin filling of a stack pinched at one point in
   several runs (`StackPinchThinFilling`) implies the one-run case
   (`stackRunThinFilling_of_stackPinchThinFilling`). Tests: `FCT.Alexander.BoxCutTests`.
+* `FCT.Alexander.BoxWall`: **the walled stack of a box cut**. Cutting a small box `[-δ, δ]²` out
+  of the levels of a planar stack pinched at the origin and closing each polygon up along the left
+  half of the box boundary gives a planar stack (`wallBase`, `wallDir`, `IsStackPlanar.wall`)
+  whose polygons are simple at every height of a thin slab, the bottom included
+  (`exists_wall_isSimplePolygon`, from the sub-path replacement `IsSimplePolygon.wallReplace`), so
+  it bounds a ball (`exists_walledStack_filling`). Tests: `FCT.Alexander.BoxWallTests`.
+* `FCT.Alexander.BoxRun`: **box cut of a stack with one run: cone neighbourhoods and the normal
+  form**. The faces of a planar stack are trapezoids or pairs of triangles, convex hulls of their
+  corners (`stackFace_eq_convexHull`, `isPolyhedralSet_stackFace`), so capped planar stacks are
+  polyhedral (`isPolyhedralSet_stackSphere`) and conical near each of their points
+  (`exists_stackSphere_cone`): the cone hypothesis of the box excision at the pinch holds without
+  straightening. A linear automorphism of the plane, a translation and a rescaling of time put a
+  run into the normal form of the walled stack (`StackRunThinFillingNormal`,
+  `stackRunThinFilling_of_normal`). A vertical segment off all level polygons meets both caps of a
+  capped stack or neither (`IsPLBallFilling.mem_iff_mem_of_stackSphere`). Tests:
+  `FCT.Alexander.BoxRunTests`.
+* `FCT.Alexander.BoxSide`: **the sides of a box cut**. A planar filling cut by a box boundary at
+  two points lies on one side of the cut (`IsPLBallFilling.sides_of_sphere`, `IsBoxCut.sides`), and
+  then the fillings of the walled polygons are the filling minus the open box or plus the closed box
+  (`IsBoxCut.sdiff_eq`, `IsBoxCut.union_eq`). The walled stack of a run in normal form is a box cut
+  at every height (`IsWallBox`, `IsWallBox.isBoxCut`, `IsWallBox.isBoxCut_merged`), on the same
+  side at both ends of the slab (`exists_wallBox_sides`). The lid of a box excision is a disk with
+  rim the trace when the excised set bounds a ball (`IsPLBallFilling.exists_chart_lid`). Tests:
+  `FCT.Alexander.BoxSideTests`.
+* `FCT.Alexander.BoxTrace`: **the trace of a run on the box boundary**. A list whose affine image
+  is a simple polygon is one (`IsSimplePolygon.of_map`); simple paths join to simple polygons
+  (`IsSimplePath`, `IsSimplePolygon.of_join`). The trace of the walled stack of a run on the
+  boundary of the cube `[0, δ] × [-δ, δ]²` is a simple polygon (`traceList`,
+  `IsWallBox.isSimplePolygon_traceList`, `mem_polygonSet_traceList`).
+* `FCT.Alexander.BoxRunFill`: **the thin filling of a stack with one run**. The excised capped
+  stack of a run is the walled stack glued to the upper stack (`IsRunBox`,
+  `IsRunBox.sdiff_union_eq`), the lid is a disk with rim the trace, and the box excision gives the
+  left case (`exists_filling_of_boxLeft`); the right case is its reflection (`reflectEquiv`). Hence
+  `StackRunThinFillingNormal`, `StackRunThinFilling`, `RimDiskFillingZero` and
+  `RimCapFillingZero` hold (`stackRunThinFillingNormal`, `stackRunThinFilling`,
+  `rimDiskFillingZero`, `rimCapFillingZero`), and Alexander's theorem reduces to the saddle pieces
+  alone (`ballFilling_three_of_saddleTouchFree_blocked`,
+  `ballFilling_three_of_rimTouch_blocked`). Tests: `FCT.Alexander.BoxRunFillTests`.
+* `FCT.Alexander.RimPinch`: **the touching rim case from the pinched thin filling**. The bottom
+  polygon of a rim stack lies on the relaxed caps (`IsRimStack.stackLevel_subset_sUnion_of_petal`);
+  its edges off `p` form separated intervals (`exists_runs`) whose merged loops are simple
+  (`IsRimStack.isSimplePolygon_loop`) and run along distinct caps (`IsRimStack.exists_cap_loop`,
+  `IsRimStack.false_of_loops_cap`). Hence `RimTouchFillingZero` follows from
+  `StackPinchThinFilling` (`rimTouchFillingZero_of_stackPinchThinFilling`), and Alexander's
+  theorem from `StackPinchThinFilling` and the blocked saddle pieces
+  (`ballFilling_three_of_stackPinch_blocked`, `ballFilling_three_of_stackPinch_flatMove_nested`).
+  Tests: `FCT.Alexander.RimPinchTests`.
+* `FCT.Alexander.BoxPinch`: **the several-run box cut: gluing and the normal form**. Frontiers
+  of fillings are connected (`IsPLBallFilling.isPreconnected_frontier`); balls with disjoint
+  frontiers, each with a point outside the other ball, are disjoint
+  (`IsPLBallFilling.disjoint_of_disjoint_frontier`); several disjoint balls below a level glue onto
+  one ball above it (`IsPLBallFilling.biUnion_level`). Fillings of loops through a point meeting
+  only there leave a short gap segment at the point (`exists_gap_of_fillings`,
+  `exists_gap_segment`), and `StackPinchThinFilling` reduces to its normal form with steep edges
+  at the pinch and a gap along the positive `y₀`-axis (`StackPinchThinFillingNormal`,
+  `stackPinchThinFilling_of_normal`, `rimTouchFillingZero_of_stackPinchThinFillingNormal`).
+  Rotating the indices (`IsStackPlanar.rotate`, `stackSphere_rotate`) puts a loop where the walled
+  box of one loop applies (`exists_loopWallBox`, `exists_loopWalledStack_filling` in
+  `FCT.Alexander.BoxWall`). Tests: `FCT.Alexander.BoxPinchTests`.
+* `FCT.Alexander.BoxLoop`: **the walled stacks of the loops of a pinched stack**. A loop of the
+  normal form, rotated to the front (`loopRotate_facts`), crosses the box on its top or bottom
+  side twice, since its edges at the pinch are steep (`steep_up_or_down`). Both edges up: the top
+  walled stack, closed along a segment of the top side (`topWallBase`, `IsStackPlanar.topWall`,
+  `IsLoopTopWallBox`, `exists_loopTopWallBox`, `exists_loopTopWalledStack_filling`). Entering
+  from below, or both edges down: the flip `y₁ ↦ -y₁` (`flipEquiv`, linear images of stacks
+  `stackSphere_map`, `exists_stackSphere_filling_map`) reduces to the left-arc and top cases
+  (`exists_loopFlipWalledStack_filling`, `exists_loopFlipTopWalledStack_filling`). At the bottom
+  of the slab, a loop filling missing the gap `(δ, 0)` lies on the side of the walled arc, and the
+  walled filling is the loop filling minus the open box, in all four cases
+  (`IsLoopWallBox.bottom`, `IsLoopTopWallBox.bottom`, `IsLoopWallBox.bottom_flip`,
+  `IsLoopTopWallBox.bottom_flip`; for the top case, the box boundary off a top segment is
+  preconnected, `isPreconnected_sphere_sdiff_segment`). Tests: `FCT.Alexander.BoxLoopTests`.
+* `FCT.Alexander.BoxGap`: **gap arcs, the loop walls in the coordinates of the stack, and the
+  crossing order**. The perimeter coordinate `boxAngle` of the box boundary, counterclockwise from
+  the gap `(δ, 0)`, is injective (`boxAngle_injOn`) and reversed by the flip
+  (`boxAngle_flipEquiv`); the four walls are gap arcs of their crossing points (`gapArc`,
+  `boxArc_eq_gapArc`, `segment_eq_gapArc`, `image_flipEquiv_gapArc`). Every loop of the normal form
+  has a wall (`IsLoopWall`, `exists_isLoopWall`, `exists_isLoopWall_all`). The crossing points of
+  different loops never meet (`crossings_ne`), so the gap arcs (`disjoint_gapArc`), outer paths
+  (`disjoint_loopOuter`) and walled polygons (`disjoint_polygonSet_loopWall`) of different loops
+  are disjoint at every height; the top cap of a wall meets the closed box in its gap arc
+  (`IsLoopWall.top_inter_closedBall`), and the walled balls of different loops are disjoint
+  (`disjoint_walledBall`). Tests: `FCT.Alexander.BoxGapTests`.
+* `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
+  cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
+  (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
+  (`exists_coneThin_free_step`). Every flat cap at the level of `p` is pushed off the level
+  (`ConeCapPushAt`, the form of `PetalCapPushAt` with cone caps present;
+  `IsConeThinInput.exists_push`), so there is no blocked case and caps never touch
+  (`exists_isPLBallFilling_of_coneThin`, `petalThinBlockedAt_of_coneThin`). Alexander's theorem
+  follows from `ThinPieceCoreAt`, `ConeCapPetalFreeAt` and `ConeCapPushAt` at the saddle vertices
+  (`AlexanderSaddleConeReduction`, `ballFilling_three_of_saddleConeReduction`), without
+  `PetalThinTouchFreeAt` or `PetalThinBlockedAt`.
+* `FCT.Alexander.ConeCapScope`: **the scope of `ConeCapPetalFreeAt`**. A PL sphere above the level
+  of `p`, covered by `|K₀|` and one arbitrary PL disk of itself, is a petal-free cone-thin input
+  (`isConeThinInput_of_disk`), so `ConeCapPetalFreeAt` implies its filling
+  (`ConeDiskFillingAt`, `coneDiskFillingAt_of_coneCapPetalFreeAt`,
+  `exists_coneDiskFillingAt_of_saddleConeReduction`). By a linear squash this is Alexander's
+  theorem for all PL spheres, so the cone caps need more structure before `ConeCapPetalFreeAt` is
+  a local statement.
+* `FCT.Alexander.PetalNest`: **the blocked pieces split into flat moves and nested petals**.
+  If every flat cap at the level of `p` contains `p`, an innermost circle of the slice missing
+  `p` is free, since a flat level cap inside its disk would contain `p`
+  (`exists_free_or_innermost_petal`, `IsPreconnected.subset_of_level_disk`). So an induction on
+  the number of flat level caps reduces `PetalThinBlockedAt` to moving the flat level caps that
+  miss `p` off the level (`FlatCapMoveAt`) and to the innermost petals whose disks contain flat
+  caps through `p` (`PetalNestedAt`): `petalThinBlockedAt_of_flatMove_of_nested`,
+  `AlexanderSaddleNestReduction`, `ballFilling_three_of_saddleNestReduction`. Tests in
+  `FCT.Alexander.PetalNestTests`.
+* `FCT.Alexander.RimCap`: **rim stacks end on a level cap**. Near a vertex `p` alone on its
+  level, only finitely many components of the slice of `S` accumulate at `p`
+  (`finite_petals_of_inter_subset`: the spokes of `K` at `p`), so a vanishing petal count means
+  no petal at all (`petals_eq_empty_of_levelCap`), and a spoke of `K` in `S` off the caps is a
+  petal (`petalCount_ne_zero_of_inter_eq`). For a rim stack with an edge not at `p`, this puts `p`
+  on the rim of a cap at its level (`IsRimStack.exists_levelCap`); a rim stack with all edges at
+  `p` is a capped cone (`IsRimStack.exists_isPLBallFilling_of_forall`). So the rim-stack case
+  follows from the rim-cap case (`RimCapFillingZero`, `rimStackFillingZero_of_rimCapFilling`),
+  and Alexander's theorem from it on the relaxed line (`AlexanderSaddleRimCapReduction`,
+  `ballFilling_three_of_saddleRimCapReduction`).
+* `FCT.Alexander.RimDisk`: **the bottom of a rim stack lies in the level cap**. The lower page of
+  each triangle of the stack (its part in a thin slab below the level of `p`) lies in `S` or
+  misses it (invariance of domain). A full page next to `p` would make an open segment of the
+  bottom polygon a petal, since a planar disk of `S` cannot lie in the line where `S` meets the
+  level near a point of the page (`false_of_subset_segment`); so walking along the cycle every
+  page is missed and every segment lies in the cap through `p`
+  (`IsRimStack.stackLevel_subset_levelCap`). So the rim-cap case follows from the rim-disk case
+  (`RimDiskFillingZero`, `rimCapFillingZero_of_rimDiskFilling`), and Alexander's theorem from it
+  on the relaxed line (`AlexanderSaddleRimDiskReduction`,
+  `ballFilling_three_of_saddleRimDiskReduction`).
+* `FCT.Alexander.RimRun`: **one run of edges at the vertex**. Three disjoint arcs of a PL circle
+  cannot all accumulate at one point (`false_of_three_arcs_chartRim`), and two segments of the
+  bottom polygon of a rim stack meet only in common ends (`IsRimStack.mem_segment_inter`); so the
+  edges at `p` form one run (`IsRimStack.exit_unique`), which a rotation moves to the end, and the
+  bottom polygon with the run merged into `p` is simple (`IsRimStack.isSimplePolygon_merged`).
+  So the rim-disk case follows from a statement about planar stacks alone, the thin filling of a
+  stack with one run at the bottom (`StackRunThinFilling`,
+  `rimDiskFillingZero_of_stackRunThinFilling`), and Alexander's theorem from it on the relaxed
+  line (`AlexanderSaddleStackRunReduction`, `ballFilling_three_of_saddleStackRunReduction`).
+  Tests: `FCT.Alexander.RimRunTests`.
+* `FCT.Alexander.PetalTouch`: **petal-free relaxed pieces whose caps touch at the vertex**. The
+  tube argument only needs the caps as a closed set at the cap heights
+  (`IsLevelFamily.exists_good_above_of_isClosed`), and an end polygon of a capped stack missing `p`
+  lies in a single relaxed cap (`exists_isPLBallFilling_of_cappedStack_of_petal`). So the pieces
+  reaching off the component of `p` bound balls
+  (`exists_isPLBallFilling_of_notMem_vertexComponent_petal`), the tube dichotomy holds for relaxed
+  caps (`exists_isPLBallFilling_or_isRimStack_petal_zero`), and a vanishing petal count means no
+  petal at all (`petals_eq_empty_of_petalCap`). The touching pieces (`PetalThinTouchFreeAt`)
+  follow from the touching rim case (`RimTouchFillingZero`: a rim stack and two caps meeting
+  exactly in `p`, which lies on the rim of both; `exists_petalThinTouchFreeAt_of_rimTouchFilling`),
+  and Alexander's theorem from the rim-cap case, the touching rim case and the blocked pieces
+  (`AlexanderSaddleRimTouchReduction`, `ballFilling_three_of_saddleRimTouchReduction`). Tests:
+  `FCT.Alexander.PetalTouchTests`.
+* `FCT.Alexander.VertexSlice`: **the slice through one vertex** (step S1 of the saddle vertex
+  model). At a level containing exactly one vertex `p` of a finite complex with locally planar
+  space, the slice is `p` together with disjoint simple polygons missing `p` and *petals*, simple
+  polygons through `p` any two of which meet exactly in `p`
+  (`IsLocallyPlanar.exists_vertex_slice_polygons`, `exists_vertex_slice_polygons_of_homeomorph`);
+  twice the number of petals is the number of slice points other than `p` on triangles at `p`.
+  The petals are found by graph theory on the slice graph with `p` deleted
+  (`deleteGraph`, `ncard_adj_inter_supp_eq_two`, `attachGraph`, `isCycles_attachGraph`,
+  `exists_isSimplePolygon_of_isCycles`), not from a link order. Test (StackTests.lean): the
+  level through a local maximum has no petals.
 
 Every file imports only Mathlib, `TauCeti` and `FCT.Geometry.CollarModel` (for `PLHomeo`), and
 is written to move to Tau Ceti.
