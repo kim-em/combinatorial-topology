@@ -103,6 +103,8 @@ public import FCT.Alexander.BoxSideTests
 public import FCT.Alexander.BoxTrace
 public import FCT.Alexander.BoxRunFill
 public import FCT.Alexander.BoxRunFillTests
+public import FCT.Alexander.RimPinch
+public import FCT.Alexander.RimPinchTests
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -666,6 +668,15 @@ So far:
   `rimDiskFillingZero`, `rimCapFillingZero`), and Alexander's theorem reduces to the saddle pieces
   alone (`ballFilling_three_of_saddleTouchFree_blocked`,
   `ballFilling_three_of_rimTouch_blocked`). Tests: `FCT.Alexander.BoxRunFillTests`.
+* `FCT.Alexander.RimPinch`: **the touching rim case from the pinched thin filling**. The bottom
+  polygon of a rim stack lies on the relaxed caps (`IsRimStack.stackLevel_subset_sUnion_of_petal`);
+  its edges off `p` form separated intervals (`exists_runs`) whose merged loops are simple
+  (`IsRimStack.isSimplePolygon_loop`) and run along distinct caps (`IsRimStack.exists_cap_loop`,
+  `IsRimStack.false_of_loops_cap`). Hence `RimTouchFillingZero` follows from
+  `StackPinchThinFilling` (`rimTouchFillingZero_of_stackPinchThinFilling`), and Alexander's
+  theorem from `StackPinchThinFilling` and the blocked saddle pieces
+  (`ballFilling_three_of_stackPinch_blocked`, `ballFilling_three_of_stackPinch_flatMove_nested`).
+  Tests: `FCT.Alexander.RimPinchTests`.
 * `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
   cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
   (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
