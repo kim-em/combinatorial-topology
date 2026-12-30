@@ -26,6 +26,11 @@ Infrastructure for the flat framed Hauptvermutung for locally closed supports
   needs local closedness of the top stage only.
 * **`isPLOn_of_locallyFinite_isPLOn`**: a map that is piecewise linear on the parts of a set cut
   by a family of convex polyhedra, locally finite along the set, is piecewise linear on the set.
+* **`PLLocFin.exists_shellCover`**: a locally closed subset of `ℝᵏ` is covered by compact convex
+  polyhedra (dyadic cubes `PLLocFin.cube`, of side comparable to the distance to the frontier
+  `closure Z \ Z`) that miss the frontier, locally finitely at the points of the set.  So
+  **`PLLocFin.isPLOn_of_isPLOn_inter_isCompact`**: piecewise linearity on a locally closed set can
+  be checked on its compact pieces `Z ∩ P`.
 -/
 
 @[expose] public section
@@ -275,5 +280,151 @@ theorem isPLOn_of_locallyFinite_isPLOn {ι : Type*} {P : ι → Set E}
     exact heq i l ⟨⟨⟨hy.1, hyP⟩, mem_iInter.1 hy.2.2 i⟩, hyC⟩
 
 end Glue
+
+/-! ### Shell covers of locally closed sets -/
+
+namespace PLLocFin
+
+/-- The closed dyadic cube of side `2⁻¹ ^ (j + 2)` with lower corner `m • 2⁻¹ ^ (j + 2)`. -/
+def cube {k : ℕ} (j : ℕ) (m : Fin k → ℤ) : Set (Fin k → ℝ) :=
+  Set.pi univ fun i ↦ Icc (m i * (2⁻¹ : ℝ) ^ (j + 2)) ((m i + 1) * (2⁻¹ : ℝ) ^ (j + 2))
+
+lemma dist_le_of_mem_cube {k j : ℕ} {m : Fin k → ℤ} {x y : Fin k → ℝ} (hx : x ∈ cube j m)
+    (hy : y ∈ cube j m) : dist x y ≤ (2⁻¹ : ℝ) ^ (j + 2) := by
+  refine (dist_pi_le_iff (by positivity)).2 fun i ↦ ?_
+  obtain ⟨hx1, hx2⟩ : (m i : ℝ) * (2⁻¹ : ℝ) ^ (j + 2) ≤ x i ∧
+      x i ≤ ((m i : ℝ) + 1) * (2⁻¹ : ℝ) ^ (j + 2) := hx i (mem_univ _)
+  obtain ⟨hy1, hy2⟩ : (m i : ℝ) * (2⁻¹ : ℝ) ^ (j + 2) ≤ y i ∧
+      y i ≤ ((m i : ℝ) + 1) * (2⁻¹ : ℝ) ^ (j + 2) := hy i (mem_univ _)
+  rw [add_mul, one_mul] at hx2 hy2
+  rw [Real.dist_eq, abs_le]
+  constructor <;> linarith
+
+lemma mem_cube_floor {k : ℕ} (j : ℕ) (x : Fin k → ℝ) :
+    x ∈ cube j (fun i ↦ ⌊x i / (2⁻¹ : ℝ) ^ (j + 2)⌋) := by
+  intro i _
+  have hs : (0 : ℝ) < (2⁻¹ : ℝ) ^ (j + 2) := by positivity
+  constructor
+  · have := Int.floor_le (x i / (2⁻¹ : ℝ) ^ (j + 2))
+    rwa [le_div_iff₀ hs] at this
+  · have := (Int.lt_floor_add_one (x i / (2⁻¹ : ℝ) ^ (j + 2))).le
+    rwa [div_le_iff₀ hs] at this
+
+/-- Finitely many cubes of one size meet a unit ball. -/
+lemma finite_cube_inter_ball {k : ℕ} (j : ℕ) (z : Fin k → ℝ) :
+    {m : Fin k → ℤ | (cube j m ∩ ball z 1).Nonempty}.Finite := by
+  set s : ℝ := (2⁻¹ : ℝ) ^ (j + 2)
+  have hs : 0 < s := by positivity
+  set N : Fin k → ℤ := fun i ↦ ⌈(|z i| + 1) / s⌉ + 1
+  refine (Set.Finite.pi (t := fun i ↦ Icc (-N i) (N i)) fun i ↦ finite_Icc _ _).subset ?_
+  rintro m ⟨y, hyQ, hyz⟩ i -
+  obtain ⟨hy1, hy2⟩ : (m i : ℝ) * s ≤ y i ∧ y i ≤ ((m i : ℝ) + 1) * s := hyQ i (mem_univ _)
+  have hyz' : |y i - z i| < 1 := by
+    have := (dist_le_pi_dist y z i).trans_lt (mem_ball.1 hyz)
+    rwa [Real.dist_eq] at this
+  rw [abs_lt] at hyz'
+  have hzi := le_abs_self (z i)
+  have hzi' := neg_abs_le (z i)
+  have hc : (|z i| + 1) / s ≤ (⌈(|z i| + 1) / s⌉ : ℝ) := Int.le_ceil _
+  have h1 : (m i : ℝ) ≤ (|z i| + 1) / s := by
+    rw [le_div_iff₀ hs]; linarith
+  have h2 : (-(|z i| + 1)) / s ≤ (m i : ℝ) + 1 := by
+    rw [div_le_iff₀ hs]; linarith
+  have h2' := neg_div s (|z i| + 1)
+  constructor
+  · have : (-(N i) : ℝ) ≤ m i := by simp only [N]; push_cast; linarith
+    exact_mod_cast this
+  · have : (m i : ℝ) ≤ N i := by simp only [N]; push_cast; linarith
+    exact_mod_cast this
+
+/-- **Shell covers**: a locally closed subset `Z` of `ℝᵏ` is covered by a family of compact convex
+polyhedra (dyadic cubes) that miss the frontier `closure Z \ Z` and accumulate only there: the
+family is locally finite at the points of `Z`.  Each piece meets `Z` in a compact set. -/
+theorem exists_shellCover {k : ℕ} {Z : Set (Fin k → ℝ)} (hZ : IsLocallyClosed Z) :
+    ∃ (ι : Type) (P : ι → Set (Fin k → ℝ)), (∀ i, TauCeti.IsConvexPolyhedron (P i)) ∧
+      (∀ i, IsCompact (P i)) ∧ (∀ i, closure Z ∩ P i ⊆ Z) ∧
+      (∀ x ∈ Z, ∃ U ∈ 𝓝 x, {i | (P i ∩ U).Nonempty}.Finite) ∧ Z ⊆ ⋃ i, P i := by
+  set D := closure Z \ Z
+  have hD : IsClosed D := isOpen_compl_iff.1 (hZ.isOpen_coborder : IsOpen (closure Z \ Z)ᶜ)
+  obtain ⟨ρ, hρ1, hρL, hρZ, hρD⟩ : ∃ ρ : (Fin k → ℝ) → ℝ, (∀ x, ρ x ≤ 1) ∧
+      (∀ x y, ρ x ≤ ρ y + dist x y) ∧ (∀ z ∈ Z, 0 < ρ z) ∧ (∀ x, 0 < ρ x → x ∉ D) := by
+    by_cases hne : D.Nonempty
+    · refine ⟨fun x ↦ min 1 (infDist x D), fun x ↦ min_le_left _ _, fun x y ↦ ?_,
+        fun z hz ↦ ?_, fun x hx hxD ↦ ?_⟩
+      · have := infDist_le_infDist_add_dist (x := x) (y := y) (s := D)
+        calc min 1 (infDist x D) ≤ min (1 + dist x y) (infDist y D + dist x y) :=
+              min_le_min (by linarith [dist_nonneg (x := x) (y := y)]) this
+          _ = min 1 (infDist y D) + dist x y := min_add_add_right _ _ _
+      · refine lt_min one_pos ((infDist_pos_iff_notMem_closure hne).1 ?_)
+        rw [hD.closure_eq]
+        exact fun h ↦ h.2 hz
+      · simp only [infDist_zero_of_mem hxD, min_eq_right zero_le_one, lt_self_iff_false] at hx
+    · exact ⟨fun _ ↦ 1, fun _ ↦ le_rfl, fun _ _ ↦ by simp, fun _ _ ↦ one_pos,
+        fun x _ hx ↦ hne ⟨x, hx⟩⟩
+  let good : ℕ × (Fin k → ℤ) → Prop := fun p ↦ ∃ x ∈ cube p.1 p.2, x ∈ Z ∧
+    (2⁻¹ : ℝ) ^ (p.1 + 1) ≤ ρ x ∧ ρ x ≤ (2⁻¹ : ℝ) ^ p.1
+  refine ⟨{p // good p}, fun p ↦ cube p.1.1 p.1.2,
+    fun p ↦ TauCeti.isConvexPolyhedron_pi_Icc (fun i ↦ _) (fun i ↦ _),
+    fun p ↦ isCompact_univ_pi fun i ↦ isCompact_Icc, ?_, ?_, ?_⟩
+  · intro p y hy
+    obtain ⟨hyc, hyQ⟩ := hy
+    obtain ⟨x, hxQ, -, hx1, -⟩ := p.2
+    set j := p.1.1
+    have h1 := hρL x y
+    have h2 := dist_le_of_mem_cube hxQ hyQ
+    have h3 : (2⁻¹ : ℝ) ^ (j + 2) = (2⁻¹ : ℝ) ^ (j + 1) * 2⁻¹ := pow_succ _ _
+    have h4 : (0 : ℝ) < (2⁻¹ : ℝ) ^ (j + 1) := by positivity
+    have hpos : 0 < ρ y := by linarith
+    by_contra hy
+    exact hρD y hpos ⟨hyc, hy⟩
+  · intro z hz
+    set δ := ρ z
+    have hδ : 0 < δ := hρZ z hz
+    obtain ⟨J, hJ⟩ := exists_pow_lt_of_lt_one (show 0 < δ / 4 by positivity)
+      (show (2⁻¹ : ℝ) < 1 by norm_num)
+    refine ⟨ball z (δ / 4), ball_mem_nhds z (by positivity), ?_⟩
+    have hS : {p : ℕ × (Fin k → ℤ) | p.1 ≤ J ∧ (cube p.1 p.2 ∩ ball z 1).Nonempty}.Finite := by
+      refine ((finite_le_nat J).biUnion fun j _ ↦
+        (finite_cube_inter_ball j z).image (Prod.mk j)).subset ?_
+      rintro ⟨j, m⟩ ⟨hj, hm⟩
+      exact mem_iUnion₂.2 ⟨j, hj, m, hm, rfl⟩
+    refine (hS.preimage Subtype.val_injective.injOn).subset ?_
+    intro p hp
+    obtain ⟨y, hyQ, hyz⟩ := hp
+    obtain ⟨x, hxQ, -, -, hx2⟩ := p.2
+    set j := p.1.1
+    have hδ1 : δ ≤ 1 := hρ1 z
+    have hyz' : dist y z < δ / 4 := hyz
+    refine ⟨?_, y, hyQ, mem_ball.2 (hyz'.trans (by linarith))⟩
+    simp only at hx2 hxQ hyQ ⊢
+    by_contra hjJ
+    have hpow : (2⁻¹ : ℝ) ^ j ≤ (2⁻¹ : ℝ) ^ J :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+    have h2 := dist_le_of_mem_cube hxQ hyQ
+    have h3 : (2⁻¹ : ℝ) ^ (j + 2) ≤ (2⁻¹ : ℝ) ^ j :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+    have h5 := hρL z x
+    have h6 := dist_triangle z y x
+    rw [dist_comm z y, dist_comm y x] at h6
+    have hδz : δ = ρ z := rfl
+    linarith
+  · intro z hz
+    have hδ : 0 < ρ z := hρZ z hz
+    obtain ⟨j, hj1, hj2⟩ := exists_nat_pow_near_of_lt_one hδ (hρ1 z)
+      (show (0 : ℝ) < 2⁻¹ by norm_num) (show (2⁻¹ : ℝ) < 1 by norm_num)
+    exact mem_iUnion.2 ⟨⟨(j, _), z, mem_cube_floor j z, hz, hj1.le, hj2⟩, mem_cube_floor j z⟩
+
+/-- **Piecewise linearity on a locally closed set is checked on compact polyhedral pieces**: a map
+that is piecewise linear on `Z ∩ P` for every compact convex polyhedron `P` missing the frontier
+`closure Z \ Z` is piecewise linear on `Z` (`exists_shellCover`,
+`isPLOn_of_locallyFinite_isPLOn`). -/
+theorem isPLOn_of_isPLOn_inter_isCompact {k : ℕ} {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] {Z : Set (Fin k → ℝ)} (hZ : IsLocallyClosed Z) {f : (Fin k → ℝ) → F}
+    (hf : ∀ P : Set (Fin k → ℝ), TauCeti.IsConvexPolyhedron P → IsCompact P →
+      closure Z ∩ P ⊆ Z → TauCeti.IsPLOn f (Z ∩ P)) : TauCeti.IsPLOn f Z := by
+  obtain ⟨ι, P, hP, hPc, hPZ, hlf, hcov⟩ := exists_shellCover hZ
+  exact isPLOn_of_locallyFinite_isPLOn hP hlf hcov fun i ↦ hf (P i) (hP i) (hPc i) (hPZ i)
+
+end PLLocFin
 
 end FCT.Mesh
