@@ -123,6 +123,8 @@ public import FCT.Alexander.BoxGap
 public import FCT.Alexander.BoxGapTests
 public import FCT.Alexander.BoxTop
 public import FCT.Alexander.BoxTopTests
+public import FCT.Alexander.BoxPinchTrace
+public import FCT.Alexander.BoxPinchTraceTests
 public import FCT.Alexander.CapBase
 public import FCT.Alexander.CapInduction
 public import FCT.Alexander.VertexSlice
@@ -787,6 +789,22 @@ So far:
   the open cube closed up by the lid (`sdiff_union_eq_pinch`), so that set bounds a ball
   (`exists_filling_sdiff_union_pinch`).
   Tests: `FCT.Alexander.BoxTopTests`.
+* `FCT.Alexander.BoxPinchTrace`: **the pinched thin filling in normal form**. Simple paths meeting
+  only in common ends join cyclically into a simple polygon (`isSimplePolygon_flatMap`); gap arcs
+  of points on the open top and bottom sides are simple paths (`exists_gapPath`); the vertices of
+  a simple polygon strictly between two points on edges form, with those points, a simple path
+  meeting the rest only in its ends (`IsCutChain`, `cutChain`). So the capped stack meets the
+  boundary of a small cube in one simple polygon (`exists_isSimplePolygon_trace`): per loop the
+  gap arc at the bottom, the two vertical tracks of its crossing points, and at the top the chain
+  of the level polygon to the next loop. The lid is a disk with that rim
+  (`IsPLBallFilling.exists_chart_lid`), the capped stack is conical near the pinch
+  (`IsPolyhedralSet.exists_cone_nbhd`), and the cone over the lid glues onto the excised ball
+  (`IsPLBallFilling.boxExcision`, `exists_filling_pinch`); with no loops the stack is a prism over
+  a disk (`exists_filling_pinch_zero`). Hence `StackPinchThinFillingNormal` is proved
+  (`stackPinchThinFillingNormal`), with `stackPinchThinFilling` and `rimTouchFillingZero`, and
+  Alexander's theorem follows from the blocked saddle pieces alone
+  (`ballFilling_three_of_blocked`), or from the flat moves and the nested petals alone
+  (`ballFilling_three_of_flatMove_nested`). Tests: `FCT.Alexander.BoxPinchTraceTests`.
 * `FCT.Alexander.ConeCapRelax`: **cone caps in the relaxed petal induction**. Thin pieces with
   cone caps (`IsConeCapFamily`, `IsConeThinInput`); a PL disk minus a point is preconnected
   (`PLHomeo.isPreconnected_puncture_closedDisk`), so cone caps lie on one side of a compression
