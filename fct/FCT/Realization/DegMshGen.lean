@@ -49,7 +49,8 @@ which only needs a fibrewise surjection keeping end types), and the completed ma
   **`NMesh.contractibleSpace_degMshFib_mixed_full`**, **`NMesh.etrsDegMshMapMixed_homotopyEquiv`**,
   **`NMesh.zerothHomotopyDegMixedEquiv`**, **`NMesh.subsingleton_homotopyGroup_deg_mixed`**, bundled
   as **`meshDegWeakEquivMixed`**. Local constancy of `ETrs` on mesh degeneracies holds for all
-  sources with entrance path trusses.
+  sources with entrance path trusses. FCT/Realization/LCTotals.lean removes the local compactness
+  hypothesis when every stage of the source has monotone open ends, in particular for 1-meshes.
 -/
 
 @[expose] public section
