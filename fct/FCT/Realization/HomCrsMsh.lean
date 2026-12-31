@@ -31,7 +31,8 @@ constant on the spaces of mesh coarsenings and of mesh degeneracies.
 
 **Degeneracies.** DD's 1-mesh degeneracies (Term 4.17) are singular surjections that map every
 interval stratum homeomorphically onto its image stratum or onto a point. The second condition is
-not needed below and is not imposed, so `MeshFamily.Hom.IsDegeneracy` is weaker in that respect.
+not imposed here, so `MeshFamily.Hom.IsDegeneracy` is weaker in that respect; the full notion is
+`MeshFamily.Hom.IsStrictDegeneracy` (FCT/Realization/HomDegStrict.lean).
 The endpoint condition `SameEnds` is imposed: a truss degeneracy is between 1-trusses of the same
 endpoint type (DD Term 2.214), and without it the collapse of an open interval onto a point is a
 singular surjection whose entrance path truss map is not a truss degeneracy.
